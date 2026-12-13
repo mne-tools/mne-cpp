@@ -290,6 +290,7 @@ private:
     void on_change(AnalyzeSession::Change change);
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
+    void open_sample_data();
     void show_tiles(bool shown);
     [[nodiscard]] bool has_content() const;
     void update_scene_tiles();

@@ -386,6 +386,31 @@ void AnalyzeWindow::run(const std::string& id, const JSONObject& params)
 
 //=============================================================================================================
 
+void AnalyzeWindow::open_sample_data()
+{
+    // Where the sample data is not installed (in the browser always) the person shows its folder
+    static_cast<void>(m_application.start("analyze.sample.open", {}, [this, alive = std::weak_ptr<bool>(m_alive)](const CommandOutcome& done) {
+        if (alive.expired() || done) {
+            return;
+        }
+        const CommandError error = done.error();
+        FileDialogRequest request;
+        request.kind = FileDialogRequest::Kind::Folder;
+        request.title = "The folder of the MNE sample data (MNE-sample-data)";
+        RenderSurface* host = m_frame.root().surface();
+        const bool asked = error.code == "not_found" && host != nullptr && host->show_file_dialog(request, [this, alive](const std::vector<std::string>& paths) {
+            if (!alive.expired() && !paths.empty()) {
+                run("analyze.sample.open", JSONObject{{"folder", paths.front()}});
+            }
+        });
+        if (!asked) {
+            m_frame.notify("analyze.sample.open failed", error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+        }
+    }));
+}
+
+//=============================================================================================================
+
 bool AnalyzeWindow::run_ok(const std::string& id, const JSONObject& params)
 {
     const CommandOutcome done = m_application.run(id, params);
@@ -433,7 +458,7 @@ bool AnalyzeWindow::chrome_command(const std::string& command)
         return true;
     }
     if (command == "welcome.preset.sample") {
-        run("analyze.sample.open");
+        open_sample_data();
         return true;
     }
     if (command == "welcome.preset.subject") {

@@ -457,15 +457,26 @@ void AnalyzeCommands::register_file_commands()
         .description = "Opens the subject 'sample' of the MNE sample data with its auditory and visual responses, the MEG inverse operator and the head to MRI "
                        "transform, and shows the dSPM estimate (SNR 3) of the left auditory response at its peak, as the MNE-Python tutorial does.",
         .kind = CommandKind::Instant,
-        .params = object_schema(),
+        .params = object_schema(JSONObject{{"folder", JSONObject{{"type", "string"}, {"description", "The folder of the MNE sample data (MNE-sample-data), e.g. one chosen in the "
+                                                                                                     "browser; empty for the installed sample data."}}}}),
         .result = result_schema("{\"sample_data\", \"files\", \"peak\"}"),
         .effects = EffectConfigure,
     };
     // The files open on the application's thread, the dSPM estimate is computed off it and shown on it
-    add_compute(std::move(sampleOpen), [this](const JSONObject&) -> std::expected<viz::ComputePlan, CommandError> {
+    add_compute(std::move(sampleOpen), [this](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
+        if (const std::string folder = params["folder"].to_std_string(); !folder.empty()) {
+            std::error_code error;
+            if (!std::filesystem::exists(path_from_utf8(folder) / "MEG" / "sample" / "sample_audvis-ave.fif", error)) {
+                return std::unexpected(CommandError{"not_found", std::format("{} holds no MEG/sample/sample_audvis-ave.fif", folder),
+                                                    "Choose the folder MNE-sample-data, with MEG/sample and subjects/sample"});
+            }
+            m_sampleData = path_from_utf8(folder);
+        } else if (m_sampleData.empty()) {
+            m_sampleData = analyze_sample_data_dir();
+        }
         if (m_sampleData.empty()) {
             return std::unexpected(CommandError{"not_found", "the MNE sample data is not installed",
-                                                "Download it with mne.datasets.sample.data_path() or into resources/data/MNE-sample-data"});
+                                                "Download it with mne.datasets.sample.data_path() or into resources/data/MNE-sample-data, or give its folder (folder)"});
         }
         m_session.clear();
         if (Expected<void> subject = m_session.open_subject(m_sampleData / "subjects", "sample"); !subject) {
