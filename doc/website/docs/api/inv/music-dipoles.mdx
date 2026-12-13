@@ -1,0 +1,66 @@
+---
+id: music-dipoles
+title: "mne::MusicDipoles"
+sidebar_label: MusicDipoles
+sidebar_position: 80
+---
+
+# MusicDipoles
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/rap_music/music_dipoles.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/music_dipoles.h)
+
+:::info[Python equivalent]
+`mne.beamformer.rap_music / mne.beamformer.trap_music` in MNE-Python.
+:::
+
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/rap_music/music_dipoles.h>`
+
+```cpp
+struct mne::MusicDipoles
+```
+
+What `fit_music_dipoles()` found.
+
+```cpp title="src/examples/ex_inverse_rap_music/main.cpp"
+const Expected<MusicDipoles> music = fit_music_dipoles(t_Fwd.pick_types(true, false), *window, noiseCov, 2, MusicScan::Trap);
+if (music) {
+    for (const MusicDipole& dipole : music->dipoles) {
+        std::cout << std::format("{}: source {} at ({:.1f}, {:.1f}, {:.1f}) mm (head), subspace correlation {:.3f}\n", music_scan_name(MusicScan::Trap), dipole.source,
+                                 dipole.position.x() * 1000.0, dipole.position.y() * 1000.0, dipole.position.z() * 1000.0, dipole.correlation);
+    }
+    std::cout << std::format("together they explain {:.1f} % of the whitened data\n", music->explained);
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx) — Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
+- Full source: [`src/examples/ex_inverse_rap_music/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inverse_rap_music/main.cpp)
+- Build target: `ex_inverse_rap_music` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx)
+
+Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 342"
+// The single dipoles of mne.beamformer.trap_music on every source of the forward solution, beside the pairs below
+const Expected<MusicDipoles> music = fit_music_dipoles(t_Fwd.pick_types(true, false), *window, noiseCov, 2, MusicScan::Trap);
+if (music) {
+    for (const MusicDipole& dipole : music->dipoles) {
+        std::cout << std::format("{}: source {} at ({:.1f}, {:.1f}, {:.1f}) mm (head), subspace correlation {:.3f}\n", music_scan_name(MusicScan::Trap), dipole.source,
+                                 dipole.position.x() * 1000.0, dipole.position.y() * 1000.0, dipole.position.z() * 1000.0, dipole.correlation);
+    }
+    std::cout << std::format("together they explain {:.1f} % of the whitened data\n", music->explained);
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

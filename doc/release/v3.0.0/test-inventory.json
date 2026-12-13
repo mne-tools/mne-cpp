@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 348,
+    "directories": 349,
     "registration": {
-      "unconditional": 341,
+      "unconditional": 342,
       "conditional": 4,
       "unregistered": 3
     },
@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 4,
       "python": 15,
-      "sample-data": 40,
+      "sample-data": 41,
       "test-data": 125
     },
     "gui": 6,
@@ -140,6 +140,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -472,6 +473,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -804,6 +806,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -1136,6 +1139,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -1468,6 +1472,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -1800,6 +1805,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -9119,6 +9125,45 @@
       },
       "registry_classes": [
         "ELoretaWeights"
+      ]
+    },
+    {
+      "name": "test_inv_music_dipoles",
+      "cmake": "src/tests/test_inv_music_dipoles/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_music_dipoles"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "MusicDipole",
+        "MusicDipoles"
       ]
     },
     {

@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 345,
+      "registered": 346,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -145,6 +145,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -303,6 +304,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -461,6 +463,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -619,6 +622,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -777,6 +781,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -935,6 +940,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_music_dipoles",
           "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
@@ -1006,12 +1012,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 842,
+      "public_api_units": 844,
       "exported_not_registered": 5,
-      "example_eligible": 620,
-      "eligible_backed_percent": 99.19,
-      "snippets": 657,
-      "registered_test_percent": 89.13
+      "example_eligible": 622,
+      "eligible_backed_percent": 99.2,
+      "snippets": 659,
+      "registered_test_percent": 89.15
     },
     "G4_screenshots": {
       "referenced_images": 100,
@@ -1043,9 +1049,9 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 387,
+      "claims": 389,
       "claims_by_evidence": {
-        "cross-validated-static": 202,
+        "cross-validated-static": 204,
         "cross-validated-live": 1,
         "tested": 182,
         "unverified": 2
@@ -1053,7 +1059,7 @@
       "claims_by_status": {
         "equivalent": 136,
         "exceeds": 0,
-        "implemented": 157,
+        "implemented": 159,
         "partial": 94
       },
       "equivalence_without_static_evidence": []

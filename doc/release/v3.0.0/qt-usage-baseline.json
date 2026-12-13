@@ -144,7 +144,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 94,
+      "files": 96,
       "modules": []
     },
     "io": {
@@ -2217,7 +2217,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 348,
+      "units": 349,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3827,6 +3827,14 @@
         "modules": []
       },
       "test_inv_loreta": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_inv_music_dipoles": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

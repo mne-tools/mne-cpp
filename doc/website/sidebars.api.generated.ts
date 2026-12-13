@@ -196,7 +196,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/dipole-fit-filter-settings',
         'api/inv/sss-info',
         'api/inv/noise-whitener',
-        'api/inv/e-loreta-weights'
+        'api/inv/e-loreta-weights',
+        'api/inv/music-dipole',
+        'api/inv/music-dipoles'
       ],
     },
     {

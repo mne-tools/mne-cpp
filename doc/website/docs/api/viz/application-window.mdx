@@ -279,6 +279,32 @@ from the file manager; ui.drop does it for scripts and agents.
 
 ---
 
+### take_started_jobs()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The commands the last `trigger()` started that compute on in the background ([`ApplicationFrame`](/docs/api/viz/application-frame): `Application::start()`), as their jobs; each is reported once. None by default.
+
+---
+
+### wait_for_jobs(jobs, timeout)
+
+Waits for jobs to end, off the window's thread (whose updates end them); ui.invoke waits so for the commands it started.
+
+**Parameters:**
+
+- **jobs** : *const std::vector&lt; std::string &gt; &*
+  The jobs of `take_started_jobs()`.
+
+- **timeout** : *std::chrono::milliseconds*
+  How long to wait for all of them.
+
+**Returns:**
+
+- *[JSONArray](/docs/api/base/json-array)* — Each job then (`JobStatus::to_json()`); none by default.
+
+---
+
 ## Example
 
 - Start here: [ex_viz_application](../../examples/viz/ex_viz_application.mdx) — A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.

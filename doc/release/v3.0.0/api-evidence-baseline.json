@@ -4,23 +4,23 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 572,
-    "exported_free_functions": 423,
-    "registered_classes": 837,
+    "exported_free_functions": 425,
+    "registered_classes": 839,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 257,
+    "registered_header_only": 259,
     "registered_stale": 0,
-    "registered_with_test": 746,
+    "registered_with_test": 748,
     "registered_test_unresolved": 0,
-    "registered_with_example": 618,
+    "registered_with_example": 620,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 124,
+    "registered_with_python_equiv": 126,
     "registered_without_api_page": 0,
-    "with_snippet": 657,
-    "public_api_units": 842,
-    "example_eligible": 620,
+    "with_snippet": 659,
+    "public_api_units": 844,
+    "example_eligible": 622,
     "example_exempt": 222,
-    "eligible_backed_by_registry_example": 615,
+    "eligible_backed_by_registry_example": 617,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -108,13 +108,13 @@
       "with_snippet": 26
     },
     "inv": {
-      "public": 51,
-      "registered": 48,
-      "with_test": 32,
-      "eligible": 46,
-      "eligible_with_registry_example": 43,
+      "public": 53,
+      "registered": 50,
+      "with_test": 34,
+      "eligible": 48,
+      "eligible_with_registry_example": 45,
       "eligible_used_by_example": 0,
-      "with_snippet": 46
+      "with_snippet": 48
     },
     "io": {
       "public": 30,
@@ -1692,6 +1692,16 @@
     {
       "name": "compute_source_band_power",
       "header": "inv/inv_convenience.h",
+      "library": "inv"
+    },
+    {
+      "name": "fit_music_dipoles",
+      "header": "inv/rap_music/music_dipoles.h",
+      "library": "inv"
+    },
+    {
+      "name": "music_scan_name",
+      "header": "inv/rap_music/music_dipoles.h",
       "library": "inv"
     },
     {
@@ -11581,6 +11591,52 @@
       ],
       "api_page": "doc/website/docs/api/inv/music-dipole-pair.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MusicDipole",
+      "header": "inv/rap_music/music_dipoles.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_music_dipoles",
+      "test_resolves": true,
+      "example": "ex_inverse_rap_music",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage",
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage",
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/music-dipole.mdx",
+      "python_equiv": "mne.beamformer.rap_music / mne.beamformer.trap_music",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MusicDipoles",
+      "header": "inv/rap_music/music_dipoles.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_music_dipoles",
+      "test_resolves": true,
+      "example": "ex_inverse_rap_music",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage",
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage",
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/music-dipoles.mdx",
+      "python_equiv": "mne.beamformer.rap_music / mne.beamformer.trap_music",
       "example_eligible": true,
       "exempt_reason": null
     },
