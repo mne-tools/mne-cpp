@@ -130,6 +130,11 @@ jobs:
     - name: Validate workflow scenarios
       run: python3 scripts/quality/validate_workflow_scenarios.py
 
+    # T28.1 (D63): the JSON Schema of MNE Launcher's manifest is valid, and a manifest make_manifest.py builds and signs
+    # passes it, its signature and its archives.
+    - name: Validate the launcher manifest
+      run: python3 scripts/release/validate_launcher_manifest.py --self-test
+
     # Onboarding CI runs the commands the build guide shows, so both must change together.
     - name: Check documented onboarding commands
       run: python3 scripts/onboarding/extract_setup_commands.py --check

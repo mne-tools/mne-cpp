@@ -287,11 +287,7 @@ def build(args: argparse.Namespace) -> int:
     text = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_bytes(text)
-    seeds = []
-    if args.key:
-        seeds.append(launcher_signing.read_seed(path=args.key))
-    if args.key_env:
-        seeds.append(launcher_signing.read_seed(variable=args.key_env))
+    seeds = [launcher_signing.read_seed(path=path) for path in args.key] + [launcher_signing.read_seed(variable=name) for name in args.key_env]
     if seeds:
         (out / "manifest.json.sig").write_text(launcher_signing.signature_file(text, seeds), encoding="utf-8")
     else:
@@ -345,8 +341,8 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--arch", choices=["x86_64", "arm64", "universal"], help="default: this one")
     make.add_argument("--components", help="only these components, comma-separated")
     make.add_argument("--tools", help="only these tools in the component tools, comma-separated")
-    make.add_argument("--key", help="a file with the private key (64 hex digits)")
-    make.add_argument("--key-env", help="an environment variable with the private key")
+    make.add_argument("--key", action="append", default=[], help="a file with a private key (64 hex digits); may be repeated (key rotation)")
+    make.add_argument("--key-env", action="append", default=[], help="an environment variable with a private key; may be repeated")
     make.add_argument("--base-url", help="where the archives will be (default: archives/ beside the manifest)")
     make.add_argument("--merge", help="a manifest of another platform to add these archives to")
     make.add_argument("--published", help="the publication time, YYYY-MM-DDTHH:MM:SSZ (default: now)")
