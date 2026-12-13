@@ -40,7 +40,7 @@ enum class AnalyzeFileKind
 {
     Unknown,        /**< Nothing MNE Analyze reads; its FIFF structure is still shown if it is a FIFF file. */
     Project,        /**< An MNA project (.mna JSON, .mnx CBOR) with its subjects, sessions and files. */
-    Raw,            /**< Raw measurement data (FIFF). */
+    Raw,            /**< Raw measurement data (FIFF, EDF, BDF, BrainVision). */
     Evoked,         /**< Evoked responses (-ave.fif). */
     Covariance,     /**< A noise covariance (-cov.fif). */
     Forward,        /**< A forward solution (-fwd.fif). */

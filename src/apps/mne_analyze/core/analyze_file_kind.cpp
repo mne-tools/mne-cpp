@@ -265,6 +265,10 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     if (has_suffix(name, {".mgz", ".mgh", ".nii", ".nii.gz"})) {
         return AnalyzeFileKind::MriVolume;
     }
+    // Raw data of EEG systems, which read_raw() reads beside FIFF
+    if (has_suffix(name, {".edf", ".bdf", ".vhdr", ".ahdr"})) {
+        return AnalyzeFileKind::Raw;
+    }
     if (has_suffix(name, {".annot"})) {
         return AnalyzeFileKind::Annotation;
     }

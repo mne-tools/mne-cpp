@@ -147,7 +147,7 @@ void test_kinds()
         {"mne-cpp-test-data/subjects/sample/label/lh.aparc.annot", AnalyzeFileKind::Annotation},
         {"mne-cpp-test-data/subjects/sample/label/lh.V1.label", AnalyzeFileKind::Label},
         {"mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_electrodes.tsv", AnalyzeFileKind::Electrodes},
-        {"mne-cpp-test-data/EEG/test_reduced.edf", AnalyzeFileKind::Unknown},
+        {"mne-cpp-test-data/EEG/test_reduced.edf", AnalyzeFileKind::Raw},
     };
     for (const auto& [file, kind] : files) {
         const AnalyzeFileKind found = detect_analyze_file_kind(data(file));
@@ -158,6 +158,8 @@ void test_kinds()
     }
     CHECK(detect_analyze_file_kind(resource_path("mne_scan/setups/scan_dspm.mna")) == AnalyzeFileKind::Project);
     CHECK(detect_analyze_file_kind(resource_path("mne_scan/images/mne_scan_logo_128.png")) == AnalyzeFileKind::Image);
+    // BrainVision recordings are raw data too, as EDF
+    CHECK(detect_analyze_file_kind(data("mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr")) == AnalyzeFileKind::Raw);
 }
 
 //=============================================================================================================
