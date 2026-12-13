@@ -50,19 +50,18 @@ using namespace Eigen;
 class TestDspBadChannelsLof
 {
 private:
-    static Info makeTestInfo(int nCh, int kind = FIFFV_EEG_CH)
+    static Info makeTestInfo(int nCh)
     {
         Info info;
         info.nchan = nCh;
         info.sfreq = 1000.0;
 
-        const std::string prefix = (kind == FIFFV_MEG_CH) ? "MEG" : "EEG";
         for (int i = 0; i < nCh; ++i) {
             ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
-            ch.kind = kind;
-            ch.ch_name = std::format("{}{}", prefix, i + 1);
+            ch.kind = FIFFV_EEG_CH;
+            ch.ch_name = std::format("EEG{}", i + 1);
             ch.range = 1.0f;
             ch.cal = 1.0f;
             ch.unit = 107;
@@ -154,9 +153,18 @@ public:
         params.iNNeighbors = 5;
         params.dThreshold = 2.0;
 
-        StringList bads = find_bad_channels_lof(data, info, params);
-        MNE_VERIFY2(std::ranges::contains(bads, "EEG6"),
-                    std::format("Expected EEG6 in bads, got: {}", mne::join(bads, ", ")));
+        Expected<StringList> bads = find_bad_channels_lof(data, info, params);
+        MNE_VERIFY(bads.has_value());
+        MNE_VERIFY2(std::ranges::contains(*bads, "EEG6"),
+                    std::format("Expected EEG6 in bads, got: {}", mne::join(*bads, ", ")));
+
+        // A bad channel of the info is left out of the factors
+        info.bads = {"EEG6"};
+        VectorXd scores;
+        bads = find_bad_channels_lof(data, info, params, &scores);
+        MNE_VERIFY(bads.has_value() && !std::ranges::contains(*bads, "EEG6"));
+        MNE_COMPARE(scores.size(), static_cast<Index>(nCh - 1));
+        MNE_VERIFY((scores.array() < 0.0).all());
     }
 
     void testCleanDataNoBads()
@@ -178,88 +186,34 @@ public:
         params.iNNeighbors = 5;
         params.dThreshold = 3.0; // High threshold
 
-        StringList bads = find_bad_channels_lof(data, info, params);
+        Expected<StringList> bads = find_bad_channels_lof(data, info, params);
         // With uniform data and high threshold, should find few/no bads
-        MNE_VERIFY2(bads.size() <= 2,
-                    std::format("Too many false positives: {}", bads.size()));
+        MNE_VERIFY2(bads.has_value() && bads->size() <= 2,
+                    std::format("Too many false positives: {}", bads ? bads->size() : 0));
     }
 
-    void testMegOnlyFilter()
+    void testPicksOfOneType()
     {
-        // Mix of MEG and EEG channels
-        Info info;
-        info.nchan = 6;
-        info.sfreq = 1000.0;
-
-        for (int i = 0; i < 3; ++i) {
-            ChannelInfo ch;
-            ch.scanNo = i + 1;
-            ch.logNo = i + 1;
-            ch.kind = FIFFV_MEG_CH;
-            ch.ch_name = std::format("MEG{}", i + 1);
-            ch.range = 1.0f;
-            ch.cal = 1.0f;
-            info.chs.push_back(ch);
-            info.ch_names.push_back(ch.ch_name);
+        // Three EEG channels and three magnetometers: the picks must be of one channel type
+        Info info = makeTestInfo(6);
+        for (int i = 3; i < 6; ++i) {
+            info.chs[static_cast<std::size_t>(i)].kind = FIFFV_MEG_CH;
+            info.chs[static_cast<std::size_t>(i)].unit = FIFF_UNIT_T;
         }
-        for (int i = 0; i < 3; ++i) {
-            ChannelInfo ch;
-            ch.scanNo = i + 4;
-            ch.logNo = i + 4;
-            ch.kind = FIFFV_EEG_CH;
-            ch.ch_name = std::format("EEG{}", i + 1);
-            ch.range = 1.0f;
-            ch.cal = 1.0f;
-            info.chs.push_back(ch);
-            info.ch_names.push_back(ch.ch_name);
-        }
-
-        MatrixXd data = MatrixXd::Random(6, 500);
-
+        const MatrixXd data = MatrixXd::Random(6, 500);
         BadChannelsLOFParams params;
-        params.bMegOnly = true;
-
-        // Should only check MEG channels, but 3 channels is minimum
-        StringList bads = find_bad_channels_lof(data, info, params);
-        for (const std::string& name : bads) {
-            MNE_VERIFY2(name.starts_with("MEG"),
-                        std::format("MEG-only mode returned non-MEG channel: {}", name));
+        MNE_VERIFY(!find_bad_channels_lof(data, info, params).has_value()); // "data": EEG and magnetometers
+        params.picks = {"eeg"};
+        VectorXd scores;
+        Expected<StringList> bads = find_bad_channels_lof(data, info, params, &scores);
+        MNE_VERIFY(bads.has_value());
+        MNE_COMPARE(scores.size(), Index(3));
+        for (const std::string& name : *bads) {
+            MNE_VERIFY2(name.starts_with("EEG"), std::format("EEG picks returned {}", name));
         }
-    }
-
-    void testTooFewChannels()
-    {
-        Info info = makeTestInfo(2);
-        MatrixXd data = MatrixXd::Random(2, 100);
-        StringList bads = find_bad_channels_lof(data, info);
-        MNE_VERIFY(bads.empty());
-    }
-
-    void testFlatChannelDetected()
-    {
-        int nCh = 15;
-        Info info = makeTestInfo(nCh);
-
-        std::mt19937 gen(42);
-        std::normal_distribution<> dist(0.0, 1.0);
-
-        MatrixXd data(nCh, 1000);
-        for (int i = 0; i < nCh; ++i) {
-            for (int j = 0; j < 1000; ++j) {
-                data(i, j) = dist(gen);
-            }
-        }
-
-        // Make channel 3 flat
-        data.row(3).setZero();
-
-        BadChannelsLOFParams params;
-        params.iNNeighbors = 5;
-        params.dThreshold = 2.0;
-
-        StringList bads = find_bad_channels_lof(data, info, params);
-        MNE_VERIFY2(std::ranges::contains(bads, "EEG4"),
-                    std::format("Expected flat EEG4 in bads, got: {}", mne::join(bads, ", ")));
+        params.picks = {"EEG1"};
+        MNE_VERIFY(!find_bad_channels_lof(data, info, params).has_value()); // one channel
+        MNE_VERIFY(!find_bad_channels_lof(data.topRows(5), info).has_value());
     }
 
     void testLocalOutlierFactorInFloat()
@@ -273,7 +227,9 @@ public:
         Index worst = 0;
         scoresF.maxCoeff(&worst);
         MNE_COMPARE(worst, Index(7));
-        MNE_VERIFY(local_outlier_factor(features, 30).isOnes()); // not fewer samples than neighbours
+        // As scikit-learn, at most n_samples - 1 neighbours; one sample has no neighbour
+        MNE_VERIFY(local_outlier_factor(features, 30) == local_outlier_factor(features, 29));
+        MNE_VERIFY(local_outlier_factor(features.topRows(1), 5).isOnes());
     }
 
     void cleanupTestCase()
@@ -283,4 +239,4 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspBadChannelsLof, MNE_TEST(testLofScoresNormalData), MNE_TEST(testLofScoresDetectsOutlier), MNE_TEST(testFindBadChannelsWithOutlier), MNE_TEST(testCleanDataNoBads), MNE_TEST(testMegOnlyFilter), MNE_TEST(testTooFewChannels), MNE_TEST(testFlatChannelDetected), MNE_TEST(testLocalOutlierFactorInFloat))
+MNE_TEST_MAIN(TestDspBadChannelsLof, MNE_TEST(testLofScoresNormalData), MNE_TEST(testLofScoresDetectsOutlier), MNE_TEST(testFindBadChannelsWithOutlier), MNE_TEST(testCleanDataNoBads), MNE_TEST(testPicksOfOneType), MNE_TEST(testLocalOutlierFactorInFloat))

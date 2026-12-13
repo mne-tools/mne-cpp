@@ -405,7 +405,12 @@ public:
         }
         MNE_COMPARE(found, events);
 
-        const std::vector<mne::EpochData> epochs = Epochs::extractEpochs(data, found, sf, -0.5, 0.5, std::nullopt, 0.0);
+        const std::vector<mne::EpochData> epochs = ecg ? create_ecg_epochs(data, raw.info, sf) : create_eog_epochs(data, raw.info, sf);
+        std::vector<int> locked;
+        for (const mne::EpochData& epoch : epochs) {
+            locked.push_back(epoch.eventSample);
+        }
+        MNE_COMPARE(locked, events);
         MNE_COMPARE(epochs.size(), events.size());
         MNE_COMPARE(epochs.front().data.cols(), 301);
         double sumSq = 0.0;

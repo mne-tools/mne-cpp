@@ -15,7 +15,7 @@ ica_oracle.json holds, for method "fastica" (FastICA of scikit-learn) and for "i
 with fit_params=dict(extended=True)):
 
 fit
-    the channels fitted, n_components_, n_iter_, pre_whitener_, pca_mean_, pca_explained_variance_, the first
+    the channels fitted and ica.get_channel_types(), n_components_, n_iter_, pre_whitener_, pca_mean_, pca_explained_variance_, the first
     n_components_ rows of pca_components_, unmixing_matrix_ and mixing_matrix_ (after ICA.fit sorted the
     components by explained variance);
 explained_variance
@@ -93,6 +93,7 @@ def fit_one(raw: mne.io.Raw, filt_raw: mne.io.Raw, method: str, fit_params: dict
         "extended": bool((fit_params or {}).get("extended", False)),
         "fit": {
             "ch_names": ica.ch_names,
+            "channel_types": ica.get_channel_types(),
             "n_components": int(ica.n_components_),
             "n_iter": int(ica.n_iter_),
             "n_samples": int(ica.n_samples_),

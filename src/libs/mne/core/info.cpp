@@ -26,6 +26,7 @@
 #include "info.h"
 
 #include "channel_name.h"
+#include "constants.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -39,6 +40,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <format>
 #include <memory>
 #include <vector>
 #include <cstdint>
@@ -309,6 +312,119 @@ Info Info::pick_info(const RowVectorXi& sel) const
     std::erase_if(res.bads, [&res](const std::string& bad) { return !mne::has_channel(res.ch_names, bad); });
 
     return res;
+}
+
+//=============================================================================================================
+
+Expected<void> Info::rename_channels(const std::map<std::string, std::string>& mapping)
+{
+    StringList renamed = ch_names;
+    for (const auto& [from, to] : mapping) {
+        const int index = channelIndex(from);
+        if (index < 0) {
+            return std::unexpected(Error(ErrorCode::NotFound, std::format("rename_channels: no channel '{}'", from)));
+        }
+        renamed[static_cast<std::size_t>(index)] = to;
+    }
+    StringList sorted = renamed;
+    std::ranges::sort(sorted);
+    if (std::ranges::adjacent_find(sorted) != sorted.end()) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, "rename_channels: the new channel names are not unique"));
+    }
+    const auto rename = [&mapping](std::string& name) {
+        if (const auto it = mapping.find(name); it != mapping.end()) {
+            name = it->second;
+        }
+    };
+    for (std::size_t k = 0; k < chs.size(); ++k) {
+        chs[k].ch_name = renamed[k];
+    }
+    ch_names = renamed;
+    std::ranges::for_each(bads, rename);
+    for (Projection& proj : projs) {
+        std::ranges::for_each(proj.data.col_names, rename);
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+Expected<void> Info::set_channel_types(const std::map<std::string, std::string>& mapping)
+{
+    // MNE-Python's _human2fiff, _human2unit (get_channel_type_constants(include_defaults=True)) and coil types
+    struct TypeConstants
+    {
+        int kind;
+        int unit;
+        int coil;
+    };
+    constexpr int unitSiemens = 110;
+    constexpr int unitVoltsPerSquareMetre = 117;
+    constexpr int unitPixel = 210;
+    constexpr int kindDipole = 1000;
+    constexpr int kindGoodness = 1001;
+    static const std::map<std::string, TypeConstants, std::less<>> constants{
+        {"grad", {FIFFV_MEG_CH, FIFF_UNIT_T_M, FIFFV_COIL_NONE}},
+        {"mag", {FIFFV_MEG_CH, FIFF_UNIT_T, FIFFV_COIL_NONE}},
+        {"ref_meg", {FIFFV_REF_MEG_CH, FIFF_UNIT_T, FIFFV_COIL_NONE}},
+        {"eeg", {FIFFV_EEG_CH, FIFF_UNIT_V, FIFFV_COIL_EEG}},
+        {"seeg", {FIFFV_SEEG_CH, FIFF_UNIT_V, FIFFV_COIL_EEG}},
+        {"dbs", {FIFFV_DBS_CH, FIFF_UNIT_V, FIFFV_COIL_EEG}},
+        {"ecog", {FIFFV_ECOG_CH, FIFF_UNIT_V, FIFFV_COIL_EEG}},
+        {"eog", {FIFFV_EOG_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"emg", {FIFFV_EMG_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"ecg", {FIFFV_ECG_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"resp", {FIFFV_RESP_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"bio", {FIFFV_BIO_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"misc", {FIFFV_MISC_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"stim", {FIFFV_STIM_CH, FIFF_UNIT_V, FIFFV_COIL_NONE}},
+        {"exci", {FIFFV_EXCI_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"syst", {FIFFV_SYST_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"ias", {FIFFV_IAS_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"gof", {kindGoodness, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"dipole", {kindDipole, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+        {"fnirs_cw_amplitude", {FIFFV_FNIRS_CH, FIFF_UNIT_V, FIFFV_COIL_FNIRS_CW_AMPLITUDE}},
+        {"fnirs_fd_ac_amplitude", {FIFFV_FNIRS_CH, FIFF_UNIT_V, FIFFV_COIL_FNIRS_FD_AC_AMPLITUDE}},
+        {"fnirs_fd_phase", {FIFFV_FNIRS_CH, FIFF_UNIT_RAD, FIFFV_COIL_FNIRS_FD_PHASE}},
+        {"fnirs_od", {FIFFV_FNIRS_CH, FIFF_UNIT_NONE, FIFFV_COIL_FNIRS_OD}},
+        {"hbo", {FIFFV_FNIRS_CH, FIFF_UNIT_MOL, FIFFV_COIL_FNIRS_HBO}},
+        {"hbr", {FIFFV_FNIRS_CH, FIFF_UNIT_MOL, FIFFV_COIL_FNIRS_HBR}},
+        {"csd", {FIFFV_EEG_CH, unitVoltsPerSquareMetre, FIFFV_COIL_NONE}},
+        {"temperature", {FIFFV_TEMPERATURE_CH, FIFF_UNIT_CEL, FIFFV_COIL_NONE}},
+        {"gsr", {FIFFV_GALVANIC_CH, unitSiemens, FIFFV_COIL_NONE}},
+        {"eyegaze", {FIFFV_EYETRACK_CH, unitPixel, FIFFV_COIL_NONE}},
+        {"pupil", {FIFFV_EYETRACK_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}},
+    };
+    std::vector<ChannelInfo> changed = chs;
+    for (const auto& [name, type] : mapping) {
+        const int index = channelIndex(name);
+        if (index < 0) {
+            return std::unexpected(Error(ErrorCode::NotFound, std::format("set_channel_types: no channel '{}'", name)));
+        }
+        const auto it = constants.find(type);
+        if (it == constants.end()) {
+            return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("set_channel_types: unknown channel type '{}'", type)));
+        }
+        ChannelInfo& ch = changed[static_cast<std::size_t>(index)];
+        if (ch.kind != it->second.kind) {
+            for (const Projection& proj : projs) {
+                if (has_channel(proj.data.col_names, name)) {
+                    return std::unexpected(
+                        Error(ErrorCode::InvalidArgument, std::format("set_channel_types: {} is a channel of the projector \"{}\"", name, proj.desc)));
+                }
+            }
+        }
+        ch.kind = it->second.kind;
+        if (ch.unit != it->second.unit) {
+            ch.unit_mul = FIFF_UNITM_NONE;
+        }
+        ch.unit = it->second.unit;
+        // As MNE-Python: the coil of the EEG-like and fNIRS types, none for every other one (csd and the eye tracking
+        // types too, which set_channel_types_eyetrack sets)
+        ch.chpos.coil_type = it->second.coil;
+    }
+    chs = std::move(changed);
+    return {};
 }
 
 //=============================================================================================================

@@ -52,6 +52,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <map>
+#include <string>
 #include <vector>
 #include <chrono>
 #include <memory>
@@ -214,6 +216,35 @@ public:
      * @return Info modified according to sel.
      */
     Info pick_info(const Eigen::RowVectorXi& sel = Eigen::RowVectorXi()) const;
+
+    //=========================================================================================================
+    /**
+     * Renames channels as mne.rename_channels(info, mapping) / inst.rename_channels(mapping): in the channel
+     * descriptors, ch_names, the bad channels and the channel names of the projectors.
+     *
+     * @param[in] mapping   Old name to new name.
+     *
+     * @return Nothing, or why not (a channel that does not exist, names no longer unique); then the info is
+     *         unchanged.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> rename_channels(const std::map<std::string, std::string>& mapping);
+
+    //=========================================================================================================
+    /**
+     * Changes channel types as inst.set_channel_types(mapping): the kind, the unit (its multiplier reset when the
+     * unit changes) and the coil type (FIFFV_COIL_EEG for "eeg", "seeg", "ecog" and "dbs", the fNIRS coils for
+     * their types, none else) of each channel, as MNE-Python's tables.
+     *
+     * @param[in] mapping   Channel name to channel type ("eeg", "eog", "ecg", "emg", "misc", "stim", "seeg", ...).
+     *
+     * @return Nothing, or why not (an unknown channel or type, a channel of a projector that would change its kind);
+     *         then the info is unchanged.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> set_channel_types(const std::map<std::string, std::string>& mapping);
 
     //=========================================================================================================
     /**

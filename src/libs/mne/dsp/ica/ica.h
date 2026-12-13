@@ -201,6 +201,9 @@ public:
     /** @return The topographies of the components (fitted channels x components), as ica.get_components(). @since 3.0.0 */
     [[nodiscard]] Eigen::MatrixXd get_components() const;
 
+    /** @return The type of every fitted channel ("mag", "grad", "eeg", ...), as ica.get_channel_types(). @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> get_channel_types() const;
+
     //=========================================================================================================
     /**
      * @param[in] raw_info     The measurement info of @p data.
@@ -293,7 +296,13 @@ public:
                                     double h_freq = 16.0,
                                     const std::string& measure = "zscore");
 
-    /** @return The "auto" threshold of find_bads_ecg's ctps for a sampling frequency, as ICA._get_ctps_threshold(). @since 3.0.0 */
+    //=========================================================================================================
+    /**
+     * @param[in] sfreq          The sampling frequency in Hz.
+     * @param[in] pk_threshold   The -log10 of the p-value the Kuiper statistic is chosen for (20: p = 1e-20).
+     * @return The "auto" threshold of find_bads_ecg's ctps, as ICA._get_ctps_threshold().
+     * @since 3.0.0
+     */
     static double ctps_threshold(double sfreq, double pk_threshold = 20.0);
 
     //=========================================================================================================

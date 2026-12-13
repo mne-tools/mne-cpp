@@ -17,17 +17,14 @@
 #include "bad_channels_lof.h"
 
 #include <mne/core/info.h>
-#include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
-#include <cmath>
-#include <numeric>
-#include <vector>
+#include <format>
+#include <set>
+#include <string>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -47,72 +44,45 @@ VectorXd mne::compute_lof_scores(const MatrixXd& features, int k)
 
 //=============================================================================================================
 
-mne::StringList mne::find_bad_channels_lof(const MatrixXd& data,
-                                           const Info& info,
-                                           const BadChannelsLOFParams& params)
+Expected<mne::StringList> mne::find_bad_channels_lof(const MatrixXd& data,
+                                                     const Info& info,
+                                                     const BadChannelsLOFParams& params,
+                                                     VectorXd* scores)
 {
-    // Select channel indices based on type filter
-    std::vector<int> chIdx;
-    for (int i = 0; i < std::ssize(info.chs); ++i) {
-        if (params.bMegOnly && info.chs[i].kind != FIFFV_MEG_CH)
-            continue;
-        if (params.bEegOnly && info.chs[i].kind != FIFFV_EEG_CH)
-            continue;
-        if (!params.bMegOnly && !params.bEegOnly) {
-            if (info.chs[i].kind != FIFFV_MEG_CH && info.chs[i].kind != FIFFV_EEG_CH)
-                continue;
-        }
-        chIdx.push_back(i);
+    // Adapted from mne.preprocessing.find_bad_channels_lof (MNE-Python, BSD-3-Clause).
+    if (data.rows() != info.nchan) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("find_bad_channels_lof: {} rows of data for {} channels", data.rows(), info.nchan)));
+    }
+    Expected<RowVectorXi> picks = info.pick(params.picks.empty() ? StringList{"data"} : params.picks, true);
+    if (!picks) {
+        return std::unexpected(picks.error());
+    }
+    std::set<std::string> types;
+    for (Index k = 0; k < picks->size(); ++k) {
+        types.insert(info.channel_type((*picks)(k)));
+    }
+    if (types.size() != 1) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("find_bad_channels_lof: need exactly one channel type in picks, got {}", types.size())));
+    }
+    if (picks->size() < 2) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, "find_bad_channels_lof: fewer than two channels picked"));
     }
 
-    const int nCh = static_cast<int>(chIdx.size());
-    if (nCh < 3) {
-        return StringList();
+    MatrixXd picked(picks->size(), data.cols());
+    for (Index k = 0; k < picks->size(); ++k) {
+        picked.row(k) = data.row((*picks)(k));
+    }
+    // The time courses are the features, as LocalOutlierFactor(n_neighbors, metric="euclidean").fit_predict(data)
+    const VectorXd lof = compute_lof_scores(picked, params.iNNeighbors);
+    if (scores) {
+        *scores = -lof;
     }
 
-    // Compute features: [std_dev, kurtosis, max_abs]
-    const int nFeatures = 3;
-    MatrixXd features(nCh, nFeatures);
-
-    for (int i = 0; i < nCh; ++i) {
-        const RowVectorXd row = data.row(chIdx[i]);
-        const int nTimes = static_cast<int>(row.size());
-        const double mean = row.mean();
-
-        // Standard deviation
-        double variance = (row.array() - mean).square().sum() / static_cast<double>(nTimes);
-        double stdDev = std::sqrt(variance);
-        features(i, 0) = stdDev;
-
-        // Kurtosis (excess)
-        double m4 = (row.array() - mean).pow(4.0).sum() / static_cast<double>(nTimes);
-        double kurt = (variance > 1e-30) ? m4 / (variance * variance) - 3.0 : 0.0;
-        features(i, 1) = kurt;
-
-        // Max absolute value
-        features(i, 2) = row.array().abs().maxCoeff();
-    }
-
-    // Normalise features to zero mean, unit variance
-    for (int f = 0; f < nFeatures; ++f) {
-        double fMean = features.col(f).mean();
-        double fStd = std::sqrt((features.col(f).array() - fMean).square().mean());
-        if (fStd > 1e-30) {
-            features.col(f) = (features.col(f).array() - fMean) / fStd;
+    StringList bads;
+    for (Index k = 0; k < lof.size(); ++k) {
+        if (lof(k) >= params.dThreshold) {
+            bads.push_back(info.ch_names[static_cast<std::size_t>((*picks)(k))]);
         }
     }
-
-    // Compute LOF scores
-    int k = std::min(params.iNNeighbors, nCh - 1);
-    VectorXd lof = compute_lof_scores(features, k);
-
-    // Flag channels above threshold
-    StringList badChannels;
-    for (int i = 0; i < nCh; ++i) {
-        if (lof(i) > params.dThreshold) {
-            badChannels.push_back(info.ch_names[chIdx[i]]);
-        }
-    }
-
-    return badChannels;
+    return bads;
 }

@@ -314,8 +314,8 @@ int main()
     //! [find_bad_channels_lof_usage]
     BadChannelsLOFParams lofParams;
     lofParams.iNNeighbors = 4;
-    lofParams.bEegOnly = true;
-    const StringList lofBad = find_bad_channels_lof(data, info, lofParams); // features: std, kurtosis, max |x|
+    lofParams.picks = {"eeg"};
+    const StringList lofBad = find_bad_channels_lof(data, info, lofParams).value_or(StringList()); // the EEG time courses
 
     MatrixXd features(6, 2); // the generic LOF score on a 2-D point cloud: one far point
     features << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.1, 0.1, 0.05, 0.05, 3.0, 3.0;
@@ -363,10 +363,10 @@ int main()
     for (int r = 0; r < events.rows(); ++r) {
         stim.block(0, events(r, 0), kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
     }
-    fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
+    const bool stimFixed = fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008).has_value(); // a line from -4 ms to +8 ms
     //! [fix_stim_artifact_usage]
     // Inside the window the data must be the straight line between the clean samples at 499 and 502
-    double stimErr = 0.0;
+    double stimErr = stimFixed ? 0.0 : 1.0;
     for (int s = 0; s <= 3; ++s) {
         const VectorXd line = data.col(499) + (data.col(502) - data.col(499)) * (s / 3.0);
         stimErr = std::max(stimErr, (stim.col(499 + s) - line).topRows(kEeg).cwiseAbs().maxCoeff());

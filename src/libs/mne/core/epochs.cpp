@@ -687,6 +687,7 @@ std::vector<EpochData> Epochs::extractEpochs(const MatrixXd& matData,
         epoch.tmin = static_cast<float>(dTmin);
         epoch.tmax = static_cast<float>(dTmax);
         epoch.event = bHaveCodes ? eventCodes[ev] : 1;
+        epoch.eventSample = evSamp;
         epoch.bReject = false;
 
         // Baseline correction

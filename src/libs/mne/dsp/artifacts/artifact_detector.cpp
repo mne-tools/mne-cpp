@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "artifact_detector.h"
+#include <mne/core/epochs.h>
 
 #include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/peak_finder.h>
@@ -315,4 +316,26 @@ std::vector<Projection> ArtifactDetector::computeProjEog(const MatrixXd& matData
                                                          const ArtifactProjectionParams& proj, const EOGEventParams& detect)
 {
     return exgProjectors(matData, fiffInfo, dSFreq, detectEog(matData, fiffInfo, dSFreq, detect), proj, "EOG");
+}
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::vector<EpochData> mne::create_ecg_epochs(const MatrixXd& data, const Info& info, double sfreq, double tmin, double tmax, double l_freq, double h_freq)
+{
+    ECGEventParams params;
+    params.dFilterLow = l_freq;
+    params.dFilterHigh = h_freq;
+    return Epochs::extractEpochs(data, ArtifactDetector::detectEcg(data, info, sfreq, params), sfreq, tmin, tmax, std::nullopt, 0.0);
+}
+
+//=============================================================================================================
+
+std::vector<EpochData> mne::create_eog_epochs(const MatrixXd& data, const Info& info, double sfreq, double tmin, double tmax, double l_freq, double h_freq)
+{
+    EOGEventParams params;
+    params.dFilterLow = l_freq;
+    params.dFilterHigh = h_freq;
+    return Epochs::extractEpochs(data, ArtifactDetector::detectEog(data, info, sfreq, params), sfreq, tmin, tmax, std::nullopt, 0.0);
 }

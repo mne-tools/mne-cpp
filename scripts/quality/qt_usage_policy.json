@@ -817,10 +817,16 @@
       "test_dsp_filter_kernel_file": {
         "qt_free": true
       },
+      "test_dsp_filter_python": {
+        "qt_free": true
+      },
       "test_dsp_fir_filter": {
         "qt_free": true
       },
       "test_dsp_ica": {
+        "qt_free": true
+      },
+      "test_dsp_ica_python": {
         "qt_free": true
       },
       "test_dsp_iir_filter": {
@@ -832,6 +838,9 @@
       "test_dsp_maxwell_filter": {
         "qt_free": true
       },
+      "test_dsp_maxwell_python": {
+        "qt_free": true
+      },
       "test_dsp_movement_compensation": {
         "qt_free": true
       },
@@ -839,6 +848,9 @@
         "qt_free": true
       },
       "test_dsp_peak_finder": {
+        "qt_free": true
+      },
+      "test_dsp_preprocessing_python": {
         "qt_free": true
       },
       "test_dsp_resample": {

@@ -7,11 +7,10 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Declaration of fix_stim_artifact — stimulus artifact repair by interpolation or zeroing.
+ * @brief    Declaration of fix_stim_artifact — stimulus artifact repair by interpolation, tapering or the baseline.
  *
- * Repairs stimulus artifacts in continuous data by replacing samples in a window around each
- * stimulus event with either linearly interpolated values (from the window boundaries) or zeros.
- * This mirrors the functionality of MNE-Python's mne.preprocessing.fix_stim_artifact().
+ * Repairs stimulus artifacts in continuous data in a window around each stimulus event by linear interpolation,
+ * a (1 - Hann) taper or the baseline mean, as mne.preprocessing.fix_stim_artifact().
  *
  * @snippet ex_dsp_artifacts/main.cpp fix_stim_artifact_usage
  */
@@ -24,12 +23,20 @@
 //=============================================================================================================
 
 #include <mne/dsp/dsp_global.h>
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
 #include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <optional>
+#include <utility>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -44,37 +51,44 @@ namespace mne
  */
 enum class StimArtifactMode
 {
-    Linear, /**< Linear interpolation across the artifact window. */
-    Window  /**< Zero-pad (set to zero) the artifact window. */
+    Linear,  /**< Linear interpolation between the first sample of the window and the sample after it ("linear"). */
+    Window,  /**< Multiplication by 1 - hann(4) spread over the window: zero inside, tapered ends ("window"). */
+    Constant /**< The mean of the baseline before the event ("constant"). */
 };
 
 //=============================================================================================================
 /**
- * @brief Repair stimulus artifacts by interpolating or zeroing data around events.
+ * @brief Repairs stimulus artifacts around events as mne.preprocessing.fix_stim_artifact.
  *
- * For each event sample, the data in the window [event + tmin_samples, event + tmax_samples]
- * is either linearly interpolated from the boundary values or set to zero.
+ * For each event the samples event + ceil(sfreq * tmin) up to, but not including, event + ceil(sfreq * tmax) of
+ * the picked rows are replaced, one event after the other.
  *
- * @param[in,out] data         Data matrix (n_channels x n_times). Modified in-place.
- * @param[in]     events       Event matrix (Nx3: [sample, before, after]). Only the sample
- *                             column (col 0) is used to locate artifact windows.
+ * @param[in,out] data         Data matrix (n_channels x n_times), changed in place.
+ * @param[in]     events       Events (n x 3: sample, before, after) in samples of the recording.
  * @param[in]     sfreq        Sampling frequency in Hz.
- * @param[in]     eventId      If >= 0, only process events where column 2 (after) matches
- *                             this value. If < 0, process all events. Default: -1.
- * @param[in]     tmin         Start of artifact window in seconds relative to event
- *                             (negative = before event). Default: 0.0 (event onset).
- * @param[in]     tmax         End of artifact window in seconds relative to event.
- *                             Default: 0.01 (10 ms after event).
- * @param[in]     mode         Repair mode (Linear interpolation or zero-padding).
- *                             Default: StimArtifactMode::Linear.
+ * @param[in]     eventId      Only the events with this id (column 2); a negative id takes every event.
+ * @param[in]     tmin         Start of the window in seconds relative to the event.
+ * @param[in]     tmax         End of the window in seconds relative to the event.
+ * @param[in]     mode         How the window is filled.
+ * @param[in]     baseline     The baseline (from, to) in seconds relative to the event; needed by the constant mode.
+ * @param[in]     first_samp   The sample of the recording at column 0 of @p data.
+ * @param[in]     picks        The rows to repair; all rows if empty (MNE-Python takes the data channels).
+ *
+ * @return Nothing, or why nothing was changed: no events, a window of fewer than 4 samples in the window mode, no
+ *         baseline in the constant mode, a pick outside the data, or a window or baseline outside the data.
+ *
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT void fix_stim_artifact(Eigen::MatrixXd& data,
-                                        const Eigen::MatrixXi& events,
-                                        double sfreq,
-                                        int eventId = -1,
-                                        double tmin = 0.0,
-                                        double tmax = 0.01,
-                                        StimArtifactMode mode = StimArtifactMode::Linear);
+DSPSHARED_EXPORT Expected<void> fix_stim_artifact(Eigen::MatrixXd& data,
+                                                  const Eigen::MatrixXi& events,
+                                                  double sfreq,
+                                                  int eventId = -1,
+                                                  double tmin = 0.0,
+                                                  double tmax = 0.01,
+                                                  StimArtifactMode mode = StimArtifactMode::Linear,
+                                                  std::optional<std::pair<double, double>> baseline = std::nullopt,
+                                                  int first_samp = 0,
+                                                  const Eigen::RowVectorXi& picks = Eigen::RowVectorXi());
 
 } // namespace mne
 

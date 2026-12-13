@@ -19,6 +19,7 @@
 #include <mne/dsp/artifacts/annotate_artifact.h>
 #include <mne/base/log.h>
 #include <mne/dsp/filter/fir_filter.h>
+#include <mne/core/annotations.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>

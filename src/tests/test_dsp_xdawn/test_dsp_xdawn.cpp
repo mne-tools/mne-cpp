@@ -12,6 +12,7 @@
 
 
 #include "../common/mne_test.h"
+#include <mne/core/epochs.h>
 #include <mne/dsp/xdawn.h>
 
 #include <Eigen/Dense>

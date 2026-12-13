@@ -8,9 +8,11 @@ project(mne_dsp
 )
 
 set(SOURCES
+  channel_interpolation.cpp
   eeg_reference.cpp
   peak_finder.cpp
   rank_one_update.cpp
+  raw_editing.cpp
   raw_processing.cpp
   recursive_covariance.cpp
   simulate.cpp
@@ -55,9 +57,11 @@ set(SOURCES
 set(HEADERS
   dsp.h
   dsp_global.h
+  channel_interpolation.h
   eeg_reference.h
   peak_finder.h
   rank_one_update.h
+  raw_editing.h
   raw_processing.h
   recursive_covariance.h
   simulate.h

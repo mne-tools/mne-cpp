@@ -13,7 +13,8 @@
  * artifacts with ICA": sample_audvis_raw.fif cropped to 60 s, picked to magnetometers, EEG, stimulus and EOG, a copy
  * high-pass filtered at 1 Hz, ICA(n_components=15, max_iter="auto", random_state=97) fitted with fastica, infomax and
  * extended infomax. Compared are ICA.fit (pre_whitener_, pca_mean_, pca_explained_variance_, pca_components_,
- * unmixing_matrix_, mixing_matrix_, n_iter_), ICA.get_components, ICA.get_explained_variance_ratio, ICA.get_sources,
+ * unmixing_matrix_, mixing_matrix_, n_iter_), ICA.get_components, ICA.get_channel_types, ICA.get_explained_variance_ratio,
+ * ICA.get_sources,
  * ICA.score_sources, ICA.find_bads_eog, ICA.find_bads_ecg (ctps and correlation), ICA.apply,
  * mne.preprocessing.infomax (through ICA.fit) and mne.preprocessing.ica_find_ecg_events / ica_find_eog_events.
  *
@@ -290,6 +291,8 @@ private:
 
         // ICA.fit
         MNE_COMPARE(std::vector<std::string>(ica.info.ch_names.begin(), ica.info.ch_names.end()), strings_of(fitted["ch_names"]));
+        // ICA.get_channel_types: the type of every fitted channel
+        MNE_COMPARE(ica.get_channel_types(), strings_of(fitted["channel_types"]));
         MNE_COMPARE(ica.n_components, static_cast<int>(fitted["n_components"].to_integer()));
         MNE_COMPARE(ica.n_samples, static_cast<int>(fitted["n_samples"].to_integer()));
         MNE_COMPARE(ica.n_iter, static_cast<int>(fitted["n_iter"].to_integer()));

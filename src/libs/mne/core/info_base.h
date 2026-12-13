@@ -37,6 +37,7 @@
 //=============================================================================================================
 
 #include "core_global.h"
+#include <mne/base/error.h>
 #include <mne/base/string_utils.h>
 #include "info_id.h"
 #include "channel_info.h"
@@ -172,6 +173,23 @@ public:
      * @return The selector (row vector).
      */
     static Eigen::RowVectorXi pick_channels_regexp(const StringList& ch_names, const std::string& regexp);
+
+    //=========================================================================================================
+    /**
+     * Picks channels as inst.pick(picks, exclude) of MNE-Python: either channel types ("grad", "mag", "eeg",
+     * "eog", ..., "meg" for the MEG sensors, "data" for the data channels without the reference MEG sensors, "all"),
+     * which pick the channels of those types in channel order, or channel names, which pick them in the order given.
+     * pick_types(meg="grad", eog=True) is pick({"grad", "eog"}, true).
+     *
+     * @param[in] picks          The channel types or the channel names.
+     * @param[in] exclude_bads   Whether the bad channels are left out (exclude="bads").
+     *
+     * @return The channel indices, or why there are none (a name that is neither a type nor a channel, types and
+     *         names mixed, nothing picked).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<Eigen::RowVectorXi> pick(const StringList& picks, bool exclude_bads = false) const;
 
     //=========================================================================================================
     /**

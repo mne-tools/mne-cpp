@@ -41,6 +41,15 @@
 #include <vector>
 
 //=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+namespace mne
+{
+struct EpochData;
+}
+
+//=============================================================================================================
 // DEFINE NAMESPACE mne
 //=============================================================================================================
 
@@ -202,6 +211,58 @@ private:
     /** R-peak search of mne.preprocessing.qrs_detector on an already filtered ECG. */
     static std::vector<int> qrsDetector(const Eigen::RowVectorXd& filtered, double dSFreq, double dThreshold, double dTStart);
 };
+
+//=============================================================================================================
+/**
+ * Epochs around the heart beats as mne.preprocessing.create_ecg_epochs(raw, tmin, tmax, l_freq, h_freq): the beats
+ * of ArtifactDetector::detectEcg with the ECG band-passed @p l_freq - @p h_freq (the ECG channel, else the mean of
+ * the magnetometers), epochs of every channel of the unfiltered data from @p tmin to @p tmax, no baseline.
+ *
+ * @param[in] data     Raw data (n_channels × n_samples), calibrated.
+ * @param[in] info     Measurement info.
+ * @param[in] sfreq    Sampling frequency in Hz.
+ * @param[in] tmin     Start of the epochs relative to the beat in s.
+ * @param[in] tmax     End of the epochs relative to the beat in s.
+ * @param[in] l_freq   High-pass edge of the beat detection in Hz.
+ * @param[in] h_freq   Low-pass edge of the beat detection in Hz.
+ *
+ * @return The epochs, each locked to a beat (samples from the first sample of @p data).
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT std::vector<EpochData> create_ecg_epochs(const Eigen::MatrixXd& data,
+                                                          const mne::Info& info,
+                                                          double sfreq,
+                                                          double tmin = -0.5,
+                                                          double tmax = 0.5,
+                                                          double l_freq = 8.0,
+                                                          double h_freq = 16.0);
+
+//=============================================================================================================
+/**
+ * Epochs around the blinks as mne.preprocessing.create_eog_epochs(raw, tmin, tmax, l_freq, h_freq): the blinks of
+ * ArtifactDetector::detectEog (EOG band-passed @p l_freq - @p h_freq), epochs of every channel of the unfiltered data
+ * from @p tmin to @p tmax, no baseline.
+ *
+ * @param[in] data     Raw data (n_channels × n_samples), calibrated.
+ * @param[in] info     Measurement info.
+ * @param[in] sfreq    Sampling frequency in Hz.
+ * @param[in] tmin     Start of the epochs relative to the blink in s.
+ * @param[in] tmax     End of the epochs relative to the blink in s.
+ * @param[in] l_freq   High-pass edge of the blink detection in Hz.
+ * @param[in] h_freq   Low-pass edge of the blink detection in Hz.
+ *
+ * @return The epochs, each locked to a blink (samples from the first sample of @p data).
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT std::vector<EpochData> create_eog_epochs(const Eigen::MatrixXd& data,
+                                                          const mne::Info& info,
+                                                          double sfreq,
+                                                          double tmin = -0.5,
+                                                          double tmax = 0.5,
+                                                          double l_freq = 1.0,
+                                                          double h_freq = 10.0);
 
 } // namespace mne
 

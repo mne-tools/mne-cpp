@@ -22,10 +22,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "channel_interpolation.h"
 #include "dsp_global.h"
 #include "eeg_reference.h"
 #include "peak_finder.h"
 #include "rank_one_update.h"
+#include "raw_editing.h"
 #include "raw_processing.h"
 #include "recursive_covariance.h"
 #include "simulate.h"

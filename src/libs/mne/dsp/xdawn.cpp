@@ -17,6 +17,7 @@
 #include "xdawn.h"
 
 #include <mne/base/log.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

@@ -40,6 +40,7 @@
 #include <unordered_set>
 #include <stdexcept>
 #include <cstdint>
+#include <format>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -123,6 +124,51 @@ std::string InfoBase::channel_type(std::int32_t idx) const
     if (type.empty())
         throw std::invalid_argument("Unknown channel type for channel " + this->chs[idx].ch_name);
     return type;
+}
+
+//=============================================================================================================
+
+Expected<RowVectorXi> InfoBase::pick(const StringList& picks, bool exclude_bads) const
+{
+    static const std::vector<std::string_view> types{"grad", "mag", "ref_meg", "eeg", "csd", "seeg", "dbs", "ecog", "eog", "emg", "ecg", "resp", "bio",
+                                                     "misc", "stim", "exci", "syst", "ias", "gof", "dipole", "chpi", "temperature", "gsr", "hbo", "hbr",
+                                                     "fnirs_cw_amplitude", "fnirs_fd_ac_amplitude", "fnirs_fd_phase", "fnirs_od", "eyegaze", "pupil",
+                                                     "meg", "data", "all"};
+    static const std::vector<std::string_view> dataTypes{"grad", "mag", "eeg", "csd", "seeg", "dbs", "ecog", "hbo", "hbr", "fnirs_cw_amplitude",
+                                                         "fnirs_fd_ac_amplitude", "fnirs_fd_phase", "fnirs_od"};
+    const auto isType = [](const std::string& pick) {
+        return std::ranges::find(types, pick) != types.end();
+    };
+    std::vector<int> sel;
+    if (!picks.empty() && std::ranges::all_of(picks, isType)) {
+        for (int k = 0; k < std::ssize(chs); ++k) {
+            const std::string type = channelTypeName(chs[static_cast<std::size_t>(k)]);
+            const bool wanted = std::ranges::any_of(picks, [&type](const std::string& pick) {
+                return pick == type || pick == "all" || (pick == "meg" && (type == "grad" || type == "mag")) ||
+                    (pick == "data" && std::ranges::find(dataTypes, type) != dataTypes.end());
+            });
+            if (wanted && !(exclude_bads && isBad(ch_names[static_cast<std::size_t>(k)]))) {
+                sel.push_back(k);
+            }
+        }
+    } else {
+        for (const std::string& name : picks) {
+            if (isType(name)) {
+                return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("pick: channel types and names mixed ('{}')", name)));
+            }
+            const int index = channelIndex(name);
+            if (index < 0) {
+                return std::unexpected(Error(ErrorCode::NotFound, std::format("pick: '{}' is neither a channel type nor a channel", name)));
+            }
+            if (!(exclude_bads && isBad(name)) && std::ranges::find(sel, index) == sel.end()) {
+                sel.push_back(index);
+            }
+        }
+    }
+    if (sel.empty()) {
+        return std::unexpected(Error(ErrorCode::NotFound, "pick: no channel picked"));
+    }
+    return RowVectorXi(Map<const RowVectorXi>(sel.data(), static_cast<Index>(sel.size())));
 }
 
 //=============================================================================================================

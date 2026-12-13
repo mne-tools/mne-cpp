@@ -36,8 +36,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/error.h>
 #include <mne/dsp/dsp_global.h>
-#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,6 +60,7 @@
 
 namespace mne
 {
+class Annotations;
 class Info;
 }
 
@@ -82,6 +83,7 @@ struct DSPSHARED_EXPORT AnnotateMuscleZscoreParams
     double dFilterLow = 110.0;   /**< Lower edge of the muscle band (Hz). */
     double dFilterHigh = 140.0;  /**< Upper edge of the muscle band (Hz). */
     double dMinLengthGood = 0.1; /**< Good stretches shorter than this (seconds) between annotations become bad. */
+    std::string sChType;         /**< "mag", "grad" or "eeg"; empty takes the first of them in the data (ch_type=None). @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -102,8 +104,9 @@ struct DSPSHARED_EXPORT AnnotateAmplitudeParams
 /**
  * @brief Detect muscle artifacts via high-frequency z-score and annotate bad segments.
  *
- * Algorithm of @c mne.preprocessing.annotate_muscle_zscore with ch_type None:
- * 1. Pick the magnetometers, else the gradiometers, else the EEG channels.
+ * Algorithm of @c mne.preprocessing.annotate_muscle_zscore:
+ * 1. Pick the channels of params.sChType or, if empty, the magnetometers, else the gradiometers, else the EEG
+ *    channels; as raw.pick(ch_type) of MNE-Python the bad channels are kept.
  * 2. Band-pass them with mne's default FIR filter (@ref FIRFilter::filterData).
  * 3. Take the Hilbert envelope (FFT length padded to the next 5-smooth size).
  * 4. Z-score every channel over time, sum over channels and divide by sqrt(n_channels).
@@ -148,6 +151,57 @@ DSPSHARED_EXPORT mne::Annotations annotate_amplitude(
     double sfreq,
     const AnnotateAmplitudeParams& params,
     mne::StringList* bads = nullptr);
+
+//=============================================================================================================
+/**
+ * Annotates the spans of NaN of every channel as mne.preprocessing.annotate_nan(raw): one "BAD_NAN" annotation per
+ * run of NaN samples of a channel, for that channel, from the first NaN sample to the sample after the run (to the
+ * last sample for a run at the end), in the order of their onsets.
+ *
+ * @param[in] data    Raw data matrix (n_channels × n_times).
+ * @param[in] info    Measurement info (the channel names).
+ * @param[in] sfreq   Sampling frequency in Hz.
+ *
+ * @return The annotations, onsets in s from the first sample.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT mne::Annotations annotate_nan(const Eigen::MatrixXd& data, const mne::Info& info, double sfreq);
+
+//=============================================================================================================
+/**
+ * Annotates the breaks between the annotated (or event) spans as mne.preprocessing.annotate_break(raw, events,
+ * min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spans merged where they overlap,
+ * every gap of at least @p min_break_duration (also before the first and after the last span) annotated
+ * "BAD_break", from @p t_start_after_previous after the span before it to @p t_stop_before_next before the span
+ * after it (from the first sample, to the last one at the ends).
+ *
+ * @param[in] annotations              The annotations (onsets in s from the first sample); with @p events none.
+ * @param[in] events                   If not empty, the events (absolute sample, before, id) instead of the
+ *                                     annotations, as annotations of duration 0.
+ * @param[in] sfreq                    Sampling frequency in Hz.
+ * @param[in] first_samp               The first sample of the recording.
+ * @param[in] n_times                  The samples of the recording.
+ * @param[in] min_break_duration       The shortest break in s.
+ * @param[in] t_start_after_previous   The time in s after the preceding span the break starts.
+ * @param[in] t_stop_before_next       The time in s before the next span the break ends.
+ * @param[in] ignore                   The description prefixes (case-insensitive) of annotations that are no span
+ *                                     (not used with events).
+ *
+ * @return The "BAD_break" annotations, onsets in s from the first sample, or why there are none (no span, a
+ *         break shorter than its margins).
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT Expected<mne::Annotations> annotate_break(const mne::Annotations& annotations,
+                                                           const Eigen::MatrixXi& events,
+                                                           double sfreq,
+                                                           int first_samp,
+                                                           Eigen::Index n_times,
+                                                           double min_break_duration = 15.0,
+                                                           double t_start_after_previous = 5.0,
+                                                           double t_stop_before_next = 5.0,
+                                                           const std::vector<std::string>& ignore = {"bad", "edge"});
 
 } // namespace mne
 #endif // ANNOTATE_ARTIFACT_DSP_H

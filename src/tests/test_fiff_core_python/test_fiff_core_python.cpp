@@ -43,6 +43,7 @@
 #include "../common/mne_test.h"
 #include <mne/base/temporary_directory.h>
 #include <mne/base/log.h>
+#include <mne/core/channel_name.h>
 #include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
@@ -576,19 +577,23 @@ void TestFiffCorePython::computeFromRaw_matchesPython()
         MNE_COMPARE(p.kind, FIFFV_PROJ_ITEM_FIELD);
         MNE_VERIFY(!p.active);
 
+        // As mne-python: the vector over the good channels of its type only (204 - 1 gradiometers, 102
+        // magnetometers, 60 - 1 EEG channels)
         const RowVectorXd v = p.data.data.row(0);
-        MNE_COMPARE(static_cast<int>(v.size()), 376);
+        MNE_COMPARE(static_cast<int>(v.size()), i < 2 ? 203 : i == 2 ? 102
+                                                                     : 59);
+        MNE_COMPARE(static_cast<int>(p.data.col_names.size()), static_cast<int>(v.size()));
         MNE_VERIFY2(std::fabs(v.norm() - 1.0) < 1e-12, "projection vector is not unit length");
 
         Index peakIdx = 0;
         const double peak = v.cwiseAbs().maxCoeff(&peakIdx);
-        MNE_COMPARE(m_raw->info.ch_names.at(static_cast<int>(peakIdx)), std::string(expected[i].peakName));
+        MNE_COMPARE(p.data.col_names.at(static_cast<std::size_t>(peakIdx)), std::string(expected[i].peakName));
         MNE_VERIFY2(relClose(v.cwiseAbs().sum(), expected[i].absSum, 1e-6), mismatch(p.desc + " abs sum", v.cwiseAbs().sum(), expected[i].absSum));
         MNE_VERIFY2(relClose(peak, expected[i].peak, 1e-6), mismatch(p.desc + " peak", peak, expected[i].peak));
 
         // Bad channels must not take part in the projection.
         for (const std::string& bad : m_raw->info.bads) {
-            MNE_COMPARE(v(mne::index_of(m_raw->info.ch_names, bad)), 0.0);
+            MNE_VERIFY(!mne::has_channel(p.data.col_names, bad));
         }
     }
 
@@ -608,7 +613,7 @@ void TestFiffCorePython::computeFromRaw_withRejection()
     const RowVectorXd v = projs.front().data.data.row(0);
     Index peakIdx = 0;
     const double peak = v.cwiseAbs().maxCoeff(&peakIdx);
-    MNE_COMPARE(m_raw->info.ch_names.at(static_cast<int>(peakIdx)), std::string("EEG 008"));
+    MNE_COMPARE(projs.front().data.col_names.at(static_cast<std::size_t>(peakIdx)), std::string("EEG 008"));
     MNE_VERIFY2(relClose(v.cwiseAbs().sum(), 6.897932646721715, 1e-6), mismatch("abs sum", v.cwiseAbs().sum(), 6.897932646721715));
     MNE_VERIFY2(relClose(peak, 0.30228902469573343, 1e-6), mismatch("peak", peak, 0.30228902469573343));
 }
@@ -660,12 +665,12 @@ void TestFiffCorePython::computeFromEvoked_matchesPython()
         const RowVectorXd v = p.data.data.row(0);
         Index peakIdx = 0;
         const double peak = v.cwiseAbs().maxCoeff(&peakIdx);
-        MNE_COMPARE(evoked.info.ch_names.at(static_cast<int>(peakIdx)), std::string(expected[i].peakName));
+        MNE_COMPARE(p.data.col_names.at(static_cast<std::size_t>(peakIdx)), std::string(expected[i].peakName));
         MNE_VERIFY2(relClose(peak, expected[i].peak, 1e-6), mismatch(p.desc + " peak", peak, expected[i].peak));
-        const double first = std::fabs(v(mne::index_of(evoked.info.ch_names, expected[i].firstName)));
+        const double first = std::fabs(v(mne::index_of(p.data.col_names, expected[i].firstName)));
         MNE_VERIFY2(relClose(first, expected[i].first, 1e-6), mismatch(p.desc + " first", first, expected[i].first));
         for (const std::string& bad : evoked.info.bads) {
-            MNE_COMPARE(v(mne::index_of(evoked.info.ch_names, bad)), 0.0);
+            MNE_VERIFY(!mne::has_channel(p.data.col_names, bad));
         }
     }
 }

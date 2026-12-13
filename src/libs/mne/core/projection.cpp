@@ -110,12 +110,14 @@ std::vector<Projection> pcaProjectors(const MatrixXd& data, const std::vector<in
         proj.kind = FIFFV_PROJ_ITEM_FIELD;
         proj.active = false;
         proj.desc = descs[static_cast<std::size_t>(v)];
+        // As MNE-Python's _compute_proj: the vector over the channels of its group only
         proj.data.nrow = 1;
-        proj.data.ncol = static_cast<int>(chNames.size());
-        proj.data.col_names = chNames;
-        proj.data.data = MatrixXd::Zero(1, chNames.size());
+        proj.data.ncol = static_cast<int>(chIdx.size());
+        proj.data.col_names.clear();
+        proj.data.data = MatrixXd::Zero(1, static_cast<Index>(chIdx.size()));
         for (int c = 0; c < std::ssize(chIdx); ++c) {
-            proj.data.data(0, chIdx[c]) = svd.matrixU()(c, v);
+            proj.data.col_names.push_back(chNames[static_cast<std::size_t>(chIdx[c])]);
+            proj.data.data(0, c) = svd.matrixU()(c, v);
         }
         projs.push_back(proj);
     }

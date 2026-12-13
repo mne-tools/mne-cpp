@@ -818,6 +818,17 @@ MatrixXd ICA::get_components() const
 
 //=============================================================================================================
 
+std::vector<std::string> ICA::get_channel_types() const
+{
+    std::vector<std::string> types;
+    for (int k = 0; k < static_cast<int>(info.chs.size()); ++k) {
+        types.push_back(info.channel_type(k));
+    }
+    return types;
+}
+
+//=============================================================================================================
+
 Expected<std::map<std::string, double>> ICA::get_explained_variance_ratio(const Info& raw_info, const MatrixXd& data, const std::vector<int>& components,
                                                                           const std::vector<std::string>& ch_types) const
 {
