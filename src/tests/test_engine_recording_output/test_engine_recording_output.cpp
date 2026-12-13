@@ -18,7 +18,11 @@
 #include "../common/mne_test.h"
 #include <mne/base/json.h>
 #include <mne/core/annotations.h>
+#include <mne/core/constants.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/core/raw.h>
+#include <mne/core/transform.h>
 #include <mne/engine/compiled_graph.h>
 #include <mne/engine/node_registry.h>
 #include <mne/engine/nodes/recording_output.h>
@@ -64,6 +68,7 @@ public:
     void recordsTheInputWithAPauseAndAnnotations();
     void startsFromItsSettingsAndItsParameter();
     void refusesWhatItCannotDo();
+    void writesTheHeadInfoItIsGiven();
 
 private:
     /** Compiles the recording source into @p recorder and returns the graph. */
@@ -278,4 +283,59 @@ void TestEngineRecordingOutput::refusesWhatItCannotDo()
     MNE_COMPARE(data(1, 9), 1.5);
 }
 
-MNE_TEST_MAIN(TestEngineRecordingOutput, MNE_TEST(recordsTheInputWithAPauseAndAnnotations), MNE_TEST(startsFromItsSettingsAndItsParameter), MNE_TEST(refusesWhatItCannotDo))
+//=============================================================================================================
+
+void TestEngineRecordingOutput::writesTheHeadInfoItIsGiven()
+{
+    // A recording given a digitization and a head position writes them instead of the input's (MNE Scan's Digitize step)
+    const std::filesystem::path file = std::filesystem::path(m_dir.path()) / "head_raw.fif";
+    auto recorder = std::make_shared<RecordingOutput>(RecordingOutput::Settings{.file = {}, .split_size = 2048.0, .recording = false, .ring_seconds = 60.0});
+    const auto compiled = graph(recorder);
+    MNE_VERIFY(compiled);
+    DigPointSet dig;
+    for (int ident = 1; ident <= 3; ++ident) {
+        DigPoint point;
+        point.kind = FIFFV_POINT_CARDINAL;
+        point.ident = ident;
+        point.coord_frame = FIFFV_COORD_HEAD;
+        point.r[0] = ident == 2 ? 0.0F : (ident == 1 ? -0.07F : 0.07F);
+        point.r[1] = ident == 2 ? 0.1F : 0.0F;
+        point.r[2] = 0.0F;
+        dig.push_back(point);
+    }
+    Eigen::Matrix4f head = Eigen::Matrix4f::Identity();
+    head(0, 3) = 0.001F;
+    head(2, 3) = 0.04F;
+    MNE_VERIFY(recorder->start(file.string(), RecordingHeadInfo{.dig = dig, .dev_head_t = Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, head)}));
+    run(*compiled, 3);
+    MNE_VERIFY(recorder->stop());
+    auto recorded = read_raw_fif(file);
+    MNE_VERIFY2(recorded, recorded ? "" : recorded.error().what());
+    MNE_COMPARE(recorded->info.dig.size(), std::size_t{3});
+    for (std::size_t i = 0; i < 3; ++i) {
+        MNE_COMPARE(recorded->info.dig[i].kind, FIFFV_POINT_CARDINAL);
+        MNE_COMPARE(recorded->info.dig[i].ident, static_cast<int>(i + 1));
+        for (int k = 0; k < 3; ++k) {
+            MNE_COMPARE(recorded->info.dig[i].r[k], dig[i].r[k]);
+        }
+    }
+    MNE_COMPARE(recorded->info.dev_head_t.from, FIFFV_COORD_DEVICE);
+    MNE_COMPARE(recorded->info.dev_head_t.to, FIFFV_COORD_HEAD);
+    MNE_VERIFY(recorded->info.dev_head_t.trans.isApprox(head));
+
+    // Without head info the input's stays
+    const std::filesystem::path plain = std::filesystem::path(m_dir.path()) / "plain_raw.fif";
+    MNE_VERIFY(recorder->start(plain.string()));
+    run(*compiled, 2);
+    MNE_VERIFY(recorder->stop());
+    auto original = read_raw_fif(m_raw);
+    auto kept = read_raw_fif(plain);
+    MNE_VERIFY(original && kept);
+    MNE_COMPARE(kept->info.dig.size(), original->info.dig.size());
+    MNE_VERIFY(kept->info.dev_head_t.trans.isApprox(original->info.dev_head_t.trans));
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestEngineRecordingOutput, MNE_TEST(recordsTheInputWithAPauseAndAnnotations), MNE_TEST(startsFromItsSettingsAndItsParameter), MNE_TEST(refusesWhatItCannotDo),
+              MNE_TEST(writesTheHeadInfoItIsGiven))

@@ -30,6 +30,8 @@
 //=============================================================================================================
 
 #include <mne/base/json.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/transform.h>
 #include <mne/engine/engine_error.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
@@ -42,6 +44,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -101,6 +104,19 @@ struct ENGINESHARED_EXPORT RecordingStatus
 
     /** @return The status as JSON, with the state as text and the elapsed time and free space in seconds and bytes. */
     [[nodiscard]] JSONObject to_json() const;
+};
+
+//=============================================================================================================
+/**
+ * @brief What a recording writes into its measurement info instead of the input's: the digitization of the head and
+ * the head position in the MEG device (D59), e.g. those of MNE Scan's Digitize step and of an HPI fit.
+ *
+ * @since 3.0.0
+ */
+struct ENGINESHARED_EXPORT RecordingHeadInfo
+{
+    std::optional<DigPointSet> dig;      /**< Fiducials, HPI coils, EEG electrodes and head shape points in head coordinates; none keeps the input's. */
+    std::optional<Transform> dev_head_t; /**< The device to head transform; none keeps the input's. */
 };
 
 //=============================================================================================================
@@ -179,11 +195,13 @@ public:
      * Starts recording with the next sample; control path.
      *
      * @param[in] file   The FIFF file; empty for Settings::file.
+     * @param[in] head   What the file's measurement info holds instead of the input's digitization and head position
+     *                   (@since 3.0.0); empty for the input's.
      *
      * @return Nothing, or NotPrepared (before prepare()), Busy (it records already), InvalidParameter (no file) or
      *         Failed (the recorder's error).
      */
-    EngineExpected<void> start(std::string file = {});
+    EngineExpected<void> start(std::string file = {}, RecordingHeadInfo head = {});
 
     /** @return Nothing, or InvalidParameter (it does not record). Stops writing; the recording stays open. */
     EngineExpected<void> pause();

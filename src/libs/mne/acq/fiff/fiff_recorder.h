@@ -56,6 +56,8 @@
 #include "../stream_error.h"
 #include "../sample_stream.h"
 #include "../thread_policy.h"
+#include <mne/core/dig_point_set.h>
+#include <mne/core/transform.h>
 #include <mne/io/bids/bids_path.h>
 
 //=============================================================================================================
@@ -65,6 +67,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -89,6 +92,8 @@ struct FIFFRecorderOptions
     DeviceDescription device;              /**< Source, for the device info of the file, e.g. AcquisitionDevice::description(). */
     ThreadPolicy thread;                   /**< Placement and priority of the recorder's reader thread. */
     std::string datasetName;               /**< BIDS recordings: Name in a newly created dataset_description.json */
+    std::optional<DigPointSet> dig;        /**< Replaces the digitization of the stream's measurement info: fiducials, HPI coils, EEG electrodes and head shape in head coordinates, e.g. those of MNE Scan's Digitize step. @since 3.0.0 */
+    std::optional<Transform> devHeadT;     /**< Replaces its device to head transform, e.g. by that of an HPI fit. @since 3.0.0 */
 };
 
 //=============================================================================================================

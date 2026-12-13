@@ -1038,6 +1038,12 @@ struct FIFFRecorder::Impl
             return converted.error();
         }
         fiffInfo = *converted;
+        if (options.dig) {
+            fiffInfo.dig = *options.dig;
+        }
+        if (options.devHeadT) {
+            fiffInfo.dev_head_t = *options.devHeadT;
+        }
         sfreq = info->sfreq;
         if (!(sfreq > 0.0)) {
             return StreamError(StreamErrorCode::UnsupportedFormat, "FIFF raw data needs a sampling rate");

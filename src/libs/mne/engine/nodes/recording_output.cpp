@@ -260,7 +260,7 @@ void RecordingOutput::reset() noexcept
 
 //=============================================================================================================
 
-EngineExpected<void> RecordingOutput::start(std::string file)
+EngineExpected<void> RecordingOutput::start(std::string file, RecordingHeadInfo head)
 {
     const std::lock_guard lock(m_impl->mutex);
     Impl& d = *m_impl;
@@ -281,6 +281,8 @@ EngineExpected<void> RecordingOutput::start(std::string file)
     FIFFRecorderOptions options;
     options.splitBytes = static_cast<std::uint64_t>(std::clamp(d.settings.split_size, 1.0, kMaxSplitMiB) * kMiB);
     options.device.device = "MNE-CPP engine";
+    options.dig = std::move(head.dig);
+    options.devHeadT = std::move(head.dev_head_t);
     auto recorder = FIFFRecorder::start(d.writer->stream(), path, options);
     if (!recorder) {
         return engine_error(EngineErrorCode::Failed, std::format("cannot record to {}: {}", path, recorder.error().text()));
