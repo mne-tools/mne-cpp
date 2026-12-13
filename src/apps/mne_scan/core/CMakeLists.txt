@@ -2,7 +2,8 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# The Qt-free core of the new MNE Scan (D37): the session, presets, the event log and the client of the service.
+# The Qt-free core of the new MNE Scan (D37): the session, presets, the event log and the client of the service; the
+# session hosts the digitization of the Digitize step on the core of MNE Digitize (D59).
 cmake_minimum_required(VERSION 3.14)
 project(mne_scan_core LANGUAGES CXX)
 
@@ -26,6 +27,7 @@ set(HEADERS
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${PROJECT_NAME} PUBLIC
+    mne_digitize_core
     mne_engine
     mne_acq
     mne_acq_fiff

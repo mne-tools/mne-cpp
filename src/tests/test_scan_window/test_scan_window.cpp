@@ -388,6 +388,7 @@ public:
     void showsEveryModality();
     void showsTheTaskBlocksOfFNIRSAndFUS();
     void showsTheSourceEstimateOnTheCortex();
+    void digitizesTheHeadInItsStep();
     void cleanupTestCase();
 
 private:
@@ -1234,6 +1235,9 @@ void TestScanWindow::recordsReviewsAndAsksBeforeClosing()
     m_window->trigger("record.toggle");
     MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
     MNE_COMPARE(m_window->shell().recording(), RecordingState::Recording);
+    // Without a digitization and a head position the recording is made and says so (D36, D59)
+    const std::vector<std::string> toasts = m_window->shell().toasts();
+    MNE_VERIFY(std::ranges::find(toasts, std::string("digitization")) != toasts.end());
     m_window->trigger("marker.add.1");
     MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 1200; }, 30s));
     // Closing the window while recording asks; the window stays
@@ -1455,6 +1459,87 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
 
 //=============================================================================================================
 
+void TestScanWindow::digitizesTheHeadInItsStep()
+{
+    if (!m_window) {
+        MNE_SKIP("no window");
+    }
+    if (!std::filesystem::exists(here() / ".." / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "test_hpiFit_raw.fif")) {
+        MNE_SKIP("mne-cpp-test-data is missing");
+    }
+    // The cHPI example, its head digitized by the simulated stylus between Devices and Check (D59); loaded from a
+    // stopped service, which the window knows before it loads the example
+    static_cast<void>(m_window->link().call_now("scan.stop"));
+    pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 10s);
+    m_window->trigger("example.scan_hpi");
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->step() == "record" && m_window->modality() == "hpi" && m_window->inspect()["state"].to_string() == "running"; }, 90s));
+    m_window->trigger("step.digitize");
+    MNE_COMPARE(m_window->step(), std::string("digitize"));
+    MNE_VERIFY(tile_of(m_window->inspect(), "digitize_head").contains("view"));
+    MNE_VERIFY(!tile_of(m_window->inspect(), "digitize_points").empty());
+    const auto digitized = [&]() {
+        return m_window->inspect()["digitize"].to_object();
+    };
+    m_window->trigger("digitize.action.connect_simulated");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["device"].to_string() == "simulated" && digitized()["montage_electrodes"].to_integer(-1) == 0; }, 30s));
+    m_window->trigger("digitize.action.take");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["points"].to_integer(0) == 1; }, 30s));
+    // A point clicked in the list is taken again
+    m_window->trigger("digitize.select.LPA");
+    MNE_COMPARE(digitized()["selected"].to_std_string(), std::string("LPA"));
+    m_window->trigger("digitize.action.repeat");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["next"].to_string() == "LPA"; }, 30s));
+    m_window->trigger("digitize.select.LPA");
+    MNE_VERIFY(digitized()["selected"].to_string().empty());
+    m_window->trigger("digitize.action.take_all");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["complete"].to_bool(); }, 30s));
+    MNE_COMPARE(digitized()["points"].to_integer(), std::int64_t(178));
+    m_window->trigger("digitize.action.verify");
+    // The helmet around the head where the fit with the digitized coils puts it
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["helmet"].to_bool(); }, 60s));
+    const JSONObject helmet = digitized()["scene"]["helmet"].to_object();
+    MNE_COMPARE(helmet["system"].to_std_string(), std::string("306m"));
+    MNE_VERIFY(helmet["top_mm"].to_double() > 100.0); // above the vertex of the head
+    const std::optional<Image> head = m_window->screenshot("digitize_head", 640, 480, 1.0);
+    MNE_VERIFY(head.has_value() && drawn(*head));
+    m_window->set_dark(true);
+    MNE_VERIFY(m_window->screenshot("digitize_points", 640, 480, 1.0).has_value());
+    m_window->set_dark(false);
+    // The inspector: the digitization and the digitizer with its actions
+    std::vector<std::string> sections;
+    for (const InspectorSection& section : m_window->shell().inspector_sections()) {
+        sections.push_back(section.id);
+    }
+    MNE_COMPARE(sections, (std::vector<std::string>{"digitization", "digitizer"}));
+    // A check that finds the head shape points off the sphere lists them in the inspector
+    MNE_VERIFY(m_window->link().call_now("digitize.thresholds", JSONObject{{"head_shape_mm", 0.5}}));
+    MNE_VERIFY(pump(
+        *m_window,
+        [&]() {
+            const std::vector<InspectorSection> shown = m_window->shell().inspector_sections();
+            return !shown.empty() && std::ranges::any_of(shown.front().rows, [](const InspectorRow& row) { return row.severity == StatusSeverity::Warning; });
+        },
+        30s));
+    MNE_VERIFY(m_window->link().call_now("digitize.thresholds", JSONObject{{"head_shape_mm", 40.0}}));
+    m_window->trigger("digitize.select.HPI 2");
+    m_window->trigger("digitize.action.remove");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["next"].to_string() == "HPI 2"; }, 30s));
+    m_window->trigger("digitize.action.take");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["complete"].to_bool(); }, 30s));
+    m_window->trigger("digitize.action.save");
+    MNE_VERIFY(!m_window->shell().inspector_sections().empty());
+    m_window->trigger("step.digitize");
+    m_window->trigger("digitize.action.load");
+    m_window->trigger("step.digitize");
+    m_window->trigger("digitize.action.disconnect");
+    MNE_VERIFY(pump(*m_window, [&]() { return digitized()["device"].to_string().empty(); }, 30s));
+    m_window->trigger("digitize.action.connect_polhemus"); // no Fastrak here: a toast says so
+    m_window->trigger("digitize.action.check");
+    MNE_COMPARE(m_window->step(), std::string("check"));
+}
+
+//=============================================================================================================
+
 void TestScanWindow::showsTheSourceEstimateOnTheCortex()
 {
     if (!m_window) {
@@ -1558,4 +1643,4 @@ void TestScanWindow::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex))
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep))

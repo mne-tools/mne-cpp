@@ -474,7 +474,8 @@ void ScanWindow::clear_tiles()
     for (const auto& [id, kind] : m_tileKinds) {
         ids.push_back(id);
     }
-    for (const std::string& id : {std::string("device"), std::string("preset"), std::string("review"), std::string("impedance")}) {
+    for (const std::string& id : {std::string("device"), std::string("preset"), std::string("review"), std::string("impedance"), std::string("digitize_head"),
+                                  std::string("digitize_next"), std::string("digitize_points")}) {
         if (m_workspace.tile(id) != nullptr && std::ranges::find(ids, id) == ids.end()) {
             ids.push_back(id);
         }
@@ -1152,11 +1153,13 @@ JSONObject ScanWindow::inspect()
         }
         tiles.append(entry);
     }
-    for (const std::string id : {"device", "preset", "review", "impedance"}) {
+    for (const std::string id : {"device", "preset", "review", "impedance", "digitize_head", "digitize_next", "digitize_points"}) {
         if (const WorkbenchTile* tile = m_workspace.tile(id); tile && !m_tileKinds.contains(id)) {
             JSONObject entry{{"id", id}, {"kind", id}, {"title", tile->title}, {"badge", tile->badge}};
             if (id == "impedance" && m_impedanceView) {
                 entry.insert("view", m_impedanceView->inspect());
+            } else if (id.starts_with("digitize_")) {
+                entry.insert("view", inspect_digitize());
             }
             tiles.append(entry);
         }
@@ -1173,6 +1176,7 @@ JSONObject ScanWindow::inspect()
     }
     json.insert("results", results);
     json.insert("side_panel", m_railActive);
+    json.insert("digitize", inspect_digitize());
     JSONArray sections;
     for (const InspectorSection& section : m_shell.inspector_sections()) {
         sections.append(JSONObject{{"id", section.id}, {"title", section.title}, {"chip", section.chip}});

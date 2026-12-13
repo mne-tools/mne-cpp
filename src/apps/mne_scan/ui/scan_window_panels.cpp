@@ -606,6 +606,10 @@ void ScanWindow::measure_impedances()
 
 void ScanWindow::update_inspector()
 {
+    if (m_step == "digitize") {
+        m_shell.set_inspector("Digitize", digitize_sections(), true);
+        return;
+    }
     if (m_step == "session" || m_step == "devices" || m_setupName.empty()) {
         m_shell.set_inspector({}, {}, false);
         return;

@@ -97,6 +97,18 @@ bool holds(mne::ScanWindow& window, const QJsonObject& wanted)
             return false;
         }
     }
+    // The Digitize step: "points" at least so many, every other fact equal
+    const QJsonObject digitize = wanted.value(QStringLiteral("digitize")).toObject();
+    for (auto it = digitize.begin(); it != digitize.end(); ++it) {
+        const mne::JSONValue& value = inspected["digitize"][it.key().toStdString()];
+        const bool met = it.value().isBool()     ? value.to_bool() == it.value().toBool()
+                         : it.value().isString() ? value.to_string() == it.value().toString().toStdString()
+                         : it.key() == QStringLiteral("points") ? value.to_double(-1.0) >= it.value().toDouble()
+                                                                : value.to_double(-1.0) == it.value().toDouble();
+        if (!met) {
+            return false;
+        }
+    }
     if (wanted.contains(QStringLiteral("view"))) {
         const mne::ScanView* view = window.view(wanted.value(QStringLiteral("view")).toString().toStdString());
         if (view == nullptr) {

@@ -7,4 +7,6 @@
 # toolkit-free window and the mne_digitize executable, also without Qt
 add_subdirectory(core)
 add_subdirectory(ui)
-add_subdirectory(app)
+if(BUILD_MNE_DIGITIZE)
+  add_subdirectory(app)
+endif()

@@ -17,6 +17,7 @@ set(SOURCES
     scan_source_view.cpp
     scan_view.cpp
     scan_window.cpp
+    scan_window_digitize.cpp
     scan_window_host.cpp
     scan_window_panels.cpp
     scan_window_views.cpp
@@ -40,6 +41,7 @@ add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_scan_core
+    mne_digitize_ui
     mne_viz
     mne_io
     mne_core

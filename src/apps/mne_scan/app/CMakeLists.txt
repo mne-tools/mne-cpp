@@ -28,5 +28,10 @@ install(DIRECTORY ${PROJECT_RESOURCES_DIR}/mne_scan/setups/
 install(DIRECTORY ${PROJECT_RESOURCES_DIR}/mne_scan/images/
     DESTINATION resources/mne_scan/images COMPONENT applications)
 # The SPHARA bases of NoiseReductionStream (resource_path("general/sphara"))
+# The scalp and fiducials of fsaverage the Digitize step shows the digitization on, and the MEG helmets around it
+foreach(GROUP hpiAlignment sensorSurfaces)
+    install(DIRECTORY ${PROJECT_RESOURCES_DIR}/general/${GROUP}/
+        DESTINATION resources/general/${GROUP} COMPONENT applications)
+endforeach()
 install(DIRECTORY ${PROJECT_RESOURCES_DIR}/general/sphara/
     DESTINATION resources/general/sphara COMPONENT applications)

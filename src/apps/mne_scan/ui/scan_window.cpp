@@ -20,6 +20,9 @@
 #include "scan_panels.h"
 #include "scan_signal_views.h"
 #include "scan_window_private.h"
+#include <digitize_scene.h>
+#include <digitize_session.h>
+#include <digitize_views.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -391,6 +394,7 @@ void ScanWindow::update(std::int64_t now_ms)
         refresh_live_views(now_ms);
     }
     fetch_results(now_ms);
+    refresh_digitization(now_ms);
     // The recording clock runs between two status notifications
     if (m_shell.recording() == RecordingState::Recording) {
         const double elapsed = m_status["recording"]["elapsed"].to_double(0.0) * 1000.0 + static_cast<double>(now_ms - m_statusAt);
@@ -704,6 +708,10 @@ void ScanWindow::on_command(const std::string& command)
     }
     if (command.starts_with("step.")) {
         go_to_step(command.substr(5));
+    } else if (command.starts_with("digitize.action.")) {
+        on_digitize_action(command.substr(16));
+    } else if (command.starts_with("digitize.select.")) {
+        on_digitize_action(command);
     } else if (command == "welcome.preset.replay" || command == "session.replay") {
         replay_sample_data();
     } else if (command == "welcome.preset.connect") {
@@ -880,7 +888,7 @@ bool ScanWindow::run_service_command(const std::string& id)
 
 void ScanWindow::go_to_step(const std::string& step)
 {
-    if (step != "session" && step != "devices" && step != "check" && step != "record" && step != "review") {
+    if (step != "session" && step != "devices" && step != "digitize" && step != "check" && step != "record" && step != "review") {
         return;
     }
     if (step == m_step && (step != "record" || m_layoutApplied)) {
@@ -900,6 +908,8 @@ void ScanWindow::go_to_step(const std::string& step)
     if (step == "devices") {
         show_rail_panel("sources");
         show_device_panels();
+    } else if (step == "digitize") {
+        enter_digitize();
     } else if (step == "check") {
         if (m_serviceState == "ready" || m_serviceState == "stopped") {
             call("scan.start", {});
@@ -993,6 +1003,12 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
         m_streams.clear();
         m_results.clear();
         m_resultVersions.clear();
+        // The helmet of the new setup's MEG system, placed by its fits
+        m_helmetSystem.clear();
+        m_helmetVersion = 0;
+        if (m_digitizeScene) {
+            m_digitizeScene->set_helmet(std::nullopt);
+        }
         for (auto& [prefix, form] : m_nodeForms) {
             m_retiredForms.push_back(std::move(form));
         }
@@ -1109,6 +1125,17 @@ void ScanWindow::toggle_record()
     } else {
         const auto start_recording = [this]() {
             call("recording.start", {}, [this](const JSONValue& status) {
+                // A recording without a digitization or a head position is allowed and said clearly (D36, D59)
+                const JSONArray& warnings = status["digitization"]["warnings"].to_array();
+                if (!warnings.empty()) {
+                    ToastMessage toast;
+                    toast.id = "digitization";
+                    toast.title = status["digitization"]["file"].to_string().empty() ? "Recording without a digitization" : "Recording without a head position";
+                    toast.message = warnings.at(0).to_std_string();
+                    toast.severity = StatusSeverity::Warning;
+                    toast.duration_ms = 10000;
+                    m_shell.show_toast(toast);
+                }
                 m_status.insert("recording", status.to_object());
                 m_statusAt = m_now;
                 m_recordedFile = std::filesystem::path(std::string(status["file"].to_string())).filename().string();
@@ -1258,6 +1285,7 @@ void ScanWindow::set_dark(bool dark)
         scan_apply_trace_theme(*m_reviewBrowser, m_theme);
         m_reviewBrowser->data_changed();
     }
+    apply_digitize_theme();
     m_settingsForm->set_value("theme", std::string(dark ? "dark" : "light"));
     update_chrome();
     m_layoutChangedAt = m_now;
@@ -1352,6 +1380,7 @@ void ScanWindow::build_window_commands()
         command("service.quit", "Quit acquisition service\xE2\x80\xA6", "Session", "", "Stops the acquisition and ends the service", Icon::Stop, "File/Quit Acquisition Service\xE2\x80\xA6"),
         command("step.session", "Go to Session", "Workflow", "", "Presets, recent setups, projects", Icon::Home, "Window/Session"),
         command("step.devices", "Go to Devices", "Workflow", "", "Choose and connect devices", Icon::Plug, "Window/Devices"),
+        command("step.digitize", "Go to Digitize", "Workflow", "", "Fiducials, HPI coils, electrodes and head shape (optional)", Icon::Head, "Window/Digitize"),
         command("step.check", "Go to Check", "Workflow", "", "Signal quality before recording", Icon::CheckCircle, "Window/Check"),
         command("step.record", "Go to Record", "Workflow", "", "Live views of the modality", Icon::Record, "Window/Record"),
         command("step.review", "Go to Review", "Workflow", "", "The recorded file and the results", Icon::Eye, "Window/Review"),
@@ -1466,8 +1495,8 @@ void ScanWindow::update_chrome()
 
 void ScanWindow::update_steps()
 {
-    const std::array<std::pair<const char*, const char*>, 5> names = {std::pair{"session", "Session"}, std::pair{"devices", "Devices"}, std::pair{"check", "Check"},
-                                                                      std::pair{"record", "Record"}, std::pair{"review", "Review"}};
+    const std::array<std::pair<const char*, const char*>, 6> names = {std::pair{"session", "Session"}, std::pair{"devices", "Devices"}, std::pair{"digitize", "Digitize"},
+                                                                      std::pair{"check", "Check"}, std::pair{"record", "Record"}, std::pair{"review", "Review"}};
     const auto current = static_cast<std::size_t>(std::distance(names.begin(), std::ranges::find_if(names, [&](const auto& n) { return m_step == n.first; })));
     const bool connected = m_linkState == ScanServiceLink::State::Connected;
     const bool loaded = !m_setupName.empty();
@@ -1481,7 +1510,7 @@ void ScanWindow::update_steps()
             step.state = WorkflowStep::State::Current;
         } else if (i < current) {
             step.state = WorkflowStep::State::Done;
-        } else if (!connected || ((i == 2 || i == 3) && !loaded)) { // Review without a recording says what to do
+        } else if (!connected || ((i == 3 || i == 4) && !loaded)) { // Review without a recording says what to do
             step.state = WorkflowStep::State::Blocked;
         } else {
             step.state = WorkflowStep::State::Upcoming;

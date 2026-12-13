@@ -29,6 +29,7 @@
  * | observe.status, observe.events, observe.alerts, observe.latency, observe.buffers, observe.results, observe.result | Observation |
  * | stream.list | The display rings in shared memory, for live views in other processes |
  * | stream.info | The channels of a node's view: names, types, positions, bad channels, geometry |
+ * | digitize.* | The Digitize step (D59): the digitize.* commands of MNE Digitize on the session's digitization |
  *
  * Live entries appear with what they belong to: "devices/<device>/<control>" with an opened device and
  * "pipeline/<node>/<parameter>" (and ".../results/<name>") with a loaded setup.
@@ -42,6 +43,15 @@
  * of its devices that a stream_source reads and logs them as "trigger" events (sample of the reference source, code,
  * label, duration), which the window shows like the triggers of a stimulus channel and an active recording keeps as
  * annotations.
+ *
+ * Digitization (D59): the session holds a DigitizeSession, the core of MNE Digitize, and offers its digitize.* commands,
+ * so the window's Digitize step, scripts and agents digitize the head with a Polhemus Fastrak or the simulated
+ * digitizer, or use the digitization of a file (digitize.load). Once its fiducials are taken, the head_position_stream
+ * nodes of the loaded setup fit the head position with the digitized HPI coils, and a recording started then writes
+ * the digitization into its measurement info - dig points and the device to head transform of the newest HPI fit made
+ * with those coils - and saves it on its own as "<recording>-dig.fif" beside it. Without a digitization, or for MEG
+ * without a fit, the recording keeps the device's and the session warns in the event log (safe default, D36: a
+ * recording is never refused for want of a digitization).
  *
  * Threads: every method is thread-safe. Registry handlers run on the thread that invokes them (a client thread of the
  * control channel); the graph runs on a thread of its own. The owner calls poll() regularly (every 20 to 100 ms): it
@@ -87,6 +97,8 @@
 namespace mne
 {
 class AcquisitionDevice;
+class DigitizeSession;
+class HeadDigitization;
 class SampleStream;
 }
 
@@ -235,6 +247,14 @@ public:
     /** @return The devices: name, URI, preset, state, streams and counters. */
     [[nodiscard]] JSONArray devices() const;
 
+    //=========================================================================================================
+    /**
+     * @return A copy of the digitization of the Digitize step, as the digitize.* commands left it.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] HeadDigitization digitization() const;
+
     /** @return Starts the devices and the graph; the status, or NotReady (no setup) or Busy (running). */
     EngineExpected<JSONObject> start();
 
@@ -246,11 +266,15 @@ public:
 
     //=========================================================================================================
     /**
-     * Starts recording the setup's recording_output node.
+     * Starts recording the setup's recording_output node. With a digitization (its fiducials taken), the file's
+     * measurement info holds its points and the device to head transform of the newest HPI fit made with its coils,
+     * and the digitization is saved beside it as "<file without _raw.fif>-dig.fif".
      *
      * @param[in] file   FIFF file; relative to the output folder; empty for "<setup>_<date>_raw.fif" there.
      *
-     * @return The recording status, or NotReady (no recording_output in the setup or not running) or its error.
+     * @return The recording status with "digitization" ({"file", "points", "dev_head_t" (16 numbers, row major, if from
+     *         a fit), "head_position" (the node of the fit), "warnings"}), or NotReady (no recording_output in the setup
+     *         or not running) or its error.
      */
     EngineExpected<JSONObject> start_recording(const std::string& file = {});
 
@@ -416,6 +440,8 @@ private:
     [[nodiscard]] EngineExpected<std::optional<SampleStream>> source_stream_locked(const JSONObject& attributes) const;
     void open_source_events_locked();
     void read_source_events_locked();
+    void apply_digitization_locked();
+    [[nodiscard]] JSONObject recording_head_locked(const std::filesystem::path& file, const std::shared_ptr<RecordingOutput>& recorder, RecordingHeadInfo& head);
 
     Options m_options;
     ScanPresetTable m_presets;
@@ -443,6 +469,12 @@ private:
     std::atomic<bool> m_runEnded{false}; /**< Set by the run thread when run() returned. */
     std::atomic<bool> m_finished{false};
     std::atomic<bool> m_quit{false};
+
+    mutable std::mutex m_digitizeMutex;                             /**< The digitization; taken after m_mutex where both are. */
+    std::unique_ptr<DigitizeSession> m_digitize;                    /**< The digitization of the Digitize step. */
+    std::uint64_t m_appliedRevision = 0;                            /**< The revision of the digitization the head position nodes fit with; guarded by m_mutex. */
+    bool m_digitizationApplied = false;                             /**< Whether the nodes fit with the digitized coils; guarded by m_mutex. */
+    std::map<std::string, std::uint64_t, std::less<>> m_fitsBefore; /**< Per head position node the version of its last fit before the digitized coils. */
 
     mutable std::mutex m_runMutex; /**< m_runError, written by the run thread. */
     std::string m_runError;

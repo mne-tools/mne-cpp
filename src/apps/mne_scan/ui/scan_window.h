@@ -13,7 +13,7 @@
  * The window is a client of `mne_scan --headless --control`: it finds the running service or starts one, generates
  * its palette, menus, shortcuts and control panels from the service's command registry, shows the live streams from
  * the service's display rings in shared memory and the published results, walks the operator through the workflow
- * (Session, Devices, Check, Record, Review) with layouts per modality, stores its workspace in the project and offers
+ * (Session, Devices, Digitize, Check, Record, Review) with layouts per modality, stores its workspace in the project and offers
  * itself to agents through its own control endpoint (ui.inspect, ui.screenshot, ui.invoke). Closing the window
  * never stops a recording. Toolkit-free: run_scan_window() (scan_window_host.h) shows root() in a viz::WorkbenchHost,
  * Qt or SDL as `mne_scan --backend` chooses, and calls update() once per frame.
@@ -57,6 +57,10 @@
 namespace mne
 {
 
+class DigitizeNextFigure;
+class DigitizePointsFigure;
+class DigitizeScene;
+class DigitizeSession;
 class ScanView;
 class ScanImpedanceView;
 class ScanListPanel;
@@ -196,7 +200,7 @@ public:
         return m_theme;
     }
 
-    /** @return The current workflow step: "session", "devices", "check", "record" or "review". @since 3.0.0 */
+    /** @return The current workflow step: "session", "devices", "digitize", "check", "record" or "review". @since 3.0.0 */
     [[nodiscard]] const std::string& step() const
     {
         return m_step;
@@ -337,6 +341,17 @@ private:
     void measure_impedances();
     void apply_live_value(const std::string& id, const JSONValue& value);
 
+    // Digitize (D59): the views of MNE Digitize on a mirror of the service's digitization
+    void enter_digitize();
+    void refresh_digitization(std::int64_t now_ms);
+    void refresh_helmet(std::int64_t now_ms);
+    void run_digitize(const std::string& id, JSONObject params = {});
+    void on_digitize_action(const std::string& key);
+    void update_digitize_form();
+    void apply_digitize_theme();
+    [[nodiscard]] std::vector<viz::InspectorSection> digitize_sections() const;
+    [[nodiscard]] JSONObject inspect_digitize() const;
+
     // Views and layouts
     void attach_streams();
     void fetch_results(std::int64_t now_ms);
@@ -450,6 +465,22 @@ private:
     std::unique_ptr<viz::TraceBrowserClient> m_reviewBrowser;
     std::string m_railActive;
     bool m_applyingValues = false;
+
+    // Digitize: the mirror outlives its views, a form its view
+    std::unique_ptr<DigitizeSession> m_digitizeMirror;
+    std::unique_ptr<DigitizeScene> m_digitizeScene;
+    std::unique_ptr<DigitizeNextFigure> m_digitizeNext;
+    std::unique_ptr<viz::FigureView> m_digitizeNextView;
+    std::unique_ptr<DigitizePointsFigure> m_digitizePoints;
+    std::unique_ptr<viz::FigureView> m_digitizePointsView;
+    std::unique_ptr<viz::SettingsForm> m_digitizeForm;
+    std::unique_ptr<viz::FormView> m_digitizeFormView;
+    std::int64_t m_digitizePolled = 0;
+    bool m_digitizePending = false;
+    std::int64_t m_helmetPolled = 0;
+    bool m_helmetPending = false;
+    std::string m_helmetSystem;       /**< The helmet of the setup's MEG system; "none" for none. */
+    std::int64_t m_helmetVersion = 0; /**< The version of the HPI fit the helmet is placed by. */
 
     // Automation
     std::unique_ptr<viz::WindowEndpoint> m_endpoint;

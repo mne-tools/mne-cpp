@@ -1040,6 +1040,67 @@
             }
         },
         {
+            "id": "mne-scan/digitize",
+            "kind": "mne_scan_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"trigger": "session.replay"},
+                    {"wait_for": {"step": "record", "state": "running"}, "timeout_s": 90},
+                    {"trigger": "step.digitize"},
+                    {"wait_for": {"step": "digitize", "tiles": ["digitize_head", "digitize_next", "digitize_points"]}, "timeout_s": 30},
+                    {"trigger": "digitize.action.connect_simulated"},
+                    {"wait_for": {"digitize": {"device": "simulated", "montage_electrodes": 61}}, "timeout_s": 30},
+                    {"trigger": "digitize.action.take_all"},
+                    {"wait_for": {"digitize": {"complete": true}}, "timeout_s": 30},
+                    {"wait_s": 3}
+                ]
+            }
+        },
+        {
+            "id": "mne-scan/digitize-next",
+            "kind": "mne_scan_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"trigger": "session.replay"},
+                    {"wait_for": {"step": "record", "state": "running"}, "timeout_s": 90},
+                    {"trigger": "step.digitize"},
+                    {"wait_for": {"step": "digitize", "tiles": ["digitize_head"]}, "timeout_s": 30},
+                    {"trigger": "digitize.action.connect_simulated"},
+                    {"wait_for": {"digitize": {"device": "simulated", "montage_electrodes": 61}}, "timeout_s": 30},
+                    {"trigger": "digitize.action.take"},
+                    {"wait_for": {"digitize": {"points": 1}}, "timeout_s": 30},
+                    {"trigger": "digitize.action.take"},
+                    {"wait_for": {"digitize": {"points": 2}}, "timeout_s": 30},
+                    {"trigger": "digitize.action.take"},
+                    {"wait_for": {"digitize": {"points": 3}}, "timeout_s": 30},
+                    {"wait_s": 3}
+                ]
+            }
+        },
+        {
+            "id": "mne-scan/digitize-helmet",
+            "kind": "mne_scan_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"trigger": "example.scan_hpi"},
+                    {"wait_for": {"step": "record", "modality": "hpi", "state": "running"}, "timeout_s": 90},
+                    {"trigger": "step.digitize"},
+                    {"wait_for": {"step": "digitize", "tiles": ["digitize_head"]}, "timeout_s": 30},
+                    {"trigger": "digitize.action.connect_simulated"},
+                    {"wait_for": {"digitize": {"device": "simulated", "montage_electrodes": 0}}, "timeout_s": 30},
+                    {"trigger": "digitize.action.take_all"},
+                    {"wait_for": {"digitize": {"complete": true, "helmet": true}}, "timeout_s": 60},
+                    {"wait_s": 3}
+                ]
+            }
+        },
+        {
             "id": "mne-scan/record-meg",
             "kind": "mne_scan_window",
             "size": [1440, 900],

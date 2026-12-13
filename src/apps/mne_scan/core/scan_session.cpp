@@ -15,6 +15,8 @@
 //=============================================================================================================
 
 #include "scan_session.h"
+#include <digitize_commands.h>
+#include <digitize_session.h>
 #include <mne/acq/acq.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/core.h>
@@ -203,6 +205,7 @@ ScanSession::ScanSession(Options options)
 : m_options(std::move(options))
 , m_nodes(NodeRegistry::instance())
 , m_engine(OperationRegistry::instance(), m_nodes)
+, m_digitize(std::make_unique<DigitizeSession>())
 {
     std::ignore = register_fiff_scheme();
     std::ignore = register_device_schemes();
@@ -223,6 +226,25 @@ ScanSession::ScanSession(Options options)
     });
     register_node_types();
     register_commands();
+    // The Digitize step (D59): the commands of MNE Digitize, each run under the lock of the digitization
+    for (CommandEntry entry : digitize_commands(*m_digitize)) {
+        if (entry.handler) {
+            entry.handler = [this, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
+                const std::lock_guard lock(m_digitizeMutex);
+                return handler(params);
+            };
+        }
+        if (entry.enabled) {
+            entry.enabled = [this, enabled = std::move(entry.enabled)]() {
+                const std::lock_guard lock(m_digitizeMutex);
+                return enabled();
+            };
+        }
+        const std::string id = entry.id;
+        if (auto added = m_registry.add(std::move(entry)); !added) {
+            log("session", "high", std::format("Command {} not registered: {}", id, added.error().message));
+        }
+    }
 }
 
 //=============================================================================================================
@@ -246,6 +268,7 @@ ScanSession::~ScanSession()
     }
     m_registry.remove_prefix("pipeline/");
     m_registry.remove_prefix("devices/");
+    m_registry.remove_prefix("digitize.");
     const std::lock_guard lock(m_mutex);
     m_executor.reset();
     m_compiled.reset();
@@ -1019,6 +1042,9 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     m_executor = std::make_shared<BlockExecutor>(m_compiled->graph);
     m_setup = std::move(setup);
     m_loaded = true;
+    m_digitizationApplied = false;
+    m_fitsBefore.clear();
+    apply_digitization_locked();
     m_finished.store(false);
     m_reportedLost = 0;
     m_state.store(kReady);
@@ -1449,13 +1475,137 @@ EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file)
     if (path.is_relative()) {
         path = (m_options.output_dir.empty() ? std::filesystem::current_path() : m_options.output_dir) / path;
     }
-    if (auto started = active->start(path.string()); !started) {
+    apply_digitization_locked();
+    RecordingHeadInfo head;
+    const JSONObject digitization = recording_head_locked(path, active, head);
+    if (auto started = active->start(path.string(), head); !started) {
         return std::unexpected(started.error());
     }
-    const RecordingStatus status = active->status();
-    log("recording", "info", std::format("Recording started: {}", path.string()), status.to_json(),
+    JSONObject status = active->status().to_json();
+    status.insert("digitization", digitization);
+    log("recording", "info", std::format("Recording started: {}", path.string()), status,
         m_executor ? static_cast<std::int64_t>(m_executor->stats().next_sample) : -1);
-    return status.to_json();
+    for (const JSONValue& warning : digitization["warnings"].to_array()) {
+        log("recording", "medium", warning.to_std_string());
+    }
+    return status;
+}
+
+//=============================================================================================================
+
+HeadDigitization ScanSession::digitization() const
+{
+    const std::lock_guard lock(m_digitizeMutex);
+    return m_digitize->digitization();
+}
+
+//=============================================================================================================
+
+void ScanSession::apply_digitization_locked()
+{
+    // The head position nodes fit with the digitized coils once the fiducials and at least three coils are taken
+    DigPointSet dig;
+    std::uint64_t revision = 0;
+    {
+        const std::lock_guard lock(m_digitizeMutex);
+        revision = m_digitize->revision();
+        if (m_digitizationApplied && revision == m_appliedRevision) {
+            return;
+        }
+        dig = m_digitize->digitization().dig();
+    }
+    m_appliedRevision = revision;
+    const auto coils = std::ranges::count(dig, FIFFV_POINT_HPI, &DigPoint::kind);
+    if (!m_executor || coils < 3) {
+        return;
+    }
+    m_digitizationApplied = true;
+    const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+    for (const std::string& id : graph->order()) {
+        if (const std::shared_ptr<HeadPositionStream> node = graph->node_as<HeadPositionStream>(id)) {
+            node->set_digitizers(dig);
+            // A fit published from now on is made with these coils
+            HeadPositionStream::Published fit;
+            m_fitsBefore[id] = node->latest(fit);
+            log("digitization", "info", std::format("{} fits the head position with the {} digitized HPI coils", id, coils), JSONObject{{"node", id}, {"coils", static_cast<std::int64_t>(coils)}});
+        }
+    }
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::recording_head_locked(const std::filesystem::path& file, const std::shared_ptr<RecordingOutput>& recorder, RecordingHeadInfo& head)
+{
+    JSONObject report;
+    JSONArray warnings;
+    HeadDigitization digitized;
+    {
+        const std::lock_guard lock(m_digitizeMutex);
+        digitized = m_digitize->digitization();
+    }
+    if (digitized.reference_to_head()) {
+        head.dig = digitized.dig();
+        // Saved on its own beside the recording: sub-01_raw.fif -> sub-01-dig.fif
+        std::string stem = utf8_from_path(file.stem());
+        for (const std::string_view suffix : {"_raw", "-raw"}) {
+            if (stem.ends_with(suffix)) {
+                stem.resize(stem.size() - suffix.size());
+                break;
+            }
+        }
+        const std::filesystem::path saved = file.parent_path() / path_from_utf8(stem + "-dig.fif");
+        std::error_code ignored;
+        std::filesystem::create_directories(file.parent_path(), ignored);
+        if (Expected<void> written = digitized.save_fif(saved); written) {
+            const std::lock_guard lock(m_digitizeMutex);
+            m_digitize->note_saved({saved});
+            report.insert("file", utf8_from_path(saved));
+        } else {
+            warnings.append(std::format("The digitization was not saved beside the recording: {}", written.error().what()));
+        }
+        report.insert("points", static_cast<std::int64_t>(head.dig->size()));
+        if (!digitized.complete()) {
+            warnings.append(std::format("The digitization is not complete: {} is not taken yet", digitized.next_target().label));
+        }
+    } else {
+        warnings.append("No digitization: the recording keeps the device's digitizer points. Take the LPA, nasion and RPA in the Digitize step, "
+                        "or use the digitization of a file (digitize.load).");
+    }
+    // The head position: the newest accepted HPI fit, made with the digitized coils when they are in use
+    if (m_executor) {
+        const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+        for (const std::string& id : graph->order()) {
+            const std::shared_ptr<HeadPositionStream> node = graph->node_as<HeadPositionStream>(id);
+            if (!node) {
+                continue;
+            }
+            HeadPositionStream::Published fit;
+            const std::uint64_t version = node->latest(fit);
+            const auto before = m_fitsBefore.find(id);
+            if (version == 0 || (m_digitizationApplied && before != m_fitsBefore.end() && version <= before->second)) {
+                continue;
+            }
+            head.dev_head_t = Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Eigen::Matrix4f(fit.dev_head_t.cast<float>()));
+            JSONArray transform;
+            for (int row = 0; row < 4; ++row) {
+                for (int col = 0; col < 4; ++col) {
+                    transform.append(static_cast<double>(head.dev_head_t->trans(row, col)));
+                }
+            }
+            report.insert("dev_head_t", transform);
+            report.insert("head_position", JSONObject{{"node", id}, {"version", static_cast<std::int64_t>(version)}});
+            break;
+        }
+    }
+    const std::vector<SignalInfo> inputs = recorder->prepared_inputs();
+    const std::shared_ptr<const Info> info = inputs.empty() ? nullptr : inputs.front().info;
+    const bool meg = info && std::ranges::any_of(info->chs, [](const ChannelInfo& ch) { return ch.kind == FIFFV_MEG_CH; });
+    if (meg && !head.dev_head_t) {
+        warnings.append("No head position from an HPI fit: the recording keeps the device's device to head transform. MEG source analysis needs the "
+                        "fiducials, the HPI coils and a fit of the head position (a head_position_stream node).");
+    }
+    report.insert("warnings", warnings);
+    return report;
 }
 
 //=============================================================================================================
@@ -1613,6 +1763,16 @@ JSONObject ScanSession::status_locked() const
         json["buffers"] = buffers_locked();
     }
     json["recording"] = recording_status_locked();
+    {
+        const std::lock_guard lock(m_digitizeMutex);
+        const HeadDigitization& digitized = m_digitize->digitization();
+        json["digitization"] = JSONObject{{"revision", static_cast<std::int64_t>(m_digitize->revision())},
+                                          {"device", m_digitize->device()},
+                                          {"points", static_cast<std::int64_t>(digitized.points().size())},
+                                          {"head_frame", digitized.reference_to_head().has_value()},
+                                          {"complete", digitized.complete()},
+                                          {"hpi_fit", m_digitizationApplied}};
+    }
     const std::shared_ptr<ControlServer> channel = control_server();
     JSONArray clients;
     if (channel) {
@@ -2030,6 +2190,11 @@ EngineExpected<std::vector<std::filesystem::path>> ScanSession::write_results(co
 void ScanSession::poll()
 {
     const std::lock_guard lock(m_mutex);
+    {
+        const std::lock_guard digitizeLock(m_digitizeMutex);
+        m_digitize->poll();
+    }
+    apply_digitization_locked();
     if (m_executor) {
         const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
         for (const ParameterCommit& commit : m_executor->retire_parameters()) {
