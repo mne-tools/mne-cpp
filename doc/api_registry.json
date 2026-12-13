@@ -3355,6 +3355,31 @@
       "equivalence": "equivalent"
     },
     {
+      "name": "BIDSDataset",
+      "module": "io",
+      "header": "io/bids/bids_dataset.h",
+      "origin": "mne-bids",
+      "mne_c_tool": null,
+      "mne_python": "mne_bids.get_entity_vals / mne_bids.BIDSPath.match",
+      "sklearn": null,
+      "test": "test_bids",
+      "example": "ex_bids",
+      "example_snippet": [
+        "ex_bids/main.cpp#bids_dataset_read"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 46,
+      "guide": null,
+      "python_equiv": "mne_bids.get_entity_vals",
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ],
+      "equivalence": "equivalent"
+    },
+    {
       "name": "Report",
       "module": "viz",
       "header": "viz/report/report.h",
