@@ -3232,6 +3232,25 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### The library of MNE Inspect (T27.2, D62; N11)
+
+- MNE Inspect opens a folder or a BIDS dataset as a library: its recordings with the metadata mne-bids reads (entities,
+  channels by type, bad channels, sampling rate, line frequency, duration, digitization, events; equal to mne-bids
+  0.17 on a dataset of three subjects), search and filters, a grid of previews or a list, two recordings compared side
+  by side, and flags, stars and notes kept in `.mne_inspect.json` beside the dataset (never in its files). Previews
+  (a raw excerpt, the evoked butterfly, the estimate on the cortex) are drawn in the background and cached per user;
+  `inspect.library.*` commands; scenario `mne-inspect/library`.
+- `mne_raw_to_bids` writes a raw recording into a BIDS dataset with its sidecars, as `mne_bids.write_raw_bids`;
+  `BIDSDataset`, `BIDSRecording`, `BIDSPath::from_file`; the BIDS writer types MEG channels by their coil and lists
+  participants and scans. `mne::user_cache_dir()`.
+- MNE Analyze and MNE Inspect open EDF, BDF and BrainVision recordings as raw data; their raw view shows each channel
+  without its offset, as `raw.plot(remove_dc=True)`. A command whose one parameter without a default is a folder asks
+  the folder dialog for it. Workflow scenarios prepare their data with MNE-CPP's tools (`data.prepare`).
+
+| Ratchet | Before | Now |
+|---|---|---|
+| access header `mne_io` (lines) | 3600 | 3700 (`BIDSDataset`, `BIDSRecording`) |
+
 ### MNE Scan digitizes the head before it records (T25.3, D59; N11)
 
 - MNE Scan has a *Digitize* step between Devices and Check on the core and views of MNE Digitize (the same
