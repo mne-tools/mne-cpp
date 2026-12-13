@@ -3247,6 +3247,7 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 - MNE Analyze shows the first estimate on the inflated cortex after its own Anatomy step, marks Anatomy and Alignment
   done in the stepper, and refuses digitized points from a missing file as `not_found`.
 - Manual: [the cookbook in MNE Analyze](doc/website/docs/manual/analyze-cookbook.mdx).
+- Morphing to fsaverage (`SourceMorph::computeSurface`) takes 12 s instead of 64 s on the sample data, with the same matrix.
 
 ### Views undock into windows on any screen (T18.12, D61; N11)
 
