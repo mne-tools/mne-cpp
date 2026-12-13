@@ -57,7 +57,7 @@ constexpr const char* kVersion = "3.0.0";
 /** Set by SIGINT and SIGTERM. */
 std::atomic<bool> g_interrupted{false}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): signal handlers can only reach globals
 
-extern "C" void on_signal(int /*signal*/)
+extern "C" void on_scan_signal(int /*signal*/)
 {
     g_interrupted.store(true);
 }
@@ -168,8 +168,8 @@ int mne::run_headless(int argc, char* argv[])
     ScanSession session(options);
     std::uint64_t cursor = 0;
 
-    std::signal(SIGINT, on_signal);
-    std::signal(SIGTERM, on_signal);
+    std::signal(SIGINT, on_scan_signal);
+    std::signal(SIGTERM, on_scan_signal);
 
     if (!project.empty()) {
         auto loaded = session.load(project, parser.value("setup"), parser.value("uri"));

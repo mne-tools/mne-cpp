@@ -51,7 +51,7 @@ namespace
 
 std::atomic<bool> g_interrupted{false};
 
-extern "C" void on_signal(int /*signal*/)
+extern "C" void on_launcher_signal(int /*signal*/)
 {
     g_interrupted.store(true);
 }
@@ -88,8 +88,8 @@ int main(int argc, char* argv[])
         // Started at login by the Run key: no console window stays open
         FreeConsole();
 #endif
-        std::signal(SIGINT, on_signal);
-        std::signal(SIGTERM, on_signal);
+        std::signal(SIGINT, on_launcher_signal);
+        std::signal(SIGTERM, on_launcher_signal);
         mne::LauncherBackgroundService::Options options;
         options.environment = environment;
         options.version = MNE_CPP_VERSION;

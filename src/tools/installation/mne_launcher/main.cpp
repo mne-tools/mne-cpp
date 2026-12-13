@@ -19,7 +19,10 @@
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #if defined(_WIN32)
-#include <io.h>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #else
 #include <unistd.h>
 #endif
@@ -126,7 +129,10 @@ void print(const std::string& text)
 bool interactive()
 {
 #if defined(_WIN32)
-    return _isatty(_fileno(stdin)) != 0;
+    // A console, not the NUL device or a pipe: _isatty() is true for NUL, which a child without input gets
+    DWORD mode = 0;
+    const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    return input != nullptr && input != INVALID_HANDLE_VALUE && GetFileType(input) == FILE_TYPE_CHAR && GetConsoleMode(input, &mode) != 0;
 #else
     return isatty(fileno(stdin)) != 0;
 #endif

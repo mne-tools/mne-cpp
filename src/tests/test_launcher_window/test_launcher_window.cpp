@@ -20,6 +20,7 @@
 
 #include "../common/launcher_repository.h"
 #include "../common/mne_test.h"
+#include "../common/windows_children.h"
 #include <launcher_catalog.h>
 #include <launcher_catalog_figure.h>
 #include <launcher_environment.h>
@@ -775,6 +776,7 @@ int main(int argc, char* argv[])
         // A stand-in for an application that is opened
         return 0;
     }
+    mne::test::let_children_find_the_libraries();
     using MneTestSuite = TestLauncherWindow;
     return mne::test::run<TestLauncherWindow>("TestLauncherWindow",
                                               {MNE_TEST(catalogOrdersFiltersAndTracksProgress), MNE_TEST(sessionRefreshesAndReportsJobs),

@@ -21,6 +21,7 @@
 
 #include "../common/launcher_repository.h"
 #include "../common/mne_test.h"
+#include "../common/windows_children.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -1252,6 +1253,7 @@ int main(int argc, char* argv[])
         // A stand-in for an application that is opened
         return 0;
     }
+    mne::test::let_children_find_the_libraries();
     using MneTestSuite = TestEngineLauncher;
     return mne::test::run<TestEngineLauncher>("TestEngineLauncher",
                                               {MNE_TEST(parsesAndChecksManifests), MNE_TEST(verifiesSignaturesAndRotatesKeys), MNE_TEST(installsUpdatesRollsBackAndRemoves),

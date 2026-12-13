@@ -63,7 +63,7 @@ namespace
 /** Set by SIGINT and SIGTERM while a headless application serves. */
 std::atomic<bool> g_interrupted{false}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): signal handlers can only reach globals
 
-extern "C" void on_signal(int /*signal*/)
+extern "C" void on_application_signal(int /*signal*/)
 {
     g_interrupted.store(true);
 }
@@ -1413,8 +1413,8 @@ int Application::run_headless(const ApplicationArguments& arguments, const Frame
                    .c_str(),
                stderr);
     g_interrupted.store(false);
-    std::signal(SIGINT, on_signal);
-    std::signal(SIGTERM, on_signal);
+    std::signal(SIGINT, on_application_signal);
+    std::signal(SIGTERM, on_application_signal);
     int ticks = 0;
     while (!quit_requested() && !g_interrupted.load() && (arguments.window.frames < 0 || ticks < arguments.window.frames)) {
         frame.update(steady_ms());
