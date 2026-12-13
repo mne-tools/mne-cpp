@@ -14,7 +14,9 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -64,6 +66,26 @@ class TestChecks(unittest.TestCase):
         after = {"step": "labels", "job": {"seconds": 9}, "labels": None}
         self.assertEqual(runner.differences(runner.comparable(before, ("/step",)), runner.comparable(after, ("/step",))), [])
         self.assertEqual(runner.differences(runner.comparable(before), runner.comparable(after)), ['/step "labels" instead of "results"'])
+
+    def test_prepare_data(self) -> None:
+        """The tools of data.prepare run from the folder of the programs, before the steps; a failure stops them."""
+        with tempfile.TemporaryDirectory() as folder:
+            bin_dir = Path(folder) / "bin"
+            out = Path(folder) / "out"
+            bin_dir.mkdir()
+            out.mkdir()
+            self.assertEqual(runner.prepare_data({"data": {}}, bin_dir, out).failures, [])
+            missing = runner.prepare_data({"data": {"prepare": [{"tool": "mne_absent", "args": []}]}}, bin_dir, out)
+            self.assertIn("mne_absent is not in", missing.failures[0])
+            if os.name == "nt":
+                return
+            (bin_dir / "mne_fake").symlink_to(sys.executable)
+            write = "import pathlib, sys; pathlib.Path(sys.argv[1]).write_text('made')"
+            done = runner.prepare_data({"data": {"prepare": [{"tool": "mne_fake", "args": ["-c", write, "${out}/made.txt"]}]}}, bin_dir, out)
+            self.assertEqual(done.failures, [])
+            self.assertEqual((out / "made.txt").read_text(), "made")
+            failing = runner.prepare_data({"data": {"prepare": [{"tool": "mne_fake", "args": ["-c", "import sys; sys.exit(3)"]}]}}, bin_dir, out)
+            self.assertIn("failed (3)", failing.failures[0])
 
     def test_substitute(self) -> None:
         out = Path("/tmp/out")

@@ -180,6 +180,20 @@ class TestScenarios(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("${data:raw} is neither ${out} nor a file of data.files", output)
 
+    def test_prepared_data(self) -> None:
+        """The tools of data.prepare are tools of src/tools whose arguments use ${out} and the files of data.files."""
+        scenario = copy.deepcopy(SCENARIO)
+        scenario.setdefault("data", {})["prepare"] = [{"tool": "mne_raw_to_bids", "args": ["--bids-root", "${out}/ds", "--raw", "${data:missing}"]},
+                                                      {"tool": "mne_no_such_tool", "args": []}]
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 1)
+        self.assertIn("data.prepare[0]: ${data:missing} is neither ${out} nor a file of data.files", output)
+        self.assertIn("data.prepare[1]: mne_no_such_tool is no tool of src/tools", output)
+        del scenario["data"]["prepare"][1]
+        scenario["data"]["prepare"][0]["args"] = ["--bids-root", "${out}/ds"]
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 0, output)
+
     def test_parameters_against_the_command_schema(self) -> None:
         scenario = copy.deepcopy(SCENARIO)
         scenario["steps"][1]["params"] = {"method": "beamformer"}

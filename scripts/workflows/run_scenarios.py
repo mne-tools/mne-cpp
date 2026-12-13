@@ -463,6 +463,29 @@ class ScenarioRun:
         return failures
 
 
+def prepare_data(scenario: Dict[str, Any], bin_dir: Path, out: Path) -> StepReport:
+    """Runs the tools of data.prepare from the folder of the programs; their failures are those of a step "prepare"."""
+    report = StepReport("prepare", "Prepare the data of the scenario", "data.prepare")
+    started = time.monotonic()
+    data = scenario.get("data", {}).get("files", {})
+    for prepare in scenario.get("data", {}).get("prepare", []):
+        program = next((candidate for candidate in (bin_dir / prepare["tool"], bin_dir / f"{prepare['tool']}.exe") if candidate.exists()), None)
+        if program is None:
+            report.failures.append(f"{prepare['tool']} is not in {bin_dir}: build it with the applications")
+            break
+        args = [str(substitute(arg, data, out)) for arg in prepare["args"]]
+        try:
+            done = subprocess.run([str(program), *args], capture_output=True, text=True, timeout=600, check=False)
+        except subprocess.TimeoutExpired:
+            report.failures.append(f"{prepare['tool']} {' '.join(args)} did not end in 600 s")
+            break
+        if done.returncode != 0:
+            report.failures.append(f"{prepare['tool']} {' '.join(args)} failed ({done.returncode}): {done.stderr.strip()[-300:]}")
+            break
+    report.seconds = time.monotonic() - started
+    return report
+
+
 def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> ScenarioReport:
     scenario = json.loads(path.read_text(encoding="utf-8"))
     report = ScenarioReport(scenario["id"], scenario["title"])
@@ -476,6 +499,10 @@ def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> Sce
     out = out_root / scenario["id"]
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
+    prepared = prepare_data(scenario, mcp.parent, out)
+    if prepared.failures:
+        report.steps.append(prepared)
+        return report
     work = Path(tempfile.mkdtemp(prefix="mne-workflow-"))
     session = McpSession(mcp, work, out, timeout_s)
     run = ScenarioRun(scenario, session, out, out_root)

@@ -49,6 +49,19 @@
           "description": "Named files the steps refer to as ${data:<name>}, relative to the repository root.",
           "type": "object",
           "additionalProperties": {"type": "string"}
+        },
+        "prepare": {
+          "description": "Command-line tools of MNE-CPP the runner runs in order before the steps, from the folder of the programs, e.g. to write a BIDS dataset into ${out} with mne_raw_to_bids; their arguments use ${out} and ${data:<name>}.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tool", "args"],
+            "properties": {
+              "tool": {"type": "string", "pattern": "^mne_[a-z0-9_]+$"},
+              "args": {"type": "array", "items": {"type": "string"}}
+            }
+          }
         }
       }
     },

@@ -22,7 +22,8 @@ This gate checks, without building anything:
    step ids and screenshot names are unique.
 3. Every oracle file and its generator exist, the oracle records the MNE-Python version the scenario names, and every
    ``{"oracle": "<name>:<pointer>"}`` resolves to a value of that oracle.
-4. Parameters use only ``${out}`` and ``${data:<name>}`` with a name of ``data.files``.
+4. Parameters, and the arguments of the tools of ``data.prepare`` (tools of ``src/tools``), use only ``${out}`` and
+   ``${data:<name>}`` with a name of ``data.files``.
 5. A goal is in user words: it names no command of the scenario.
 6. A ``value`` expectation says what to compare (``equals``, ``min``, ``max``, ``contains`` or ``length``), and its
    tolerances go with a number or an oracle.
@@ -181,6 +182,15 @@ def check_scenario(path: Path, scenario: Any, validator: Any, registries: Dict[s
     for name, relative in data_files.items():
         if not relative.startswith("resources/data/") and not (root / relative).exists():
             problems.append(f"data file '{name}' ({relative}) does not exist")
+    for index, prepare in enumerate(scenario.get("data", {}).get("prepare", [])):
+        where = f"data.prepare[{index}]"
+        if not any((REPO_ROOT / "src" / "tools").glob(f"*/{prepare['tool']}/CMakeLists.txt")):
+            problems.append(f"{where}: {prepare['tool']} is no tool of src/tools")
+        for text in prepare["args"]:
+            for placeholder in PLACEHOLDER.findall(text):
+                kind, _, name = placeholder.partition(":")
+                if placeholder != "out" and (kind != "data" or name not in data_files):
+                    problems.append(f"{where}: ${{{placeholder}}} is neither ${{out}} nor a file of data.files")
 
     commands = {step["command"] for step in scenario["steps"]}
     seen_steps: set = set()
