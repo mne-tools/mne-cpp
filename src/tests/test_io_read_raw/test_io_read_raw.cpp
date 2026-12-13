@@ -158,7 +158,7 @@ private:
 
 void TestIoReadRaw::testReadRawFif()
 {
-    const Reference ref{376, 300.3074951171875, 12900, 18906, {"MEG 0113", "MEG 0112", "EOG 061"}, -7.8953024303960885e-16, 1.1200741892467184e-15, -4.9854952243568298e-09, 2.0157205258916211e-11, 3.1443857993517898e-05, 9.3388974268799613e-17};
+    const Reference ref{376, 300.3074951171875, 12900, 18906, {"MEG 0113", "MEG 0112", "EOG 061"}, -2.5871327003921903e-12, 3.670259103323647e-12, -1.633647075117246e-05, 6.605113019241665e-08, 0.10303523387315947, 3.0601699088400257e-13};
     const Expected<Raw> raw = read_raw(m_fif);
     MNE_VERIFY2(raw.has_value(), raw ? "" : raw.error().what());
     compareWithReference(*raw, ref, 1e-6);

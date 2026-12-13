@@ -109,8 +109,8 @@ void TestFiffRawSavePython::savesSubRange_data()
     mne::test::add_column<double>("dataAbsSum");
     mne::test::add_column<int>("stimNonZero");
 
-    mne::test::new_row("full rate") << 1 << 2000 << 1.3197711899707521e-05 << -1;
-    mne::test::new_row("decim 3") << 3 << 667 << 4.401910028848629e-06 << 15;
+    mne::test::new_row("full rate") << 1 << 2000 << 0.04324626235296161 << -1;
+    mne::test::new_row("decim 3") << 3 << 667 << 0.014424178782531188 << 15;
 }
 
 void TestFiffRawSavePython::savesSubRange()

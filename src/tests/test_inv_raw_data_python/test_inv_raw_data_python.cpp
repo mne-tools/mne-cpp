@@ -19,7 +19,7 @@
  *   d[picks, s0:s0+n] for (s0, n) in (0, 5), (2990, 25), (6000, 7)
  *   P = make_projector(info['projs'], ch_names, bads=[])[0]; P @ d[:, 2990:3015]
  *
- * with picks = MEG 0113, MEG 0112, MEG 0111, EEG 001, STI 014, EOG 061.
+ * with picks = MEG 0113, MEG 0112, MEG 0111, EEG 001, STI 014, EOG 061. reference_values.py prints them.
  */
 
 //=============================================================================================================
@@ -184,9 +184,9 @@ void TestMneRawDataPython::picksSegments_data()
     mne::test::add_column<double>("eegFirst");
     mne::test::add_column<double>("eogLast");
 
-    mne::test::new_row("start") << 0 << 5 << 1.9254763827887736e-08 << 4.491140926785156e-10 << -1.8442066106497779e-10;
-    mne::test::new_row("across buffers") << 2990 << 25 << 1.8063671136130195e-07 << -1.0122332562412516e-09 << -4.235911209260794e-09;
-    mne::test::new_row("last samples") << 6000 << 7 << 3.362881495091471e-08 << -3.0773814992155044e-09 << -4.98549522435683e-09;
+    mne::test::new_row("start") << 0 << 5 << 6.309401011122253e-05 << 1.47165705888896e-06 << -6.043096221777192e-07;
+    mne::test::new_row("across buffers") << 2990 << 25 << 0.0005919103757887141 << -3.316885934051333e-06 << -1.3880233850505769e-05;
+    mne::test::new_row("last samples") << 6000 << 7 << 0.00011019490083115733 << -1.0083963696629365e-05 << -1.633647075117246e-05;
 }
 
 void TestMneRawDataPython::picksSegments()
@@ -222,7 +222,7 @@ void TestMneRawDataPython::padsOutsideData()
     PickBuffer before(static_cast<int>(sel.size()), 8);
     MNE_COMPARE(m_raw->pick_data(&sel, m_raw->first_samp - 3, before.values), 0);
     MNE_VERIFY((before.values.leftCols(3).array() == 0.0f).all());
-    MNE_VERIFY(closeTo(before.values(3, 3), 4.491140926785156e-10, 1e-5));
+    MNE_VERIFY(closeTo(before.values(3, 3), 1.47165705888896e-06, 1e-5));
 
     PickBuffer after(static_cast<int>(sel.size()), 10);
     MNE_COMPARE(m_raw->pick_data(&sel, m_raw->first_samp + 6000, after.values), 0);
@@ -279,7 +279,7 @@ void TestMneRawDataPython::projectsSegment()
     // Without an operator the projected read is the plain read.
     PickBuffer plain(static_cast<int>(sel.size()), 25);
     MNE_COMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp + 2990, plain.values), 0);
-    MNE_VERIFY(closeTo(plain.values.cast<double>().cwiseAbs().sum(), 1.8063671136130195e-07, 1e-5));
+    MNE_VERIFY(closeTo(plain.values.cast<double>().cwiseAbs().sum(), 0.0005919103757887141, 1e-5));
 
     // The file stores its projectors as inactive; the dipole fit switches them on, as MNE-C does.
     MNE_COMPARE(m_raw->info.projs.size(), std::size_t{4});
@@ -294,15 +294,15 @@ void TestMneRawDataPython::projectsSegment()
 
     PickBuffer buf(static_cast<int>(sel.size()), 25);
     MNE_COMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp + 2990, buf.values), 0);
-    MNE_VERIFY2(closeTo(buf.values.cast<double>().cwiseAbs().sum(), 1.8631954154371812e-07, 1e-4),
+    MNE_VERIFY2(closeTo(buf.values.cast<double>().cwiseAbs().sum(), 0.0006105318737304555, 1e-4),
                 std::format("projected abs sum {:.12g}", buf.values.cast<double>().cwiseAbs().sum()));
-    MNE_VERIFY(closeTo(buf.values(2, 0), -1.4097316494010995e-16, 1e-3));
-    MNE_VERIFY(closeTo(buf.values(3, 0), -4.107782047805238e-10, 1e-4));
+    MNE_VERIFY(closeTo(buf.values(2, 0), -4.619408668757524e-13, 1e-3));
+    MNE_VERIFY(closeTo(buf.values(3, 0), -1.3460380214248178e-06, 1e-4));
     MNE_COMPARE(buf.values(4, 0), 0.0f);
 
     PickBuffer all(m_raw->info.nchan, 25);
     MNE_COMPARE(m_raw->pick_data_proj(nullptr, m_raw->first_samp + 2990, all.values), 0);
-    MNE_VERIFY2(closeTo(all.values.cast<double>().cwiseAbs().sum(), 4.027555929286992e-06, 1e-4),
+    MNE_VERIFY2(closeTo(all.values.cast<double>().cwiseAbs().sum(), 0.01319749526908761, 1e-4),
                 std::format("all projected {:.12g}", all.values.cast<double>().cwiseAbs().sum()));
     m_raw->proj.resize(0, 0);
 
@@ -392,13 +392,14 @@ void TestMneRawDataPython::filtersSegments_data()
     // numpy port of MNE-C's overlap-add filter (mne_apply_filter.c, mne_raw_routines.c):
     // 4096-sample blocks with 2048-sample zero tapers, the first sample's value removed,
     // rfft * cos^2-edged response (lowpass 40 Hz, width 5 Hz), stim channels unfiltered.
-    // Like the reader, it repeats the last sample past the end. absSum excludes the stim channel.
-    mne::test::new_row("lowpass, start") << 0.0 << 0 << 5 << 2.023919891690633e-08 << -1.5030550064406802e-09 << 6.185775627031829e-11;
-    mne::test::new_row("lowpass, across buffers") << 0.0 << 2990 << 25 << 1.7383534600305496e-07 << -1.064022285676407e-09 << -3.919694732307241e-09;
-    mne::test::new_row("lowpass, end") << 0.0 << 6000 << 7 << 3.491180168507228e-08 << -3.666942281729456e-09 << -4.807140128919311e-09;
-    mne::test::new_row("bandpass, start") << 1.0 << 0 << 5 << 1.5276783148546238e-08 << 2.396619036799164e-09 << -1.8021456675591414e-09;
-    mne::test::new_row("bandpass, across buffers") << 1.0 << 2990 << 25 << 5.940930901345105e-08 << 1.7552299025034232e-09 << 1.3481973317834655e-10;
-    mne::test::new_row("bandpass, end") << 1.0 << 6000 << 7 << 2.0515146096757774e-08 << -7.04241517427401e-10 << -1.2819215478145205e-09;
+    // Like the reader, it repeats the last sample past the end. absSum excludes the stim channel. reference_values.py
+    // holds the port and prints every expected value of this test.
+    mne::test::new_row("lowpass, start") << 0.0 << 0 << 5 << 6.631980631580979e-05 << -4.925210803258524e-06 << 2.0269553388303797e-07;
+    mne::test::new_row("lowpass, across buffers") << 0.0 << 2990 << 25 << 0.0005696236571713709 << -3.486588172987773e-06 << -1.284405598603364e-05;
+    mne::test::new_row("lowpass, end") << 0.0 << 6000 << 7 << 0.00011439899153188149 << -1.2015836181805523e-05 << -1.5752037072020425e-05;
+    mne::test::new_row("bandpass, start") << 1.0 << 0 << 5 << 5.0058961179948216e-05 << 7.85324097663298e-06 << -5.905270751127649e-06;
+    mne::test::new_row("bandpass, across buffers") << 1.0 << 2990 << 25 << 0.00019467242139016626 << 5.751537312932533e-06 << 4.41777150043691e-07;
+    mne::test::new_row("bandpass, end") << 1.0 << 6000 << 7 << 6.722403065331728e-05 << -2.3076585226294887e-06 << -4.200600605029322e-06;
 }
 
 void TestMneRawDataPython::filtersSegments()

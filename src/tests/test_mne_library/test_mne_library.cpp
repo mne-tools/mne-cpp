@@ -1224,13 +1224,15 @@ void TestMneLibrary::epochData_readEpochs()
 
     std::map<std::string, double> reject;
     Epochs epochList = Epochs::readEpochs(raw, events, -0.1f, 0.3f, 1, reject);
-    // mne.Epochs(tmin=-0.1, tmax=0.3, baseline=None, proj=False): 5 x 376 x 121, both ends rounded
+    // epochs = mne.Epochs(raw, events, 1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 5 x 376 x 121, both ends
+    // rounded; epochs.get_data(picks=np.arange(376))[0, 0, 0] and [4, 0, 120], and
+    // np.linalg.norm(epochs.average(picks=np.arange(306)).data) (mne 1.11)
     MNE_COMPARE(epochList.size(), 5);
     MNE_COMPARE(epochList[0]->data.cols(), 121);
-    MNE_VERIFY(std::abs(epochList[0]->data(0, 0) - -3.3350798663498733e-15) < 1e-6 * 3.3350798663498733e-15);
-    MNE_VERIFY(std::abs(epochList[4]->data(0, 120) - -4.747725008757484e-15) < 1e-6 * 4.747725008757484e-15);
+    MNE_VERIFY(std::abs(epochList[0]->data(0, 0) - -1.0928389706055265e-11) < 1e-6 * 1.0928389706055265e-11);
+    MNE_VERIFY(std::abs(epochList[4]->data(0, 120) - -1.5557345308696523e-11) < 1e-6 * 1.5557345308696523e-11);
     const Evoked evoked = epochList.average(raw.info, 0, 120);
-    MNE_VERIFY(std::abs(evoked.data.topRows(306).norm() - 6.181772649047045e-13) < 1e-6 * 6.181772649047045e-13);
+    MNE_VERIFY(std::abs(evoked.data.topRows(306).norm() - 2.025643261639736e-09) < 1e-6 * 2.025643261639736e-09);
     MNE_COMPARE(evoked.times.size(), 121);
     MNE_COMPARE(evoked.times[30], 0.0f);
     MNE_VERIFY(std::abs(evoked.times[0] - -0.09989760657919393) < 1e-6);
