@@ -210,7 +210,7 @@ public:
      *
      * @since 3.0.0
      */
-    struct ENGINESHARED_EXPORT Options
+    struct Options
     {
         InstallLayout user_layout = InstallLayout::for_scope(InstallScope::User);       /**< The person's folders. */
         InstallLayout system_layout = InstallLayout::for_scope(InstallScope::AllUsers); /**< Everyone's folders. */
