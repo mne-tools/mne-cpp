@@ -3232,6 +3232,19 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Launcher: the window and the background process (T28.3, T28.4, D63; N11)
+
+- `mne_launcher_gui`, Qt-free on the SDL backend, Light and Dark in its own orange (`ThemeAccent::Orange`): the
+  components as cards in a grid or a list (Install, Update to x.y with progress, Open; a "..." menu with release notes,
+  repair, roll back, remove and scope), Installed and Available, Update all, the channel, search (Ctrl+K), and settings
+  with the background process and the switch *Let AI agents use MNE-CPP apps* with the Add buttons for Claude Desktop,
+  Claude Code, VS Code, Cursor and LM Studio; the MCP tool `mne_app_launcher`; scenario `mne-launcher/install-and-update`.
+- A background process per user, on by default, started at login (LaunchAgent on macOS, XDG autostart on Linux, the
+  Run key on Windows) with a tray and menu-bar icon (`viz::TrayIcon`, `SDL_CreateTray`): update checks at most daily
+  with back-off, downloads staged (not on metered connections unless allowed), installs only when asked and never while
+  a component runs or MNE Scan acquires, the MCP gateway only while agents are allowed; no CPU when idle.
+  `mne_launcher background on|off|status`, `mne_launcher open`, `launcher.background.*`. `mne::process_cpu_time()`.
+
 ### Command references of every application; the website without unused images (N11)
 
 - Command references of MNE Inspect, MNE Browse, MNE Anonymize, MNE Digitize and MNE Scan (`<app>-commands.mdx`),
