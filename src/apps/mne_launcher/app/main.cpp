@@ -16,7 +16,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <launcher_service.h>
 #include <launcher_session.h>
 #include <launcher_window.h>
 
@@ -33,17 +32,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <memory>
-#include <optional>
 #include <print>
+#include <span>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -58,66 +54,6 @@ std::atomic<bool> g_interrupted{false};
 extern "C" void on_signal(int /*signal*/)
 {
     g_interrupted.store(true);
-}
-
-/** The background process: the service with the tray icon of the backend, or a timer without one. */
-int run_background(const mne::LauncherEnvironment& environment, bool tray)
-{
-#if defined(_WIN32)
-    // Started at login by the Run key: no console window stays open
-    FreeConsole();
-#endif
-    mne::LauncherBackgroundService::Options options;
-    options.environment = environment;
-    options.version = MNE_CPP_VERSION;
-    mne::LauncherBackgroundService service(options);
-    std::signal(SIGINT, on_signal);
-    std::signal(SIGTERM, on_signal);
-
-    std::unique_ptr<mne::viz::TrayIcon> icon;
-    if (tray) {
-        mne::viz::TrayIconOptions trayOptions;
-        trayOptions.tooltip = "MNE Launcher";
-        trayOptions.icon = mne::launcher_tray_image(false);
-        for (const mne::viz::TrayBackend& backend : mne::viz::application_trays()) {
-            if (backend.make != nullptr && (icon = backend.make(trayOptions))) {
-                break;
-            }
-        }
-    }
-    // SIGTERM sets a flag: the sleep is cut into slices that look at it, still without CPU in between
-    const mne::LauncherBackgroundService::Wait wait = [&icon](std::chrono::milliseconds timeout) -> std::optional<std::string> {
-        const auto deadline = std::chrono::steady_clock::now() + timeout;
-        while (!g_interrupted.load() && std::chrono::steady_clock::now() < deadline) {
-            const auto slice = std::min<std::chrono::milliseconds>(std::chrono::milliseconds(icon ? 1000 : 250),
-                                                                   std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
-            if (icon) {
-                if (std::optional<std::string> chosen = icon->wait(slice)) {
-                    return chosen;
-                }
-            } else {
-                std::this_thread::sleep_for(slice);
-            }
-        }
-        return std::nullopt;
-    };
-    const auto menu_changed = [&icon](const std::vector<mne::BackgroundMenuItem>& items, const std::string& tooltip) {
-        if (!icon) {
-            return;
-        }
-        std::vector<mne::viz::TrayMenuItem> menu;
-        bool updates = false;
-        for (const mne::BackgroundMenuItem& item : items) {
-            menu.push_back(mne::viz::TrayMenuItem{.id = item.id, .label = item.label, .enabled = item.enabled});
-            updates = updates || (item.id == "updates" && item.enabled);
-        }
-        icon->set_menu(menu);
-        icon->set_tooltip(tooltip);
-        icon->set_icon(mne::launcher_tray_image(updates));
-    };
-    const int code = service.run(wait, menu_changed, g_interrupted);
-    icon.reset();
-    return code;
 }
 
 } // namespace
@@ -148,7 +84,16 @@ int main(int argc, char* argv[])
     }
     const mne::LauncherEnvironment environment = mne::LauncherEnvironment::detect(mne::path_from_utf8(root), manifest);
     if (background) {
-        return run_background(environment, tray);
+#if defined(_WIN32)
+        // Started at login by the Run key: no console window stays open
+        FreeConsole();
+#endif
+        std::signal(SIGINT, on_signal);
+        std::signal(SIGTERM, on_signal);
+        mne::LauncherBackgroundService::Options options;
+        options.environment = environment;
+        options.version = MNE_CPP_VERSION;
+        return mne::run_launcher_background(options, tray ? mne::viz::application_trays() : std::span<const mne::viz::TrayBackend>(), g_interrupted);
     }
 
     // The session outlives the application: its jobs end before it

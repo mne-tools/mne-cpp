@@ -28,6 +28,7 @@
 #include <format>
 #include <map>
 #include <optional>
+#include <thread>
 #include <utility>
 #include <variant>
 
@@ -248,6 +249,50 @@ viz::Image mne::launcher_tray_image(bool badge)
         }
     }
     return image;
+}
+
+//=============================================================================================================
+
+int mne::run_launcher_background(LauncherBackgroundService::Options options, std::span<const viz::TrayBackend> trays, const std::atomic<bool>& interrupted)
+{
+    LauncherBackgroundService service(std::move(options));
+    std::unique_ptr<viz::TrayIcon> icon;
+    viz::TrayIconOptions trayOptions;
+    trayOptions.tooltip = "MNE Launcher";
+    trayOptions.icon = launcher_tray_image(false);
+    for (const viz::TrayBackend& backend : trays) {
+        if (backend.make != nullptr && (icon = backend.make(trayOptions))) {
+            break;
+        }
+    }
+    const LauncherBackgroundService::Wait wait = [&icon, &interrupted](std::chrono::milliseconds timeout) -> std::optional<std::string> {
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        while (!interrupted.load() && std::chrono::steady_clock::now() < deadline) {
+            const auto slice = std::min<std::chrono::milliseconds>(std::chrono::milliseconds(icon ? 1000 : 250),
+                                                                   std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
+            if (!icon) {
+                std::this_thread::sleep_for(slice);
+            } else if (std::optional<std::string> chosen = icon->wait(slice)) {
+                return chosen;
+            }
+        }
+        return std::nullopt;
+    };
+    const auto menu_changed = [&icon](const std::vector<BackgroundMenuItem>& items, const std::string& tooltip) {
+        if (!icon) {
+            return;
+        }
+        std::vector<viz::TrayMenuItem> menu;
+        bool updates = false;
+        for (const BackgroundMenuItem& item : items) {
+            menu.push_back(viz::TrayMenuItem{.id = item.id, .label = item.label, .enabled = item.enabled});
+            updates = updates || (item.id == "updates" && item.enabled);
+        }
+        icon->set_menu(menu);
+        icon->set_tooltip(tooltip);
+        icon->set_icon(launcher_tray_image(updates));
+    };
+    return service.run(wait, menu_changed, interrupted);
 }
 
 //=============================================================================================================

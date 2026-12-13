@@ -21,6 +21,7 @@
 
 #include "launcher_catalog_figure.h"
 
+#include <launcher_service.h>
 #include <launcher_session.h>
 
 #include <mne/engine/engine.h>
@@ -30,7 +31,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <atomic>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -73,6 +76,22 @@ EngineExpected<void> register_launcher_commands(viz::Application& application, L
  * @since 3.0.0
  */
 viz::Image launcher_tray_image(bool badge);
+
+//=============================================================================================================
+/**
+ * Runs MNE Launcher's background process (mne_launcher_gui --background) with the first tray icon a backend makes:
+ * its menu and tooltip follow the service, its badge the updates; without a tray icon it sleeps on a timer. The sleep
+ * is cut into slices that look at @p interrupted (SIGTERM), still without CPU in between.
+ *
+ * @param[in] options       The service's options.
+ * @param[in] trays         The tray icons of the backends (application_trays()); empty: none.
+ * @param[in] interrupted   Set by SIGTERM or SIGINT.
+ *
+ * @return The exit code of LauncherBackgroundService::run().
+ *
+ * @since 3.0.0
+ */
+int run_launcher_background(LauncherBackgroundService::Options options, std::span<const viz::TrayBackend> trays, const std::atomic<bool>& interrupted);
 
 //=============================================================================================================
 /**

@@ -157,6 +157,10 @@ component_management:
       name: apps/mne_digitize
       paths:
         - src/apps/mne_digitize/**
+    - component_id: apps_mne_launcher
+      name: apps/mne_launcher
+      paths:
+        - src/apps/mne_launcher/**
     - component_id: apps_mne_scan
       name: apps/mne_scan
       paths:

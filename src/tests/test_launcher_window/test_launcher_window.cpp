@@ -23,6 +23,7 @@
 #include <launcher_catalog.h>
 #include <launcher_catalog_figure.h>
 #include <launcher_environment.h>
+#include <launcher_service.h>
 #include <launcher_session.h>
 #include <launcher_window.h>
 #include <mne/base/byte_stream.h>
@@ -30,15 +31,19 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/engine/launcher/launcher.h>
+#include <mne/engine/launcher/launcher_background.h>
 #include <mne/engine/mcp_clients.h>
 #include <mne/engine/user_settings.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/workbench/tray_icon.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -46,6 +51,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <thread>
@@ -221,6 +227,55 @@ std::optional<viz::JobStatus> finish(viz::Application& application, viz::Applica
     return application.job(job);
 }
 
+/** What the fake tray icon was given and what it answers. */
+struct FakeTrayLog
+{
+    std::vector<std::vector<viz::TrayMenuItem>> menus;
+    std::vector<std::string> tooltips;
+    int icons = 0;
+    int waits = 0;
+};
+
+FakeTrayLog g_tray;
+
+/** A tray icon that records and chooses Check for updates, then Quit. */
+class FakeTray final : public viz::TrayIcon
+{
+public:
+    void set_menu(const std::vector<viz::TrayMenuItem>& items) override
+    {
+        g_tray.menus.push_back(items);
+    }
+    void set_tooltip(const std::string& tooltip) override
+    {
+        g_tray.tooltips.push_back(tooltip);
+    }
+    void set_icon(const viz::Image& icon) override
+    {
+        g_tray.icons += icon.width == 64 ? 1 : 0;
+    }
+    std::optional<std::string> wait(std::chrono::milliseconds timeout) override
+    {
+        ++g_tray.waits;
+        std::this_thread::sleep_for(std::min(timeout, std::chrono::milliseconds(5)));
+        if (g_tray.waits == 2) {
+            return std::string("check");
+        }
+        return g_tray.waits >= 4 ? std::optional<std::string>("quit") : std::nullopt;
+    }
+};
+
+std::unique_ptr<viz::TrayIcon> make_no_tray(const viz::TrayIconOptions& /*options*/)
+{
+    return nullptr;
+}
+
+std::unique_ptr<viz::TrayIcon> make_fake_tray(const viz::TrayIconOptions& options)
+{
+    g_tray.tooltips.push_back(options.tooltip);
+    return std::make_unique<FakeTray>();
+}
+
 /** A click on a control of the catalog figure, where it was drawn last. */
 bool click(LauncherCatalogFigure& figure, std::string_view action, std::string_view id = {})
 {
@@ -248,6 +303,7 @@ public:
     void sessionRefreshesAndReportsJobs();
     void windowDrivesTheCatalogWithCommandsAndClicks();
     void drawsIconsAndTheTrayImage();
+    void runsTheBackgroundWithATrayIcon();
 };
 
 //=============================================================================================================
@@ -664,6 +720,39 @@ void TestLauncherWindow::drawsIconsAndTheTrayImage()
 }
 
 //=============================================================================================================
+
+void TestLauncherWindow::runsTheBackgroundWithATrayIcon()
+{
+    const TemporaryDirectory dir("test_launcher_window");
+    MNE_VERIFY(dir.is_valid());
+    const Ed25519Seed seed = mne::test::make_test_key();
+    const std::filesystem::path manifest = mne::test::publish(dir.path() / "repo", {runtime("1.0.0"), tools("1.0.0")}, 1, seed);
+    LauncherBackgroundService::Options options;
+    options.environment = environment_of(dir.path(), manifest, seed);
+    options.network = []() {
+        return NetworkState{};
+    };
+    options.heartbeat = std::chrono::milliseconds(20);
+    options.version = "3.0.0";
+
+    // The first backend that makes a tray icon gets the menu, the tooltip and the icon; Quit ends the process
+    const std::array<viz::TrayBackend, 2> trays{viz::TrayBackend{"qt", &make_no_tray}, viz::TrayBackend{"sdl", &make_fake_tray}};
+    const std::atomic<bool> running{false};
+    MNE_COMPARE(run_launcher_background(options, trays, running), 0);
+    MNE_COMPARE(g_tray.waits, 4);
+    MNE_VERIFY(!g_tray.menus.empty());
+    MNE_COMPARE(g_tray.menus.front().front().label, std::string("Open MNE Launcher"));
+    MNE_COMPARE(g_tray.tooltips.front(), std::string("MNE Launcher"));
+    MNE_COMPARE(g_tray.tooltips.back(), std::string("MNE Launcher: MNE-CPP is up to date"));
+    MNE_VERIFY(g_tray.icons > 0);
+    MNE_COMPARE(LauncherBackgroundState::read(LauncherBackgroundState::file_of(options.environment.launcher.user_layout)).pid, std::int64_t{0});
+
+    // Without a tray icon it sleeps on a timer until it is interrupted
+    const std::atomic<bool> interrupted{true};
+    MNE_COMPARE(run_launcher_background(options, {}, interrupted), 0);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
@@ -676,6 +765,7 @@ int main(int argc, char* argv[])
     using MneTestSuite = TestLauncherWindow;
     return mne::test::run<TestLauncherWindow>("TestLauncherWindow",
                                               {MNE_TEST(catalogOrdersFiltersAndTracksProgress), MNE_TEST(sessionRefreshesAndReportsJobs),
-                                               MNE_TEST(windowDrivesTheCatalogWithCommandsAndClicks), MNE_TEST(drawsIconsAndTheTrayImage)},
+                                               MNE_TEST(windowDrivesTheCatalogWithCommandsAndClicks), MNE_TEST(drawsIconsAndTheTrayImage),
+                                               MNE_TEST(runsTheBackgroundWithATrayIcon)},
                                               argc, argv);
 }

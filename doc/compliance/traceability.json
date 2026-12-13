@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 104,
-      "tested": 104,
+      "classes": 112,
+      "tested": 112,
       "untested": [],
       "missing_tests": []
     },
@@ -215,8 +215,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 252,
-      "tested": 251,
+      "classes": 256,
+      "tested": 255,
       "untested": [
         "VertexData"
       ],
