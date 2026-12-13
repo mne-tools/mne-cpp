@@ -320,12 +320,12 @@ void TestFiffCorePython::computeAverages_matchPython_data()
     mne::test::add_column<double>("eeg");
     mne::test::add_column<double>("eog");
 
-    mne::test::new_row("aud-l plain") << 1 << false << false << 3.0735398324496474e-11 << 1.3488598299753733e-12 << 1.1904711247586373e-05 << 2.10270790722666e-07;
-    mne::test::new_row("aud-l baseline") << 1 << true << false << 1.106505155895055e-11 << 3.4322098202687137e-13 << 5.219959607330511e-06 << 6.750108741353492e-08;
-    mne::test::new_row("aud-l baseline abs") << 1 << true << true << 2.4025158100731896e-11 << 7.313975510984896e-13 << 1.0660417524381542e-05 << 1.172659157847277e-07;
-    mne::test::new_row("vis-l plain") << 3 << false << false << 3.187044517053265e-11 << 1.2775743913580438e-12 << 1.1555635151039213e-05 << 2.109665960127415e-07;
-    mne::test::new_row("vis-l baseline") << 3 << true << false << 1.1349163329993472e-11 << 2.9724458139401987e-13 << 5.918986900247635e-06 << 4.792135262861953e-08;
-    mne::test::new_row("vis-l baseline abs") << 3 << true << true << 2.390662131508878e-11 << 6.894236532405748e-13 << 1.1248023196839169e-05 << 1.0021399633288837e-07;
+    mne::test::new_row("aud-l plain") << 1 << false << false << 1.0071375322971006e-07 << 4.419943890863303e-09 << 0.039009357816091036 << 0.000689015327040032;
+    mne::test::new_row("aud-l baseline") << 1 << true << false << 3.625796094836916e-08 << 1.1246665139056523e-09 << 0.01710476364130062 << 0.00022118756323667127;
+    mne::test::new_row("aud-l baseline abs") << 1 << true << true << 7.872563806447826e-08 << 2.3966434954395303e-09 << 0.034932056143893435 << 0.00038425695284339574;
+    mne::test::new_row("vis-l plain") << 3 << false << false << 1.0443307473480142e-07 << 4.186355765602038e-09 << 0.03786550526292529 << 0.0006912953418145514;
+    mne::test::new_row("vis-l baseline") << 3 << true << false << 3.7188938399722607e-08 << 9.740110443119243e-10 << 0.019395336274731452 << 0.00015702868829346048;
+    mne::test::new_row("vis-l baseline abs") << 3 << true << true << 7.83372167252829e-08 << 2.259103426938715e-09 << 0.03685752241140259 << 0.0003283812231836086;
 }
 
 //=============================================================================================================
@@ -390,20 +390,23 @@ void TestFiffCorePython::computeAverages_rejection_data()
 {
     // Thresholds were chosen between the per-epoch peak-to-peak values that
     // mne-python reports for the six code-1 epochs, at least 0.2% away from
-    // any of them, so each row keeps a different subset.
+    // any of them, so each row keeps a different subset: grad 35.4 to 62.7 pT/m, mag 1.83 to 2.97 pT, EEG 43.6 to
+    // 53.4 uV, EOG 11.2 to 23.3 uV (largest per epoch; the smallest for the flat rows). mne-python keeps epochs
+    // [10, 19], [10, 14, 19], [2, 10, 14, 23], [6, 10, 23], [2, 6, 23], [2, 6, 10, 23], [2, 6, 14, 19, 23] and
+    // [2, 6, 14, 19] of the events from mne.find_events.
     mne::test::add_column<std::string>("field");
     mne::test::add_column<float>("limit");
     mne::test::add_column<int>("nave");
     mne::test::add_column<double>("eeg");
 
-    mne::test::new_row("grad reject") << "megGradReject" << 1.2e-14f << 2 << 1.2561669862604944e-05;
-    mne::test::new_row("mag reject") << "megMagReject" << 7e-16f << 3 << 1.2338104143969415e-05;
-    mne::test::new_row("eeg reject") << "eegReject" << 1.6e-8f << 4 << 1.1877121950010974e-05;
-    mne::test::new_row("eog reject") << "eogReject" << 5e-9f << 3 << 1.476797365256261e-05;
-    mne::test::new_row("grad flat") << "megGradFlat" << 3.2e-15f << 3 << 1.457740461087094e-05;
-    mne::test::new_row("mag flat") << "megMagFlat" << 2.5e-16f << 4 << 1.2049436000001193e-05;
-    mne::test::new_row("eeg flat") << "eegFlat" << 5e-9f << 5 << 1.3200858643199586e-05;
-    mne::test::new_row("eog flat") << "eogFlat" << 4e-9f << 4 << 1.1971019973695706e-05;
+    mne::test::new_row("grad reject") << "megGradReject" << 4e-11f << 2 << 0.04116207980578388;
+    mne::test::new_row("mag reject") << "megMagReject" << 2.3e-12f << 3 << 0.040429499658958985;
+    mne::test::new_row("eeg reject") << "eegReject" << 5.24e-5f << 4 << 0.038918953205795956;
+    mne::test::new_row("eog reject") << "eogReject" << 1.7e-5f << 3 << 0.04839169606471716;
+    mne::test::new_row("grad flat") << "megGradFlat" << 1.05e-11f << 3 << 0.0477672394289019;
+    mne::test::new_row("mag flat") << "megMagFlat" << 8.2e-13f << 4 << 0.039483591884803916;
+    mne::test::new_row("eeg flat") << "eegFlat" << 1.6e-5f << 5 << 0.043256573602036406;
+    mne::test::new_row("eog flat") << "eogFlat" << 1.4e-5f << 4 << 0.03922663824980609;
 }
 
 //=============================================================================================================
@@ -597,8 +600,9 @@ void TestFiffCorePython::computeFromRaw_matchesPython()
 
 void TestFiffCorePython::computeFromRaw_withRejection()
 {
-    // mne-python with reject=dict(eeg=1.6e-8) keeps four of the six epochs.
-    const std::vector<Projection> projs = Projection::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 1.6e-8}});
+    // mne-python with reject=dict(eeg=5.24e-5) keeps four of the six epochs (EEG peak-to-peak 43.6 to 53.4 uV):
+    // mne.compute_proj_epochs(e, n_grad=0, n_mag=0, n_eeg=1)
+    const std::vector<Projection> projs = Projection::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 5.24e-5}});
     MNE_COMPARE(projs.size(), 1);
 
     const RowVectorXd v = projs.front().data.data.row(0);

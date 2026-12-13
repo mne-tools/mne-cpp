@@ -374,10 +374,10 @@ public:
             << true
             << std::vector<int>{241, 565, 876, 1173, 1464, 1754, 2060, 2379, 2697, 2976,
                                 3237, 3531, 3845, 4162, 4465, 4745, 5033, 5333, 5644}
-            << -4.216080203896694e-15 << -3.9512457299874155e-09 << 5.1752236221310362e-12;
+            << -1.3815251612128687e-11 << -1.2947442008022763e-05 << 1.6958172764998978e-08;
         mne::test::new_row("create_eog_epochs")
             << false << std::vector<int>{150, 693, 1101, 4341}
-            << -7.8953024303960885e-16 << -4.1027486890738421e-09 << 2.3859462017389855e-12;
+            << -2.5871327003921903e-12 << -1.3443886904357166e-05 << 7.818268513858307e-09;
     }
 
     void createEpochsMatchesMnePython()
@@ -421,6 +421,8 @@ public:
      * Reference values produced by mne.preprocessing.compute_proj_ecg(raw) and compute_proj_eog(raw)
      * (mne 1.11, defaults) on sample_audvis_trunc_raw.fif: the 4 raw projectors, then 6 new ones;
      * per new vector its peak channel, |peak| and |value on the first good channel of its type|.
+     * The default reject=dict(grad=2000e-13, mag=3000e-15, eeg=50e-6, eog=250e-6) drops 3 of the 19 ECG epochs
+     * (EEG peak-to-peak above 50 uV after the 1-35 Hz filter) and none of the 4 EOG epochs.
      */
     void computeProjMatchesMnePython_data()
     {
@@ -433,9 +435,9 @@ public:
             << true
             << mne::StringList{"ECG-planar--0.200-0.400-PCA-01", "ECG-planar--0.200-0.400-PCA-02", "ECG-axial--0.200-0.400-PCA-01",
                                "ECG-axial--0.200-0.400-PCA-02", "ECG-eeg--0.200-0.400-PCA-01", "ECG-eeg--0.200-0.400-PCA-02"}
-            << mne::StringList{"MEG 1543", "MEG 2633", "MEG 1421", "MEG 0141", "EEG 060", "EEG 059"}
-            << std::vector<double>{0.282213853228, 0.269008958671, 0.231366001317, 0.294255338038, 0.369071434733, 0.398007900296}
-            << std::vector<double>{0.205034308579, 0.031577771758, 0.209726161362, 0.233790624710, 0.170489633875, 0.112625917097};
+            << mne::StringList{"MEG 1543", "MEG 2633", "MEG 1421", "MEG 0141", "EEG 060", "EEG 025"}
+            << std::vector<double>{0.281545912757, 0.266788746628, 0.231979671787, 0.301705966595, 0.340774996661, 0.276117937836}
+            << std::vector<double>{0.203103363544, 0.034542598547, 0.206813937719, 0.232590910787, 0.133138449380, 0.063506597434};
         mne::test::new_row("compute_proj_eog")
             << false
             << mne::StringList{"EOG-planar--0.200-0.200-PCA-01", "EOG-planar--0.200-0.200-PCA-02", "EOG-axial--0.200-0.200-PCA-01",

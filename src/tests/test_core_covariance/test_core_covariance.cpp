@@ -274,14 +274,15 @@ void TestCoreCovariance::computeFromEpochs_matchesPython_data()
     mne::test::add_column<Vector3d>("ref");
     mne::test::add_column<double>("eegReject");
     mne::test::new_row("baseline whole window") << std::vector<int>{1, 2} << -0.2f << 0.0f << true << 0.0f << true << 0.0f << 731
-                                                << Vector3d(2.6601752968048106e-30, 6.996080895615044e-17, 5.42158928127522e-24) << 0.0;
+                                                << Vector3d(2.856341475350943e-23, 7.511984661709244e-10, 5.82138716385531e-17) << 0.0;
     mne::test::new_row("pre-stimulus baseline, mean kept") << std::vector<int>{3} << -0.1f << 0.1f << true << 0.0f << false << 0.0f << 365
-                                                           << Vector3d(1.4593490861834027e-30, 6.011250385749755e-18, 2.5599899614022574e-25) << 0.0;
+                                                           << Vector3d(1.5669641496512997e-23, 6.454530953715647e-11, 2.74876829057775e-18) << 0.0;
     mne::test::new_row("no baseline, 50 ms delay") << std::vector<int>{1, 2, 3, 4} << -0.2f << 0.0f << false << 0.0f << true << 0.05f << 1402
-                                                   << Vector3d(2.9895179185798132e-30, 1.660296559341988e-16, 9.214041994032018e-24) << 0.0;
-    // reject=dict(eeg=1.4230782369752743e-08), the median EEG peak-to-peak: 6 of 12 epochs kept
+                                                   << Vector3d(3.2099704227765737e-23, 1.7827298560087966e-09, 9.893502257084542e-17) << 0.0;
+    // reject=dict(eeg=4.663142766920579e-05), the median EEG peak-to-peak
+    // np.median(np.ptp(epochs.get_data(picks="eeg"), axis=2).max(axis=1)) of the 12 epochs: 6 of them kept
     mne::test::new_row("EEG rejection") << std::vector<int>{1, 2} << -0.2f << 0.0f << false << 0.0f << true << 0.0f << 365
-                                        << Vector3d(1.9540370059529494e-30, 8.784207369943824e-18, -2.2173673269083468e-25) << 1.4230782369752743e-08;
+                                        << Vector3d(2.0981312589354267e-23, 9.431970843797748e-11, -2.380880038072566e-18) << 4.663142766920579e-05;
 }
 
 void TestCoreCovariance::computeFromEpochs_matchesPython()
