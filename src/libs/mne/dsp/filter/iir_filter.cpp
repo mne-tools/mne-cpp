@@ -73,290 +73,155 @@ double evalMagnitude(const std::vector<IIRBiquad>& sos, double omega)
 // MEMBER DEFINITIONS
 //=============================================================================================================
 
-std::vector<std::complex<double>> IIRFilter::butterworthPrototypePoles(int n)
-{
-    // Butterworth analogue LP prototype poles (normalised cutoff = 1 rad/s):
-    // p_k = exp( j * PI * (2k - 1 + n) / (2n) )  for k = 1 .. n
-    // All poles lie on the unit circle in the left half-plane.
-    std::vector<std::complex<double>> poles;
-    poles.reserve(n);
-    for (int k = 1; k <= n; ++k) {
-        double angle = PI * static_cast<double>(2 * k - 1 + n) / static_cast<double>(2 * n);
-        poles.push_back(std::complex<double>(std::cos(angle), std::sin(angle)));
-    }
-    return poles;
-}
-
-//=============================================================================================================
-
-IIRBiquad IIRFilter::poleToDigitalBiquad(std::complex<double> pole,
-                                         double dC,
-                                         double dGain)
-{
-    // Given complex conjugate pole pair (pole, conj(pole)), the analogue biquad is:
-    //   H_a(s) = gain * omega0^2 / (s^2 - 2*Re(pole)*s + |pole|^2)
-    //   where omega0 = |pole|
-    //
-    // Bilinear transform s = dC*(z-1)/(z+1):
-    // Let omega0 = |pole|, alpha = -Re(pole) (> 0), c = dC
-    //
-    //   H_a(s) numerator coefficients: b2_a=0, b1_a=0, b0_a = gain*omega0^2
-    //   H_a(s) denominator:            a2_a=1, a1_a = 2*alpha, a0_a = omega0^2
-    //
-    // After bilinear (general formula for b2_a=0, b1_a=0):
-    //   d0 = c^2 + 2*alpha*c + omega0^2
-    //   b0 = gain * omega0^2 / d0
-    //   b1 = 2 * gain * omega0^2 / d0
-    //   b2 = gain * omega0^2 / d0
-    //   a1 = 2*(omega0^2 - c^2) / d0
-    //   a2 = (c^2 - 2*alpha*c + omega0^2) / d0
-
-    double omega0 = std::abs(pole);
-    double alpha = -pole.real(); // positive for stable (left-half-plane) poles
-
-    double omega0sq = omega0 * omega0;
-    double d0 = dC * dC + 2.0 * alpha * dC + omega0sq;
-
-    IIRBiquad bq;
-    bq.b0 = dGain * omega0sq / d0;
-    bq.b1 = 2.0 * dGain * omega0sq / d0;
-    bq.b2 = dGain * omega0sq / d0;
-    bq.a1 = 2.0 * (omega0sq - dC * dC) / d0;
-    bq.a2 = (dC * dC - 2.0 * alpha * dC + omega0sq) / d0;
-    return bq;
-}
-
-//=============================================================================================================
-
-IIRBiquad IIRFilter::realPoleToDigitalSection(double dPoleReal, double dC, double dGain)
-{
-    // H_a(s) = gain * |pole| / (s - dPoleReal)   (dPoleReal < 0)
-    // Bilinear: s = dC*(z-1)/(z+1)
-    //   H(z) = gain * |pole| * (1 + z^{-1}) / ((dC + |pole|) - (dC - |pole|)*z^{-1})
-    //         = [gain*|pole|/(dC+|pole|)] * (1 + z^{-1}) / (1 - [(dC-|pole|)/(dC+|pole|)]*z^{-1})
-
-    double absPole = std::abs(dPoleReal);
-    double sum = dC + absPole;
-
-    IIRBiquad bq;
-    bq.b0 = dGain * absPole / sum;
-    bq.b1 = dGain * absPole / sum;
-    bq.b2 = 0.0;
-    bq.a1 = -(dC - absPole) / sum;
-    bq.a2 = 0.0;
-    return bq;
-}
-
-//=============================================================================================================
-
 std::vector<IIRBiquad> IIRFilter::designButterworth(int iOrder,
                                                     FilterType type,
                                                     double dCutoffLow,
                                                     double dCutoffHigh,
                                                     double dSFreq)
 {
+    // Adapted from scipy.signal.butter (buttap, lp2lp_zpk, lp2hp_zpk, lp2bp_zpk, lp2bs_zpk, bilinear_zpk), the
+    // design of mne.filter.construct_iir_filter (BSD-3-Clause)
     if (iOrder < 1) {
         Log::warning("IIRFilter::designButterworth: order must be >= 1, got {}", iOrder);
         return {};
     }
+    using Complex = std::complex<double>;
+    const double fs2 = 2.0 * dSFreq;
+    const double low = fs2 * std::tan(PI * dCutoffLow / dSFreq);
+    const double high = (type == BandPass || type == BandStop) ? fs2 * std::tan(PI * dCutoffHigh / dSFreq) : 0.0;
+    const double center = std::sqrt(low * high);
+    const double width = high - low;
 
-    const double dC = 2.0 * dSFreq; // bilinear pre-warp constant
-
-    // Pre-warp analogue cutoff frequencies
-    double dOmegaLow = dC * std::tan(PI * dCutoffLow / dSFreq);
-    double dOmegaHigh = (type == BandPass || type == BandStop)
-        ? dC * std::tan(PI * dCutoffHigh / dSFreq)
-        : 0.0;
-
-    // Butterworth normalised LP prototype poles
-    std::vector<std::complex<double>> protoPoles = butterworthPrototypePoles(iOrder);
-
-    std::vector<IIRBiquad> sos;
-
-    if (type == LowPass || type == HighPass) {
-        // ---- LP / HP -------------------------------------------------------
-        // LP: scale pole by Omega_c  →  p_k_lp = Omega_c * proto_k
-        // HP: invert-and-scale      →  p_k_hp = Omega_c / proto_k
-        //
-        // Process complex conjugate pairs (take poles with Im >= 0).
-        // If order is odd there will be one real pole at proto = -1.
-
-        for (int k = 0; k < iOrder; ++k) {
-            std::complex<double> proto = protoPoles[k];
-
-            // Skip the conjugate (imaginary part < 0); it is handled together with its pair.
-            if (proto.imag() < -1e-10) {
-                continue;
+    // The analogue poles and zeros
+    std::vector<Complex> poles;
+    std::vector<Complex> zeros;
+    for (int m = -iOrder + 1; m < iOrder; m += 2) {
+        const Complex proto = -std::exp(Complex(0.0, PI * m / (2.0 * iOrder)));
+        switch (type) {
+            case LowPass:
+                poles.push_back(low * proto);
+                break;
+            case HighPass:
+                poles.push_back(low / proto);
+                zeros.emplace_back(0.0, 0.0);
+                break;
+            case BandPass: {
+                const Complex shifted = proto * width / 2.0;
+                const Complex root = std::sqrt(shifted * shifted - center * center);
+                poles.push_back(shifted + root);
+                poles.push_back(shifted - root);
+                zeros.emplace_back(0.0, 0.0);
+                break;
             }
-
-            if (std::abs(proto.imag()) < 1e-10) {
-                // Real pole (only for odd order, proto ≈ -1)
-                double analogPole = (type == LowPass)
-                    ? dOmegaLow * proto.real()
-                    : dOmegaLow / proto.real();
-
-                // Evaluate passband gain at DC (LP) or Nyquist (HP) for normalisation.
-                // For a single first-order section: |H(0)| = |b0+b1|/|1+a1|
-                // We design with dGain=1 first, then normalise.
-                IIRBiquad bq = realPoleToDigitalSection(analogPole, dC, 1.0);
-
-                // Normalise so passband gain ~ 1
-                double w_pb = (type == LowPass) ? 0.0 : PI;
-                double num = std::abs(bq.b0 + bq.b1 * std::cos(-w_pb)); // rough, imaginary part 0
-                double den = std::abs(1.0 + bq.a1 * std::cos(-w_pb));
-                double gain = (den > 1e-12 && num > 1e-12) ? den / num : 1.0;
-                bq.b0 *= gain;
-                bq.b1 *= gain;
-
-                sos.push_back(bq);
-            } else {
-                // Complex conjugate pair
-                std::complex<double> analogPole;
-                double sectionGain;
-
-                if (type == LowPass) {
-                    analogPole = dOmegaLow * proto;
-                    sectionGain = dOmegaLow * dOmegaLow; // LP: constant numerator = omega0^2
-                } else {
-                    // HP: s -> Omega_c / s  transforms pole p to Omega_c / p
-                    analogPole = dOmegaLow / proto;
-                    sectionGain = 1.0; // HP: numerator has s^2 -> gain handled below
-                }
-
-                if (type == LowPass) {
-                    IIRBiquad bq = poleToDigitalBiquad(analogPole, dC, sectionGain);
-                    // Normalise: LP passband gain at DC (z=1, omega=0) should be 1
-                    // At z=1: H = (b0+b1+b2)/(1+a1+a2)
-                    double hDC = (bq.b0 + bq.b1 + bq.b2) / (1.0 + bq.a1 + bq.a2);
-                    if (std::abs(hDC) > 1e-12) {
-                        double scale = 1.0 / std::abs(hDC);
-                        bq.b0 *= scale;
-                        bq.b1 *= scale;
-                        bq.b2 *= scale;
-                    }
-                    sos.push_back(bq);
-                } else {
-                    // HP biquad: analogue section H(s) = s^2 / (s^2 - 2*Re(p)*s + |p|^2)
-                    // b2_a=1, b1_a=0, b0_a=0; a2_a=1, a1_a=-2*Re(p), a0_a=|p|^2
-                    // General bilinear for (b2_a=1, b1_a=0, b0_a=0):
-                    double omega0 = std::abs(analogPole);
-                    double alpha = -analogPole.real();
-                    double omega0sq = omega0 * omega0;
-                    double d0 = dC * dC + 2.0 * alpha * dC + omega0sq;
-
-                    IIRBiquad bq;
-                    bq.b0 = dC * dC / d0;
-                    bq.b1 = -2.0 * dC * dC / d0;
-                    bq.b2 = dC * dC / d0;
-                    bq.a1 = 2.0 * (omega0sq - dC * dC) / d0;
-                    bq.a2 = (dC * dC - 2.0 * alpha * dC + omega0sq) / d0;
-
-                    // Normalise: HP passband gain at Nyquist (z=-1, omega=pi) should be 1
-                    // At z=-1: H = (b0-b1+b2)/(1-a1+a2)
-                    double hNy = (bq.b0 - bq.b1 + bq.b2) / (1.0 - bq.a1 + bq.a2);
-                    if (std::abs(hNy) > 1e-12) {
-                        double scale = 1.0 / std::abs(hNy);
-                        bq.b0 *= scale;
-                        bq.b1 *= scale;
-                        bq.b2 *= scale;
-                    }
-                    sos.push_back(bq);
-                }
-            }
-        }
-
-    } else {
-        // ---- BP / BS -------------------------------------------------------
-        // LP prototype pole p_k → BP/BS analogue poles via:
-        //   BP: s^2 - Bw*p_k*s + Omega0^2 = 0
-        //   BS: Bw*s / (s^2 + Omega0^2) = p_k  (i.e., solve s^2 - (Bw/p_k)*s + Omega0^2 = 0)
-        // This doubles the order, producing 2*iOrder poles → iOrder biquad sections.
-
-        double dOmega0 = std::sqrt(dOmegaLow * dOmegaHigh);
-        double dBw = dOmegaHigh - dOmegaLow;
-
-        for (int k = 0; k < iOrder; ++k) {
-            std::complex<double> proto = protoPoles[k];
-
-            // Solve quadratic for the two BP or BS analogue poles from this prototype pole.
-            // BP quadratic: s^2 - Bw*proto*s + Omega0^2 = 0
-            // BS quadratic: s^2 - (Bw/proto)*s + Omega0^2 = 0
-            std::complex<double> mid;
-            if (type == BandPass) {
-                mid = dBw * proto;
-            } else {
-                mid = dBw / proto;
-            }
-
-            std::complex<double> discriminant = mid * mid - 4.0 * dOmega0 * dOmega0;
-            std::complex<double> sqrtDisc = std::sqrt(discriminant);
-            std::complex<double> pole1 = (mid + sqrtDisc) / 2.0;
-            std::complex<double> pole2 = (mid - sqrtDisc) / 2.0;
-
-            // Each of pole1, pole2 forms a complex conjugate pair with its own conjugate.
-            // Design one biquad section per pole (using poleToDigitalBiquad which handles
-            // the conjugate pair automatically).
-
-            for (auto& pole : {pole1, pole2}) {
-                if (type == BandPass) {
-                    // BP analogue biquad numerator: Bw*s  (zero at origin, zero at infinity)
-                    // i.e., b2_a=0, b1_a=Bw, b0_a=0
-                    // Bilinear of (b2_a=0, b1_a=Bw, b0_a=0) / (s^2 - 2Re(p)s + |p|^2):
-                    double omega0 = std::abs(pole);
-                    double alpha = -pole.real();
-                    double omega0sq = omega0 * omega0;
-                    double d0 = dC * dC + 2.0 * alpha * dC + omega0sq;
-
-                    IIRBiquad bq;
-                    // num from bilinear(b1_a=Bw): b0=Bw*c, b1=0, b2=-Bw*c
-                    bq.b0 = dBw * dC / d0;
-                    bq.b1 = 0.0;
-                    bq.b2 = -dBw * dC / d0;
-                    bq.a1 = 2.0 * (omega0sq - dC * dC) / d0;
-                    bq.a2 = (dC * dC - 2.0 * alpha * dC + omega0sq) / d0;
-                    sos.push_back(bq);
-                } else {
-                    // BS analogue biquad numerator: s^2 + Omega0^2  (zeros at ±j*Omega0)
-                    // b2_a=1, b1_a=0, b0_a=Omega0^2
-                    // Bilinear:
-                    double omega0 = std::abs(pole);
-                    double alpha = -pole.real();
-                    double omega0sq = omega0 * omega0;
-                    double dOmega0sq = dOmega0 * dOmega0;
-                    double d0 = dC * dC + 2.0 * alpha * dC + omega0sq;
-
-                    IIRBiquad bq;
-                    // num from bilinear(b2_a=1, b1_a=0, b0_a=Omega0^2):
-                    //   b0 = (c^2 + Omega0^2)/d0, b1 = 2*(Omega0^2-c^2)/d0, b2 = (c^2+Omega0^2)/d0
-                    bq.b0 = (dC * dC + dOmega0sq) / d0;
-                    bq.b1 = 2.0 * (dOmega0sq - dC * dC) / d0;
-                    bq.b2 = (dC * dC + dOmega0sq) / d0;
-                    bq.a1 = 2.0 * (omega0sq - dC * dC) / d0;
-                    bq.a2 = (dC * dC - 2.0 * alpha * dC + omega0sq) / d0;
-                    sos.push_back(bq);
-                }
-            }
-        }
-
-        // Normalise overall passband gain
-        // For BP: evaluate at centre frequency Omega0 (digital: omega_0 = Omega0 / fs * 2pi... use prewarped)
-        // For BS: evaluate at DC (omega = 0)
-        double omegaCheck = (type == BandPass)
-            ? 2.0 * std::atan(dOmega0 / dC) // bilinear inverse: omega_d = 2*atan(Omega_a/c)
-            : 0.0;
-        double totalGain = evalMagnitude(sos, omegaCheck);
-        if (totalGain > 1e-12) {
-            double scale = 1.0 / totalGain;
-            // Distribute scale evenly across sections
-            double perSection = std::pow(scale, 1.0 / sos.size());
-            for (IIRBiquad& bq : sos) {
-                bq.b0 *= perSection;
-                bq.b1 *= perSection;
-                bq.b2 *= perSection;
+            case BandStop: {
+                const Complex shifted = (width / 2.0) / proto;
+                const Complex root = std::sqrt(shifted * shifted - center * center);
+                poles.push_back(shifted + root);
+                poles.push_back(shifted - root);
+                zeros.emplace_back(0.0, center);
+                zeros.emplace_back(0.0, -center);
+                break;
             }
         }
     }
+    // The bilinear transform; the zeros at infinity go to z = -1
+    const auto bilinear = [fs2](Complex s) {
+        return (fs2 + s) / (fs2 - s);
+    };
+    std::vector<Complex> zPoles;
+    std::vector<Complex> zZeros;
+    for (const Complex& pole : poles) {
+        zPoles.push_back(bilinear(pole));
+    }
+    for (const Complex& zero : zeros) {
+        zZeros.push_back(bilinear(zero));
+    }
+    while (zZeros.size() < zPoles.size()) {
+        zZeros.emplace_back(-1.0, 0.0);
+    }
 
+    // Second-order sections: each pole of positive imaginary part with its conjugate, the real poles in pairs, each
+    // with two zeros (a zero of positive imaginary part with its conjugate, else two real ones)
+    std::vector<Complex> pairedPoles;
+    std::vector<double> realPoles;
+    for (const Complex& pole : zPoles) {
+        if (std::abs(pole.imag()) <= 1e-14 * std::abs(pole)) {
+            realPoles.push_back(pole.real());
+        } else if (pole.imag() > 0.0) {
+            pairedPoles.push_back(pole);
+        }
+    }
+    std::vector<Complex> pairedZeros;
+    std::vector<double> realZeros;
+    for (const Complex& zero : zZeros) {
+        if (std::abs(zero.imag()) <= 1e-14 * std::max(std::abs(zero), 1.0)) {
+            realZeros.push_back(zero.real());
+        } else if (zero.imag() > 0.0) {
+            pairedZeros.push_back(zero);
+        }
+    }
+    // For a band-pass each section takes a zero at 1 and one at -1
+    std::ranges::sort(realZeros);
+    std::vector<double> alternating;
+    for (std::size_t lo = 0, hi = realZeros.size(); lo < hi;) {
+        alternating.push_back(realZeros[lo++]);
+        if (lo < hi) {
+            alternating.push_back(realZeros[--hi]);
+        }
+    }
+    std::size_t nextReal = 0;
+    std::size_t nextPaired = 0;
+    const auto numerator = [&](IIRBiquad& section, bool second) {
+        if (nextPaired < pairedZeros.size() && second) {
+            const Complex zero = pairedZeros[nextPaired++];
+            section.b0 = 1.0;
+            section.b1 = -2.0 * zero.real();
+            section.b2 = std::norm(zero);
+            return;
+        }
+        const double z1 = nextReal < alternating.size() ? alternating[nextReal++] : 0.0;
+        if (!second) {
+            section.b0 = 1.0;
+            section.b1 = -z1;
+            section.b2 = 0.0;
+            return;
+        }
+        const double z2 = nextReal < alternating.size() ? alternating[nextReal++] : 0.0;
+        section.b0 = 1.0;
+        section.b1 = -(z1 + z2);
+        section.b2 = z1 * z2;
+    };
+    std::vector<IIRBiquad> sos;
+    for (const Complex& pole : pairedPoles) {
+        IIRBiquad section;
+        section.a1 = -2.0 * pole.real();
+        section.a2 = std::norm(pole);
+        numerator(section, true);
+        sos.push_back(section);
+    }
+    for (std::size_t k = 0; k < realPoles.size(); k += 2) {
+        IIRBiquad section;
+        const bool pair = k + 1 < realPoles.size();
+        section.a1 = pair ? -(realPoles[k] + realPoles[k + 1]) : -realPoles[k];
+        section.a2 = pair ? realPoles[k] * realPoles[k + 1] : 0.0;
+        numerator(section, pair);
+        sos.push_back(section);
+    }
+
+    // The gain: one in the pass band (at DC, Nyquist or the centre of the band, which the bilinear transform maps
+    // from the analogue one), in the first section as scipy's zpk2sos
+    double omega = 0.0;
+    if (type == HighPass) {
+        omega = PI;
+    } else if (type == BandPass) {
+        omega = 2.0 * std::atan(center / fs2);
+    }
+    const double gain = evalMagnitude(sos, omega);
+    if (!sos.empty() && gain > 0.0) {
+        sos.front().b0 /= gain;
+        sos.front().b1 /= gain;
+        sos.front().b2 /= gain;
+    }
     return sos;
 }
 
@@ -467,4 +332,103 @@ MatrixXd IIRFilter::applyZeroPhaseMatrix(const MatrixXd& matData, const std::vec
         matOut.row(i) = applyZeroPhase(matData.row(i), sos);
     }
     return matOut;
+}
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** The steady state of every section for a unit step, as scipy.signal.sosfilt_zi (s1, s2 per section). */
+std::vector<std::pair<double, double>> sosfilt_zi(const std::vector<IIRBiquad>& sos)
+{
+    std::vector<std::pair<double, double>> zi;
+    double scale = 1.0;
+    for (const IIRBiquad& section : sos) {
+        // lfilter_zi: (I - companion(a).T) zi = b[1:] - a[1:] b[0]
+        const double r1 = section.b1 - section.a1 * section.b0;
+        const double r2 = section.b2 - section.a2 * section.b0;
+        const double det = (1.0 + section.a1) + section.a2;
+        const double z1 = (r1 + r2) / det;
+        const double z2 = r2 - section.a2 * z1;
+        zi.emplace_back(scale * z1, scale * z2);
+        scale *= (section.b0 + section.b1 + section.b2) / (1.0 + section.a1 + section.a2);
+    }
+    return zi;
+}
+
+/** sosfilt of a row in place, each section starting from @p x0 times its steady state. */
+void sosfilt_from(const std::vector<IIRBiquad>& sos, const std::vector<std::pair<double, double>>& zi, double x0, RowVectorXd& row)
+{
+    for (std::size_t k = 0; k < sos.size(); ++k) {
+        double s1 = zi[k].first * x0;
+        double s2 = zi[k].second * x0;
+        IIRFilter::runSection(sos[k], row.data(), row.size(), 1, s1, s2);
+    }
+}
+
+} // namespace
+
+//=============================================================================================================
+
+int mne::estimate_ringing_samples(const std::vector<IIRBiquad>& sos, int max_try)
+{
+    constexpr int per_chunk = 1000;
+    const int chunks = static_cast<int>(std::ceil(static_cast<double>(max_try) / per_chunk));
+    std::vector<std::pair<double, double>> state(sos.size(), {0.0, 0.0});
+    RowVectorXd chunk = RowVectorXd::Zero(per_chunk);
+    int lastGood = per_chunk;
+    double threshold = 0.0;
+    for (int ii = 0; ii < chunks; ++ii) {
+        RowVectorXd h = RowVectorXd::Zero(per_chunk);
+        h(0) = ii == 0 ? 1.0 : 0.0;
+        for (std::size_t k = 0; k < sos.size(); ++k) {
+            IIRFilter::runSection(sos[k], h.data(), h.size(), 1, state[k].first, state[k].second);
+        }
+        h = h.cwiseAbs();
+        threshold = std::max(0.001 * h.maxCoeff(), threshold);
+        int last = -1;
+        for (Index i = per_chunk - 1; i >= 0; --i) {
+            if (h(i) > threshold) {
+                last = static_cast<int>(i);
+                break;
+            }
+        }
+        if (last < 0) {
+            return (ii - 1) * per_chunk + lastGood;
+        }
+        lastGood = last;
+    }
+    Log::warning("estimate_ringing_samples: the filter still rings after {} samples", per_chunk * chunks);
+    return per_chunk * chunks;
+}
+
+//=============================================================================================================
+
+MatrixXd mne::iir_filter_data(const MatrixXd& data, const std::vector<IIRBiquad>& sos, int padlen)
+{
+    if (sos.empty() || data.cols() == 0) {
+        return data;
+    }
+    const Index n = data.cols();
+    const Index pad = std::min<Index>(padlen < 0 ? estimate_ringing_samples(sos) : padlen, n - 1);
+    const std::vector<std::pair<double, double>> zi = sosfilt_zi(sos);
+    MatrixXd out(data.rows(), n);
+    for (Index r = 0; r < data.rows(); ++r) {
+        // _smart_pad(x, (pad, pad), "reflect_limited"): 2 x[0] - x[pad:0:-1], x, 2 x[-1] - x[-2:-pad-2:-1]
+        RowVectorXd ext(n + 2 * pad);
+        for (Index i = 0; i < pad; ++i) {
+            ext(i) = 2.0 * data(r, 0) - data(r, pad - i);
+            ext(pad + n + i) = 2.0 * data(r, n - 1) - data(r, n - 2 - i);
+        }
+        ext.segment(pad, n) = data.row(r);
+        sosfilt_from(sos, zi, ext(0), ext);
+        ext.reverseInPlace();
+        sosfilt_from(sos, zi, ext(0), ext);
+        ext.reverseInPlace();
+        out.row(r) = ext.segment(pad, n);
+    }
+    return out;
 }

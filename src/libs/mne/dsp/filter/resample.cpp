@@ -33,6 +33,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <numeric>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -314,7 +315,7 @@ Index Resample::resampledLength(Index nSamples, double dNewSFreq, double dOldSFr
 
 //=============================================================================================================
 
-MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double dOldSFreq)
+MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double dOldSFreq, Index npad)
 {
     // Adapted from mne.filter.resample / _resample_fft and mne.cuda._fft_resample / _smart_pad
     // (MNE-Python, BSD-3-Clause) with the defaults of mne.io.Raw.resample.
@@ -325,11 +326,14 @@ MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double
     const double ratio = dNewSFreq / dOldSFreq;
     const Index finalLen = resampledLength(nIn, dNewSFreq, dOldSFreq);
 
-    // npad "auto": pad to the next power of two, at least min(n / 8, 100) samples on each side
-    const Index minAdd = std::min<Index>(nIn / 8, 100) * 2;
-    Index origLen = 1;
-    while (origLen < nIn + minAdd) {
-        origLen <<= 1;
+    // npad "auto": pad to the next power of two, at least min(n / 8, 100) samples on each side; else npad on each
+    Index origLen = nIn + 2 * std::max<Index>(npad, 0);
+    if (npad < 0) {
+        const Index minAdd = std::min<Index>(nIn / 8, 100) * 2;
+        origLen = 1;
+        while (origLen < nIn + minAdd) {
+            origLen <<= 1;
+        }
     }
     const Index npadFront = (origLen - nIn) / 2;
     const Index npadBack = origLen - nIn - npadFront;
@@ -391,6 +395,77 @@ MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double
         for (Index t = 0; t < finalLen; ++t) {
             result(r, t) = back(removeFront + t).real() * scale;
         }
+    }
+    return result;
+}
+
+//=============================================================================================================
+
+MatrixXd Resample::resamplePolyphase(const MatrixXd& matData, double up, double down)
+{
+    // Adapted from mne.filter._prep_polyphase / _resample_polyphase (MNE-Python) and scipy.signal.resample_poly,
+    // firwin and windows.kaiser (BSD-3-Clause)
+    const Index nIn = matData.cols();
+    if (nIn == 0 || matData.rows() == 0 || !(up > 0.0) || !(down > 0.0)) {
+        return matData;
+    }
+    const Index finalLen = std::max<Index>(static_cast<Index>(std::nearbyint(up / down * static_cast<double>(nIn))), 1);
+    const Index divisor = std::gcd(finalLen, nIn);
+    const Index p = finalLen / divisor;
+    const Index q = nIn / divisor;
+    if (p == 1 && q == 1) {
+        return matData;
+    }
+    // firwin(2 half + 1, 1 / max(p, q), window=("kaiser", 5.0)), scaled to unit gain at DC, times p
+    const Index rate = std::max(p, q);
+    const Index half = 10 * rate;
+    const Index taps = 2 * half + 1;
+    const double cutoff = 1.0 / static_cast<double>(rate);
+    const auto bessel_i0 = [](double x) {
+        double sum = 1.0;
+        double term = 1.0;
+        const double quarter = x * x / 4.0;
+        for (int k = 1; k < 500 && term > sum * 1e-18; ++k) {
+            term *= quarter / (static_cast<double>(k) * static_cast<double>(k));
+            sum += term;
+        }
+        return sum;
+    };
+    constexpr double beta = 5.0;
+    const double i0Beta = bessel_i0(beta);
+    VectorXd h(taps);
+    for (Index n = 0; n < taps; ++n) {
+        const double m = static_cast<double>(n) - 0.5 * static_cast<double>(taps - 1);
+        const double x = cutoff * m;
+        const double sinc = x == 0.0 ? 1.0 : std::sin(std::numbers::pi * x) / (std::numbers::pi * x);
+        const double ratio = m / (0.5 * static_cast<double>(taps - 1));
+        h(n) = cutoff * sinc * bessel_i0(beta * std::sqrt(std::max(1.0 - ratio * ratio, 0.0))) / i0Beta;
+    }
+    h *= static_cast<double>(p) / h.sum();
+    // upfirdn(h, x, p, q, mode="reflect") with h delayed by n_pre_pad zeros, from output sample n_pre_remove on:
+    // y[m] = sum_k h[k] u[m q - k], u the reflected input with p - 1 zeros between its samples
+    const Index prePad = q - half % q;
+    const Index preRemove = (half + prePad) / q;
+    const auto reflected = [nIn](Index i) {
+        while (i < 0 || i >= nIn) {
+            i = i < 0 ? -i : 2 * (nIn - 1) - i;
+        }
+        return i;
+    };
+    MatrixXd result(matData.rows(), finalLen);
+    for (Index out = 0; out < finalLen; ++out) {
+        const Index position = (out + preRemove) * q - prePad; // the index into u of h[0]
+        // u[j] is a sample where j = position - k is a multiple of p
+        Index k = position % p;
+        if (k < 0) {
+            k += p;
+        }
+        VectorXd sum = VectorXd::Zero(matData.rows());
+        for (; k < taps; k += p) {
+            const Index j = (position - k) / p;
+            sum += h(k) * matData.col(nIn == 1 ? 0 : reflected(j));
+        }
+        result.col(out) = sum;
     }
     return result;
 }

@@ -53,6 +53,7 @@
 #include "filter/overlap_add_filter.h"
 #include "filter/parks_mcclellan.h"
 #include "filter/resample.h"
+#include "filter/signal_transforms.h"
 
 #include "ica/extended_infomax.h"
 #include "ica/ica.h"

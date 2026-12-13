@@ -108,15 +108,19 @@ public:
      * on each side), transformed, cut or zero-padded to the new length in the frequency domain and transformed
      * back, and the padding is removed. Unlike resample(), the ratio need not be rational.
      *
+     * With @p npad given (mne.filter.resample's default is 100) each row is padded by that many samples on both
+     * sides instead.
+     *
      * @param[in] matData    Input matrix (n_channels × n_samples).
-     * @param[in] dNewSFreq  Target sampling frequency in Hz.
-     * @param[in] dOldSFreq  Original sampling frequency in Hz.
+     * @param[in] dNewSFreq  Target sampling frequency in Hz (or the factor to upsample by).
+     * @param[in] dOldSFreq  Original sampling frequency in Hz (or the factor to downsample by).
+     * @param[in] npad       The padding on each side; negative for "auto".
      *
      * @return The resampled matrix (n_channels × resampledLength()); @p matData if the rates are equal.
      *
      * @since 3.0.0
      */
-    static Eigen::MatrixXd resampleFft(const Eigen::MatrixXd& matData, double dNewSFreq, double dOldSFreq);
+    static Eigen::MatrixXd resampleFft(const Eigen::MatrixXd& matData, double dNewSFreq, double dOldSFreq, Eigen::Index npad = -1);
 
     //=========================================================================================================
     /**
@@ -130,6 +134,23 @@ public:
      * @since 3.0.0
      */
     static Eigen::Index resampledLength(Eigen::Index nSamples, double dNewSFreq, double dOldSFreq);
+
+    //=========================================================================================================
+    /**
+     * Resamples every row by polyphase filtering as mne.filter.resample(x, up, down, method="polyphase") does
+     * with its defaults: the output has round(n · up / down) samples, the ratio of that to n in lowest terms
+     * (p / q) is applied by scipy.signal.resample_poly with the low-pass firwin(20 max(p, q) + 1, 1 / max(p, q),
+     * window=("kaiser", 5.0)) and the rows extended by reflection ("reflect").
+     *
+     * @param[in] matData   Input matrix (n_channels × n_samples).
+     * @param[in] up        The factor to upsample by.
+     * @param[in] down      The factor to downsample by.
+     *
+     * @return The resampled matrix (n_channels × round(n_samples · up / down)).
+     *
+     * @since 3.0.0
+     */
+    static Eigen::MatrixXd resamplePolyphase(const Eigen::MatrixXd& matData, double up, double down);
 
 private:
     //=========================================================================================================

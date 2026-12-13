@@ -24,6 +24,7 @@
  * | raw_projectors() | mne.compute_proj_raw(raw, start, stop, duration, n_grad, n_mag, n_eeg, reject, flat) |
  * | default_stim_channel() | the stim_channel=None of mne.find_events |
  * | fixed_length_events() | mne.make_fixed_length_events(raw, id, start, stop, duration) |
+ * | resample_raw() | raw.resample(sfreq, events=events) (method "fft" or "polyphase") |
  */
 
 #ifndef DSP_RAW_PROCESSING_H
@@ -394,6 +395,28 @@ struct BadSpan
  * @since 3.0.0
  */
 [[nodiscard]] DSPSHARED_EXPORT Eigen::MatrixXi fixed_length_events(int first_samp, int last_samp, double sfreq, int id, double start, std::optional<double> stop, double duration);
+
+//=============================================================================================================
+/**
+ * Resamples a recording in place as raw.resample(sfreq, events=events, method=method) with its defaults: the
+ * channels by Resample::resampleFft() ("fft") or Resample::resamplePolyphase() ("polyphase") to
+ * round(samples · sfreq / old sfreq) samples, the stimulus channels by taking the first non-zero value of each new
+ * sample's span (as MNE-C's decimate_stimch), first_samp scaled and rounded, the info's sfreq set and its lowpass
+ * limited to the new Nyquist frequency, and the events' samples scaled and rounded (at most the last sample).
+ *
+ * @param[in, out] info         The measurement info.
+ * @param[in, out] data         The recording, one row per channel of @p info.
+ * @param[in, out] first_samp   The first sample of the recording.
+ * @param[in]      sfreq        The new sampling frequency in Hz.
+ * @param[in, out] events       If given, the events (sample, before, id) to resample with the recording.
+ * @param[in]      method       "fft" or "polyphase".
+ *
+ * @return Nothing, or why it cannot be resampled (a sampling frequency not above 0, an unknown method, rows that
+ *         are not the channels).
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT Expected<void> resample_raw(Info& info, Eigen::MatrixXd& data, int& first_samp, double sfreq, Eigen::MatrixXi* events = nullptr, const std::string& method = "fft");
 
 } // namespace mne
 

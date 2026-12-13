@@ -106,7 +106,10 @@ public:
 
     //=========================================================================================================
     /**
-     * Design a Butterworth filter as a cascade of second-order sections.
+     * Design a Butterworth filter as a cascade of second-order sections, as scipy.signal.butter(iOrder, ...,
+     * output="sos") and mne.filter.construct_iir_filter(dict(order=iOrder, ftype="butter", output="sos")): the
+     * analogue prototype transformed to the pre-warped band and mapped by the bilinear transform, unit gain in the
+     * pass band. Since 3.0.0 a band-pass or band-stop of order n has 2 n poles in n sections, as scipy's (it had 4 n).
      *
      * @param[in] iOrder       Filter order (≥ 1).  For BP/BS the effective order is 2*iOrder.
      * @param[in] type         Filter type: LowPass, HighPass, BandPass, or BandStop.
@@ -114,7 +117,7 @@ public:
      * @param[in] dCutoffHigh  Upper cutoff frequency in Hz. Used for BP and BS only.
      * @param[in] dSFreq       Sampling frequency in Hz.
      *
-     * @return QVector of IIRBiquad sections (multiply their transfer functions to get H(z)).
+     * @return The sections (multiply their transfer functions to get H(z)).
      */
     static std::vector<IIRBiquad> designButterworth(int iOrder,
                                                     FilterType type,
@@ -173,46 +176,6 @@ public:
      */
     static void runSection(const IIRBiquad& bq, double* data, Eigen::Index samples, Eigen::Index stride, double& s1,
                            double& s2) noexcept MNE_NONBLOCKING;
-
-private:
-    //=========================================================================================================
-    /**
-     * Compute Butterworth analogue prototype poles for a normalised LP prototype (cutoff = 1 rad/s).
-     * Returns the n poles in the left half-plane (negative real part).
-     *
-     * @param[in] n  Filter order.
-     * @return       Vector of n complex poles.
-     */
-    static std::vector<std::complex<double>> butterworthPrototypePoles(int n);
-
-    //=========================================================================================================
-    /**
-     * Convert one complex-conjugate analogue pole pair to a digital biquad via the bilinear transform.
-     *
-     * @param[in] pole   One of the complex conjugate pair.
-     * @param[in] dC     Pre-warp constant 2*fs.
-     * @param[in] dGain  Gain to apply to the section numerator (for passband normalisation).
-     *
-     * @return  IIRBiquad with normalised coefficients.
-     */
-    static IIRBiquad poleToDigitalBiquad(std::complex<double> pole,
-                                         double dC,
-                                         double dGain);
-
-    //=========================================================================================================
-    /**
-     * Convert one real analogue pole to a digital first-order section via the bilinear transform
-     * (b2 = a2 = 0 in the returned IIRBiquad).
-     *
-     * @param[in] dPoleReal  Real pole value (must be negative for stability).
-     * @param[in] dC         Pre-warp constant 2*fs.
-     * @param[in] dGain      Gain to apply to the section numerator.
-     *
-     * @return  IIRBiquad representing a first-order section (b2 = a2 = 0).
-     */
-    static IIRBiquad realPoleToDigitalSection(double dPoleReal,
-                                              double dC,
-                                              double dGain);
 };
 
 //=============================================================================================================
@@ -256,6 +219,38 @@ private:
     std::vector<IIRBiquad> m_sos;
     Eigen::MatrixXd m_state; /**< channels x (2 * sections): s1, s2 of each section. */
 };
+
+//=============================================================================================================
+/**
+ * Estimates how long a filter rings as mne.filter.estimate_ringing_samples(sos, max_try): the impulse response in
+ * chunks of 1000 samples until a chunk holds no value above 0.001 of the largest one so far; the padding (padlen)
+ * of construct_iir_filter.
+ *
+ * @param[in] sos       The second-order sections.
+ * @param[in] max_try   Samples to try at most (rounded up to a multiple of 1000).
+ *
+ * @return The samples the response rings, max_try (rounded up) if it still rings there.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT int estimate_ringing_samples(const std::vector<IIRBiquad>& sos, int max_try = 100000);
+
+//=============================================================================================================
+/**
+ * Filters every row forward and backward (zero phase) as mne.filter.filter_data(..., method="iir") does with
+ * second-order sections: the row is padded by @p padlen samples of odd reflection ("reflect_limited"), filtered by
+ * scipy.signal.sosfiltfilt (each pass starting from the steady state of its first sample) and the padding removed.
+ *
+ * @param[in] data     The data, one row per channel.
+ * @param[in] sos      The second-order sections, e.g. of IIRFilter::designButterworth().
+ * @param[in] padlen   The padding; negative for estimate_ringing_samples(sos), construct_iir_filter's padlen. It
+ *                     is limited to the samples of a row minus one.
+ *
+ * @return The filtered data.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT Eigen::MatrixXd iir_filter_data(const Eigen::MatrixXd& data, const std::vector<IIRBiquad>& sos, int padlen = -1);
 
 } // namespace mne
 

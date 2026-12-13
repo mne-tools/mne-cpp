@@ -33,7 +33,6 @@
 #include <mne/dsp/dsp_global.h>
 #include "filter_kernel.h"
 #include <mne/core/info.h>
-#include <mne/core/evoked.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -57,6 +56,7 @@
 
 namespace mne
 {
+class Evoked;
 class Raw;
 }
 

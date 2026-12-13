@@ -169,6 +169,9 @@ public:
      * design with a Hamming window, "auto" transition bands (min(max(0.25 f, 2 Hz), f) below,
      * min(max(0.25 f, 2 Hz), Nyquist - f) above) and "auto" length 3.3 / narrowest band.
      *
+     * With @p dLFreq above @p dHFreq it is the band-stop of create_filter(l_freq > h_freq), which passes below
+     * @p dHFreq and above @p dLFreq (since 3.0.0).
+     *
      * @param[in] dSFreq   Sampling frequency in Hz.
      * @param[in] dLFreq   High-pass edge in Hz, or a negative value for a low-pass.
      * @param[in] dHFreq   Low-pass edge in Hz, or a negative value for a high-pass.

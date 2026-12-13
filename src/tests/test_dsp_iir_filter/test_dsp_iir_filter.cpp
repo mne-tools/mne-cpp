@@ -68,15 +68,15 @@ public:
 
     void bpDesign_sectionCount()
     {
-        // BP order 4 → 8 biquads (2 per LP prototype pole, 4 poles)
+        // BP order 4 → 8 poles in 4 biquads, as scipy.signal.butter(4, [1, 40], "bandpass", output="sos")
         auto sos = IIRFilter::designButterworth(4, IIRFilter::BandPass, 1.0, 40.0, 1000.0);
-        MNE_COMPARE(sos.size(), 8);
+        MNE_COMPARE(sos.size(), 4);
     }
 
     void bsDesign_sectionCount()
     {
         auto sos = IIRFilter::designButterworth(4, IIRFilter::BandStop, 49.0, 51.0, 1000.0);
-        MNE_COMPARE(sos.size(), 8);
+        MNE_COMPARE(sos.size(), 4);
     }
 
     void oddOrderDesign_sectionCount()

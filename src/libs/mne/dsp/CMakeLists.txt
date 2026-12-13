@@ -36,6 +36,7 @@ set(SOURCES
   filter/overlap_add_filter.cpp
   filter/parks_mcclellan.cpp
   filter/resample.cpp
+  filter/signal_transforms.cpp
   ica/extended_infomax.cpp
   ica/ica.cpp
   ica/infomax.cpp
@@ -82,6 +83,7 @@ set(HEADERS
   filter/overlap_add_filter.h
   filter/parks_mcclellan.h
   filter/resample.h
+  filter/signal_transforms.h
   ica/extended_infomax.h
   ica/ica.h
   ica/infomax.h

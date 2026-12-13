@@ -171,6 +171,14 @@ RowVectorXd FIRFilter::designMne(double dSFreq, double dLFreq, double dHFreq)
     // Adapted from mne.filter create_filter / _triage_filter_params / _firwin_design
     // (MNE-Python, BSD-3-Clause), fir_window="hamming", fir_design="firwin", phase="zero".
     const double nyquist = dSFreq / 2.0;
+    if (dLFreq > 0.0 && dHFreq > 0.0 && dLFreq > dHFreq) {
+        // Band-stop (_triage_filter_params with reverse=True): pass below dHFreq and above dLFreq
+        const double lowTrans = std::min(std::max(0.25 * dHFreq, 2.0), dHFreq);
+        const double highTrans = std::min(std::max(0.25 * dLFreq, 2.0), nyquist - dLFreq);
+        int nStopTaps = std::max(static_cast<int>(std::ceil(3.3 / std::min(lowTrans, highTrans) * dSFreq)), 1);
+        nStopTaps += (nStopTaps - 1) % 2;
+        return firwinGains(nyquist, {0.0, dHFreq, dHFreq + lowTrans, dLFreq - highTrans, dLFreq, nyquist}, {1.0, 1.0, 0.0, 0.0, 1.0, 1.0}, nStopTaps);
+    }
     const bool highPass = dLFreq > 0.0;
     const bool lowPass = dHFreq > 0.0;
     const double lTrans = highPass ? std::min(std::max(0.25 * dLFreq, 2.0), dLFreq) : 0.0;

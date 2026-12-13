@@ -22,6 +22,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
+#include <mne/core/evoked.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>

@@ -16,6 +16,7 @@
 
 #include "raw_processing.h"
 #include "filter/fir_filter.h"
+#include "filter/resample.h"
 
 #include <mne/base/string_utils.h>
 #include <mne/core/constants.h>
@@ -39,6 +40,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <string_view>
 
 //=============================================================================================================
@@ -770,4 +772,61 @@ MatrixXi mne::fixed_length_events(int first_samp, int last_samp, double sfreq, i
         events(k, 2) = id;
     }
     return events;
+}
+
+//=============================================================================================================
+
+Expected<void> mne::resample_raw(Info& info, MatrixXd& data, int& first_samp, double sfreq, MatrixXi* events, const std::string& method)
+{
+    if (!(sfreq > 0.0) || !(info.sfreq > 0.0)) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("resample_raw: from {} Hz to {} Hz", info.sfreq, sfreq)));
+    }
+    if (method != "fft" && method != "polyphase") {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("resample_raw: method '{}' (fft or polyphase)", method)));
+    }
+    if (data.rows() != info.nchan) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("resample_raw: {} rows of data for {} channels", data.rows(), info.nchan)));
+    }
+    // _check_resamp_noop: equal within a relative 1e-6
+    if (std::abs(sfreq - info.sfreq) <= 1e-6 * info.sfreq) {
+        return {};
+    }
+    const double ratio = sfreq / info.sfreq;
+    const Index nOld = data.cols();
+    MatrixXd resampled = method == "fft" ? Resample::resampleFft(data, sfreq, info.sfreq) : Resample::resamplePolyphase(data, sfreq, info.sfreq);
+    const Index nNew = resampled.cols();
+    // _resample_stim_channels(stim, n_new, n_old): the first non-zero value of each new sample's span of old samples
+    const double stimRatio = static_cast<double>(nNew) / static_cast<double>(nOld);
+    for (int k = 0; k < info.nchan; ++k) {
+        if (info.chs[static_cast<std::size_t>(k)].kind != FIFFV_STIM_CH) {
+            continue;
+        }
+        std::vector<Index> picks(static_cast<std::size_t>(nNew));
+        for (Index i = 0; i < nNew; ++i) {
+            picks[static_cast<std::size_t>(i)] = std::min<Index>(static_cast<Index>(static_cast<double>(i) / stimRatio), nOld - 1);
+        }
+        for (Index i = 0; i < nNew; ++i) {
+            const Index start = picks[static_cast<std::size_t>(i)];
+            const Index stop = i + 1 < nNew ? picks[static_cast<std::size_t>(i + 1)] : nOld;
+            double value = data(k, start);
+            for (Index j = start; j < stop; ++j) {
+                if (data(k, j) != 0.0) {
+                    value = data(k, j);
+                    break;
+                }
+            }
+            resampled(k, i) = value;
+        }
+    }
+    data = std::move(resampled);
+    first_samp = static_cast<int>(std::nearbyint(first_samp * ratio));
+    info.lowpass = static_cast<float>(std::min<double>(info.lowpass > 0.0f ? info.lowpass : std::numeric_limits<double>::infinity(), sfreq / 2.0));
+    info.sfreq = static_cast<float>(sfreq);
+    if (events) {
+        const int last = static_cast<int>(nNew) + first_samp - 1;
+        for (Index e = 0; e < events->rows(); ++e) {
+            (*events)(e, 0) = std::min(static_cast<int>(std::nearbyint((*events)(e, 0) * ratio)), last);
+        }
+    }
+    return {};
 }
