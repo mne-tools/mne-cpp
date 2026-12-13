@@ -35,12 +35,13 @@ scripts over the control channel and, observe-only until the operator grants mor
 
 ## The workflow
 
-The top bar leads through five steps:
+The top bar leads through six steps:
 
 | Step | What you do |
 |---|---|
 | **Session** | Choose a preset, a recent setup or project, or replay the sample data |
 | **Devices** | Connect the devices and set their parameters |
+| **Digitize** | Digitize the head - fiducials, HPI coils, EEG electrodes and head shape - or use a saved digitization ([below](#digitize)) |
 | **Check** | Look at signal quality and impedances before recording |
 | **Record** | Watch the live views of the modality, add markers (keys `1`, `2` and `M` for a note), start, pause and stop the recording (`Ctrl+R`) |
 | **Review** | Open the recorded file and the results |
@@ -53,6 +54,40 @@ the modality. The eye in a tile's header hides it, the layout button beside the 
 Record step of each modality keeps what you hide, move or resize in it (`layout.json` in the settings folder of MNE
 Scan); **View › Layout › Reset** or **Reset layout** in the popover shows the views of the modality as at first. A
 second click on the active icon of the rail collapses its panel.
+
+## Digitize
+
+The *Digitize* step between Devices and Check digitizes the head with a Polhemus Fastrak or the simulated digitizer,
+with the core and the views of [MNE Digitize](digitize.mdx): the head with the points taken and the next one, the next
+point large, and the list of points with their distances from the head shape and the montage. The acquisition service
+holds the digitization and offers the same `digitize.*` commands as MNE Digitize, so a script or an agent digitizes in
+MNE Scan as it does in MNE Digitize; the window shows what the service holds. **Connect simulated digitizer** puts the
+simulated stylus around the head of the recording a setup replays, with that recording's EEG electrodes as the
+montage, **Take every point** takes them all, and **Use digitization of file** takes the points of a `-dig.fif`, of a
+FIFF recording or of a BIDS `_electrodes.tsv` or `_coordsystem.json` instead of digitizing (`digitize.load`).
+
+![The Digitize step after the fiducials: the scalp of fsaverage scaled to them, the stylus over the first HPI coil, the
+next point to take](/img/manual/auto/mne-scan/digitize-next.png)
+
+![The Digitize step of MNE Scan: the MNE sample subject digitized by the simulated stylus, fiducials at the nasion and
+the ears, the EEG electrodes and the head shape points on the scalp](/img/manual/auto/mne-scan/digitize.png)
+
+Once the fiducials and at least three HPI coils are taken, the head position node of the setup (`head_position_stream`)
+fits the head position with the digitized coils, and the head view shows the MEG helmet where the newest fit puts it.
+
+![The cHPI example after the Digitize step: the MEG helmet around the head where the fit with the four digitized coils
+puts it](/img/manual/auto/mne-scan/digitize-helmet.png)
+
+A recording started then writes the digitization into its measurement info - the fiducials, HPI coils, EEG
+electrodes and head shape points in head coordinates, and the device to head transform of the newest fit made with
+the digitized coils - and saves the digitization beside it as `<recording>-dig.fif` (`sub-01_raw.fif` gives
+`sub-01-dig.fif`). `mne.io.read_raw_fif` reads the points of the recording equal to `mne.channels.read_dig_fif` of the
+`-dig.fif`.
+
+The step is optional. A recording without a digitization keeps the digitizer points and the head position of the
+device, for a replayed file those of the file, and says so: a toast and an event in the log, *No digitization*; for
+MEG without a fit of the head position also *No head position from an HPI fit*, since MEG source analysis needs the
+fiducials, the HPI coils and a fit.
 
 ## Guides
 

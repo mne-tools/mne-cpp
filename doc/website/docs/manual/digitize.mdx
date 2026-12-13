@@ -111,6 +111,10 @@ points and the EEG electrodes. `mne.channels.read_dig_fif` reads it, and `mne_an
 
 ![The sample subject's digitization in Dark](/img/manual/auto/mne-digitize/sample-head.png)
 
+**File › Use Digitization of File** (`digitize.load`) reads one back instead of digitizing: a `-dig.fif`, the digitizer
+points of a FIFF recording, or the BIDS files above. Every point counts as taken at its head position, the electrodes
+of the file become the montage and the checks run on the points.
+
 ## Agents and scripts
 
 The commands of the window are those of the control channel and of agents through `mne_mcp` (tool
@@ -127,10 +131,12 @@ The commands of the window are those of the control channel and of agents throug
 |---|---|
 | `digitize.connect`, `digitize.disconnect` | Connects `simulated` or `polhemus://<port>`; closes it |
 | `digitize.montage`, `digitize.hpi_coils`, `digitize.thresholds` | The electrodes, the number of coils, the checks |
+| `digitize.load` | Uses the digitization of a file instead of digitizing: a `-dig.fif`, a FIFF recording, a BIDS `_electrodes.tsv` (CapTrak) or MEG `_coordsystem.json` (ElektaNeuromag) |
 | `digitize.take` | Takes the next point, or `count` points in a row; returns them in head coordinates, the next point and the checks |
 | `digitize.repeat`, `digitize.remove`, `digitize.skip`, `digitize.clear` | Takes a point again, removes it, skips an electrode, removes every point |
 | `digitize.verify` | Takes a fiducial again to check the head reference sensor |
 | `digitize.points`, `digitize.status`, `digitize.stylus` | The points with their distances, the session in short, the live stylus |
+| `digitize.session` | The session for a window in another process, as MNE Scan's window shows the digitization of its service |
 | `digitize.surface`, `digitize.view` | The head surface shown, the direction it is seen from |
 | `digitize.save`, `digitize.save_bids` | `-dig.fif`, BIDS |
 | `digitize.simulate` | Moves the simulated head or lets its reference sensor slip |

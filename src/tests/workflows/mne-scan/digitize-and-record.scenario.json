@@ -1,0 +1,257 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-scan/digitize-and-record",
+  "title": "Digitize the head in MNE Scan's Digitize step and record with it",
+  "description": "MNE Scan (T25.3, D59) replays the cHPI recording test_hpiFit_raw.fif (setup scan_hpi.mna: four coils at 154 to 166 Hz). In its Digitize step the simulated stylus takes the fiducials, the four HPI coils and the 171 head shape points of that recording; the head position node then fits with the digitized coils, and a recording started afterwards holds the digitized points and the device to head transform of the fit, with the digitization saved beside it as -dig.fif. mne.io.read_raw_fif reads the points of the recording equal to mne.channels.read_dig_fif of the -dig.fif (test_scan_digitize, check_scan_digitization.py). A digitization of a file is then used instead of digitizing.",
+  "application": {
+    "name": "mne_scan",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "mne-cpp-test-data"
+    ],
+    "files": {
+      "raw": "resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif",
+      "setup": "resources/mne_scan/setups/scan_hpi.mna"
+    }
+  },
+  "agent": {
+    "goal": "Replay the head position recording, digitize the subject's head with the simulated stylus around that recording's digitization before checking the signals, record a few seconds with the digitization and the fitted head position in the file, and then record again with the digitization saved before instead of digitizing anew."
+  },
+  "steps": [
+    {
+      "id": "load",
+      "goal": "Open the head position setup that replays the recording with four HPI coils",
+      "command": "setup.load",
+      "params": {
+        "file": "${data:setup}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/setup",
+          "equals": "default"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "goal": "Start the acquisition so the head position is fitted from the coils",
+      "command": "scan.start",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "running"
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "goal": "Connect the simulated digitizer around the head of the recording replayed",
+      "command": "digitize.connect",
+      "params": {
+        "device": "simulated",
+        "head": "${data:raw}",
+        "seed": 11
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/device",
+          "equals": "simulated"
+        }
+      ]
+    },
+    {
+      "id": "montage",
+      "goal": "Take no EEG electrodes: the recording has none",
+      "command": "digitize.montage",
+      "params": {
+        "montage": "none"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/electrodes",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/hpi_coils",
+          "equals": 4
+        }
+      ]
+    },
+    {
+      "id": "take",
+      "goal": "Take the fiducials, the four coils and every head shape point of the head",
+      "command": "digitize.take",
+      "params": {
+        "count": 1000
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/complete",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/taken",
+          "length": 178
+        },
+        {
+          "kind": "value",
+          "pointer": "/warnings",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "points",
+      "goal": "Check that every point has head coordinates",
+      "command": "digitize.points",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 178
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_frame",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "fit",
+      "goal": "See that the head position is fitted from the four coils",
+      "command": "observe.result",
+      "params": {
+        "node": "hpi",
+        "name": "head_position"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/summary/coils",
+          "equals": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/summary/mean_error",
+          "max": 5.0
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "goal": "Record with the digitization and the fitted head position in the file",
+      "command": "recording.start",
+      "params": {
+        "file": "${out}/digitized_raw.fif"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/digitization/points",
+          "equals": 178
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/file",
+          "contains": "digitized-dig.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/head_position/node",
+          "equals": "hpi"
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/dev_head_t",
+          "length": 16
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "goal": "Stop the recording and keep its file",
+      "command": "recording.stop",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "idle"
+        }
+      ]
+    },
+    {
+      "id": "load-digitization",
+      "goal": "Use the digitization saved beside the recording instead of digitizing again",
+      "command": "digitize.load",
+      "params": {
+        "file": "${out}/digitized-dig.fif"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/taken",
+          "equals": 178
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/complete",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "record-again",
+      "goal": "Record again with the digitization of the file",
+      "command": "recording.start",
+      "params": {
+        "file": "${out}/loaded_raw.fif"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/digitization/points",
+          "equals": 178
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "goal": "Stop the acquisition and the recording with it",
+      "command": "scan.stop",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "stopped"
+        }
+      ]
+    }
+  ]
+}
