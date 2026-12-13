@@ -127,8 +127,8 @@
   "total": 1155,
   "by_status": {
    "parity": 158,
-   "partial": 308,
-   "missing": 447,
+   "partial": 309,
+   "missing": 446,
    "out-of-scope": 242
   },
   "in_scope": 913,
@@ -271,8 +271,8 @@
    },
    "bids": {
     "parity": 2,
-    "partial": 5,
-    "missing": 27,
+    "partial": 6,
+    "missing": 26,
     "out-of-scope": 0,
     "total": 34,
     "in_scope": 34,
@@ -309,8 +309,8 @@
    },
    "mne-bids": {
     "parity": 2,
-    "partial": 5,
-    "missing": 27,
+    "partial": 6,
+    "missing": 26,
     "out-of-scope": 0,
     "total": 34,
     "in_scope": 34,
@@ -14719,7 +14719,7 @@
     "mne_analyze:analyze.dipoles.music"
    ],
    "api": [
-    "RAPMUSIC",
+    "fit_music_dipoles()",
     "NoiseWhitener",
     "MusicDipole",
     "MusicDipoles"
@@ -14756,7 +14756,7 @@
     "mne_analyze:analyze.dipoles.music"
    ],
    "api": [
-    "TRAPMUSIC",
+    "fit_music_dipoles()",
     "MusicDipole",
     "MusicDipoles"
    ],
@@ -18396,7 +18396,8 @@
    "status": "parity",
    "commands": [],
    "api": [
-    "BIDSRawData"
+    "BIDSRawData",
+    "BIDSRecording"
    ],
    "oracles": [
     {
@@ -18441,6 +18442,23 @@
    "oracles": [],
    "differences": "matches the entities of one BIDSPath; no lists of entity values",
    "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_entity_vals",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "BIDSDataset"
+   ],
+   "oracles": [],
+   "differences": "",
+   "note": "no listing of the entity values of a dataset",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -18715,21 +18733,6 @@
    "oracles": [],
    "differences": "",
    "note": "no parser of BIDS file names",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne_bids.get_entity_vals",
-   "package": "mne-bids",
-   "kind": "function",
-   "area": "bids",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no listing of the entity values of a dataset",
    "view": "",
    "reason": "",
    "deprecated": false

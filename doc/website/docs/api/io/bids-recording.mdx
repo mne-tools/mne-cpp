@@ -1,0 +1,55 @@
+---
+id: bids-recording
+title: "mne::BIDSRecording"
+sidebar_label: BIDSRecording
+sidebar_position: 59
+---
+
+# BIDSRecording
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_dataset.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_dataset.h)
+
+:::info[Python equivalent]
+`mne_bids.read_raw_bids` in MNE-Python.
+:::
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/bids/bids_dataset.h>`
+
+```cpp
+struct mne::BIDSRecording
+```
+
+A recording of a BIDS dataset - a data file of MEG, EEG or iEEG - and what its sidecars say about it.
+
+Every value comes from the sidecars (the *_meg.json, *_eeg.json or *_ieeg.json, channels.tsv, events.tsv, coordsystem.json, electrodes.tsv and the session's scans.tsv); one the sidecars do not give is unset, so a reader can take it from the data file's header instead.
+
+```cpp title="src/examples/ex_bids/main.cpp"
+// The written dataset as a whole, from its sidecars alone: its subjects and each recording's metadata
+const Expected<BIDSDataset> dataset = BIDSDataset::read(out.path());
+const std::vector<std::string> subjects = BIDSDataset::entity_values(out.path(), "subject");
+```
+
+---
+
+## Public Methods
+
+### channel_count()
+
+**Returns:**
+
+- *int* — The number of channels channels.tsv lists.
+
+---
+
+## Example
+
+- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+- Full source: [`src/examples/ex_bids/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bids/main.cpp)
+- Build target: `ex_bids` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,28 @@
+---
+id: recording-head-info
+title: "mne::RecordingHeadInfo"
+sidebar_label: RecordingHeadInfo
+sidebar_position: 119
+---
+
+# RecordingHeadInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/recording_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/recording_output.h>`
+
+```cpp
+struct mne::RecordingHeadInfo
+```
+
+What a recording writes into its measurement info instead of the input's: the digitization of the head and the head position in the MEG device (D59), e.g.
+
+those of MNE Scan's Digitize step and of an HPI fit.
+
+---
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

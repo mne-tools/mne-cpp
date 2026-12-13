@@ -21,7 +21,7 @@ class mne::PowellRAPMUSIC
 
 Powell-accelerated RAP MUSIC variant using gradient-free optimization for refined dipole fitting.
 
-ToDo Detailed description
+The dipole-pair scan of [`RAPMUSIC`](/docs/api/inv/rapmusic) with Powell's coordinate search over the pairs instead of every pair (PWL-RAP-MUSIC, as the clustered real-time examples use it): far fewer pairs are evaluated, and the search may stop at a local optimum. Like [`RAPMUSIC`](/docs/api/inv/rapmusic) it has no counterpart in MNE-Python; MNE-Python's RAP-MUSIC is `fit_music_dipoles()`.
 
 ```cpp title="src/examples/ex_inv_beamformer/main.cpp"
 // Noise-free data from the two sources with different time courses; RAP-MUSIC scans source pairs.

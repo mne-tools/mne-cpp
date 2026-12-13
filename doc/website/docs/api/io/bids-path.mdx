@@ -495,6 +495,24 @@ Searches the BIDS root (all subject, session and datatype folders) for files who
 
 ## Static Methods
 
+### from_file(root, file)
+
+Reads the entities, suffix and extension of a file of a BIDS dataset from its name, and its datatype from its folder (none for a file in a subject or session folder), as mne_bids.get_bids_path_from_fname does; labels are kept as written (run "1" stays "1").
+
+**Parameters:**
+
+- **root** : *const std::filesystem::path &*
+  The root of the dataset.
+
+- **file** : *const std::filesystem::path &*
+  A file of the dataset, e.g. root/sub-01/meg/sub-01_task-rest_meg.fif.
+
+**Returns:**
+
+- *std::optional&lt; [BIDSPath](/docs/api/io/bids-path) &gt;* — The path, or nothing for a name that is no BIDS file name (no subject, a part without key before the suffix).
+
+---
+
 ### is_valid_entity_value(sValue)
 
 Validates entity values: BIDS labels are alphanumeric ASCII.

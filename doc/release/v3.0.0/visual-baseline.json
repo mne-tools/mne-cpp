@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 100,
-    "referenced_images": 100,
+    "manifest_shots": 109,
+    "referenced_images": 109,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -1049,6 +1049,78 @@
       ]
     },
     {
+      "id": "mne-inspect/library",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/library-compare",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/library-dark",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/library-dspm",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/library-filtered",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/library-list",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
       "id": "mne-inspect/mri-dark",
       "kind": "mne_inspect_window",
       "size": [
@@ -1118,6 +1190,42 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/mne-scan-hardware.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/digitize",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/scan.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/digitize-helmet",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/scan.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/digitize-next",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/scan.mdx"
       ]
     },
     {

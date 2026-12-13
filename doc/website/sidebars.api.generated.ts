@@ -96,7 +96,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/bids-electrode',
         'api/io/bids-event',
         'api/io/dicom-image',
-        'api/io/dicom-write-options'
+        'api/io/dicom-write-options',
+        'api/io/bids-dataset',
+        'api/io/bids-recording'
       ],
     },
     {
@@ -154,7 +156,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/lcmv',
         'api/inv/dics',
         'api/inv/rapmusic',
-        'api/inv/trapmusic',
         'api/inv/dipole-fit',
         'api/inv/mx-ne',
         'api/inv/gamma-map',
@@ -639,6 +640,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/control-change',
         'api/engine/application-instance',
         'api/engine/recording-output',
+        'api/engine/recording-head-info',
         'api/engine/recording-status',
         'api/engine/mri-image-frame',
         'api/engine/mri-reconstruction-stream',

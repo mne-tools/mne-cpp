@@ -1,0 +1,172 @@
+---
+id: bids-dataset
+title: "mne::BIDSDataset"
+sidebar_label: BIDSDataset
+sidebar_position: 58
+---
+
+# BIDSDataset
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_dataset.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_dataset.h)
+
+:::info[Python equivalent]
+`mne_bids.get_entity_vals` in MNE-Python.
+:::
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/bids/bids_dataset.h>`
+
+```cpp
+class mne::BIDSDataset
+```
+
+A BIDS dataset (mne-bids layout: sub-*\/[ses-*\/]&lt;datatype&gt;/*_&lt;suffix&gt;.
+
+&lt;ext&gt;) read without its data files: dataset_description.json, participants.tsv and every recording of MEG, EEG and iEEG with its sidecars.
+
+A sidecar is found as BIDS inherits it: the file of the same suffix and extension in the recording's folder whose entities all equal the recording's, the one with the most entities first (so the session's coordsystem.json serves every run). The derived and source data (derivatives/, sourcedata/) and hidden folders are not read, as mne-bids ignores them.
+
+```cpp title="src/examples/ex_bids/main.cpp"
+// The written dataset as a whole, from its sidecars alone: its subjects and each recording's metadata
+const Expected<BIDSDataset> dataset = BIDSDataset::read(out.path());
+const std::vector<std::string> subjects = BIDSDataset::entity_values(out.path(), "subject");
+```
+
+---
+
+## Public Methods
+
+### root()
+
+**Returns:**
+
+- *const std::filesystem::path &* — The root folder.
+
+---
+
+### description()
+
+**Returns:**
+
+- *const [BIDSDatasetDescription](/docs/api/io/bids-dataset-description) &* — What dataset_description.json says; empty fields without it.
+
+---
+
+### participants()
+
+**Returns:**
+
+- *const std::vector&lt; BIDSTSVRow &gt; &* — The rows of participants.tsv; empty without it.
+
+---
+
+### participant(subject)
+
+**Parameters:**
+
+- **subject** : *std::string_view*
+  A subject label, without "sub-".
+
+**Returns:**
+
+- *const BIDSTSVRow ** — Its row of participants.tsv; nullptr if it has none.
+
+---
+
+### recordings()
+
+**Returns:**
+
+- *const std::vector&lt; [BIDSRecording](/docs/api/io/bids-recording) &gt; &* — The recordings in the order of their file paths.
+
+---
+
+## Static Methods
+
+### read(root)
+
+Reads a dataset.
+
+**Parameters:**
+
+- **root** : *const std::filesystem::path &*
+  Its root folder.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [BIDSDataset](/docs/api/io/bids-dataset) &gt;* — The dataset, or an error: NotFound for a missing folder, InvalidArgument for a folder that is no BIDS dataset (neither dataset_description.json nor a sub-* folder).
+
+---
+
+### is_dataset(folder)
+
+**Parameters:**
+
+- **folder** : *const std::filesystem::path &*
+  A folder.
+
+**Returns:**
+
+- *bool* — Whether it is the root of a BIDS dataset: it has dataset_description.json or a sub-* folder.
+
+---
+
+### entity_values(root, entity)
+
+The values an entity takes in the file names of a dataset, as mne_bids.get_entity_vals gives them.
+
+**Parameters:**
+
+- **root** : *const std::filesystem::path &*
+  The root of the dataset.
+
+- **entity** : *std::string_view*
+  "subject", "session", "task", "acquisition", "run", "processing", "space", "recording", "split" or "description".
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The distinct values, sorted; empty for another entity.
+
+---
+
+### read_recording(path)
+
+Reads what the sidecars of one data file say.
+
+**Parameters:**
+
+- **path** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  The data file.
+
+**Returns:**
+
+- *[BIDSRecording](/docs/api/io/bids-recording)* — The recording; values without a sidecar unset.
+
+---
+
+## Example
+
+- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+- Full source: [`src/examples/ex_bids/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bids/main.cpp)
+- Build target: `ex_bids` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_bids](../../examples/viz/ex_bids.mdx)
+
+BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+
+````cpp title="src/examples/ex_bids/main.cpp, line 260"
+// The written dataset as a whole, from its sidecars alone: its subjects and each recording's metadata
+const Expected<BIDSDataset> dataset = BIDSDataset::read(out.path());
+const std::vector<std::string> subjects = BIDSDataset::entity_values(out.path(), "subject");
+const bool listed = dataset && dataset->recordings().size() == 2 && subjects == std::vector<std::string>{"01", "02"} &&
+    dataset->participant("02") != nullptr && dataset->recordings().front().sfreq.has_value();
+ok &= expect(listed, std::format("the written dataset lists {} recordings of the subjects {}", dataset ? dataset->recordings().size() : 0, mne::join(subjects, ", ")));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -17,7 +17,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.11.0**, mne-bids **0.17.0**, mne-connectivity **0.9.0**.
-- APIs: **1155**; at parity **158**, partial **308**, missing **447**, out of scope **242**.
+- APIs: **1155**; at parity **158**, partial **309**, missing **446**, out of scope **242**.
 - Machine-rendered share at parity: **17.3 %** of 913 in-scope APIs (out of scope excluded).
 
 ## By area
@@ -39,14 +39,14 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
 | Visualisation | Views | 5 | 35 | 69 | 34 | 143 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
-| BIDS | Data and Batch | 2 | 5 | 27 | 0 | 34 | 5.9 % |
+| BIDS | Data and Batch | 2 | 6 | 26 | 0 | 34 | 5.9 % |
 | Datasets |  | 0 | 1 | 0 | 74 | 75 | 0.0 % |
 | Python utilities |  | 0 | 0 | 0 | 74 | 74 | — |
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
 | mne | 156 | 295 | 399 | 242 | 1092 | 18.4 % |
-| mne-bids | 2 | 5 | 27 | 0 | 34 | 5.9 % |
+| mne-bids | 2 | 6 | 26 | 0 | 34 | 5.9 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
 ## Largest gaps
@@ -59,7 +59,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
 | Data I/O | 30 | 12 |
-| BIDS | 27 | 5 |
+| BIDS | 26 | 6 |
 | Anatomy, coregistration and forward | 22 | 40 |
 
 ## Data I/O
@@ -898,8 +898,8 @@ Equivalent current dipoles, RAP-MUSIC and TRAP-MUSIC.
 | `mne.Dipole` | parity | `mne_analyze:analyze.dipoles.list`; `ECD`, `Dipole` | `test_dipole_fit_python` |  |
 | `mne.Dipole.save` | parity | `mne_analyze:analyze.dipoles.save`; `Dipole::save_dipoles_dip`, `Dipole::save_dipoles_bdip` | `test_analyze_core` |  |
 | `mne.Dipole.to_volume_labels` | parity | `mne_analyze:analyze.dipoles.inspect` | `test_analyze_core` |  |
-| `mne.beamformer.rap_music` | parity | `mne_analyze:analyze.dipoles.music`; `RAPMUSIC`, `NoiseWhitener`, `MusicDipole`, `MusicDipoles` | `test_inv_music_dipoles`, `test_analyze_dipoles` |  |
-| `mne.beamformer.trap_music` | parity | `mne_analyze:analyze.dipoles.music`; `TRAPMUSIC`, `MusicDipole`, `MusicDipoles` | `test_inv_music_dipoles` |  |
+| `mne.beamformer.rap_music` | parity | `mne_analyze:analyze.dipoles.music`; `fit_music_dipoles()`, `NoiseWhitener`, `MusicDipole`, `MusicDipoles` | `test_inv_music_dipoles`, `test_analyze_dipoles` |  |
+| `mne.beamformer.trap_music` | parity | `mne_analyze:analyze.dipoles.music`; `fit_music_dipoles()`, `MusicDipole`, `MusicDipoles` | `test_inv_music_dipoles` |  |
 | `mne.fit_dipole` | parity | `cli:mne_dipole_fit`, `mne_analyze:analyze.dipoles.fit`; `DipoleFit` | `test_dipole_fit_python`, `test_analyze_dipoles` |  |
 | `mne.Dipole.to_mri` | partial | `mne_analyze:analyze.dipoles.list` | — | differs: MRI surface RAS through the session's transform |
 | `mne.read_dipole` | partial | `mne_analyze:analyze.dipoles.load`; `Dipole::read_dipoles_dip` | — | differs: .dip only; .bdip is write-only |
@@ -1143,14 +1143,15 @@ Out of scope:
 
 mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 
-2 at parity, 5 partial, 27 missing, 0 out of scope.
+2 at parity, 6 partial, 26 missing, 0 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne_bids.BIDSPath` | parity | `mne_digitize:digitize.save_bids`; `BIDSPath` | `test_bids` |  |
-| `mne_bids.read_raw_bids` | parity | `BIDSRawData` | `test_bids` |  |
+| `mne_bids.read_raw_bids` | parity | `BIDSRawData`, `BIDSRecording` | `test_bids` |  |
 | `mne_bids.events_file_to_annotation_kwargs` | partial | `BIDSEvent::read_tsv` | — | differs: reads events.tsv into events, not annotation arguments |
 | `mne_bids.find_matching_paths` | partial | `BIDSPath::match` | — | differs: matches the entities of one BIDSPath; no lists of entity values |
+| `mne_bids.get_entity_vals` | partial | `BIDSDataset` | — | no listing of the entity values of a dataset |
 | `mne_bids.make_dataset_description` | partial | `BIDSDatasetDescription::write` | — |  |
 | `mne_bids.mark_channels` | partial | `BIDSChannel::write_tsv` | — | differs: channels.tsv is written with the status of the channels; no update of an existing file |
 | `mne_bids.write_raw_bids` | partial | `mne_digitize:digitize.save_bids`, `cli:mne_mna_bids_converter`; `BIDSRawData::write` | `test_acq_fiff_head_digitization` | differs: writes the raw data with channels, electrodes, events and coordinate system sidecars; the oracle compares the digitization sidecars |
@@ -1168,7 +1169,6 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.get_bids_path_from_fname` | missing | — | — | no BIDSPath from a file name |
 | `mne_bids.get_datatypes` | missing | — | — | no listing of the datatypes of a dataset |
 | `mne_bids.get_entities_from_fname` | missing | — | — | no parser of BIDS file names |
-| `mne_bids.get_entity_vals` | missing | — | — | no listing of the entity values of a dataset |
 | `mne_bids.get_head_mri_trans` | missing | — | — | no head to MRI transform from BIDS landmarks |
 | `mne_bids.inspect_dataset` | missing | — | — | no interactive inspection of a BIDS dataset |
 | `mne_bids.make_report` | missing | — | — | no BIDS dataset report |

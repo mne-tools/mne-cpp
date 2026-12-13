@@ -28,23 +28,23 @@
   "summary": {
     "claims": 390,
     "by_evidence": {
-      "cross-validated-static": 210,
+      "cross-validated-static": 212,
       "cross-validated-live": 1,
-      "tested": 177,
+      "tested": 175,
       "unverified": 2
     },
     "by_claim": {
-      "equivalent": 136,
+      "equivalent": 137,
       "exceeds": 0,
-      "implemented": 161,
+      "implemented": 160,
       "partial": 93
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 54,
+        "cross-validated-static": 56,
         "cross-validated-live": 0,
-        "tested": 74,
+        "tested": 72,
         "unverified": 2
       },
       "parity": {
@@ -108,6 +108,7 @@
         "test_fwd_sample_forward",
         "test_fwd_source_space_ops_python",
         "test_fwd_source_space_python",
+        "test_inspect_library",
         "test_inv_cov_python",
         "test_inv_eloreta_python",
         "test_inv_music_dipoles",
@@ -127,6 +128,7 @@
         "test_mne_surf2bem",
         "test_mne_watershed_bem",
         "test_resolution_matrix",
+        "test_scan_digitize",
         "test_sensor_field_mapper",
         "test_source_estimate_io",
         "test_source_estimate_types",
@@ -452,24 +454,6 @@
       "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "RAPMUSIC",
-      "python": "mne.beamformer.rap_music",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_inv_dipole_rap_mne",
-      "evidence": "tested"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "TRAPMUSIC",
-      "python": "mne.beamformer.trap_music",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_trap_music",
-      "evidence": "tested"
     },
     {
       "source": "classes",
@@ -1081,6 +1065,26 @@
       "python": "mne_bids.read_raw_bids",
       "claimed": "implemented",
       "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BIDSDataset",
+      "python": "mne_bids.get_entity_vals",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BIDSRecording",
+      "python": "mne_bids.read_raw_bids",
+      "claimed": "implemented",
+      "equivalence": null,
       "test": "test_bids",
       "evidence": "cross-validated-static",
       "tolerance": "1e-07 to 0.001"

@@ -122,7 +122,7 @@ Records the stylus tip as the next point (`next_target()`), relative to the head
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; std::size_t &gt;* — The index of the point in `points()`, or InvalidArgument: the sample is not finite, or the fiducials would not define a head frame (the LPA and RPA coincide, or the nasion lies on the line through them).
+- *[Expected](/docs/api/base/expected)&lt; std::size_t &gt;* — The index of the point in `points()`, or InvalidArgument: the sample is not finite, the fiducials would not define a head frame (the LPA and RPA coincide, or the nasion lies on the line through them), or the points are head coordinates of a file (`in_head_coordinates()`).
 
 ---
 
@@ -181,11 +181,11 @@ Skips an electrode of the montage that is not on the head (written as "n/a" in B
 
 ### clear()
 
-Removes every point, skip and verification; the montage and the number of coils stay.
+Removes every point, skip and verification; the montage and the number of coils stay, and the digitizer may take points again.
 
 ---
 
-### restore(points, skipped)
+### restore(points, skipped, in_head_coordinates)
 
 Replaces the points and skips, e.g.
 
@@ -199,9 +199,20 @@ by those of a saved session; a pending `repeat()` and the verification go.
 - **skipped** : *std::vector&lt; std::string &gt;*
   The electrodes skipped.
 
+- **in_head_coordinates** : *bool*
+  Whether the positions are head coordinates without a head reference sensor, as `from_dig()` gives them, so `take()` and `verify()` refuse (
+
 **Returns:**
 
 - *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or InvalidArgument (a point of no FIFF kind of a digitization, a label twice, a position that is not finite, or fiducials without a head frame), which leaves the digitization as it was.
+
+---
+
+### in_head_coordinates()
+
+**Returns:**
+
+- *bool* — Whether the points are head coordinates of a file (`from_dig()`, `read()`) rather than taken relative to a head reference sensor: points of a digitizer cannot join them, so `take()` and `verify()` refuse until `clear()`.
 
 ---
 
@@ -375,6 +386,49 @@ Writes the digitization into a BIDS dataset as MNE-BIDS writes it for a recordin
 **Returns:**
 
 - *[Expected](/docs/api/base/expected)&lt; std::vector&lt; std::filesystem::path &gt; &gt;* — The files written, or InvalidArgument (no fiducials, an invalid label or datatype) or Io.
+
+---
+
+## Static Methods
+
+### from_dig(dig, name, electrode_names, skipped)
+
+Makes a digitization of points in head coordinates, e.g.
+
+one read from a file, to use instead of digitizing: every point counts as taken at its head position, the montage is its EEG electrodes at their own positions with its fiducials, and it takes as many HPI coils as the highest coil ident.
+
+**Parameters:**
+
+- **dig** : *const [DigPointSet](/docs/api/core/dig-point-set) &*
+  The points, in head coordinates (FIFFV_COORD_HEAD), with the LPA, nasion and RPA.
+
+- **name** : *const std::string &*
+  The name of the montage, e.g. the file the points came from.
+
+- **electrode_names** : *const std::vector&lt; std::string &gt; &*
+  The names of the EEG electrodes in the order of `dig`; "EEG001", ... by their idents (as mne.channels.read_dig_fif names them) when empty.
+
+- **skipped** : *const std::vector&lt; std::string &gt; &*
+  Electrodes of the montage without a position, appended to it as skipped.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HeadDigitization](/docs/api/acq/head-digitization) &gt;* — The digitization, or InvalidArgument: a point not in head coordinates, no fiducials that define a head frame, a coil ident above 32, or names that do not match the electrodes.
+
+---
+
+### read(path)
+
+Reads a digitization written before (`from_dig()`): the digitizer points of a FIFF file (a -dig.fif or a recording, as mne.channels.read_dig_fif), the electrodes and landmarks of a BIDS _electrodes.tsv with its _coordsystem.json in CapTrak (as `save_bids()` and MNE-BIDS write them), or the landmarks, head coils and head shape (_headshape.pos) of a BIDS MEG _coordsystem.json in ElektaNeuromag.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HeadDigitization](/docs/api/acq/head-digitization) &gt;* — The digitization, or NotFound, Io, Format or InvalidArgument (another coordinate system than one with the head frame, no fiducials).
 
 ---
 

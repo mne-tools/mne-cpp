@@ -58,14 +58,16 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [Evoked](../../api/core/evoked.mdx)
 - [SourceSpaceHemisphere](../../api/fwd/source-space-hemisphere.mdx)
 - [Beamformer](../../api/inv/beamformer.mdx)
 - [DICS](../../api/inv/dics.mdx)
 - [LCMV](../../api/inv/lcmv.mdx)
 - [MUSICDipolePair](../../api/inv/music-dipole-pair.mdx)
+- [MusicDipole](../../api/inv/music-dipole.mdx)
+- [MusicDipoles](../../api/inv/music-dipoles.mdx)
 - [PowellRAPMUSIC](../../api/inv/powell-rapmusic.mdx)
 - [RAPMUSIC](../../api/inv/rapmusic.mdx)
-- [TRAPMUSIC](../../api/inv/trapmusic.mdx)
 - [FigurePlacement](../../api/viz/figure-placement.mdx)
 
 ## Source
@@ -376,14 +378,21 @@ int main(int argc, char* argv[])
                  std::format("RAPMUSIC/PowellRAPMUSIC/MUSICDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
 
     //! [inv_trap_music_usage]
-    MatrixX3d positions = fwd.source_rr.cast<double>();
-    TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
-    const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole
+    // The same field as an evoked response: TRAP-MUSIC as mne.beamformer.trap_music, whitened with the noise covariance
+    Evoked field = evoked;
+    field.data = measured;
+    field.times = RowVectorXf::LinSpaced(nSamples, 0.0F, static_cast<float>(nSamples - 1) / info.sfreq);
+    field.first = 0;
+    field.last = nSamples - 1;
+    const Expected<MusicDipoles> trap = fit_music_dipoles(fwd, field, noiseCov, 2, MusicScan::Trap); // the dipoles one at a time
     //! [inv_trap_music_usage]
-    std::vector<int> found = trap.sourceIndices;
+    std::vector<int> found;
+    for (const MusicDipole& dipole : trap ? trap->dipoles : std::vector<MusicDipole>{}) {
+        found.push_back(dipole.source);
+    }
     std::ranges::sort(found);
-    ok &= expect(found == std::vector<int>{10, 50} && std::abs(dipoles[0].Q.z()) > 0.999,
-                 "TRAPMUSIC: TRAP-MUSIC finds both sources one at a time, oriented along z");
+    ok &= expect(found == std::vector<int>{10, 50} && std::abs(trap->dipoles[0].orientation.z()) > 0.999,
+                 "fit_music_dipoles: TRAP-MUSIC finds both sources one at a time, oriented along z");
 
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources

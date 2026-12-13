@@ -3441,7 +3441,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "RAPMUSIC",
+      "mne_cpp": "NoiseWhitener",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3453,7 +3453,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "TRAPMUSIC",
+      "mne_cpp": "MusicDipole",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""

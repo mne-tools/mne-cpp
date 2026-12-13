@@ -132,7 +132,7 @@ Keeps the ring and the recording; a new stream continues the file.
 
 ---
 
-### start(file)
+### start(file, head)
 
 Starts recording with the next sample; control path.
 
@@ -140,6 +140,9 @@ Starts recording with the next sample; control path.
 
 - **file** : *std::string*
   The FIFF file; empty for `Settings::file`.
+
+- **head** : *[RecordingHeadInfo](/docs/api/engine/recording-head-info)*
+  What the file's measurement info holds instead of the input's digitization and head position (
 
 **Returns:**
 

@@ -45,6 +45,21 @@ if (music) {
 
 ## Used in examples
 
+### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
+
+Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 310"
+const Expected<MusicDipoles> trap = fit_music_dipoles(fwd, field, noiseCov, 2, MusicScan::Trap); // the dipoles one at a time
+std::vector<int> found;
+for (const MusicDipole& dipole : trap ? trap->dipoles : std::vector<MusicDipole>{}) {
+    found.push_back(dipole.source);
+}
+std::ranges::sort(found);
+ok &= expect(found == std::vector<int>{10, 50} && std::abs(trap->dipoles[0].orientation.z()) > 0.999,
+             "fit_music_dipoles: TRAP-MUSIC finds both sources one at a time, oriented along z");
+````
+
 ### [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx)
 
 Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.

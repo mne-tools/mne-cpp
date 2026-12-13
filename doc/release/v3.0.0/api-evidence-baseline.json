@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 572,
-    "exported_free_functions": 425,
-    "registered_classes": 843,
+    "exported_classes": 574,
+    "exported_free_functions": 426,
+    "registered_classes": 845,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 263,
     "registered_stale": 0,
-    "registered_with_test": 752,
+    "registered_with_test": 754,
     "registered_test_unresolved": 0,
-    "registered_with_example": 620,
+    "registered_with_example": 621,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 130,
     "registered_without_api_page": 0,
-    "with_snippet": 659,
-    "public_api_units": 848,
-    "example_eligible": 622,
+    "with_snippet": 661,
+    "public_api_units": 850,
+    "example_eligible": 624,
     "example_exempt": 226,
-    "eligible_backed_by_registry_example": 617,
+    "eligible_backed_by_registry_example": 618,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -81,13 +81,13 @@
       "with_snippet": 59
     },
     "engine": {
-      "public": 90,
-      "registered": 90,
-      "with_test": 90,
-      "eligible": 76,
+      "public": 91,
+      "registered": 91,
+      "with_test": 91,
+      "eligible": 77,
       "eligible_with_registry_example": 76,
       "eligible_used_by_example": 0,
-      "with_snippet": 77
+      "with_snippet": 78
     },
     "fs": {
       "public": 8,
@@ -108,22 +108,22 @@
       "with_snippet": 26
     },
     "inv": {
-      "public": 53,
-      "registered": 50,
-      "with_test": 34,
-      "eligible": 48,
-      "eligible_with_registry_example": 45,
+      "public": 52,
+      "registered": 49,
+      "with_test": 33,
+      "eligible": 47,
+      "eligible_with_registry_example": 44,
       "eligible_used_by_example": 0,
-      "with_snippet": 48
+      "with_snippet": 47
     },
     "io": {
-      "public": 30,
-      "registered": 30,
-      "with_test": 12,
-      "eligible": 29,
-      "eligible_with_registry_example": 29,
+      "public": 32,
+      "registered": 32,
+      "with_test": 14,
+      "eligible": 31,
+      "eligible_with_registry_example": 31,
       "eligible_used_by_example": 0,
-      "with_snippet": 29
+      "with_snippet": 31
     },
     "math": {
       "public": 10,
@@ -816,6 +816,11 @@
     },
     {
       "name": "user_settings_dir",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "user_cache_dir",
       "header": "base/process.h",
       "library": "base"
     },
@@ -9489,6 +9494,28 @@
       "exempt_reason": "registry: Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a real-time host."
     },
     {
+      "name": "RecordingHeadInfo",
+      "header": "engine/nodes/recording_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_recording_output",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_recording",
+        "ex_engine_live/main.cpp#engine_live_recording"
+      ],
+      "api_page": "doc/website/docs/api/engine/recording-head-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "RecordingOutput",
       "header": "engine/nodes/recording_output.h",
       "library": "engine",
@@ -11678,28 +11705,7 @@
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
       ],
       "api_page": "doc/website/docs/api/inv/rapmusic.mdx",
-      "python_equiv": "mne.beamformer.rap_music",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TRAPMUSIC",
-      "header": "inv/rap_music/trap_music.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_trap_music",
-      "test_resolves": true,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/trapmusic.mdx",
-      "python_equiv": "mne.beamformer.trap_music",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -12022,6 +12028,50 @@
       ],
       "api_page": "doc/website/docs/api/io/bids-coordinate-system.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BIDSDataset",
+      "header": "io/bids/bids_dataset.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_bids",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_bids/main.cpp#bids_dataset_read",
+        "ex_bids/main.cpp#bids_dataset_read"
+      ],
+      "api_page": "doc/website/docs/api/io/bids-dataset.mdx",
+      "python_equiv": "mne_bids.get_entity_vals",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BIDSRecording",
+      "header": "io/bids/bids_dataset.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_bids",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_bids/main.cpp#bids_dataset_read",
+        "ex_bids/main.cpp#bids_dataset_read"
+      ],
+      "api_page": "doc/website/docs/api/io/bids-recording.mdx",
+      "python_equiv": "mne_bids.read_raw_bids",
       "example_eligible": true,
       "exempt_reason": null
     },

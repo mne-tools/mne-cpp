@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 350,
+    "directories": 351,
     "registration": {
-      "unconditional": 343,
+      "unconditional": 344,
       "conditional": 4,
       "unregistered": 3
     },
@@ -18,12 +18,12 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 4,
-      "python": 15,
-      "sample-data": 42,
-      "test-data": 125
+      "python": 16,
+      "sample-data": 43,
+      "test-data": 129
     },
     "gui": 6,
-    "with_qskip": 105,
+    "with_qskip": 106,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -136,6 +136,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -168,6 +169,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -352,6 +354,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -470,6 +473,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -502,6 +506,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -686,6 +691,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -804,6 +810,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -836,6 +843,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -1020,6 +1028,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1138,6 +1147,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -1170,6 +1180,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -1354,6 +1365,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1472,6 +1484,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -1504,6 +1517,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -1688,6 +1702,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1806,6 +1821,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -1838,6 +1854,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -2022,6 +2039,7 @@
           "test_studio_neuro_kernel",
           "test_studio_raw_model",
           "test_studio_skill_host",
+          "test_trap_music",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -2694,7 +2712,9 @@
         "mne_analyze_headless",
         "mne_analyze_qt",
         "mne_analyze_sdl",
-        "test_analyze_headless"
+        "test_analyze_headless",
+        "test_analyze_headless_anatomy",
+        "test_analyze_headless_cookbook"
       ],
       "labels": [
         "integration",
@@ -3778,8 +3798,10 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
+        "BIDSDataset",
         "BIDSPath",
         "BIDSRawData",
+        "BIDSRecording",
         "BrainVisionReader",
         "EDFChannelInfo",
         "EDFReader"
@@ -4847,10 +4869,11 @@
       ],
       "timeout": 300,
       "requirements": [
-        "sample-data"
+        "sample-data",
+        "test-data"
       ],
       "gui": false,
-      "qskip_sites": 3,
+      "qskip_sites": 5,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -6745,6 +6768,7 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "RecordingHeadInfo",
         "RecordingOutput",
         "RecordingStatus"
       ]
@@ -8839,6 +8863,43 @@
       "registry_classes": [
         "ICALabel"
       ]
+    },
+    {
+      "name": "test_inspect_library",
+      "cmake": "src/tests/test_inspect_library/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inspect_library"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_inspect_profile",
@@ -12012,6 +12073,43 @@
       "registry_classes": []
     },
     {
+      "name": "test_scan_digitize",
+      "cmake": "src/tests/test_scan_digitize/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_scan_digitize"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "python",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_scan_headless",
       "cmake": "src/tests/test_scan_headless/CMakeLists.txt",
       "registration": {
@@ -12097,10 +12195,11 @@
       ],
       "timeout": 900,
       "requirements": [
-        "sample-data"
+        "sample-data",
+        "test-data"
       ],
       "gui": false,
-      "qskip_sites": 16,
+      "qskip_sites": 18,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -13350,40 +13449,6 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
-    },
-    {
-      "name": "test_trap_music",
-      "cmake": "src/tests/test_trap_music/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_trap_music"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "TRAPMUSIC"
-      ]
     },
     {
       "name": "test_viz_application",

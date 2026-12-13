@@ -9,10 +9,6 @@ sidebar_position: 5
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/rap_music/rap_music.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/rap_music.h)
 
-:::info[Python equivalent]
-`mne.beamformer.rap_music` in MNE-Python.
-:::
-
 `#include <mne/inv/inv.h>`
 
 Minimal include: `#include <mne/inv/rap_music/rap_music.h>`
@@ -28,6 +24,8 @@ RAP MUSIC (Recursively Applied and Projected Multiple Signal Classification) sou
 Implements the RAP MUSIC scanning algorithm which iteratively identifies correlated source pairs by projecting the signal subspace and re-scanning the lead field. Each iteration finds one dipole (or dipole pair), projects it out of the signal subspace, and repeats until the desired number of sources is found or the residual correlation drops below threshold.
 
 Reference: Mosher & Leahy, IEEE Trans. Signal Process. 47(2), 332-340, 1999.
+
+Not mne.beamformer.rap_music: this scan takes pairs of dipoles, so two correlated sources are found together, on a forward solution as it is (clustered or not, unwhitened), window by window of streaming data (`setStcAttr()`), and gives a [`SourceEstimate`](/docs/api/inv/source-estimate); [`PowellRAPMUSIC`](/docs/api/inv/powell-rapmusic) searches the pairs with Powell's method. MNE-Python's RAP-MUSIC and TRAP-MUSIC of single dipoles on evoked data whitened with the noise covariance, with amplitudes and goodness of fit, are `fit_music_dipoles()`.
 
 ```cpp title="src/examples/ex_inv_beamformer/main.cpp"
 // Noise-free data from the two sources with different time courses; RAP-MUSIC scans source pairs.

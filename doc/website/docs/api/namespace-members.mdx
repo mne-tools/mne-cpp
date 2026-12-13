@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 620 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 621 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -176,7 +176,7 @@ Index of 620 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **FIFF_FRAME_TO_BIDS_COORD** `[var]` in [mne](/docs/api/core/) — BIDS coordinate system name written for each FIFF coordinate frame.
 - **fiff_int_t** `[type]` in [mne](/docs/api/core/)
 - **fiff_julian_t** `[type]` in [mne](/docs/api/core/)
-- **FIFF_KIND_TO_BIDS_TYPE** `[var]` in [mne](/docs/api/core/) — BIDS channel type of each FIFF channel kind written to channels.tsv.
+- **FIFF_KIND_TO_BIDS_TYPE** `[var]` in [mne](/docs/api/core/) — BIDS channel type of each FIFF channel kind written to channels.tsv; MEG channels take the type of their coil (`BIDSRawData::write`).
 - **fiff_long_t** `[type]` in [mne](/docs/api/core/)
 - **fiff_raw_source** `[fn]` in [mne](/docs/api/core/)
 - **fiff_raw_source** `[fn]` in [mne](/docs/api/core/)
@@ -598,6 +598,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **update_state_name** `[fn]` in [mne](/docs/api/core/)
 - **UpdateChannel** `[enum]` in [mne](/docs/api/core/) — The release channels of MNE-CPP: stable (tags v*), preview (weekly from staging), dev (every staging build).
 - **UpdateState** `[enum]` in [mne](/docs/api/core/) — The states of an update check.
+- **user_cache_dir** `[fn]` in [mne](/docs/api/core/) — The per-user folder of what MNE-CPP programs cache and can make again, e.g.
 - **user_settings_dir** `[fn]` in [mne](/docs/api/core/) — The per-user folder of MNE-CPP's settings and run-time files (instance files of running applications): the variable MNE_CPP_SETTINGS_DIR if it is set (tests point it at a temporary folder), else APPDATA%\MNE-CPP on Windows, ~/Library/Application Support/MNE-CPP on macOS and $XDG_CONFIG_HOME/mne-cpp (default ~/.config/mne-cpp) elsewhere.
 - **user_settings_file** `[fn]` in [mne](/docs/api/core/)
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.

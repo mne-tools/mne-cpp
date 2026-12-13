@@ -2961,11 +2961,6 @@
           "name": "PowellRAPMUSIC",
           "url": "/docs/api/inv/powell-rapmusic/",
           "methods": []
-        },
-        {
-          "name": "TRAPMUSIC",
-          "url": "/docs/api/inv/trapmusic/",
-          "methods": []
         }
       ],
       "examples": [

@@ -144,7 +144,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 96,
+      "files": 94,
       "modules": []
     },
     "io": {
@@ -152,7 +152,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 68,
+      "files": 70,
       "modules": []
     },
     "math": {
@@ -261,7 +261,7 @@
     "scan_root": "src/tools",
     "kept": {},
     "summary": {
-      "units": 87,
+      "units": 88,
       "with_qt": [
         "acquisition/mne_acq"
       ],
@@ -270,7 +270,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 1,
       "non_ui_files": 0,
-      "files": 169
+      "files": 170
     },
     "units": {
       "acquisition/mne_acq": {
@@ -441,6 +441,16 @@
         "modules": []
       },
       "conversion/mne_raw2mat": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_raw_to_bids": {
         "tokens": 0,
         "by_category": {},
         "non_ui_tokens": 0,
@@ -1167,7 +1177,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 112
+      "files": 121
     },
     "units": {
       "mne_analyze": {
@@ -1215,7 +1225,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 3,
+        "files": 11,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -1225,7 +1235,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 37,
+        "files": 38,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2217,7 +2227,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 350,
+      "units": 351,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3770,6 +3780,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_inspect_library": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_inspect_profile": {
         "tokens": 0,
         "by_category": {},
@@ -4493,6 +4511,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_scan_digitize": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_scan_headless": {
         "tokens": 0,
         "by_category": {},
@@ -4790,14 +4816,6 @@
         "modules": []
       },
       "test_tool_surface_math": {
-        "tokens": 0,
-        "by_category": {},
-        "files": 1,
-        "qt_files": 0,
-        "qt_test": false,
-        "modules": []
-      },
-      "test_trap_music": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 347,
+      "registered": 348,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -141,6 +141,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -173,6 +174,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -301,6 +303,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -333,6 +336,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -461,6 +465,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -493,6 +498,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -621,6 +627,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -653,6 +660,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -781,6 +789,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -813,6 +822,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -941,6 +951,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_library",
           "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
@@ -973,6 +984,7 @@
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_scan2x_references",
+          "test_scan_digitize",
           "test_scan_headless",
           "test_scan_session",
           "test_scan_window",
@@ -1018,15 +1030,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 848,
+      "public_api_units": 850,
       "exported_not_registered": 5,
-      "example_eligible": 622,
-      "eligible_backed_percent": 99.2,
-      "snippets": 659,
-      "registered_test_percent": 89.21
+      "example_eligible": 624,
+      "eligible_backed_percent": 99.04,
+      "snippets": 661,
+      "registered_test_percent": 89.23
     },
     "G4_screenshots": {
-      "referenced_images": 100,
+      "referenced_images": 109,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -1057,15 +1069,15 @@
       },
       "claims": 390,
       "claims_by_evidence": {
-        "cross-validated-static": 210,
+        "cross-validated-static": 212,
         "cross-validated-live": 1,
-        "tested": 177,
+        "tested": 175,
         "unverified": 2
       },
       "claims_by_status": {
-        "equivalent": 136,
+        "equivalent": 137,
         "exceeds": 0,
-        "implemented": 161,
+        "implemented": 160,
         "partial": 93
       },
       "equivalence_without_static_evidence": [],
@@ -1074,8 +1086,8 @@
         "in_scope": 913,
         "by_status": {
           "parity": 158,
-          "partial": 308,
-          "missing": 447,
+          "partial": 309,
+          "missing": 446,
           "out-of-scope": 242
         },
         "parity_share": 17.3,
@@ -1093,7 +1105,7 @@
         "with_qt_outside_design": []
       },
       "tools": {
-        "count": 87,
+        "count": 88,
         "with_qt": [
           "acquisition/mne_acq"
         ],
