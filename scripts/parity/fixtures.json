@@ -222,6 +222,14 @@
         "src/tests/test_inspect_profile/data/inspect_oracle.json": "219a9a6b61878cf57e95ac95c8894eecda8b9d36a61ebd840b292ea636696e28"
       }
     },
+    "test_inv_music_dipoles": {
+      "generators": [
+        "src/tests/test_inv_music_dipoles/data/make_music_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inv_music_dipoles/data/music_oracle.json": "2e04d56c67efa220556f06154fe21f8b6c2d801594f917d877a3f0e0c6fe763e"
+      }
+    },
     "test_inv_sample_results": {
       "generators": [
         "src/tests/test_inv_sample_results/data/make_results_oracle.py"

@@ -7,6 +7,7 @@ project(mne_inv LANGUAGES CXX)
 
 set(SOURCES
     minimum_norm/minimum_norm.cpp
+    rap_music/music_dipoles.cpp
     rap_music/rap_music.cpp
     rap_music/powell_rap_music.cpp
     rap_music/trap_music.cpp
@@ -55,6 +56,7 @@ set(HEADERS
     inv.h
     inv_global.h
     minimum_norm/minimum_norm.h
+    rap_music/music_dipoles.h
     rap_music/rap_music.h
     rap_music/powell_rap_music.h
     rap_music/music_dipole.h

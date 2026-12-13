@@ -421,6 +421,18 @@ int main(int argc, char* argv[])
     Evoked pickedEvoked = whitener->apply(scanned).value();        // the same channels, whitened alike
     //! [noise_whitener_usage]
 
+    // The single dipoles of mne.beamformer.trap_music on every source of the forward solution, beside the pairs below
+    //! [music_dipoles_usage]
+    const Expected<MusicDipoles> music = fit_music_dipoles(t_Fwd.pick_types(true, false), *window, noiseCov, 2, MusicScan::Trap);
+    if (music) {
+        for (const MusicDipole& dipole : music->dipoles) {
+            std::cout << std::format("{}: source {} at ({:.1f}, {:.1f}, {:.1f}) mm (head), subspace correlation {:.3f}\n", music_scan_name(MusicScan::Trap), dipole.source,
+                                     dipole.position.x() * 1000.0, dipole.position.y() * 1000.0, dipole.position.z() * 1000.0, dipole.correlation);
+        }
+        std::cout << std::format("together they explain {:.1f} % of the whitened data\n", music->explained);
+    }
+    //! [music_dipoles_usage]
+
     RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 
     int iWinSize = 200;

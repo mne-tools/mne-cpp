@@ -8555,6 +8555,54 @@
       "python_url": null
     },
     {
+      "name": "MusicDipole",
+      "module": "inv",
+      "header": "inv/rap_music/music_dipoles.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.beamformer.rap_music",
+      "sklearn": null,
+      "test": "test_inv_music_dipoles",
+      "example": "ex_inverse_rap_music",
+      "example_snippet": [
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 79,
+      "guide": null,
+      "python_equiv": "mne.beamformer.rap_music / mne.beamformer.trap_music",
+      "python_url": null
+    },
+    {
+      "name": "MusicDipoles",
+      "module": "inv",
+      "header": "inv/rap_music/music_dipoles.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.beamformer.rap_music",
+      "sklearn": null,
+      "test": "test_inv_music_dipoles",
+      "example": "ex_inverse_rap_music",
+      "example_snippet": [
+        "ex_inverse_rap_music/main.cpp#music_dipoles_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 80,
+      "guide": null,
+      "python_equiv": "mne.beamformer.rap_music / mne.beamformer.trap_music",
+      "python_url": null
+    },
+    {
       "name": "ProjectFileRef",
       "module": "mna",
       "header": "mna/project_file_ref.h",

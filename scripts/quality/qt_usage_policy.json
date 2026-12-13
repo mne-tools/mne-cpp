@@ -1109,6 +1109,9 @@
       "test_inv_loreta": {
         "qt_free": true
       },
+      "test_inv_music_dipoles": {
+        "qt_free": true
+      },
       "test_inv_noise_whitener": {
         "qt_free": true
       },

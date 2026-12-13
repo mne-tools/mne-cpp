@@ -67,6 +67,7 @@
 #include "morph/source_morph.h"
 
 #include "rap_music/music_dipole.h"
+#include "rap_music/music_dipoles.h"
 #include "rap_music/powell_rap_music.h"
 #include "rap_music/rap_music.h"
 #include "rap_music/trap_music.h"
