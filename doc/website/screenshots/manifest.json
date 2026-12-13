@@ -1574,6 +1574,36 @@
                     {"run": "digitize.verify", "params": {"label": "Nasion"}}
                 ]
             }
+        },
+        {
+            "id": "mne-launcher/grid-dark",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"dark": true, "actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}]}
+        },
+        {
+            "id": "mne-launcher/list-light",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}, {"run": "launcher.view", "params": {"layout": "list"}}]}
+        },
+        {
+            "id": "mne-launcher/update-progress",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}, {"stall": "mne_analyze", "fraction": 0.42}, {"start": "launcher.update", "params": {"components": ["mne_analyze"]}}, {"wait_s": 1.5}, {"run": "launcher.view", "params": {"selected": "mne_analyze"}}]}
+        },
+        {
+            "id": "mne-launcher/component-menu",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}, {"menu": "mne_analyze"}]}
+        },
+        {
+            "id": "mne-launcher/settings",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"clients": ["claude-desktop", "claude-code", "vscode"], "actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"agents": true}, {"add_to": "claude-desktop"}, {"chrome": "rail.settings"}]}
         }
     ]
 }

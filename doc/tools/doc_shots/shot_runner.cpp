@@ -52,6 +52,9 @@
 #ifdef MNE_DOC_SHOTS_HAVE_DIGITIZE
 #include "shot_mne_digitize_window.h"
 #endif
+#ifdef MNE_DOC_SHOTS_HAVE_LAUNCHER
+#include "shot_mne_launcher_window.h"
+#endif
 
 #include <QByteArray>
 #include <QDir>
@@ -170,6 +173,11 @@ bool ShotRunner::renderShot(const ShotSpec& spec, const QString& outPath,
 #ifdef MNE_DOC_SHOTS_HAVE_DIGITIZE
     if (spec.kind == QLatin1String("mne_digitize_window")) {
         return DOCSHOTS::renderMneDigitizeWindow(spec, outPath, skipped, err);
+    }
+#endif
+#ifdef MNE_DOC_SHOTS_HAVE_LAUNCHER
+    if (spec.kind == QLatin1String("mne_launcher_window")) {
+        return DOCSHOTS::renderMneLauncherWindow(spec, outPath, skipped, err);
     }
 #endif
     err = QStringLiteral("Unknown shot kind: %1").arg(spec.kind);

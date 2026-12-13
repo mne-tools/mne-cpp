@@ -138,6 +138,15 @@ if(TARGET mne_digitize_ui)
         MNE_DOC_SHOTS_DIGITIZE_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 endif()
 
+# MNE Launcher's window, drawn without a host on a local catalog of scripts/release/make_manifest.py demo
+if(TARGET mne_launcher_ui)
+    target_sources(${PROJECT_NAME} PRIVATE shot_mne_launcher_window.cpp shot_mne_launcher_window.h)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_launcher_ui)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE
+        MNE_DOC_SHOTS_HAVE_LAUNCHER
+        MNE_DOC_SHOTS_LAUNCHER_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+endif()
+
 # Match the runtime library used by src/ libraries (dynamic CRT on MSVC)
 if(MSVC)
     set_target_properties(${PROJECT_NAME} PROPERTIES

@@ -6,9 +6,9 @@ sidebar_label: MNE Launcher
 # MNE Launcher (Design)
 
 :::info Status
-Decision D63, TASK 28 of the 3.0 plan. In place: the core (T28.1, `mne_engine`, `<mne/engine/launcher/...>`) and
-`mne_launcher` without a window (T28.2, [manual](../manual/launcher.mdx)). To come: the window on the shared frame
-(T28.3), the background process with the MCP gateway (T28.4), the native packages and the publishing of the
+Decision D63, TASK 28 of the 3.0 plan. In place: the core (T28.1, `mne_engine`, `<mne/engine/launcher/...>`),
+`mne_launcher` without a window (T28.2), the window on the shared frame (T28.3) and the background process with the
+MCP gateway (T28.4), see the [manual](../manual/launcher.mdx). To come: the native packages and the publishing of the
 manifests (T28.5) and the catalog on the website (T28.6).
 :::
 
@@ -24,6 +24,9 @@ installs, the whole suite), and the launcher adopts what they installed.
 | Ed25519, SHA-512, tar.gz extraction, the list of running processes | `mne_base` (`ed25519.h`, `sha512.h`, `tar_archive.h`, `process.h`) | Foundation pieces without dependencies; `mne_base` already has SHA-256 and links zlib. No crypto library existed in MNE-CPP, so Ed25519 is implemented after RFC 8032 and tested with its vectors. |
 | Manifest, layout, `Launcher`, `launcher.*` commands | `mne_engine/launcher` | The launcher needs what only the engine has: the instance files of running applications, the settings and policy files, the agent consent and MCP clients, version comparison and the command registry. A library of its own would duplicate them (no new granular libraries). |
 | `mne_launcher` | `src/tools/installation/mne_launcher` | A Qt-free command-line tool; it is not offered as an MCP tool, agents use the `launcher.*` commands. |
+| Autostart, update schedule, background settings and state, `launcher.background.*` | `mne_engine/launcher` (`autostart.h`, `launcher_background.h`) | `mne_launcher background` and the window switch the same process; both need them without a window library. |
+| Tray icons | `mne_viz` (`workbench/tray_icon.h`, `SDL_CreateTray` in the SDL backend, `QSystemTrayIcon` in the Qt one) | A backend service like the clipboard; `application_trays()` of the generated backend code lists the backends of a program. |
+| The window and the background process | `src/apps/mne_launcher` (`core`: catalog, environment, session, background service; `ui`: the catalog figure and the window; `app`: `mne_launcher_gui`) | An application on the shared frame like the others, built with the SDL backend only. |
 | `make_manifest.py`, `launcher_signing.py`, `validate_launcher_manifest.py` | `scripts/release` | Releases build the components and sign the manifest without extra Python packages. |
 
 Downloads go through the system's `curl` (resumed with `--continue-at -`), as the update check and the model store
@@ -176,6 +179,66 @@ and the gateway and the background process (T28.4) read it. `mne_mcp` does not s
 also removes the server "mne" from every MCP client. `mne_launcher add-to` writes client entries only while it is on.
 There is no registry command for the switch: an agent cannot give itself consent.
 
+## The window
+
+`mne_launcher_gui` is an application on the shared frame (`ApplicationFrame`), built with
+`mne_add_application(... BACKENDS sdl)`: the generated backend code lists only SDL, so the program links neither Qt nor
+QML (D63; `audit_qt_usage.py` keeps it Qt-free). `mne_launcher` stays a program of its own without any window library
+for servers, containers and CI, the same split as `mne_anonymize` and `mne_anonymize_gui`. Its icon and theme accent
+are orange (`ThemeAccent::Orange`, `#C44E0A` in Light, a hue no other application uses).
+
+| Piece | Does |
+|---|---|
+| `LauncherSession` | Owns the `Launcher` and the catalog. A worker thread refreshes the status (the manifest is fetched there, never on the UI thread) and posts the result to the window. Jobs and refreshes take turns on one mutex (`launcher_commands(launcher, turns)`), so a refresh waits for a running install. |
+| `LauncherCatalog` | The cards: kind, state (installed, update, available, busy), versions, sizes, progress per component, the order of the sections Installed and Available, the layout, the tab and the search. |
+| `LauncherCatalogFigure` | Draws the grid or the list with the frame's renderer and turns clicks into actions (`install`, `update`, `open`, `menu.*`, `cancel`, ...). |
+| `LauncherWindow` | The tile, the inspector, the settings and About panels, the palette entries, the status bar, the toasts; every action runs a registry command. |
+| `LauncherEnvironment` | The folders and files of the launcher, or all of them under one root (`--root` or `MNE_LAUNCHER_ROOT`: components, records, the registration at login and the MCP clients' files), used by tests, the doc shots and the workflow scenario. |
+
+The long commands (`launcher.install`, `update`, `update_all`, `repair`, `remove`, `rollback`) are jobs of the
+application (`add_job_command`): progress per component on its card, `app.cancel` stops one, the end shows a toast.
+`launcher.view` sets and reports the layout, tab, search and selection, so an agent sees what the person sees.
+`mne_launcher_gui --headless --control` serves the same commands without a window; `mne_mcp` starts it so for the
+tool `mne_app_launcher` (`resources/mcp/mne_mcp.json`).
+
+The doc shots `mne-launcher/*` render the window from a local channel that `make_manifest.py demo` writes: every
+component with its real name, description and size, the runtime and a few applications installable from real
+archives, all signed with a throwaway key; nothing goes over the network.
+
+## The background process
+
+`mne_launcher_gui --background` runs `LauncherBackgroundService` in a loop that sleeps until its next deadline:
+
+- **Schedule.** `UpdateSchedule` checks at most once in 24 hours; a failure (offline, a manifest that cannot be read)
+  retries after 15 minutes, doubling up to the day. The state (`background.json` beside the records: pid, schedule,
+  updates, downloads, gateway) survives restarts and is what `launcher.background.status` reports.
+- **Downloads and installs.** `Launcher::prefetch()` downloads and checks the archives of the updates into the staging
+  folder, only on unmetered connections unless `background_downloads` is `always` (`NetworkState`: Windows'
+  connectivity hint, NetworkManager on Linux). With `background_install` it updates components whose programs do not
+  run, and nothing while MNE Scan acquires; everything else stays staged and installs in seconds from the window.
+- **Tray icon.** `viz::TrayIcon` from the first backend of `application_trays()` that has one (`SDL_CreateTray`);
+  `wait()` sleeps in `SDL_WaitEventTimeout` until a menu entry is chosen or the deadline comes, so the process uses no
+  CPU while it waits (`test_launcher_background` measures the process CPU time of a waiting process over three
+  seconds). Without a tray (`--no-tray`, no graphical session) it sleeps on a timer. SIGTERM, SIGINT and **Quit** end it
+  cleanly: the gateway closes and the state records that it stopped.
+- **Gateway.** While `agents.allowed` is on, the process opens a control endpoint (`ControlServer`, application
+  `mne_launcher`) with the `launcher.*` and `launcher.background.*` commands and writes its instance file, so `mne_mcp`
+  reaches the launcher when no window is open; it closes the endpoint as soon as the switch goes off.
+
+Registration at login (`LauncherAutostart`), per user:
+
+| Platform | Mechanism | Why |
+|---|---|---|
+| macOS | Launch agent `~/Library/LaunchAgents/org.mne-cpp.mne-launcher.plist` (`RunAtLoad`, `KeepAlive` only after a crash, `LimitLoadToSessionType` Aqua), read by `launchd` at the next login | The platform's way for a per-user agent of the graphical session. |
+| Linux | XDG autostart `$XDG_CONFIG_HOME/autostart/org.mne-cpp.mne-launcher.desktop` | The tray needs the graphical session; a `systemd --user` unit starts before it, and not every desktop has one. |
+| Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value "MNE Launcher" | Per user without administrator rights; the program detaches from its console. |
+
+Switching on registers it and starts the process at once; switching off removes the registration and ends the process
+(SIGTERM on macOS and Linux; it also ends by itself once it reads the setting). `AutostartOptions` has a `root` (every
+file and the registry value as a JSON file under it, nothing loaded) and a `dry_run` (reports the change and writes
+nothing); tests use them and never register anything on the computer. The launcher's policy may decide
+`launcher.background`; the default is on (D63).
+
 ## Registry commands
 
 `launcher_commands()` gives the commands with their work, so the window registers the long ones as jobs
@@ -189,6 +252,10 @@ host without jobs, where they run on the invoking thread.
 | `launcher.install`, `launcher.update`, `launcher.update_all`, `launcher.repair` | job | network, write_file |
 | `launcher.remove`, `launcher.rollback` | job | write_file |
 | `launcher.channel`, `launcher.scope` | parameter | configure |
+| `launcher.open` | command | configure |
+| `launcher.background.status` | status | observe |
+| `launcher.background.enable`, `launcher.background.disable` | command | configure |
+| `launcher.view` (the window only) | parameter | observe |
 
 Errors carry stable codes (`checksum_mismatch`, `application_running`, `locked_out`, `elevation_required`, ...), the
 same as `mne_launcher`'s JSON errors.

@@ -25,9 +25,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <map>
 #include <optional>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <variant>
@@ -116,6 +118,22 @@ std::string plural(std::size_t count, const char* one, const char* many)
 }
 
 /** The name of a component, for messages. */
+/** @return @p folder with the home folder written as "~" (macOS, Linux). */
+std::string shown_folder(const std::string& folder)
+{
+#if !defined(_WIN32)
+    const char* variable = std::getenv("HOME"); // NOLINT(concurrency-mt-unsafe): read-only
+    std::string_view home = variable != nullptr ? variable : "";
+    while (home.size() > 1 && home.ends_with('/')) {
+        home.remove_suffix(1);
+    }
+    if (home.size() > 1 && folder.starts_with(home) && (folder.size() == home.size() || folder[home.size()] == '/')) {
+        return "~" + folder.substr(home.size());
+    }
+#endif
+    return folder;
+}
+
 std::string name_of(const LauncherCatalog& catalog, const std::string& id)
 {
     const LauncherCard* card = catalog.find(id);
@@ -727,7 +745,7 @@ void LauncherWindow::show_side_panel(const std::string& id)
                        "Installs, updates and opens every part of MNE-CPP from the signed catalog of a channel. Every action is also a command (Ctrl+K), "
                        "reachable by agents through mne_mcp; mne_launcher does the same without a window.");
         form->add_info("channel", "Channel", capitalized(listing.channel()) + (listing.published().empty() ? std::string() : ", published " + listing.published()));
-        form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : listing.components_folder());
+        form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : shown_folder(listing.components_folder()));
         const JSONValue& schedule = background["schedule"];
         form->add_info("background", "Background",
                        background["running"].to_bool() ? std::format("runs (pid {}), next check {}", background["pid"].to_integer(),
@@ -876,7 +894,7 @@ void LauncherWindow::read_settings()
     form.set_value("channel", listing.channel());
     form.set_enabled("channel", !listing.channel_managed());
     form.set_value("scope", listing.default_scope());
-    form.set_value("folder", listing.components_folder());
+    form.set_value("folder", shown_folder(listing.components_folder()));
     const JSONObject background = m_session.background_status();
     const JSONValue& settings = background["settings"];
     form.set_value("background", background["enabled"].to_bool());

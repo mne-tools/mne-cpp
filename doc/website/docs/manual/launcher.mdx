@@ -6,11 +6,14 @@ sidebar_label: MNE Launcher
 # MNE Launcher
 
 MNE Launcher is the one place to install, update and open every part of MNE-CPP: the applications, the command-line
-tools, the C++ SDK, the sample and test data, AI models and the Python environment of the Python bridge. This page
-describes **`mne_launcher`**, the launcher without a window, for servers, clusters, CI and scripts; the window, the
-background process for update checks and the native packages follow (TASK 28 of the 3.0 plan). The
+tools, the C++ SDK, the sample and test data, AI models and the Python environment of the Python bridge. It comes as two
+programs of the same core: **the window** (`mne_launcher_gui`, [below](#the-window)) with its
+[background process](#the-background-process) for update checks and AI agents, and **`mne_launcher`**, the launcher
+without a window, for servers, clusters, CI and scripts. The native packages follow (TASK 28 of the 3.0 plan). The
 [developer page](../development/launcher.mdx) explains the design: the signed manifest, the folders, the atomic switch
 and rollback.
+
+![MNE Launcher in Dark: the installed components with their updates on the beta channel, the ones to install below](/img/manual/auto/mne-launcher/grid-dark.png)
 
 ## What it does
 
@@ -36,6 +39,85 @@ and rollback.
   managed by the launcher beside them. The launcher never removes what it did not install.
 - **Updates itself.** A new launcher is unpacked and checked and used from the next start.
 
+## The window
+
+MNE Launcher shows every component of the channel as a card: its icon, name and one line of what it is, its publisher
+and kind, the version installed and the channel's (`3.0.0 → 3.0.1`) or the download size, and one main button.
+
+- **Installed** comes first, with the number of updates; **Available** lists what can be installed. The tabs above
+  them show **All**, **Applications**, **Tools & SDK** or **Data & models**; **Grid** and **List** switch between cards
+  and rows.
+- **The main button** says what happens: **Update to 3.0.1**, **Install** (with the size), or **Open** for an
+  application that is up to date. **Update all (n)** updates everything at once, the launcher first.
+- **Progress** shows on the card: the step (downloading, checking, installing), the percentage and the megabytes,
+  with **×** to stop. A stopped download resumes where it stopped. A notification says when something is done or why
+  it failed (an application that runs is not replaced: close it and try again).
+- **The "..." menu** of a card has **Details** (the inspector on the right: versions, scope, the download, what happens
+  now), **Release notes**, **Repair**, **Roll back** to the version before, **Remove**, and for a component not yet
+  installed **Install for me** or **Install for everyone**.
+- **The channel** (Stable, Beta, Nightly) is chosen in the toolbar; the arrows check for updates now.
+- **Search** with **Ctrl+K** (**⌘K** on a Mac): the palette finds components and every action (*Update MNE Analyze to 3.0.1*,
+  *Open MNE Browse*, *Show MNE Scan*, the theme).
+- **Light and Dark** like every MNE-CPP application, in the orange of its icon; the status bar shows the channel, the
+  number installed and updatable, the theme, the agents switch and the background process.
+
+![The list in Light](/img/manual/auto/mne-launcher/list-light.png)
+
+![An update in progress: MNE Analyze downloads, its details in the inspector](/img/manual/auto/mne-launcher/update-progress.png)
+
+![The "..." menu of a component](/img/manual/auto/mne-launcher/component-menu.png)
+
+### Settings
+
+**Settings** in the left rail holds what the launcher keeps:
+
+| Group | Setting |
+|---|---|
+| Updates | The **channel**; **Check for updates** now. |
+| Installation | **Install for** *Only me* or *Everyone* (administrator rights), and the folder. |
+| Background | **Run in the background** (on by default, see below); **Download on metered connections** (off: only on unmetered ones); **Install updates when nothing runs** (off: downloaded updates wait for you). |
+| AI agents | **Let AI agents use MNE-CPP apps** (off by default) and **Add to** / **Remove from** Claude Desktop, Claude Code, VS Code, Cursor and LM Studio: writes or removes the server "mne" in the client's configuration. A client not found on the computer says so. |
+
+![The settings: the background process on, AI agents on and MNE-CPP added to Claude Desktop](/img/manual/auto/mne-launcher/settings.png)
+
+An administrator's policy may decide the channel, the background process and the agents switch; the window shows them
+and does not change them.
+
+### For agents
+
+Every action of the window is a registry command (`launcher.*`, below), so [`mne_mcp`](tools-mcp.mdx) offers MNE
+Launcher to agents as the tool `mne_app_launcher`: an agent lists the catalog, installs and updates with progress, opens
+an application and arranges the view (`launcher.view`), while the person watches the same window. The workflow
+scenario `mne-launcher/install-and-update` installs and updates against a local channel this way.
+
+## The background process
+
+When **Run in the background** is on (the default), MNE Launcher starts a small process of its own at login
+(`mne_launcher_gui --background`):
+
+- **An icon in the menu bar** (macOS) or the notification area (Windows, Linux) with **Open MNE Launcher**,
+  **Updates available (n)** (or *ready to install* once downloaded), **Check for updates** and **Quit**. A dot on the
+  icon shows updates; *AI agents may use MNE-CPP apps* shows while the gateway serves.
+- **Update checks** at most once a day, sooner again after a failure (in 15 minutes, then
+  twice as long each time up to a day), none while the
+  computer is offline. Updates are downloaded in the background but not on metered connections unless you allow it,
+  and installed only if you allow it and only when the component does not run and MNE Scan does not acquire. A
+  downloaded update installs in seconds when you choose it.
+- **The gateway for AI agents.** While *Let AI agents use MNE-CPP apps* is on, agents reach the launcher's commands
+  through it even when no window is open; with the switch off it serves nothing.
+- **No work while it waits**: it sleeps until the next check or a click on its icon.
+
+It is started at login the way the platform does it, for you only:
+
+| Platform | Registration |
+|---|---|
+| macOS | A launch agent, `~/Library/LaunchAgents/org.mne-cpp.mne-launcher.plist` |
+| Linux | An autostart entry, `~/.config/autostart/org.mne-cpp.mne-launcher.desktop` (the desktop starts it with the session, so the icon has a panel) |
+| Windows | The value "MNE Launcher" under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` |
+
+**Quit** ends it until the next login. Switching it off (in the settings or `mne_launcher background off`) stops it and
+removes the registration; nothing of it stays behind.
+
 ## Usage
 
 ```bash
@@ -48,6 +130,8 @@ mne_launcher remove sample-data --yes
 mne_launcher channel beta                # follow the beta channel from now on
 mne_launcher agents on                   # let AI agents use MNE-CPP apps
 mne_launcher add-to claude-desktop       # write the server "mne" into an MCP client
+mne_launcher background status           # the background process: on, running, the next check
+mne_launcher open mne_analyze            # start an installed application
 ```
 
 A change asks for confirmation on a terminal; scripts and CI pass `--yes` (without a terminal and without `--yes`
@@ -67,6 +151,8 @@ nothing is changed and the exit code is 2). Ctrl+C stops a download; installing 
 | `channel [stable\|beta\|nightly]` | Shows or sets the channel (an administrator's policy may decide it). |
 | `scope [user\|all]` | Shows or sets for whom new components are installed. |
 | `agents on\|off\|status` | The switch *Let AI agents use MNE-CPP apps*. Off by default; off also removes the server "mne" from every MCP client. [`mne_mcp`](tools-mcp.mdx) does not serve while it is off. |
+| `background on\|off\|status` | The background process: `on` registers it at login and starts it, `off` stops it and removes the registration, `status` shows whether it is on, runs, and when it checks next. `--dry-run` shows the change. |
+| `open <id> [args...]` | Starts the program of an installed component with the arguments after it and returns. |
 | `add-to <client>...`, `remove-from <client>...` | Writes or removes the server "mne" (the `mne_mcp` next to the launcher) in `claude-desktop`, `claude-code`, `vscode`, `cursor`, `lmstudio` or `all` detected clients; `add-to` needs agents on. `--dry-run` shows the change. |
 
 ## Options
@@ -85,7 +171,7 @@ nothing is changed and the exit code is 2). Ctrl+C stops a download; installing 
 | `--available` | With `list`: the components that can be installed too. |
 | `--offline` | With `status`: use the last verified manifest; fetch nothing. |
 | `--yes` | Change without asking (needed without a terminal). |
-| `--dry-run` | With `add-to` and `remove-from`: report what would change and write nothing. |
+| `--dry-run` | With `add-to`, `remove-from` and `background`: report what would change and write nothing (`background`: register nothing, start nothing). |
 | `--registry-json <file>` | Write the `launcher.*` commands of the registry as JSON to this file and exit. |
 | `--describe-json` | Describes the tool as JSON (options, arguments, effects) and exits. |
 | `-h`, `--help` | Displays help on commandline options. |
@@ -98,7 +184,7 @@ nothing is changed and the exit code is 2). Ctrl+C stops a download; installing 
 | 0 | Done. | |
 | 1 | Failed otherwise. | `required_by`, `launcher_too_old`, `dependency_unavailable`, `managed`, `agents_off`, `failed` |
 | 2 | Usage error, or a change without `--yes` and without a terminal. | `usage` |
-| 3 | No such component, not installed, no archive for this computer, nothing to roll back, not installed by the launcher. | `not_found`, `not_installed`, `no_archive`, `nothing_to_roll_back`, `not_managed` |
+| 3 | No such component, not installed, no archive for this computer, nothing to roll back, not installed by the launcher. | `not_found`, `not_installed`, `no_archive`, `nothing_to_roll_back`, `not_managed`, `no_program` |
 | 4 | Refused by a check; nothing was changed. | `signature_invalid`, `checksum_mismatch`, `stale_manifest`, `manifest_invalid` |
 | 5 | A program of the component runs, MNE Scan acquires, or another launcher is changing components. | `application_running`, `locked_out`, `busy` |
 | 6 | Installing for everyone needs administrator rights. | `elevation_required` |
@@ -131,6 +217,9 @@ or `/etc/mne-cpp/policy.json`) may pin the channel, point the launcher at a mirr
   "agents": {"allowed": false}
 }
 ```
+
+`"launcher": {"background": false}` turns the background process off for every user (the window shows the switch as
+set by the administrator).
 
 A mirror that copies MNE-CPP's repository unchanged needs no key of its own; one that changes the manifest signs it
 again (`scripts/release/make_manifest.py`) with a key listed in `trusted_keys`.

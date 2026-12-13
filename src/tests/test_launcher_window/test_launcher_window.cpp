@@ -627,9 +627,22 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
 
         // The settings: channel, scope, background, agents and the MCP clients
         MNE_VERIFY(window->settings_form() == nullptr);
+#if !defined(_WIN32)
+        // The folder of the components is written from the home folder on
+        const char* realHome = std::getenv("HOME"); // NOLINT(concurrency-mt-unsafe): the test runs alone
+        const std::string ownHome = realHome != nullptr ? realHome : "";
+        setenv("HOME", (utf8_from_path(dir.path()) + "/").c_str(), 1);
+#endif
         MNE_VERIFY(window->chrome_command("rail.settings"));
         viz::SettingsForm* settings = window->settings_form();
         MNE_VERIFY(settings != nullptr);
+        const std::string folder = std::get<std::string>(settings->value("folder").value_or(viz::SettingValue(std::string())));
+#if !defined(_WIN32)
+        setenv("HOME", ownHome.c_str(), 1);
+        MNE_VERIFY(folder.starts_with("~/"));
+#else
+        MNE_COMPARE(folder, session.catalog().components_folder());
+#endif
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_COMPARE(std::get<std::string>(settings->value("channel").value_or(viz::SettingValue(std::string()))), std::string("stable"));
         MNE_VERIFY(!settings->is_enabled("client.claude-desktop"));
