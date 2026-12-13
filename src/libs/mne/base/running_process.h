@@ -53,7 +53,8 @@ struct BASESHARED_EXPORT RunningProcess
 /**
  * Lists the processes whose executable this user may read (proc_pidpath on macOS, /proc/\<pid\>/exe on Linux,
  * QueryFullProcessImageNameW on Windows), e.g. to tell whether a program of an installed folder runs before the
- * folder is replaced. Processes of other users may be missing.
+ * folder is replaced. Processes of other users may be missing; a process that ended is not listed, also on Windows
+ * while a handle keeps it in the process table.
  *
  * @return The processes; empty in WebAssembly.
  *
@@ -69,7 +70,7 @@ BASESHARED_EXPORT std::vector<RunningProcess> running_processes();
  *
  * @param[in] pid   The process.
  *
- * @return Its CPU time; nothing if the process is not there or not readable (and in WebAssembly).
+ * @return Its CPU time; nothing if the process is not there, has ended or is not readable (and in WebAssembly).
  *
  * @since 3.0.0
  */

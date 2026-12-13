@@ -62,9 +62,12 @@ std::vector<RunningProcess> mne::running_processes()
         if (process == nullptr) {
             continue;
         }
+        // A process that ended stays in the snapshot while a handle to it is open: it runs no more
+        DWORD exitCode = 0;
+        const bool running = GetExitCodeProcess(process, &exitCode) != FALSE && exitCode == STILL_ACTIVE;
         std::array<wchar_t, 32768> name{};
         DWORD length = static_cast<DWORD>(name.size());
-        if (QueryFullProcessImageNameW(process, 0, name.data(), &length) != FALSE) {
+        if (running && QueryFullProcessImageNameW(process, 0, name.data(), &length) != FALSE) {
             processes.push_back(RunningProcess{.pid = static_cast<std::int64_t>(entry.th32ProcessID), .executable = std::filesystem::path(std::wstring(name.data(), length))});
         }
         CloseHandle(process);
@@ -117,7 +120,10 @@ std::optional<std::chrono::microseconds> mne::process_cpu_time(std::int64_t pid)
     FILETIME ended{};
     FILETIME kernel{};
     FILETIME user{};
-    const BOOL read = GetProcessTimes(process, &created, &ended, &kernel, &user);
+    DWORD exitCode = 0;
+    // An ended process, kept by an open handle, is gone as on the other systems
+    const bool running = GetExitCodeProcess(process, &exitCode) != FALSE && exitCode == STILL_ACTIVE;
+    const BOOL read = running ? GetProcessTimes(process, &created, &ended, &kernel, &user) : FALSE;
     CloseHandle(process);
     if (read == FALSE) {
         return std::nullopt;
