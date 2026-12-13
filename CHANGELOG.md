@@ -3232,6 +3232,18 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### The parity matrix (T24.1, D58; N11)
+
+- Every public API of MNE-Python 1.11, mne-bids 0.17 and mne-connectivity 0.9 (1155) is mapped to its MNE-CPP
+  commands, library API and oracle tests, or marked out of scope with a reason (`doc/parity/`,
+  `scripts/parity/parity_matrix.py`, [Parity Matrix](doc/website/docs/development/parity-matrix.mdx)). The status is
+  computed: parity needs a command or API and an oracle test that compares with MNE-Python and names the API. Today
+  158 at parity, 308 partial, 447 missing, 242 out of scope: 17.3 % of the 913 APIs in scope.
+- The Quality job fails on drift (an API classified nowhere, a mapping to a command, API or test that is gone, an
+  inventory that differs from the pinned MNE-Python) and when the share at parity falls below its floor, overall or
+  per area (`scripts/quality/parity_matrix_policy.json`, a ratchet that only rises).
+- The gap analysis no longer claims `concatenate_raws`, `read_epochs` and `grade_to_tris` (55.7 % -> 55.3 %).
+
 ### Noise covariance estimators as mne.compute_covariance (A6b; N11)
 
 - `estimate_covariance()` in `mne_stats`: every method of `mne.compute_covariance` (empirical, diagonal_fixed,
