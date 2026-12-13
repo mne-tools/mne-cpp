@@ -495,9 +495,9 @@
         "src/tests/test_tool_inverse_estimates/data/make_smooth_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_tool_inverse_estimates/data/estimates_oracle.json": "d947379f574f1cf639d1dd185fb0b2ffabc05236acd94d80af79eab02f49b910",
+        "src/tests/test_tool_inverse_estimates/data/estimates_oracle.json": "4598f1c910e0adf9a880cd5ea12cb3d1f0f08ebee01627dcb04871c6b8d3c337",
         "src/tests/test_tool_inverse_estimates/data/rh.transversetemporal.label": "bf842ef5644807bb221b1bfb0d49b207d08f974eade43354123d84baeafa74aa",
-        "src/tests/test_tool_inverse_estimates/data/sample_audvis_crop_raw.fif": "fb019ddeeb5f57c19fbc72d91ec5ffe6beae1c14c05b7c60251fbd48986a49b4",
+        "src/tests/test_tool_inverse_estimates/data/sample_audvis_crop_raw.fif": "5d41321150d1cc390999235ee0c60e56290915fcffec591fda1d69a929fb9311",
         "src/tests/test_tool_inverse_estimates/data/smooth_input.txt": "4b9ee78f540ac39f1b7a038c07d49c6258d0647300bb810c79bf42cb989c3ad8",
         "src/tests/test_tool_inverse_estimates/data/smooth_oracle.json": "7b6fdf857cc040fb3c6e0a90df13bbc1676b74bd8beabff6a446263dcab4f602"
       }

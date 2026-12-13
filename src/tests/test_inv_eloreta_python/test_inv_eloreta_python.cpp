@@ -418,9 +418,11 @@ void TestInvEloretaPython::applyInverseRaw_matchesPython_data()
     mne::test::add_column<double>("value10_5");
     mne::test::add_column<double>("value60_50");
 
-    // apply_inverse_raw(raw, inv, 1/9, method, start=1000, stop=1100)
-    mne::test::new_row("dSPM") << "dSPM" << 5.211519370192427 << 0.0009743752200853925 << 0.00027809531943498786;
-    mne::test::new_row("MNE") << "MNE" << 4.634099676551055e-08 << 7.413099034522484e-12 << 2.106972417282718e-12;
+    // apply_inverse_raw(raw, inv, 1/9, method, start=1000, stop=1100) with mne-python's own
+    // inv = make_inverse_operator(evoked.info, restrict_forward_to_label(fwd, v1), cov, loose=0.2, depth=0.8), all
+    // channel names without spaces (it gives the values of the operator MNE-CPP writes to 1e-8)
+    mne::test::new_row("dSPM") << "dSPM" << 17077.106710312397 << 3.192832668631093 << 0.9112627081324507;
+    mne::test::new_row("MNE") << "MNE" << 0.00015185017745504757 << 2.4291241563018935e-08 << 6.904126653216157e-09;
 }
 
 //=============================================================================================================
