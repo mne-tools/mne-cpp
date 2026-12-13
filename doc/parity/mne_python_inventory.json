@@ -1,0 +1,8183 @@
+{
+ "schema": "mne-cpp.parity-inventory/1",
+ "generated_by": "scripts/parity/parity_inventory.py",
+ "packages": {
+  "mne": "1.11.0",
+  "mne-bids": "0.17.0",
+  "mne-connectivity": "0.9.0"
+ },
+ "namespaces": {
+  "mne": [
+   "mne",
+   "mne.io",
+   "mne.io.kit",
+   "mne.export",
+   "mne.channels",
+   "mne.preprocessing",
+   "mne.preprocessing.eyetracking",
+   "mne.preprocessing.ieeg",
+   "mne.preprocessing.nirs",
+   "mne.filter",
+   "mne.chpi",
+   "mne.baseline",
+   "mne.event",
+   "mne.epochs",
+   "mne.evoked",
+   "mne.annotations",
+   "mne.cov",
+   "mne.proj",
+   "mne.rank",
+   "mne.forward",
+   "mne.bem",
+   "mne.surface",
+   "mne.transforms",
+   "mne.coreg",
+   "mne.source_space",
+   "mne.source_estimate",
+   "mne.morph",
+   "mne.label",
+   "mne.dipole",
+   "mne.minimum_norm",
+   "mne.beamformer",
+   "mne.inverse_sparse",
+   "mne.time_frequency",
+   "mne.time_frequency.tfr",
+   "mne.decoding",
+   "mne.stats",
+   "mne.stats.erp",
+   "mne.simulation",
+   "mne.simulation.metrics",
+   "mne.viz",
+   "mne.viz.eyetracking",
+   "mne.viz.ui_events",
+   "mne.report",
+   "mne.gui",
+   "mne.datasets",
+   "mne.utils",
+   "mne.cuda",
+   "mne.datasets.*"
+  ],
+  "mne-bids": [
+   "mne_bids",
+   "mne_bids.stats",
+   "mne_bids.copyfiles"
+  ],
+  "mne-connectivity": [
+   "mne_connectivity",
+   "mne_connectivity.viz"
+  ]
+ },
+ "method_classes": [
+  "mne.io.Raw",
+  "mne.Epochs",
+  "mne.Evoked",
+  "mne.SourceEstimate",
+  "mne.Covariance",
+  "mne.Info",
+  "mne.Annotations",
+  "mne.Forward",
+  "mne.SourceSpaces",
+  "mne.Label",
+  "mne.Dipole",
+  "mne.SourceMorph",
+  "mne.preprocessing.ICA",
+  "mne.time_frequency.Spectrum",
+  "mne.time_frequency.AverageTFR",
+  "mne.Report"
+ ],
+ "summary": {
+  "total": 1155,
+  "by_package": {
+   "mne": 1092,
+   "mne-bids": 34,
+   "mne-connectivity": 29
+  }
+ },
+ "apis": [
+  {
+   "python": "mne.AcqParserFIF",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.append",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.copy",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.count",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.crop",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.delete",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.rename",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.save",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.set_durations",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Annotations.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.Annotations",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.BaseEpochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.BiHemiLabel",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.as_diag",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.copy",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.pick_channels",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.plot",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.plot_topomap",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Covariance.save",
+   "package": "mne",
+   "namespace": "mne.Covariance",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.copy",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.crop",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.plot_amplitudes",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.plot_locations",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.save",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.time_as_index",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.to_mni",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.to_mri",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Dipole.to_volume_labels",
+   "package": "mne",
+   "namespace": "mne.Dipole",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.DipoleFixed",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.add_annotations_to_metadata",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.add_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.add_proj",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.anonymize",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.apply_baseline",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.apply_function",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.apply_hilbert",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.apply_proj",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.as_type",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.average",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.compute_psd",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.compute_tfr",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.copy",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.crop",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.decimate",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.del_proj",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.drop",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.drop_bad",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.drop_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.drop_log_stats",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.equalize_event_counts",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.export",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.filter",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.get_annotations_per_epoch",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.get_data",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.get_montage",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.interpolate_bads",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.interpolate_to",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.iter_evoked",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.load_data",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.next",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.pick",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.pick_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.pick_types",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.plot",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_drop_log",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_image",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_projs_topomap",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_psd",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_psd_topo",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.plot_psd_topomap",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.plot_topo_image",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.rename_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.reorder_channels",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.resample",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.reset_drop_log_selection",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.save",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.savgol_filter",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.set_annotations",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.set_channel_types",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.set_eeg_reference",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.set_meas_date",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.set_montage",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.shift_time",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.standard_error",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.subtract_evoked",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.time_as_index",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Epochs.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.EpochsArray",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.add_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.add_proj",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.animate_topomap",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.anonymize",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.apply_baseline",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.apply_function",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.apply_hilbert",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.apply_proj",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.as_type",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.compute_psd",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.compute_tfr",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.copy",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.crop",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.decimate",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.del_proj",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.detrend",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.drop_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.export",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.filter",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.get_data",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.get_montage",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.get_peak",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.interpolate_bads",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.interpolate_to",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.pick",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.pick_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Evoked.pick_types",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Evoked.plot",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_field",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_image",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_joint",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_projs_topomap",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_psd",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_psd_topo",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Evoked.plot_psd_topomap",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Evoked.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_topo",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_topomap",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.plot_white",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.rename_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.reorder_channels",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.resample",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.save",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.savgol_filter",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.set_channel_types",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.set_eeg_reference",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.set_meas_date",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.set_montage",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.shift_time",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.time_as_index",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Evoked.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.EvokedArray",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Forward",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Forward.copy",
+   "package": "mne",
+   "namespace": "mne.Forward",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Forward.pick_channels",
+   "package": "mne",
+   "namespace": "mne.Forward",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Forward.save",
+   "package": "mne",
+   "namespace": "mne.Forward",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.anonymize",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.copy",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.from_json_dict",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.get_montage",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.normalize_proj",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.rename_channels",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.save",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.set_channel_types",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.set_meas_date",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.set_montage",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.to_json_dict",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.update",
+   "package": "mne",
+   "namespace": "mne.Info",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.center_of_mass",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.compute_area",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.copy",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.distances_to_outside",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.fill",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.get_tris",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.get_vertices_used",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.morph",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.restrict",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.save",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.smooth",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Label.split",
+   "package": "mne",
+   "namespace": "mne.Label",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.MixedSourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.MixedVectorSourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Projection",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_bem",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_code",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_covariance",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_custom_css",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_custom_js",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_epochs",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_events",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_evokeds",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_figure",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_forward",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_html",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_ica",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_image",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_inverse_operator",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_projs",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_raw",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_stc",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_sys_info",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.add_trans",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.copy",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.get_contents",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.parse_folder",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.remove",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.reorder",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Report.save",
+   "package": "mne",
+   "namespace": "mne.Report",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.apply_baseline",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.apply_function",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.apply_hilbert",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.bin",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.center_of_mass",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.copy",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.crop",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.estimate_snr",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.expand",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.extract_label_time_course",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.filter",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.get_peak",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.in_label",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.mean",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.plot",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.resample",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.save",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.save_as_surface",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.savgol_filter",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.sqrt",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.sum",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.time_as_index",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.to_original_src",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.transform",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.transform_data",
+   "package": "mne",
+   "namespace": "mne.SourceEstimate",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceMorph",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceMorph.apply",
+   "package": "mne",
+   "namespace": "mne.SourceMorph",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceMorph.compute_vol_morph_mat",
+   "package": "mne",
+   "namespace": "mne.SourceMorph",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceMorph.save",
+   "package": "mne",
+   "namespace": "mne.SourceMorph",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceSpaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceSpaces.copy",
+   "package": "mne",
+   "namespace": "mne.SourceSpaces",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceSpaces.export_volume",
+   "package": "mne",
+   "namespace": "mne.SourceSpaces",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceSpaces.plot",
+   "package": "mne",
+   "namespace": "mne.SourceSpaces",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceSpaces.save",
+   "package": "mne",
+   "namespace": "mne.SourceSpaces",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Transform",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.VectorSourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.VolSourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.VolVectorSourceEstimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.add_source_space_distances",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.annotations.EpochAnnotationsMixin",
+   "package": "mne",
+   "namespace": "mne.annotations",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.annotations_from_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.apply_forward",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.apply_forward_raw",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.average_forward_solutions",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.baseline.rescale",
+   "package": "mne",
+   "namespace": "mne.baseline",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.Beamformer",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_dics",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_dics_csd",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_dics_epochs",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_dics_tfr_epochs",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_cov",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_epochs",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_raw",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.make_dics",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.make_lcmv",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.make_lcmv_resolution_matrix",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.rap_music",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.read_beamformer",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.trap_music",
+   "package": "mne",
+   "namespace": "mne.beamformer",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.ConductorModel",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.convert_flash_mris",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.distance_to_bem",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.fit_sphere_to_headshape",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.get_fitting_dig",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.make_flash_bem",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.make_scalp_surfaces",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.bem.make_watershed_bem",
+   "package": "mne",
+   "namespace": "mne.bem",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channel_indices_by_type",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channel_type",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.DigMontage",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.Layout",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.combine_channels",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.compute_dev_head_t",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.compute_native_head_t",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.find_ch_adjacency",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.fix_mag_coil_types",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.generate_2d_layout",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.get_builtin_ch_adjacencies",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.get_builtin_montages",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.make_1020_channel_selections",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.make_dig_montage",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.make_eeg_layout",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.make_grid_layout",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.make_standard_montage",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_ch_adjacency",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_custom_montage",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_captrak",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_curry",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_dat",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.channels.read_dig_egi",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_fif",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_hpts",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_localite",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_dig_polhemus_isotrak",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_layout",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_polhemus_fastscan",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.transform_to_head",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.unify_bad_channels",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.compute_chpi_amplitudes",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.compute_chpi_locs",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.compute_chpi_snr",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.compute_head_pos",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.extract_chpi_locs_ctf",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.extract_chpi_locs_kit",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.filter_chpi",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.get_active_chpi",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.get_chpi_info",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.head_pos_to_trans_rot_t",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.read_head_pos",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.refit_hpi",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.write_head_pos",
+   "package": "mne",
+   "namespace": "mne.chpi",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.combine_evoked",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_covariance",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_proj_epochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_proj_evoked",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_proj_raw",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_rank",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_raw_covariance",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.compute_source_morph",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.concatenate_epochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.concatenate_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.concatenate_raws",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.convert_forward_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.coreg.Coregistration",
+   "package": "mne",
+   "namespace": "mne.coreg",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.coreg.coregister_fiducials",
+   "package": "mne",
+   "namespace": "mne.coreg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.coreg.fit_matched_points",
+   "package": "mne",
+   "namespace": "mne.coreg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.coreg.read_mri_cfg",
+   "package": "mne",
+   "namespace": "mne.coreg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.count_annotations",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.count_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cov.compute_whitener",
+   "package": "mne",
+   "namespace": "mne.cov",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cov.prepare_noise_cov",
+   "package": "mne",
+   "namespace": "mne.cov",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cov.regularize",
+   "package": "mne",
+   "namespace": "mne.cov",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.create_default_subject",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.create_info",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cuda.get_cuda_memory",
+   "package": "mne",
+   "namespace": "mne.cuda",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cuda.init_cuda",
+   "package": "mne",
+   "namespace": "mne.cuda",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.cuda.set_cuda_device",
+   "package": "mne",
+   "namespace": "mne.cuda",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_auditory.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_auditory",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_auditory.description",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_auditory",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_auditory.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_auditory",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_ctf.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_ctf",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_ctf.description",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_ctf",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_ctf.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_ctf",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_elekta.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_elekta",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_elekta.description",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_elekta",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_phantom_elekta.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_phantom_elekta",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_raw.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_raw",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_raw.description",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_raw",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_raw.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_raw",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_raw.requires_bstraw_data",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_raw",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_resting.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_resting",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_resting.description",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_resting",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.brainstorm.bst_resting.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.brainstorm.bst_resting",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.default_path",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.eegbci.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.eegbci",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.eegbci.load_data",
+   "package": "mne",
+   "namespace": "mne.datasets.eegbci",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.eegbci.standardize",
+   "package": "mne",
+   "namespace": "mne.datasets.eegbci",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.epilepsy_ecog.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.epilepsy_ecog",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.epilepsy_ecog.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.epilepsy_ecog",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.erp_core.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.erp_core",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.erp_core.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.erp_core",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.eyelink.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.eyelink",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.eyelink.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.eyelink",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_aparc_sub_parcellation",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_dataset",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_fsaverage",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_hcp_mmp_parcellation",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_infant_template",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fetch_phantom",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fieldtrip_cmc.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.fieldtrip_cmc",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fieldtrip_cmc.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.fieldtrip_cmc",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fnirs_motor.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.fnirs_motor",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.fnirs_motor.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.fnirs_motor",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.has_dataset",
+   "package": "mne",
+   "namespace": "mne.datasets",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.hf_sef.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.hf_sef",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.kiloword.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.kiloword",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.kiloword.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.kiloword",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.limo.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.limo",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.limo.load_data",
+   "package": "mne",
+   "namespace": "mne.datasets.limo",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.misc.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.misc",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.mtrf.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.mtrf",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.mtrf.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.mtrf",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.multimodal.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.multimodal",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.multimodal.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.multimodal",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.opm.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.opm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.opm.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.opm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_4dbti.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_4dbti",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_4dbti.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_4dbti",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_kernel.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_kernel",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_kernel.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_kernel",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_kit.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_kit",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.phantom_kit.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.phantom_kit",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.refmeg_noise.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.refmeg_noise",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.refmeg_noise.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.refmeg_noise",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.sample.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.sample",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.sample.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.sample",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.sleep_physionet.age.fetch_data",
+   "package": "mne",
+   "namespace": "mne.datasets.sleep_physionet.age",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.sleep_physionet.temazepam.fetch_data",
+   "package": "mne",
+   "namespace": "mne.datasets.sleep_physionet.temazepam",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.somato.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.somato",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.somato.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.somato",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.spm_face.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.spm_face",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.spm_face.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.spm_face",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.spm_face.requires_spm_data",
+   "package": "mne",
+   "namespace": "mne.datasets.spm_face",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.ssvep.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.ssvep",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.ssvep.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.ssvep",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.testing.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.testing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.testing.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.testing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.testing.requires_testing_data",
+   "package": "mne",
+   "namespace": "mne.datasets.testing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.ucl_opm_auditory.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.ucl_opm_auditory",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.ucl_opm_auditory.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.ucl_opm_auditory",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.visual_92_categories.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.visual_92_categories",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.visual_92_categories.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.visual_92_categories",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decimate_surface",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.BaseEstimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.CSP",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.EMS",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.FilterEstimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.GeneralizingEstimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.LinearModel",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.PSDEstimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.ReceptiveField",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.SPoC",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.SSD",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.Scaler",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.SlidingEstimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.SpatialFilter",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.TemporalFilter",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.TimeDelayingRidge",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.TimeFrequency",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.TransformerMixin",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.UnsupervisedSpatialFilter",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.Vectorizer",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.XdawnTransformer",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.compute_ems",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.cross_val_multiscore",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.get_coef",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.get_spatial_filter_from_estimator",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.dig_mri_distances",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.dipole.get_phantom_dipoles",
+   "package": "mne",
+   "namespace": "mne.dipole",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.EpochsFIF",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.average_movements",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.bootstrap",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.combine_event_ids",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.equalize_epoch_counts",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.epochs.make_metadata",
+   "package": "mne",
+   "namespace": "mne.epochs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.equalize_channels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.event.define_target_events",
+   "package": "mne",
+   "namespace": "mne.event",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.event.match_event_names",
+   "package": "mne",
+   "namespace": "mne.event",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.event.shift_time_events",
+   "package": "mne",
+   "namespace": "mne.event",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.events_from_annotations",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.export.export_epochs",
+   "package": "mne",
+   "namespace": "mne.export",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.export.export_evokeds",
+   "package": "mne",
+   "namespace": "mne.export",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.export.export_evokeds_mff",
+   "package": "mne",
+   "namespace": "mne.export",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.export.export_raw",
+   "package": "mne",
+   "namespace": "mne.export",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.extract_label_time_course",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.FilterMixin",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.construct_iir_filter",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.create_filter",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.design_mne_c_filter",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.detrend",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.estimate_ringing_samples",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.filter_data",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.next_fast_len",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.notch_filter",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.resample",
+   "package": "mne",
+   "namespace": "mne.filter",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.find_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.find_layout",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.find_stim_steps",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.fit_dipole",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.forward.compute_depth_prior",
+   "package": "mne",
+   "namespace": "mne.forward",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.forward.compute_orient_prior",
+   "package": "mne",
+   "namespace": "mne.forward",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.forward.is_fixed_orient",
+   "package": "mne",
+   "namespace": "mne.forward",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.forward.restrict_forward_to_label",
+   "package": "mne",
+   "namespace": "mne.forward",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.forward.restrict_forward_to_stc",
+   "package": "mne",
+   "namespace": "mne.forward",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_config",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_config_path",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_head_surf",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_meg_helmet_surf",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_montage_volume_labels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_volume_labels_from_aseg",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.get_volume_labels_from_src",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.grade_to_tris",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.grade_to_vertices",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.grand_average",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.grow_labels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.gui.coregistration",
+   "package": "mne",
+   "namespace": "mne.gui",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.head_to_mni",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.head_to_mri",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.inverse_sparse.gamma_map",
+   "package": "mne",
+   "namespace": "mne.inverse_sparse",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.inverse_sparse.make_stc_from_dipoles",
+   "package": "mne",
+   "namespace": "mne.inverse_sparse",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.inverse_sparse.mixed_norm",
+   "package": "mne",
+   "namespace": "mne.inverse_sparse",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.inverse_sparse.tf_mixed_norm",
+   "package": "mne",
+   "namespace": "mne.inverse_sparse",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.BaseRaw",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_events",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_proj",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.anonymize",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.append",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.apply_function",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.apply_gradient_compensation",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.apply_hilbert",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.apply_proj",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.close",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.compute_psd",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.compute_tfr",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.copy",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.crop",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.crop_by_annotations",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.del_proj",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.describe",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.drop_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.export",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.filter",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.fix_mag_coil_types",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.get_data",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.get_montage",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.interpolate_bads",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.interpolate_to",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.load_bad_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.load_data",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.notch_filter",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.pick",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.pick_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.pick_types",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.plot",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.plot_projs_topomap",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.plot_psd",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.plot_psd_topo",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.plot_psd_topomap",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.rename_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.reorder_channels",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.resample",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.rescale",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.save",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.savgol_filter",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_annotations",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_channel_types",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_eeg_reference",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_meas_date",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_montage",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.time_as_index",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.RawArray",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.anonymize_info",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.get_channel_type_constants",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.kit.read_mrk",
+   "package": "mne",
+   "namespace": "mne.io.kit",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_fiducials",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_info",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_ant",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_artemis123",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_bdf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_boxy",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_brainvision",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_bti",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_cnt",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_ctf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_curry",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_edf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_eeglab",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_egi",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_eximia",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_eyelink",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_fieldtrip",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_fif",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_fil",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_gdf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_hitachi",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_kit",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_nedf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_neuralynx",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_nicolet",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_nihon",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_nirx",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_nsx",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_persyst",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_snirf",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.show_fiff",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.write_fiducials",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.write_info",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.label.select_sources",
+   "package": "mne",
+   "namespace": "mne.label",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.label_sign_flip",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.labels_to_stc",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_ad_hoc_cov",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_bem_model",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_bem_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_field_map",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_fixed_length_epochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_fixed_length_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_forward_dipole",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_forward_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.make_sphere_model",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.match_channel_orders",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.merge_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.InverseOperator",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_cov",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_epochs",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_raw",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_tfr_epochs",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.compute_rank_inverse",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.compute_source_psd",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.compute_source_psd_epochs",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.estimate_snr",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.get_cross_talk",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.get_point_spread",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.make_inverse_operator",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.make_inverse_resolution_matrix",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.prepare_inverse_operator",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.read_inverse_operator",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.resolution_metrics",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.source_band_induced_power",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.source_induced_power",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.minimum_norm.write_inverse_operator",
+   "package": "mne",
+   "namespace": "mne.minimum_norm",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.morph_labels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.morph_source_spaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.open_docs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.open_report",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.parse_config",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_channels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_channels_cov",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_channels_forward",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_channels_regexp",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_info",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_types",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.pick_types_forward",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.EOGRegression",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.apply",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.copy",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_ecg",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_eog",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_muscle",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_ref",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.fit",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_components",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_explained_variance_ratio",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_sources",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_components",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_overlay",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_properties",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_scores",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_sources",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.save",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.score_sources",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ICA",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.Xdawn",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_amplitude",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_break",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_movement",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_muscle_zscore",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_nan",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.apply_pca_obs",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_average_dev_head_t",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_bridged_electrodes",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_current_source_density",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_fine_calibration",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_maxwell_basis",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_ecg",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_eog",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_hfc",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.corrmap",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.cortical_signal_suppression",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.create_ecg_epochs",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.create_eog_epochs",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.equalize_bads",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.Calibration",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.convert_units",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.get_screen_visual_angle",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.interpolate_blinks",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.read_eyelink_calibration",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.set_channel_types_eyetrack",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_lof",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_maxwell",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_ecg_events",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_eog_events",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.fix_stim_artifact",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.get_score_funcs",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ica_find_ecg_events",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ica_find_eog_events",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ieeg.make_montage_volume",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ieeg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ieeg.project_sensors_onto_brain",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ieeg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ieeg.warp_montage",
+   "package": "mne",
+   "namespace": "mne.preprocessing.ieeg",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.infomax",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.interpolate_bridged_electrodes",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.maxwell_filter",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.maxwell_filter_prepare_emptyroom",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.beer_lambert_law",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.optical_density",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.scalp_coupling_index",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.short_channels",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.source_detector_distances",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.nirs.tddr",
+   "package": "mne",
+   "namespace": "mne.preprocessing.nirs",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.oversampled_temporal_projection",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.peak_finder",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.read_eog_regression",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.read_fine_calibration",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.read_ica",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.read_ica_eeglab",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.realign_raw",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.regress_artifact",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.write_fine_calibration",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.random_parcellation",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.rank.estimate_rank",
+   "package": "mne",
+   "namespace": "mne.rank",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_annotations",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_bem_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_bem_surfaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_cov",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_dipole",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs_eeglab",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs_fieldtrip",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs_kit",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_evoked_besa",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_evoked_fieldtrip",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_evokeds",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_evokeds_mff",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_forward_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_freesurfer_lut",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_label",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_labels_from_annot",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_lta",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_morph_map",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_proj",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_reject_parameters",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_source_estimate",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_source_morph",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_source_spaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_surface",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_talxfm",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_trans",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_tri",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_vectorview_selection",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.rename_channels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.scale_bem",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.scale_labels",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.scale_mri",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.scale_source_space",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.sensitivity_map",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_bipolar_reference",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_cache_dir",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_config",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_eeg_reference",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_log_file",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_log_level",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.set_memmap_min_size",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.setup_source_space",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.setup_volume_source_space",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.SourceSimulator",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.add_chpi",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.add_ecg",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.add_eog",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.add_noise",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.cosine_score",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.f1_score",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.peak_position_error",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.precision_score",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.recall_score",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.region_localization_error",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.roc_auc_score",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.source_estimate_quantification",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.metrics.spatial_deviation_error",
+   "package": "mne",
+   "namespace": "mne.simulation.metrics",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.select_source_in_label",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.simulate_evoked",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.simulate_raw",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.simulate_sparse_stc",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.simulation.simulate_stc",
+   "package": "mne",
+   "namespace": "mne.simulation",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.source_space.compute_distance_to_sensors",
+   "package": "mne",
+   "namespace": "mne.source_space",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.source_space.get_decimated_surfaces",
+   "package": "mne",
+   "namespace": "mne.source_space",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatial_dist_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatial_inter_hemi_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatial_src_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatial_tris_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatio_temporal_dist_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatio_temporal_src_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.spatio_temporal_tris_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.split_label",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.bonferroni_correction",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.bootstrap_confidence_interval",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.combine_adjacency",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_sme",
+   "package": "mne",
+   "namespace": "mne.stats.erp",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.f_mway_rm",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.f_oneway",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.f_threshold_mway_rm",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.fdr_correction",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.linear_regression",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.linear_regression_raw",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.permutation_cluster_1samp_test",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.permutation_cluster_test",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.permutation_t_test",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.spatio_temporal_cluster_1samp_test",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.spatio_temporal_cluster_test",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.summarize_clusters_stc",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.ttest_1samp_no_p",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.ttest_ind_no_p",
+   "package": "mne",
+   "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stc_near_sensors",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stc_to_label",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.surface.complete_surface_info",
+   "package": "mne",
+   "namespace": "mne.surface",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.surface.fast_cross_3d",
+   "package": "mne",
+   "namespace": "mne.surface",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.surface.mesh_dist",
+   "package": "mne",
+   "namespace": "mne.surface",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.surface.mesh_edges",
+   "package": "mne",
+   "namespace": "mne.surface",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.surface.read_curvature",
+   "package": "mne",
+   "namespace": "mne.surface",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.sys_info",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.add_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.apply_baseline",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.copy",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.crop",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.decimate",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.drop_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.get_data",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick_types",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_joint",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_topo",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_topomap",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.reorder_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.save",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.shift_time",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.time_as_index",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.time_frequency.AverageTFR",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.AverageTFRArray",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.BaseTFR",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.CrossSpectralDensity",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrum",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrumArray",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFR",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFRArray",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.RawTFR",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.RawTFRArray",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.add_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.add_reference_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.copy",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.drop_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.get_channel_types",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.get_data",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick_types",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot_topo",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot_topomap",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.reorder_channels",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.save",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.to_data_frame",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.units",
+   "package": "mne",
+   "namespace": "mne.time_frequency.Spectrum",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.SpectrumArray",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.combine_spectrum",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.combine_tfr",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_array_fourier",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_array_morlet",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_array_multitaper",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_fourier",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_morlet",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_multitaper",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.csd_tfr",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.dpss_windows",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.fit_iir_model_raw",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.fwhm",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.istft",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.morlet",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.pick_channels_csd",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.psd_array_multitaper",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.psd_array_welch",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_csd",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_spectrum",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_tfrs",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.stft",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.stftfreq",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.tfr.cwt",
+   "package": "mne",
+   "namespace": "mne.time_frequency.tfr",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_morlet",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_multitaper",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_stockwell",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.tfr_morlet",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.tfr_multitaper",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.tfr_stockwell",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.time_frequency.write_tfrs",
+   "package": "mne",
+   "namespace": "mne.time_frequency",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transform_surface_to",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.angle_distance_between_rigid",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.apply_trans",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.apply_volume_registration",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.apply_volume_registration_points",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.combine_transforms",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.compute_volume_registration",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.get_ras_to_neuromag_trans",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.invert_transform",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.quat_to_rot",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.read_ras_mni_t",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.rot_to_quat",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.rotation",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.rotation3d",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.rotation3d_align_z_axis",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.rotation_angles",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.scaling",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.translation",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.use_coil_def",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.use_log_level",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.ArgvSetter",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.Bunch",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.BunchConst",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.BunchConstNamed",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.ClosingStringIO",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.ExtendedTimeMixin",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.GetEpochsMixin",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.ProgressBar",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.SizeMixin",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.TimeMixin",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.array_split_idx",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_and_remove_boundary_annot",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_dig_allclose",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_meg_snr",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_object_equal",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_snr",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.assert_stcs_equal",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.buggy_mkl_svd",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.catch_logging",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.check_fname",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.check_random_state",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.check_version",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.compute_corr",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.copy_doc",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.copy_function_doc_to_method_doc",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.create_slices",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.deprecated",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.deprecated_alias",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.eigh",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.fill_doc",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.filter_out_warnings",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.get_subjects_dir",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.has_freesurfer",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.has_mne_c",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.hashfunc",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.legacy",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.linkcode_resolve",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.object_diff",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.object_hash",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.object_size",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.pformat",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.pinv",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.pinvh",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.random_permutation",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.repr_html",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.requires_freesurfer",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.requires_good_network",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.requires_mne",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.requires_mne_mark",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.requires_openmeeg_mark",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.run_command_if_main",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.run_subprocess",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.running_subprocess",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.sizeof_fmt",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.split_list",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.sqrtm_sym",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.sum_squared",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.warn",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.wrapped_stdout",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.verbose",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.vertex_to_mni",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.Brain",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ClickableImage",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.EvokedField",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.Figure3D",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.add_background_image",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.adjust_axes",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.centers_to_edges",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.circular_layout",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.close_3d_figure",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.close_all_3d_figures",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.compare_fiff",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.concatenate_images",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.create_3d_figure",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.eyetracking.plot_gaze",
+   "package": "mne",
+   "namespace": "mne.viz.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.get_3d_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.get_brain_class",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.get_browser_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.iter_topography",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.link_brains",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.mne_analyze_colormap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_alignment",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_arrowmap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_bem",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_brain_colorbar",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_bridged_electrodes",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ch_adjacency",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_channel_labels_circle",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_chpi_snr",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_compare_evokeds",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_cov",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_csd",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_dipole_amplitudes",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_dipole_locations",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_drop_log",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_epochs",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_epochs_image",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_epochs_psd",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.viz.plot_epochs_psd_topomap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.viz.plot_events",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_field",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_image",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_joint",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_topo",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_topomap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_evoked_white",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_filter",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_head_positions",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ica_components",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ica_overlay",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ica_properties",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ica_scores",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ica_sources",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_ideal_filter",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_layout",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_montage",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_projs_joint",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_projs_topomap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_raw",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_raw_psd",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.viz.plot_raw_psd_topo",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": true
+  },
+  {
+   "python": "mne.viz.plot_regression_weights",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_snr_estimate",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_source_estimates",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_source_spectrogram",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_sparse_source_estimates",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_tfr_topomap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_topo_image_epochs",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_topomap",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_vector_source_estimates",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.plot_volume_source_estimates",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.set_3d_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.set_3d_options",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.set_3d_title",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.set_3d_view",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.set_browser_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.snapshot_brain_montage",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.ChannelsSelect",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.ColormapRange",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.Contours",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.FigureClosing",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.PlaybackSpeed",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.TimeChange",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.UIEvent",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.VertexSelect",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.disable_ui_events",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.link",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.publish",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.subscribe",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.unlink",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.ui_events.unsubscribe",
+   "package": "mne",
+   "namespace": "mne.viz.ui_events",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.use_3d_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.use_browser_backend",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.what",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.whiten_evoked",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_bem_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_bem_surfaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_cov",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_events",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_evokeds",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_forward_solution",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_head_bem",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_label",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_labels_to_annot",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_proj",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_source_spaces",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_surface",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.write_trans",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.BIDSPath",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.anonymize_dataset",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.convert_montage_to_mri",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.convert_montage_to_ras",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_brainvision",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_bti",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_ctf",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_edf",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_eeglab",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.copyfiles.copyfile_kit",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.events_file_to_annotation_kwargs",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.find_matching_paths",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_anat_landmarks",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_anonymization_daysback",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_bids_path_from_fname",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_datatypes",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_entities_from_fname",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_entity_vals",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.get_head_mri_trans",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.inspect_dataset",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.make_dataset_description",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.make_report",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.mark_channels",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.print_dir_tree",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.read_raw_bids",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.search_folder_for_text",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.stats.count_events",
+   "package": "mne-bids",
+   "namespace": "mne_bids.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.template_to_head",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.update_anat_landmarks",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.update_sidecar_json",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.write_anat",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.write_meg_calibration",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.write_meg_crosstalk",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.write_raw_bids",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.CoherencyDecomposition",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.Connectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.EpochConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.EpochSpectralConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.EpochSpectroTemporalConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.EpochTemporalConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.SpectralConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.SpectroTemporalConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.TemporalConnectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.check_indices",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.degree",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.envelope_correlation",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.make_signals_in_freq_bands",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_data",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_evoked_data",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_resting_data",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.phase_slope_index",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.phase_slope_index_time",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.read_connectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.seed_target_indices",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.seed_target_multivariate_indices",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.select_order",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.spectral_connectivity_epochs",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.spectral_connectivity_time",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.symmetric_orth",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.vector_auto_regression",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.viz.plot_connectivity_circle",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.viz.plot_sensors_connectivity",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_connectivity.wsmi",
+   "package": "mne-connectivity",
+   "namespace": "mne_connectivity",
+   "kind": "function",
+   "deprecated": false
+  }
+ ]
+}

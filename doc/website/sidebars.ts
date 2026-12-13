@@ -295,6 +295,7 @@ const sidebars: SidebarsConfig = {
                 'development/writingtest',
                 'development/contr-examples',
                 'development/quality',
+                'development/parity-matrix',
             ],
         },
         {

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mne-cpp.org/schemas/mne_python_parity.schema.json",
+  "title": "MNE-CPP parity matrix data (T24.1, D58)",
+  "description": "The human judgement of the parity matrix: per MNE-Python API (entries) or per group (rules) its area, the MNE-CPP commands and library API that do the same, the oracle tests that compare them with MNE-Python, documented differences, or why it is out of scope. scripts/parity/parity_matrix.py computes the status from it.",
+  "type": "object",
+  "required": ["packages", "areas", "namespace_areas", "rules", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "$comment": {"type": "string"},
+    "packages": {
+      "description": "The pinned reference packages the inventory was made with.",
+      "type": "object",
+      "required": ["mne", "mne-bids", "mne-connectivity"],
+      "additionalProperties": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"}
+    },
+    "areas": {
+      "description": "The areas of the matrix, in the order of the report; section is the tool section of the Workspace (T24.3).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/area"},
+          "label": {"type": "string", "minLength": 1},
+          "section": {"type": "string"},
+          "description": {"type": "string"}
+        }
+      }
+    },
+    "namespace_areas": {
+      "description": "Default area of the APIs of a namespace (the longest prefix wins); methods use their class as namespace.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/python"},
+      "additionalProperties": {"$ref": "#/$defs/area"}
+    },
+    "rules": {
+      "description": "Fields for every API whose name matches a pattern (fnmatch, '*' crosses dots); later rules and the entry of an API win. A rule with out_of_scope or missing classifies the APIs it matches.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["match"],
+        "additionalProperties": false,
+        "properties": {
+          "$comment": {"type": "string"},
+          "match": {
+            "oneOf": [
+              {"type": "string", "minLength": 1},
+              {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+            ]
+          },
+          "area": {"$ref": "#/$defs/area"},
+          "out_of_scope": {"$ref": "#/$defs/text"},
+          "missing": {"$ref": "#/$defs/text"},
+          "note": {"$ref": "#/$defs/text"},
+          "view": {"$ref": "#/$defs/text"}
+        },
+        "not": {"required": ["out_of_scope", "missing"]}
+      }
+    },
+    "entries": {
+      "description": "One entry per API that a rule does not classify, or whose rule it refines.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["python"],
+        "additionalProperties": false,
+        "properties": {
+          "$comment": {"type": "string"},
+          "python": {"$ref": "#/$defs/python"},
+          "area": {"$ref": "#/$defs/area"},
+          "commands": {
+            "description": "<application>:<command id> of doc/parity/command_registries.json, or cli:<tool> of src/tools.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[a-z_]+:[A-Za-z0-9_.:/-]+$"}
+          },
+          "api": {
+            "description": "A class of doc/api_registry.json, Class::member, or function() declared in a library header.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*(\\(\\))?$"}
+          },
+          "oracles": {
+            "description": "Registered tests of src/tests that compare with MNE-Python, or scenario:<id> of src/tests/workflows.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^(test_[a-z0-9_]+|scenario:[a-z0-9-]+/[a-z0-9-]+)$"}
+          },
+          "differences": {"$ref": "#/$defs/text"},
+          "view": {"$ref": "#/$defs/text"},
+          "note": {"$ref": "#/$defs/text"},
+          "out_of_scope": {"$ref": "#/$defs/text"}
+        },
+        "allOf": [
+          {
+            "if": {"required": ["out_of_scope"]},
+            "then": {"not": {"anyOf": [{"required": ["commands"]}, {"required": ["api"]}, {"required": ["oracles"]}]}}
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "area": {"type": "string", "pattern": "^[a-z_]+$"},
+    "python": {"type": "string", "pattern": "^(mne|mne_bids|mne_connectivity)(\\.[A-Za-z_][A-Za-z0-9_]*)*$"},
+    "text": {"type": "string", "minLength": 3}
+  }
+}

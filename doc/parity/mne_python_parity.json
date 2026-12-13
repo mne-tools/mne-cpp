@@ -1,0 +1,6321 @@
+{
+ "$schema": "./mne_python_parity.schema.json",
+ "$comment": "The parity matrix of MNE-CPP against MNE-Python, mne-bids and mne-connectivity (T24.1, D58): per API of doc/parity/mne_python_inventory.json (entries) or per group (rules: fnmatch patterns, later rules and the entry win) its area, the MNE-CPP commands (<application>:<command id> of doc/parity/command_registries.json, cli:<tool> of src/tools), the library API (a class of doc/api_registry.json, Class::member, or function() of a library header), the oracle tests that compare it with MNE-Python (a registered test of src/tests, or scenario:<id> of src/tests/workflows), documented differences, or why it is out of scope. A class of doc/api_registry.json whose mne_python names an API is joined automatically. The status is computed by scripts/parity/parity_matrix.py: parity = command or API plus an oracle and no differences; partial = command or API without oracle or with differences; missing; out-of-scope. Edit this file, then run python3 scripts/parity/parity_matrix.py.",
+ "packages": {
+  "mne": "1.11.0",
+  "mne-bids": "0.17.0",
+  "mne-connectivity": "0.9.0"
+ },
+ "areas": [
+  {
+   "id": "io",
+   "label": "Data I/O",
+   "section": "Data",
+   "description": "Readers of the recording formats, FIFF measurement info and exports."
+  },
+  {
+   "id": "info",
+   "label": "Info, channels and montages",
+   "section": "Data",
+   "description": "Measurement info, channel picks and types, montages, digitization and layouts."
+  },
+  {
+   "id": "preprocessing",
+   "label": "Preprocessing",
+   "section": "Preprocessing",
+   "description": "Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection."
+  },
+  {
+   "id": "epochs",
+   "label": "Events, epochs and evoked",
+   "section": "Epochs and Evoked",
+   "description": "Events, annotations, epochs, averaging and evoked responses."
+  },
+  {
+   "id": "covariance",
+   "label": "Covariance",
+   "section": "Source imaging",
+   "description": "Noise covariance estimation, regularisation, rank and whitening."
+  },
+  {
+   "id": "time_frequency",
+   "label": "Time-frequency",
+   "section": "Time-frequency",
+   "description": "Spectra, time-frequency representations and cross-spectral densities."
+  },
+  {
+   "id": "connectivity",
+   "label": "Connectivity",
+   "section": "Connectivity",
+   "description": "mne-connectivity: spectral, envelope and effective connectivity."
+  },
+  {
+   "id": "statistics",
+   "label": "Statistics",
+   "section": "Statistics",
+   "description": "Parametric tests, cluster permutation tests, multiple comparisons and adjacency."
+  },
+  {
+   "id": "anatomy",
+   "label": "Anatomy, coregistration and forward",
+   "section": "Source imaging",
+   "description": "Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forward solution."
+  },
+  {
+   "id": "source_imaging",
+   "label": "Source imaging",
+   "section": "Source imaging",
+   "description": "Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing."
+  },
+  {
+   "id": "dipoles",
+   "label": "Dipoles",
+   "section": "Dipoles",
+   "description": "Equivalent current dipoles, RAP-MUSIC and TRAP-MUSIC."
+  },
+  {
+   "id": "decoding",
+   "label": "Decoding",
+   "section": "Decoding",
+   "description": "Spatial filters, estimators and encoding models."
+  },
+  {
+   "id": "simulation",
+   "label": "Simulation",
+   "section": "Source imaging",
+   "description": "Simulated source estimates, evoked and raw data."
+  },
+  {
+   "id": "visualisation",
+   "label": "Visualisation",
+   "section": "Views",
+   "description": "Figures of MNE-Python and the MNE-CPP view that shows the same."
+  },
+  {
+   "id": "reports",
+   "label": "Reports",
+   "section": "Reports",
+   "description": "HTML reports."
+  },
+  {
+   "id": "bids",
+   "label": "BIDS",
+   "section": "Data and Batch",
+   "description": "mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets."
+  },
+  {
+   "id": "datasets",
+   "label": "Datasets",
+   "section": "",
+   "description": "Fetchers of the example datasets of the Python tutorials."
+  },
+  {
+   "id": "utilities",
+   "label": "Python utilities",
+   "section": "",
+   "description": "Configuration, logging, CUDA and helpers of the Python code base."
+  }
+ ],
+ "namespace_areas": {
+  "mne.io": "io",
+  "mne.io.kit": "anatomy",
+  "mne.export": "io",
+  "mne.channels": "info",
+  "mne.preprocessing": "preprocessing",
+  "mne.filter": "preprocessing",
+  "mne.chpi": "preprocessing",
+  "mne.proj": "preprocessing",
+  "mne.baseline": "epochs",
+  "mne.event": "epochs",
+  "mne.epochs": "epochs",
+  "mne.evoked": "epochs",
+  "mne.annotations": "epochs",
+  "mne.cov": "covariance",
+  "mne.rank": "covariance",
+  "mne.forward": "anatomy",
+  "mne.bem": "anatomy",
+  "mne.surface": "anatomy",
+  "mne.transforms": "anatomy",
+  "mne.coreg": "anatomy",
+  "mne.source_space": "anatomy",
+  "mne.gui": "anatomy",
+  "mne.source_estimate": "source_imaging",
+  "mne.morph": "source_imaging",
+  "mne.label": "source_imaging",
+  "mne.minimum_norm": "source_imaging",
+  "mne.beamformer": "source_imaging",
+  "mne.inverse_sparse": "source_imaging",
+  "mne.dipole": "dipoles",
+  "mne.time_frequency": "time_frequency",
+  "mne.decoding": "decoding",
+  "mne.stats": "statistics",
+  "mne.simulation": "simulation",
+  "mne.viz": "visualisation",
+  "mne.report": "reports",
+  "mne.datasets": "datasets",
+  "mne.utils": "utilities",
+  "mne.cuda": "utilities",
+  "mne.io.Raw": "preprocessing",
+  "mne.Epochs": "epochs",
+  "mne.Evoked": "epochs",
+  "mne.SourceEstimate": "source_imaging",
+  "mne.Covariance": "covariance",
+  "mne.Info": "info",
+  "mne.Annotations": "epochs",
+  "mne.Forward": "anatomy",
+  "mne.SourceSpaces": "anatomy",
+  "mne.Label": "source_imaging",
+  "mne.Dipole": "dipoles",
+  "mne.SourceMorph": "source_imaging",
+  "mne.preprocessing.ICA": "preprocessing",
+  "mne.time_frequency.Spectrum": "time_frequency",
+  "mne.time_frequency.AverageTFR": "time_frequency",
+  "mne.Report": "reports",
+  "mne_bids": "bids",
+  "mne_connectivity": "connectivity",
+  "mne_connectivity.viz": "visualisation"
+ },
+ "rules": [
+  {
+   "match": [
+    "*.plot*",
+    "mne.Evoked.animate_topomap"
+   ],
+   "area": "visualisation"
+  },
+  {
+   "match": "*.copy",
+   "out_of_scope": "Python object protocol (copy, iteration, lazy loading, dict and JSON access, callbacks, index arithmetic); MNE-CPP has value types, explicit reads and Eigen matrices"
+  },
+  {
+   "match": [
+    "mne.io.Raw.close",
+    "mne.io.Raw.load_data",
+    "mne.Epochs.load_data",
+    "mne.Epochs.next",
+    "mne.Epochs.iter_evoked",
+    "mne.Info.update",
+    "mne.Info.to_json_dict",
+    "mne.Info.from_json_dict",
+    "*.time_as_index",
+    "*.apply_function",
+    "mne.SourceEstimate.transform"
+   ],
+   "out_of_scope": "Python object protocol (copy, iteration, lazy loading, dict and JSON access, callbacks, index arithmetic); MNE-CPP has value types, explicit reads and Eigen matrices"
+  },
+  {
+   "match": "*.to_data_frame",
+   "out_of_scope": "pandas export; MNE-CPP exports matrices (MatrixIo, MatFile) and FIFF"
+  },
+  {
+   "match": [
+    "mne.get_config",
+    "mne.set_config",
+    "mne.get_config_path",
+    "mne.set_log_level",
+    "mne.set_log_file",
+    "mne.use_log_level",
+    "mne.verbose",
+    "mne.sys_info",
+    "mne.open_docs",
+    "mne.set_cache_dir",
+    "mne.set_memmap_min_size",
+    "mne.open_report"
+   ],
+   "area": "utilities",
+   "out_of_scope": "configuration, logging, caching and documentation helpers of the Python package"
+  },
+  {
+   "match": "mne.datasets.*",
+   "out_of_scope": "downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data)"
+  },
+  {
+   "match": "mne.utils.*",
+   "out_of_scope": "utilities of MNE-Python's own code base (logging, decorators, numpy and file helpers)"
+  },
+  {
+   "match": "mne.cuda.*",
+   "out_of_scope": "CUDA through CuPy for Python; MNE-CPP computes on the CPU with Eigen and renders on its own GPU backends"
+  },
+  {
+   "match": "mne.viz.ui_events.*",
+   "out_of_scope": "event bus that links matplotlib and PyVista figures; MNE-CPP's views share state through the session and its commands"
+  },
+  {
+   "match": [
+    "mne.viz.set_3d_backend",
+    "mne.viz.get_3d_backend",
+    "mne.viz.use_3d_backend",
+    "mne.viz.set_browser_backend",
+    "mne.viz.get_browser_backend",
+    "mne.viz.use_browser_backend",
+    "mne.viz.close_3d_figure",
+    "mne.viz.close_all_3d_figures",
+    "mne.viz.create_3d_figure",
+    "mne.viz.set_3d_options",
+    "mne.viz.Figure3D",
+    "mne.viz.get_brain_class"
+   ],
+   "out_of_scope": "selects or drives the matplotlib, PyVista or Qt backend of the Python figures; MNE-CPP's views have their own Qt and SDL backends"
+  },
+  {
+   "match": [
+    "mne.viz.add_background_image",
+    "mne.viz.adjust_axes",
+    "mne.viz.centers_to_edges",
+    "mne.viz.concatenate_images",
+    "mne.viz.iter_topography",
+    "mne.viz.ClickableImage",
+    "mne.viz.circular_layout"
+   ],
+   "out_of_scope": "matplotlib layout helper of the Python figures, not an analysis"
+  },
+  {
+   "match": [
+    "mne.decoding.BaseEstimator",
+    "mne.decoding.TransformerMixin",
+    "mne.decoding.cross_val_multiscore",
+    "mne.preprocessing.get_score_funcs"
+   ],
+   "out_of_scope": "scikit-learn plumbing (base class, mixin, cross-validation, scorer registry) of the Python decoders"
+  },
+  {
+   "match": "mne.preprocessing.nirs.*",
+   "missing": "fNIRS processing is not ported"
+  },
+  {
+   "match": [
+    "mne.preprocessing.eyetracking.*",
+    "mne.viz.eyetracking.*"
+   ],
+   "missing": "eye-tracking processing is not ported"
+  },
+  {
+   "match": "mne.simulation.metrics.*",
+   "missing": "the source estimate quality metrics are not ported (ResolutionMatrix has peak localisation error and spatial spread of resolution matrices)"
+  },
+  {
+   "match": "mne_bids.copyfiles.*",
+   "missing": "copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF"
+  }
+ ],
+ "entries": [
+  {
+   "python": "mne.AcqParserFIF",
+   "area": "epochs",
+   "note": "Elekta acquisition-parameter parser not ported"
+  },
+  {
+   "python": "mne.Annotations",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.annotations.add",
+    "mne_browse:browse.annotations.list"
+   ],
+   "api": [
+    "Annotations"
+   ],
+   "oracles": [
+    "test_browse_core"
+   ]
+  },
+  {
+   "python": "mne.Annotations.append",
+   "commands": [
+    "mne_browse:browse.annotations.add"
+   ],
+   "api": [
+    "Annotations::push_back"
+   ]
+  },
+  {
+   "python": "mne.Annotations.count",
+   "api": [
+    "count_annotations()"
+   ]
+  },
+  {
+   "python": "mne.Annotations.crop",
+   "api": [
+    "Annotations::crop"
+   ]
+  },
+  {
+   "python": "mne.Annotations.delete",
+   "commands": [
+    "mne_browse:browse.annotations.remove"
+   ],
+   "api": [
+    "Annotations::erase"
+   ]
+  },
+  {
+   "python": "mne.Annotations.rename",
+   "note": "no renaming of descriptions"
+  },
+  {
+   "python": "mne.Annotations.save",
+   "commands": [
+    "mne_browse:browse.annotations.save"
+   ]
+  },
+  {
+   "python": "mne.Annotations.set_durations",
+   "note": "no change of durations"
+  },
+  {
+   "python": "mne.BaseEpochs",
+   "area": "epochs",
+   "api": [
+    "Epochs"
+   ],
+   "differences": "no crop/resample/save/metadata"
+  },
+  {
+   "python": "mne.BiHemiLabel",
+   "area": "source_imaging",
+   "note": "Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170)"
+  },
+  {
+   "python": "mne.Covariance",
+   "area": "covariance",
+   "commands": [
+    "mne_browse:browse.covariance.info"
+   ],
+   "api": [
+    "Covariance"
+   ],
+   "oracles": [
+    "test_core_covariance_python"
+   ]
+  },
+  {
+   "python": "mne.Covariance.as_diag",
+   "note": "no diagonal covariance"
+  },
+  {
+   "python": "mne.Covariance.pick_channels",
+   "api": [
+    "Covariance::pick_channels"
+   ],
+   "oracles": [
+    "test_lcmv_python",
+    "test_inv_cov_python"
+   ]
+  },
+  {
+   "python": "mne.Covariance.plot",
+   "note": "no covariance image (browse.covariance.info lists the noise levels)"
+  },
+  {
+   "python": "mne.Covariance.plot_topomap",
+   "note": "no covariance topomaps"
+  },
+  {
+   "python": "mne.Covariance.save",
+   "commands": [
+    "mne_browse:browse.covariance.save"
+   ],
+   "api": [
+    "write_cov()"
+   ]
+  },
+  {
+   "python": "mne.Dipole",
+   "area": "dipoles",
+   "commands": [
+    "mne_analyze:analyze.dipoles.list"
+   ],
+   "api": [
+    "ECD",
+    "Dipole"
+   ],
+   "oracles": [
+    "test_dipole_fit_python"
+   ]
+  },
+  {
+   "python": "mne.Dipole.crop",
+   "note": "no cropping of dipoles"
+  },
+  {
+   "python": "mne.Dipole.plot_amplitudes",
+   "note": "no amplitude plot (analyze.dipoles.list lists them)"
+  },
+  {
+   "python": "mne.Dipole.plot_locations",
+   "commands": [
+    "mne_analyze:analyze.dipoles.select",
+    "mne_analyze:analyze.view.layer"
+   ],
+   "view": "MNE Analyze: dipoles in the brain tile and the MRI"
+  },
+  {
+   "python": "mne.Dipole.save",
+   "commands": [
+    "mne_analyze:analyze.dipoles.save"
+   ],
+   "api": [
+    "Dipole::save_dipoles_dip",
+    "Dipole::save_dipoles_bdip"
+   ],
+   "oracles": [
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.Dipole.to_mni",
+   "note": "no MNI coordinates of dipoles"
+  },
+  {
+   "python": "mne.Dipole.to_mri",
+   "commands": [
+    "mne_analyze:analyze.dipoles.list"
+   ],
+   "differences": "MRI surface RAS through the session's transform"
+  },
+  {
+   "python": "mne.Dipole.to_volume_labels",
+   "commands": [
+    "mne_analyze:analyze.dipoles.inspect"
+   ],
+   "oracles": [
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.DipoleFixed",
+   "area": "dipoles"
+  },
+  {
+   "python": "mne.Epochs",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.average.parameters",
+    "mne_analyze:analyze.evoked.average"
+   ],
+   "api": [
+    "Epochs"
+   ],
+   "oracles": [
+    "test_epochs",
+    "test_browse_core"
+   ]
+  },
+  {
+   "python": "mne.Epochs.add_annotations_to_metadata",
+   "note": "epochs have no metadata"
+  },
+  {
+   "python": "mne.Epochs.add_channels",
+   "note": "no API appends channels to epochs"
+  },
+  {
+   "python": "mne.Epochs.add_proj",
+   "note": "projectors are applied before epoching; no projectors on epochs"
+  },
+  {
+   "python": "mne.Epochs.add_reference_channels",
+   "api": [
+    "add_reference_channels()"
+   ],
+   "differences": "on the data matrix of each epoch"
+  },
+  {
+   "python": "mne.Epochs.anonymize",
+   "commands": [
+    "cli:mne_anonymize"
+   ],
+   "differences": "anonymizes FIFF files of any kind"
+  },
+  {
+   "python": "mne.Epochs.apply_baseline",
+   "commands": [
+    "mne_browse:browse.average.parameters"
+   ],
+   "api": [
+    "Epochs::applyBaselineCorrection"
+   ],
+   "differences": "baseline as a parameter of the epochs and the averaging; mean subtraction only"
+  },
+  {
+   "python": "mne.Epochs.apply_hilbert",
+   "note": "no Hilbert transform of epochs"
+  },
+  {
+   "python": "mne.Epochs.apply_proj",
+   "note": "projectors are applied before epoching; no projectors on epochs"
+  },
+  {
+   "python": "mne.Epochs.as_type",
+   "note": "no virtual channel remapping"
+  },
+  {
+   "python": "mne.Epochs.average",
+   "commands": [
+    "mne_browse:browse.average",
+    "mne_analyze:analyze.evoked.average"
+   ],
+   "api": [
+    "Epochs::average"
+   ],
+   "oracles": [
+    "test_browse_core",
+    "test_analyze_core",
+    "test_stats_covariance_estimation"
+   ]
+  },
+  {
+   "python": "mne.Epochs.compute_psd",
+   "api": [
+    "Spectrum::welch"
+   ],
+   "differences": "per epoch matrix; no EpochsSpectrum"
+  },
+  {
+   "python": "mne.Epochs.compute_tfr",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "differences": "per epoch matrix; no EpochsTFR"
+  },
+  {
+   "python": "mne.Epochs.crop",
+   "note": "no cropping of epochs"
+  },
+  {
+   "python": "mne.Epochs.decimate",
+   "note": "no decimation of epochs"
+  },
+  {
+   "python": "mne.Epochs.del_proj",
+   "note": "projectors are applied before epoching; no projectors on epochs"
+  },
+  {
+   "python": "mne.Epochs.drop",
+   "api": [
+    "Epochs::dropRejected"
+   ],
+   "differences": "drops rejected epochs; no drop by index with a reason"
+  },
+  {
+   "python": "mne.Epochs.drop_bad",
+   "commands": [
+    "mne_browse:browse.average.parameters"
+   ],
+   "api": [
+    "Epochs::dropRejected"
+   ],
+   "differences": "peak-to-peak and flat rejection per channel type"
+  },
+  {
+   "python": "mne.Epochs.drop_channels",
+   "note": "no drop of channels on epochs"
+  },
+  {
+   "python": "mne.Epochs.drop_log_stats",
+   "commands": [
+    "mne_browse:browse.average.list"
+   ],
+   "differences": "the dropped epochs with their reasons per condition; no percentage summary"
+  },
+  {
+   "python": "mne.Epochs.equalize_event_counts",
+   "note": "no equalisation of event counts"
+  },
+  {
+   "python": "mne.Epochs.export",
+   "commands": [
+    "cli:mne_epochs2mat"
+   ],
+   "differences": "MATLAB .mat only"
+  },
+  {
+   "python": "mne.Epochs.filter",
+   "commands": [
+    "mne_browse:browse.filter"
+   ],
+   "api": [
+    "FIRFilter"
+   ],
+   "differences": "epochs are cut from filtered raw data; no filtering of epochs"
+  },
+  {
+   "python": "mne.Epochs.get_annotations_per_epoch",
+   "note": "no annotations per epoch"
+  },
+  {
+   "python": "mne.Epochs.get_channel_types",
+   "api": [
+    "InfoBase::channel_type"
+   ]
+  },
+  {
+   "python": "mne.Epochs.get_data",
+   "api": [
+    "Epochs::matrices"
+   ],
+   "differences": "one matrix per epoch"
+  },
+  {
+   "python": "mne.Epochs.get_montage",
+   "note": "no montage from epochs"
+  },
+  {
+   "python": "mne.Epochs.interpolate_bads",
+   "note": "no interpolation of bad channels"
+  },
+  {
+   "python": "mne.Epochs.interpolate_to",
+   "note": "no interpolation to another montage"
+  },
+  {
+   "python": "mne.Epochs.pick",
+   "api": [
+    "Epochs::pick_channels"
+   ],
+   "differences": "index vectors"
+  },
+  {
+   "python": "mne.Epochs.pick_channels",
+   "api": [
+    "Epochs::pick_channels"
+   ],
+   "differences": "index vectors"
+  },
+  {
+   "python": "mne.Epochs.pick_types",
+   "note": "use pick_channels with InfoBase::pick_types"
+  },
+  {
+   "python": "mne.Epochs.plot",
+   "note": "no epoch browser"
+  },
+  {
+   "python": "mne.Epochs.plot_drop_log",
+   "note": "no drop-log figure"
+  },
+  {
+   "python": "mne.Epochs.plot_image",
+   "note": "no epochs image"
+  },
+  {
+   "python": "mne.Epochs.plot_projs_topomap",
+   "note": "no projector topomaps"
+  },
+  {
+   "python": "mne.Epochs.plot_psd",
+   "note": "no epochs spectrum figure"
+  },
+  {
+   "python": "mne.Epochs.plot_psd_topo",
+   "note": "no spectrum topography"
+  },
+  {
+   "python": "mne.Epochs.plot_psd_topomap",
+   "note": "no spectrum topomaps"
+  },
+  {
+   "python": "mne.Epochs.plot_sensors",
+   "commands": [
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "view": "MNE Analyze: sensors in 3-D"
+  },
+  {
+   "python": "mne.Epochs.plot_topo_image",
+   "note": "no epochs image topography"
+  },
+  {
+   "python": "mne.Epochs.rename_channels",
+   "note": "no renaming on epochs"
+  },
+  {
+   "python": "mne.Epochs.reorder_channels",
+   "note": "no channel reordering"
+  },
+  {
+   "python": "mne.Epochs.resample",
+   "note": "no resampling of epochs"
+  },
+  {
+   "python": "mne.Epochs.reset_drop_log_selection",
+   "note": "no drop log selection"
+  },
+  {
+   "python": "mne.Epochs.save",
+   "note": "no writer of -epo.fif files"
+  },
+  {
+   "python": "mne.Epochs.savgol_filter",
+   "note": "no Savitzky-Golay filter"
+  },
+  {
+   "python": "mne.Epochs.set_annotations",
+   "note": "epochs have no annotations"
+  },
+  {
+   "python": "mne.Epochs.set_channel_types",
+   "note": "no change of channel types"
+  },
+  {
+   "python": "mne.Epochs.set_eeg_reference",
+   "api": [
+    "set_eeg_reference()"
+   ],
+   "differences": "on the data matrix of each epoch"
+  },
+  {
+   "python": "mne.Epochs.set_meas_date",
+   "note": "no change of dates"
+  },
+  {
+   "python": "mne.Epochs.set_montage",
+   "note": "no montage on epochs"
+  },
+  {
+   "python": "mne.Epochs.shift_time",
+   "note": "no time shift of epochs"
+  },
+  {
+   "python": "mne.Epochs.standard_error",
+   "api": [
+    "Evoked"
+   ],
+   "differences": "the standard error is read and written as an evoked aspect; not computed from epochs"
+  },
+  {
+   "python": "mne.Epochs.subtract_evoked",
+   "note": "no subtraction of the evoked response"
+  },
+  {
+   "python": "mne.EpochsArray",
+   "area": "epochs",
+   "api": [
+    "EpochData",
+    "Epochs::makeFixedLengthEpochs"
+   ],
+   "differences": "no info/events-bearing array constructor"
+  },
+  {
+   "python": "mne.Evoked",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.average.show",
+    "mne_analyze:analyze.view.condition"
+   ],
+   "api": [
+    "Evoked"
+   ],
+   "oracles": [
+    "test_fiff_io_evoked_info"
+   ]
+  },
+  {
+   "python": "mne.Evoked.add_channels",
+   "note": "no API appends channels"
+  },
+  {
+   "python": "mne.Evoked.add_proj",
+   "note": "no projector editing on evoked"
+  },
+  {
+   "python": "mne.Evoked.add_reference_channels",
+   "api": [
+    "add_reference_channels()"
+   ],
+   "differences": "on the data matrix"
+  },
+  {
+   "python": "mne.Evoked.animate_topomap",
+   "commands": [
+    "mne_analyze:analyze.view.playback"
+   ],
+   "differences": "plays the field on the helmet over time; no 2-D topomap animation",
+   "view": "MNE Analyze: playback of the field layer"
+  },
+  {
+   "python": "mne.Evoked.anonymize",
+   "commands": [
+    "cli:mne_anonymize"
+   ],
+   "differences": "anonymizes FIFF files of any kind"
+  },
+  {
+   "python": "mne.Evoked.apply_baseline",
+   "commands": [
+    "cli:mne_change_baselines"
+   ],
+   "api": [
+    "Evoked::applyBaselineCorrection"
+   ],
+   "oracles": [
+    "test_tool_preproc_helpers"
+   ]
+  },
+  {
+   "python": "mne.Evoked.apply_hilbert",
+   "note": "no Hilbert transform of evoked data"
+  },
+  {
+   "python": "mne.Evoked.apply_proj",
+   "api": [
+    "Info::make_projector"
+   ],
+   "differences": "the caller applies the projector of the Info to the data"
+  },
+  {
+   "python": "mne.Evoked.as_type",
+   "note": "no virtual channel remapping"
+  },
+  {
+   "python": "mne.Evoked.compute_psd",
+   "api": [
+    "Spectrum::welch"
+   ],
+   "differences": "on the data matrix"
+  },
+  {
+   "python": "mne.Evoked.compute_tfr",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "differences": "on the data matrix"
+  },
+  {
+   "python": "mne.Evoked.crop",
+   "api": [
+    "Evoked::crop"
+   ],
+   "oracles": [
+    "test_fiff_io_evoked_info"
+   ]
+  },
+  {
+   "python": "mne.Evoked.decimate",
+   "note": "no decimation of evoked data"
+  },
+  {
+   "python": "mne.Evoked.del_proj",
+   "note": "no projector editing on evoked"
+  },
+  {
+   "python": "mne.Evoked.detrend",
+   "note": "no detrending of evoked data"
+  },
+  {
+   "python": "mne.Evoked.drop_channels",
+   "note": "no drop of channels"
+  },
+  {
+   "python": "mne.Evoked.export",
+   "note": "no EEGLAB or MFF export of evoked data"
+  },
+  {
+   "python": "mne.Evoked.filter",
+   "note": "no filtering of evoked data"
+  },
+  {
+   "python": "mne.Evoked.get_channel_types",
+   "api": [
+    "InfoBase::channel_type"
+   ]
+  },
+  {
+   "python": "mne.Evoked.get_data",
+   "commands": [
+    "mne_browse:browse.average.list"
+   ],
+   "api": [
+    "Evoked"
+   ],
+   "oracles": [
+    "test_browse_core"
+   ]
+  },
+  {
+   "python": "mne.Evoked.get_montage",
+   "note": "no montage from evoked data"
+  },
+  {
+   "python": "mne.Evoked.get_peak",
+   "commands": [
+    "mne_analyze:analyze.results.peak"
+   ],
+   "differences": "the peak of the source estimate; no sensor-space peak finder for evoked data"
+  },
+  {
+   "python": "mne.Evoked.interpolate_bads",
+   "note": "no interpolation of bad channels (EvokedSet drops them)"
+  },
+  {
+   "python": "mne.Evoked.interpolate_to",
+   "note": "no interpolation to another montage"
+  },
+  {
+   "python": "mne.Evoked.pick",
+   "api": [
+    "Evoked::pick_channels"
+   ],
+   "differences": "by names; no picks by type"
+  },
+  {
+   "python": "mne.Evoked.pick_channels",
+   "api": [
+    "Evoked::pick_channels"
+   ],
+   "oracles": [
+    "test_compute_raw_inverse",
+    "test_inv_cov_python"
+   ]
+  },
+  {
+   "python": "mne.Evoked.pick_types",
+   "note": "no picks by type on evoked"
+  },
+  {
+   "python": "mne.Evoked.plot",
+   "commands": [
+    "mne_browse:browse.average.show",
+    "mne_analyze:analyze.view.condition"
+   ],
+   "api": [
+    "ButterflyFigure"
+   ],
+   "oracles": [
+    "test_analyze_core"
+   ],
+   "view": "MNE Browse: butterfly plot; MNE Analyze: the evoked tile"
+  },
+  {
+   "python": "mne.Evoked.plot_field",
+   "commands": [
+    "mne_analyze:analyze.view.field"
+   ],
+   "api": [
+    "SensorFieldMapper",
+    "FieldMap"
+   ],
+   "oracles": [
+    "test_field_map"
+   ],
+   "view": "MNE Analyze: the field layer on the helmet and the head"
+  },
+  {
+   "python": "mne.Evoked.plot_image",
+   "note": "no evoked image"
+  },
+  {
+   "python": "mne.Evoked.plot_joint",
+   "note": "no joint plot"
+  },
+  {
+   "python": "mne.Evoked.plot_projs_topomap",
+   "note": "no projector topomaps"
+  },
+  {
+   "python": "mne.Evoked.plot_psd",
+   "note": "no spectrum figure"
+  },
+  {
+   "python": "mne.Evoked.plot_psd_topo",
+   "note": "no spectrum topography"
+  },
+  {
+   "python": "mne.Evoked.plot_psd_topomap",
+   "note": "no spectrum topomaps"
+  },
+  {
+   "python": "mne.Evoked.plot_sensors",
+   "commands": [
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "view": "MNE Analyze: sensors in 3-D"
+  },
+  {
+   "python": "mne.Evoked.plot_topo",
+   "commands": [
+    "mne_browse:browse.average.show"
+   ],
+   "api": [
+    "AverageLayoutFigure"
+   ],
+   "view": "MNE Browse: the topographic layout of the averages"
+  },
+  {
+   "python": "mne.Evoked.plot_topomap",
+   "api": [
+    "TopoMapFigure"
+   ],
+   "differences": "no view command shows topomaps of evoked data"
+  },
+  {
+   "python": "mne.Evoked.plot_white",
+   "note": "no whitened evoked figure"
+  },
+  {
+   "python": "mne.Evoked.rename_channels",
+   "note": "no renaming"
+  },
+  {
+   "python": "mne.Evoked.reorder_channels",
+   "note": "no channel reordering"
+  },
+  {
+   "python": "mne.Evoked.resample",
+   "note": "no resampling of evoked data"
+  },
+  {
+   "python": "mne.Evoked.save",
+   "commands": [
+    "mne_browse:browse.average.save"
+   ],
+   "api": [
+    "write_evokeds()"
+   ]
+  },
+  {
+   "python": "mne.Evoked.savgol_filter",
+   "note": "no Savitzky-Golay filter"
+  },
+  {
+   "python": "mne.Evoked.set_channel_types",
+   "note": "no change of types"
+  },
+  {
+   "python": "mne.Evoked.set_eeg_reference",
+   "api": [
+    "set_eeg_reference()"
+   ],
+   "differences": "on the data matrix"
+  },
+  {
+   "python": "mne.Evoked.set_meas_date",
+   "note": "no change of dates"
+  },
+  {
+   "python": "mne.Evoked.set_montage",
+   "note": "no montage on evoked data"
+  },
+  {
+   "python": "mne.Evoked.shift_time",
+   "note": "no time shift"
+  },
+  {
+   "python": "mne.EvokedArray",
+   "area": "epochs",
+   "api": [
+    "Evoked"
+   ],
+   "differences": "Evoked is filled in directly; no constructor from an array and Info"
+  },
+  {
+   "python": "mne.Forward",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.forward.compute"
+   ],
+   "api": [
+    "Forward"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ]
+  },
+  {
+   "python": "mne.Forward.pick_channels",
+   "api": [
+    "Forward::pick_channels"
+   ],
+   "oracles": [
+    "test_lcmv_python",
+    "test_mne_label_python"
+   ]
+  },
+  {
+   "python": "mne.Forward.save",
+   "api": [
+    "Forward::write"
+   ]
+  },
+  {
+   "python": "mne.Info",
+   "area": "info",
+   "commands": [
+    "mne_analyze:analyze.file.inspect",
+    "mne_browse:browse.info",
+    "cli:mne_show_fiff"
+   ],
+   "api": [
+    "Info"
+   ],
+   "oracles": [
+    "test_core_info"
+   ]
+  },
+  {
+   "python": "mne.Info.anonymize",
+   "commands": [
+    "cli:mne_anonymize",
+    "mne_anonymize:anonymize.run"
+   ],
+   "oracles": [
+    "test_mne_anonymize"
+   ],
+   "differences": "anonymizes the info of FIFF files"
+  },
+  {
+   "python": "mne.Info.get_channel_types",
+   "api": [
+    "InfoBase::channel_type"
+   ],
+   "oracles": [
+    "test_core_info",
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.Info.get_montage",
+   "note": "no montage from the digitization of an Info"
+  },
+  {
+   "python": "mne.Info.normalize_proj",
+   "api": [
+    "Projection"
+   ],
+   "differences": "projectors are normalised when they are made"
+  },
+  {
+   "python": "mne.Info.plot_sensors",
+   "commands": [
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "view": "MNE Analyze: sensors in 3-D"
+  },
+  {
+   "python": "mne.Info.rename_channels",
+   "commands": [
+    "cli:mne_rename_channels"
+   ]
+  },
+  {
+   "python": "mne.Info.save",
+   "api": [
+    "FIFFStream::write_info_base"
+   ],
+   "differences": "no stand-alone -info.fif writer"
+  },
+  {
+   "python": "mne.Info.set_channel_types",
+   "note": "no change of channel types"
+  },
+  {
+   "python": "mne.Info.set_meas_date",
+   "api": [
+    "Info::set_meas_date"
+   ]
+  },
+  {
+   "python": "mne.Info.set_montage",
+   "note": "no set_montage on an Info"
+  },
+  {
+   "python": "mne.Label",
+   "area": "source_imaging",
+   "api": [
+    "Label"
+   ],
+   "oracles": [
+    "test_fs_annotation_labels"
+   ],
+   "note": "cortical ROI"
+  },
+  {
+   "python": "mne.Label.center_of_mass",
+   "note": "no centre of mass of a label"
+  },
+  {
+   "python": "mne.Label.compute_area",
+   "note": "no label area"
+  },
+  {
+   "python": "mne.Label.distances_to_outside",
+   "note": "no distances to the label border"
+  },
+  {
+   "python": "mne.Label.fill",
+   "note": "no label filling"
+  },
+  {
+   "python": "mne.Label.get_tris",
+   "api": [
+    "Label::selectTris"
+   ]
+  },
+  {
+   "python": "mne.Label.get_vertices_used",
+   "note": "no vertices-in-use helper"
+  },
+  {
+   "python": "mne.Label.morph",
+   "commands": [
+    "cli:mne_morph_labels"
+   ]
+  },
+  {
+   "python": "mne.Label.restrict",
+   "note": "no restriction to a source space on the label"
+  },
+  {
+   "python": "mne.Label.save",
+   "commands": [
+    "cli:mne_annot2labels",
+    "cli:mne_morph_labels"
+   ],
+   "differences": "written by the tools; Label has no write"
+  },
+  {
+   "python": "mne.Label.smooth",
+   "note": "no label smoothing"
+  },
+  {
+   "python": "mne.Label.split",
+   "api": [
+    "LabelUtils"
+   ],
+   "oracles": [
+    "test_fs_annotation_labels"
+   ]
+  },
+  {
+   "python": "mne.MixedSourceEstimate",
+   "area": "source_imaging",
+   "note": "mixed STC not ported"
+  },
+  {
+   "python": "mne.MixedVectorSourceEstimate",
+   "area": "source_imaging",
+   "note": "mixed vector STC not ported"
+  },
+  {
+   "python": "mne.Projection",
+   "area": "preprocessing",
+   "commands": [
+    "mne_browse:browse.proj.list"
+   ],
+   "api": [
+    "Projection"
+   ],
+   "oracles": [
+    "test_core_projection_python"
+   ]
+  },
+  {
+   "python": "mne.Report",
+   "area": "reports",
+   "api": [
+    "Report"
+   ],
+   "differences": "HTML sections of text, tables, code and images; no sections made from MNE objects (raw, evoked, BEM, ...), no HDF5"
+  },
+  {
+   "python": "mne.Report.add_bem",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_code",
+   "api": [
+    "Report::add_code"
+   ]
+  },
+  {
+   "python": "mne.Report.add_covariance",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_custom_css",
+   "note": "no custom CSS"
+  },
+  {
+   "python": "mne.Report.add_custom_js",
+   "note": "no custom JavaScript"
+  },
+  {
+   "python": "mne.Report.add_epochs",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_events",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_evokeds",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_figure",
+   "api": [
+    "Report::add_image"
+   ],
+   "differences": "figures are added as rendered images"
+  },
+  {
+   "python": "mne.Report.add_forward",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_html",
+   "api": [
+    "Report::add_section"
+   ]
+  },
+  {
+   "python": "mne.Report.add_ica",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_image",
+   "api": [
+    "Report::add_image",
+    "Report::add_image_file"
+   ]
+  },
+  {
+   "python": "mne.Report.add_inverse_operator",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_projs",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_raw",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_stc",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.add_sys_info",
+   "note": "no system information section"
+  },
+  {
+   "python": "mne.Report.add_trans",
+   "note": "no report section made from an MNE object"
+  },
+  {
+   "python": "mne.Report.get_contents",
+   "note": "no access to sections"
+  },
+  {
+   "python": "mne.Report.parse_folder",
+   "note": "no report from a folder"
+  },
+  {
+   "python": "mne.Report.remove",
+   "note": "no removal of sections"
+  },
+  {
+   "python": "mne.Report.reorder",
+   "note": "no reordering of sections"
+  },
+  {
+   "python": "mne.Report.save",
+   "api": [
+    "Report::save"
+   ]
+  },
+  {
+   "python": "mne.SourceEstimate",
+   "area": "source_imaging",
+   "commands": [
+    "mne_analyze:analyze.results.show_estimate"
+   ],
+   "api": [
+    "SourceEstimate"
+   ],
+   "oracles": [
+    "test_source_estimate_types"
+   ]
+  },
+  {
+   "python": "mne.SourceEstimate.apply_baseline",
+   "note": "no baseline of source estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.apply_hilbert",
+   "note": "no Hilbert transform of estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.bin",
+   "note": "no time binning"
+  },
+  {
+   "python": "mne.SourceEstimate.center_of_mass",
+   "note": "no centre of mass"
+  },
+  {
+   "python": "mne.SourceEstimate.crop",
+   "note": "no cropping of estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.estimate_snr",
+   "api": [
+    "SNREstimate"
+   ]
+  },
+  {
+   "python": "mne.SourceEstimate.expand",
+   "note": "no expansion to more vertices"
+  },
+  {
+   "python": "mne.SourceEstimate.extract_label_time_course",
+   "commands": [
+    "mne_analyze:analyze.labels.time_courses"
+   ],
+   "api": [
+    "LabelTimeCourse"
+   ],
+   "oracles": [
+    "test_inv_sample_results"
+   ]
+  },
+  {
+   "python": "mne.SourceEstimate.filter",
+   "note": "no filtering of estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.get_peak",
+   "commands": [
+    "mne_analyze:analyze.results.peak"
+   ],
+   "differences": "the peak after the stimulus of the estimate shown"
+  },
+  {
+   "python": "mne.SourceEstimate.in_label",
+   "api": [
+    "LabelTimeCourse"
+   ],
+   "differences": "label time courses; no restricted estimate"
+  },
+  {
+   "python": "mne.SourceEstimate.mean",
+   "note": "no time average of estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.plot",
+   "commands": [
+    "mne_analyze:analyze.results.show_estimate",
+    "mne_analyze:analyze.view.thresholds"
+   ],
+   "api": [
+    "BrainSceneView"
+   ],
+   "oracles": [
+    "test_analyze_core"
+   ],
+   "view": "MNE Analyze: the brain tile (cortex, estimate, layers)"
+  },
+  {
+   "python": "mne.SourceEstimate.resample",
+   "note": "no resampling of estimates"
+  },
+  {
+   "python": "mne.SourceEstimate.save",
+   "api": [
+    "SourceEstimate::write_hemisphere_pair"
+   ]
+  },
+  {
+   "python": "mne.SourceEstimate.save_as_surface",
+   "note": "no GIfTI export"
+  },
+  {
+   "python": "mne.SourceEstimate.savgol_filter",
+   "note": "no Savitzky-Golay filter"
+  },
+  {
+   "python": "mne.SourceEstimate.sqrt",
+   "note": "no element-wise square root"
+  },
+  {
+   "python": "mne.SourceEstimate.sum",
+   "note": "no time sum"
+  },
+  {
+   "python": "mne.SourceEstimate.to_original_src",
+   "note": "no mapping back from a morphed source space"
+  },
+  {
+   "python": "mne.SourceEstimate.transform_data",
+   "note": "no transformation by a kernel"
+  },
+  {
+   "python": "mne.SourceMorph",
+   "area": "source_imaging",
+   "api": [
+    "SourceMorph"
+   ],
+   "oracles": [
+    "test_inv_sample_results"
+   ]
+  },
+  {
+   "python": "mne.SourceMorph.apply",
+   "commands": [
+    "mne_analyze:analyze.morph.compute"
+   ],
+   "api": [
+    "SourceMorph::apply"
+   ],
+   "oracles": [
+    "test_inv_sample_results"
+   ]
+  },
+  {
+   "python": "mne.SourceMorph.compute_vol_morph_mat",
+   "note": "no volume morphs"
+  },
+  {
+   "python": "mne.SourceMorph.save",
+   "note": "no writer of -morph.h5 files"
+  },
+  {
+   "python": "mne.SourceSpaces",
+   "area": "anatomy",
+   "api": [
+    "SourceSpace"
+   ]
+  },
+  {
+   "python": "mne.SourceSpaces.export_volume",
+   "note": "no NIfTI export of source spaces"
+  },
+  {
+   "python": "mne.SourceSpaces.plot",
+   "commands": [
+    "mne_analyze:analyze.view.layer"
+   ],
+   "view": "MNE Analyze: the source space layer"
+  },
+  {
+   "python": "mne.SourceSpaces.save",
+   "api": [
+    "SourceSpace::writeToStream"
+   ],
+   "oracles": [
+    "test_fwd_source_space_ops_python"
+   ]
+  },
+  {
+   "python": "mne.Transform",
+   "area": "anatomy",
+   "api": [
+    "Transform"
+   ],
+   "oracles": [
+    "test_core_transform"
+   ]
+  },
+  {
+   "python": "mne.VectorSourceEstimate",
+   "area": "source_imaging",
+   "api": [
+    "VectorSourceEstimate"
+   ],
+   "oracles": [
+    "test_source_estimate_types"
+   ]
+  },
+  {
+   "python": "mne.VolSourceEstimate",
+   "area": "source_imaging",
+   "api": [
+    "VolSourceEstimate"
+   ],
+   "oracles": [
+    "test_source_estimate_types"
+   ],
+   "differences": "no NIfTI export"
+  },
+  {
+   "python": "mne.VolVectorSourceEstimate",
+   "area": "source_imaging",
+   "note": "volume vector STC not ported"
+  },
+  {
+   "python": "mne.add_reference_channels",
+   "area": "preprocessing",
+   "api": [
+    "add_reference_channels()"
+   ],
+   "oracles": [
+    "test_dsp_eeg_reference"
+   ]
+  },
+  {
+   "python": "mne.add_source_space_distances",
+   "area": "anatomy",
+   "note": "geodesic src distances not ported"
+  },
+  {
+   "python": "mne.annotations.EpochAnnotationsMixin",
+   "out_of_scope": "mixin of the Python classes; its methods are listed with mne.Epochs"
+  },
+  {
+   "python": "mne.annotations_from_events",
+   "area": "epochs",
+   "api": [
+    "annotations_from_events()"
+   ]
+  },
+  {
+   "python": "mne.apply_forward",
+   "area": "anatomy",
+   "api": [
+    "apply_forward()"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ]
+  },
+  {
+   "python": "mne.apply_forward_raw",
+   "area": "anatomy",
+   "api": [
+    "apply_forward()"
+   ],
+   "differences": "returns evoked-shaped data, no Raw object"
+  },
+  {
+   "python": "mne.average_forward_solutions",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_average_forward_solutions"
+   ],
+   "oracles": [
+    "test_tool_forward_surface"
+   ]
+  },
+  {
+   "python": "mne.baseline.rescale",
+   "area": "epochs",
+   "api": [
+    "Evoked::applyBaselineCorrection",
+    "Epochs::applyBaselineCorrection"
+   ],
+   "differences": "mode 'mean' (subtraction) only; no ratio, logratio, percent, zscore or zlogratio"
+  },
+  {
+   "python": "mne.beamformer.Beamformer",
+   "api": [
+    "Beamformer"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ],
+   "differences": "no save/read"
+  },
+  {
+   "python": "mne.beamformer.apply_dics",
+   "api": [
+    "DICS::applyDICS"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.beamformer.apply_dics_csd",
+   "api": [
+    "DICS::applyDICSCsd"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.beamformer.apply_dics_epochs",
+   "api": [
+    "DICS::applyDICSEpochs"
+   ],
+   "note": "epochs DICS"
+  },
+  {
+   "python": "mne.beamformer.apply_dics_tfr_epochs",
+   "note": "TFR-epochs DICS not ported"
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv",
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_cov",
+   "api": [
+    "LCMV"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ],
+   "differences": "covariance source power"
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_epochs",
+   "api": [
+    "LCMV::applyLCMVEpochs"
+   ]
+  },
+  {
+   "python": "mne.beamformer.apply_lcmv_raw",
+   "api": [
+    "LCMV::applyLCMVRaw"
+   ]
+  },
+  {
+   "python": "mne.beamformer.make_dics",
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.beamformer.make_lcmv",
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.beamformer.make_lcmv_resolution_matrix",
+   "api": [
+    "LCMV::makeLCMVResolutionMatrix"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ],
+   "note": "builds the LCMV filter from fwd/info/cov itself"
+  },
+  {
+   "python": "mne.beamformer.rap_music",
+   "area": "dipoles",
+   "commands": [
+    "mne_analyze:analyze.dipoles.music"
+   ],
+   "api": [
+    "RAPMUSIC"
+   ],
+   "oracles": [
+    "test_inv_music_dipoles",
+    "test_analyze_dipoles"
+   ]
+  },
+  {
+   "python": "mne.beamformer.read_beamformer",
+   "note": "Beamformer has no I/O"
+  },
+  {
+   "python": "mne.beamformer.trap_music",
+   "area": "dipoles",
+   "commands": [
+    "mne_analyze:analyze.dipoles.music"
+   ],
+   "api": [
+    "TRAPMUSIC"
+   ],
+   "oracles": [
+    "test_inv_music_dipoles"
+   ]
+  },
+  {
+   "python": "mne.bem.ConductorModel",
+   "api": [
+    "ConductorModel"
+   ]
+  },
+  {
+   "python": "mne.bem.convert_flash_mris",
+   "commands": [
+    "cli:mne_flash_bem"
+   ],
+   "differences": "part of mne_flash_bem"
+  },
+  {
+   "python": "mne.bem.distance_to_bem",
+   "note": "no distance of points to a BEM surface"
+  },
+  {
+   "python": "mne.bem.fit_sphere_to_headshape",
+   "commands": [
+    "cli:mne_fit_sphere_to_surf"
+   ],
+   "api": [
+    "SensorFieldMapper::fitSphereOrigin"
+   ],
+   "differences": "the field mapper fits the head shape as MNE-Python; mne_fit_sphere_to_surf fits a surface"
+  },
+  {
+   "python": "mne.bem.get_fitting_dig",
+   "note": "no selection of the digitized points for the sphere fit"
+  },
+  {
+   "python": "mne.bem.make_flash_bem",
+   "commands": [
+    "cli:mne_flash_bem"
+   ],
+   "oracles": [
+    "test_mne_flash_bem"
+   ]
+  },
+  {
+   "python": "mne.bem.make_scalp_surfaces",
+   "commands": [
+    "cli:mne_make_scalp_surfaces",
+    "mne_analyze:analyze.anatomy.head"
+   ]
+  },
+  {
+   "python": "mne.bem.make_watershed_bem",
+   "commands": [
+    "cli:mne_watershed_bem",
+    "mne_analyze:analyze.anatomy.watershed"
+   ],
+   "oracles": [
+    "test_mne_watershed_bem"
+   ]
+  },
+  {
+   "python": "mne.channel_indices_by_type",
+   "area": "info",
+   "api": [
+    "InfoBase::channel_indices_by_type"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.channel_type",
+   "area": "info",
+   "api": [
+    "InfoBase::channel_type"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.channels.DigMontage",
+   "api": [
+    "DigMontage",
+    "DigPointSet"
+   ],
+   "differences": "no channel-name→position montage API"
+  },
+  {
+   "python": "mne.channels.Layout",
+   "api": [
+    "Layout"
+   ]
+  },
+  {
+   "python": "mne.channels.combine_channels",
+   "api": [
+    "ChannelDerivation::apply"
+   ],
+   "differences": "weighted sums only; no median/std"
+  },
+  {
+   "python": "mne.channels.compute_dev_head_t",
+   "api": [
+    "fitMatchedPoints()"
+   ],
+   "differences": "rigid point fit; no montage-HPI extraction"
+  },
+  {
+   "python": "mne.channels.compute_native_head_t",
+   "note": "native->head transform not ported"
+  },
+  {
+   "python": "mne.channels.find_ch_adjacency",
+   "api": [
+    "Adjacency::fromChannelPositions"
+   ],
+   "differences": "distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates"
+  },
+  {
+   "python": "mne.channels.fix_mag_coil_types",
+   "area": "preprocessing",
+   "commands": [
+    "cli:mne_fix_mag_coil_types"
+   ]
+  },
+  {
+   "python": "mne.channels.generate_2d_layout",
+   "api": [
+    "LayoutMaker::make_layout"
+   ],
+   "differences": "projects 3-D points; no direct 2-D input"
+  },
+  {
+   "python": "mne.channels.get_builtin_ch_adjacencies",
+   "note": "builtin adjacency database not ported"
+  },
+  {
+   "python": "mne.channels.get_builtin_montages",
+   "note": "builtin montage database not ported"
+  },
+  {
+   "python": "mne.channels.make_1020_channel_selections",
+   "note": "10-20 channel selection groups not ported"
+  },
+  {
+   "python": "mne.channels.make_dig_montage",
+   "api": [
+    "make_dig_montage()"
+   ],
+   "oracles": [
+    "test_channels_standard_montage"
+   ],
+   "differences": "EEG electrodes and the three fiducials; no hpi or hsp arguments"
+  },
+  {
+   "python": "mne.channels.make_eeg_layout",
+   "commands": [
+    "cli:mne_make_eeg_layout"
+   ],
+   "api": [
+    "LayoutMaker::make_layout"
+   ]
+  },
+  {
+   "python": "mne.channels.make_grid_layout"
+  },
+  {
+   "python": "mne.channels.make_standard_montage",
+   "commands": [
+    "mne_digitize:digitize.montage"
+   ],
+   "api": [
+    "make_standard_montage()"
+   ],
+   "oracles": [
+    "test_channels_standard_montage"
+   ],
+   "differences": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled"
+  },
+  {
+   "python": "mne.channels.read_ch_adjacency",
+   "note": "no reader for FieldTrip neighbour templates"
+  },
+  {
+   "python": "mne.channels.read_custom_montage",
+   "api": [
+    "ASAElectrodeReader::read_elc"
+   ],
+   "differences": ".elc only (as head_size=None, Nz/LPA/RPA stay electrodes); no .sfp/.loc/.bvef"
+  },
+  {
+   "python": "mne.channels.read_dig_captrak",
+   "api": [
+    "read_dig_captrak()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.read_dig_curry",
+   "note": "Curry dig reader not ported"
+  },
+  {
+   "python": "mne.channels.read_dig_dat",
+   "api": [
+    "read_dig_dat()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.read_dig_egi",
+   "api": [
+    "read_dig_egi()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ],
+   "note": "positions in metres; mne.channels.read_dig_egi keeps the file's centimetres"
+  },
+  {
+   "python": "mne.channels.read_dig_fif",
+   "commands": [
+    "mne_analyze:analyze.coreg.digitization"
+   ],
+   "api": [
+    "read_dig_fif()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.read_dig_hpts",
+   "commands": [
+    "cli:mne_convert_dig_data"
+   ],
+   "oracles": [
+    "test_tool_conversion_extended"
+   ]
+  },
+  {
+   "python": "mne.channels.read_dig_localite",
+   "api": [
+    "read_dig_localite()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.read_dig_polhemus_isotrak",
+   "api": [
+    "read_dig_polhemus_isotrak()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.read_layout",
+   "api": [
+    "Layout"
+   ],
+   "differences": "reads .lout and .lay layouts"
+  },
+  {
+   "python": "mne.channels.read_polhemus_fastscan",
+   "api": [
+    "read_polhemus_fastscan()"
+   ],
+   "oracles": [
+    "test_core_dig_point_python"
+   ]
+  },
+  {
+   "python": "mne.channels.transform_to_head",
+   "api": [
+    "DigPointSet::transform_to_head"
+   ],
+   "oracles": [
+    "test_core_transform"
+   ],
+   "differences": "Fiducials must be present (no sphere-projected fallback)."
+  },
+  {
+   "python": "mne.channels.unify_bad_channels"
+  },
+  {
+   "python": "mne.chpi.compute_chpi_amplitudes",
+   "api": [
+    "HPIFit::computeAmplitudes"
+   ],
+   "differences": "the amplitudes of the coil frequencies inside the HPI fit; no time-resolved output"
+  },
+  {
+   "python": "mne.chpi.compute_chpi_locs",
+   "api": [
+    "HPIFit::fit"
+   ],
+   "differences": "fits one buffer at a time (real-time HPI)"
+  },
+  {
+   "python": "mne.chpi.compute_chpi_snr",
+   "note": "no cHPI SNR"
+  },
+  {
+   "python": "mne.chpi.compute_head_pos",
+   "api": [
+    "HPIFit",
+    "HeadPositionStream"
+   ],
+   "differences": "continuous head position of the real-time engine; no oracle against mne.chpi.compute_head_pos yet"
+  },
+  {
+   "python": "mne.chpi.extract_chpi_locs_ctf",
+   "note": "CTF head localisation channels are not read"
+  },
+  {
+   "python": "mne.chpi.extract_chpi_locs_kit",
+   "note": "KIT head localisation is not read"
+  },
+  {
+   "python": "mne.chpi.filter_chpi",
+   "api": [
+    "FilterChpi"
+   ]
+  },
+  {
+   "python": "mne.chpi.get_active_chpi",
+   "note": "no count of active coils over time"
+  },
+  {
+   "python": "mne.chpi.get_chpi_info",
+   "api": [
+    "HPISensorSet"
+   ],
+   "differences": "the coil frequencies come from the measurement info of the real-time HPI setup"
+  },
+  {
+   "python": "mne.chpi.head_pos_to_trans_rot_t",
+   "note": "no conversion of head positions to translations and rotations"
+  },
+  {
+   "python": "mne.chpi.read_head_pos",
+   "api": [
+    "MovementCompensation::read_head_pos"
+   ]
+  },
+  {
+   "python": "mne.chpi.refit_hpi",
+   "note": "no refit of the digitized HPI coils"
+  },
+  {
+   "python": "mne.chpi.write_head_pos",
+   "api": [
+    "MovementCompensation::write_head_pos"
+   ]
+  },
+  {
+   "python": "mne.combine_evoked",
+   "area": "epochs",
+   "api": [
+    "Evoked::combine"
+   ],
+   "oracles": [
+    "test_fiff_io_evoked_info"
+   ],
+   "note": "weights=\"nave\", \"equal\" or explicit weights; nave rounded to an integer as written to FIFF."
+  },
+  {
+   "python": "mne.compute_covariance",
+   "area": "covariance",
+   "commands": [
+    "mne_analyze:analyze.covariance.compute",
+    "mne_browse:browse.covariance.epochs"
+   ],
+   "api": [
+    "estimate_covariance()",
+    "epochs_covariance()",
+    "CovarianceStream"
+   ],
+   "oracles": [
+    "test_stats_covariance_estimation",
+    "test_browse_core",
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.compute_proj_epochs",
+   "area": "preprocessing",
+   "api": [
+    "Projection::compute_from_raw"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.compute_proj_evoked",
+   "area": "preprocessing",
+   "api": [
+    "Projection::compute_from_evoked"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ],
+   "differences": "meg='separate' only; explained_var is not stored."
+  },
+  {
+   "python": "mne.compute_proj_raw",
+   "area": "preprocessing",
+   "commands": [
+    "mne_browse:browse.proj.compute"
+   ],
+   "api": [
+    "Projection::compute_from_raw"
+   ],
+   "oracles": [
+    "test_browse_core"
+   ],
+   "note": "browse.proj.compute segments continuous data as MNE-Python; the library's Projection::compute_from_raw takes event-locked epochs"
+  },
+  {
+   "python": "mne.compute_rank",
+   "area": "covariance",
+   "api": [
+    "Linalg::rank"
+   ],
+   "differences": "matrix rank; no per-type/info/SSP handling"
+  },
+  {
+   "python": "mne.compute_raw_covariance",
+   "area": "covariance",
+   "commands": [
+    "mne_browse:browse.covariance.raw",
+    "mne_analyze:analyze.covariance.compute"
+   ],
+   "api": [
+    "CovarianceEstimator"
+   ],
+   "oracles": [
+    "test_stats_covariance_estimation",
+    "test_browse_core"
+   ]
+  },
+  {
+   "python": "mne.compute_source_morph",
+   "area": "source_imaging",
+   "commands": [
+    "mne_analyze:analyze.morph.compute"
+   ],
+   "api": [
+    "SourceMorph::computeSurface",
+    "MorphMap::compute"
+   ],
+   "oracles": [
+    "test_inv_sample_results"
+   ],
+   "differences": "surface source spaces (spacing, smooth, morph maps); no volume or xhemi morph"
+  },
+  {
+   "python": "mne.concatenate_epochs",
+   "area": "epochs",
+   "api": [
+    "Epochs::concatenateEpochs"
+   ],
+   "oracles": [
+    "test_epochs"
+   ]
+  },
+  {
+   "python": "mne.concatenate_events",
+   "area": "epochs",
+   "api": [
+    "Events::concatenate"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.concatenate_raws",
+   "area": "io",
+   "note": "no API joins recordings end to end"
+  },
+  {
+   "python": "mne.convert_forward_solution",
+   "area": "anatomy",
+   "api": [
+    "Forward"
+   ],
+   "oracles": [
+    "test_fwd_python"
+   ],
+   "differences": "fixed/free orientation"
+  },
+  {
+   "python": "mne.coreg.Coregistration",
+   "commands": [
+    "mne_analyze:analyze.coreg.fit_fiducials",
+    "mne_analyze:analyze.coreg.fit_icp",
+    "mne_analyze:analyze.coreg.omit",
+    "mne_analyze:analyze.coreg.reset"
+   ],
+   "oracles": [
+    "test_fwd_head_to_mri_fit",
+    "scenario:mne-analyze/cookbook-walkthrough"
+   ],
+   "differences": "no MRI scaling (scale_mri); fits rotation and translation"
+  },
+  {
+   "python": "mne.coreg.coregister_fiducials",
+   "commands": [
+    "mne_analyze:analyze.coreg.fit_fiducials"
+   ],
+   "api": [
+    "HeadToMriFit"
+   ]
+  },
+  {
+   "python": "mne.coreg.fit_matched_points",
+   "api": [
+    "fitMatchedPoints()"
+   ],
+   "differences": "rigid fit; no scaling"
+  },
+  {
+   "python": "mne.coreg.read_mri_cfg",
+   "note": "the MRI scaling of a template is not ported"
+  },
+  {
+   "python": "mne.count_annotations",
+   "area": "epochs",
+   "api": [
+    "count_annotations()"
+   ]
+  },
+  {
+   "python": "mne.count_events",
+   "area": "epochs",
+   "api": [
+    "Events::count"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.cov.compute_whitener",
+   "api": [
+    "compute_whitener()",
+    "NoiseWhitener"
+   ]
+  },
+  {
+   "python": "mne.cov.prepare_noise_cov",
+   "api": [
+    "Covariance::prepare_noise_cov"
+   ],
+   "oracles": [
+    "test_inv_cov_python"
+   ]
+  },
+  {
+   "python": "mne.cov.regularize",
+   "api": [
+    "Covariance::regularize"
+   ],
+   "oracles": [
+    "test_core_covariance_python",
+    "test_inv_source_placement"
+   ]
+  },
+  {
+   "python": "mne.create_default_subject",
+   "area": "anatomy",
+   "note": "the MRI scaling of a template (create_default_subject, scale_mri) is not ported"
+  },
+  {
+   "python": "mne.create_info",
+   "area": "info",
+   "api": [
+    "Info"
+   ],
+   "differences": "Info and its channel list are filled in directly; no constructor from names, rate and types"
+  },
+  {
+   "python": "mne.datasets.sample.data_path",
+   "commands": [
+    "mne_analyze:analyze.sample.open",
+    "mne_browse:browse.sample.open"
+   ],
+   "differences": "finds the sample data where MNE-Python keeps it (MNE_DATASETS_SAMPLE_PATH, ~/mne_data, resources/data); does not download"
+  },
+  {
+   "python": "mne.decimate_surface",
+   "area": "anatomy",
+   "api": [
+    "BEMSurface::makeScalpSurfaces"
+   ],
+   "differences": "BEMSurface input only; vertex (not triangle) target"
+  },
+  {
+   "python": "mne.decoding.BaseEstimator",
+   "out_of_scope": "sklearn base class; Python framework"
+  },
+  {
+   "python": "mne.decoding.CSP",
+   "api": [
+    "CSP"
+   ]
+  },
+  {
+   "python": "mne.decoding.EMS",
+   "note": "eigenvector method"
+  },
+  {
+   "python": "mne.decoding.FilterEstimator",
+   "api": [
+    "FIRFilter::filterData"
+   ],
+   "differences": "filters exist; no transformer wrapper"
+  },
+  {
+   "python": "mne.decoding.GeneralizingEstimator",
+   "note": "temporal generalization wrapper"
+  },
+  {
+   "python": "mne.decoding.LinearModel",
+   "note": "no coef→patterns (Haufe) wrapper"
+  },
+  {
+   "python": "mne.decoding.PSDEstimator",
+   "note": "no transformer wrapper"
+  },
+  {
+   "python": "mne.decoding.ReceptiveField",
+   "note": "encoding/decoding TRF"
+  },
+  {
+   "python": "mne.decoding.SPoC",
+   "api": [
+    "SPoC"
+   ]
+  },
+  {
+   "python": "mne.decoding.SSD",
+   "api": [
+    "SSD"
+   ]
+  },
+  {
+   "python": "mne.decoding.Scaler",
+   "note": "no scaler of MEG/EEG channels; RobustScaler (mne_ml) scales features of the foundation models"
+  },
+  {
+   "python": "mne.decoding.SlidingEstimator",
+   "note": "time-resolved decoding wrapper"
+  },
+  {
+   "python": "mne.decoding.SpatialFilter",
+   "api": [
+    "CSP"
+   ],
+   "differences": "no shared base class; each decoder has its own filters and patterns"
+  },
+  {
+   "python": "mne.decoding.TemporalFilter",
+   "api": [
+    "FIRFilter::filterData"
+   ],
+   "differences": "no transformer wrapper"
+  },
+  {
+   "python": "mne.decoding.TimeDelayingRidge",
+   "note": "time-delaying ridge (TRF) not ported"
+  },
+  {
+   "python": "mne.decoding.TimeFrequency",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "differences": "no transformer; power only"
+  },
+  {
+   "python": "mne.decoding.TransformerMixin",
+   "out_of_scope": "sklearn mixin; Python framework"
+  },
+  {
+   "python": "mne.decoding.UnsupervisedSpatialFilter",
+   "note": "sklearn PCA/ICA wrapper"
+  },
+  {
+   "python": "mne.decoding.Vectorizer",
+   "note": "flatten wrapper not ported"
+  },
+  {
+   "python": "mne.decoding.XdawnTransformer",
+   "api": [
+    "Xdawn"
+   ]
+  },
+  {
+   "python": "mne.decoding.compute_ems",
+   "note": "EMS not ported"
+  },
+  {
+   "python": "mne.decoding.cross_val_multiscore",
+   "note": "cross-validation helper"
+  },
+  {
+   "python": "mne.decoding.get_coef",
+   "note": "coefficient extraction helper"
+  },
+  {
+   "python": "mne.decoding.get_spatial_filter_from_estimator",
+   "note": "sklearn helper not ported"
+  },
+  {
+   "python": "mne.dig_mri_distances",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.coreg.status"
+   ],
+   "api": [
+    "HeadToMriFit"
+   ],
+   "differences": "the distances of the coregistration's points to the scalp, without the info/trans/subject wrapper"
+  },
+  {
+   "python": "mne.dipole.get_phantom_dipoles",
+   "note": "the dipoles of the phantoms are not tabulated"
+  },
+  {
+   "python": "mne.epochs.EpochsFIF",
+   "note": "no reader of -epo.fif files"
+  },
+  {
+   "python": "mne.epochs.average_movements",
+   "note": "no movement-compensated averaging"
+  },
+  {
+   "python": "mne.epochs.bootstrap",
+   "note": "no bootstrap of epochs"
+  },
+  {
+   "python": "mne.epochs.combine_event_ids",
+   "note": "no merging of event ids of epochs"
+  },
+  {
+   "python": "mne.epochs.equalize_epoch_counts",
+   "note": "no equalisation of epoch counts"
+  },
+  {
+   "python": "mne.epochs.make_metadata",
+   "note": "epochs have no metadata"
+  },
+  {
+   "python": "mne.equalize_channels",
+   "area": "info"
+  },
+  {
+   "python": "mne.event.define_target_events",
+   "note": "no target/reference event definitions"
+  },
+  {
+   "python": "mne.event.match_event_names",
+   "note": "event names are not matched with tags"
+  },
+  {
+   "python": "mne.event.shift_time_events",
+   "note": "no event time shift"
+  },
+  {
+   "python": "mne.events_from_annotations",
+   "area": "epochs",
+   "api": [
+    "events_from_annotations()"
+   ]
+  },
+  {
+   "python": "mne.export.export_epochs",
+   "commands": [
+    "cli:mne_epochs2mat"
+   ],
+   "differences": "MATLAB .mat only; no EEGLAB export"
+  },
+  {
+   "python": "mne.export.export_evokeds"
+  },
+  {
+   "python": "mne.export.export_evokeds_mff",
+   "note": "EGI-MFF evoked export not ported"
+  },
+  {
+   "python": "mne.export.export_raw",
+   "commands": [
+    "cli:mne_raw2mat"
+   ],
+   "differences": "MATLAB .mat only; no EDF, BrainVision or EEGLAB writer"
+  },
+  {
+   "python": "mne.extract_label_time_course",
+   "area": "source_imaging",
+   "commands": [
+    "mne_analyze:analyze.labels.time_courses"
+   ],
+   "api": [
+    "LabelTimeCourse"
+   ],
+   "oracles": [
+    "test_inv_sample_results",
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.filter.FilterMixin",
+   "out_of_scope": "mixin of the Python classes; its methods are listed with Raw, Epochs and Evoked"
+  },
+  {
+   "python": "mne.filter.construct_iir_filter",
+   "api": [
+    "IIRFilter"
+   ],
+   "differences": "Butterworth second-order sections; no Chebyshev or elliptic designs"
+  },
+  {
+   "python": "mne.filter.create_filter",
+   "api": [
+    "FilterKernel"
+   ],
+   "differences": "FIR firwin and IIR Butterworth; no filter dictionary output"
+  },
+  {
+   "python": "mne.filter.design_mne_c_filter",
+   "api": [
+    "CosineFilter"
+   ],
+   "oracles": [
+    "test_filtering"
+   ]
+  },
+  {
+   "python": "mne.filter.detrend",
+   "note": "no linear detrending API"
+  },
+  {
+   "python": "mne.filter.estimate_ringing_samples",
+   "note": "no ringing estimate of IIR filters"
+  },
+  {
+   "python": "mne.filter.filter_data",
+   "commands": [
+    "mne_browse:browse.filter"
+   ],
+   "oracles": [
+    "test_dsp_fir_filter"
+   ]
+  },
+  {
+   "python": "mne.filter.next_fast_len",
+   "out_of_scope": "FFT length helper of numpy/scipy; MNE-CPP's FFT sizes are internal"
+  },
+  {
+   "python": "mne.filter.notch_filter",
+   "api": [
+    "notch_filter()"
+   ],
+   "differences": "FIR notch at the line frequency and its harmonics; no spectrum_fit"
+  },
+  {
+   "python": "mne.filter.resample",
+   "api": [
+    "Resample"
+   ]
+  },
+  {
+   "python": "mne.find_events",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.events.find"
+   ],
+   "api": [
+    "Events::find_events"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.find_layout",
+   "area": "info"
+  },
+  {
+   "python": "mne.find_stim_steps",
+   "area": "epochs",
+   "api": [
+    "Events::find_stim_steps"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ],
+   "differences": "takes the stimulus channel data instead of a Raw object"
+  },
+  {
+   "python": "mne.fit_dipole",
+   "area": "dipoles",
+   "commands": [
+    "cli:mne_dipole_fit",
+    "mne_analyze:analyze.dipoles.fit"
+   ],
+   "api": [
+    "DipoleFit"
+   ],
+   "oracles": [
+    "test_dipole_fit_python",
+    "test_analyze_dipoles"
+   ]
+  },
+  {
+   "python": "mne.forward.compute_depth_prior",
+   "api": [
+    "Forward::compute_depth_prior"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ]
+  },
+  {
+   "python": "mne.forward.compute_orient_prior",
+   "api": [
+    "Forward::compute_orient_prior"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ],
+   "differences": "a Cartesian forward with loose < 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises)"
+  },
+  {
+   "python": "mne.forward.is_fixed_orient",
+   "api": [
+    "Forward::isFixedOrient"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ]
+  },
+  {
+   "python": "mne.forward.restrict_forward_to_label",
+   "api": [
+    "Forward"
+   ],
+   "oracles": [
+    "test_mne_label_python"
+   ],
+   "differences": "label restriction limited"
+  },
+  {
+   "python": "mne.forward.restrict_forward_to_stc",
+   "note": "stc restriction not ported"
+  },
+  {
+   "python": "mne.get_head_surf",
+   "area": "anatomy",
+   "api": [
+    "BEMSurfaceSet"
+   ],
+   "differences": "readable via BEMSurfaceSet; no subject/path lookup"
+  },
+  {
+   "python": "mne.get_meg_helmet_surf",
+   "area": "anatomy",
+   "api": [
+    "BrainDataLoader::loadHelmetSurface"
+   ],
+   "oracles": [
+    "test_field_map"
+   ]
+  },
+  {
+   "python": "mne.get_montage_volume_labels",
+   "area": "anatomy"
+  },
+  {
+   "python": "mne.get_volume_labels_from_aseg",
+   "area": "anatomy",
+   "api": [
+    "AtlasLookup::load"
+   ],
+   "differences": "loads aseg; no listing of present labels"
+  },
+  {
+   "python": "mne.get_volume_labels_from_src",
+   "area": "anatomy"
+  },
+  {
+   "python": "mne.grade_to_tris",
+   "area": "anatomy",
+   "note": "the icosahedron triangles are file-private (generateIcoVertices); no API returns them"
+  },
+  {
+   "python": "mne.grade_to_vertices",
+   "area": "anatomy",
+   "api": [
+    "SourceSpace::gradeToVertices"
+   ],
+   "oracles": [
+    "test_fwd_source_space_ops_python"
+   ],
+   "differences": "Integer grade; grade=None and vertex lists need no computation."
+  },
+  {
+   "python": "mne.grand_average",
+   "area": "epochs",
+   "commands": [
+    "cli:mne_average_estimates"
+   ],
+   "api": [
+    "EvokedSet::computeGrandAverage"
+   ],
+   "oracles": [
+    "test_fiff_io_evoked_info"
+   ],
+   "differences": "Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported."
+  },
+  {
+   "python": "mne.grow_labels",
+   "area": "source_imaging",
+   "api": [
+    "LabelUtils::growCircularLabel"
+   ],
+   "oracles": [
+    "test_fs_annotation_labels"
+   ],
+   "differences": "one seed set per call; no overlap=False or colors"
+  },
+  {
+   "python": "mne.gui.coregistration",
+   "commands": [
+    "mne_analyze:analyze.coreg.fiducials",
+    "mne_analyze:analyze.coreg.fit_icp",
+    "mne_analyze:analyze.coreg.nudge",
+    "mne_analyze:analyze.coreg.save"
+   ],
+   "differences": "no MRI scaling",
+   "view": "MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits)"
+  },
+  {
+   "python": "mne.head_to_mni",
+   "area": "anatomy",
+   "api": [
+    "TransformSet::headToMni"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ],
+   "differences": "head points only; MNI transform from talairach.xfm"
+  },
+  {
+   "python": "mne.head_to_mri",
+   "area": "anatomy",
+   "api": [
+    "Transform::apply_inverse_trans"
+   ],
+   "oracles": [
+    "test_core_transform"
+   ],
+   "differences": "kind='mri' only; kind='ras' and unscale are not ported."
+  },
+  {
+   "python": "mne.inverse_sparse.gamma_map",
+   "api": [
+    "GammaMAP"
+   ],
+   "oracles": [
+    "test_inv_sparse"
+   ],
+   "differences": "solver only; no evoked/forward/whitening wrapper"
+  },
+  {
+   "python": "mne.inverse_sparse.make_stc_from_dipoles",
+   "note": "no dipole-list→STC conversion"
+  },
+  {
+   "python": "mne.inverse_sparse.mixed_norm",
+   "api": [
+    "MxNE"
+   ],
+   "oracles": [
+    "test_inv_sparse"
+   ],
+   "differences": "IRLS solver only; no whitening/depth/debias"
+  },
+  {
+   "python": "mne.inverse_sparse.tf_mixed_norm",
+   "api": [
+    "TFMxNE::compute"
+   ],
+   "differences": "dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose"
+  },
+  {
+   "python": "mne.io.BaseRaw",
+   "api": [
+    "Raw"
+   ]
+  },
+  {
+   "python": "mne.io.Raw",
+   "commands": [
+    "mne_browse:browse.open"
+   ],
+   "api": [
+    "Raw"
+   ],
+   "oracles": [
+    "test_fiff_raw_formats_python"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.add_channels",
+   "note": "no API appends channels to a recording"
+  },
+  {
+   "python": "mne.io.Raw.add_events",
+   "commands": [
+    "cli:mne_add_triggers"
+   ],
+   "differences": "adds triggers to the stimulus channel of a FIFF file"
+  },
+  {
+   "python": "mne.io.Raw.add_proj",
+   "commands": [
+    "mne_browse:browse.proj.load"
+   ],
+   "api": [
+    "Projection"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.add_reference_channels",
+   "api": [
+    "add_reference_channels()"
+   ],
+   "oracles": [
+    "test_dsp_eeg_reference"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.anonymize",
+   "commands": [
+    "cli:mne_anonymize",
+    "mne_anonymize:anonymize.run"
+   ],
+   "oracles": [
+    "test_mne_anonymize"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.append",
+   "note": "no API joins recordings end to end"
+  },
+  {
+   "python": "mne.io.Raw.apply_gradient_compensation",
+   "commands": [
+    "cli:mne_compensate_data"
+   ],
+   "api": [
+    "Raw::apply_gradient_compensation"
+   ],
+   "oracles": [
+    "test_fwd_ctf_comp_python"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.apply_hilbert",
+   "note": "no Hilbert transform of recordings (internal to the envelope metrics)"
+  },
+  {
+   "python": "mne.io.Raw.apply_proj",
+   "commands": [
+    "mne_browse:browse.proj.toggle",
+    "mne_browse:browse.proj.all"
+   ],
+   "api": [
+    "Raw::activate_projections"
+   ],
+   "oracles": [
+    "test_browse_core"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.compute_psd",
+   "api": [
+    "Spectrum::welch",
+    "Spectrum::multitaper"
+   ],
+   "differences": "on the data matrix; no Raw-aware Spectrum"
+  },
+  {
+   "python": "mne.io.Raw.compute_tfr",
+   "api": [
+    "AverageTFR::morlet",
+    "AverageTFR::multitaper"
+   ],
+   "differences": "on the data matrix; no RawTFR"
+  },
+  {
+   "python": "mne.io.Raw.crop",
+   "api": [
+    "Raw::read_raw_segment_times"
+   ],
+   "differences": "reads a span; no in-place crop of a Raw"
+  },
+  {
+   "python": "mne.io.Raw.crop_by_annotations",
+   "note": "no cropping by annotations"
+  },
+  {
+   "python": "mne.io.Raw.del_proj",
+   "commands": [
+    "mne_browse:browse.proj.remove"
+   ],
+   "api": [
+    "Projection"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.describe",
+   "commands": [
+    "mne_browse:browse.info"
+   ],
+   "differences": "a summary of the recording; no per-channel statistics table"
+  },
+  {
+   "python": "mne.io.Raw.drop_channels",
+   "note": "channels are excluded by picks; no drop on a Raw"
+  },
+  {
+   "python": "mne.io.Raw.export",
+   "commands": [
+    "cli:mne_raw2mat"
+   ],
+   "differences": "MATLAB .mat only"
+  },
+  {
+   "python": "mne.io.Raw.filter",
+   "commands": [
+    "mne_browse:browse.filter",
+    "cli:mne_process_raw"
+   ],
+   "api": [
+    "RawFilter",
+    "FIRFilter"
+   ],
+   "oracles": [
+    "test_browse_core",
+    "test_dsp_universal_brain_python"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.fix_mag_coil_types",
+   "commands": [
+    "cli:mne_fix_mag_coil_types"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.get_channel_types",
+   "api": [
+    "InfoBase::channel_type"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.get_data",
+   "commands": [
+    "mne_browse:browse.data"
+   ],
+   "api": [
+    "Raw::read_raw_segment"
+   ],
+   "oracles": [
+    "test_fiff_raw_formats_python",
+    "test_io_read_raw"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.get_montage",
+   "note": "no montage from a recording's digitization"
+  },
+  {
+   "python": "mne.io.Raw.interpolate_bads",
+   "note": "no spherical-spline interpolation of bad channels"
+  },
+  {
+   "python": "mne.io.Raw.interpolate_to",
+   "note": "no interpolation to another montage"
+  },
+  {
+   "python": "mne.io.Raw.load_bad_channels",
+   "commands": [
+    "mne_browse:browse.bads.load",
+    "cli:mne_mark_bad_channels"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.notch_filter",
+   "commands": [
+    "mne_browse:browse.filter"
+   ],
+   "api": [
+    "notch_filter()"
+   ],
+   "oracles": [
+    "test_browse_core",
+    "test_dsp_universal_brain_python"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.pick",
+   "commands": [
+    "mne_browse:browse.selection"
+   ],
+   "api": [
+    "InfoBase::pick_types",
+    "InfoBase::pick_channels"
+   ],
+   "differences": "picks are index vectors the reader applies; no in-place pick of a Raw"
+  },
+  {
+   "python": "mne.io.Raw.pick_channels",
+   "api": [
+    "InfoBase::pick_channels"
+   ],
+   "differences": "picks are index vectors the reader applies"
+  },
+  {
+   "python": "mne.io.Raw.pick_types",
+   "api": [
+    "InfoBase::pick_types"
+   ],
+   "differences": "only meg/eeg/stim flags"
+  },
+  {
+   "python": "mne.io.Raw.plot",
+   "commands": [
+    "mne_browse:browse.open",
+    "mne_browse:browse.view"
+   ],
+   "api": [
+    "RawStreamBrowser"
+   ],
+   "view": "MNE Browse: the traces"
+  },
+  {
+   "python": "mne.io.Raw.plot_projs_topomap",
+   "note": "no projector topomaps"
+  },
+  {
+   "python": "mne.io.Raw.plot_psd",
+   "api": [
+    "SpectrumFigure"
+   ],
+   "differences": "no view command for a recording"
+  },
+  {
+   "python": "mne.io.Raw.plot_psd_topo",
+   "note": "no spectrum topography"
+  },
+  {
+   "python": "mne.io.Raw.plot_psd_topomap",
+   "note": "no spectrum topomaps"
+  },
+  {
+   "python": "mne.io.Raw.plot_sensors",
+   "commands": [
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "view": "MNE Analyze: sensors in 3-D"
+  },
+  {
+   "python": "mne.io.Raw.rename_channels",
+   "commands": [
+    "cli:mne_rename_channels"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.reorder_channels",
+   "note": "no channel reordering"
+  },
+  {
+   "python": "mne.io.Raw.resample",
+   "api": [
+    "Resample",
+    "UniversalBrainPreprocessor"
+   ],
+   "oracles": [
+    "test_dsp_universal_brain_python"
+   ],
+   "differences": "polyphase resampling of the data matrix; events and annotations are not resampled with it"
+  },
+  {
+   "python": "mne.io.Raw.rescale",
+   "note": "no rescaling of channels"
+  },
+  {
+   "python": "mne.io.Raw.save",
+   "commands": [
+    "mne_browse:browse.raw.save",
+    "cli:mne_process_raw"
+   ],
+   "api": [
+    "FIFFFile::write_raw"
+   ],
+   "oracles": [
+    "test_fiff_raw_save_python"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.savgol_filter",
+   "note": "no Savitzky-Golay filter"
+  },
+  {
+   "python": "mne.io.Raw.set_annotations",
+   "commands": [
+    "mne_browse:browse.annotations.load"
+   ],
+   "api": [
+    "Annotations"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.set_channel_types",
+   "note": "no change of channel types"
+  },
+  {
+   "python": "mne.io.Raw.set_eeg_reference",
+   "commands": [
+    "mne_browse:browse.proj.eeg_reference"
+   ],
+   "api": [
+    "set_eeg_reference()"
+   ],
+   "oracles": [
+    "test_dsp_eeg_reference"
+   ]
+  },
+  {
+   "python": "mne.io.Raw.set_meas_date",
+   "commands": [
+    "mne_anonymize:anonymize.options"
+   ],
+   "differences": "through the anonymizer's date options"
+  },
+  {
+   "python": "mne.io.Raw.set_montage",
+   "api": [
+    "DigMontage"
+   ],
+   "differences": "montages fill the digitization; no set_montage on a Raw"
+  },
+  {
+   "python": "mne.io.RawArray",
+   "api": [
+    "Raw"
+   ],
+   "differences": "Raw is filled in directly; no constructor from an array and Info"
+  },
+  {
+   "python": "mne.io.anonymize_info",
+   "commands": [
+    "cli:mne_anonymize",
+    "mne_anonymize:anonymize.run"
+   ],
+   "note": "anonymizes FIFF files (measurement info, subject info, dates)"
+  },
+  {
+   "python": "mne.io.get_channel_type_constants",
+   "out_of_scope": "lookup table of FIFF constants for Python; MNE-CPP's are the constants of fiff_constants.h"
+  },
+  {
+   "python": "mne.io.kit.read_mrk",
+   "note": "KIT marker coil files are not read"
+  },
+  {
+   "python": "mne.io.read_fiducials",
+   "commands": [
+    "mne_analyze:analyze.coreg.fiducials"
+   ],
+   "api": [
+    "read_dig_fif()",
+    "read_digitizer_data()"
+   ]
+  },
+  {
+   "python": "mne.io.read_info",
+   "api": [
+    "read_info()"
+   ],
+   "oracles": [
+    "test_io_read_raw"
+   ],
+   "note": "the FIFFB_MEAS_INFO block through FIFFStream::read_meas_info"
+  },
+  {
+   "python": "mne.io.read_raw",
+   "api": [
+    "read_raw()"
+   ],
+   "oracles": [
+    "test_io_read_raw"
+   ],
+   "differences": "dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported"
+  },
+  {
+   "python": "mne.io.read_raw_ant",
+   "note": "ANT Neuro reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_artemis123",
+   "note": "Artemis123 reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_bdf",
+   "commands": [
+    "mne_browse:browse.open"
+   ],
+   "api": [
+    "read_raw_bdf()",
+    "EDFReader"
+   ],
+   "oracles": [
+    "test_io_read_raw"
+   ],
+   "note": "24-bit BDF samples"
+  },
+  {
+   "python": "mne.io.read_raw_boxy",
+   "note": "BOXY fNIRS reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_brainvision",
+   "commands": [
+    "mne_browse:browse.open"
+   ],
+   "api": [
+    "read_raw_brainvision()",
+    "BrainVisionReader"
+   ],
+   "oracles": [
+    "test_io_read_raw"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_bti",
+   "note": "BTi/4D reader not ported (mne_insert_4D_comp exists)"
+  },
+  {
+   "python": "mne.io.read_raw_cnt",
+   "note": "Neuroscan CNT reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_ctf",
+   "commands": [
+    "cli:mne_ctf2fiff"
+   ],
+   "oracles": [
+    "test_tool_conversion_extended"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_curry",
+   "note": "Curry reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_edf",
+   "commands": [
+    "mne_browse:browse.open"
+   ],
+   "api": [
+    "read_raw_edf()",
+    "EDFReader"
+   ],
+   "oracles": [
+    "test_io_read_raw"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_eeglab",
+   "note": "EEGLAB .set reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_egi",
+   "note": "EGI-MFF reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_eximia",
+   "commands": [
+    "cli:mne_eximia2fiff"
+   ],
+   "oracles": [
+    "test_tool_data_pipeline"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_eyelink",
+   "note": "EyeLink eye-tracking reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_fieldtrip",
+   "note": "FieldTrip reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_fif",
+   "commands": [
+    "mne_browse:browse.open",
+    "mne_analyze:analyze.file.open"
+   ],
+   "api": [
+    "read_raw_fif()"
+   ],
+   "oracles": [
+    "test_fiff_raw_formats_python"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_fil",
+   "note": "FIL OPM reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_gdf",
+   "note": "GDF reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_hitachi",
+   "note": "Hitachi fNIRS reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_kit",
+   "commands": [
+    "cli:mne_kit2fiff"
+   ]
+  },
+  {
+   "python": "mne.io.read_raw_nedf",
+   "note": "NEDF reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_neuralynx",
+   "note": "Neuralynx reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_nicolet",
+   "note": "Nicolet reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_nihon",
+   "note": "Nihon Kohden reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_nirx",
+   "note": "NIRx fNIRS reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_nsx",
+   "note": "Blackrock NSx reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_persyst",
+   "note": "Persyst reader not ported"
+  },
+  {
+   "python": "mne.io.read_raw_snirf",
+   "note": "SNIRF fNIRS reader not ported"
+  },
+  {
+   "python": "mne.io.show_fiff",
+   "area": "io",
+   "commands": [
+    "cli:mne_show_fiff"
+   ]
+  },
+  {
+   "python": "mne.io.write_fiducials",
+   "commands": [
+    "mne_analyze:analyze.coreg.fiducials.save"
+   ],
+   "api": [
+    "write_dig()"
+   ]
+  },
+  {
+   "python": "mne.io.write_info",
+   "api": [
+    "FIFFStream::write_info_base"
+   ],
+   "differences": "writes the info block of a FIFF stream; no stand-alone -info.fif writer"
+  },
+  {
+   "python": "mne.label.select_sources",
+   "note": "no random source selection in a label"
+  },
+  {
+   "python": "mne.label_sign_flip",
+   "area": "source_imaging",
+   "api": [
+    "LabelTimeCourse::signFlip"
+   ],
+   "oracles": [
+    "test_inv_sample_results"
+   ],
+   "note": "from the source normals as MNE-Python"
+  },
+  {
+   "python": "mne.labels_to_stc",
+   "area": "source_imaging",
+   "api": [
+    "LabelUtils::labelsToStc"
+   ],
+   "differences": "binary mask only; no per-label values"
+  },
+  {
+   "python": "mne.make_ad_hoc_cov",
+   "area": "covariance",
+   "api": [
+    "Covariance"
+   ],
+   "differences": "the diagonal of the ad-hoc covariance is filled in by the caller"
+  },
+  {
+   "python": "mne.make_bem_model",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_surf2bem",
+    "mne_analyze:analyze.anatomy.bem_model"
+   ],
+   "oracles": [
+    "test_fwd_anatomy_setup"
+   ]
+  },
+  {
+   "python": "mne.make_bem_solution",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_setup_forward_model",
+    "mne_analyze:analyze.anatomy.bem_solution"
+   ],
+   "api": [
+    "ConductorModel"
+   ],
+   "oracles": [
+    "test_fwd_bem_driver_python"
+   ]
+  },
+  {
+   "python": "mne.make_field_map",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.view.field"
+   ],
+   "api": [
+    "FieldMap::computeMegMapping",
+    "FieldMap::computeEegMapping"
+   ],
+   "oracles": [
+    "test_field_map"
+   ],
+   "differences": "mapping matrices; no evoked/trans/subject wrapper"
+  },
+  {
+   "python": "mne.make_fixed_length_epochs",
+   "area": "epochs",
+   "api": [
+    "Epochs::makeFixedLengthEpochs"
+   ],
+   "oracles": [
+    "test_epochs"
+   ],
+   "differences": "matrix input; no reject_by_annotation"
+  },
+  {
+   "python": "mne.make_fixed_length_events",
+   "area": "epochs",
+   "api": [
+    "Events::make_fixed_length"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.make_forward_dipole",
+   "area": "anatomy",
+   "api": [
+    "ForwardSolver"
+   ],
+   "differences": "dipole forward limited"
+  },
+  {
+   "python": "mne.make_forward_solution",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_forward_solution",
+    "mne_analyze:analyze.forward.compute"
+   ],
+   "api": [
+    "ForwardSolver"
+   ],
+   "oracles": [
+    "test_fwd_python",
+    "test_fwd_sample_forward",
+    "test_analyze_core"
+   ],
+   "note": "forward pipeline"
+  },
+  {
+   "python": "mne.make_sphere_model",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_make_sphere_bem"
+   ],
+   "oracles": [
+    "test_fwd_python"
+   ]
+  },
+  {
+   "python": "mne.match_channel_orders",
+   "area": "info"
+  },
+  {
+   "python": "mne.merge_events",
+   "area": "epochs",
+   "api": [
+    "Events::merge"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.InverseOperator",
+   "api": [
+    "InverseOperator"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse",
+   "commands": [
+    "mne_analyze:analyze.results.apply_inverse",
+    "cli:mne_compute_mne"
+   ],
+   "api": [
+    "MinimumNorm"
+   ],
+   "oracles": [
+    "test_compute_raw_inverse",
+    "test_inv_eloreta_python",
+    "test_inv_source_placement",
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_cov",
+   "note": "covariance source power convenience"
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_epochs",
+   "api": [
+    "apply_inverse_epochs()"
+   ],
+   "oracles": [
+    "test_inv_eloreta_python"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_raw",
+   "commands": [
+    "cli:mne_compute_raw_inverse"
+   ],
+   "oracles": [
+    "test_inv_eloreta_python",
+    "test_tool_inverse_estimates"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.apply_inverse_tfr_epochs",
+   "note": "TFR-epochs inverse convenience not ported"
+  },
+  {
+   "python": "mne.minimum_norm.compute_rank_inverse",
+   "api": [
+    "InverseOperator"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.compute_source_psd",
+   "api": [
+    "compute_source_psd()"
+   ],
+   "differences": "takes an STC; no raw→inverse→PSD pipeline"
+  },
+  {
+   "python": "mne.minimum_norm.compute_source_psd_epochs",
+   "note": "epochs source PSD convenience"
+  },
+  {
+   "python": "mne.minimum_norm.estimate_snr",
+   "api": [
+    "estimate_snr()"
+   ],
+   "oracles": [
+    "test_inv_eloreta_python"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.get_cross_talk",
+   "api": [
+    "ResolutionMatrix::getCtf"
+   ],
+   "differences": "raw rows only; no mode/n_comp/norm summaries or STC output"
+  },
+  {
+   "python": "mne.minimum_norm.get_point_spread",
+   "api": [
+    "ResolutionMatrix::getPsf"
+   ],
+   "differences": "raw columns only; no mode/n_comp/norm summaries or STC output"
+  },
+  {
+   "python": "mne.minimum_norm.make_inverse_operator",
+   "commands": [
+    "mne_analyze:analyze.inverse.make",
+    "cli:mne_inverse_operator"
+   ],
+   "api": [
+    "InverseOperator"
+   ],
+   "oracles": [
+    "test_inv_eloreta_python",
+    "test_tool_inverse_operator",
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.make_inverse_resolution_matrix",
+   "api": [
+    "ResolutionMatrix"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.prepare_inverse_operator",
+   "api": [
+    "InverseOperator::prepare_inverse_operator"
+   ],
+   "oracles": [
+    "test_inv_eloreta_python"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.read_inverse_operator",
+   "commands": [
+    "mne_analyze:analyze.file.open"
+   ],
+   "api": [
+    "InverseOperator::read"
+   ],
+   "oracles": [
+    "test_tool_inverse_operator"
+   ]
+  },
+  {
+   "python": "mne.minimum_norm.resolution_metrics",
+   "api": [
+    "ResolutionMatrix::peakLocalisationError"
+   ],
+   "oracles": [
+    "test_resolution_matrix"
+   ],
+   "differences": "peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode"
+  },
+  {
+   "python": "mne.minimum_norm.source_band_induced_power",
+   "note": "banded source power convenience"
+  },
+  {
+   "python": "mne.minimum_norm.source_induced_power",
+   "note": "source induced power convenience"
+  },
+  {
+   "python": "mne.minimum_norm.write_inverse_operator",
+   "commands": [
+    "cli:mne_inverse_operator"
+   ],
+   "api": [
+    "InverseOperator::write"
+   ],
+   "oracles": [
+    "test_tool_inverse_operator"
+   ]
+  },
+  {
+   "python": "mne.morph_labels",
+   "area": "source_imaging",
+   "commands": [
+    "cli:mne_morph_labels"
+   ]
+  },
+  {
+   "python": "mne.morph_source_spaces",
+   "area": "anatomy"
+  },
+  {
+   "python": "mne.parse_config",
+   "area": "io",
+   "out_of_scope": "parses MNE-C's averaging configuration files for Python; MNE-CPP's mne_process_raw reads them itself"
+  },
+  {
+   "python": "mne.pick_channels",
+   "area": "info",
+   "api": [
+    "InfoBase::pick_channels"
+   ],
+   "oracles": [
+    "test_core_info"
+   ]
+  },
+  {
+   "python": "mne.pick_channels_cov",
+   "area": "covariance",
+   "api": [
+    "Covariance"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.pick_channels_forward",
+   "area": "anatomy",
+   "api": [
+    "Forward::pick_channels"
+   ],
+   "oracles": [
+    "test_lcmv_python"
+   ]
+  },
+  {
+   "python": "mne.pick_channels_regexp",
+   "area": "info",
+   "api": [
+    "InfoBase::pick_channels_regexp"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.pick_events",
+   "area": "epochs",
+   "api": [
+    "Events::pick"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.pick_info",
+   "area": "info",
+   "api": [
+    "Info::pick_info"
+   ],
+   "oracles": [
+    "test_core_info"
+   ]
+  },
+  {
+   "python": "mne.pick_types",
+   "area": "info",
+   "api": [
+    "InfoBase::pick_types"
+   ],
+   "oracles": [
+    "test_core_info"
+   ],
+   "differences": "only meg/eeg/stim flags; no eog/ecg/seeg…"
+  },
+  {
+   "python": "mne.pick_types_forward",
+   "area": "anatomy",
+   "api": [
+    "Forward::pick_types"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.EOGRegression",
+   "api": [
+    "EOGRegression"
+   ],
+   "oracles": [
+    "test_dsp_eog_regression"
+   ],
+   "differences": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving"
+  },
+  {
+   "python": "mne.preprocessing.ICA",
+   "api": [
+    "ICA",
+    "PicardICA",
+    "ExtendedInfomax",
+    "ICALabel"
+   ],
+   "differences": "stateless functions; no info-aware object or save"
+  },
+  {
+   "python": "mne.preprocessing.ICA.apply",
+   "api": [
+    "ICA"
+   ],
+   "differences": "removes components from the data matrix"
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_ecg",
+   "api": [
+    "ArtifactDetector::detectEcg",
+    "ICALabel"
+   ],
+   "differences": "ICALabel labels components; no correlation with an ECG channel"
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_eog",
+   "api": [
+    "ICALabel"
+   ],
+   "differences": "ICALabel labels components; no correlation with an EOG channel"
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_muscle",
+   "api": [
+    "ICALabel"
+   ],
+   "differences": "ICALabel labels muscle components; no spectral slope criterion"
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_ref",
+   "note": "no reference-channel ICA criterion"
+  },
+  {
+   "python": "mne.preprocessing.ICA.fit",
+   "api": [
+    "ICA",
+    "PicardICA",
+    "ExtendedInfomax"
+   ],
+   "differences": "fastica, picard and infomax on the data matrix; no Info-aware object or rejection"
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_channel_types",
+   "note": "no Info-aware ICA object"
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_components",
+   "api": [
+    "ICA"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_explained_variance_ratio",
+   "note": "no explained variance"
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_sources",
+   "api": [
+    "ICA"
+   ],
+   "differences": "the sources of the data matrix"
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_components",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_overlay",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_properties",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_scores",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.preprocessing.ICA.plot_sources",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.preprocessing.ICA.save",
+   "note": "no writer of ICA solutions"
+  },
+  {
+   "python": "mne.preprocessing.ICA.score_sources",
+   "note": "no scoring of sources"
+  },
+  {
+   "python": "mne.preprocessing.Xdawn",
+   "api": [
+    "Xdawn"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.annotate_amplitude",
+   "api": [
+    "annotate_amplitude()"
+   ],
+   "oracles": [
+    "test_dsp_annotate_artifact"
+   ],
+   "differences": "scalar thresholds for all data channels; BAD_ACQ_SKIP spans not skipped; a channel bad for both reasons listed once"
+  },
+  {
+   "python": "mne.preprocessing.annotate_break",
+   "note": "break annotation not ported"
+  },
+  {
+   "python": "mne.preprocessing.annotate_movement",
+   "note": "movement annotation not ported"
+  },
+  {
+   "python": "mne.preprocessing.annotate_muscle_zscore",
+   "api": [
+    "annotate_muscle_zscore()"
+   ],
+   "oracles": [
+    "test_dsp_annotate_artifact"
+   ],
+   "differences": "automatic channel-type choice only"
+  },
+  {
+   "python": "mne.preprocessing.annotate_nan",
+   "note": "NaN annotation not ported"
+  },
+  {
+   "python": "mne.preprocessing.apply_pca_obs",
+   "note": "PCA-OBS cardiac removal not ported"
+  },
+  {
+   "python": "mne.preprocessing.compute_average_dev_head_t",
+   "note": "average device->head transform not ported"
+  },
+  {
+   "python": "mne.preprocessing.compute_bridged_electrodes",
+   "api": [
+    "BridgedElectrodes"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.compute_current_source_density",
+   "api": [
+    "SurfaceLaplacian::compute"
+   ],
+   "oracles": [
+    "test_surface_laplacian"
+   ],
+   "differences": "data matrix plus positions; no Info conversion"
+  },
+  {
+   "python": "mne.preprocessing.compute_fine_calibration",
+   "note": "fine calibration not ported"
+  },
+  {
+   "python": "mne.preprocessing.compute_maxwell_basis",
+   "api": [
+    "MaxwellFilter"
+   ],
+   "differences": "the SSS basis is computed inside MaxwellFilter; no separate basis API"
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_ecg",
+   "api": [
+    "ArtifactDetector::computeProjEcg"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported."
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_eog",
+   "api": [
+    "ArtifactDetector::computeProjEog"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported."
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_hfc",
+   "note": "homogeneous field correction not ported"
+  },
+  {
+   "python": "mne.preprocessing.corrmap",
+   "note": "ICA corrmap not ported"
+  },
+  {
+   "python": "mne.preprocessing.cortical_signal_suppression",
+   "note": "CSS not ported"
+  },
+  {
+   "python": "mne.preprocessing.create_ecg_epochs",
+   "api": [
+    "ArtifactDetector::detectEcg",
+    "Epochs"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "no combined detect+epoch helper"
+  },
+  {
+   "python": "mne.preprocessing.create_eog_epochs",
+   "api": [
+    "ArtifactDetector::detectEog",
+    "Epochs"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "no combined detect+epoch helper"
+  },
+  {
+   "python": "mne.preprocessing.equalize_bads"
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_lof",
+   "api": [
+    "BadChannelsLof"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_maxwell",
+   "api": [
+    "BadChannelsMaxwell::find"
+   ],
+   "differences": "robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels"
+  },
+  {
+   "python": "mne.preprocessing.find_ecg_events",
+   "api": [
+    "ArtifactDetector::detectEcg"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.find_eog_events",
+   "api": [
+    "ArtifactDetector::detectEog"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.fix_stim_artifact",
+   "api": [
+    "StimArtifact"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.get_score_funcs",
+   "out_of_scope": "sklearn score-func registry; Python helper"
+  },
+  {
+   "python": "mne.preprocessing.ica_find_ecg_events",
+   "api": [
+    "ArtifactDetector::detectEcg"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "needs an Info ECG channel; no ICA-source input"
+  },
+  {
+   "python": "mne.preprocessing.ica_find_eog_events",
+   "api": [
+    "ArtifactDetector::detectEog"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ],
+   "differences": "needs an Info EOG channel; no ICA-source input"
+  },
+  {
+   "python": "mne.preprocessing.ieeg.make_montage_volume",
+   "note": "iEEG montage registration and projection are not ported (IEEGImplantation holds contacts and leads)"
+  },
+  {
+   "python": "mne.preprocessing.ieeg.project_sensors_onto_brain",
+   "note": "iEEG montage registration and projection are not ported (IEEGImplantation holds contacts and leads)"
+  },
+  {
+   "python": "mne.preprocessing.ieeg.warp_montage",
+   "note": "iEEG montage registration and projection are not ported (IEEGImplantation holds contacts and leads)"
+  },
+  {
+   "python": "mne.preprocessing.infomax",
+   "api": [
+    "ExtendedInfomax"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.interpolate_bridged_electrodes",
+   "note": "bridged electrode repair not ported"
+  },
+  {
+   "python": "mne.preprocessing.maxwell_filter",
+   "api": [
+    "MaxwellFilter",
+    "MovementCompensation"
+   ],
+   "differences": "SSS and tSSS with fine calibration and movement compensation; no oracle against mne.preprocessing.maxwell_filter yet"
+  },
+  {
+   "python": "mne.preprocessing.maxwell_filter_prepare_emptyroom",
+   "note": "empty-room Maxwell prep not ported"
+  },
+  {
+   "python": "mne.preprocessing.oversampled_temporal_projection",
+   "note": "OTP not ported"
+  },
+  {
+   "python": "mne.preprocessing.peak_finder",
+   "api": [
+    "peak_finder_mne()"
+   ],
+   "oracles": [
+    "test_dsp_artifact_detector"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.read_eog_regression",
+   "note": "EOG regression I/O not ported"
+  },
+  {
+   "python": "mne.preprocessing.read_fine_calibration",
+   "api": [
+    "FineCalibration"
+   ]
+  },
+  {
+   "python": "mne.preprocessing.read_ica",
+   "note": "ICA solution I/O not ported"
+  },
+  {
+   "python": "mne.preprocessing.read_ica_eeglab",
+   "note": "EEGLAB ICA reader not ported"
+  },
+  {
+   "python": "mne.preprocessing.realign_raw",
+   "note": "raw realignment not ported"
+  },
+  {
+   "python": "mne.preprocessing.regress_artifact",
+   "api": [
+    "EOGRegression::fitApply"
+   ],
+   "differences": "matrix input; no betas input or output"
+  },
+  {
+   "python": "mne.preprocessing.write_fine_calibration",
+   "api": [
+    "FineCalibration::write"
+   ]
+  },
+  {
+   "python": "mne.random_parcellation",
+   "area": "source_imaging",
+   "note": "random parcellation not ported"
+  },
+  {
+   "python": "mne.rank.estimate_rank",
+   "note": "the rank estimate of the beamformers is internal; no API"
+  },
+  {
+   "python": "mne.read_annotations",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.annotations.load"
+   ],
+   "api": [
+    "read_annotations()"
+   ]
+  },
+  {
+   "python": "mne.read_bem_solution",
+   "area": "anatomy",
+   "api": [
+    "ConductorModel::fwd_bem_load_solution"
+   ],
+   "oracles": [
+    "test_analyze_core"
+   ]
+  },
+  {
+   "python": "mne.read_bem_surfaces",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_list_bem"
+   ],
+   "api": [
+    "BEMSurfaceSet"
+   ],
+   "oracles": [
+    "test_fwd_source_space_ops_python"
+   ]
+  },
+  {
+   "python": "mne.read_cov",
+   "area": "covariance",
+   "api": [
+    "read_cov()"
+   ],
+   "oracles": [
+    "test_core_covariance_python"
+   ],
+   "note": "FIFF covariance I/O"
+  },
+  {
+   "python": "mne.read_dipole",
+   "area": "dipoles",
+   "commands": [
+    "mne_analyze:analyze.dipoles.load"
+   ],
+   "api": [
+    "Dipole::read_dipoles_dip"
+   ],
+   "differences": ".dip only; .bdip is write-only"
+  },
+  {
+   "python": "mne.read_epochs",
+   "area": "epochs",
+   "note": "no reader of -epo.fif files; MNE-CPP cuts epochs from raw data (Epochs::readEpochs)"
+  },
+  {
+   "python": "mne.read_epochs_eeglab",
+   "area": "io",
+   "note": "EEGLAB epochs reader not ported"
+  },
+  {
+   "python": "mne.read_epochs_fieldtrip",
+   "area": "io",
+   "note": "FieldTrip epochs reader not ported"
+  },
+  {
+   "python": "mne.read_epochs_kit",
+   "area": "io",
+   "note": "KIT epochs reader not ported"
+  },
+  {
+   "python": "mne.read_events",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.events.load"
+   ],
+   "api": [
+    "read_events()",
+    "read_events_fif()",
+    "read_events_ascii()"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.read_evoked_besa",
+   "area": "io",
+   "note": "BESA evoked reader not ported"
+  },
+  {
+   "python": "mne.read_evoked_fieldtrip",
+   "area": "io",
+   "note": "FieldTrip evoked reader not ported"
+  },
+  {
+   "python": "mne.read_evokeds",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.average.load",
+    "mne_analyze:analyze.file.open"
+   ],
+   "api": [
+    "read_evoked()",
+    "read_evokeds()"
+   ],
+   "oracles": [
+    "test_core_evoked_python"
+   ]
+  },
+  {
+   "python": "mne.read_evokeds_mff",
+   "area": "io",
+   "note": "EGI-MFF evoked reader not ported"
+  },
+  {
+   "python": "mne.read_forward_solution",
+   "area": "anatomy",
+   "api": [
+    "Forward::read"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ],
+   "note": "FIFF forward I/O"
+  },
+  {
+   "python": "mne.read_freesurfer_lut",
+   "area": "anatomy",
+   "api": [
+    "AtlasLookup",
+    "FreeSurferColorTable"
+   ],
+   "differences": "hard-coded subset; no LUT file parser"
+  },
+  {
+   "python": "mne.read_label",
+   "area": "source_imaging",
+   "api": [
+    "Label::read"
+   ],
+   "oracles": [
+    "test_mne_label_python"
+   ]
+  },
+  {
+   "python": "mne.read_labels_from_annot",
+   "area": "source_imaging",
+   "commands": [
+    "cli:mne_annot2labels",
+    "mne_analyze:analyze.labels.list"
+   ],
+   "oracles": [
+    "test_fs_annotation_labels"
+   ]
+  },
+  {
+   "python": "mne.read_lta",
+   "area": "anatomy",
+   "note": "FreeSurfer LTA transform reader not ported"
+  },
+  {
+   "python": "mne.read_morph_map",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_make_morph_maps"
+   ],
+   "oracles": [
+    "test_fwd_source_space_ops_python"
+   ]
+  },
+  {
+   "python": "mne.read_proj",
+   "area": "preprocessing",
+   "commands": [
+    "mne_browse:browse.proj.load"
+   ],
+   "api": [
+    "FIFFStream::read_proj"
+   ],
+   "oracles": [
+    "test_fiff_stream_python"
+   ]
+  },
+  {
+   "python": "mne.read_reject_parameters",
+   "area": "io",
+   "out_of_scope": "reads the rejection parameters of MNE-C's mne_browse_raw configuration; MNE-CPP's applications keep them in their settings"
+  },
+  {
+   "python": "mne.read_source_estimate",
+   "area": "source_imaging",
+   "commands": [
+    "mne_analyze:analyze.file.open"
+   ],
+   "api": [
+    "SourceEstimate::read",
+    "read_w()"
+   ],
+   "differences": ".stc/.w only; no .h5"
+  },
+  {
+   "python": "mne.read_source_morph",
+   "area": "source_imaging",
+   "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)"
+  },
+  {
+   "python": "mne.read_source_spaces",
+   "area": "anatomy",
+   "api": [
+    "SourceSpace::read"
+   ],
+   "oracles": [
+    "test_fwd_source_space_python"
+   ],
+   "note": "FIFF source-space I/O"
+  },
+  {
+   "python": "mne.read_surface",
+   "area": "anatomy",
+   "api": [
+    "FreeSurferSurface"
+   ]
+  },
+  {
+   "python": "mne.read_talxfm",
+   "area": "anatomy",
+   "api": [
+    "read_mni_transform()"
+   ],
+   "differences": "Talairach xfm limited"
+  },
+  {
+   "python": "mne.read_trans",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.coreg.trans"
+   ],
+   "api": [
+    "read_trans()"
+   ],
+   "oracles": [
+    "test_fiff_fs_library"
+   ]
+  },
+  {
+   "python": "mne.read_tri",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_convert_surface",
+    "cli:mne_flash_bem"
+   ],
+   "differences": "read by the tools (tool-private readTriFile); no library reader"
+  },
+  {
+   "python": "mne.read_vectorview_selection",
+   "area": "info",
+   "api": [
+    "ChannelSelectionFile::read_sel"
+   ],
+   "differences": "reads .sel; no name filter or space fixing"
+  },
+  {
+   "python": "mne.rename_channels",
+   "area": "info",
+   "commands": [
+    "cli:mne_rename_channels"
+   ],
+   "note": "renames the channels of a FIFF file"
+  },
+  {
+   "python": "mne.scale_bem",
+   "area": "anatomy",
+   "note": "BEM scaling not ported"
+  },
+  {
+   "python": "mne.scale_labels",
+   "area": "source_imaging",
+   "note": "label scaling not ported"
+  },
+  {
+   "python": "mne.scale_mri",
+   "area": "anatomy",
+   "note": "MRI scaling coregistration not ported"
+  },
+  {
+   "python": "mne.scale_source_space",
+   "area": "anatomy",
+   "note": "source space scaling not ported"
+  },
+  {
+   "python": "mne.sensitivity_map",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_sensitivity_map"
+   ],
+   "differences": "only norm/svd modes"
+  },
+  {
+   "python": "mne.set_bipolar_reference",
+   "area": "preprocessing",
+   "api": [
+    "set_bipolar_reference()"
+   ],
+   "oracles": [
+    "test_dsp_eeg_reference"
+   ]
+  },
+  {
+   "python": "mne.set_eeg_reference",
+   "area": "preprocessing",
+   "commands": [
+    "mne_browse:browse.proj.eeg_reference"
+   ],
+   "api": [
+    "set_eeg_reference()"
+   ],
+   "oracles": [
+    "test_dsp_eeg_reference"
+   ]
+  },
+  {
+   "python": "mne.setup_source_space",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_make_source_space",
+    "mne_analyze:analyze.anatomy.source_space"
+   ],
+   "oracles": [
+    "test_fwd_anatomy_setup"
+   ],
+   "note": "surface source space"
+  },
+  {
+   "python": "mne.setup_volume_source_space",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_volume_source_space"
+   ],
+   "oracles": [
+    "test_fwd_source_space_ops_python"
+   ],
+   "note": "volume source space"
+  },
+  {
+   "python": "mne.simulation.SourceSimulator",
+   "note": "source simulator not ported"
+  },
+  {
+   "python": "mne.simulation.add_chpi",
+   "note": "cHPI injection not ported"
+  },
+  {
+   "python": "mne.simulation.add_ecg",
+   "note": "ECG injection not ported"
+  },
+  {
+   "python": "mne.simulation.add_eog",
+   "note": "EOG injection not ported"
+  },
+  {
+   "python": "mne.simulation.add_noise",
+   "note": "noise injection not ported"
+  },
+  {
+   "python": "mne.simulation.select_source_in_label",
+   "note": "source selection in label not ported"
+  },
+  {
+   "python": "mne.simulation.simulate_evoked",
+   "api": [
+    "simulate_evoked()"
+   ],
+   "oracles": [
+    "test_dsp_simulate"
+   ],
+   "differences": "no iir_filter; STC rows must equal forward columns"
+  },
+  {
+   "python": "mne.simulation.simulate_raw",
+   "note": "raw simulation not ported"
+  },
+  {
+   "python": "mne.simulation.simulate_sparse_stc",
+   "api": [
+    "simulate_stc()"
+   ],
+   "differences": "caller picks vertices; fixed Gaussian envelopes"
+  },
+  {
+   "python": "mne.simulation.simulate_stc",
+   "api": [
+    "simulate_stc_from_waveforms()"
+   ],
+   "oracles": [
+    "test_dsp_simulate"
+   ],
+   "differences": "vertex list + waveforms; no labels/src/value_fun"
+  },
+  {
+   "python": "mne.source_space.compute_distance_to_sensors",
+   "note": "src-sensor distance not ported"
+  },
+  {
+   "python": "mne.source_space.get_decimated_surfaces",
+   "note": "SourceSpace stores use_itris; no helper extracts the decimated surfaces"
+  },
+  {
+   "python": "mne.spatial_dist_adjacency",
+   "area": "statistics",
+   "note": "no distance-based source adjacency"
+  },
+  {
+   "python": "mne.spatial_inter_hemi_adjacency",
+   "area": "statistics",
+   "note": "no inter-hemisphere adjacency"
+  },
+  {
+   "python": "mne.spatial_src_adjacency",
+   "area": "statistics",
+   "api": [
+    "Adjacency::fromSourceSpace"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.spatial_tris_adjacency",
+   "area": "statistics",
+   "api": [
+    "Adjacency"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.spatio_temporal_dist_adjacency",
+   "area": "statistics",
+   "note": "no distance-based source adjacency"
+  },
+  {
+   "python": "mne.spatio_temporal_src_adjacency",
+   "area": "statistics",
+   "api": [
+    "Adjacency::fromSourceSpaceTemporal"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.spatio_temporal_tris_adjacency",
+   "area": "statistics",
+   "api": [
+    "Adjacency"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.split_label",
+   "area": "source_imaging",
+   "differences": "split limited"
+  },
+  {
+   "python": "mne.stats.bonferroni_correction",
+   "api": [
+    "MultipleComparisonCorrection::bonferroni"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.bootstrap_confidence_interval",
+   "note": "bootstrap CI not ported"
+  },
+  {
+   "python": "mne.stats.combine_adjacency",
+   "api": [
+    "Adjacency::combine"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ],
+   "note": "integer dimensions via Adjacency::chain"
+  },
+  {
+   "python": "mne.stats.erp.compute_sme",
+   "note": "no standardised measurement error"
+  },
+  {
+   "python": "mne.stats.f_mway_rm",
+   "note": "RM-ANOVA not ported"
+  },
+  {
+   "python": "mne.stats.f_oneway",
+   "api": [
+    "ClusterPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.f_threshold_mway_rm",
+   "note": "RM-ANOVA threshold not ported"
+  },
+  {
+   "python": "mne.stats.fdr_correction",
+   "api": [
+    "MultipleComparisonCorrection::fdr"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.linear_regression",
+   "note": "channel-wise regression not ported"
+  },
+  {
+   "python": "mne.stats.linear_regression_raw",
+   "note": "raw linear regression (rERP) not ported"
+  },
+  {
+   "python": "mne.stats.permutation_cluster_1samp_test",
+   "api": [
+    "ClusterPermutationTest::oneSamplePermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.permutation_cluster_test",
+   "api": [
+    "ClusterPermutationTest::fTestPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.permutation_t_test",
+   "api": [
+    "TTest::permutation"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.spatio_temporal_cluster_1samp_test",
+   "api": [
+    "ClusterPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.spatio_temporal_cluster_test",
+   "api": [
+    "ClusterPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.summarize_clusters_stc",
+   "note": "cluster summary stc not ported"
+  },
+  {
+   "python": "mne.stats.ttest_1samp_no_p",
+   "api": [
+    "ClusterPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stats.ttest_ind_no_p",
+   "api": [
+    "ClusterPermutationTest"
+   ],
+   "oracles": [
+    "test_stats_cluster_permutation_test"
+   ]
+  },
+  {
+   "python": "mne.stc_near_sensors",
+   "area": "source_imaging",
+   "api": [
+    "IEEGSurfaceMap::weights"
+   ],
+   "differences": "surface weights only; the caller multiplies them with the contact data"
+  },
+  {
+   "python": "mne.stc_to_label",
+   "area": "source_imaging",
+   "api": [
+    "LabelUtils::stcToLabel"
+   ],
+   "differences": "stc->label limited"
+  },
+  {
+   "python": "mne.surface.complete_surface_info",
+   "api": [
+    "surface_vertex_normals()"
+   ],
+   "differences": "vertex normals only"
+  },
+  {
+   "python": "mne.surface.fast_cross_3d",
+   "out_of_scope": "numpy speed-up of cross products; Eigen's cross product"
+  },
+  {
+   "python": "mne.surface.mesh_dist",
+   "api": [
+    "nearest_sources_on_surface()"
+   ],
+   "differences": "Dijkstra distances to the nearest source only"
+  },
+  {
+   "python": "mne.surface.mesh_edges",
+   "note": "no public mesh adjacency"
+  },
+  {
+   "python": "mne.surface.read_curvature",
+   "api": [
+    "SourceSpace"
+   ],
+   "differences": "read while setting up source spaces; no public reader"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR",
+   "api": [
+    "AverageTFR"
+   ],
+   "oracles": [
+    "test_dsp_average_tfr"
+   ],
+   "differences": "result struct only; no info/average/IO"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.add_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.add_reference_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.apply_baseline",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.crop",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.decimate",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.drop_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.get_channel_types",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.get_data",
+   "api": [
+    "AverageTFR"
+   ],
+   "differences": "the power matrix"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.pick_types",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_joint",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_topo",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.plot_topomap",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.reorder_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.save",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFR.shift_time",
+   "note": "the TFR result is a matrix without baseline, cropping, decimation or figures"
+  },
+  {
+   "python": "mne.time_frequency.AverageTFRArray",
+   "api": [
+    "AverageTFR"
+   ],
+   "differences": "result struct only"
+  },
+  {
+   "python": "mne.time_frequency.BaseTFR",
+   "api": [
+    "AverageTFR"
+   ],
+   "differences": "no common TFR base class"
+  },
+  {
+   "python": "mne.time_frequency.CrossSpectralDensity",
+   "api": [
+    "CrossSpectralDensity"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "no channel names/pick/IO"
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrum",
+   "note": "no per-epoch spectrum container"
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrumArray",
+   "note": "no per-epoch spectrum container"
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFR",
+   "note": "no per-epoch TFR container"
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFRArray"
+  },
+  {
+   "python": "mne.time_frequency.RawTFR",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "differences": "result struct only"
+  },
+  {
+   "python": "mne.time_frequency.RawTFRArray",
+   "api": [
+    "AverageTFR"
+   ],
+   "differences": "result struct only"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum",
+   "api": [
+    "Spectrum"
+   ],
+   "oracles": [
+    "test_dsp_spectrum"
+   ],
+   "differences": "PSD and frequencies only; no Info, plotting or I/O"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.add_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.add_reference_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.drop_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.get_channel_types",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.get_data",
+   "api": [
+    "Spectrum"
+   ],
+   "differences": "the PSD matrix and its frequencies"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.pick_types",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot",
+   "api": [
+    "SpectrumFigure"
+   ],
+   "differences": "no view command for a recording"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot_topo",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.plot_topomap",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.reorder_channels",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.save",
+   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.units",
+   "note": "no units of spectra"
+  },
+  {
+   "python": "mne.time_frequency.SpectrumArray",
+   "api": [
+    "Spectrum"
+   ],
+   "differences": "PSD and frequencies only; no Info, plotting or I/O"
+  },
+  {
+   "python": "mne.time_frequency.combine_spectrum",
+   "note": "no spectrum combination"
+  },
+  {
+   "python": "mne.time_frequency.combine_tfr"
+  },
+  {
+   "python": "mne.time_frequency.csd_array_fourier",
+   "api": [
+    "CrossSpectralDensity::fourier"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "2-D input; no averaging over epochs"
+  },
+  {
+   "python": "mne.time_frequency.csd_array_morlet",
+   "api": [
+    "CrossSpectralDensity::morlet"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "2-D input; no averaging over epochs"
+  },
+  {
+   "python": "mne.time_frequency.csd_array_multitaper",
+   "api": [
+    "CrossSpectralDensity::multitaper"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "2-D input; no averaging over epochs"
+  },
+  {
+   "python": "mne.time_frequency.csd_fourier",
+   "api": [
+    "CrossSpectralDensity::fourier"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "matrix input; no Epochs object"
+  },
+  {
+   "python": "mne.time_frequency.csd_morlet",
+   "api": [
+    "CrossSpectralDensity::morlet"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "matrix input; no Epochs object"
+  },
+  {
+   "python": "mne.time_frequency.csd_multitaper",
+   "api": [
+    "CrossSpectralDensity::multitaper"
+   ],
+   "oracles": [
+    "test_dsp_cross_spectral_density"
+   ],
+   "differences": "matrix input; no Epochs object"
+  },
+  {
+   "python": "mne.time_frequency.csd_tfr"
+  },
+  {
+   "python": "mne.time_frequency.dpss_windows",
+   "api": [
+    "DPSS::compute"
+   ],
+   "oracles": [
+    "test_dsp_multitaper"
+   ]
+  },
+  {
+   "python": "mne.time_frequency.fit_iir_model_raw",
+   "note": "AR/IIR model PSD not ported"
+  },
+  {
+   "python": "mne.time_frequency.fwhm",
+   "note": "wavelet FWHM helper not ported"
+  },
+  {
+   "python": "mne.time_frequency.istft",
+   "note": "inverse STFT not ported"
+  },
+  {
+   "python": "mne.time_frequency.morlet",
+   "api": [
+    "AverageTFR::morletWavelet"
+   ],
+   "oracles": [
+    "test_dsp_average_tfr"
+   ],
+   "differences": "one frequency per call; no sigma"
+  },
+  {
+   "python": "mne.time_frequency.pick_channels_csd"
+  },
+  {
+   "python": "mne.time_frequency.psd_array_multitaper",
+   "api": [
+    "Spectrum::multitaper"
+   ],
+   "oracles": [
+    "test_dsp_multitaper"
+   ],
+   "differences": "normalization='full' only, no adaptive weights or fmin/fmax"
+  },
+  {
+   "python": "mne.time_frequency.psd_array_welch",
+   "api": [
+    "Spectrum::welch"
+   ],
+   "oracles": [
+    "test_dsp_spectrum"
+   ],
+   "differences": "overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax"
+  },
+  {
+   "python": "mne.time_frequency.read_csd"
+  },
+  {
+   "python": "mne.time_frequency.read_spectrum",
+   "note": "no spectrum file I/O"
+  },
+  {
+   "python": "mne.time_frequency.read_tfrs"
+  },
+  {
+   "python": "mne.time_frequency.stft",
+   "api": [
+    "Spectrogram::make_spectrogram"
+   ],
+   "differences": "Gaussian-window magnitude only; no complex output/istft"
+  },
+  {
+   "python": "mne.time_frequency.stftfreq",
+   "api": [
+    "Multitaper::calculateFFTFreqs"
+   ],
+   "oracles": [
+    "test_math_multitaper"
+   ]
+  },
+  {
+   "python": "mne.time_frequency.tfr.cwt",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "differences": "Morlet wavelets of the library only; no user wavelets"
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_morlet",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "oracles": [
+    "test_dsp_average_tfr"
+   ],
+   "differences": "power only; single epoch; no complex/ITC"
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_multitaper",
+   "api": [
+    "AverageTFR::multitaper"
+   ],
+   "oracles": [
+    "test_dsp_multitaper"
+   ],
+   "differences": "power for one epoch; no complex/ITC/decim"
+  },
+  {
+   "python": "mne.time_frequency.tfr_array_stockwell",
+   "note": "Stockwell TFR not ported"
+  },
+  {
+   "python": "mne.time_frequency.tfr_morlet",
+   "api": [
+    "AverageTFR::morlet"
+   ],
+   "oracles": [
+    "test_dsp_average_tfr"
+   ],
+   "differences": "no Epochs input, averaging or ITC"
+  },
+  {
+   "python": "mne.time_frequency.tfr_multitaper",
+   "api": [
+    "AverageTFR::multitaper"
+   ],
+   "oracles": [
+    "test_dsp_multitaper"
+   ],
+   "differences": "matrix input; no Epochs/Evoked, averaging or ITC"
+  },
+  {
+   "python": "mne.time_frequency.tfr_stockwell",
+   "note": "Stockwell TFR not ported"
+  },
+  {
+   "python": "mne.time_frequency.write_tfrs"
+  },
+  {
+   "python": "mne.transform_surface_to",
+   "area": "anatomy",
+   "api": [
+    "BEMSurfaceSet::transform"
+   ]
+  },
+  {
+   "python": "mne.transforms.angle_distance_between_rigid",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.apply_trans",
+   "api": [
+    "Transform::apply_trans"
+   ]
+  },
+  {
+   "python": "mne.transforms.apply_volume_registration",
+   "note": "no volumetric (affine and SDR) registration"
+  },
+  {
+   "python": "mne.transforms.apply_volume_registration_points",
+   "note": "no volumetric (affine and SDR) registration"
+  },
+  {
+   "python": "mne.transforms.combine_transforms",
+   "api": [
+    "Transform::combine"
+   ]
+  },
+  {
+   "python": "mne.transforms.compute_volume_registration",
+   "note": "no volumetric (affine and SDR) registration"
+  },
+  {
+   "python": "mne.transforms.get_ras_to_neuromag_trans",
+   "api": [
+    "ras_to_neuromag_transform()"
+   ],
+   "oracles": [
+    "test_acq_fiff_head_digitization"
+   ]
+  },
+  {
+   "python": "mne.transforms.invert_transform",
+   "api": [
+    "Transform::invert_transform"
+   ],
+   "oracles": [
+    "test_core_transform"
+   ]
+  },
+  {
+   "python": "mne.transforms.quat_to_rot",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.read_ras_mni_t",
+   "api": [
+    "read_mni_transform()"
+   ]
+  },
+  {
+   "python": "mne.transforms.rot_to_quat",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.rotation",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.rotation3d",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.rotation3d_align_z_axis",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.rotation_angles",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.scaling",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.transforms.translation",
+   "out_of_scope": "4x4 matrix and quaternion helpers of numpy; MNE-CPP uses Eigen's geometry module (AngleAxis, Quaternion, Translation)"
+  },
+  {
+   "python": "mne.use_coil_def",
+   "area": "info",
+   "api": [
+    "SensorCoilSet::read_coil_defs"
+   ],
+   "differences": "reader exists; ForwardSolver path hard-coded"
+  },
+  {
+   "python": "mne.vertex_to_mni",
+   "area": "anatomy",
+   "api": [
+    "TransformSet::headToMni"
+   ],
+   "differences": "head points only; no vertex/surface-RAS input"
+  },
+  {
+   "python": "mne.viz.Brain",
+   "commands": [
+    "mne_analyze:analyze.view.surface",
+    "mne_analyze:analyze.view.preset",
+    "mne_analyze:analyze.view.time"
+   ],
+   "api": [
+    "BrainSceneView"
+   ],
+   "differences": "own renderer (Qt RHI, SDL)",
+   "view": "MNE Analyze: the brain tile (cortex, estimate, layers)"
+  },
+  {
+   "python": "mne.viz.EvokedField",
+   "commands": [
+    "mne_analyze:analyze.view.field"
+   ],
+   "api": [
+    "SensorFieldMapper"
+   ],
+   "view": "MNE Analyze: the field layer on the helmet and the head"
+  },
+  {
+   "python": "mne.viz.compare_fiff",
+   "commands": [
+    "cli:mne_compare_fif_files"
+   ],
+   "differences": "text comparison of two FIFF files; no PDF or HTML"
+  },
+  {
+   "python": "mne.viz.link_brains",
+   "commands": [
+    "mne_analyze:analyze.view.views"
+   ],
+   "differences": "the views of one tile share time and estimate; separate brains are not linked",
+   "view": "MNE Analyze: several views of one scene"
+  },
+  {
+   "python": "mne.viz.mne_analyze_colormap",
+   "commands": [
+    "mne_analyze:analyze.view.colormap"
+   ],
+   "api": [
+    "colormap_stops()"
+   ],
+   "oracles": [
+    "test_viz_colormap_python"
+   ]
+  },
+  {
+   "python": "mne.viz.plot_alignment",
+   "commands": [
+    "mne_analyze:analyze.view.layer",
+    "mne_analyze:analyze.view.digitizer",
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "api": [
+    "BrainSceneView"
+   ],
+   "view": "MNE Analyze: the Alignment step (head, helmet, sensors, digitized points, source space)"
+  },
+  {
+   "python": "mne.viz.plot_arrowmap",
+   "note": "no arrow map of planar gradients"
+  },
+  {
+   "python": "mne.viz.plot_bem",
+   "commands": [
+    "mne_analyze:analyze.view.bem_layer",
+    "mne_analyze:analyze.view.crosshair"
+   ],
+   "differences": "3-D and slice views, no contour plot",
+   "view": "MNE Analyze: BEM layers in the brain tile and on the MRI slices"
+  },
+  {
+   "python": "mne.viz.plot_brain_colorbar",
+   "note": "no stand-alone colour bar"
+  },
+  {
+   "python": "mne.viz.plot_bridged_electrodes",
+   "note": "no figure of bridged electrodes"
+  },
+  {
+   "python": "mne.viz.plot_ch_adjacency",
+   "note": "no figure of channel adjacency"
+  },
+  {
+   "python": "mne.viz.plot_channel_labels_circle",
+   "note": "no circle of channel labels"
+  },
+  {
+   "python": "mne.viz.plot_chpi_snr",
+   "note": "no cHPI SNR figure"
+  },
+  {
+   "python": "mne.viz.plot_compare_evokeds",
+   "commands": [
+    "mne_browse:browse.average.show"
+   ],
+   "api": [
+    "AverageLayoutFigure"
+   ],
+   "differences": "no GFP comparison figure with confidence bands",
+   "view": "MNE Browse: every condition in the topographic layout"
+  },
+  {
+   "python": "mne.viz.plot_cov",
+   "note": "no covariance image (browse.covariance.info lists the noise levels)"
+  },
+  {
+   "python": "mne.viz.plot_csd",
+   "note": "no CSD figure"
+  },
+  {
+   "python": "mne.viz.plot_dipole_amplitudes",
+   "note": "no amplitude plot (analyze.dipoles.list lists them)"
+  },
+  {
+   "python": "mne.viz.plot_dipole_locations",
+   "commands": [
+    "mne_analyze:analyze.dipoles.select",
+    "mne_analyze:analyze.view.layer"
+   ],
+   "view": "MNE Analyze: dipoles in the brain tile and the MRI"
+  },
+  {
+   "python": "mne.viz.plot_drop_log",
+   "note": "no drop-log figure (browse.average.list lists the dropped epochs with their reasons)"
+  },
+  {
+   "python": "mne.viz.plot_epochs",
+   "note": "no epoch browser"
+  },
+  {
+   "python": "mne.viz.plot_epochs_image",
+   "note": "no epochs image"
+  },
+  {
+   "python": "mne.viz.plot_epochs_psd",
+   "note": "no epochs spectrum figure"
+  },
+  {
+   "python": "mne.viz.plot_epochs_psd_topomap",
+   "note": "no spectrum topomaps"
+  },
+  {
+   "python": "mne.viz.plot_events",
+   "note": "no events figure (the traces show events)"
+  },
+  {
+   "python": "mne.viz.plot_evoked",
+   "commands": [
+    "mne_browse:browse.average.show"
+   ],
+   "api": [
+    "ButterflyFigure"
+   ],
+   "view": "MNE Browse: butterfly plot of a condition with its global field power"
+  },
+  {
+   "python": "mne.viz.plot_evoked_field",
+   "commands": [
+    "mne_analyze:analyze.view.field"
+   ],
+   "api": [
+    "SensorFieldMapper"
+   ],
+   "view": "MNE Analyze: the field layer on the helmet and the head"
+  },
+  {
+   "python": "mne.viz.plot_evoked_image",
+   "note": "no evoked image"
+  },
+  {
+   "python": "mne.viz.plot_evoked_joint",
+   "note": "no joint plot"
+  },
+  {
+   "python": "mne.viz.plot_evoked_topo",
+   "commands": [
+    "mne_browse:browse.average.show"
+   ],
+   "api": [
+    "AverageLayoutFigure"
+   ],
+   "view": "MNE Browse: the topographic layout of the averages"
+  },
+  {
+   "python": "mne.viz.plot_evoked_topomap",
+   "api": [
+    "TopoMapFigure"
+   ],
+   "differences": "topographic maps are drawn by TopoMapFigure; no view command shows them for evoked data"
+  },
+  {
+   "python": "mne.viz.plot_evoked_white",
+   "note": "no whitened evoked figure"
+  },
+  {
+   "python": "mne.viz.plot_filter",
+   "commands": [
+    "mne_browse:browse.filter.response"
+   ],
+   "differences": "the gain at the band edges, the kernel length and delay; no impulse response plot",
+   "view": "MNE Browse: the filter design"
+  },
+  {
+   "python": "mne.viz.plot_head_positions",
+   "note": "no head position figure"
+  },
+  {
+   "python": "mne.viz.plot_ica_components",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.viz.plot_ica_overlay",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.viz.plot_ica_properties",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.viz.plot_ica_scores",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.viz.plot_ica_sources",
+   "note": "no ICA figures"
+  },
+  {
+   "python": "mne.viz.plot_ideal_filter",
+   "note": "no ideal filter figure"
+  },
+  {
+   "python": "mne.viz.plot_layout",
+   "api": [
+    "SensorLayoutFigure"
+   ],
+   "differences": "no view command"
+  },
+  {
+   "python": "mne.viz.plot_montage",
+   "commands": [
+    "mne_digitize:digitize.montage",
+    "mne_digitize:digitize.view"
+   ],
+   "view": "MNE Digitize: the montage on the head"
+  },
+  {
+   "python": "mne.viz.plot_projs_joint",
+   "note": "no projector figures"
+  },
+  {
+   "python": "mne.viz.plot_projs_topomap",
+   "note": "no projector topomaps (browse.proj.list lists them)"
+  },
+  {
+   "python": "mne.viz.plot_raw",
+   "commands": [
+    "mne_browse:browse.open",
+    "mne_browse:browse.view",
+    "mne_browse:browse.scroll"
+   ],
+   "api": [
+    "RawStreamBrowser"
+   ],
+   "view": "MNE Browse: the traces"
+  },
+  {
+   "python": "mne.viz.plot_raw_psd",
+   "api": [
+    "SpectrumFigure"
+   ],
+   "differences": "the spectrum figure of MNE Scan; no view command for a recording"
+  },
+  {
+   "python": "mne.viz.plot_raw_psd_topo",
+   "note": "no spectrum topography"
+  },
+  {
+   "python": "mne.viz.plot_regression_weights",
+   "note": "no regression weights figure"
+  },
+  {
+   "python": "mne.viz.plot_sensors",
+   "commands": [
+    "mne_analyze:analyze.view.sensors"
+   ],
+   "api": [
+    "SensorLayoutFigure"
+   ],
+   "view": "MNE Analyze: sensors in 3-D; SensorLayoutFigure in 2-D"
+  },
+  {
+   "python": "mne.viz.plot_snr_estimate",
+   "note": "no SNR figure"
+  },
+  {
+   "python": "mne.viz.plot_source_estimates",
+   "commands": [
+    "mne_analyze:analyze.results.show_estimate",
+    "mne_analyze:analyze.view.time",
+    "mne_analyze:analyze.view.thresholds"
+   ],
+   "api": [
+    "BrainSceneView"
+   ],
+   "view": "MNE Analyze: the brain tile (cortex, estimate, layers)"
+  },
+  {
+   "python": "mne.viz.plot_source_spectrogram",
+   "note": "no source spectrogram"
+  },
+  {
+   "python": "mne.viz.plot_sparse_source_estimates",
+   "note": "no sparse estimate figure"
+  },
+  {
+   "python": "mne.viz.plot_tfr_topomap",
+   "note": "no TFR topomap"
+  },
+  {
+   "python": "mne.viz.plot_topo_image_epochs",
+   "note": "no epochs image topography"
+  },
+  {
+   "python": "mne.viz.plot_topomap",
+   "commands": [],
+   "api": [
+    "TopoMapFigure"
+   ],
+   "oracles": [
+    "test_viz_topomap_python"
+   ]
+  },
+  {
+   "python": "mne.viz.plot_vector_source_estimates",
+   "commands": [
+    "mne_analyze:analyze.results.show_estimate"
+   ],
+   "differences": "the amplitude of vector estimates; no arrows",
+   "view": "MNE Analyze: the brain tile (cortex, estimate, layers)"
+  },
+  {
+   "python": "mne.viz.plot_volume_source_estimates",
+   "commands": [
+    "mne_analyze:analyze.view.crosshair"
+   ],
+   "differences": "the MRI slices; no volume estimate overlay",
+   "view": "MNE Analyze: the MRI viewer"
+  },
+  {
+   "python": "mne.viz.set_3d_title",
+   "out_of_scope": "title of a PyVista figure"
+  },
+  {
+   "python": "mne.viz.set_3d_view",
+   "commands": [
+    "mne_analyze:analyze.view.preset",
+    "mne_analyze:analyze.view.viewport"
+   ],
+   "view": "MNE Analyze: view directions"
+  },
+  {
+   "python": "mne.viz.snapshot_brain_montage",
+   "note": "no 2-D snapshot of electrode positions"
+  },
+  {
+   "python": "mne.what",
+   "area": "io",
+   "commands": [
+    "mne_analyze:analyze.file.inspect"
+   ],
+   "differences": "the file inspector reports the kind of every file MNE Analyze opens; no function returns it"
+  },
+  {
+   "python": "mne.whiten_evoked",
+   "area": "covariance",
+   "api": [
+    "compute_whitener()"
+   ],
+   "differences": "builds whitener; not applied to evoked"
+  },
+  {
+   "python": "mne.write_bem_solution",
+   "area": "anatomy",
+   "api": [
+    "ConductorModel::fwd_bem_save_model"
+   ],
+   "oracles": [
+    "test_fwd_bem_driver_python"
+   ]
+  },
+  {
+   "python": "mne.write_bem_surfaces",
+   "area": "anatomy",
+   "api": [
+    "BEMSurfaceSet::write"
+   ]
+  },
+  {
+   "python": "mne.write_cov",
+   "area": "covariance",
+   "commands": [
+    "mne_browse:browse.covariance.save"
+   ],
+   "api": [
+    "write_cov()"
+   ],
+   "note": "FIFF covariance I/O"
+  },
+  {
+   "python": "mne.write_events",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.events.save"
+   ],
+   "api": [
+    "write_events()",
+    "write_events_fif()",
+    "write_events_ascii()"
+   ],
+   "oracles": [
+    "test_fiff_core_python"
+   ]
+  },
+  {
+   "python": "mne.write_evokeds",
+   "area": "epochs",
+   "commands": [
+    "mne_browse:browse.average.save"
+   ],
+   "api": [
+    "write_evokeds()"
+   ],
+   "oracles": [
+    "test_fiff_io_evoked_info"
+   ]
+  },
+  {
+   "python": "mne.write_forward_solution",
+   "area": "anatomy",
+   "api": [
+    "Forward::write"
+   ],
+   "oracles": [
+    "test_mne_forward_ops"
+   ],
+   "note": "FIFF forward I/O"
+  },
+  {
+   "python": "mne.write_head_bem",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.anatomy.head"
+   ],
+   "api": [
+    "BEMSurfaceSet::write"
+   ]
+  },
+  {
+   "python": "mne.write_label",
+   "area": "source_imaging",
+   "commands": [
+    "cli:mne_annot2labels",
+    "cli:mne_morph_labels"
+   ],
+   "differences": "the tools write .label files (tool-private writer); Label has no write",
+   "note": "labels are written by tools (tool-private writeLabel); Label has no write"
+  },
+  {
+   "python": "mne.write_labels_to_annot",
+   "area": "source_imaging",
+   "note": "no .annot writer"
+  },
+  {
+   "python": "mne.write_proj",
+   "area": "preprocessing",
+   "commands": [
+    "mne_browse:browse.proj.save"
+   ],
+   "api": [
+    "FIFFStream::write_proj"
+   ],
+   "oracles": [
+    "test_fiff_stream_python"
+   ]
+  },
+  {
+   "python": "mne.write_source_spaces",
+   "area": "anatomy",
+   "api": [
+    "SourceSpace::writeToStream"
+   ],
+   "note": "FIFF source-space I/O"
+  },
+  {
+   "python": "mne.write_surface",
+   "area": "anatomy",
+   "commands": [
+    "cli:mne_flash_bem",
+    "cli:mne_setup_forward_model"
+   ],
+   "oracles": [
+    "test_mne_flash_bem"
+   ],
+   "differences": "written by the tools (tool-private FreeSurfer writers); FreeSurferSurface has no write"
+  },
+  {
+   "python": "mne.write_trans",
+   "area": "anatomy",
+   "commands": [
+    "mne_analyze:analyze.coreg.save"
+   ],
+   "api": [
+    "write_trans()"
+   ],
+   "oracles": [
+    "test_core_transform"
+   ]
+  },
+  {
+   "python": "mne_bids.BIDSPath",
+   "commands": [
+    "mne_digitize:digitize.save_bids"
+   ],
+   "oracles": [
+    "test_bids"
+   ]
+  },
+  {
+   "python": "mne_bids.anonymize_dataset",
+   "note": "no anonymization of a BIDS dataset"
+  },
+  {
+   "python": "mne_bids.convert_montage_to_mri",
+   "note": "no montage conversion to MRI coordinates"
+  },
+  {
+   "python": "mne_bids.convert_montage_to_ras",
+   "note": "no montage conversion to scanner RAS"
+  },
+  {
+   "python": "mne_bids.events_file_to_annotation_kwargs",
+   "api": [
+    "BIDSEvent::read_tsv"
+   ],
+   "differences": "reads events.tsv into events, not annotation arguments"
+  },
+  {
+   "python": "mne_bids.find_matching_paths",
+   "api": [
+    "BIDSPath::match"
+   ],
+   "differences": "matches the entities of one BIDSPath; no lists of entity values"
+  },
+  {
+   "python": "mne_bids.get_anat_landmarks",
+   "note": "no anatomical landmarks of a T1 in BIDS"
+  },
+  {
+   "python": "mne_bids.get_anonymization_daysback",
+   "note": "no BIDS anonymization"
+  },
+  {
+   "python": "mne_bids.get_bids_path_from_fname",
+   "note": "no BIDSPath from a file name"
+  },
+  {
+   "python": "mne_bids.get_datatypes",
+   "note": "no listing of the datatypes of a dataset"
+  },
+  {
+   "python": "mne_bids.get_entities_from_fname",
+   "note": "no parser of BIDS file names"
+  },
+  {
+   "python": "mne_bids.get_entity_vals",
+   "note": "no listing of the entity values of a dataset"
+  },
+  {
+   "python": "mne_bids.get_head_mri_trans",
+   "note": "no head to MRI transform from BIDS landmarks"
+  },
+  {
+   "python": "mne_bids.inspect_dataset",
+   "note": "no interactive inspection of a BIDS dataset"
+  },
+  {
+   "python": "mne_bids.make_dataset_description",
+   "api": [
+    "BIDSDatasetDescription::write"
+   ]
+  },
+  {
+   "python": "mne_bids.make_report",
+   "note": "no BIDS dataset report"
+  },
+  {
+   "python": "mne_bids.mark_channels",
+   "api": [
+    "BIDSChannel::write_tsv"
+   ],
+   "differences": "channels.tsv is written with the status of the channels; no update of an existing file"
+  },
+  {
+   "python": "mne_bids.print_dir_tree",
+   "note": "no directory tree printing"
+  },
+  {
+   "python": "mne_bids.read_raw_bids",
+   "oracles": [
+    "test_bids"
+   ]
+  },
+  {
+   "python": "mne_bids.search_folder_for_text",
+   "note": "no text search in a dataset"
+  },
+  {
+   "python": "mne_bids.stats.count_events",
+   "note": "no event counts over a dataset"
+  },
+  {
+   "python": "mne_bids.template_to_head",
+   "note": "no template montage to head conversion"
+  },
+  {
+   "python": "mne_bids.update_anat_landmarks",
+   "note": "no update of anatomical landmarks"
+  },
+  {
+   "python": "mne_bids.update_sidecar_json",
+   "note": "no update of sidecar JSON files"
+  },
+  {
+   "python": "mne_bids.write_anat",
+   "note": "no writer of anatomical images into BIDS"
+  },
+  {
+   "python": "mne_bids.write_meg_calibration",
+   "note": "no writer of the MEG fine calibration into BIDS"
+  },
+  {
+   "python": "mne_bids.write_meg_crosstalk",
+   "note": "no writer of the MEG cross-talk into BIDS"
+  },
+  {
+   "python": "mne_bids.write_raw_bids",
+   "commands": [
+    "mne_digitize:digitize.save_bids",
+    "cli:mne_mna_bids_converter"
+   ],
+   "api": [
+    "BIDSRawData::write"
+   ],
+   "oracles": [
+    "test_acq_fiff_head_digitization"
+   ],
+   "differences": "writes the raw data with channels, electrodes, events and coordinate system sidecars; the oracle compares the digitization sidecars"
+  },
+  {
+   "python": "mne_connectivity.CoherencyDecomposition",
+   "note": "no multivariate coherency decomposition"
+  },
+  {
+   "python": "mne_connectivity.Connectivity",
+   "api": [
+    "ConnectivityNetwork",
+    "ConnectivityData"
+   ],
+   "differences": "a network of nodes and weighted edges; no xarray container or I/O"
+  },
+  {
+   "python": "mne_connectivity.EpochConnectivity",
+   "note": "no per-epoch connectivity container"
+  },
+  {
+   "python": "mne_connectivity.EpochSpectralConnectivity",
+   "note": "no per-epoch connectivity container"
+  },
+  {
+   "python": "mne_connectivity.EpochSpectroTemporalConnectivity",
+   "note": "no per-epoch connectivity container"
+  },
+  {
+   "python": "mne_connectivity.EpochTemporalConnectivity",
+   "note": "no per-epoch connectivity container"
+  },
+  {
+   "python": "mne_connectivity.SpectralConnectivity",
+   "api": [
+    "ConnectivityData"
+   ],
+   "differences": "the result matrices of the metrics; no frequency axis object"
+  },
+  {
+   "python": "mne_connectivity.SpectroTemporalConnectivity",
+   "note": "no time-frequency connectivity container"
+  },
+  {
+   "python": "mne_connectivity.TemporalConnectivity",
+   "note": "no time-resolved connectivity container"
+  },
+  {
+   "python": "mne_connectivity.check_indices",
+   "note": "no seed/target indices"
+  },
+  {
+   "python": "mne_connectivity.degree",
+   "api": [
+    "ConnectivityNetwork::degree"
+   ],
+   "differences": "per node of a thresholded network"
+  },
+  {
+   "python": "mne_connectivity.envelope_correlation",
+   "commands": [
+    "mne_analyze:analyze.connectivity.compute"
+   ],
+   "api": [
+    "AmplitudeEnvelopeCorrelation"
+   ],
+   "differences": "pairwise and orthogonalized AEC; no absolute/log options"
+  },
+  {
+   "python": "mne_connectivity.make_signals_in_freq_bands",
+   "note": "no simulated coupled signals"
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_data",
+   "note": "no surrogate data"
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_evoked_data",
+   "note": "no surrogate data"
+  },
+  {
+   "python": "mne_connectivity.make_surrogate_resting_data",
+   "note": "no surrogate data"
+  },
+  {
+   "python": "mne_connectivity.phase_slope_index",
+   "note": "no phase slope index"
+  },
+  {
+   "python": "mne_connectivity.phase_slope_index_time",
+   "note": "no phase slope index"
+  },
+  {
+   "python": "mne_connectivity.read_connectivity",
+   "note": "no reader of connectivity files"
+  },
+  {
+   "python": "mne_connectivity.seed_target_indices",
+   "note": "no seed/target indices"
+  },
+  {
+   "python": "mne_connectivity.seed_target_multivariate_indices",
+   "note": "no seed/target indices"
+  },
+  {
+   "python": "mne_connectivity.select_order",
+   "note": "no model order selection of the MVAR model"
+  },
+  {
+   "python": "mne_connectivity.spectral_connectivity_epochs",
+   "commands": [
+    "mne_analyze:analyze.connectivity.compute"
+   ],
+   "api": [
+    "Coherence",
+    "Coherency",
+    "ImagCoherence",
+    "PhaseLockingValue",
+    "PhaseLagIndex",
+    "WeightedPhaseLagIndex",
+    "UnbiasedSquaredPhaseLagIndex",
+    "DebiasedSquaredWeightedPhaseLagIndex",
+    "GrangerCausality",
+    "PartialDirectedCoherence",
+    "DirectedTransferFunction"
+   ],
+   "differences": "bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacs) or faverage options; test_spectral_connectivity compares with reference values of mne-connectivity but does not name the call that made them"
+  },
+  {
+   "python": "mne_connectivity.spectral_connectivity_time",
+   "note": "no time-resolved spectral connectivity"
+  },
+  {
+   "python": "mne_connectivity.symmetric_orth",
+   "api": [
+    "AmplitudeEnvelopeCorrelation"
+   ],
+   "differences": "pairwise orthogonalization inside the orthogonalized AEC; no symmetric multivariate orthogonalization"
+  },
+  {
+   "python": "mne_connectivity.vector_auto_regression",
+   "api": [
+    "MVARModel"
+   ],
+   "differences": "the MVAR model of the Granger, PDC and DTF metrics"
+  },
+  {
+   "python": "mne_connectivity.viz.plot_connectivity_circle",
+   "note": "no circular connectivity figure"
+  },
+  {
+   "python": "mne_connectivity.viz.plot_sensors_connectivity",
+   "commands": [
+    "mne_analyze:analyze.view.network"
+   ],
+   "api": [
+    "ConnectivityNetwork"
+   ],
+   "differences": "network of labels; no sensor network",
+   "view": "MNE Analyze: the connectivity network"
+  },
+  {
+   "python": "mne_connectivity.wsmi",
+   "note": "no weighted symbolic mutual information"
+  }
+ ]
+}

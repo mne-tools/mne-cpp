@@ -24,8 +24,9 @@ Moving the reference
 1. Edit ``reference_lock.json`` and the matching ``pip install`` pins in
    ``.github/workflows/_reusable-tests.yml`` (a test keeps them equal).
 2. Set ``meta.mne_python_ref`` and ``parity.mne_python_pinned`` in
-   ``doc/api_registry.json`` and rerun ``scripts/parity/extract_mne_python_api.py``
-   and ``scripts/parity/gap_analysis.py``.
+   ``doc/api_registry.json`` and ``packages`` in ``doc/parity/mne_python_parity.json``,
+   and rerun ``scripts/parity/extract_mne_python_api.py``, ``scripts/parity/gap_analysis.py``,
+   ``scripts/parity/parity_inventory.py`` and ``scripts/parity/parity_matrix.py``.
 3. In the new environment run every generator listed by
    ``scripts/parity/check_fixtures.py --list`` and then
    ``scripts/parity/check_fixtures.py --update``; review the fixture diff.
