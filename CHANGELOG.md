@@ -3232,6 +3232,20 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE-CPP in the menu bar; one family of icons (D63; N11)
+
+- MNE Launcher appears as **MNE-CPP**: an app bundle with the brain of the MNE-CPP logo and the logo's blue-teal
+  (`ThemeAccent::Logo`, `#00648C`), managed from its menu-bar or tray icon, which shows whenever it runs, exactly once
+  (the background process owns it while it runs, otherwise the window): Open MNE-CPP, the installed applications,
+  the updates and Update all, Check for updates, *Update MNE-CPP to x.y and restart*, Settings, Quit. On macOS the
+  icon is a template image tinted by the menu bar. The launcher has no card of its own in the catalog any more.
+- The icons of every application and component come from one generator (`scripts/packaging/make_launcher_icons.py`,
+  `--check` in the tests): one font (Source Sans 3), cap height, left edge and baseline for the two letters, one frame,
+  each icon's own artwork below; the components in the family (Tl orange, Sd slate, Da indigo, Ml green, Py purple, Li
+  the brown library icon of the website). Application icons are drawn as rounded squares everywhere
+  (`Canvas::draw_image(..., radius)`, `ChromePainter::application_icon()`). Applications with the SDL backend only are
+  app bundles on macOS. The `.eps` sources of the old app icons are removed (they no longer matched).
+
 ### MNE Scan in the workflow scenarios (T23.4; N11)
 
 - The replay runner drives MNE Scan: `mne-scan/digitize-and-record` and the new `mne-scan/replay-average-source`
