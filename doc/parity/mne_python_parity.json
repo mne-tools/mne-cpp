@@ -1196,6 +1196,12 @@
    "python": "mne.Info.rename_channels",
    "commands": [
     "cli:mne_rename_channels"
+   ],
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -1207,12 +1213,20 @@
   },
   {
    "python": "mne.Info.set_channel_types",
-   "note": "no change of channel types"
+   "api": [
+    "Info::set_channel_types"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.Info.set_meas_date",
    "api": [
     "Info::set_meas_date"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -1850,9 +1864,13 @@
     "cli:mne_fit_sphere_to_surf"
    ],
    "api": [
+    "fit_sphere_to_headshape()",
     "SensorFieldMapper::fitSphereOrigin"
    ],
-   "differences": "the field mapper fits the head shape as MNE-Python; mne_fit_sphere_to_surf fits a surface"
+   "oracles": [
+    "test_dsp_maxwell_python"
+   ],
+   "note": "fit_sphere_to_headshape() fits the head shape as MNE-Python (dig_kinds='auto'); mne_fit_sphere_to_surf fits a surface"
   },
   {
    "python": "mne.bem.get_fitting_dig",
@@ -2168,12 +2186,20 @@
   },
   {
    "python": "mne.chpi.head_pos_to_trans_rot_t",
-   "note": "no conversion of head positions to translations and rotations"
+   "api": [
+    "head_pos_to_trans_rot_t()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.chpi.read_head_pos",
    "api": [
     "MovementCompensation::read_head_pos"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -2184,6 +2210,9 @@
    "python": "mne.chpi.write_head_pos",
    "api": [
     "MovementCompensation::write_head_pos"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -2650,16 +2679,25 @@
   {
    "python": "mne.filter.construct_iir_filter",
    "api": [
-    "IIRFilter"
+    "IIRFilter::designButterworth",
+    "estimate_ringing_samples()"
    ],
-   "differences": "Butterworth second-order sections; no Chebyshev or elliptic designs"
+   "oracles": [
+    "test_dsp_filter_python"
+   ],
+   "note": "ftype 'butter' (the default) with output 'sos'; Chebyshev, elliptic and Bessel designs are not ported"
   },
   {
    "python": "mne.filter.create_filter",
    "api": [
+    "FIRFilter::designMne",
+    "IIRFilter::designButterworth",
     "FilterKernel"
    ],
-   "differences": "FIR firwin and IIR Butterworth; no filter dictionary output"
+   "oracles": [
+    "test_dsp_filter_python"
+   ],
+   "note": "the FIR kernel (firwin, Hamming, automatic length and transition bands; low-, high-, band-pass and band-stop) and the Butterworth sections; firwin2 and minimum phase are FIRFilter::firwin2 and minimum_phase_fir()"
   },
   {
    "python": "mne.filter.design_mne_c_filter",
@@ -2672,19 +2710,34 @@
   },
   {
    "python": "mne.filter.detrend",
-   "note": "no linear detrending API"
+   "api": [
+    "detrend()"
+   ],
+   "oracles": [
+    "test_dsp_filter_python"
+   ]
   },
   {
    "python": "mne.filter.estimate_ringing_samples",
-   "note": "no ringing estimate of IIR filters"
+   "api": [
+    "estimate_ringing_samples()"
+   ],
+   "oracles": [
+    "test_dsp_filter_python"
+   ]
   },
   {
    "python": "mne.filter.filter_data",
    "commands": [
     "mne_browse:browse.filter"
    ],
+   "api": [
+    "FIRFilter::filterData",
+    "iir_filter_data()"
+   ],
    "oracles": [
-    "test_dsp_fir_filter"
+    "test_dsp_fir_filter",
+    "test_dsp_filter_python"
    ]
   },
   {
@@ -2694,14 +2747,22 @@
   {
    "python": "mne.filter.notch_filter",
    "api": [
-    "notch_filter()"
+    "FIRFilter::notchData",
+    "FIRFilter::designMneNotch"
    ],
-   "differences": "FIR notch at the line frequency and its harmonics; no spectrum_fit"
+   "oracles": [
+    "test_dsp_filter_python"
+   ],
+   "note": "method 'fir' (the default); spectrum_fit is not ported"
   },
   {
    "python": "mne.filter.resample",
    "api": [
-    "Resample"
+    "Resample::resampleFft",
+    "Resample::resamplePolyphase"
+   ],
+   "oracles": [
+    "test_dsp_filter_python"
    ]
   },
   {
@@ -2948,7 +3009,12 @@
   },
   {
    "python": "mne.io.Raw.add_channels",
-   "note": "no API appends channels to a recording"
+   "api": [
+    "add_channels()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.add_events",
@@ -2963,7 +3029,11 @@
     "mne_browse:browse.proj.load"
    ],
    "api": [
+    "add_proj()",
     "Projection"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -2987,7 +3057,12 @@
   },
   {
    "python": "mne.io.Raw.append",
-   "note": "no API joins recordings end to end"
+   "api": [
+    "append_raw()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.apply_gradient_compensation",
@@ -3003,7 +3078,13 @@
   },
   {
    "python": "mne.io.Raw.apply_hilbert",
-   "note": "no Hilbert transform of recordings (internal to the envelope metrics)"
+   "api": [
+    "apply_hilbert()",
+    "hilbert_envelope()"
+   ],
+   "oracles": [
+    "test_dsp_filter_python"
+   ]
   },
   {
    "python": "mne.io.Raw.apply_proj",
@@ -3037,13 +3118,22 @@
   {
    "python": "mne.io.Raw.crop",
    "api": [
+    "crop_raw()",
+    "crop_span()",
     "Raw::read_raw_segment_times"
    ],
-   "differences": "reads a span; no in-place crop of a Raw"
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.crop_by_annotations",
-   "note": "no cropping by annotations"
+   "api": [
+    "crop_by_annotations()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.del_proj",
@@ -3051,7 +3141,11 @@
     "mne_browse:browse.proj.remove"
    ],
    "api": [
+    "del_proj()",
     "Projection"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -3063,7 +3157,12 @@
   },
   {
    "python": "mne.io.Raw.drop_channels",
-   "note": "channels are excluded by picks; no drop on a Raw"
+   "api": [
+    "drop_channels()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.export",
@@ -3076,15 +3175,19 @@
    "python": "mne.io.Raw.filter",
    "commands": [
     "mne_browse:browse.filter",
+    "mne_analyze:analyze.preprocess.filter",
     "cli:mne_process_raw"
    ],
    "api": [
     "RawFilter",
-    "FIRFilter"
+    "FIRFilter",
+    "filter_raw()",
+    "iir_filter_data()"
    ],
    "oracles": [
     "test_browse_core",
-    "test_dsp_universal_brain_python"
+    "test_dsp_universal_brain_python",
+    "test_dsp_filter_python"
    ]
   },
   {
@@ -3097,6 +3200,9 @@
    "python": "mne.io.Raw.get_channel_types",
    "api": [
     "InfoBase::channel_type"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
@@ -3118,7 +3224,17 @@
   },
   {
    "python": "mne.io.Raw.interpolate_bads",
-   "note": "no spherical-spline interpolation of bad channels"
+   "commands": [
+    "mne_analyze:analyze.preprocess.interpolate_bads"
+   ],
+   "api": [
+    "interpolate_bads()",
+    "make_interpolation_matrix()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "differences": "EEG by spherical splines as MNE-Python; bad MEG channels are not interpolated by field mapping (maxwell_filter() reconstructs them)"
   },
   {
    "python": "mne.io.Raw.interpolate_to",
@@ -3129,19 +3245,28 @@
    "commands": [
     "mne_browse:browse.bads.load",
     "cli:mne_mark_bad_channels"
+   ],
+   "api": [
+    "load_bad_channels()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
    "python": "mne.io.Raw.notch_filter",
    "commands": [
-    "mne_browse:browse.filter"
+    "mne_browse:browse.filter",
+    "mne_analyze:analyze.preprocess.filter"
    ],
    "api": [
-    "notch_filter()"
+    "FIRFilter::notchData",
+    "filter_raw()"
    ],
    "oracles": [
     "test_browse_core",
-    "test_dsp_universal_brain_python"
+    "test_dsp_universal_brain_python",
+    "test_dsp_filter_python"
    ]
   },
   {
@@ -3150,24 +3275,33 @@
     "mne_browse:browse.selection"
    ],
    "api": [
-    "InfoBase::pick_types",
-    "InfoBase::pick_channels"
+    "InfoBase::pick",
+    "pick_raw()"
    ],
-   "differences": "picks are index vectors the reader applies; no in-place pick of a Raw"
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.pick_channels",
    "api": [
-    "InfoBase::pick_channels"
+    "InfoBase::pick",
+    "pick_raw()"
    ],
-   "differences": "picks are index vectors the reader applies"
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.pick_types",
    "api": [
-    "InfoBase::pick_types"
+    "InfoBase::pick",
+    "pick_raw()"
    ],
-   "differences": "only meg/eeg/stim flags"
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "pick_types(meg='grad', eog=True) is InfoBase::pick({\"grad\", \"eog\"}, true)"
   },
   {
    "python": "mne.io.Raw.plot",
@@ -3210,26 +3344,47 @@
    "python": "mne.io.Raw.rename_channels",
    "commands": [
     "cli:mne_rename_channels"
+   ],
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
    ]
   },
   {
    "python": "mne.io.Raw.reorder_channels",
-   "note": "no channel reordering"
+   "api": [
+    "reorder_channels()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.resample",
+   "commands": [
+    "mne_analyze:analyze.preprocess.resample"
+   ],
    "api": [
+    "resample_raw()",
     "Resample",
     "UniversalBrainPreprocessor"
    ],
    "oracles": [
+    "test_dsp_filter_python",
     "test_dsp_universal_brain_python"
    ],
-   "differences": "polyphase resampling of the data matrix; events and annotations are not resampled with it"
+   "note": "the stimulus channels and the events resampled with the data; annotations are not part of the recording in memory"
   },
   {
    "python": "mne.io.Raw.rescale",
-   "note": "no rescaling of channels"
+   "api": [
+    "rescale_channels()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.save",
@@ -3246,7 +3401,12 @@
   },
   {
    "python": "mne.io.Raw.savgol_filter",
-   "note": "no Savitzky-Golay filter"
+   "api": [
+    "savgol_filter()"
+   ],
+   "oracles": [
+    "test_dsp_filter_python"
+   ]
   },
   {
    "python": "mne.io.Raw.set_annotations",
@@ -3254,12 +3414,22 @@
     "mne_browse:browse.annotations.load"
    ],
    "api": [
+    "set_annotations()",
     "Annotations"
-   ]
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "the times as MNE-Python keeps them to a microsecond of the measurement date"
   },
   {
    "python": "mne.io.Raw.set_channel_types",
-   "note": "no change of channel types"
+   "api": [
+    "Info::set_channel_types"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.set_eeg_reference",
@@ -3278,7 +3448,12 @@
    "commands": [
     "mne_anonymize:anonymize.options"
    ],
-   "differences": "through the anonymizer's date options"
+   "api": [
+    "Info::set_meas_date"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.io.Raw.set_montage",
@@ -3906,12 +4081,14 @@
    "python": "mne.pick_types",
    "area": "info",
    "api": [
+    "InfoBase::pick",
     "InfoBase::pick_types"
    ],
    "oracles": [
-    "test_core_info"
+    "test_core_info",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "only meg/eeg/stim flags; no eog/ecg/seeg…"
+   "note": "every channel type by InfoBase::pick(types, exclude_bads); InfoBase::pick_types keeps the meg/eeg/stim flags of MNE-C"
   },
   {
    "python": "mne.pick_types_forward",
@@ -3935,35 +4112,57 @@
   },
   {
    "python": "mne.preprocessing.ICA",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
    "api": [
     "ICA",
     "PicardICA",
     "ExtendedInfomax",
     "ICALabel"
    ],
-   "differences": "stateless functions; no info-aware object or save"
+   "oracles": [
+    "test_dsp_ica_python"
+   ],
+   "note": "ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save"
   },
   {
    "python": "mne.preprocessing.ICA.apply",
-   "api": [
-    "ICA"
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
    ],
-   "differences": "removes components from the data matrix"
+   "api": [
+    "ICA::apply"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.find_bads_ecg",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
    "api": [
-    "ArtifactDetector::detectEcg",
+    "ICA::find_bads_ecg",
     "ICALabel"
    ],
-   "differences": "ICALabel labels components; no correlation with an ECG channel"
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.find_bads_eog",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
    "api": [
+    "ICA::find_bads_eog",
     "ICALabel"
    ],
-   "differences": "ICALabel labels components; no correlation with an EOG channel"
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.find_bads_muscle",
@@ -3978,33 +4177,54 @@
   },
   {
    "python": "mne.preprocessing.ICA.fit",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
    "api": [
-    "ICA",
+    "ICA::fit",
     "PicardICA",
     "ExtendedInfomax"
    ],
-   "differences": "fastica, picard and infomax on the data matrix; no Info-aware object or rejection"
+   "oracles": [
+    "test_dsp_ica_python"
+   ],
+   "note": "fastica and infomax (extended) compared; picard is not in the pinned reference environment"
   },
   {
    "python": "mne.preprocessing.ICA.get_channel_types",
-   "note": "no Info-aware ICA object"
+   "api": [
+    "ICA::get_channel_types"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.get_components",
    "api": [
-    "ICA"
+    "ICA::get_components"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
    ]
   },
   {
    "python": "mne.preprocessing.ICA.get_explained_variance_ratio",
-   "note": "no explained variance"
+   "api": [
+    "ICA::get_explained_variance_ratio"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.get_sources",
    "api": [
-    "ICA"
+    "ICA::get_sources"
    ],
-   "differences": "the sources of the data matrix"
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA.plot_components",
@@ -4032,7 +4252,12 @@
   },
   {
    "python": "mne.preprocessing.ICA.score_sources",
-   "note": "no scoring of sources"
+   "api": [
+    "ICA::score_sources"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
+   ]
   },
   {
    "python": "mne.preprocessing.Xdawn",
@@ -4052,11 +4277,22 @@
   },
   {
    "python": "mne.preprocessing.annotate_break",
-   "note": "break annotation not ported"
+   "api": [
+    "annotate_break()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.preprocessing.annotate_movement",
-   "note": "movement annotation not ported"
+   "api": [
+    "annotate_movement()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "the HPI coil positions are given (Info holds no hpi_results)"
   },
   {
    "python": "mne.preprocessing.annotate_muscle_zscore",
@@ -4064,13 +4300,19 @@
     "annotate_muscle_zscore()"
    ],
    "oracles": [
-    "test_dsp_annotate_artifact"
+    "test_dsp_annotate_artifact",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "automatic channel-type choice only"
+   "note": "no BAD_ACQ_SKIP spans left out (reject_by_annotation)"
   },
   {
    "python": "mne.preprocessing.annotate_nan",
-   "note": "NaN annotation not ported"
+   "api": [
+    "annotate_nan()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ]
   },
   {
    "python": "mne.preprocessing.apply_pca_obs",
@@ -4078,7 +4320,13 @@
   },
   {
    "python": "mne.preprocessing.compute_average_dev_head_t",
-   "note": "average device->head transform not ported"
+   "api": [
+    "compute_average_dev_head_t()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "one recording at a time (MNE-Python also averages over a list)"
   },
   {
    "python": "mne.preprocessing.compute_bridged_electrodes",
@@ -4103,29 +4351,42 @@
   {
    "python": "mne.preprocessing.compute_maxwell_basis",
    "api": [
-    "MaxwellFilter"
+    "compute_maxwell_basis()",
+    "MaxwellFilter::computeBasis"
    ],
-   "differences": "the SSS basis is computed inside MaxwellFilter; no separate basis API"
+   "oracles": [
+    "test_dsp_maxwell_python"
+   ]
   },
   {
    "python": "mne.preprocessing.compute_proj_ecg",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ssp"
+   ],
    "api": [
-    "ArtifactDetector::computeProjEcg"
+    "ArtifactDetector::computeProjEcg",
+    "ArtifactProjectionParams"
    ],
    "oracles": [
-    "test_dsp_artifact_detector"
+    "test_dsp_artifact_detector",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported."
+   "note": "average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported"
   },
   {
    "python": "mne.preprocessing.compute_proj_eog",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ssp"
+   ],
    "api": [
-    "ArtifactDetector::computeProjEog"
+    "ArtifactDetector::computeProjEog",
+    "ArtifactProjectionParams"
    ],
    "oracles": [
-    "test_dsp_artifact_detector"
+    "test_dsp_artifact_detector",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported."
+   "note": "average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported"
   },
   {
    "python": "mne.preprocessing.compute_proj_hfc",
@@ -4142,24 +4403,28 @@
   {
    "python": "mne.preprocessing.create_ecg_epochs",
    "api": [
+    "create_ecg_epochs()",
     "ArtifactDetector::detectEcg",
     "Epochs"
    ],
    "oracles": [
-    "test_dsp_artifact_detector"
+    "test_dsp_artifact_detector",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "no combined detect+epoch helper"
+   "note": "the epochs of every channel without baseline (the defaults); reject, flat and keep_ecg are not ported"
   },
   {
    "python": "mne.preprocessing.create_eog_epochs",
    "api": [
+    "create_eog_epochs()",
     "ArtifactDetector::detectEog",
     "Epochs"
    ],
    "oracles": [
-    "test_dsp_artifact_detector"
+    "test_dsp_artifact_detector",
+    "test_dsp_preprocessing_python"
    ],
-   "differences": "no combined detect+epoch helper"
+   "note": "the epochs of every channel without baseline (the defaults); reject and flat are not ported"
   },
   {
    "python": "mne.preprocessing.equalize_bads"
@@ -4167,15 +4432,26 @@
   {
    "python": "mne.preprocessing.find_bad_channels_lof",
    "api": [
-    "BadChannelsLof"
-   ]
+    "find_bad_channels_lof()",
+    "BadChannelsLOFParams",
+    "local_outlier_factor()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "Euclidean metric only"
   },
   {
    "python": "mne.preprocessing.find_bad_channels_maxwell",
+   "commands": [
+    "mne_analyze:analyze.preprocess.maxwell"
+   ],
    "api": [
     "BadChannelsMaxwell::find"
    ],
-   "differences": "robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels"
+   "oracles": [
+    "test_dsp_maxwell_python"
+   ]
   },
   {
    "python": "mne.preprocessing.find_ecg_events",
@@ -4198,8 +4474,12 @@
   {
    "python": "mne.preprocessing.fix_stim_artifact",
    "api": [
-    "StimArtifact"
-   ]
+    "fix_stim_artifact()"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "on the data matrix: the rows to repair are given (MNE-Python's default are the data channels); Raw only, no Epochs or Evoked"
   },
   {
    "python": "mne.preprocessing.get_score_funcs",
@@ -4208,22 +4488,24 @@
   {
    "python": "mne.preprocessing.ica_find_ecg_events",
    "api": [
+    "ica_find_ecg_events()",
     "ArtifactDetector::detectEcg"
    ],
    "oracles": [
+    "test_dsp_ica_python",
     "test_dsp_artifact_detector"
-   ],
-   "differences": "needs an Info ECG channel; no ICA-source input"
+   ]
   },
   {
    "python": "mne.preprocessing.ica_find_eog_events",
    "api": [
+    "ica_find_eog_events()",
     "ArtifactDetector::detectEog"
    ],
    "oracles": [
+    "test_dsp_ica_python",
     "test_dsp_artifact_detector"
-   ],
-   "differences": "needs an Info EOG channel; no ICA-source input"
+   ]
   },
   {
    "python": "mne.preprocessing.ieeg.make_montage_volume",
@@ -4240,7 +4522,11 @@
   {
    "python": "mne.preprocessing.infomax",
    "api": [
+    "infomax()",
     "ExtendedInfomax"
+   ],
+   "oracles": [
+    "test_dsp_ica_python"
    ]
   },
   {
@@ -4249,11 +4535,18 @@
   },
   {
    "python": "mne.preprocessing.maxwell_filter",
+   "commands": [
+    "mne_analyze:analyze.preprocess.maxwell"
+   ],
    "api": [
+    "maxwell_filter()",
     "MaxwellFilter",
     "MovementCompensation"
    ],
-   "differences": "SSS and tSSS with fine calibration and movement compensation; no oracle against mne.preprocessing.maxwell_filter yet"
+   "oracles": [
+    "test_dsp_maxwell_python"
+   ],
+   "note": "SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation"
   },
   {
    "python": "mne.preprocessing.maxwell_filter_prepare_emptyroom",
@@ -4279,7 +4572,10 @@
   {
    "python": "mne.preprocessing.read_fine_calibration",
    "api": [
-    "FineCalibration"
+    "FineCalibration::read"
+   ],
+   "oracles": [
+    "test_dsp_maxwell_python"
    ]
   },
   {
@@ -4305,6 +4601,9 @@
    "python": "mne.preprocessing.write_fine_calibration",
    "api": [
     "FineCalibration::write"
+   ],
+   "oracles": [
+    "test_dsp_maxwell_python"
    ]
   },
   {
@@ -4589,7 +4888,13 @@
    "commands": [
     "cli:mne_rename_channels"
    ],
-   "note": "renames the channels of a FIFF file"
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    "test_dsp_preprocessing_python"
+   ],
+   "note": "Info::rename_channels renames in the info; mne_rename_channels in a FIFF file"
   },
   {
    "python": "mne.scale_bem",

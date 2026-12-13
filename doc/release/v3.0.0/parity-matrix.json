@@ -126,13 +126,13 @@
  "summary": {
   "total": 1155,
   "by_status": {
-   "parity": 158,
-   "partial": 309,
-   "missing": 446,
+   "parity": 223,
+   "partial": 265,
+   "missing": 425,
    "out-of-scope": 242
   },
   "in_scope": 913,
-  "parity_share": 17.3,
+  "parity_share": 24.4,
   "by_area": {
    "io": {
     "parity": 8,
@@ -144,22 +144,22 @@
     "parity_share": 16.0
    },
    "info": {
-    "parity": 15,
-    "partial": 22,
-    "missing": 14,
+    "parity": 20,
+    "partial": 18,
+    "missing": 13,
     "out-of-scope": 4,
     "total": 55,
     "in_scope": 51,
-    "parity_share": 29.4
+    "parity_share": 39.2
    },
    "preprocessing": {
-    "parity": 22,
-    "partial": 61,
-    "missing": 57,
+    "parity": 81,
+    "partial": 22,
+    "missing": 37,
     "out-of-scope": 10,
     "total": 150,
     "in_scope": 140,
-    "parity_share": 15.7
+    "parity_share": 57.9
    },
    "epochs": {
     "parity": 20,
@@ -207,13 +207,13 @@
     "parity_share": 60.0
    },
    "anatomy": {
-    "parity": 30,
-    "partial": 40,
+    "parity": 31,
+    "partial": 39,
     "missing": 22,
     "out-of-scope": 12,
     "total": 104,
     "in_scope": 92,
-    "parity_share": 32.6
+    "parity_share": 33.7
    },
    "source_imaging": {
     "parity": 25,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 156,
-    "partial": 295,
-    "missing": 399,
+    "parity": 221,
+    "partial": 251,
+    "missing": 378,
     "out-of-scope": 242,
     "total": 1092,
     "in_scope": 850,
-    "parity_share": 18.4
+    "parity_share": 26.0
    },
    "mne-bids": {
     "parity": 2,
@@ -1356,6 +1356,98 @@
    "deprecated": false
   },
   {
+   "python": "mne.Info.rename_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "info",
+   "status": "parity",
+   "commands": [
+    "cli:mne_rename_channels"
+   ],
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.set_channel_types",
+   "package": "mne",
+   "kind": "method",
+   "area": "info",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Info::set_channel_types"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.Info.set_meas_date",
+   "package": "mne",
+   "kind": "method",
+   "area": "info",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Info::set_meas_date"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.channel_indices_by_type",
    "package": "mne",
    "kind": "function",
@@ -1759,6 +1851,74 @@
    "deprecated": false
   },
   {
+   "python": "mne.pick_types",
+   "package": "mne",
+   "kind": "function",
+   "area": "info",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "InfoBase::pick",
+    "InfoBase::pick_types"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_core_info",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "every channel type by InfoBase::pick(types, exclude_bads); InfoBase::pick_types keeps the meg/eeg/stim flags of MNE-C",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.rename_channels",
+   "package": "mne",
+   "kind": "function",
+   "area": "info",
+   "status": "parity",
+   "commands": [
+    "cli:mne_rename_channels"
+   ],
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "Info::rename_channels renames in the info; mne_rename_channels in a FIFF file",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.Info.anonymize",
    "package": "mne",
    "kind": "method",
@@ -1805,23 +1965,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.Info.rename_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "info",
-   "status": "partial",
-   "commands": [
-    "cli:mne_rename_channels"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.Info.save",
    "package": "mne",
    "kind": "method",
@@ -1833,23 +1976,6 @@
    ],
    "oracles": [],
    "differences": "no stand-alone -info.fif writer",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.Info.set_meas_date",
-   "package": "mne",
-   "kind": "method",
-   "area": "info",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "Info::set_meas_date"
-   ],
-   "oracles": [],
-   "differences": "",
    "note": "",
    "view": "",
    "reason": "",
@@ -2101,29 +2227,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.pick_types",
-   "package": "mne",
-   "kind": "function",
-   "area": "info",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "InfoBase::pick_types"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_core_info",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "only meg/eeg/stim flags; no eog/ecg/seeg…",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.read_vectorview_selection",
    "package": "mne",
    "kind": "function",
@@ -2136,23 +2239,6 @@
    "oracles": [],
    "differences": "reads .sel; no name filter or space fixing",
    "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.rename_channels",
-   "package": "mne",
-   "kind": "function",
-   "area": "info",
-   "status": "partial",
-   "commands": [
-    "cli:mne_rename_channels"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "renames the channels of a FIFF file",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -2185,21 +2271,6 @@
    "oracles": [],
    "differences": "",
    "note": "no montage from the digitization of an Info",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.Info.set_channel_types",
-   "package": "mne",
-   "kind": "method",
-   "area": "info",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no change of channel types",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -2493,6 +2564,96 @@
    "deprecated": false
   },
   {
+   "python": "mne.chpi.head_pos_to_trans_rot_t",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "head_pos_to_trans_rot_t()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.read_head_pos",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "MovementCompensation::read_head_pos"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.chpi.write_head_pos",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "MovementCompensation::write_head_pos"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.compute_proj_epochs",
    "package": "mne",
    "kind": "function",
@@ -2550,6 +2711,63 @@
    "deprecated": false
   },
   {
+   "python": "mne.filter.construct_iir_filter",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "IIRFilter::designButterworth",
+    "estimate_ringing_samples()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "ftype 'butter' (the default) with output 'sos'; Chebyshev, elliptic and Bessel designs are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.create_filter",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "FIRFilter::designMne",
+    "IIRFilter::designButterworth",
+    "FilterKernel"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the FIR kernel (firwin, Hamming, automatic length and transition bands; low-, high-, band-pass and band-stop) and the Butterworth sections; firwin2 and minimum phase are FIRFilter::firwin2 and minimum_phase_fir()",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.filter.design_mne_c_filter",
    "package": "mne",
    "kind": "function",
@@ -2573,6 +2791,60 @@
    "deprecated": false
   },
   {
+   "python": "mne.filter.detrend",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "detrend()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.estimate_ringing_samples",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "estimate_ringing_samples()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.filter.filter_data",
    "package": "mne",
    "kind": "function",
@@ -2582,6 +2854,8 @@
     "mne_browse:browse.filter"
    ],
    "api": [
+    "FIRFilter::filterData",
+    "iir_filter_data()",
     "FIRFilter",
     "IIRFilter"
    ],
@@ -2590,6 +2864,135 @@
      "oracle": "test_dsp_fir_filter",
      "generators": [],
      "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.notch_filter",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "FIRFilter::notchData",
+    "FIRFilter::designMneNotch"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "method 'fir' (the default); spectrum_fit is not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.filter.resample",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Resample::resampleFft",
+    "Resample::resamplePolyphase",
+    "Resample"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "add_channels()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.add_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_browse:browse.proj.load"
+   ],
+   "api": [
+    "add_proj()",
+    "Projection"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
     }
    ],
    "differences": "",
@@ -2651,6 +3054,36 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.append",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "append_raw()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.apply_gradient_compensation",
    "package": "mne",
    "kind": "method",
@@ -2672,6 +3105,34 @@
       "src/tests/test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif",
       "src/tests/test_fwd_ctf_comp_python/data/ctf_grade1_raw.fif",
       "src/tests/test_fwd_ctf_comp_python/data/ctf_grade3_raw.fif"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.apply_hilbert",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "apply_hilbert()",
+    "hilbert_envelope()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
      ]
     }
    ],
@@ -2712,6 +3173,131 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.crop",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "crop_raw()",
+    "crop_span()",
+    "Raw::read_raw_segment_times"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.crop_by_annotations",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "crop_by_annotations()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.del_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_browse:browse.proj.remove"
+   ],
+   "api": [
+    "del_proj()",
+    "Projection"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.drop_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "drop_channels()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.filter",
    "package": "mne",
    "kind": "method",
@@ -2719,11 +3305,14 @@
    "status": "parity",
    "commands": [
     "mne_browse:browse.filter",
+    "mne_analyze:analyze.preprocess.filter",
     "cli:mne_process_raw"
    ],
    "api": [
     "RawFilter",
-    "FIRFilter"
+    "FIRFilter",
+    "filter_raw()",
+    "iir_filter_data()"
    ],
    "oracles": [
     {
@@ -2742,6 +3331,45 @@
      ],
      "fixtures": [
       "src/tests/test_dsp_universal_brain_python/data/ubm_preprocessing_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.get_channel_types",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "InfoBase::channel_type"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
      ]
     }
    ],
@@ -2798,16 +3426,51 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.load_bad_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_browse:browse.bads.load",
+    "cli:mne_mark_bad_channels"
+   ],
+   "api": [
+    "load_bad_channels()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.notch_filter",
    "package": "mne",
    "kind": "method",
    "area": "preprocessing",
    "status": "parity",
    "commands": [
-    "mne_browse:browse.filter"
+    "mne_browse:browse.filter",
+    "mne_analyze:analyze.preprocess.filter"
    ],
    "api": [
-    "notch_filter()"
+    "FIRFilter::notchData",
+    "filter_raw()"
    ],
    "oracles": [
     {
@@ -2826,6 +3489,242 @@
      ],
      "fixtures": [
       "src/tests/test_dsp_universal_brain_python/data/ubm_preprocessing_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.pick",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_browse:browse.selection"
+   ],
+   "api": [
+    "InfoBase::pick",
+    "pick_raw()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.pick_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "InfoBase::pick",
+    "pick_raw()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.pick_types",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "InfoBase::pick",
+    "pick_raw()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "pick_types(meg='grad', eog=True) is InfoBase::pick({\"grad\", \"eog\"}, true)",
+   "view": "",
+   "reason": "",
+   "deprecated": true
+  },
+  {
+   "python": "mne.io.Raw.rename_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "cli:mne_rename_channels"
+   ],
+   "api": [
+    "Info::rename_channels"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.reorder_channels",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "reorder_channels()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.resample",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.resample"
+   ],
+   "api": [
+    "resample_raw()",
+    "Resample",
+    "UniversalBrainPreprocessor"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_dsp_universal_brain_python",
+     "generators": [
+      "src/tests/test_dsp_universal_brain_python/data/make_ubm_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_universal_brain_python/data/ubm_preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the stimulus channels and the events resampled with the data; annotations are not part of the recording in memory",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.rescale",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "rescale_channels()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
      ]
     }
    ],
@@ -2862,6 +3761,96 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.savgol_filter",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "savgol_filter()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_filter_python",
+     "generators": [
+      "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_filter_python/data/filter_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_annotations",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_browse:browse.annotations.load"
+   ],
+   "api": [
+    "set_annotations()",
+    "Annotations"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the times as MNE-Python keeps them to a microsecond of the measurement date",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_channel_types",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Info::set_channel_types"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.set_eeg_reference",
    "package": "mne",
    "kind": "method",
@@ -2878,6 +3867,723 @@
      "oracle": "test_dsp_eeg_reference",
      "generators": [],
      "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.set_meas_date",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_anonymize:anonymize.options"
+   ],
+   "api": [
+    "Info::set_meas_date"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA",
+   "package": "mne",
+   "kind": "class",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
+   "api": [
+    "ICA",
+    "PicardICA",
+    "ExtendedInfomax",
+    "ICALabel"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.apply",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
+   "api": [
+    "ICA::apply"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_ecg",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
+   "api": [
+    "ICA::find_bads_ecg",
+    "ICALabel"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.find_bads_eog",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
+   "api": [
+    "ICA::find_bads_eog",
+    "ICALabel"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.fit",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ica"
+   ],
+   "api": [
+    "ICA::fit",
+    "PicardICA",
+    "ExtendedInfomax"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "fastica and infomax (extended) compared; picard is not in the pinned reference environment",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_channel_types",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ICA::get_channel_types"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_components",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ICA::get_components"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_explained_variance_ratio",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ICA::get_explained_variance_ratio"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.get_sources",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ICA::get_sources"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ICA.score_sources",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ICA::score_sources"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_break",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "annotate_break()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_movement",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "annotate_movement()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the HPI coil positions are given (Info holds no hpi_results)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_muscle_zscore",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "annotate_muscle_zscore()",
+    "AnnotateArtifact"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_annotate_artifact",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "no BAD_ACQ_SKIP spans left out (reject_by_annotation)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.annotate_nan",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "annotate_nan()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_average_dev_head_t",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_average_dev_head_t()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "one recording at a time (MNE-Python also averages over a list)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_maxwell_basis",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_maxwell_basis()",
+    "MaxwellFilter::computeBasis"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_ecg",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ssp"
+   ],
+   "api": [
+    "ArtifactDetector::computeProjEcg",
+    "ArtifactProjectionParams"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.compute_proj_eog",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.ssp"
+   ],
+   "api": [
+    "ArtifactDetector::computeProjEog",
+    "ArtifactProjectionParams"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.create_ecg_epochs",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "create_ecg_epochs()",
+    "ArtifactDetector::detectEcg",
+    "Epochs"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the epochs of every channel without baseline (the defaults); reject, flat and keep_ecg are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.create_eog_epochs",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "create_eog_epochs()",
+    "ArtifactDetector::detectEog",
+    "Epochs"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the epochs of every channel without baseline (the defaults); reject and flat are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_lof",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "find_bad_channels_lof()",
+    "BadChannelsLOFParams",
+    "local_outlier_factor()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "Euclidean metric only",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.find_bad_channels_maxwell",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.maxwell"
+   ],
+   "api": [
+    "BadChannelsMaxwell::find",
+    "BadChannelsMaxwell"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
     }
    ],
    "differences": "",
@@ -2933,6 +4639,163 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.fix_stim_artifact",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "fix_stim_artifact()",
+    "StimArtifact"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_preprocessing_python",
+     "generators": [
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "on the data matrix: the rows to repair are given (MNE-Python's default are the data channels); Raw only, no Epochs or Evoked",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ica_find_ecg_events",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ica_find_ecg_events()",
+    "ArtifactDetector::detectEcg"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.ica_find_eog_events",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "ica_find_eog_events()",
+    "ArtifactDetector::detectEog"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_dsp_artifact_detector",
+     "generators": [],
+     "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.infomax",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "infomax()",
+    "ExtendedInfomax"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_ica_python",
+     "generators": [
+      "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_ica_python/data/ica_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.maxwell_filter",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.preprocess.maxwell"
+   ],
+   "api": [
+    "maxwell_filter()",
+    "MaxwellFilter",
+    "MovementCompensation"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.peak_finder",
    "package": "mne",
    "kind": "function",
@@ -2948,6 +4811,63 @@
      "oracle": "test_dsp_artifact_detector",
      "generators": [],
      "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.read_fine_calibration",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "FineCalibration::read",
+    "FineCalibration"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.write_fine_calibration",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "FineCalibration::write"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
     }
    ],
    "differences": "",
@@ -3179,40 +5099,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.chpi.read_head_pos",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "MovementCompensation::read_head_pos"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.chpi.write_head_pos",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "MovementCompensation::write_head_pos"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.compute_proj_evoked",
    "package": "mne",
    "kind": "function",
@@ -3241,74 +5127,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.filter.construct_iir_filter",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "IIRFilter"
-   ],
-   "oracles": [],
-   "differences": "Butterworth second-order sections; no Chebyshev or elliptic designs",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.filter.create_filter",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "FilterKernel"
-   ],
-   "oracles": [],
-   "differences": "FIR firwin and IIR Butterworth; no filter dictionary output",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.filter.notch_filter",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "notch_filter()"
-   ],
-   "oracles": [],
-   "differences": "FIR notch at the line frequency and its harmonics; no spectrum_fit",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.filter.resample",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "Resample"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.io.Raw.add_events",
    "package": "mne",
    "kind": "method",
@@ -3320,25 +5138,6 @@
    "api": [],
    "oracles": [],
    "differences": "adds triggers to the stimulus channel of a FIFF file",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.add_proj",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "mne_browse:browse.proj.load"
-   ],
-   "api": [
-    "Projection"
-   ],
-   "oracles": [],
-   "differences": "",
    "note": "",
    "view": "",
    "reason": "",
@@ -3375,42 +5174,6 @@
    ],
    "oracles": [],
    "differences": "on the data matrix; no RawTFR",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.crop",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "Raw::read_raw_segment_times"
-   ],
-   "oracles": [],
-   "differences": "reads a span; no in-place crop of a Raw",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.del_proj",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "mne_browse:browse.proj.remove"
-   ],
-   "api": [
-    "Projection"
-   ],
-   "oracles": [],
-   "differences": "",
    "note": "",
    "view": "",
    "reason": "",
@@ -3468,170 +5231,33 @@
    "deprecated": false
   },
   {
-   "python": "mne.io.Raw.get_channel_types",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "InfoBase::channel_type"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.load_bad_channels",
+   "python": "mne.io.Raw.interpolate_bads",
    "package": "mne",
    "kind": "method",
    "area": "preprocessing",
    "status": "partial",
    "commands": [
-    "mne_browse:browse.bads.load",
-    "cli:mne_mark_bad_channels"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.pick",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "mne_browse:browse.selection"
+    "mne_analyze:analyze.preprocess.interpolate_bads"
    ],
    "api": [
-    "InfoBase::pick_types",
-    "InfoBase::pick_channels"
-   ],
-   "oracles": [],
-   "differences": "picks are index vectors the reader applies; no in-place pick of a Raw",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.pick_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "InfoBase::pick_channels"
-   ],
-   "oracles": [],
-   "differences": "picks are index vectors the reader applies",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": true
-  },
-  {
-   "python": "mne.io.Raw.pick_types",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "InfoBase::pick_types"
-   ],
-   "oracles": [],
-   "differences": "only meg/eeg/stim flags",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": true
-  },
-  {
-   "python": "mne.io.Raw.rename_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "cli:mne_rename_channels"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.resample",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "Resample",
-    "UniversalBrainPreprocessor"
+    "interpolate_bads()",
+    "make_interpolation_matrix()"
    ],
    "oracles": [
     {
-     "oracle": "test_dsp_universal_brain_python",
+     "oracle": "test_dsp_preprocessing_python",
      "generators": [
-      "src/tests/test_dsp_universal_brain_python/data/make_ubm_preprocessing_oracle.py"
+      "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_dsp_universal_brain_python/data/ubm_preprocessing_oracle.json"
+      "src/tests/test_dsp_preprocessing_python/data/bads.txt",
+      "src/tests/test_dsp_preprocessing_python/data/bads_force.txt",
+      "src/tests/test_dsp_preprocessing_python/data/head_pos.pos",
+      "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json"
      ]
     }
    ],
-   "differences": "polyphase resampling of the data matrix; events and annotations are not resampled with it",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.set_annotations",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "mne_browse:browse.annotations.load"
-   ],
-   "api": [
-    "Annotations"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.set_meas_date",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [
-    "mne_anonymize:anonymize.options"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "through the anonymizer's date options",
+   "differences": "EEG by spherical splines as MNE-Python; bad MEG channels are not interpolated by field mapping (maxwell_filter() reconstructs them)",
    "note": "",
    "view": "",
    "reason": "",
@@ -3678,78 +5304,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.ICA",
-   "package": "mne",
-   "kind": "class",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICA",
-    "PicardICA",
-    "ExtendedInfomax",
-    "ICALabel"
-   ],
-   "oracles": [],
-   "differences": "stateless functions; no info-aware object or save",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.apply",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICA"
-   ],
-   "oracles": [],
-   "differences": "removes components from the data matrix",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.find_bads_ecg",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::detectEcg",
-    "ICALabel"
-   ],
-   "oracles": [],
-   "differences": "ICALabel labels components; no correlation with an ECG channel",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.find_bads_eog",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICALabel"
-   ],
-   "oracles": [],
-   "differences": "ICALabel labels components; no correlation with an EOG channel",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.ICA.find_bads_muscle",
    "package": "mne",
    "kind": "method",
@@ -3761,59 +5315,6 @@
    ],
    "oracles": [],
    "differences": "ICALabel labels muscle components; no spectral slope criterion",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.fit",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICA",
-    "PicardICA",
-    "ExtendedInfomax"
-   ],
-   "oracles": [],
-   "differences": "fastica, picard and infomax on the data matrix; no Info-aware object or rejection",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.get_components",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICA"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.get_sources",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ICA"
-   ],
-   "oracles": [],
-   "differences": "the sources of the data matrix",
    "note": "",
    "view": "",
    "reason": "",
@@ -3861,30 +5362,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.annotate_muscle_zscore",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "annotate_muscle_zscore()",
-    "AnnotateArtifact"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_annotate_artifact",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "automatic channel-type choice only",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.compute_bridged_electrodes",
    "package": "mne",
    "kind": "function",
@@ -3926,268 +5403,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.compute_maxwell_basis",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "MaxwellFilter"
-   ],
-   "oracles": [],
-   "differences": "the SSS basis is computed inside MaxwellFilter; no separate basis API",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.compute_proj_ecg",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::computeProjEcg",
-    "ArtifactProjectionParams"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.compute_proj_eog",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::computeProjEog"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.create_ecg_epochs",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::detectEcg",
-    "Epochs"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "no combined detect+epoch helper",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.create_eog_epochs",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::detectEog",
-    "Epochs"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "no combined detect+epoch helper",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.find_bad_channels_lof",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "BadChannelsLof"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.find_bad_channels_maxwell",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "BadChannelsMaxwell::find",
-    "BadChannelsMaxwell"
-   ],
-   "oracles": [],
-   "differences": "robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.fix_stim_artifact",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "StimArtifact"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ica_find_ecg_events",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::detectEcg"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "needs an Info ECG channel; no ICA-source input",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ica_find_eog_events",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ArtifactDetector::detectEog"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_dsp_artifact_detector",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "needs an Info EOG channel; no ICA-source input",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.infomax",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "ExtendedInfomax"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.maxwell_filter",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "MaxwellFilter",
-    "MovementCompensation"
-   ],
-   "oracles": [],
-   "differences": "SSS and tSSS with fine calibration and movement compensation; no oracle against mne.preprocessing.maxwell_filter yet",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.read_fine_calibration",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "FineCalibration"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.regress_artifact",
    "package": "mne",
    "kind": "function",
@@ -4199,23 +5414,6 @@
    ],
    "oracles": [],
    "differences": "matrix input; no betas input or output",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.write_fine_calibration",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "FineCalibration::write"
-   ],
-   "oracles": [],
-   "differences": "",
    "note": "",
    "view": "",
    "reason": "",
@@ -4282,21 +5480,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.chpi.head_pos_to_trans_rot_t",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no conversion of head positions to translations and rotations",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.chpi.refit_hpi",
    "package": "mne",
    "kind": "function",
@@ -4307,111 +5490,6 @@
    "oracles": [],
    "differences": "",
    "note": "no refit of the digitized HPI coils",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.filter.detrend",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no linear detrending API",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.filter.estimate_ringing_samples",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no ringing estimate of IIR filters",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.add_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no API appends channels to a recording",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.append",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no API joins recordings end to end",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.apply_hilbert",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no Hilbert transform of recordings (internal to the envelope metrics)",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.crop_by_annotations",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no cropping by annotations",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.drop_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "channels are excluded by picks; no drop on a Raw",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -4432,21 +5510,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.io.Raw.interpolate_bads",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no spherical-spline interpolation of bad channels",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.io.Raw.interpolate_to",
    "package": "mne",
    "kind": "method",
@@ -4457,66 +5520,6 @@
    "oracles": [],
    "differences": "",
    "note": "no interpolation to another montage",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.reorder_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no channel reordering",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.rescale",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no rescaling of channels",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.savgol_filter",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no Savitzky-Golay filter",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.set_channel_types",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no change of channel types",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -4537,36 +5540,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.ICA.get_channel_types",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no Info-aware ICA object",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.ICA.get_explained_variance_ratio",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no explained variance",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.ICA.save",
    "package": "mne",
    "kind": "method",
@@ -4582,66 +5555,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.ICA.score_sources",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no scoring of sources",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.annotate_break",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "break annotation not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.annotate_movement",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "movement annotation not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.annotate_nan",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "NaN annotation not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.apply_pca_obs",
    "package": "mne",
    "kind": "function",
@@ -4652,21 +5565,6 @@
    "oracles": [],
    "differences": "",
    "note": "PCA-OBS cardiac removal not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.compute_average_dev_head_t",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "average device->head transform not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -10517,6 +11415,37 @@
    "deprecated": false
   },
   {
+   "python": "mne.bem.fit_sphere_to_headshape",
+   "package": "mne",
+   "kind": "function",
+   "area": "anatomy",
+   "status": "parity",
+   "commands": [
+    "cli:mne_fit_sphere_to_surf"
+   ],
+   "api": [
+    "fit_sphere_to_headshape()",
+    "SensorFieldMapper::fitSphereOrigin"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_maxwell_python",
+     "generators": [
+      "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json",
+      "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "fit_sphere_to_headshape() fits the head shape as MNE-Python (dig_kinds='auto'); mne_fit_sphere_to_surf fits a surface",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.bem.make_flash_bem",
    "package": "mne",
    "kind": "function",
@@ -11325,25 +12254,6 @@
    "api": [],
    "oracles": [],
    "differences": "part of mne_flash_bem",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.bem.fit_sphere_to_headshape",
-   "package": "mne",
-   "kind": "function",
-   "area": "anatomy",
-   "status": "partial",
-   "commands": [
-    "cli:mne_fit_sphere_to_surf"
-   ],
-   "api": [
-    "SensorFieldMapper::fitSphereOrigin"
-   ],
-   "oracles": [],
-   "differences": "the field mapper fits the head shape as MNE-Python; mne_fit_sphere_to_surf fits a surface",
    "note": "",
    "view": "",
    "reason": "",

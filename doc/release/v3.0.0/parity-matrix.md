@@ -3,22 +3,22 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.11.0**, mne-bids **0.17.0**, mne-connectivity **0.9.0**.
-- APIs: **1155**; at parity **158**, partial **309**, missing **446**, out of scope **242**.
-- Machine-rendered share at parity: **17.3 %** of 913 in-scope APIs (out of scope excluded).
+- APIs: **1155**; at parity **223**, partial **265**, missing **425**, out of scope **242**.
+- Machine-rendered share at parity: **24.4 %** of 913 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Data I/O | Data | 8 | 12 | 30 | 3 | 53 | 16.0 % |
-| Info, channels and montages | Data | 15 | 22 | 14 | 4 | 55 | 29.4 % |
-| Preprocessing | Preprocessing | 22 | 61 | 57 | 10 | 150 | 15.7 % |
+| Info, channels and montages | Data | 20 | 18 | 13 | 4 | 55 | 39.2 % |
+| Preprocessing | Preprocessing | 81 | 22 | 37 | 10 | 150 | 57.9 % |
 | Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 63 | 14 | 139 | 16.0 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
 | Statistics | Statistics | 15 | 0 | 10 | 0 | 25 | 60.0 % |
-| Anatomy, coregistration and forward | Source imaging | 30 | 40 | 22 | 12 | 104 | 32.6 % |
+| Anatomy, coregistration and forward | Source imaging | 31 | 39 | 22 | 12 | 104 | 33.7 % |
 | Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
 | Decoding | Decoding | 0 | 8 | 14 | 2 | 24 | 0.0 % |
@@ -31,7 +31,7 @@
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 156 | 295 | 399 | 242 | 1092 | 18.4 % |
+| mne | 221 | 251 | 378 | 242 | 1092 | 26.0 % |
 | mne-bids | 2 | 6 | 26 | 0 | 34 | 5.9 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -41,12 +41,12 @@
 |---|---:|---:|
 | Visualisation | 69 | 35 |
 | Events, epochs and evoked | 63 | 42 |
-| Preprocessing | 57 | 61 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
+| Preprocessing | 37 | 22 |
 | Data I/O | 30 | 12 |
 | BIDS | 26 | 6 |
-| Anatomy, coregistration and forward | 22 | 40 |
+| Anatomy, coregistration and forward | 22 | 39 |
 
 ## Data I/O
 
@@ -117,12 +117,15 @@ Out of scope:
 
 Measurement info, channel picks and types, montages, digitization and layouts.
 
-15 at parity, 22 partial, 14 missing, 4 out of scope.
+20 at parity, 18 partial, 13 missing, 4 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Info` | parity | `mne_analyze:analyze.file.inspect`, `mne_browse:browse.info`, `cli:mne_show_fiff`; `Info` | `test_core_info` |  |
 | `mne.Info.get_channel_types` | parity | `InfoBase::channel_type` | `test_core_info`, `test_fiff_core_python` |  |
+| `mne.Info.rename_channels` | parity | `cli:mne_rename_channels`; `Info::rename_channels` | `test_dsp_preprocessing_python` |  |
+| `mne.Info.set_channel_types` | parity | `Info::set_channel_types` | `test_dsp_preprocessing_python` |  |
+| `mne.Info.set_meas_date` | parity | `Info::set_meas_date` | `test_dsp_preprocessing_python` |  |
 | `mne.channel_indices_by_type` | parity | `InfoBase::channel_indices_by_type` | `test_fiff_core_python` |  |
 | `mne.channel_type` | parity | `InfoBase::channel_type` | `test_fiff_core_python` |  |
 | `mne.channels.read_dig_captrak` | parity | `read_dig_captrak()` | `test_core_dig_point_python` |  |
@@ -136,11 +139,11 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.pick_channels` | parity | `InfoBase::pick_channels` | `test_core_info` |  |
 | `mne.pick_channels_regexp` | parity | `InfoBase::pick_channels_regexp` | `test_fiff_core_python` |  |
 | `mne.pick_info` | parity | `Info::pick_info` | `test_core_info` |  |
+| `mne.pick_types` | parity | `InfoBase::pick`, `InfoBase::pick_types` | `test_core_info`, `test_dsp_preprocessing_python` | every channel type by InfoBase::pick(types, exclude_bads); InfoBase::pick_types keeps the meg/eeg/stim flags of MNE-C |
+| `mne.rename_channels` | parity | `cli:mne_rename_channels`; `Info::rename_channels` | `test_dsp_preprocessing_python` | Info::rename_channels renames in the info; mne_rename_channels in a FIFF file |
 | `mne.Info.anonymize` | partial | `cli:mne_anonymize`, `mne_anonymize:anonymize.run` | `test_mne_anonymize` | differs: anonymizes the info of FIFF files |
 | `mne.Info.normalize_proj` | partial | `Projection` | — | differs: projectors are normalised when they are made |
-| `mne.Info.rename_channels` | partial | `cli:mne_rename_channels` | — |  |
 | `mne.Info.save` | partial | `FIFFStream::write_info_base` | — | differs: no stand-alone -info.fif writer |
-| `mne.Info.set_meas_date` | partial | `Info::set_meas_date` | — |  |
 | `mne.channels.DigMontage` | partial | `DigMontage`, `DigPointSet`, `IEEGImplantation` | — | differs: no channel-name→position montage API |
 | `mne.channels.Layout` | partial | `Layout` | — |  |
 | `mne.channels.combine_channels` | partial | `ChannelDerivation::apply` | — | differs: weighted sums only; no median/std |
@@ -154,12 +157,9 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.channels.read_layout` | partial | `Layout` | — | differs: reads .lout and .lay layouts |
 | `mne.channels.transform_to_head` | partial | `DigPointSet::transform_to_head` | `test_core_transform` | differs: Fiducials must be present (no sphere-projected fallback). |
 | `mne.create_info` | partial | `Info` | — | differs: Info and its channel list are filled in directly; no constructor from names, rate and types |
-| `mne.pick_types` | partial | `InfoBase::pick_types` | `test_core_info` | differs: only meg/eeg/stim flags; no eog/ecg/seeg… |
 | `mne.read_vectorview_selection` | partial | `ChannelSelectionFile::read_sel` | — | differs: reads .sel; no name filter or space fixing |
-| `mne.rename_channels` | partial | `cli:mne_rename_channels` | — | renames the channels of a FIFF file |
 | `mne.use_coil_def` | partial | `SensorCoilSet::read_coil_defs` | — | differs: reader exists; ForwardSolver path hard-coded |
 | `mne.Info.get_montage` | missing | — | — | no montage from the digitization of an Info |
-| `mne.Info.set_channel_types` | missing | — | — | no change of channel types |
 | `mne.Info.set_montage` | missing | — | — | no set_montage on an Info |
 | `mne.channels.compute_native_head_t` | missing | — | — | native->head transform not ported |
 | `mne.channels.get_builtin_ch_adjacencies` | missing | — | — | builtin adjacency database not ported |
@@ -181,28 +181,87 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-22 at parity, 61 partial, 57 missing, 10 out of scope.
+81 at parity, 22 partial, 37 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Projection` | parity | `mne_browse:browse.proj.list`; `Projection` | `test_core_projection_python` |  |
 | `mne.add_reference_channels` | parity | `add_reference_channels()` | `test_dsp_eeg_reference` |  |
+| `mne.chpi.head_pos_to_trans_rot_t` | parity | `head_pos_to_trans_rot_t()` | `test_dsp_preprocessing_python` |  |
+| `mne.chpi.read_head_pos` | parity | `MovementCompensation::read_head_pos` | `test_dsp_preprocessing_python` |  |
+| `mne.chpi.write_head_pos` | parity | `MovementCompensation::write_head_pos` | `test_dsp_preprocessing_python` |  |
 | `mne.compute_proj_epochs` | parity | `Projection::compute_from_raw` | `test_fiff_core_python` |  |
 | `mne.compute_proj_raw` | parity | `mne_browse:browse.proj.compute`; `Projection::compute_from_raw` | `test_browse_core` | browse.proj.compute segments continuous data as MNE-Python; the library's Projection::compute_from_raw takes event-locked epochs |
+| `mne.filter.construct_iir_filter` | parity | `IIRFilter::designButterworth`, `estimate_ringing_samples()` | `test_dsp_filter_python` | ftype 'butter' (the default) with output 'sos'; Chebyshev, elliptic and Bessel designs are not ported |
+| `mne.filter.create_filter` | parity | `FIRFilter::designMne`, `IIRFilter::designButterworth`, `FilterKernel` | `test_dsp_filter_python` | the FIR kernel (firwin, Hamming, automatic length and transition bands; low-, high-, band-pass and band-stop) and the Butterworth sections; firwin2 and minimum phase are FIRFilter::firwin2 and minimum_phase_fir() |
 | `mne.filter.design_mne_c_filter` | parity | `CosineFilter` | `test_filtering` |  |
-| `mne.filter.filter_data` | parity | `mne_browse:browse.filter`; `FIRFilter`, `IIRFilter` | `test_dsp_fir_filter` |  |
+| `mne.filter.detrend` | parity | `detrend()` | `test_dsp_filter_python` |  |
+| `mne.filter.estimate_ringing_samples` | parity | `estimate_ringing_samples()` | `test_dsp_filter_python` |  |
+| `mne.filter.filter_data` | parity | `mne_browse:browse.filter`; `FIRFilter::filterData`, `iir_filter_data()`, `FIRFilter`, `IIRFilter` | `test_dsp_fir_filter`, `test_dsp_filter_python` |  |
+| `mne.filter.notch_filter` | parity | `FIRFilter::notchData`, `FIRFilter::designMneNotch` | `test_dsp_filter_python` | method 'fir' (the default); spectrum_fit is not ported |
+| `mne.filter.resample` | parity | `Resample::resampleFft`, `Resample::resamplePolyphase`, `Resample` | `test_dsp_filter_python` |  |
+| `mne.io.Raw.add_channels` | parity | `add_channels()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.add_proj` | parity | `mne_browse:browse.proj.load`; `add_proj()`, `Projection` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.add_reference_channels` | parity | `add_reference_channels()` | `test_dsp_eeg_reference` |  |
 | `mne.io.Raw.anonymize` | parity | `cli:mne_anonymize`, `mne_anonymize:anonymize.run` | `test_mne_anonymize` |  |
+| `mne.io.Raw.append` | parity | `append_raw()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.apply_gradient_compensation` | parity | `cli:mne_compensate_data`; `Raw::apply_gradient_compensation` | `test_fwd_ctf_comp_python` |  |
+| `mne.io.Raw.apply_hilbert` | parity | `apply_hilbert()`, `hilbert_envelope()` | `test_dsp_filter_python` |  |
 | `mne.io.Raw.apply_proj` | parity | `mne_browse:browse.proj.toggle`, `mne_browse:browse.proj.all`; `Raw::activate_projections` | `test_browse_core` |  |
-| `mne.io.Raw.filter` | parity | `mne_browse:browse.filter`, `cli:mne_process_raw`; `RawFilter`, `FIRFilter` | `test_browse_core`, `test_dsp_universal_brain_python` |  |
+| `mne.io.Raw.crop` | parity | `crop_raw()`, `crop_span()`, `Raw::read_raw_segment_times` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.crop_by_annotations` | parity | `crop_by_annotations()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.del_proj` | parity | `mne_browse:browse.proj.remove`; `del_proj()`, `Projection` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.drop_channels` | parity | `drop_channels()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.filter` | parity | `mne_browse:browse.filter`, `mne_analyze:analyze.preprocess.filter`, `cli:mne_process_raw`; `RawFilter`, `FIRFilter`, `filter_raw()`, `iir_filter_data()` | `test_browse_core`, `test_dsp_universal_brain_python`, `test_dsp_filter_python` |  |
+| `mne.io.Raw.get_channel_types` | parity | `InfoBase::channel_type` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.get_data` | parity | `mne_browse:browse.data`; `Raw::read_raw_segment` | `test_fiff_raw_formats_python`, `test_io_read_raw` |  |
-| `mne.io.Raw.notch_filter` | parity | `mne_browse:browse.filter`; `notch_filter()` | `test_browse_core`, `test_dsp_universal_brain_python` |  |
+| `mne.io.Raw.load_bad_channels` | parity | `mne_browse:browse.bads.load`, `cli:mne_mark_bad_channels`; `load_bad_channels()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.notch_filter` | parity | `mne_browse:browse.filter`, `mne_analyze:analyze.preprocess.filter`; `FIRFilter::notchData`, `filter_raw()` | `test_browse_core`, `test_dsp_universal_brain_python`, `test_dsp_filter_python` |  |
+| `mne.io.Raw.pick` | parity | `mne_browse:browse.selection`; `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.pick_channels` | parity | `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` | deprecated in MNE-Python |
+| `mne.io.Raw.pick_types` | parity | `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` | pick_types(meg='grad', eog=True) is InfoBase::pick({"grad", "eog"}, true); deprecated in MNE-Python |
+| `mne.io.Raw.rename_channels` | parity | `cli:mne_rename_channels`; `Info::rename_channels` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.reorder_channels` | parity | `reorder_channels()` | `test_dsp_preprocessing_python` |  |
+| `mne.io.Raw.resample` | parity | `mne_analyze:analyze.preprocess.resample`; `resample_raw()`, `Resample`, `UniversalBrainPreprocessor` | `test_dsp_filter_python`, `test_dsp_universal_brain_python` | the stimulus channels and the events resampled with the data; annotations are not part of the recording in memory |
+| `mne.io.Raw.rescale` | parity | `rescale_channels()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.save` | parity | `mne_browse:browse.raw.save`, `cli:mne_process_raw`; `FIFFFile::write_raw` | `test_fiff_raw_save_python` |  |
+| `mne.io.Raw.savgol_filter` | parity | `savgol_filter()` | `test_dsp_filter_python` |  |
+| `mne.io.Raw.set_annotations` | parity | `mne_browse:browse.annotations.load`; `set_annotations()`, `Annotations` | `test_dsp_preprocessing_python` | the times as MNE-Python keeps them to a microsecond of the measurement date |
+| `mne.io.Raw.set_channel_types` | parity | `Info::set_channel_types` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.set_eeg_reference` | parity | `mne_browse:browse.proj.eeg_reference`; `set_eeg_reference()` | `test_dsp_eeg_reference` |  |
+| `mne.io.Raw.set_meas_date` | parity | `mne_anonymize:anonymize.options`; `Info::set_meas_date` | `test_dsp_preprocessing_python` |  |
+| `mne.preprocessing.ICA` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA`, `PicardICA`, `ExtendedInfomax`, `ICALabel` | `test_dsp_ica_python` | ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save |
+| `mne.preprocessing.ICA.apply` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::apply` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.find_bads_ecg` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_ecg`, `ICALabel` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.find_bads_eog` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_eog`, `ICALabel` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.fit` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::fit`, `PicardICA`, `ExtendedInfomax` | `test_dsp_ica_python` | fastica and infomax (extended) compared; picard is not in the pinned reference environment |
+| `mne.preprocessing.ICA.get_channel_types` | parity | `ICA::get_channel_types` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.get_components` | parity | `ICA::get_components` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.get_explained_variance_ratio` | parity | `ICA::get_explained_variance_ratio` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.get_sources` | parity | `ICA::get_sources` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.score_sources` | parity | `ICA::score_sources` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.annotate_break` | parity | `annotate_break()` | `test_dsp_preprocessing_python` |  |
+| `mne.preprocessing.annotate_movement` | parity | `annotate_movement()` | `test_dsp_preprocessing_python` | the HPI coil positions are given (Info holds no hpi_results) |
+| `mne.preprocessing.annotate_muscle_zscore` | parity | `annotate_muscle_zscore()`, `AnnotateArtifact` | `test_dsp_annotate_artifact`, `test_dsp_preprocessing_python` | no BAD_ACQ_SKIP spans left out (reject_by_annotation) |
+| `mne.preprocessing.annotate_nan` | parity | `annotate_nan()` | `test_dsp_preprocessing_python` |  |
+| `mne.preprocessing.compute_average_dev_head_t` | parity | `compute_average_dev_head_t()` | `test_dsp_preprocessing_python` | one recording at a time (MNE-Python also averages over a list) |
+| `mne.preprocessing.compute_maxwell_basis` | parity | `compute_maxwell_basis()`, `MaxwellFilter::computeBasis` | `test_dsp_maxwell_python` |  |
+| `mne.preprocessing.compute_proj_ecg` | parity | `mne_analyze:analyze.preprocess.ssp`; `ArtifactDetector::computeProjEcg`, `ArtifactProjectionParams` | `test_dsp_artifact_detector`, `test_dsp_preprocessing_python` | average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported |
+| `mne.preprocessing.compute_proj_eog` | parity | `mne_analyze:analyze.preprocess.ssp`; `ArtifactDetector::computeProjEog`, `ArtifactProjectionParams` | `test_dsp_artifact_detector`, `test_dsp_preprocessing_python` | average=True, meg='separate' and the FIR filter (the defaults); raw_event, avg_ref and the IIR filter are not ported |
+| `mne.preprocessing.create_ecg_epochs` | parity | `create_ecg_epochs()`, `ArtifactDetector::detectEcg`, `Epochs` | `test_dsp_artifact_detector`, `test_dsp_preprocessing_python` | the epochs of every channel without baseline (the defaults); reject, flat and keep_ecg are not ported |
+| `mne.preprocessing.create_eog_epochs` | parity | `create_eog_epochs()`, `ArtifactDetector::detectEog`, `Epochs` | `test_dsp_artifact_detector`, `test_dsp_preprocessing_python` | the epochs of every channel without baseline (the defaults); reject and flat are not ported |
+| `mne.preprocessing.find_bad_channels_lof` | parity | `find_bad_channels_lof()`, `BadChannelsLOFParams`, `local_outlier_factor()` | `test_dsp_preprocessing_python` | Euclidean metric only |
+| `mne.preprocessing.find_bad_channels_maxwell` | parity | `mne_analyze:analyze.preprocess.maxwell`; `BadChannelsMaxwell::find`, `BadChannelsMaxwell` | `test_dsp_maxwell_python` |  |
 | `mne.preprocessing.find_ecg_events` | parity | `ArtifactDetector::detectEcg` | `test_dsp_artifact_detector` |  |
 | `mne.preprocessing.find_eog_events` | parity | `ArtifactDetector::detectEog` | `test_dsp_artifact_detector` |  |
+| `mne.preprocessing.fix_stim_artifact` | parity | `fix_stim_artifact()`, `StimArtifact` | `test_dsp_preprocessing_python` | on the data matrix: the rows to repair are given (MNE-Python's default are the data channels); Raw only, no Epochs or Evoked |
+| `mne.preprocessing.ica_find_ecg_events` | parity | `ica_find_ecg_events()`, `ArtifactDetector::detectEcg` | `test_dsp_ica_python`, `test_dsp_artifact_detector` |  |
+| `mne.preprocessing.ica_find_eog_events` | parity | `ica_find_eog_events()`, `ArtifactDetector::detectEog` | `test_dsp_ica_python`, `test_dsp_artifact_detector` |  |
+| `mne.preprocessing.infomax` | parity | `infomax()`, `ExtendedInfomax` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.maxwell_filter` | parity | `mne_analyze:analyze.preprocess.maxwell`; `maxwell_filter()`, `MaxwellFilter`, `MovementCompensation` | `test_dsp_maxwell_python` | SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation |
 | `mne.preprocessing.peak_finder` | parity | `peak_finder_mne()`, `PeakFinder` | `test_dsp_artifact_detector` |  |
+| `mne.preprocessing.read_fine_calibration` | parity | `FineCalibration::read`, `FineCalibration` | `test_dsp_maxwell_python` |  |
+| `mne.preprocessing.write_fine_calibration` | parity | `FineCalibration::write` | `test_dsp_maxwell_python` |  |
 | `mne.read_proj` | parity | `mne_browse:browse.proj.load`; `FIFFStream::read_proj` | `test_fiff_stream_python` |  |
 | `mne.set_bipolar_reference` | parity | `set_bipolar_reference()` | `test_dsp_eeg_reference` |  |
 | `mne.set_eeg_reference` | parity | `mne_browse:browse.proj.eeg_reference`; `set_eeg_reference()`, `EegReference` | `test_dsp_eeg_reference` |  |
@@ -213,91 +272,32 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.chpi.compute_head_pos` | partial | `HPIFit`, `HeadPositionStream` | — | differs: continuous head position of the real-time engine; no oracle against mne.chpi.compute_head_pos yet |
 | `mne.chpi.filter_chpi` | partial | `FilterChpi` | — |  |
 | `mne.chpi.get_chpi_info` | partial | `HPISensorSet` | — | differs: the coil frequencies come from the measurement info of the real-time HPI setup |
-| `mne.chpi.read_head_pos` | partial | `MovementCompensation::read_head_pos` | — |  |
-| `mne.chpi.write_head_pos` | partial | `MovementCompensation::write_head_pos` | — |  |
 | `mne.compute_proj_evoked` | partial | `Projection::compute_from_evoked` | `test_fiff_core_python` | differs: meg='separate' only; explained_var is not stored. |
-| `mne.filter.construct_iir_filter` | partial | `IIRFilter` | — | differs: Butterworth second-order sections; no Chebyshev or elliptic designs |
-| `mne.filter.create_filter` | partial | `FilterKernel` | — | differs: FIR firwin and IIR Butterworth; no filter dictionary output |
-| `mne.filter.notch_filter` | partial | `notch_filter()` | — | differs: FIR notch at the line frequency and its harmonics; no spectrum_fit |
-| `mne.filter.resample` | partial | `Resample` | — |  |
 | `mne.io.Raw.add_events` | partial | `cli:mne_add_triggers` | — | differs: adds triggers to the stimulus channel of a FIFF file |
-| `mne.io.Raw.add_proj` | partial | `mne_browse:browse.proj.load`; `Projection` | — |  |
 | `mne.io.Raw.compute_psd` | partial | `Spectrum::welch`, `Spectrum::multitaper` | — | differs: on the data matrix; no Raw-aware Spectrum |
 | `mne.io.Raw.compute_tfr` | partial | `AverageTFR::morlet`, `AverageTFR::multitaper` | — | differs: on the data matrix; no RawTFR |
-| `mne.io.Raw.crop` | partial | `Raw::read_raw_segment_times` | — | differs: reads a span; no in-place crop of a Raw |
-| `mne.io.Raw.del_proj` | partial | `mne_browse:browse.proj.remove`; `Projection` | — |  |
 | `mne.io.Raw.describe` | partial | `mne_browse:browse.info` | — | differs: a summary of the recording; no per-channel statistics table |
 | `mne.io.Raw.export` | partial | `cli:mne_raw2mat` | — | differs: MATLAB .mat only |
 | `mne.io.Raw.fix_mag_coil_types` | partial | `cli:mne_fix_mag_coil_types` | — |  |
-| `mne.io.Raw.get_channel_types` | partial | `InfoBase::channel_type` | — |  |
-| `mne.io.Raw.load_bad_channels` | partial | `mne_browse:browse.bads.load`, `cli:mne_mark_bad_channels` | — |  |
-| `mne.io.Raw.pick` | partial | `mne_browse:browse.selection`; `InfoBase::pick_types`, `InfoBase::pick_channels` | — | differs: picks are index vectors the reader applies; no in-place pick of a Raw |
-| `mne.io.Raw.pick_channels` | partial | `InfoBase::pick_channels` | — | differs: picks are index vectors the reader applies; deprecated in MNE-Python |
-| `mne.io.Raw.pick_types` | partial | `InfoBase::pick_types` | — | differs: only meg/eeg/stim flags; deprecated in MNE-Python |
-| `mne.io.Raw.rename_channels` | partial | `cli:mne_rename_channels` | — |  |
-| `mne.io.Raw.resample` | partial | `Resample`, `UniversalBrainPreprocessor` | `test_dsp_universal_brain_python` | differs: polyphase resampling of the data matrix; events and annotations are not resampled with it |
-| `mne.io.Raw.set_annotations` | partial | `mne_browse:browse.annotations.load`; `Annotations` | — |  |
-| `mne.io.Raw.set_meas_date` | partial | `mne_anonymize:anonymize.options` | — | differs: through the anonymizer's date options |
+| `mne.io.Raw.interpolate_bads` | partial | `mne_analyze:analyze.preprocess.interpolate_bads`; `interpolate_bads()`, `make_interpolation_matrix()` | `test_dsp_preprocessing_python` | differs: EEG by spherical splines as MNE-Python; bad MEG channels are not interpolated by field mapping (maxwell_filter() reconstructs them) |
 | `mne.io.Raw.set_montage` | partial | `DigMontage` | — | differs: montages fill the digitization; no set_montage on a Raw |
 | `mne.preprocessing.EOGRegression` | partial | `EOGRegression` | `test_dsp_eog_regression` | differs: matrix input; no Epochs/Evoked, picks argument, proj handling or saving |
-| `mne.preprocessing.ICA` | partial | `ICA`, `PicardICA`, `ExtendedInfomax`, `ICALabel` | — | differs: stateless functions; no info-aware object or save |
-| `mne.preprocessing.ICA.apply` | partial | `ICA` | — | differs: removes components from the data matrix |
-| `mne.preprocessing.ICA.find_bads_ecg` | partial | `ArtifactDetector::detectEcg`, `ICALabel` | — | differs: ICALabel labels components; no correlation with an ECG channel |
-| `mne.preprocessing.ICA.find_bads_eog` | partial | `ICALabel` | — | differs: ICALabel labels components; no correlation with an EOG channel |
 | `mne.preprocessing.ICA.find_bads_muscle` | partial | `ICALabel` | — | differs: ICALabel labels muscle components; no spectral slope criterion |
-| `mne.preprocessing.ICA.fit` | partial | `ICA`, `PicardICA`, `ExtendedInfomax` | — | differs: fastica, picard and infomax on the data matrix; no Info-aware object or rejection |
-| `mne.preprocessing.ICA.get_components` | partial | `ICA` | — |  |
-| `mne.preprocessing.ICA.get_sources` | partial | `ICA` | — | differs: the sources of the data matrix |
 | `mne.preprocessing.Xdawn` | partial | `Xdawn` | — |  |
 | `mne.preprocessing.annotate_amplitude` | partial | `annotate_amplitude()`, `AnnotateArtifact` | `test_dsp_annotate_artifact` | differs: scalar thresholds for all data channels; BAD_ACQ_SKIP spans not skipped; a channel bad for both reasons listed once |
-| `mne.preprocessing.annotate_muscle_zscore` | partial | `annotate_muscle_zscore()`, `AnnotateArtifact` | `test_dsp_annotate_artifact` | differs: automatic channel-type choice only |
 | `mne.preprocessing.compute_bridged_electrodes` | partial | `BridgedElectrodes` | — |  |
 | `mne.preprocessing.compute_current_source_density` | partial | `SurfaceLaplacian::compute`, `SurfaceLaplacian` | `test_surface_laplacian` | differs: data matrix plus positions; no Info conversion |
-| `mne.preprocessing.compute_maxwell_basis` | partial | `MaxwellFilter` | — | differs: the SSS basis is computed inside MaxwellFilter; no separate basis API |
-| `mne.preprocessing.compute_proj_ecg` | partial | `ArtifactDetector::computeProjEcg`, `ArtifactProjectionParams` | `test_dsp_artifact_detector` | differs: average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported. |
-| `mne.preprocessing.compute_proj_eog` | partial | `ArtifactDetector::computeProjEog` | `test_dsp_artifact_detector` | differs: average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported. |
-| `mne.preprocessing.create_ecg_epochs` | partial | `ArtifactDetector::detectEcg`, `Epochs` | `test_dsp_artifact_detector` | differs: no combined detect+epoch helper |
-| `mne.preprocessing.create_eog_epochs` | partial | `ArtifactDetector::detectEog`, `Epochs` | `test_dsp_artifact_detector` | differs: no combined detect+epoch helper |
-| `mne.preprocessing.find_bad_channels_lof` | partial | `BadChannelsLof` | — |  |
-| `mne.preprocessing.find_bad_channels_maxwell` | partial | `BadChannelsMaxwell::find`, `BadChannelsMaxwell` | — | differs: robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels |
-| `mne.preprocessing.fix_stim_artifact` | partial | `StimArtifact` | — |  |
-| `mne.preprocessing.ica_find_ecg_events` | partial | `ArtifactDetector::detectEcg` | `test_dsp_artifact_detector` | differs: needs an Info ECG channel; no ICA-source input |
-| `mne.preprocessing.ica_find_eog_events` | partial | `ArtifactDetector::detectEog` | `test_dsp_artifact_detector` | differs: needs an Info EOG channel; no ICA-source input |
-| `mne.preprocessing.infomax` | partial | `ExtendedInfomax` | — |  |
-| `mne.preprocessing.maxwell_filter` | partial | `MaxwellFilter`, `MovementCompensation` | — | differs: SSS and tSSS with fine calibration and movement compensation; no oracle against mne.preprocessing.maxwell_filter yet |
-| `mne.preprocessing.read_fine_calibration` | partial | `FineCalibration` | — |  |
 | `mne.preprocessing.regress_artifact` | partial | `EOGRegression::fitApply` | — | differs: matrix input; no betas input or output |
-| `mne.preprocessing.write_fine_calibration` | partial | `FineCalibration::write` | — |  |
 | `mne.chpi.compute_chpi_snr` | missing | — | — | no cHPI SNR |
 | `mne.chpi.extract_chpi_locs_ctf` | missing | — | — | CTF head localisation channels are not read |
 | `mne.chpi.extract_chpi_locs_kit` | missing | — | — | KIT head localisation is not read |
 | `mne.chpi.get_active_chpi` | missing | — | — | no count of active coils over time |
-| `mne.chpi.head_pos_to_trans_rot_t` | missing | — | — | no conversion of head positions to translations and rotations |
 | `mne.chpi.refit_hpi` | missing | — | — | no refit of the digitized HPI coils |
-| `mne.filter.detrend` | missing | — | — | no linear detrending API |
-| `mne.filter.estimate_ringing_samples` | missing | — | — | no ringing estimate of IIR filters |
-| `mne.io.Raw.add_channels` | missing | — | — | no API appends channels to a recording |
-| `mne.io.Raw.append` | missing | — | — | no API joins recordings end to end |
-| `mne.io.Raw.apply_hilbert` | missing | — | — | no Hilbert transform of recordings (internal to the envelope metrics) |
-| `mne.io.Raw.crop_by_annotations` | missing | — | — | no cropping by annotations |
-| `mne.io.Raw.drop_channels` | missing | — | — | channels are excluded by picks; no drop on a Raw |
 | `mne.io.Raw.get_montage` | missing | — | — | no montage from a recording's digitization |
-| `mne.io.Raw.interpolate_bads` | missing | — | — | no spherical-spline interpolation of bad channels |
 | `mne.io.Raw.interpolate_to` | missing | — | — | no interpolation to another montage |
-| `mne.io.Raw.reorder_channels` | missing | — | — | no channel reordering |
-| `mne.io.Raw.rescale` | missing | — | — | no rescaling of channels |
-| `mne.io.Raw.savgol_filter` | missing | — | — | no Savitzky-Golay filter |
-| `mne.io.Raw.set_channel_types` | missing | — | — | no change of channel types |
 | `mne.preprocessing.ICA.find_bads_ref` | missing | — | — | no reference-channel ICA criterion |
-| `mne.preprocessing.ICA.get_channel_types` | missing | — | — | no Info-aware ICA object |
-| `mne.preprocessing.ICA.get_explained_variance_ratio` | missing | — | — | no explained variance |
 | `mne.preprocessing.ICA.save` | missing | — | — | no writer of ICA solutions |
-| `mne.preprocessing.ICA.score_sources` | missing | — | — | no scoring of sources |
-| `mne.preprocessing.annotate_break` | missing | — | — | break annotation not ported |
-| `mne.preprocessing.annotate_movement` | missing | — | — | movement annotation not ported |
-| `mne.preprocessing.annotate_nan` | missing | — | — | NaN annotation not ported |
 | `mne.preprocessing.apply_pca_obs` | missing | — | — | PCA-OBS cardiac removal not ported |
-| `mne.preprocessing.compute_average_dev_head_t` | missing | — | — | average device->head transform not ported |
 | `mne.preprocessing.compute_fine_calibration` | missing | — | — | fine calibration not ported |
 | `mne.preprocessing.compute_proj_hfc` | missing | — | — | homogeneous field correction not ported |
 | `mne.preprocessing.corrmap` | missing | — | — | ICA corrmap not ported |
@@ -658,7 +658,7 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 
 Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forward solution.
 
-30 at parity, 40 partial, 22 missing, 12 out of scope.
+31 at parity, 39 partial, 22 missing, 12 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -668,6 +668,7 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.Transform` | parity | `Transform` | `test_core_transform` |  |
 | `mne.apply_forward` | parity | `apply_forward()` | `test_mne_forward_ops` |  |
 | `mne.average_forward_solutions` | parity | `cli:mne_average_forward_solutions` | `test_tool_forward_surface` |  |
+| `mne.bem.fit_sphere_to_headshape` | parity | `cli:mne_fit_sphere_to_surf`; `fit_sphere_to_headshape()`, `SensorFieldMapper::fitSphereOrigin` | `test_dsp_maxwell_python` | fit_sphere_to_headshape() fits the head shape as MNE-Python (dig_kinds='auto'); mne_fit_sphere_to_surf fits a surface |
 | `mne.bem.make_flash_bem` | parity | `cli:mne_flash_bem` | `test_mne_flash_bem` |  |
 | `mne.bem.make_watershed_bem` | parity | `cli:mne_watershed_bem`, `mne_analyze:analyze.anatomy.watershed` | `test_mne_watershed_bem` |  |
 | `mne.forward.compute_depth_prior` | parity | `Forward::compute_depth_prior` | `test_mne_forward_ops` |  |
@@ -697,7 +698,6 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.apply_forward_raw` | partial | `apply_forward()` | — | differs: returns evoked-shaped data, no Raw object |
 | `mne.bem.ConductorModel` | partial | `ConductorModel` | — |  |
 | `mne.bem.convert_flash_mris` | partial | `cli:mne_flash_bem` | — | differs: part of mne_flash_bem |
-| `mne.bem.fit_sphere_to_headshape` | partial | `cli:mne_fit_sphere_to_surf`; `SensorFieldMapper::fitSphereOrigin` | — | differs: the field mapper fits the head shape as MNE-Python; mne_fit_sphere_to_surf fits a surface |
 | `mne.bem.make_scalp_surfaces` | partial | `cli:mne_make_scalp_surfaces`, `mne_analyze:analyze.anatomy.head` | — |  |
 | `mne.convert_forward_solution` | partial | `Forward` | `test_fwd_python` | differs: fixed/free orientation |
 | `mne.coreg.Coregistration` | partial | `mne_analyze:analyze.coreg.fit_fiducials`, `mne_analyze:analyze.coreg.fit_icp`, `mne_analyze:analyze.coreg.omit`, `mne_analyze:analyze.coreg.reset`; `Coregistration`, `HeadToMriFit` | `test_fwd_head_to_mri_fit`, `scenario:mne-analyze/cookbook-walkthrough` | differs: no MRI scaling (scale_mri); fits rotation and translation |

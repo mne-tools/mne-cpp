@@ -76,12 +76,40 @@
         "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },
+    "test_dsp_filter_python": {
+      "generators": [
+        "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_filter_python/data/filter_oracle.json": "cb3f9017fa110642187d083a1bf58d96c10a6668fd766296fc644cc282787702"
+      }
+    },
     "test_dsp_ica_python": {
       "generators": [
         "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_dsp_ica_python/data/ica_oracle.json": "004ea7ac71c723e9abeece6918779224cd1b847cbc557167a5bd458f51f086e3"
+        "src/tests/test_dsp_ica_python/data/ica_oracle.json": "70312ce38e727c88adb991b5c7debc4a48a3ce19b26a3bcc69e0c5b9996a81c4"
+      }
+    },
+    "test_dsp_maxwell_python": {
+      "generators": [
+        "src/tests/test_dsp_maxwell_python/data/make_maxwell_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json": "5f286d32c7b267f5dca80edf417c58adfbe07166be4cdf39df947b301eeaee87",
+        "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat": "bcee3ef7c1525b8627f49eed0deb553afb907cac30ce89a8f0e3107dcb6a2028"
+      }
+    },
+    "test_dsp_preprocessing_python": {
+      "generators": [
+        "src/tests/test_dsp_preprocessing_python/data/make_preprocessing_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_preprocessing_python/data/bads.txt": "bba99772590e5a54d02b58287c023c0630e856a6446c309c0e13450b34d2503b",
+        "src/tests/test_dsp_preprocessing_python/data/bads_force.txt": "5f9317fa3227b14f1e4b1b29835ea5af32c339f4e3e959f3ed7d45beec05cd7e",
+        "src/tests/test_dsp_preprocessing_python/data/head_pos.pos": "54d51a0268b8e1019ec3a6c9791465b7531680af6dea5d54e274f26d25b39a8c",
+        "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json": "e3e9eb97c491a80bd810e6c00b636a228ba9fb4e05b9a115a7c52fa5452ecff4"
       }
     },
     "test_dsp_universal_brain_python": {
