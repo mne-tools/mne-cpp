@@ -58,6 +58,7 @@
 #include <system_error>
 #include <string_view>
 #include <regex>
+#include <set>
 #include <sstream>
 
 //=============================================================================================================
@@ -111,17 +112,6 @@ int gray(mne::RGB color)
 {
     return (color.r * 11 + color.g * 16 + color.b * 5) / 32;
 }
-
-/** How often @p what occurs in @p text, as QByteArray::count(). */
-int countOf(std::string_view text, std::string_view what)
-{
-    int count = 0;
-    for (std::size_t at = text.find(what); at != std::string_view::npos; at = text.find(what, at + what.size())) {
-        ++count;
-    }
-    return count;
-}
-
 } // namespace
 
 class TestToolDataPipeline
@@ -1346,7 +1336,23 @@ public:
         runTool("mne_render", {"--raw", rawFile, "--out", rawSvg, "--width", "400", "--height", "300", "--channels", "5"}, 120000);
         const std::optional<std::string> svg = mne::test::read_file(rawSvg);
         MNE_VERIFY(svg.has_value());
-        MNE_COMPARE(countOf(*svg, "<polyline"), 5);
+        // One row of 60 px per channel. At the raw browser's default scales the traces of MEG 0111 (up to 2.3 pT from
+        // its mean, scale 1.2 pT) and MEG 0113 are clipped, which splits them into several polylines with red marks,
+        // so the rows that hold polylines are counted
+        std::set<int> rows;
+        const std::string_view tag = "<polyline points=\"";
+        for (std::size_t at = svg->find(tag); at != std::string::npos; at = svg->find(tag, at + tag.size())) {
+            const std::size_t begin = at + tag.size();
+            std::istringstream coordinates(svg->substr(begin, svg->find('"', begin) - begin));
+            double sumY = 0.0;
+            int n = 0;
+            for (std::string point; coordinates >> point; ++n) {
+                sumY += std::stod(point.substr(point.find(',') + 1));
+            }
+            MNE_VERIFY(n > 0);
+            rows.insert(static_cast<int>(sumY / n / 60.0));
+        }
+        MNE_VERIFY2(rows == (std::set<int>{0, 1, 2, 3, 4}), std::format("{} rows with traces", rows.size()));
 
         // The left hemisphere with the source estimate seen from the left
         const std::string brainPng = mne::utf8_from_path(m_tempDir.file_path("render_brain.png"));
