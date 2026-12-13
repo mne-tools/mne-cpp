@@ -299,9 +299,12 @@ int main()
     CHECK(window.chrome_command("rail.help") && window.chrome_command("rail.help"));
     CHECK(!window.chrome_command("nothing.of.mine"));
 
-    // The sample data through its card: the dSPM of the left auditory response at its peak
+    // The sample data through its card: the dSPM of the left auditory response at its peak, computed in the background
+    // as a job while the window keeps updating, and shown at the update after it
     CHECK(window.chrome_command("welcome.preset.sample"));
-    CHECK(session.estimate() != nullptr && session.step() == "results");
+    CHECK(session.estimate() == nullptr && application.jobs().back().command == "analyze.sample.open");
+    CHECK(pump(frame, [&]() { return session.estimate() != nullptr; }));
+    CHECK(session.estimate() != nullptr && session.step() == "results" && application.jobs().back().state == JobState::Done);
     // Drawn at once, the brain shows the estimate: a screenshot waits for the estimate that loads on its own thread
     const std::optional<Image> atOnce = frame.screenshot("brain", 800, 600, 1.0);
     std::printf("brain drawn at once: %.2f %% warm pixels\n", atOnce ? 100.0 * warm_share(*atOnce) : 0.0);
@@ -471,7 +474,8 @@ int main()
     if (anatomy != nullptr) {
         anatomy->set_value("analyze.anatomy.bem_model|file", utf8_from_path(dir.path() / "sample-5120-5120-5120-bem.fif"));
         anatomy->trigger("analyze.anatomy.bem_model|run");
-        CHECK(pump(frame, [&]() { return job_ended() && application.jobs().size() == 2; }));
+        // The jobs of the sample data (computed in the background), the source space and the BEM model
+        CHECK(pump(frame, [&]() { return job_ended() && application.jobs().size() == 3; }));
         CHECK(window.anatomy_form() != nullptr && window.anatomy_form()->value("anatomy.job").has_value());
         // What was entered survives the panel's rebuild after a job
         CHECK(window.anatomy_form() != nullptr && window.anatomy_form()->get<std::string>("analyze.anatomy.source_space|spacing") == "ico3");
@@ -566,6 +570,22 @@ int main()
     CHECK(window.cookbook_form() != nullptr && window.cookbook_form()->field("analyze.movie.export|run") != nullptr);
     CHECK(window.chrome_command("step.inverse") && window.cookbook_form() != nullptr && window.cookbook_form()->field("analyze.inverse.make|run") != nullptr &&
           window.cookbook_form()->field("analyze.results.apply_inverse|run") != nullptr);
+    // Its Apply button computes in the background: the button is busy and the job shows while the window updates, the
+    // estimate comes at a later update and is undone like any other
+    if (SettingsForm* inverse = window.cookbook_form(); inverse != nullptr && session.estimate() != nullptr) {
+        const std::string methodBefore = session.estimate()->method;
+        inverse->set_value("analyze.results.apply_inverse|method", std::string("sLORETA"));
+        inverse->trigger("analyze.results.apply_inverse|run");
+        frame.update(now_ms());
+        CHECK(window.cookbook_form() != nullptr && !window.cookbook_form()->is_enabled("analyze.results.apply_inverse|run") &&
+              window.cookbook_form()->field("analyze.results.apply_inverse|run")->label == "Running\xE2\x80\xA6");
+        CHECK(application.jobs().back().command == "analyze.results.apply_inverse" && application.jobs().back().state == JobState::Running);
+        CHECK(session.estimate()->method == methodBefore);
+        CHECK(pump(frame, [&]() { return session.estimate() != nullptr && session.estimate()->method == "sLORETA"; }));
+        CHECK(application.jobs().back().state == JobState::Done && application.history().undo_label() == "Compute source estimate");
+        CHECK(application.run("edit.undo").has_value() && session.estimate()->method == methodBefore);
+        CHECK(window.chrome_command("step.inverse"));
+    }
     // The labels of the estimate shown in the labels tile, from the panel's button; undone
     CHECK(application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"pick_ori", "normal"}}).has_value());
     CHECK(window.chrome_command("step.labels") && window.cookbook_form() != nullptr);

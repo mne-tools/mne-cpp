@@ -363,7 +363,14 @@ AnalyzeWindow::~AnalyzeWindow()
 
 void AnalyzeWindow::run(const std::string& id, const JSONObject& params)
 {
-    static_cast<void>(run_ok(id, params));
+    // Started as a person's action: a command that computes long computes in the background while the window draws
+    // (its job shows in the step's panel), the others end at once
+    static_cast<void>(m_application.start(id, params, [this, alive = std::weak_ptr<bool>(m_alive), id](const CommandOutcome& done) {
+        if (!alive.expired() && !done) {
+            const CommandError& error = done.error();
+            m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+        }
+    }));
 }
 
 //=============================================================================================================
@@ -1712,6 +1719,11 @@ void AnalyzeWindow::show_job(SettingsForm& form, const std::string& key, const s
         form.set_tone(key, done ? SettingField::Tone::Positive : (job->state == JobState::Cancelled ? SettingField::Tone::Warning : SettingField::Tone::Negative));
     }
     form.set_enabled(cancel, running);
+    // The button of the command that runs is busy until it ended; the panel is made again then
+    if (running) {
+        form.set_label(job->command + "|run", "Running\xE2\x80\xA6");
+        form.set_enabled(job->command + "|run", false);
+    }
 }
 
 //=============================================================================================================
@@ -1781,9 +1793,11 @@ void AnalyzeWindow::on_job(const JobStatus& job)
         m_stepJobs[step] = job;
     }
     if (ended) {
+        // A command that computed in the background (no job command) reports its error to whoever started it
+        const std::optional<CommandEntry> entry = m_application.registry().find(job.command);
         if (job.state == JobState::Done) {
             m_frame.notify(job.label, std::format("Done in {:.1f} s", job.seconds), StatusSeverity::Positive);
-        } else {
+        } else if (!entry || entry->kind == CommandKind::Job) {
             m_frame.notify(job.label, job.error_message, job.state == JobState::Cancelled ? StatusSeverity::Warning : StatusSeverity::Negative);
         }
         // What the step has changed with the job
