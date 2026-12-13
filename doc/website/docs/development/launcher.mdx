@@ -185,8 +185,37 @@ There is no registry command for the switch: an agent cannot give itself consent
 `mne_launcher_gui` is an application on the shared frame (`ApplicationFrame`), built with
 `mne_add_application(... BACKENDS sdl)`: the generated backend code lists only SDL, so the program links neither Qt nor
 QML (D63; `audit_qt_usage.py` keeps it Qt-free). `mne_launcher` stays a program of its own without any window library
-for servers, containers and CI, the same split as `mne_anonymize` and `mne_anonymize_gui`. Its icon and theme accent
-are orange (`ThemeAccent::Orange`, `#C44E0A` in Light, a hue no other application uses).
+for servers, containers and CI, the same split as `mne_anonymize` and `mne_anonymize_gui`. To people it is **MNE-CPP**
+(D63, revised): the window title, the tray tooltip, About and the bundle name say MNE-CPP, the icon is the brain of
+`resources/design/logos/MNE-CPP_Logo.svg` without the wordmark (`MNE-CPP_Brain.svg`) and the theme accent the logo's
+colours (`ThemeAccent::Logo`: `#00648C` in Light, the wordmark's blue-teal `#033045` brightened in its hue, 6.6:1 under
+white text and 7.1:1 as text on white; `#1C96C8` with dark text in Dark; the brain's sky blue `#1CACE3` for the brand
+waves and the halo). The executables and the `launcher.*` commands keep their names. On macOS `mne_launcher_gui` is the
+app bundle `mne_launcher_gui.app` (`CFBundleName` and `CFBundleDisplayName` "MNE-CPP", `org.mne-cpp.launcher`, the brain's
+`.icns`; `mne_add_application()` bundles every application with a window backend, also an SDL-only one) with
+`bin/mne_launcher_gui` linking to its executable, so the Dock, the application switcher and the application menu say
+MNE-CPP; the programs it starts (`mne_mcp`, the background process) are found beside the bundle
+(`launcher_programs_dir()`).
+`scripts/packaging/make_launcher_icons.py` renders the icons with `rsvg-convert`: the application icon at every size
+(the brain on white; the macOS icon on the white rounded body of `make_macos_app_icon.py`), the menu-bar and tray images
+and the components' icons (below).
+
+The launcher is not one of the cards (`LauncherCatalog::self()` keeps the component `launcher`, which is how it updates
+itself): its version and **Update MNE-CPP to x.y and restart** are in the menu of its icon, in About and in the
+settings. The update runs `launcher.update` for `launcher`; a launcher that runs from its installed folder gets the new
+version staged (T28.1), so the restart starts the staged version's window (`launcher_program()`) with `--restart`,
+which waits up to 10 s for the old processes to end and then switches to it (`apply_staged_update()`); the background
+process of the old version is stopped first.
+
+The components' icons (`resources/components/images`, compiled into the window) are drawn like the applications':
+white, a frame and two letters of a colour, a ribbon of waves. Their hues follow the catalog's order, each taking the
+hue the entry above it had: the command-line tools *Tl* the orange the launcher had (`#C44E0A`), the SDK *Sd* the
+tools' slate, the sample data *Da* the SDK's blue (made indigo, `#2C3496`, so it is not MNE Scan's), the AI models *Ml*
+the data's green, the Python environment *Py* the models' violet (made a deeper purple, `#801E88`, so it is not MNE
+Anonymize's); the runtime keeps the brown *Li* library icon of the website. `ChromePainter::application_icon()` draws
+every icon as a rounded square (corners of 22.5 %, as the Dock): the drawing inside an icon's frame is clipped to the
+rounded square (`Canvas::draw_image(..., radius)`) and the frame drawn again along the outline, so nothing pokes out at
+the corners and no second frame doubles it; an icon with transparent corners is drawn as it is.
 
 | Piece | Does |
 |---|---|
@@ -217,7 +246,9 @@ archives, all signed with a throwaway key; nothing goes over the network.
   folder, only on unmetered connections unless `background_downloads` is `always` (`NetworkState`: Windows'
   connectivity hint, NetworkManager on Linux). With `background_install` it updates components whose programs do not
   run, and nothing while MNE Scan acquires; everything else stays staged and installs in seconds from the window.
-- **Tray icon.** `viz::TrayIcon` from the first backend of `application_trays()` that has one (`SDL_CreateTray`);
+- **Tray icon.** `viz::TrayIcon` from the first backend of `application_trays()` that has one (`SDL_CreateTray`), its
+  menu `launcher_menu()` (shared with the window: the version, Open MNE-CPP, the installed applications, the updates
+  and Update all, Check for updates, Update MNE-CPP to x.y and restart, Settings…, Quit);
   `wait()` sleeps in `SDL_WaitEventTimeout` until a menu entry is chosen or the deadline comes, so the process uses no
   CPU while it waits (`test_launcher_background` measures the process CPU time of a waiting process over three
   seconds). Without a tray (`--no-tray`, no graphical session) it sleeps on a timer. SIGTERM, SIGINT and **Quit** end it
@@ -225,6 +256,23 @@ archives, all signed with a throwaway key; nothing goes over the network.
 - **Gateway.** While `agents.allowed` is on, the process opens a control endpoint (`ControlServer`, application
   `mne_launcher`) with the `launcher.*` and `launcher.background.*` commands and writes its instance file, so `mne_mcp`
   reaches the launcher when no window is open; it closes the endpoint as soon as the switch goes off.
+
+**One icon, whoever owns it.** The window shows the same icon (`LauncherMenuBar`, polled once a frame with `wait(0)`
+while the window's SDL event loop delivers the clicks) unless the background process runs: once a second it reads the
+state file (`LauncherBackgroundState::running()`: the pid it names is alive) and gives the icon up or takes it back, so
+turning the background process on or off in the settings moves the icon and there are never two. When the window closes
+with the background process on and not running, `LauncherWindow::leave()` starts it (`--background`, nothing registered)
+after removing its own icon; with it off the window quits and the icon goes with it. What each platform allows with SDL
+3.4:
+
+| Platform | Icon | Window closed |
+|---|---|---|
+| macOS | `SDL_CreateTray` in the status bar; SDL shows the image as it is, so `mne_viz_sdl` marks it a template image through the Objective-C runtime (`NSStatusBarButton.image.template`) and the menu bar tints the black outline for light, dark and tinted menu bars; 44 x 44 pixels for 22 points | The background process is an accessory program (`SDL_HINT_MAC_BACKGROUND_APP`): only the menu-bar icon, no Dock icon, no menu of its own. A running window cannot become one: SDL reads the hint only when it registers the application, so the window hands over to the background process instead of hiding. |
+| Windows | `Shell_NotifyIcon` through SDL; the colour brain, 64 x 64 | The background process, without a console. |
+| Linux | StatusNotifierItem through SDL (libayatana-appindicator / libappindicator loaded at run time); the colour brain | The background process; no icon on a desktop without StatusNotifierItem support (GNOME needs the AppIndicator extension), and none on SDL's dummy and offscreen drivers. |
+
+**Open MNE-CPP** in the window's own menu brings the window to the front (`TrayIcon::show_windows()`: SDL restores
+and raises its windows, and on macOS activates the program, which a click in the menu bar does not).
 
 Registration at login (`LauncherAutostart`), per user:
 

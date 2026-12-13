@@ -1604,6 +1604,12 @@
             "kind": "mne_launcher_window",
             "size": [1440, 900],
             "setup": {"clients": ["claude-desktop", "claude-code", "vscode"], "actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"agents": true}, {"add_to": "claude-desktop"}, {"chrome": "rail.settings"}]}
+        },
+        {
+            "id": "mne-launcher/about",
+            "kind": "mne_launcher_window",
+            "size": [1440, 900],
+            "setup": {"actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}, {"chrome": "rail.about"}]}
         }
     ]
 }
