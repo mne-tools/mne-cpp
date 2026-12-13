@@ -520,7 +520,8 @@ void AnalyzeCommands::register_workflow_commands()
         .id = "analyze.step",
         .label = "Go to step",
         .group = "Workflow",
-        .description = "Goes to a step of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse or Results.",
+        .description = "Goes to a step of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, "
+                       "Movie or Dipoles.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"step", enum_schema(step_ids(), "The step.")}}, {"step"}),
         .result = result_schema("{\"step\", \"available\", \"package\", \"summary\", \"python\"}"),

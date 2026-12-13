@@ -83,6 +83,7 @@ const sidebars: SidebarsConfig = {
                             items: [
                                 'manual/analyze-cookbook',
                                 'manual/analyze-files',
+                                'manual/analyze-commands',
                                 'manual/mne-analyze-migration',
                             ],
                         },

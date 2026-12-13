@@ -120,6 +120,8 @@ jobs:
           --registry mne_browse="$RUNNER_TEMP/mne_browse.json" \
           --registry mne_anonymize="$RUNNER_TEMP/mne_anonymize_gui.json" \
           --registry mne_digitize="$RUNNER_TEMP/mne_digitize.json"
+        # The command reference of MNE Analyze in the manual is generated from its registry
+        python3 scripts/doc/command_reference.py --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" --check
         # The commands the parity matrix (T24.1) names must be commands of the applications as built
         python3 scripts/parity/parity_matrix.py --check-commands \
           --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" \
