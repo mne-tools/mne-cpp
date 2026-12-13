@@ -36,9 +36,6 @@
 #include <string>
 #include <vector>
 
-#ifndef __EMSCRIPTEN__
-#endif
-
 #include <chrono>
 #include <ctime>
 #include <cstdint>

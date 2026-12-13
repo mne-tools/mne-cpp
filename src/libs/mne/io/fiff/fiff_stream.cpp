@@ -1907,7 +1907,6 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
     //
     t_pStream->start_block(FIFFB_MEAS_INFO); //7
 
-#ifndef WASMBUILD
     //
     //    Blocks from the original
     //
@@ -1932,7 +1931,6 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
                 have_isotrak = true;
         }
     }
-#endif
 
     //
     //    megacq parameters
@@ -1949,7 +1947,6 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
     }
     t_pStream->write_device_info(info.device_info);
 
-#ifndef WASMBUILD
     //
     //    Coordinate transformations if the HPI result block was not there
     //
@@ -1970,7 +1967,6 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
 
         t_pStream->end_block(FIFFB_ISOTRAK);
     }
-#endif
 
     //
     //    Projectors
