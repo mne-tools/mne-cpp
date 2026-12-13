@@ -309,6 +309,9 @@
       "info/mne_show_mna": {
         "qt_free": true
       },
+      "installation/mne_launcher": {
+        "qt_free": true
+      },
       "inverse/mne_average_estimates": {
         "qt_free": true
       },
@@ -1268,6 +1271,9 @@
         "qt_free": true
       },
       "test_mne_label_python": {
+        "qt_free": true
+      },
+      "test_mne_launcher": {
         "qt_free": true
       },
       "test_mne_library": {

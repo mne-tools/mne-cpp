@@ -132,6 +132,7 @@ option(BUILD_MNE_RAW_TO_BIDS "Build MNE Raw to BIDS" ON)
 # Server
 option(BUILD_MNE_RT_SERVER "Build MNE Rt Server" ON)
 option(BUILD_MNE_MCP "Build the MCP gateway mne_mcp" ON)
+option(BUILD_MNE_LAUNCHER "Build mne_launcher, MNE Launcher without a window" ON)
 
 # Simulation
 option(BUILD_MNE_SIMU "Build MNE Simu" ON)
@@ -423,6 +424,11 @@ if(NOT WASM)
     add_subdirectory(server/mne_mcp)
   endif()
 
+  # Installation
+  if(BUILD_MNE_LAUNCHER AND TARGET mne_engine)
+    add_subdirectory(installation/mne_launcher)
+  endif()
+
   # Simulation
   if(BUILD_MNE_SIMU)
     add_subdirectory(simulation/mne_simu)
@@ -476,7 +482,8 @@ if(TARGET mne_mcp)
     if(NOT tool_name)
       set(tool_name ${tool_target})
     endif()
-    if(NOT tool_name STREQUAL "mne_mcp")
+    # Not the gateway itself, and not mne_launcher: agents install through the launcher's launcher.* commands
+    if(NOT tool_name STREQUAL "mne_mcp" AND NOT tool_name STREQUAL "mne_launcher")
       list(APPEND mcp_tool_names "\"${tool_name}\"")
     endif()
   endforeach()

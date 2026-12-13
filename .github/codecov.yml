@@ -177,6 +177,10 @@ component_management:
       name: tools/info
       paths:
         - src/tools/info/**
+    - component_id: tools_installation
+      name: tools/installation
+      paths:
+        - src/tools/installation/**
     - component_id: tools_inverse
       name: tools/inverse
       paths:
