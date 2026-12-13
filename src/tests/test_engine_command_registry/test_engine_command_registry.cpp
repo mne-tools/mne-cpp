@@ -192,6 +192,34 @@ void TestEngineCommandRegistry::schemaValidation()
     MNE_COMPARE(check_json_schema(JSONValue(1.0), positive).front(), std::string("/: 1 is not below 1"));
     MNE_COMPARE(apply_schema_defaults(JSONObject{}, JSONObject{{"properties", JSONObject{{"k", JSONObject{{"default", 7}}}}}})["k"].to_int(), 7);
 
+    // The hint says what is allowed where a value does not match
+    MNE_COMPARE(json_schema_hint(JSONObject{{"n", 3}}, schema), std::string());
+    MNE_COMPARE(json_schema_hint(JSONObject{}, schema), std::string("n: give it, an integer from 0 to 5"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"n", 1}, {"y", 1}}, schema), std::string("the properties are 'list', 'n', 'pair', 'x'"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"n", 1}, {"x", true}}, schema), std::string("x: of the types string, number"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"n", 1}, {"pair", JSONArray{true}}}, schema), std::string("pair: an array of 2 to 2 items"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"n", 1}, {"list", JSONArray{0.5, 2}}}, schema), std::string("list/1: a number of at most 1"));
+    MNE_COMPARE(json_schema_hint(JSONValue(3), schema), std::string("/: an object"));
+    MNE_COMPARE(json_schema_hint(JSONValue(2.0), positive), std::string("/: a number above 0 and below 1"));
+    const JSONObject nested{{"type", "object"},
+                            {"properties",
+                             JSONObject{{"inner", JSONObject{{"type", "object"}, {"properties", JSONObject{{"on", JSONObject{{"type", "boolean"}}}}}, {"required", JSONArray{"on"}}, {"additionalProperties", false}}},
+                                        {"ids", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"maxItems", 1}}},
+                                        {"unit", JSONObject{{"type", "number"}, {"minimum", 0}, {"x-unit", "mm"}}},
+                                        {"top", JSONObject{{"type", "number"}, {"maximum", 1}, {"exclusiveMaximum", 2}}},
+                                        {"name", JSONObject{{"type", "string"}}},
+                                        {"any", JSONObject{}}}},
+                            {"additionalProperties", false}};
+    MNE_COMPARE(json_schema_hint(JSONObject{{"inner", JSONObject{{"off", 1}}}}, nested), std::string("inner/on: give it, true or false; inner: the properties are 'on'"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"ids", JSONArray{"a", "b"}}}, nested), std::string("ids: an array of at most 1 items, each a string"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"unit", -1}, {"top", 3}, {"name", 1}}, nested),
+                std::string("name: a string; top: a number of at most 1 and below 2; unit: a number of at least 0 (mm)"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"inner", 1}}, nested), std::string("inner: an object"));
+    MNE_COMPARE(json_schema_hint(JSONObject{{"inner", JSONObject{{"on", true}}}, {"any", 1}}, nested), std::string());
+    MNE_COMPARE(json_schema_hint(JSONValue(1), JSONObject{{"type", "string"}, {"enum", JSONArray{"a", 2}}}), std::string("/: one of 'a', 2"));
+    MNE_COMPARE(json_schema_hint(JSONArray{}, JSONObject{{"type", "array"}, {"minItems", 1}}), std::string("/: an array of at least 1 items"));
+    MNE_COMPARE(json_schema_hint(JSONValue(-1), JSONObject{{"minimum", 0}}), std::string("/: any value"));
+
     // Generated from a parameter description: type, range, options, unit, default
     for (const NodeParameterInfo& info : EvokedStream::parameter_infos()) {
         const JSONObject generated = node_parameter_schema(info);
@@ -270,7 +298,8 @@ void TestEngineCommandRegistry::invocation()
     MNE_COMPARE(invalid.error().code, std::string("invalid_params"));
     MNE_VERIFY(invalid.error().message.find("required") != std::string::npos);
     MNE_VERIFY(invalid.error().message.find("maximum") != std::string::npos);
-    MNE_VERIFY(!invalid.error().hint.empty());
+    MNE_COMPARE(invalid.error().hint, std::string("mode: give it, one of 'a', 'b'; count: an integer from 1 to 10"));
+    MNE_COMPARE(registry.invoke("app.echo", JSONObject{{"mode", "c"}}).error().hint, std::string("mode: one of 'a', 'b'"));
     const CommandOutcome failed = registry.invoke("app.echo", JSONObject{{"mode", "b"}, {"count", 9}});
     MNE_COMPARE(failed.error().code, std::string("failed"));
     MNE_COMPARE(failed.error().to_json()["hint"].to_string(), std::string_view("fewer"));

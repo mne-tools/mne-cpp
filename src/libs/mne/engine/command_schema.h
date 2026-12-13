@@ -78,6 +78,21 @@ ENGINESHARED_EXPORT std::vector<std::string> check_json_schema(const JSONValue& 
 
 //=============================================================================================================
 /**
+ * Says what a schema allows where a value does not match it, for the hint of a refused invocation: for every value
+ * check_json_schema() finds a problem with, its JSON pointer and what it may be ("spacing: one of 'oct4', 'oct6'",
+ * "snr: a number from 0.1 to 100", "count: give it, an integer from 1 to 10", "the properties are 'a', 'b'").
+ *
+ * @param[in] value    The value, e.g. the parameters of an invocation.
+ * @param[in] schema   The schema.
+ *
+ * @return The hint, its parts separated by "; "; empty if the value matches the schema.
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT std::string json_schema_hint(const JSONValue& value, const JSONObject& schema);
+
+//=============================================================================================================
+/**
  * @param[in] object   An object, e.g. the parameters of an invocation.
  * @param[in] schema   Its schema.
  *

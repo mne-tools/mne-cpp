@@ -22,7 +22,9 @@
 
 #include <cmath>
 #include <format>
+#include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -155,10 +157,143 @@ void check(const JSONValue& value, const JSONObject& schema, const std::string& 
     }
 }
 
+/** @return A number of a schema as text, without trailing zeros. */
+std::string number_text(const JSONValue& number)
+{
+    return std::format("{}", number.to_double());
+}
+
+/** @return What a schema allows, in words: "one of 'a', 'b'", "an integer from 1 to 10", "true or false", ... */
+std::string allowed(const JSONObject& schema)
+{
+    if (schema.contains("enum")) {
+        std::string options;
+        for (const JSONValue& option : schema["enum"].to_array()) {
+            options += (options.empty() ? "" : ", ") + describe(option);
+        }
+        return "one of " + options;
+    }
+    const JSONValue& type = schema["type"];
+    if (type.is_array()) {
+        std::string types;
+        for (const JSONValue& one : type.to_array()) {
+            types += (types.empty() ? "" : ", ") + std::string(one.to_string());
+        }
+        return "of the types " + types;
+    }
+    const std::string_view name = type.is_string() ? type.to_string() : std::string_view();
+    if (name == "number" || name == "integer") {
+        std::vector<std::string> bounds;
+        if (schema["minimum"].is_number() && schema["maximum"].is_number()) {
+            bounds.push_back(std::format("from {} to {}", number_text(schema["minimum"]), number_text(schema["maximum"])));
+        } else if (schema["minimum"].is_number()) {
+            bounds.push_back(std::format("of at least {}", number_text(schema["minimum"])));
+        } else if (schema["maximum"].is_number()) {
+            bounds.push_back(std::format("of at most {}", number_text(schema["maximum"])));
+        }
+        if (schema["exclusiveMinimum"].is_number()) {
+            bounds.push_back(std::format("above {}", number_text(schema["exclusiveMinimum"])));
+        }
+        if (schema["exclusiveMaximum"].is_number()) {
+            bounds.push_back(std::format("below {}", number_text(schema["exclusiveMaximum"])));
+        }
+        std::string text = name == "integer" ? "an integer" : "a number";
+        for (std::size_t i = 0; i < bounds.size(); ++i) {
+            text += (i == 0 ? " " : " and ") + bounds[i];
+        }
+        if (schema["x-unit"].is_string()) {
+            text += std::format(" ({})", schema["x-unit"].to_string());
+        }
+        return text;
+    }
+    if (name == "boolean") {
+        return "true or false";
+    }
+    if (name == "array") {
+        std::string text = "an array";
+        if (schema["minItems"].is_number() && schema["maxItems"].is_number()) {
+            text += std::format(" of {} to {} items", number_text(schema["minItems"]), number_text(schema["maxItems"]));
+        } else if (schema["minItems"].is_number()) {
+            text += std::format(" of at least {} items", number_text(schema["minItems"]));
+        } else if (schema["maxItems"].is_number()) {
+            text += std::format(" of at most {} items", number_text(schema["maxItems"]));
+        }
+        return schema["items"].is_object() ? text + ", each " + allowed(schema["items"].to_object()) : text;
+    }
+    if (name == "object") {
+        return "an object";
+    }
+    return name == "string" ? "a string" : "any value";
+}
+
+/** Adds to @p hints what the schema allows where @p value does not match it, as check() walks them. */
+void hint(const JSONValue& value, const JSONObject& schema, const std::string& path, std::vector<std::string>& hints)
+{
+    const std::string where = path.empty() ? std::string("/") : path.substr(1);
+    std::vector<std::string> problems;
+    if (value.is_object() && schema["type"].is_string() && schema["type"].to_string() == "object") {
+        const JSONObject& object = value.to_object();
+        const JSONObject properties = schema["properties"].to_object(JSONObject());
+        for (const JSONValue& name : schema["required"].to_array(JSONArray())) {
+            if (!object.contains(name.to_string())) {
+                const std::string property(name.to_string());
+                hints.push_back(std::format("{}{}: give it, {}", path.empty() ? "" : where + "/", property, allowed(properties[property].to_object(JSONObject()))));
+            }
+        }
+        bool unknown = false;
+        for (const std::string& key : object.keys()) {
+            if (properties.contains(key)) {
+                hint(object[key], properties[key].to_object(), std::format("{}/{}", path, key), hints);
+            } else {
+                unknown = unknown || (schema["additionalProperties"].is_bool() && !schema["additionalProperties"].to_bool());
+            }
+        }
+        if (unknown) {
+            std::string names;
+            for (const std::string& key : properties.keys()) {
+                names += (names.empty() ? "'" : ", '") + key + "'";
+            }
+            hints.push_back(std::format("{}the properties are {}", path.empty() ? "" : where + ": ", names.empty() ? std::string("none") : names));
+        }
+        return;
+    }
+    if (value.is_array() && schema["type"].is_string() && schema["type"].to_string() == "array" && !schema.contains("prefixItems") &&
+        schema["items"].is_object()) {
+        // The items in turn, once their number is right
+        JSONObject bounds = schema;
+        bounds.remove("items");
+        if (!check_json_schema(value, bounds).empty()) {
+            hints.push_back(std::format("{}: {}", where, allowed(schema)));
+            return;
+        }
+        const JSONArray& array = value.to_array();
+        for (std::size_t i = 0; i < array.size(); ++i) {
+            hint(array[i], schema["items"].to_object(), std::format("{}/{}", path, i), hints);
+        }
+        return;
+    }
+    if (!check_json_schema(value, schema).empty()) {
+        hints.push_back(std::format("{}: {}", where, allowed(schema)));
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::string mne::json_schema_hint(const JSONValue& value, const JSONObject& schema)
+{
+    std::vector<std::string> hints;
+    hint(value, schema, {}, hints);
+    std::string text;
+    for (const std::string& part : hints) {
+        text += (text.empty() ? "" : "; ") + part;
+    }
+    return text;
+}
+
 //=============================================================================================================
 
 JSONObject mne::node_parameter_schema(const NodeParameterInfo& info)

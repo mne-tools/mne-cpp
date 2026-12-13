@@ -906,7 +906,8 @@ CommandOutcome CommandRegistry::invoke(std::string_view id, const JSONObject& pa
         for (const std::string& problem : problems) {
             message += "; " + problem;
         }
-        return std::unexpected(make_error("invalid_params", std::move(message), "Read the entry's 'params' schema."));
+        std::string hint = json_schema_hint(params, schema);
+        return std::unexpected(make_error("invalid_params", std::move(message), hint.empty() ? std::string("Read the entry's 'params' schema.") : std::move(hint)));
     }
     return handler(apply_schema_defaults(params, schema));
 }

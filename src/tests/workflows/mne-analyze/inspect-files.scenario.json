@@ -1147,7 +1147,7 @@
             "colormap": "rainbow"
           },
           "code": "invalid_params",
-          "hint_contains": "params"
+          "hint_contains": "viridis"
         }
       ]
     }
