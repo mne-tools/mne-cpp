@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <map>
 #include <memory>
@@ -112,6 +113,53 @@ int count_channels(const Forward& fwd, bool meg)
         n += (ch.kind == FIFFV_MEG_CH) == meg && (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH) ? 1 : 0;
     }
     return n;
+}
+
+/** @return The Frobenius norm of the MEG and of the EEG rows of the gain matrix of a forward solution. */
+JSONObject gain_norm_json(const Forward& fwd)
+{
+    std::map<std::string, std::int32_t> kinds;
+    for (const ChannelInfo& ch : fwd.info.chs) {
+        kinds[ch.ch_name] = ch.kind;
+    }
+    double meg = 0.0;
+    double eeg = 0.0;
+    for (Eigen::Index r = 0; r < fwd.sol.data.rows() && static_cast<std::size_t>(r) < fwd.sol.row_names.size(); ++r) {
+        const auto kind = kinds.find(fwd.sol.row_names[static_cast<std::size_t>(r)]);
+        const double squared = fwd.sol.data.row(r).squaredNorm();
+        if (kind != kinds.end() && kind->second == FIFFV_MEG_CH) {
+            meg += squared;
+        } else if (kind != kinds.end() && kind->second == FIFFV_EEG_CH) {
+            eeg += squared;
+        }
+    }
+    return JSONObject{{"meg", std::sqrt(meg)}, {"eeg", std::sqrt(eeg)}};
+}
+
+/** @return The mean of the diagonal of a covariance per channel type of @p info (grad, mag, eeg): the noise variances. */
+JSONObject diagonal_mean_json(const Covariance& cov, const Info& info)
+{
+    std::map<std::string, std::int32_t> index;
+    for (std::size_t i = 0; i < info.chs.size(); ++i) {
+        index[info.chs[i].ch_name] = static_cast<std::int32_t>(i);
+    }
+    std::map<std::string, std::pair<double, int>> sums;
+    for (std::size_t i = 0; i < cov.names.size() && static_cast<Eigen::Index>(i) < cov.data.rows(); ++i) {
+        // A channel the recording does not name counts as none of the types
+        const auto found = index.find(cov.names[i]);
+        const std::string type = found == index.end() ? std::string() : info.channel_type(found->second);
+        const auto at = static_cast<Eigen::Index>(i);
+        sums[type].first += cov.diag ? cov.data(at, 0) : cov.data(at, at);
+        sums[type].second += 1;
+    }
+    JSONObject json;
+    for (const char* type : {"grad", "mag", "eeg"}) {
+        const auto found = sums.find(type);
+        if (found != sums.end() && found->second.second > 0) {
+            json.insert(type, found->second.first / found->second.second);
+        }
+    }
+    return json;
 }
 
 JSONObject covariance_json(const Covariance& cov)
@@ -282,7 +330,7 @@ void AnalyzeCommands::register_inverse_commands()
                    {"file", analyze_file_property("File", "Where to write it; empty for <stem>-<meg-eeg>-<spacing>-fwd.fif next to the measurement.")},
                    {"overwrite", analyze_overwrite_property()}});
     forward.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"channels\": {\"meg\", \"eeg\"}, \"sources\": [lh, rh], "
-                                           "\"omitted\": [lh, rh], \"mindist_mm\", \"transform\"}");
+                                           "\"omitted\": [lh, rh], \"mindist_mm\", \"gain_norm\": {\"meg\", \"eeg\"} (Frobenius norms of the gain rows), \"transform\"}");
     forward.effects = EffectConfigure | EffectWriteFile;
     forward.examples = {JSONObject{}, JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
     add_job(std::move(forward), [this, source_space_of, bem_solution_of, measurement_of, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
@@ -358,6 +406,7 @@ void AnalyzeCommands::register_inverse_commands()
                                         {"sources", sources},
                                         {"omitted", omitted},
                                         {"mindist_mm", mindist},
+                                        {"gain_norm", gain_norm_json(*fwd)},
                                         {"transform", transform}});
         };
         plan.finish = [show](const JSONValue& result) -> Outcome {
@@ -398,7 +447,7 @@ void AnalyzeCommands::register_inverse_commands()
                    {"file", analyze_file_property("File", "Where to write it; empty for <stem>-cov.fif next to the data.")},
                    {"overwrite", analyze_overwrite_property()}});
     covariance.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"source\", \"epochs\" or \"segments\", \"channels\", "
-                                              "\"meg\", \"eeg\", \"nfree\", \"bads\", \"projs\", \"regularized\"}");
+                                              "\"meg\", \"eeg\", \"nfree\", \"bads\", \"projs\", \"regularized\", \"diagonal_mean\": {\"grad\", \"mag\", \"eeg\"} (mean noise variance per channel type)}");
     covariance.effects = EffectConfigure | EffectWriteFile;
     covariance.examples = {JSONObject{{"events", JSONArray{1, 2, 3, 4}}},
                            JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}}};
@@ -511,6 +560,7 @@ void AnalyzeCommands::register_inverse_commands()
             for (const auto& [key, value] : covariance_json(*cov)) {
                 result.insert(key, value);
             }
+            result.insert("diagonal_mean", diagonal_mean_json(*cov, info));
             return JSONValue(result);
         };
         plan.finish = [show](const JSONValue& result) -> Outcome {

@@ -51,6 +51,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -218,6 +219,8 @@ void check_anatomy(ControlClient& client, const std::filesystem::path& dir, cons
         std::printf("source space %s: %d sources, MNE-Python %lld; vertno %s, nearest %s\n", h == 0 ? "lh" : "rh", hemi->nuse, static_cast<long long>(want["nuse"].to_integer()),
                     vertno == wantVertno ? "equal" : "DIFFER", sameNearest ? "equal" : "DIFFER");
         CHECK(vertno == wantVertno && sameNearest && hemi->coord_frame == 5);
+        // The result names the sources by the SHA-256 of their vertex numbers, as the oracle does
+        CHECK(src["result"]["hemispheres"].to_array(JSONArray()).at(static_cast<std::size_t>(h))["source_vertices_sha256"].to_std_string() == sha(wantVertno));
     }
 
     // The three-layer ico-4 BEM model and its solution, as mne.make_bem_model and mne.make_bem_solution
@@ -226,6 +229,8 @@ void check_anatomy(ControlClient& client, const std::filesystem::path& dir, cons
     CHECK(model["state"].to_std_string() == "done" && model["result"]["surfaces"].to_array(JSONArray()).size() == 3);
     const JSONValue solved = run_job(client, "analyze.anatomy.bem_solution", JSONObject{{"file", utf8_from_path(dir / "sample-5120-5120-5120-bem-sol.fif")}});
     CHECK(solved["state"].to_std_string() == "done" && solved["result"]["unknowns"].to_integer() == 7686);
+    const double wantNorm = anatomy["bem"].to_array().at(1)["solution"]["frobenius"].to_double();
+    CHECK(near(solved["result"]["solution_norm"].to_double(), wantNorm, 1e-4 * wantNorm));
     std::unique_ptr<ConductorModel> conductor = ConductorModel::fwd_bem_load_three_layer_surfaces(dir / "sample-5120-5120-5120-bem-sol.fif");
     CHECK(conductor && conductor->fwd_bem_load_solution(dir / "sample-5120-5120-5120-bem-sol.fif", FWD_BEM_UNKNOWN) == 1);
     const JSONValue wantSol = anatomy["bem"].to_array().at(1)["solution"];
@@ -488,6 +493,10 @@ void check_cookbook(ControlClient& client, const std::filesystem::path& sample, 
         std::printf("forward step: %lld x %lld gain, columns of %zu sources to %.1e of the largest entry of MNE-Python's\n", static_cast<long long>(fwd->sol.data.rows()),
                     static_cast<long long>(fwd->sol.data.cols()), forwardOracle["columns"].to_array().size(), worst);
         CHECK(worst < 2e-5);
+        // The norms of the MEG and of the EEG gain the result gives are those of the file
+        const double megNorm = fwd->sol.data.topRows(nmeg).norm();
+        const double eegNorm = fwd->sol.data.bottomRows(fwd->sol.data.rows() - nmeg).norm();
+        CHECK(near(fwdResult["gain_norm"]["meg"].to_double(), megNorm, 1e-6 * megNorm) && near(fwdResult["gain_norm"]["eeg"].to_double(), eegNorm, 1e-6 * eegNorm));
     }
 
     // Covariance: the pre-stimulus part of the epochs of events 1 to 4, regularised; the empty-room recording
@@ -496,6 +505,20 @@ void check_cookbook(ControlClient& client, const std::filesystem::path& sample, 
                                          JSONObject{{"measurement", utf8_from_path(meg / "sample_audvis_raw.fif")}, {"events", JSONArray{1, 2, 3, 4}}, {"file", utf8_from_path(covFile)}});
     CHECK(covariance["state"].to_std_string() == "done" && covariance["result"]["epochs"].to_integer() == cookbook["covariance"]["epochs"].to_integer());
     check_covariance("covariance step (epochs, regularised)", covFile, cookbook["covariance_regularized"]);
+    // The mean noise variance per channel type: magnetometers end in 1, the gradiometers in 2 and 3
+    std::map<std::string, std::pair<double, int>> variances;
+    const JSONArray covChannels = cookbook["covariance_regularized"]["channels"].to_array();
+    const std::vector<double> covDiag = doubles_of(cookbook["covariance_regularized"]["diag"]);
+    for (std::size_t c = 0; c < covChannels.size() && c < covDiag.size(); ++c) {
+        const std::string channel = covChannels.at(c).to_std_string();
+        const std::string type = channel.starts_with("EEG") ? "eeg" : (channel.ends_with("1") ? "mag" : "grad");
+        variances[type].first += covDiag[c];
+        variances[type].second += 1;
+    }
+    for (const auto& [type, sum] : variances) {
+        const double mean = sum.first / sum.second;
+        CHECK(near(covariance["result"]["diagonal_mean"][type].to_double(), mean, 1e-6 * mean));
+    }
     const std::filesystem::path ermFile = dir / "ernoise-cov.fif";
     const JSONValue emptyRoom = run_job(client, "analyze.covariance.compute",
                                         JSONObject{{"measurement", utf8_from_path(meg / "ernoise_raw.fif")},

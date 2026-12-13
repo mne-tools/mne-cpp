@@ -18,6 +18,7 @@
 #include "analyze_commands.h"
 #include "analyze_session.h"
 
+#include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/fwd/fwd.h>
 
@@ -26,7 +27,10 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <deque>
 #include <format>
@@ -167,6 +171,19 @@ Outcome run_freesurfer(const AnalyzeFreeSurfer& freesurfer, const std::string& p
         return std::unexpected(CommandError{"failed", std::format("{} failed: {}", program, why), last});
     }
     return JSONValue(JSONObject{{"program", program}});
+}
+
+/** @return The SHA-256 of the source vertex numbers as little-endian int32, in hex: equal for source spaces with the same sources. */
+std::string source_vertices_sha256(const SourceSpaceHemisphere& hemi)
+{
+    SHA256 hash;
+    for (const VertexIndex vertex : hemi.vertno) {
+        const auto bits = static_cast<std::uint32_t>(vertex.value());
+        const std::array<std::byte, 4> bytes = {std::byte(bits & 0xFFU), std::byte((bits >> 8U) & 0xFFU), std::byte((bits >> 16U) & 0xFFU),
+                                                std::byte((bits >> 24U) & 0xFFU)};
+        hash.update(bytes);
+    }
+    return to_hex(hash.digest());
 }
 
 /** The surfaces of a BEM model as JSON. */
@@ -390,7 +407,8 @@ void AnalyzeCommands::register_anatomy_commands()
                    {"surface", JSONObject{{"type", "string"}, {"enum", JSONArray::from_string_list(std::vector<std::string>{"white", "pial"})}, {"default", "white"}, {"description", "The surface the sources lie on."}}},
                    {"file", file_property("Where to write it; empty for bem/<subject>-<spacing>-src.fif of the subject.")},
                    {"overwrite", overwrite_property()}});
-    sourceSpace.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"spacing\", \"hemispheres\": [{\"hemi\", \"vertices\", \"sources\", \"triangles\", \"patches\"}]}");
+    sourceSpace.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"spacing\", \"hemispheres\": [{\"hemi\", \"vertices\", \"sources\", \"triangles\", \"patches\", "
+                                       "\"source_vertices_sha256\": the SHA-256 of the source vertex numbers as little-endian int32, equal for the same sources}]}");
     sourceSpace.effects = EffectConfigure | EffectWriteFile;
     sourceSpace.examples = {JSONObject{}, JSONObject{{"spacing", "ico4"}, {"file", "sample-ico-4-src.fif"}, {"overwrite", true}}};
     add_job(std::move(sourceSpace), [this, subject_dir](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
@@ -429,7 +447,8 @@ void AnalyzeCommands::register_anatomy_commands()
                                         {"vertices", hemi->np},
                                         {"sources", hemi->nuse},
                                         {"triangles", hemi->nuse_tri},
-                                        {"patches", static_cast<std::int64_t>(hemi->pinfo.size())}});
+                                        {"patches", static_cast<std::int64_t>(hemi->pinfo.size())},
+                                        {"source_vertices_sha256", source_vertices_sha256(*hemi)}});
             }
             return JSONValue(JSONObject{{"file", utf8_from_path(out)}, {"spacing", spacingName}, {"hemispheres", hemis}});
         };
@@ -529,7 +548,7 @@ void AnalyzeCommands::register_anatomy_commands()
     solution.params = object_schema(JSONObject{{"model", file_property("The BEM model: an opened file's id or a -bem.fif; empty for the model opened last.")},
                                                {"file", file_property("Where to write it; empty for the model's name with -bem-sol.fif.")},
                                                {"overwrite", overwrite_property()}});
-    solution.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"unknowns\", \"surfaces\": [...]}");
+    solution.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"unknowns\", \"solution_norm\": the Frobenius norm of the solution matrix, \"surfaces\": [...]}");
     solution.effects = EffectConfigure | EffectWriteFile;
     solution.examples = {JSONObject{}, JSONObject{{"model", "f3"}, {"overwrite", true}}};
     add_job(std::move(solution), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
@@ -579,7 +598,11 @@ void AnalyzeCommands::register_anatomy_commands()
             for (const auto& surface : (*solved)->surfs) {
                 surfaces.append(JSONObject{{"name", BEMSurface::id_name(surface->id)}, {"vertices", surface->np}, {"sigma", static_cast<double>(surface->sigma)}});
             }
-            return JSONValue(JSONObject{{"file", utf8_from_path(out)}, {"unknowns", (*solved)->nsol}, {"surfaces", surfaces}});
+            // The Frobenius norm of the solution matrix tells two solutions of the same model apart
+            return JSONValue(JSONObject{{"file", utf8_from_path(out)},
+                                        {"unknowns", (*solved)->nsol},
+                                        {"solution_norm", (*solved)->solution.cast<double>().norm()},
+                                        {"surfaces", surfaces}});
         };
         plan.finish = [this](const JSONValue& result) -> Outcome {
             JSONObject json = result.to_object(JSONObject());
