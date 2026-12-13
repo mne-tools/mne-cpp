@@ -18,6 +18,8 @@
 #include "scan_session.h"
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
+#include <mne/viz/viz.h>
+#include <scan_window.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -29,6 +31,7 @@
 #include <cstdio>
 #include <format>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -94,6 +97,57 @@ private:
     bool m_json;
 };
 
+/** @return The steady clock in milliseconds, the clock of the window's frames. */
+std::int64_t steady_ms()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+/**
+ * @brief The window of MNE Scan without a host (--window): attached to this service as its operator's window, it
+ * adds ui.inspect, ui.screenshot, ui.invoke and the other ui.* commands to the service's registry, so clients of the
+ * service see and drive the window as a user would; the service's loop advances it.
+ */
+class HeadlessWindow
+{
+public:
+    explicit HeadlessWindow(ScanWindow::Options options, CommandRegistry& registry)
+    : m_window(std::move(options))
+    , m_endpoint(m_window, registry, kName)
+    {
+    }
+
+    /** Attaches to the service. */
+    void start()
+    {
+        m_window.start();
+    }
+
+    /** Advances the window by one frame. */
+    void update()
+    {
+        const std::int64_t now = steady_ms();
+        m_window.update(now);
+        m_window.root().tick(now);
+    }
+
+private:
+    ScanWindow m_window;
+    viz::WindowEndpoint m_endpoint; /**< Goes before the window it draws. */
+};
+
+/** @return The options of the window of --window, attached to @p instance or, without one, never started. */
+ScanWindow::Options headless_window_options(const std::optional<ApplicationInstance>& instance)
+{
+    ScanWindow::Options options;
+    options.service.name = "mne_scan window (headless)";
+    options.service.instance = instance;
+    options.service.start_service = false;
+    options.host = "headless";
+    options.version = kVersion;
+    return options;
+}
+
 /** Writes the session's new events; returns the last sequence written. */
 std::uint64_t report_events(ScanSession& session, const Reporter& reporter, std::uint64_t cursor)
 {
@@ -121,6 +175,8 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"duration"}, "Stop after <seconds> of acquisition; 0 runs until the sources end or a stop.", "seconds", "0"});
     parser.add_option({{"record"}, "Record the setup's recording_output to <file> from the start.", "file", ""});
     parser.add_option({{"control"}, "Open the control channel and write the instance file; without a setup, serve until scan.quit.", "", ""});
+    parser.add_option({{"grant-agents"}, "With --control: agents may act from the start, and the service opens simulated devices and file replays only, never hardware (replays and tests without an operator).", "", ""});
+    parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
     parser.add_option({{"port"}, "Port of the control channel; 0 lets the system choose.", "port", "0"});
     parser.add_option({{"output"}, "Folder of recordings and results (<node>-ave.fif, <node>-cov.fif).", "dir", ""});
     parser.add_option({{"json"}, "Write progress, events and errors as JSON lines on standard output.", "", ""});
@@ -160,12 +216,22 @@ int mne::run_headless(int argc, char* argv[])
     if (project.empty() && !control && registryFile.empty()) {
         return reporter.error("usage", "give a project to run, --control to serve commands, or --registry-json to write the registry", ScanExitUsage);
     }
+    const bool grantAgents = parser.is_set("grant-agents");
+    const bool window = parser.is_set("window");
+    if (grantAgents && !control) {
+        return reporter.error("usage", "--grant-agents lets agents on the control channel act; add --control", ScanExitUsage);
+    }
+    if (window && !control && registryFile.empty()) {
+        return reporter.error("usage", "--window serves the window's commands on the control channel; add --control", ScanExitUsage);
+    }
 
     ScanSession::Options options;
     options.version = kVersion;
     options.output_dir = parser.value("output");
     options.presets_file = parser.value("presets");
+    options.agents_act_on_simulation = grantAgents;
     ScanSession session(options);
+    std::unique_ptr<HeadlessWindow> headlessWindow;
     std::uint64_t cursor = 0;
 
     std::signal(SIGINT, on_scan_signal);
@@ -180,6 +246,8 @@ int mne::run_headless(int argc, char* argv[])
         reporter.line("loaded", *loaded, std::format("mne_scan: setup '{}' loaded", (*loaded)["setup"].to_string()));
     }
     if (!registryFile.empty()) {
+        // The window's commands are listed by a window that never starts
+        const std::unique_ptr<HeadlessWindow> listed = window ? std::make_unique<HeadlessWindow>(headless_window_options(std::nullopt), session.registry()) : nullptr;
         std::ofstream out(registryFile);
         out << JSONDocument(session.registry().to_json()).to_json();
         if (!out.good()) {
@@ -196,8 +264,13 @@ int mne::run_headless(int argc, char* argv[])
         if (!instance) {
             return reporter.error("control", instance.error().message, ScanExitControl);
         }
-        reporter.line("control", JSONObject{{"port", static_cast<std::int64_t>(instance->port)}, {"instance_file", instance->file.string()}},
-                      std::format("mne_scan: control channel on {}:{} ({})", instance->host, instance->port, instance->file.string()));
+        reporter.line("control", JSONObject{{"port", static_cast<std::int64_t>(instance->port)}, {"instance_file", instance->file.string()}, {"agents", grantAgents ? "act on simulations" : "observe"}},
+                      std::format("mne_scan: control channel on {}:{} ({}){}", instance->host, instance->port, instance->file.string(),
+                                  grantAgents ? "; agents may act, on simulated devices only" : ""));
+        if (window) {
+            headlessWindow = std::make_unique<HeadlessWindow>(headless_window_options(*instance), session.registry());
+            headlessWindow->start();
+        }
     }
     if (!project.empty()) {
         auto started = session.start();
@@ -220,6 +293,9 @@ int mne::run_headless(int argc, char* argv[])
     bool runStarted = !project.empty();
     while (!g_interrupted.load() && !session.quit_requested()) {
         session.poll();
+        if (headlessWindow) {
+            headlessWindow->update();
+        }
         cursor = report_events(session, reporter, cursor);
         const std::string state = session.state();
         runStarted = runStarted || state == "running";
@@ -241,6 +317,8 @@ int mne::run_headless(int argc, char* argv[])
     if (session.state() == "running") {
         std::ignore = session.stop();
     }
+    // The window goes while the service it is attached to still answers
+    headlessWindow.reset();
     session.poll();
     report_events(session, reporter, cursor);
 

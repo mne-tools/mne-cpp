@@ -37,6 +37,13 @@
  * States: "idle" (no setup), "ready" (a setup is compiled), "running", "stopped" (the run ended; start() runs the
  * setup again from its beginning).
  *
+ * Agents (D23, D40): agents on the control channel observe until the operator grants them to act. A session made with
+ * Options::agents_act_on_simulation (mne_scan --headless --control --grant-agents, for replays and tests without an
+ * operator) lets them act from the start, and for its whole life opens simulated devices and file replays only
+ * (synthetic://, fiff://, blochsim://, simulated-audio://, the simulated digitizer): a setup, device or digitizer of
+ * any other scheme is refused with the error "simulation_only", for every client, so a grant given at the start never
+ * reaches hardware.
+ *
  * Triggers: a stream with a stimulus channel carries its triggers in its samples, where the graph's nodes find them.
  * A stream without one (fNIRS, functional ultrasound frames) describes them as events (StreamEvent, e.g. the task
  * blocks of synthetic://?design=blocks); while the acquisition runs, the session reads the events of every such stream
@@ -122,12 +129,13 @@ public:
     /** @brief How the session is set up. */
     struct Options
     {
-        std::string application{"mne_scan"};  /**< Name in instance files and control.hello. */
-        std::string version{};                /**< Version in instance files and control.hello. */
-        std::filesystem::path output_dir{};   /**< Folder of recordings and results; empty for the working directory. */
-        std::filesystem::path presets_file{}; /**< Presets; empty for resources/mne_scan/presets.json. */
-        bool shared_displays = true;          /**< Display rings in named shared memory, for views in other processes. */
-        bool timing = true;                   /**< Time every block, for observe.latency. */
+        std::string application{"mne_scan"};   /**< Name in instance files and control.hello. */
+        std::string version{};                 /**< Version in instance files and control.hello. */
+        std::filesystem::path output_dir{};    /**< Folder of recordings and results; empty for the working directory. */
+        std::filesystem::path presets_file{};  /**< Presets; empty for resources/mne_scan/presets.json. */
+        bool shared_displays = true;           /**< Display rings in named shared memory, for views in other processes. */
+        bool timing = true;                    /**< Time every block, for observe.latency. */
+        bool agents_act_on_simulation = false; /**< Agents on the control channel may act from the start, and the session opens simulated devices and file replays only, never hardware (mne_scan --grant-agents, for replays and tests). @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -301,7 +309,12 @@ public:
      */
     EngineExpected<JSONObject> add_marker(const std::string& label, std::int64_t code = 0);
 
-    /** @return State, setup, devices, run counters, latency, buffers, recording, clients and the newest alert. */
+    /**
+     * @return State, setup, devices, run counters, latency, buffers, recording, clients, the newest alert and the
+     *         digitization ({"revision", "device", "points", "head_frame", "complete", "hpi_fit" (the head position nodes
+     *         fit with the digitized coils), "fitted" (one of them has published such a fit, which a recording started
+     *         now holds)}).
+     */
     [[nodiscard]] JSONObject status() const;
 
     /** @return The display rings: node, segment, channels and their names, capacity, rate, frames written and dropped. */
@@ -423,6 +436,8 @@ private:
     void log(std::string kind, std::string severity, std::string text, JSONObject data = {}, std::int64_t sample = -1);
     void annotate(const ScanEvent& event);
     [[nodiscard]] std::string resolve_uri(const std::string& uri) const;
+    [[nodiscard]] EngineExpected<void> refuse_hardware(std::string_view uri, std::string_view what) const;
+    [[nodiscard]] EngineExpected<void> refuse_hardware(const EngineSetup& setup) const;
     [[nodiscard]] std::string resolve_file(const std::string& path) const;
     [[nodiscard]] std::string device_of_uri(std::string_view uri) const;
     [[nodiscard]] std::shared_ptr<RecordingOutput> recorder() const;

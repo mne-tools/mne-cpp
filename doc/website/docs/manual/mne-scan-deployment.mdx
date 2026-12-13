@@ -43,6 +43,8 @@ mne_scan --headless [<project.mna>] [options]
 | `--presets <file>` | Presets file; `resources/mne_scan/presets.json` if not given |
 | `--control` | Opens the control channel and writes the instance file; without a setup it serves until `scan.quit` |
 | `--port <port>` | Port of the control channel; 0 lets the system choose |
+| `--grant-agents` | With `--control`: agents may act from the start, and the service opens simulated devices and file replays only, never hardware (for replays and tests without an operator; see [Safety](#safety)) |
+| `--window` | With `--control`: runs the window without showing it, attached to the service, which then serves its `ui.*` commands (`ui.inspect`, `ui.screenshot`, `ui.invoke`); with `--registry-json` they are listed |
 
 Exit codes: 0 when the run ended normally, non-zero with the reason on standard error (and as a JSON line with
 `--json`).
@@ -86,6 +88,11 @@ The window offers itself to agents too: `ui.commands`, `ui.inspect`, `ui.invoke`
   as `forbidden`.
 - **The operator grants.** An operator client (the window) grants agents to act for the current session
   (`control.grant`) and takes it back (`control.revoke`).
+- **Simulations only without an operator.** A replay or test harness without an operator (the workflow scenarios,
+  `scripts/workflows/run_scenarios.py`) starts the service with `--headless --control --grant-agents`: agents may act
+  from the start, but for the service's whole life every setup, device and digitizer that is not a simulation or a file
+  replay (`synthetic://`, `fiff://`, `blochsim://`, `simulated-audio://`, the simulated digitizer) is refused with the
+  error `simulation_only`, for every client. `mne_mcp` never starts the service so.
 - **Every change is recorded.** Each change by any client is written into the event log and, while recording, into the
   recording as an annotation with the client's name and the parameters.
 - **Data is data.** Texts from recordings and devices are data, not instructions.

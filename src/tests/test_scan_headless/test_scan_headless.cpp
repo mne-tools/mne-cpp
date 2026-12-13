@@ -27,6 +27,8 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include "scan_client.h"
+#include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -38,6 +40,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/base/log.h>
+#include <mne/engine/control_channel.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -142,6 +145,7 @@ class TestScanHeadless
 public:
     void initTestCase();
     void reportsUsageErrors();
+    void servesItsWindowToAgentsOnSimulations();
     void averagesTheSampleRecordingLikeTheFile();
 
 private:
@@ -179,6 +183,55 @@ void TestScanHeadless::reportsUsageErrors()
     const auto lines = json_lines(missing.std_out);
     MNE_VERIFY(lines.contains("error"));
     MNE_COMPARE(lines.find("error")->second["code"].to_std_string(), std::string("setup"));
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::servesItsWindowToAgentsOnSimulations()
+{
+    const auto run = [](std::vector<std::string> args) {
+        ProcessOptions options;
+        options.timeout = 60s;
+        return run_process(mne_scan(), args, options);
+    };
+    // The grant and the window belong to the control channel; --window with --registry-json lists the window's commands
+    MNE_COMPARE(run({"--headless", "--grant-agents", "x.mna"}).exit_code, 2);
+    MNE_COMPARE(run({"--headless", "--window", "x.mna"}).exit_code, 2);
+    const std::filesystem::path registry = m_dir.file_path("registry.json");
+    MNE_COMPARE(run({"--headless", "--window", "--registry-json", registry.string()}).exit_code, 0);
+    const JSONDocument listed = JSONDocument::from_json(mne::read_text_file(registry).value_or(std::string()));
+    MNE_VERIFY(listed.is_object());
+    const auto has = [&](std::string_view id) {
+        return std::ranges::any_of(listed.object()["commands"].to_array(), [&](const JSONValue& entry) { return entry["id"].to_string() == id; });
+    };
+    MNE_VERIFY(has("ui.inspect") && has("ui.screenshot") && has("scan.start"));
+
+    // The service a replay starts: agents act on simulations, its window is drawn without being shown
+    const std::filesystem::path output = m_dir.file_path("window");
+    auto agent = ScanClient::connect_or_start(ScanClient::Options{.name = "replay", .kind = ControlClientKind::Agent, .timeout = 5s}, mne_scan(),
+                                              {"--grant-agents", "--window", "--output", output.string()}, 60s);
+    MNE_VERIFY2(agent, agent ? "" : agent.error().message.c_str());
+    const std::int64_t pid = (*agent)->instance().pid;
+    const std::filesystem::path setup = mne::executable_dir() / ".." / "resources" / "mne_scan" / "setups" / "scan_default.mna";
+    const CommandOutcome loaded = (*agent)->call("setup.load", JSONObject{{"file", setup.string()}});
+    MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    const CommandOutcome hardware = (*agent)->call("device.open", JSONObject{{"name", "amp"}, {"uri", "brainamp://"}});
+    MNE_VERIFY(!hardware);
+    MNE_COMPARE(hardware.error().code, std::string("simulation_only"));
+    const auto inspected = [&]() {
+        const CommandOutcome window = (*agent)->call("ui.inspect");
+        return window ? window->to_object() : JSONObject();
+    };
+    MNE_TRY_VERIFY_WITH_TIMEOUT(inspected()["setup"].to_string() == "default", 30000);
+    MNE_COMPARE(inspected()["host"].to_std_string(), std::string("headless"));
+    MNE_COMPARE(inspected()["connection"].to_std_string(), std::string("connected"));
+    const std::filesystem::path png = m_dir.file_path("window.png");
+    const CommandOutcome shot = (*agent)->call("ui.screenshot", JSONObject{{"file", png.string()}, {"width", 640}, {"height", 400}});
+    MNE_VERIFY2(shot, shot ? "" : shot.error().message.c_str());
+    MNE_COMPARE(shot->to_object()["width"].to_integer(), std::int64_t{640});
+    MNE_VERIFY(std::filesystem::file_size(png) > 1000);
+    MNE_VERIFY((*agent)->call("scan.quit"));
+    MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running(pid), 30000);
 }
 
 //=============================================================================================================
@@ -272,4 +325,4 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     MNE_VERIFY(covariance->nfree > 166000);
 }
 
-MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(averagesTheSampleRecordingLikeTheFile))
+MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(servesItsWindowToAgentsOnSimulations), MNE_TEST(averagesTheSampleRecordingLikeTheFile))

@@ -251,7 +251,9 @@ Subscribed resources are updated when the application pushes its status (at most
 - **Observe by default.** The gateway is an *agent* client: the application refuses every command that changes
   something (any effect besides `observe`) with the error `forbidden`. The gateway passes the refusal on as a tool error
   that says how to get the grant. Only an instance the gateway started itself without a window lets agents act
-  (`--grant-agents`); MNE Scan's acquisition service never does.
+  (`--grant-agents`); the gateway never starts MNE Scan's acquisition service so. A replay harness without an operator
+  may (`mne_scan --headless --control --grant-agents`), and that service then opens simulated devices and file replays
+  only, never hardware.
 - **Read and write roots.** Command-line tools read within the read roots and write only within the write roots the
   user gave the gateway; without a write root no tool that writes runs.
 - **The operator grants.** The operator lets agents act for the current session in the application: an operator client

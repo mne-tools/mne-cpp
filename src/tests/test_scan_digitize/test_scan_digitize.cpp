@@ -145,7 +145,7 @@ public:
     void recordsTheDigitizationAndTheHeadPosition()
     {
         const std::filesystem::path output = m_dir.path() / "recordings";
-        ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false});
+        ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
         Poller poller(session);
         CommandRegistry& registry = session.registry();
         MNE_VERIFY(registry.find("digitize.take"));
@@ -171,6 +171,7 @@ public:
                                        [](const ScanEvent& event) { return event.severity == "medium" && event.text.find("No digitization") != std::string::npos; }));
 
         // The Digitize step: the simulated stylus takes the fiducials, the four coils and the head shape of the recording
+        MNE_VERIFY(!session.status()["digitization"]["fitted"].to_bool());
         MNE_VERIFY(registry.invoke("digitize.connect", JSONObject{{"device", "simulated"}, {"head", utf8_from_path(head_file())}, {"seed", 11}}));
         MNE_VERIFY(registry.invoke("digitize.montage", JSONObject{{"montage", "none"}}));
         const CommandOutcome taken = registry.invoke("digitize.take", JSONObject{{"count", 1000}});
@@ -184,6 +185,8 @@ public:
         MNE_TRY_VERIFY_WITH_TIMEOUT(session.status()["digitization"]["hpi_fit"].to_bool(), 10000);
         const std::int64_t before = fit_version(session);
         MNE_TRY_VERIFY_WITH_TIMEOUT(fit_version(session) > before, 30000);
+        // The status says so, for clients that wait for it
+        MNE_VERIFY(session.status()["digitization"]["fitted"].to_bool());
         const CommandOutcome started = registry.invoke("recording.start", JSONObject{{"file", "digitized_raw.fif"}});
         MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
         const JSONObject report = started->to_object()["digitization"].to_object();

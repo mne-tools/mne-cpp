@@ -31,7 +31,8 @@ namespace mne
  * Runs MNE Scan without a window:
  *
  *     mne_scan --headless [<setup.mna|.mnx>] [--setup NAME] [--uri URI] [--duration s] [--record FILE]
- *              [--control [--port N]] [--output DIR] [--json] [--registry-json FILE] [--presets FILE]
+ *              [--control [--port N] [--grant-agents] [--window]] [--output DIR] [--json] [--registry-json FILE]
+ *              [--presets FILE]
  *
  * With a project it loads the setup and runs it until its sources end, --duration seconds have passed, a client
  * stops it (scan.stop, scan.quit) or the process receives SIGINT or SIGTERM; then it writes the published results
@@ -39,6 +40,13 @@ namespace mne
  * control channel and writes the instance file; without a project it then starts idle and serves commands until
  * scan.quit or a signal. --registry-json alone writes the command registry and exits (the MCP gateway lists the
  * service's commands before it runs). --json writes progress, events and errors as JSON lines on standard output.
+ *
+ * Agents on the control channel observe until the operator grants them to act (D23, D40). --grant-agents, for replays
+ * and tests without an operator (scripts/workflows/run_scenarios.py starts the service so), lets them act from the
+ * start, and the service then opens simulated devices and file replays only, never hardware (ScanSession::Options::
+ * agents_act_on_simulation); the MCP gateway never starts it so. --window runs the window without showing it,
+ * attached to this service as the operator's window, and the service serves its ui.* commands (ui.inspect,
+ * ui.screenshot, ui.invoke, ...) beside its own; with --registry-json they are listed.
  *
  * @param[in] argc   Argument count.
  * @param[in] argv   Arguments.

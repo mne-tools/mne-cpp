@@ -87,10 +87,23 @@ JSONObject integer_schema(std::string_view description, std::int64_t minimum)
     return JSONObject{{"type", "integer"}, {"minimum", minimum}, {"description", description}};
 }
 
+/** The schemes a session that lets agents act from the start opens: simulations and file replays, never hardware. */
+constexpr std::array<std::string_view, 4> kSimulatedSchemes{"fiff", "synthetic", "blochsim", "simulated-audio"};
+
+/** How the message of a refused hardware device begins; outcome_of() turns it into the error "simulation_only". */
+constexpr std::string_view kSimulationOnly = "simulated devices only: ";
+
+constexpr std::string_view kSimulationHint = "This service was started with --grant-agents, which lets agents act on simulated devices and file replays "
+                                             "only (synthetic://, fiff://, blochsim://, simulated-audio://, the simulated digitizer). For hardware start "
+                                             "mne_scan without --grant-agents; the operator grants agents in the window.";
+
 /** @return The structured error of an engine error, as a command outcome. */
 CommandOutcome outcome_of(const EngineExpected<JSONObject>& result)
 {
     if (!result) {
+        if (result.error().code == EngineErrorCode::Source && result.error().message.starts_with(kSimulationOnly)) {
+            return std::unexpected(CommandError{"simulation_only", result.error().message, std::string(kSimulationHint)});
+        }
         return std::unexpected(command_error(result.error()));
     }
     return JSONValue(*result);
@@ -229,7 +242,11 @@ ScanSession::ScanSession(Options options)
     // The Digitize step (D59): the commands of MNE Digitize, each run under the lock of the digitization
     for (CommandEntry entry : digitize_commands(*m_digitize)) {
         if (entry.handler) {
-            entry.handler = [this, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
+            const bool connects = entry.id == "digitize.connect";
+            entry.handler = [this, connects, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
+                if (const std::string device(params["device"].to_string("simulated")); connects && m_options.agents_act_on_simulation && device != "simulated") {
+                    return std::unexpected(CommandError{"simulation_only", std::format("{}the digitizer {} is hardware", kSimulationOnly, device), std::string(kSimulationHint)});
+                }
                 const std::lock_guard lock(m_digitizeMutex);
                 return handler(params);
             };
@@ -952,6 +969,9 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     if (m_runThread.joinable()) {
         m_runThread.join();
     }
+    if (auto refused = refuse_hardware(setup); !refused) {
+        return std::unexpected(refused.error());
+    }
     // Open the devices the sources name, so their controls belong to the session
     for (const SetupSource& source : setup.sources) {
         if (source.type != "stream_source" || source.attributes.contains("device")) {
@@ -1173,6 +1193,9 @@ EngineExpected<JSONObject> ScanSession::open_device_locked(const std::string& na
     }
     if (m_state.load() == kRunning) {
         return engine_error(EngineErrorCode::Busy, "stop the acquisition before opening a device");
+    }
+    if (auto refused = refuse_hardware(uri, std::format("the device '{}'", name)); !refused) {
+        return std::unexpected(refused.error());
     }
     auto opened = DeviceRegistry::instance().open(uri);
     if (!opened) {
@@ -1772,6 +1795,16 @@ JSONObject ScanSession::status_locked() const
         json["buffers"] = buffers_locked();
     }
     json["recording"] = recording_status_locked();
+    // Whether a head position node has published a fit made with the digitized coils, which a recording then takes
+    bool fitted = false;
+    if (m_digitizationApplied && m_executor) {
+        const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+        for (const auto& [id, before] : m_fitsBefore) {
+            HeadPositionStream::Published fit;
+            const std::shared_ptr<HeadPositionStream> node = graph->node_as<HeadPositionStream>(id);
+            fitted = fitted || (node && node->latest(fit) > before);
+        }
+    }
     {
         const std::lock_guard lock(m_digitizeMutex);
         const HeadDigitization& digitized = m_digitize->digitization();
@@ -1780,7 +1813,8 @@ JSONObject ScanSession::status_locked() const
                                           {"points", static_cast<std::int64_t>(digitized.points().size())},
                                           {"head_frame", digitized.reference_to_head().has_value()},
                                           {"complete", digitized.complete()},
-                                          {"hpi_fit", m_digitizationApplied}};
+                                          {"hpi_fit", m_digitizationApplied},
+                                          {"fitted", fitted}};
     }
     const std::shared_ptr<ControlServer> channel = control_server();
     JSONArray clients;
@@ -2407,6 +2441,42 @@ std::string ScanSession::resolve_uri(const std::string& uri) const
 
 //=============================================================================================================
 
+EngineExpected<void> ScanSession::refuse_hardware(std::string_view uri, std::string_view what) const
+{
+    if (!m_options.agents_act_on_simulation) {
+        return {};
+    }
+    const auto parsed = DeviceURI::parse(std::string(uri));
+    if (parsed && std::ranges::find(kSimulatedSchemes, parsed->scheme) != kSimulatedSchemes.end()) {
+        return {};
+    }
+    return engine_error(EngineErrorCode::Source, std::format("{}{} would open {}, which is no simulation", kSimulationOnly, what, uri));
+}
+
+//=============================================================================================================
+
+EngineExpected<void> ScanSession::refuse_hardware(const EngineSetup& setup) const
+{
+    for (const SetupSource& source : setup.sources) {
+        if (const std::string uri = source.attributes["uri"].to_std_string(); !uri.empty()) {
+            if (auto refused = refuse_hardware(uri, std::format("the source '{}'", source.id)); !refused) {
+                return refused;
+            }
+        }
+    }
+    // Outputs open devices by URI too (signal_output, trigger_output)
+    for (const PipelineNode& node : setup.graph.nodes()) {
+        if (const std::string uri = node.attributes["uri"].to_std_string(); !uri.empty()) {
+            if (auto refused = refuse_hardware(uri, std::format("the node '{}'", node.id)); !refused) {
+                return refused;
+            }
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
 void ScanSession::update_instance()
 {
     const std::shared_ptr<ControlServer> channel = control_server();
@@ -2433,6 +2503,7 @@ EngineExpected<ApplicationInstance> ScanSession::open_control_channel(std::uint1
     options.application = m_options.application;
     options.version = m_options.version;
     options.port = port;
+    options.agents_may_act = m_options.agents_act_on_simulation;
     auto started = ControlServer::start(m_registry, std::move(options));
     if (!started) {
         return std::unexpected(started.error());
