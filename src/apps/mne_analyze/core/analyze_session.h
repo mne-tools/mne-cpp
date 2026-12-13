@@ -43,6 +43,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -770,6 +771,19 @@ public:
 
     /** @return Where head_to_mri() comes from, e.g. "sample_audvis_raw-trans.fif" or "coregistration"; empty without one. */
     [[nodiscard]] std::string head_to_mri_source() const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] step   A step of analyze_steps().
+     *
+     * @return Whether the session has what the step makes, as the stepper marks it done: data a file or a subject,
+     *         anatomy a source space and a BEM solution, alignment a head to MRI transform, forward a forward solution,
+     *         covariance a noise covariance, inverse an inverse operator, results an estimate, labels label time
+     *         courses, morph a morphed estimate and dipoles dipoles; the movie is the window's.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool step_done(std::string_view step) const;
 
     //=========================================================================================================
     /**

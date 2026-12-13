@@ -583,6 +583,10 @@ void AnalyzeCommands::register_coreg_commands()
         if (file.empty()) {
             return std::unexpected(CommandError{"not_found", "no measurement is open", "give the file of a measurement with digitized points"});
         }
+        if (std::error_code error; !std::filesystem::is_regular_file(file, error)) {
+            return std::unexpected(CommandError{"not_found", std::format("{} does not exist", utf8_from_path(file)),
+                                                "give the raw, evoked or digitizer FIFF file of the measurement, or open it first and leave the file empty"});
+        }
         Expected<AnalyzeCoregistration> started = analyze_coreg_start(m_session.subject().subjects_dir, m_session.subject().name, file, coreg);
         if (!started) {
             return std::unexpected(error_of(started.error(), "the measurement needs LPA, nasion and RPA in head coordinates; the subject a scalp (surf/lh.seghead)"));

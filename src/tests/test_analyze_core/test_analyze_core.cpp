@@ -923,7 +923,7 @@ void test_sample(const std::filesystem::path& dir)
     missing.insert("digitization", utf8_from_path(dir / "nowhere_raw.fif"));
     CHECK(!analyze_coreg_from_json(subjectsDir, "sample", missing));
     const CommandOutcome noPoints = application.run("analyze.coreg.digitization", JSONObject{{"file", utf8_from_path(dir / "nowhere_raw.fif")}});
-    CHECK(!noPoints && noPoints.error().code == "io_error" && noPoints.error().message.contains("nowhere_raw.fif"));
+    CHECK(!noPoints && noPoints.error().code == "not_found" && noPoints.error().message.contains("nowhere_raw.fif") && noPoints.error().hint.contains("FIFF"));
     // Reset takes the identity and every point again, as mne.coreg.Coregistration.reset
     CHECK(application.run("analyze.coreg.reset").has_value() && session.coregistration().fit);
     if (session.coregistration().fit) {
@@ -958,6 +958,26 @@ void test_estimate_parts()
     const Expected<AnalyzeSession::EstimateState> closed = session.show_estimate(*request, std::move(*computed));
     CHECK(!closed && closed.error().code == ErrorCode::InvalidArgument && session.estimate() == nullptr);
     CHECK(session.open_file(meg / "sample_audvis-meg-oct-6-meg-inv.fif").has_value());
+
+    // The first estimate goes to the inflated cortex from the white matter surface the Anatomy step leaves, undone with
+    // it; a later one stays on the surface chosen
+    CHECK(session.open_subject(data("MNE-sample-data") / "subjects", "sample").has_value());
+    AnalyzeViewState white = session.view();
+    white.surface = "white";
+    session.set_view(white);
+    Expected<AnalyzeSession::EstimateState> first = session.apply_inverse("MNE", 3.0, 0);
+    CHECK(first && !first->estimate && first->view.surface == "white" && session.view().surface == "inflated");
+    session.set_view(white);
+    CHECK(session.apply_inverse("MNE", 3.0, 1).has_value() && session.view().surface == "white");
+
+    // The stepper marks the steps done whose results the session has: the operator holds the alignment; the source
+    // space and the BEM solution are the anatomy
+    CHECK(session.step_done("data") && session.step_done("inverse") && session.step_done("alignment") && session.step_done("results"));
+    CHECK(!session.step_done("anatomy") && !session.step_done("forward") && !session.step_done("covariance") && !session.step_done("labels"));
+    CHECK(!session.step_done("morph") && !session.step_done("dipoles") && !session.step_done("movie") && !session.step_done("nowhere"));
+    const std::filesystem::path bem = data("MNE-sample-data") / "subjects" / "sample" / "bem";
+    CHECK(session.open_file(bem / "sample-oct-6-src.fif").has_value() && !session.step_done("anatomy"));
+    CHECK(session.open_file(bem / "sample-5120-bem-sol.fif").has_value() && session.step_done("anatomy"));
 
     // eLORETA of the left auditory response keeps its weights; the right one reuses them (another nave) and gives the
     // estimate fitting them anew gives

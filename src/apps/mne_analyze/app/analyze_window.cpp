@@ -766,20 +766,13 @@ void AnalyzeWindow::update_steps()
     std::vector<WorkflowStep> steps;
     const std::vector<AnalyzeStep>& all = analyze_steps();
     const auto current = std::ranges::find(all, m_session.step(), &AnalyzeStep::id);
-    const bool hasData = !m_session.files().empty() || !m_session.subject().empty();
     for (auto it = all.begin(); it != all.end(); ++it) {
         WorkflowStep step;
         step.id = it->id;
         step.label = it->label;
         if (it == current) {
             step.state = WorkflowStep::State::Current;
-        } else if (it->id == "data" && hasData) {
-            step.state = WorkflowStep::State::Done;
-        } else if ((it->id == "results" && m_session.estimate() != nullptr) || (it->id == "forward" && m_session.latest(AnalyzeFileKind::Forward) != nullptr) ||
-                   (it->id == "covariance" && m_session.latest(AnalyzeFileKind::Covariance) != nullptr) ||
-                   (it->id == "inverse" && m_session.latest(AnalyzeFileKind::Inverse) != nullptr) || (it->id == "labels" && m_session.label_courses() != nullptr) ||
-                   (it->id == "morph" && !m_session.morph_other_subject().empty()) || (it->id == "movie" && m_lastMovie) ||
-                   (it->id == "dipoles" && m_session.dipoles() != nullptr)) {
+        } else if (m_session.step_done(it->id) || (it->id == "movie" && m_lastMovie)) {
             step.state = WorkflowStep::State::Done;
         } else {
             step.state = WorkflowStep::State::Upcoming;

@@ -912,6 +912,11 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::show_estimate(const Esti
         m_pick.reset();
     }
     replaced.estimate = std::exchange(m_estimate, std::optional<AnalyzeEstimate>(std::move(computed.estimate)));
+    // The first estimate is shown on the inflated cortex, as mne.SourceEstimate.plot shows it: the white matter surface
+    // the Anatomy step leaves would show it among the BEM, the sources and the digitized points of the steps before
+    if (!replaced.estimate && m_view.surface != "inflated" && subject.surfaces.contains("lh_inflated") && subject.surfaces.contains("rh_inflated")) {
+        m_view.surface = "inflated";
+    }
     // The views go to the peak: its time and, in the MRI, its source
     if (const std::optional<AnalyzePeak> top = peak()) {
         m_view.time = top->time;
@@ -928,6 +933,28 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::show_estimate(const Esti
         notify(Change::Labels);
     }
     return replaced;
+}
+
+//=============================================================================================================
+
+bool AnalyzeSession::step_done(std::string_view step) const
+{
+    if (step == "data") {
+        return !m_files.empty() || !m_subject.empty();
+    }
+    if (step == "anatomy") {
+        return latest(AnalyzeFileKind::SourceSpace) != nullptr && latest(AnalyzeFileKind::BemSolution) != nullptr;
+    }
+    if (step == "alignment") {
+        return head_to_mri().has_value();
+    }
+    const std::map<std::string_view, AnalyzeFileKind> made = {
+        {"forward", AnalyzeFileKind::Forward}, {"covariance", AnalyzeFileKind::Covariance}, {"inverse", AnalyzeFileKind::Inverse}};
+    if (const auto kind = made.find(step); kind != made.end()) {
+        return latest(kind->second) != nullptr;
+    }
+    return (step == "results" && estimate() != nullptr) || (step == "labels" && label_courses() != nullptr) || (step == "morph" && !morph_other_subject().empty()) ||
+        (step == "dipoles" && dipoles() != nullptr);
 }
 
 //=============================================================================================================
