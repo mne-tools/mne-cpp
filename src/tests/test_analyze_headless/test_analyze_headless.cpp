@@ -30,12 +30,18 @@
 #include <mne/engine/control_channel.h>
 #include <mne/base/sha256.h>
 #include <mne/core/constants.h>
+#include <mne/core/info.h>
+#include <mne/core/raw.h>
+#include <mne/dsp/channel_interpolation.h>
+#include <mne/dsp/filter/resample.h>
+#include <mne/dsp/raw_processing.h>
 #include <mne/fwd/fwd.h>
 #include <mne/fwd/surface/head_to_mri_fit.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/raw_reader.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -52,6 +58,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -760,6 +767,162 @@ void check_cookbook(ControlClient& client, const std::filesystem::path& sample, 
 }
 } // namespace
 
+namespace
+{
+
+/** An array as compact JSON, for the log. */
+std::string compact(const JSONValue& value)
+{
+    return JSONDocument(value.to_array(JSONArray())).to_json(JSONDocument::Compact);
+}
+
+/** Whether a file is among the opened ones (analyze.files). */
+bool is_open(ControlClient& client, const std::string& id)
+{
+    for (const JSONValue& file : call(client, "analyze.files")["files"].to_array(JSONArray())) {
+        if (file["id"].to_std_string() == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The data channels of a raw file and of the reference computed by the library, compared to the precision of the
+ *  file (single). */
+double raw_difference(const std::filesystem::path& file, const Eigen::MatrixXd& expected, const std::vector<int>& rows)
+{
+    Expected<Raw> raw = read_raw(file);
+    if (!raw) {
+        return std::numeric_limits<double>::infinity();
+    }
+    Eigen::MatrixXd data;
+    Eigen::MatrixXd times;
+    if (!raw->read_raw_segment(data, times, raw->first_samp, raw->last_samp) || data.cols() != expected.cols()) {
+        return std::numeric_limits<double>::infinity();
+    }
+    double worst = 0.0;
+    for (const int row : rows) {
+        const double scale = expected.row(row).cwiseAbs().maxCoeff();
+        worst = std::max(worst, (data.row(row) - expected.row(row)).cwiseAbs().maxCoeff() / scale);
+    }
+    return worst;
+}
+
+/** The analyze.preprocess.* jobs on the truncated sample recording: their files equal the library's results, undo. */
+void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
+{
+    const std::filesystem::path raw = resource_path("data") / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
+    const JSONValue file = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(raw)}});
+    CHECK(file["kind"].to_std_string() == "raw");
+    Expected<Raw> input = read_raw(raw);
+    CHECK(input.has_value());
+    if (!input) {
+        return;
+    }
+    Eigen::MatrixXd data;
+    Eigen::MatrixXd times;
+    CHECK(input->read_raw_segment(data, times, input->first_samp, input->last_samp));
+    const Info& info = input->info;
+    const std::vector<int> picks = data_channel_picks(info, true);
+
+    // analyze.preprocess.filter: raw.filter(1, 40) with MNE-Python's FIR defaults; undone and redone
+    const JSONValue filtered = run_job(client, "analyze.preprocess.filter",
+                                       JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"file", utf8_from_path(dir / "trunc_filt_raw.fif")}});
+    CHECK(filtered["state"].to_std_string() == "done");
+    const std::string filteredId = filtered["result"]["id"].to_std_string();
+    CHECK(is_open(client, filteredId));
+    Eigen::MatrixXd expected = data;
+    {
+        Eigen::MatrixXd block(static_cast<Eigen::Index>(picks.size()), data.cols());
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
+        }
+        block = filter_raw(block, info.sfreq, RawFilter{.highpass = 1.0, .lowpass = 40.0, .notch = {}, .active = true});
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            expected.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
+        }
+    }
+    const double filterError = raw_difference(dir / "trunc_filt_raw.fif", expected, picks);
+    std::printf("analyze.preprocess.filter: largest deviation %.3g of the library's filter\n", filterError);
+    CHECK(filterError < 1e-6);
+    CHECK(!call(client, "edit.undo").is_null());
+    CHECK(!is_open(client, filteredId));
+    CHECK(!call(client, "edit.redo").is_null());
+    CHECK(call(client, "analyze.files")["files"].to_array(JSONArray()).size() >= 2);
+    CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"h_freq", 0.0}}, 60s).error().code == "invalid_params");
+    CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "fft"}}, 60s).error().code == "invalid_params");
+    const JSONValue iir = run_job(client, "analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"notch", JSONArray{60.0}}, {"file", utf8_from_path(dir / "trunc_iir_raw.fif")}});
+    CHECK(iir["state"].to_std_string() == "done" && iir["result"]["padlen"].to_integer() > 0);
+
+    // analyze.preprocess.resample: raw.resample(100)
+    const JSONValue resampled = run_job(client, "analyze.preprocess.resample", JSONObject{{"measurement", utf8_from_path(raw)}, {"sfreq", 100.0}, {"file", utf8_from_path(dir / "trunc_resamp_raw.fif")}});
+    CHECK(resampled["state"].to_std_string() == "done" && resampled["result"]["sfreq"].to_double() == 100.0);
+    CHECK(resampled["result"]["n_times"].to_integer() == Resample::resampledLength(data.cols(), 100.0, info.sfreq));
+    const JSONValue polyphase = run_job(client, "analyze.preprocess.resample",
+                                        JSONObject{{"measurement", utf8_from_path(raw)}, {"sfreq", 200.0}, {"method", "polyphase"}, {"file", utf8_from_path(dir / "trunc_poly_raw.fif")}});
+    CHECK(polyphase["state"].to_std_string() == "done" && polyphase["result"]["sfreq"].to_double() == 200.0);
+
+    // analyze.preprocess.maxwell: the bad channels found (MEG 2443, the known bad one) and SSS
+    const JSONValue sss = run_job(client, "analyze.preprocess.maxwell",
+                                  JSONObject{{"measurement", utf8_from_path(raw)}, {"duration", 2.0}, {"file", utf8_from_path(dir / "trunc_sss_raw.fif")}});
+    CHECK(sss["state"].to_std_string() == "done");
+    bool found2443 = false;
+    for (const JSONValue& noisy : sss["result"]["noisy"].to_array(JSONArray())) {
+        found2443 = found2443 || noisy.to_std_string() == "MEG 2443";
+    }
+    std::printf("analyze.preprocess.maxwell: noisy %s\n", compact(sss["result"]["noisy"]).c_str());
+    CHECK(found2443);
+    CHECK(sss["result"]["n_use_in"].to_integer() > 0);
+    const JSONValue tsss = run_job(client, "analyze.preprocess.maxwell", JSONObject{{"measurement", utf8_from_path(raw)}, {"find_bads", false}, {"st_duration", 10.0}, {"file", utf8_from_path(dir / "trunc_tsss_raw.fif")}});
+    CHECK(tsss["state"].to_std_string() == "done" && tsss["result"]["tsss"].to_bool());
+
+    // analyze.preprocess.ssp: the ECG projectors
+    const JSONValue projs = run_job(client, "analyze.preprocess.ssp", JSONObject{{"measurement", utf8_from_path(raw)}, {"kind", "ecg"}, {"file", utf8_from_path(dir / "trunc_ecg-proj.fif")}});
+    CHECK(projs["state"].to_std_string() == "done" && projs["result"]["projectors"].to_array(JSONArray()).size() == 2);
+    CHECK(projs["result"]["events"].to_integer() > 10);
+    CHECK(client.call("analyze.preprocess.ssp", JSONObject{{"measurement", utf8_from_path(raw)}, {"kind", "emg"}}, 60s).error().code == "invalid_params");
+    const JSONValue eogProjs = run_job(client, "analyze.preprocess.ssp", JSONObject{{"measurement", utf8_from_path(raw)}, {"kind", "eog"}, {"n_eeg", 1}, {"reject", true}, {"file", utf8_from_path(dir / "trunc_eog-proj.fif")}});
+    CHECK(eogProjs["state"].to_std_string() == "done" && eogProjs["result"]["projectors"].to_array(JSONArray()).size() == 3);
+
+    // analyze.preprocess.ica: the EOG component found and removed, its topography on the frontal sensors
+    const JSONValue ica = run_job(client, "analyze.preprocess.ica", JSONObject{{"measurement", utf8_from_path(raw)}, {"file", utf8_from_path(dir / "trunc_ica_raw.fif")}});
+    CHECK(ica["state"].to_std_string() == "done");
+    std::printf("analyze.preprocess.ica: eog %s ecg %s components %s\n", compact(ica["result"]["eog"]).c_str(), compact(ica["result"]["ecg"]).c_str(),
+                compact(ica["result"]["components"]).c_str());
+    CHECK(!ica["result"]["eog"].to_array(JSONArray()).empty());
+    // D45: the EOG component peaks on the frontal EEG electrodes
+    bool frontal = false;
+    for (const JSONValue& component : ica["result"]["components"].to_array(JSONArray())) {
+        if (component["index"].to_integer() != ica["result"]["eog"].to_array(JSONArray()).at(0).to_integer()) {
+            continue;
+        }
+        for (const JSONValue& peak : component["peaks"].to_array(JSONArray())) {
+            const std::string name = peak.to_std_string();
+            frontal = frontal || name == "EEG 001" || name == "EEG 002" || name == "EEG 003" || name == "EEG 004" || name == "EEG 005";
+        }
+    }
+    CHECK(frontal);
+    const JSONValue infomax = run_job(client, "analyze.preprocess.ica", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "extended-infomax"}, {"n_components", 10}, {"ecg_method", "ctps"}, {"find_eog", false}, {"exclude", JSONArray{9}}, {"file", utf8_from_path(dir / "trunc_infomax_raw.fif")}});
+    CHECK(infomax["state"].to_std_string() == "done" && infomax["result"]["n_components"].to_integer() == 10);
+    CHECK(client.call("analyze.preprocess.ica", JSONObject{{"measurement", utf8_from_path(raw)}, {"ecg_method", "slope"}}, 60s).error().code == "invalid_params");
+    CHECK(client.call("analyze.preprocess.ica", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "picard"}}, 60s).error().code == "invalid_params");
+
+    // analyze.preprocess.interpolate_bads: EEG 053 from the other EEG channels
+    const JSONValue interpolated = run_job(client, "analyze.preprocess.interpolate_bads", JSONObject{{"measurement", utf8_from_path(raw)}, {"file", utf8_from_path(dir / "trunc_interp_raw.fif")}});
+    CHECK(interpolated["state"].to_std_string() == "done");
+    CHECK(interpolated["result"]["interpolated"].to_array(JSONArray()).size() == 1 && interpolated["result"]["interpolated"].to_array(JSONArray()).at(0).to_std_string() == "EEG 053");
+    Info interpolatedInfo = info;
+    Eigen::MatrixXd interpolatedData = data;
+    CHECK(interpolate_bads(interpolatedInfo, interpolatedData).has_value());
+    const double interpolationError = raw_difference(dir / "trunc_interp_raw.fif", interpolatedData, {info.channelIndex("EEG 053")});
+    CHECK(interpolationError < 1e-6);
+    CHECK(client.call("analyze.preprocess.interpolate_bads", JSONObject{{"measurement", utf8_from_path(raw)}, {"file", utf8_from_path(dir / "trunc_interp_raw.fif")}}, 60s)
+              .error()
+              .code == "exists");
+}
+
+} // namespace
+
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
@@ -768,8 +931,8 @@ int main(int argc, char** argv)
 {
     // The part to check (each runs as a test of its own); all of them without an argument
     const std::string part = argc > 1 ? std::string(argv[1]) : std::string("all");
-    if (part != "all" && part != "results" && part != "anatomy" && part != "cookbook") {
-        std::fprintf(stderr, "test_analyze_headless [results|anatomy|cookbook]: unknown part '%s'\n", part.c_str());
+    if (part != "all" && part != "results" && part != "anatomy" && part != "cookbook" && part != "preprocess") {
+        std::fprintf(stderr, "test_analyze_headless [results|anatomy|cookbook|preprocess]: unknown part '%s'\n", part.c_str());
         return 2;
     }
     const auto checks = [&part](const char* name) {
@@ -858,6 +1021,9 @@ int main(int argc, char** argv)
     if (checks("cookbook")) {
         check_cookbook(client, sample, dir.path(), shots);
         check_estimators(client, sample, dir.path());
+    }
+    if (checks("preprocess")) {
+        check_preprocess(client, dir.path());
     }
 
     // app.quit ends the process

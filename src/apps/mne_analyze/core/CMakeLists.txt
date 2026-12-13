@@ -17,6 +17,7 @@ set(SOURCES
     analyze_file_kind.cpp
     analyze_inverse.cpp
     analyze_mri_planes.cpp
+    analyze_preprocess.cpp
     analyze_project.cpp
     analyze_results.cpp
     analyze_schema.cpp

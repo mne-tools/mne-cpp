@@ -1,0 +1,763 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     analyze_preprocess.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Preprocessing of raw data in MNE Analyze: the analyze.preprocess.* commands (filter, resample, Maxwell
+ *           filter with the bad channels, SSP projectors, ICA, bad-channel interpolation) on mne_dsp, each a job
+ *           that writes a new recording next to its input and opens it (undoable).
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "analyze_commands.h"
+#include "analyze_inverse.h"
+#include "analyze_schema.h"
+#include "analyze_session.h"
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/engine/engine.h>
+#include <mne/io/io.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using Eigen::Index;
+using Eigen::MatrixXd;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+using Outcome = std::expected<JSONValue, CommandError>;
+
+/** A recording read whole. */
+struct LoadedRaw
+{
+    Info info;
+    MatrixXd data;
+    int first_samp = 0;
+};
+
+std::expected<LoadedRaw, CommandError> read_recording(const std::filesystem::path& path)
+{
+    Expected<Raw> raw = read_raw(path);
+    if (!raw) {
+        return std::unexpected(analyze_error_of(raw.error()));
+    }
+    LoadedRaw recording;
+    MatrixXd times;
+    if (raw->last_samp < raw->first_samp || !raw->read_raw_segment(recording.data, times, raw->first_samp, raw->last_samp)) {
+        return std::unexpected(CommandError{"failed", std::format("the data of {} cannot be read", utf8_from_path(path.filename())), {}});
+    }
+    recording.info = raw->info;
+    recording.first_samp = raw->first_samp;
+    return recording;
+}
+
+Outcome write_recording(const LoadedRaw& recording, const std::filesystem::path& path)
+{
+    if (Expected<void> written = save_raw(path, recording.info, recording.first_samp, recording.data); !written) {
+        return std::unexpected(analyze_error_of(written.error()));
+    }
+    return JSONValue(utf8_from_path(path));
+}
+
+JSONArray strings_json(const std::vector<std::string>& values)
+{
+    JSONArray out;
+    for (const std::string& value : values) {
+        out.append(value);
+    }
+    return out;
+}
+
+JSONArray ints_json(const std::vector<int>& values)
+{
+    JSONArray out;
+    for (const int value : values) {
+        out.append(value);
+    }
+    return out;
+}
+
+std::vector<double> numbers_of(const JSONValue& value)
+{
+    std::vector<double> numbers;
+    for (const JSONValue& number : value.to_array(JSONArray())) {
+        numbers.push_back(number.to_double());
+    }
+    return numbers;
+}
+
+/** The output next to the input: <stem><suffix>_raw.fif. */
+std::filesystem::path beside(const std::filesystem::path& input, const std::string& suffix)
+{
+    return input.parent_path() / path_from_utf8(analyze_fiff_stem(input) + suffix + "_raw.fif");
+}
+
+/** The channels of a topography with the largest absolute weights, largest first. */
+JSONArray peak_channels(const Eigen::VectorXd& weights, const StringList& names, Index count)
+{
+    std::vector<Index> order(static_cast<std::size_t>(weights.size()));
+    for (Index k = 0; k < weights.size(); ++k) {
+        order[static_cast<std::size_t>(k)] = k;
+    }
+    std::ranges::sort(order, [&weights](Index a, Index b) { return std::abs(weights(a)) > std::abs(weights(b)); });
+    JSONArray peaks;
+    for (Index k = 0; k < std::min<Index>(count, weights.size()); ++k) {
+        peaks.append(names[static_cast<std::size_t>(order[static_cast<std::size_t>(k)])]);
+    }
+    return peaks;
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+void AnalyzeCommands::register_preprocess_commands()
+{
+    // The raw data: an opened file's id or a file, else the raw data opened last
+    const auto raw_input = [this](const JSONObject& params) -> std::optional<std::filesystem::path> {
+        const std::string given = params["measurement"].to_std_string();
+        if (!given.empty()) {
+            if (const AnalyzeSession::File* file = m_session.file(given)) {
+                return file->content->path;
+            }
+            return path_from_utf8(given);
+        }
+        for (auto it = m_session.files().rbegin(); it != m_session.files().rend(); ++it) {
+            if (it->content->kind == AnalyzeFileKind::Raw) {
+                return it->content->path;
+            }
+        }
+        return std::nullopt;
+    };
+    // Opens the recording a command wrote and selects it; edit.undo closes it and selects the file selected before
+    const auto opened = [this](const std::string& command, const std::string& label) {
+        return [this, command, label](const JSONValue& result) -> Outcome {
+            JSONObject json = result.to_object(JSONObject());
+            const std::filesystem::path file = path_from_utf8(json["file"].to_std_string());
+            const std::string before = m_session.selected_file();
+            Expected<std::vector<std::string>> ids = m_session.open_file(file);
+            if (!ids) {
+                json.insert("open_error", std::string(ids.error().what()));
+                return JSONValue(json);
+            }
+            json.insert("id", ids->front());
+            m_session.select_file(ids->front());
+            m_session.set_step("data");
+            auto current = std::make_shared<std::string>(ids->front());
+            m_application.history().push(viz::UndoableChange{.command = command,
+                                                             .label = label,
+                                                             .undo =
+                                                                 [this, current, before]() {
+                                                                     m_session.close_file(*current);
+                                                                     m_session.select_file(before);
+                                                                     m_application.session().set_dirty();
+                                                                 },
+                                                             .redo =
+                                                                 [this, current, file]() {
+                                                                     if (Expected<std::vector<std::string>> again = m_session.open_file(file); again) {
+                                                                         *current = again->front();
+                                                                         m_session.select_file(*current);
+                                                                     }
+                                                                     m_application.session().set_dirty();
+                                                                 }});
+            m_application.session().set_dirty();
+            return JSONValue(json);
+        };
+    };
+    const JSONObject measurement{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")}};
+    const auto with = [&measurement](std::initializer_list<std::pair<const std::string, JSONValue>> more) {
+        JSONObject properties = measurement;
+        for (const auto& [key, value] : more) {
+            properties.insert(key, value);
+        }
+        properties.insert("file", analyze_file_property("File", "Where to write the result; empty for a file next to the data."));
+        properties.insert("overwrite", analyze_overwrite_property());
+        return analyze_object_schema(properties);
+    };
+    const std::string undone = " Opens the result and selects it; edit.undo closes it again.";
+
+    //=========================================================================================================
+    // Filter
+    //=========================================================================================================
+
+    CommandEntry filter;
+    filter.id = "analyze.preprocess.filter";
+    filter.label = "Filter the raw data";
+    filter.group = "Preprocessing";
+    filter.menu_path = "Preprocessing/Filter\xE2\x80\xA6";
+    filter.description = "Filters the data channels of raw data as raw.filter(l_freq, h_freq) and raw.notch_filter(notch) do: FIR (MNE-Python's default: "
+                         "firwin, Hamming window, automatic length and transition bands, zero phase) or IIR (a Butterworth of the given order, "
+                         "forward and backward with scipy's sosfiltfilt and MNE-Python's padding). Writes <stem>_filt_raw.fif." +
+        undone;
+    filter.params = with({{"l_freq", analyze_number_property("High-pass", "High-pass edge in Hz; 0 for none.", 0.0, 0.0, 1000.0, "Hz")},
+                          {"h_freq", analyze_number_property("Low-pass", "Low-pass edge in Hz; 0 for none.", 40.0, 0.0, 1000.0, "Hz")},
+                          {"notch", JSONObject{{"type", "array"}, {"title", "Notch"}, {"items", JSONObject{{"type", "number"}}}, {"description", "Line frequencies in Hz to remove (FIR)."}}},
+                          {"method", analyze_enum_schema({"fir", "iir"}, "fir (MNE-Python's default) or iir (Butterworth).", "fir")},
+                          {"order", analyze_number_property("IIR order", "Order of the Butterworth filter (method iir).", 4, 1, 16)}});
+    filter.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"l_freq\", \"h_freq\", \"notch\", \"method\", \"channels\", "
+                                          "\"length\" (FIR taps) or \"padlen\" (IIR padding)}");
+    filter.effects = EffectConfigure | EffectWriteFile;
+    filter.examples = {JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}}, JSONObject{{"h_freq", 40.0}, {"notch", JSONArray{60.0, 120.0}}},
+                       JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}}};
+    add_job(std::move(filter), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        RawFilter settings;
+        settings.highpass = params["l_freq"].to_double(0.0);
+        settings.lowpass = params["h_freq"].to_double(40.0);
+        settings.notch = numbers_of(params["notch"]);
+        settings.active = true;
+        const std::string method = params["method"].to_std_string().empty() ? std::string("fir") : params["method"].to_std_string();
+        const int order = static_cast<int>(params["order"].to_integer(4));
+        if (method != "fir" && method != "iir") {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown method '{}'", method), "fir or iir"});
+        }
+        if (settings.empty()) {
+            return std::unexpected(CommandError{"invalid_params", "no band and no notch", "give l_freq, h_freq or notch"});
+        }
+        auto file = analyze_output_file(params, beside(*input, "_filt"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Filtering {}", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, settings, method, order](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            const double sfreq = recording->info.sfreq;
+            if (const std::string problem = raw_filter_problem(sfreq, settings); !problem.empty()) {
+                return std::unexpected(CommandError{"invalid_params", problem, {}});
+            }
+            const std::vector<int> picks = data_channel_picks(recording->info, true);
+            MatrixXd block(static_cast<Index>(picks.size()), recording->data.cols());
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                block.row(static_cast<Index>(k)) = recording->data.row(picks[k]);
+            }
+            job.progress(0.3, "Filtering");
+            JSONObject result{{"method", method}, {"channels", static_cast<std::int64_t>(picks.size())}};
+            if (method == "fir") {
+                block = filter_raw(block, sfreq, settings);
+                result.insert("length", static_cast<std::int64_t>(raw_filter_kernel(sfreq, settings).size()));
+            } else {
+                const bool band = settings.highpass > 0.0 && settings.lowpass > 0.0;
+                const IIRFilter::FilterType type = band ? IIRFilter::BandPass : settings.highpass > 0.0 ? IIRFilter::HighPass
+                                                                                                        : IIRFilter::LowPass;
+                if (settings.highpass > 0.0 || settings.lowpass > 0.0) {
+                    const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(order, type, type == IIRFilter::LowPass ? settings.lowpass : settings.highpass, settings.lowpass, sfreq);
+                    block = iir_filter_data(block, sos);
+                    result.insert("padlen", estimate_ringing_samples(sos));
+                }
+                if (!settings.notch.empty()) {
+                    block = FIRFilter::notchData(block, sfreq, settings.notch);
+                }
+            }
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                recording->data.row(picks[k]) = block.row(static_cast<Index>(k));
+            }
+            if (settings.highpass > 0.0) {
+                recording->info.highpass = static_cast<float>(std::max<double>(recording->info.highpass, settings.highpass));
+            }
+            if (settings.lowpass > 0.0) {
+                recording->info.lowpass = static_cast<float>(std::min<double>(recording->info.lowpass, settings.lowpass));
+            }
+            job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
+            Outcome written = write_recording(*recording, out);
+            if (!written) {
+                return written;
+            }
+            result.insert("file", utf8_from_path(out));
+            result.insert("l_freq", settings.highpass);
+            result.insert("h_freq", settings.lowpass);
+            JSONArray notch;
+            for (const double f : settings.notch) {
+                notch.append(f);
+            }
+            result.insert("notch", notch);
+            return JSONValue(result);
+        };
+        plan.finish = opened("analyze.preprocess.filter", "Filter the raw data");
+        return plan;
+    });
+
+    //=========================================================================================================
+    // Resample
+    //=========================================================================================================
+
+    CommandEntry resample;
+    resample.id = "analyze.preprocess.resample";
+    resample.label = "Resample the raw data";
+    resample.group = "Preprocessing";
+    resample.menu_path = "Preprocessing/Resample\xE2\x80\xA6";
+    resample.description = "Resamples raw data as raw.resample(sfreq) with MNE-Python's defaults: in the frequency domain (or by polyphase filtering), "
+                           "the stimulus channels by their first non-zero value of each new sample, the low-pass of the info limited to the new "
+                           "Nyquist frequency. Writes <stem>_resamp_raw.fif." +
+        undone;
+    resample.params = with({{"sfreq", analyze_number_property("Sampling frequency", "The new sampling frequency in Hz.", 100.0, 1.0, 100000.0, "Hz")},
+                            {"method", analyze_enum_schema({"fft", "polyphase"}, "fft (MNE-Python's default) or polyphase.", "fft")}});
+    resample.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"sfreq\", \"n_times\", \"first_samp\"}");
+    resample.effects = EffectConfigure | EffectWriteFile;
+    resample.examples = {JSONObject{{"sfreq", 100.0}}, JSONObject{{"sfreq", 200.0}, {"method", "polyphase"}}};
+    add_job(std::move(resample), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        const double sfreq = params["sfreq"].to_double(100.0);
+        const std::string method = params["method"].to_std_string().empty() ? std::string("fft") : params["method"].to_std_string();
+        auto file = analyze_output_file(params, beside(*input, "_resamp"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Resampling {}", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, sfreq, method](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            job.progress(0.3, "Resampling");
+            if (Expected<void> resampled = resample_raw(recording->info, recording->data, recording->first_samp, sfreq, nullptr, method); !resampled) {
+                return std::unexpected(analyze_error_of(resampled.error()));
+            }
+            job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
+            Outcome written = write_recording(*recording, out);
+            if (!written) {
+                return written;
+            }
+            return JSONValue(JSONObject{{"file", utf8_from_path(out)},
+                                        {"sfreq", static_cast<double>(recording->info.sfreq)},
+                                        {"n_times", static_cast<std::int64_t>(recording->data.cols())},
+                                        {"first_samp", recording->first_samp}});
+        };
+        plan.finish = opened("analyze.preprocess.resample", "Resample the raw data");
+        return plan;
+    });
+
+    //=========================================================================================================
+    // Maxwell filter
+    //=========================================================================================================
+
+    CommandEntry maxwell;
+    maxwell.id = "analyze.preprocess.maxwell";
+    maxwell.label = "Maxwell-filter the raw data";
+    maxwell.group = "Preprocessing";
+    maxwell.menu_path = "Preprocessing/Maxwell Filter (SSS)\xE2\x80\xA6";
+    maxwell.description = "Finds the noisy and flat MEG channels as mne.preprocessing.find_bad_channels_maxwell(raw, limit, duration, min_count) and Maxwell-filters raw data as "
+                          "mne.preprocessing.maxwell_filter: SSS, or tSSS with st_duration, about the sphere fitted to the head shape, with the "
+                          "fine calibration and the cross-talk compensation if given; the bad MEG channels are reconstructed. Writes "
+                          "<stem>_sss_raw.fif." +
+        undone;
+    maxwell.params = with({{"find_bads", analyze_bool_property("Find bad channels", "Find the noisy and flat MEG channels first and mark them bad.", true)},
+                           {"calibration", analyze_file_property("Fine calibration", "MaxFilter's fine calibration (.dat); empty for none.")},
+                           {"cross_talk", analyze_file_property("Cross-talk", "MaxFilter's cross-talk compensation (FIFF); empty for none.")},
+                           {"st_duration", analyze_number_property("tSSS window", "The tSSS window in s; 0 for SSS.", 0.0, 0.0, 600.0, "s")},
+                           {"st_correlation", analyze_number_property("tSSS correlation", "The correlation limit of tSSS.", 0.98, 0.0, 1.0)},
+                           {"duration", analyze_number_property("Chunk", "The chunks the bad channel search scores, s.", 5.0, 0.5, 600.0, "s")},
+                           {"min_count", analyze_number_property("Chunks bad", "The chunks a channel must be noisy or flat in to be bad.", 5, 1, 1000)},
+                           {"limit", analyze_number_property("Limit", "The z-score from which a channel is noisy in a chunk.", 7.0, 1.0, 100.0)},
+                           {"int_order", analyze_number_property("Internal order", "Order of the internal expansion.", 8, 1, 12)},
+                           {"ext_order", analyze_number_property("External order", "Order of the external expansion.", 3, 0, 8)}});
+    maxwell.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"noisy\", \"flat\", \"bads\" (reconstructed), \"origin\" "
+                                           "(head frame, mm), \"n_use_in\", \"condition\", \"tsss\"}");
+    maxwell.effects = EffectConfigure | EffectWriteFile;
+    maxwell.examples = {JSONObject{}, JSONObject{{"calibration", "SSS/sss_cal_mgh.dat"}, {"cross_talk", "SSS/ct_sparse_mgh.fif"}, {"st_duration", 10.0}}};
+    add_job(std::move(maxwell), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        MaxwellFilterParams settings;
+        settings.calibration = path_from_utf8(params["calibration"].to_std_string());
+        settings.cross_talk = path_from_utf8(params["cross_talk"].to_std_string());
+        settings.int_order = static_cast<int>(params["int_order"].to_integer(8));
+        settings.ext_order = static_cast<int>(params["ext_order"].to_integer(3));
+        if (const double duration = params["st_duration"].to_double(0.0); duration > 0.0) {
+            settings.st_duration = duration;
+        }
+        settings.st_correlation = params["st_correlation"].to_double(0.98);
+        const bool findBads = params["find_bads"].to_bool(true);
+        BadChannelsMaxwellParams search;
+        search.maxwell = settings;
+        search.maxwell.st_duration.reset();
+        search.duration = params["duration"].to_double(5.0);
+        search.min_count = static_cast<int>(params["min_count"].to_integer(5));
+        search.limit = params["limit"].to_double(7.0);
+        auto file = analyze_output_file(params, beside(*input, "_sss"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Maxwell-filtering {}", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, settings, findBads, search](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            JSONObject result;
+            if (findBads) {
+                job.progress(0.2, "Finding the noisy and flat MEG channels");
+                Info clean = recording->info;
+                std::erase_if(clean.bads, [&clean](const std::string& name) {
+                    const int index = clean.channelIndex(name);
+                    return index >= 0 && clean.chs[static_cast<std::size_t>(index)].kind == FIFFV_MEG_CH;
+                });
+                Expected<BadChannelsMaxwell> found = BadChannelsMaxwell::find(recording->data, clean, search);
+                if (!found) {
+                    return std::unexpected(analyze_error_of(found.error()));
+                }
+                result.insert("noisy", strings_json(found->noisy));
+                result.insert("flat", strings_json(found->flat));
+                clean.bads.insert(clean.bads.end(), found->noisy.begin(), found->noisy.end());
+                clean.bads.insert(clean.bads.end(), found->flat.begin(), found->flat.end());
+                recording->info.bads = clean.bads;
+            }
+            if (job.cancelled()) {
+                return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+            }
+            job.progress(0.5, settings.st_duration ? "Applying tSSS" : "Applying SSS");
+            Expected<MaxwellFilter::Basis> basis = compute_maxwell_basis(recording->info, settings);
+            if (!basis) {
+                return std::unexpected(analyze_error_of(basis.error()));
+            }
+            std::vector<std::string> reconstructed;
+            for (std::size_t k = 0; k < basis->meg_picks.size(); ++k) {
+                if (!basis->good_mask[k]) {
+                    reconstructed.push_back(recording->info.ch_names[static_cast<std::size_t>(basis->meg_picks[k])]);
+                }
+            }
+            Info filtered;
+            Expected<MatrixXd> data = maxwell_filter(recording->info, recording->data, settings, &filtered);
+            if (!data) {
+                return std::unexpected(analyze_error_of(data.error()));
+            }
+            recording->data = std::move(*data);
+            recording->info = std::move(filtered);
+            job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
+            Outcome written = write_recording(*recording, out);
+            if (!written) {
+                return written;
+            }
+            result.insert("file", utf8_from_path(out));
+            result.insert("bads", strings_json(reconstructed));
+            result.insert("origin", JSONArray{basis->origin.x() * 1000.0, basis->origin.y() * 1000.0, basis->origin.z() * 1000.0});
+            result.insert("n_use_in", basis->n_use_in);
+            result.insert("condition", basis->condition);
+            result.insert("tsss", settings.st_duration.has_value());
+            return JSONValue(result);
+        };
+        plan.finish = opened("analyze.preprocess.maxwell", "Maxwell-filter the raw data");
+        return plan;
+    });
+
+    //=========================================================================================================
+    // SSP projectors
+    //=========================================================================================================
+
+    CommandEntry ssp;
+    ssp.id = "analyze.preprocess.ssp";
+    ssp.label = "Compute ECG or EOG projectors";
+    ssp.group = "Preprocessing";
+    ssp.menu_path = "Preprocessing/SSP Projectors\xE2\x80\xA6";
+    ssp.description = "Computes SSP projectors of the heart beats or the blinks as mne.preprocessing.compute_proj_ecg and compute_proj_eog: the "
+                      "events found in the ECG (or the magnetometers) or the EOG channel, the band-passed data averaged around them, n_grad, "
+                      "n_mag and n_eeg principal vectors; with reject off as the SSP tutorial. Writes them to <stem>_ecg-proj.fif or "
+                      "<stem>_eog-proj.fif and opens it.";
+    {
+        JSONObject properties{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")},
+                              {"kind", analyze_enum_schema({"ecg", "eog"}, "ecg: heart beats; eog: blinks.", "ecg")},
+                              {"n_grad", analyze_number_property("Gradiometer vectors", "Vectors of the gradiometers.", 1, 0, 10)},
+                              {"n_mag", analyze_number_property("Magnetometer vectors", "Vectors of the magnetometers.", 1, 0, 10)},
+                              {"n_eeg", analyze_number_property("EEG vectors", "Vectors of the EEG channels.", 0, 0, 10)},
+                              {"reject", analyze_bool_property("Reject", "Reject epochs by MNE-Python's default peak-to-peak limits.", false)},
+                              {"file", analyze_file_property("File", "Where to write the projectors; empty for <stem>_<kind>-proj.fif.")},
+                              {"overwrite", analyze_overwrite_property()}};
+        ssp.params = analyze_object_schema(properties);
+    }
+    ssp.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"kind\", \"events\", \"projectors\": [{\"desc\", \"peak\"}]}");
+    ssp.effects = EffectConfigure | EffectWriteFile;
+    ssp.examples = {JSONObject{{"kind", "ecg"}}, JSONObject{{"kind", "eog"}, {"n_eeg", 1}}};
+    add_job(std::move(ssp), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        const std::string kind = params["kind"].to_std_string().empty() ? std::string("ecg") : params["kind"].to_std_string();
+        if (kind != "ecg" && kind != "eog") {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown kind '{}'", kind), "ecg or eog"});
+        }
+        ArtifactProjectionParams settings = kind == "ecg" ? ArtifactProjectionParams::ecg() : ArtifactProjectionParams::eog();
+        settings.nGrad = static_cast<int>(params["n_grad"].to_integer(1));
+        settings.nMag = static_cast<int>(params["n_mag"].to_integer(1));
+        settings.nEeg = static_cast<int>(params["n_eeg"].to_integer(0));
+        if (!params["reject"].to_bool(false)) {
+            settings.dGradReject = settings.dMagReject = settings.dEegReject = settings.dEogReject = 0.0;
+        }
+        auto file = analyze_output_file(params, input->parent_path() / path_from_utf8(analyze_fiff_stem(*input) + "_" + kind + "-proj.fif"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Computing the {} projectors of {}", kind == "ecg" ? "ECG" : "EOG", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, settings, kind](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            const Info& info = recording->info;
+            job.progress(0.4, "Finding the events and averaging");
+            const std::vector<int> events =
+                kind == "ecg" ? ArtifactDetector::detectEcg(recording->data, info, info.sfreq) : ArtifactDetector::detectEog(recording->data, info, info.sfreq);
+            std::vector<Projection> projs = kind == "ecg" ? ArtifactDetector::computeProjEcg(recording->data, info, info.sfreq, settings)
+                                                          : ArtifactDetector::computeProjEog(recording->data, info, info.sfreq, settings);
+            projs.erase(projs.begin(), projs.begin() + static_cast<std::ptrdiff_t>(std::min(projs.size(), info.projs.size())));
+            if (projs.empty()) {
+                return std::unexpected(CommandError{"not_found", std::format("no {} event or epoch to compute projectors from", kind), "use the other kind or another recording"});
+            }
+            for (Projection& proj : projs) {
+                proj.active = false;
+            }
+            std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(out);
+            if (!stream) {
+                return std::unexpected(CommandError{"failed", std::format("cannot write {}", utf8_from_path(out)), {}});
+            }
+            stream->write_proj(projs);
+            stream->end_file();
+            JSONArray described;
+            for (const Projection& proj : projs) {
+                described.append(JSONObject{{"desc", proj.desc}, {"peak", peak_channels(proj.data.data.row(0).transpose(), proj.data.col_names, 1)[0]}});
+            }
+            return JSONValue(JSONObject{{"file", utf8_from_path(out)}, {"kind", kind}, {"events", static_cast<std::int64_t>(events.size())}, {"projectors", described}});
+        };
+        plan.finish = opened("analyze.preprocess.ssp", "Compute projectors");
+        return plan;
+    });
+
+    //=========================================================================================================
+    // ICA
+    //=========================================================================================================
+
+    CommandEntry ica;
+    ica.id = "analyze.preprocess.ica";
+    ica.label = "Repair artifacts with ICA";
+    ica.group = "Preprocessing";
+    ica.menu_path = "Preprocessing/ICA\xE2\x80\xA6";
+    ica.description = "Repairs blinks and heart beats as the MNE-Python tutorial \"Repairing artifacts with ICA\": mne.preprocessing.ICA(n_components, "
+                      "method, random_state) fitted on a copy high-pass filtered at l_freq, the components of the EOG and of the ECG found "
+                      "(ica.find_bads_eog, ica.find_bads_ecg(method=\"correlation\", threshold=\"auto\") as the tutorial, or \"ctps\") and removed "
+                      "by ica.apply. Writes <stem>_ica_raw.fif with the cleaned data." +
+        undone;
+    ica.params = with({{"n_components", analyze_number_property("Components", "The ICA components.", 15, 2, 200)},
+                       {"method", analyze_enum_schema({"fastica", "infomax", "extended-infomax"}, "The ICA algorithm.", "fastica")},
+                       {"random_state", analyze_number_property("Seed", "The seed of the random numbers (numpy.random.RandomState).", 97, 0, 4294967295.0)},
+                       {"l_freq", analyze_number_property("High-pass", "High-pass of the copy ICA is fitted on, Hz.", 1.0, 0.0, 100.0, "Hz")},
+                       {"exclude", JSONObject{{"type", "array"}, {"title", "Exclude"}, {"items", JSONObject{{"type", "integer"}}}, {"description", "Components to remove besides those found."}}},
+                       {"find_eog", analyze_bool_property("EOG components", "Find the components of the EOG and remove them.", true)},
+                       {"find_ecg", analyze_bool_property("ECG components", "Find the components of the ECG and remove them.", true)},
+                       {"ecg_method", analyze_enum_schema({"correlation", "ctps"}, "How find_bads_ecg scores: correlation (the tutorial's) or ctps (its default).", "correlation")}});
+    ica.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"n_components\", \"n_iter\", \"eog\", \"ecg\", \"excluded\", "
+                                       "\"components\": [{\"index\", \"labels\", \"peaks\" (channels of the largest weights)}]}");
+    ica.effects = EffectConfigure | EffectWriteFile;
+    ica.examples = {JSONObject{}, JSONObject{{"n_components", 20}, {"method", "infomax"}}};
+    add_job(std::move(ica), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        ICAParameters settings;
+        settings.n_components = static_cast<int>(params["n_components"].to_integer(15));
+        const std::string method = params["method"].to_std_string().empty() ? std::string("fastica") : params["method"].to_std_string();
+        if (method != "fastica" && method != "infomax" && method != "extended-infomax") {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown method '{}'", method), "fastica, infomax or extended-infomax"});
+        }
+        settings.method = method == "fastica" ? "fastica" : "infomax";
+        settings.extended = method == "extended-infomax";
+        settings.random_state = static_cast<std::uint32_t>(params["random_state"].to_integer(97));
+        const double lFreq = params["l_freq"].to_double(1.0);
+        std::vector<int> exclude;
+        for (const JSONValue& index : params["exclude"].to_array(JSONArray())) {
+            exclude.push_back(static_cast<int>(index.to_integer()));
+        }
+        const bool findEog = params["find_eog"].to_bool(true);
+        const bool findEcg = params["find_ecg"].to_bool(true);
+        const std::string ecgMethod = params["ecg_method"].to_std_string().empty() ? std::string("correlation") : params["ecg_method"].to_std_string();
+        if (ecgMethod != "correlation" && ecgMethod != "ctps") {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown ecg_method '{}'", ecgMethod), "correlation or ctps"});
+        }
+        auto file = analyze_output_file(params, beside(*input, "_ica"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("ICA of {}", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, settings, lFreq, exclude, findEog, findEcg, ecgMethod](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            const Info& info = recording->info;
+            MatrixXd filtered = recording->data;
+            if (lFreq > 0.0) {
+                job.progress(0.15, std::format("High-pass filtering a copy at {} Hz", lFreq));
+                const std::vector<int> picks = data_channel_picks(info, true);
+                MatrixXd block(static_cast<Index>(picks.size()), filtered.cols());
+                for (std::size_t k = 0; k < picks.size(); ++k) {
+                    block.row(static_cast<Index>(k)) = filtered.row(picks[k]);
+                }
+                block = FIRFilter::filterData(block, info.sfreq, lFreq, -1.0);
+                for (std::size_t k = 0; k < picks.size(); ++k) {
+                    filtered.row(picks[k]) = block.row(static_cast<Index>(k));
+                }
+            }
+            job.progress(0.3, "Fitting ICA");
+            Expected<ICA> fitted = ICA::fit(info, filtered, settings);
+            if (!fitted) {
+                return std::unexpected(analyze_error_of(fitted.error()));
+            }
+            std::set<int> removed(exclude.begin(), exclude.end());
+            JSONObject result{{"n_components", fitted->n_components}, {"n_iter", fitted->n_iter}};
+            if (findEog) {
+                job.progress(0.7, "Finding the EOG components");
+                if (Expected<ICABads> eog = fitted->find_bads_eog(info, recording->data); eog) {
+                    removed.insert(eog->indices.begin(), eog->indices.end());
+                    result.insert("eog", ints_json(eog->indices));
+                } else {
+                    result.insert("eog_error", std::string(eog.error().what()));
+                }
+            }
+            if (findEcg) {
+                job.progress(0.75, "Finding the ECG components");
+                if (Expected<ICABads> ecg = fitted->find_bads_ecg(info, recording->data, {}, -1.0, ecgMethod); ecg) {
+                    removed.insert(ecg->indices.begin(), ecg->indices.end());
+                    result.insert("ecg", ints_json(ecg->indices));
+                } else {
+                    result.insert("ecg_error", std::string(ecg.error().what()));
+                }
+            }
+            const std::vector<int> excluded(removed.begin(), removed.end());
+            job.progress(0.8, "Removing the components");
+            Expected<MatrixXd> cleaned = fitted->apply(info, recording->data, excluded);
+            if (!cleaned) {
+                return std::unexpected(analyze_error_of(cleaned.error()));
+            }
+            recording->data = std::move(*cleaned);
+            // Where each removed component lands: the channels of its largest weights
+            const MatrixXd components = fitted->get_components();
+            JSONArray described;
+            for (const int index : excluded) {
+                if (index < 0 || index >= components.cols()) {
+                    continue;
+                }
+                JSONArray labels;
+                for (const auto& [label, indices] : fitted->labels) {
+                    if (std::ranges::find(indices, index) != indices.end()) {
+                        labels.append(label);
+                    }
+                }
+                described.append(JSONObject{{"index", index}, {"labels", labels}, {"peaks", peak_channels(components.col(index), fitted->info.ch_names, 5)}});
+            }
+            result.insert("excluded", ints_json(excluded));
+            result.insert("components", described);
+            job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
+            Outcome written = write_recording(*recording, out);
+            if (!written) {
+                return written;
+            }
+            result.insert("file", utf8_from_path(out));
+            return JSONValue(result);
+        };
+        plan.finish = opened("analyze.preprocess.ica", "Repair artifacts with ICA");
+        return plan;
+    });
+
+    //=========================================================================================================
+    // Bad channel interpolation
+    //=========================================================================================================
+
+    CommandEntry interpolate;
+    interpolate.id = "analyze.preprocess.interpolate_bads";
+    interpolate.label = "Interpolate the bad EEG channels";
+    interpolate.group = "Preprocessing";
+    interpolate.menu_path = "Preprocessing/Interpolate Bad Channels\xE2\x80\xA6";
+    interpolate.description = "Interpolates the bad EEG channels from the good ones by spherical splines about the sphere fitted to the head shape, as "
+                              "raw.interpolate_bads(reset_bads) does for EEG (bad MEG channels are reconstructed by analyze.preprocess.maxwell). "
+                              "Writes <stem>_interp_raw.fif." +
+        undone;
+    interpolate.params = with({{"reset_bads", analyze_bool_property("Reset bads", "Remove the interpolated channels from the bad channels.", true)}});
+    interpolate.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"interpolated\", \"bads\" (left)}");
+    interpolate.effects = EffectConfigure | EffectWriteFile;
+    interpolate.examples = {JSONObject{}, JSONObject{{"reset_bads", false}}};
+    add_job(std::move(interpolate), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<std::filesystem::path> input = raw_input(params);
+        if (!input) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+        }
+        const bool reset = params["reset_bads"].to_bool(true);
+        auto file = analyze_output_file(params, beside(*input, "_interp"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Interpolating the bad EEG channels of {}", utf8_from_path(input->filename()));
+        plan.work = [in = *input, out = *file, reset](const viz::JobContext& job) -> Outcome {
+            job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
+            std::expected<LoadedRaw, CommandError> recording = read_recording(in);
+            if (!recording) {
+                return std::unexpected(recording.error());
+            }
+            job.progress(0.5, "Interpolating");
+            Expected<std::vector<std::string>> interpolated = interpolate_bads(recording->info, recording->data, reset);
+            if (!interpolated) {
+                return std::unexpected(analyze_error_of(interpolated.error()));
+            }
+            job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
+            Outcome written = write_recording(*recording, out);
+            if (!written) {
+                return written;
+            }
+            return JSONValue(JSONObject{{"file", utf8_from_path(out)}, {"interpolated", strings_json(*interpolated)}, {"bads", strings_json(recording->info.bads)}});
+        };
+        plan.finish = opened("analyze.preprocess.interpolate_bads", "Interpolate the bad EEG channels");
+        return plan;
+    });
+}

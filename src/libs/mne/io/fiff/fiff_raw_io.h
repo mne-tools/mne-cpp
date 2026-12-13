@@ -164,6 +164,22 @@ IOSHARED_EXPORT bool write_raw_fif(const std::filesystem::path& path,
                                    int from = -1,
                                    int to = -1);
 
+//=============================================================================================================
+/**
+ * Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded Raw: the
+ * measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in
+ * single precision divided by each channel's calibration.
+ *
+ * @param[in] path         The file to write.
+ * @param[in] info         The measurement info of @p data.
+ * @param[in] first_samp   The first sample of the recording.
+ * @param[in] data         The recording, one row per channel of @p info, in SI units.
+ *
+ * @return Nothing, or why the file was not written (rows that are not the channels, the file not writable).
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT Expected<void> save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const Eigen::MatrixXd& data);
 
 } // namespace mne
 

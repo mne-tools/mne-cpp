@@ -318,6 +318,26 @@ MNE Analyze replaces MNE Align, which recorded the digitization with a Polhemus 
 the digitizing is [MNE Digitize](digitize.mdx) and the *Digitize* step of MNE Scan, which save the `-dig.fif` this step
 loads, and the [migration notes](mne-analyze-migration.mdx#from-mne-align) say where every part went.
 
+## Preprocessing
+
+The **Preprocessing** commands clean raw data as the MNE-Python tutorials do; each is a job that writes a new
+recording next to its input, opens it and selects it, and `edit.undo` closes it again:
+
+| Command | As MNE-Python | Writes |
+|---|---|---|
+| `analyze.preprocess.filter` | `raw.filter(l_freq, h_freq)` and `raw.notch_filter(freqs)`: FIR (firwin, Hamming, automatic length and transition bands) or a Butterworth IIR | `<stem>_filt_raw.fif` |
+| `analyze.preprocess.resample` | `raw.resample(sfreq)` (FFT or polyphase; the stimulus channels kept) | `<stem>_resamp_raw.fif` |
+| `analyze.preprocess.maxwell` | `find_bad_channels_maxwell` then `maxwell_filter` (SSS or tSSS, fine calibration, cross-talk) | `<stem>_sss_raw.fif` |
+| `analyze.preprocess.ssp` | `compute_proj_ecg` or `compute_proj_eog` | `<stem>_ecg-proj.fif`, `<stem>_eog-proj.fif` |
+| `analyze.preprocess.ica` | `ICA(n_components, method, random_state).fit` on a 1 Hz high-passed copy, `find_bads_eog`, `find_bads_ecg`, `apply` | `<stem>_ica_raw.fif` |
+| `analyze.preprocess.interpolate_bads` | `raw.interpolate_bads()` of the EEG channels (spherical splines) | `<stem>_interp_raw.fif` |
+
+On the MNE sample data the library behind them agrees with MNE-Python 1.11: the filters, resampling and the Hilbert
+transform to 10⁻¹⁰ (`test_dsp_filter_python`), `maxwell_filter` (SSS and tSSS) to 10⁻⁸ and `find_bad_channels_maxwell`
+finds MEG 2443, the known bad channel (`test_dsp_maxwell_python`), ICA finds the same EOG and ECG components with the
+same topographies (`test_dsp_ica_python`), the ECG and EOG projectors equal MNE-Python's up to their sign and the bad
+EEG 053 is interpolated with MNE-Python's spline weights (`test_dsp_preprocessing_python`).
+
 ## Forward
 
 The **Forward** step computes the forward solution as `mne.make_forward_solution(info, trans, src, bem, meg=True,
@@ -546,6 +566,7 @@ headless.
 | `analyze.coreg.fit_fiducials`, `.fit_icp`, `.omit` | Fits the head to MRI transform to the fiducials and to the head shape (a job); leaves out distant head shape points |
 | `analyze.coreg.nudge`, `.trans`, `.reset` | Moves and turns the transform; takes a `-trans.fif`, also before digitized points are loaded; resets it (all undoable) |
 | `analyze.coreg.save`, `.fiducials.save`, `.status` | Writes the `-trans.fif` and the MRI fiducials; the transform with the distances of the points to the scalp |
+| `analyze.preprocess.filter`, `.resample`, `.maxwell`, `.ssp`, `.ica`, `.interpolate_bads` | Filters, resamples, Maxwell-filters, computes SSP projectors, repairs artifacts with ICA, interpolates bad EEG channels (jobs that write and open a new recording; undoable) |
 | `analyze.forward.compute`, `.status` | Computes the forward solution (a job); what the step would use |
 | `analyze.covariance.compute` | Computes the noise covariance of epochs or empty-room data with the methods of `mne.compute_covariance`, the best by cross-validation (a job) |
 | `analyze.evoked.average` | Averages the epochs of raw data around events into an evoked response, as `Epochs.average()` (a job) |

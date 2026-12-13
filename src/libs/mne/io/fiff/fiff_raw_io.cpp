@@ -33,6 +33,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <format>
 #include <memory>
 #include <optional>
 
@@ -594,4 +595,28 @@ bool mne::write_raw_fif(const std::filesystem::path& path,
 
     mne::Log::info("[write_raw_fif] Saved raw data from sample {} to {} (decim= {} )", firstSamp, lastSamp, decim);
     return true;
+}
+
+//=============================================================================================================
+
+Expected<void> mne::save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const MatrixXd& data)
+{
+    if (data.rows() != info.nchan) {
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("save_raw: {} rows of data for {} channels", data.rows(), info.nchan)));
+    }
+    RowVectorXd cals;
+    std::unique_ptr<FIFFStream> stream = FIFFStream::start_writing_raw(path, info, cals);
+    if (!stream) {
+        return std::unexpected(Error(ErrorCode::Io, std::format("save_raw: cannot write {}", utf8_from_path(path))));
+    }
+    stream->write_int(FIFF_FIRST_SAMPLE, &first_samp);
+    const RowVectorXd inverse = cals.cwiseInverse();
+    constexpr Index block = 2000;
+    for (Index from = 0; from < data.cols(); from += block) {
+        const Index count = std::min(block, data.cols() - from);
+        const MatrixXf buffer = (inverse.transpose().asDiagonal() * data.middleCols(from, count)).cast<float>();
+        stream->write_float(FIFF_DATA_BUFFER, buffer.data(), static_cast<fiff_int_t>(buffer.size()));
+    }
+    stream->finish_writing_raw();
+    return {};
 }

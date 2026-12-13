@@ -231,6 +231,7 @@ AnalyzeCommands::AnalyzeCommands(viz::Application& application, AnalyzeSession& 
     register_workflow_commands();
     register_anatomy_commands();
     register_coreg_commands();
+    register_preprocess_commands();
     register_inverse_commands();
     register_results_commands();
     register_dipole_commands();

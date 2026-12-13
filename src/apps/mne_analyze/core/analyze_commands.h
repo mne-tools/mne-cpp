@@ -86,6 +86,7 @@ viz::ApplicationDescription analyze_application_description();
  * | analyze.coreg.fit_fiducials, .fit_icp, .omit, .nudge, .trans, .reset | Fits the head to MRI transform as mne coreg does (the ICP as a job), adjusts it (undoable) |
  * | analyze.coreg.save, .fiducials.save, .status | Writes the -trans.fif and the MRI fiducials; the transform with the distances of the points to the scalp |
  * | analyze.forward.compute, .status | Computes the forward solution of a measurement on the source space and BEM (a job); what the step would use |
+ * | analyze.preprocess.filter, .resample, .maxwell, .ssp, .ica, .interpolate_bads | Filters, resamples, Maxwell-filters (with the bad channels found), computes ECG and EOG projectors, repairs artifacts with ICA, interpolates bad EEG channels of raw data as MNE-Python (jobs that write and open a new recording; undoable) |
  * | analyze.covariance.compute | Computes the noise covariance of pre-stimulus epochs or empty-room data, regularised (a job) |
  * | analyze.inverse.make | Makes the inverse operator of a forward solution and a noise covariance (a job) |
  * | analyze.results.apply_inverse, analyze.results.peak | Makes a source estimate (MNE, dSPM, sLORETA, eLORETA; norm or normal); where it is largest |
@@ -143,6 +144,7 @@ private:
     void register_anatomy_commands();
     void register_coreg_commands();
     void register_inverse_commands();
+    void register_preprocess_commands();
     void register_results_commands();
     void register_dipole_commands();
     void push_dipoles_undo(const std::string& command, const std::string& label, std::optional<AnalyzeDipoles> before, AnalyzeViewState view_before);
