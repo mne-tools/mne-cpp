@@ -67,13 +67,19 @@ struct AnalyzeWindowShotProfile
     /** Registers the profile's own commands and its admission before MNE Analyze's commands register; what it returns
      *  lives as long as the application. Empty for none. */
     std::function<std::shared_ptr<void>(mne::viz::Application& application, mne::AnalyzeSession& session)> setup;
+    /** Adds to the window, e.g. MNE Inspect's library: called with the frame, the application, what setup returned and
+     *  the window's profile (to set its extension) before the window is made; what it returns outlives the window and
+     *  the frame. Empty for none. */
+    std::function<std::shared_ptr<void>(mne::viz::ApplicationFrame& frame, mne::viz::Application& application, const std::shared_ptr<void>& setup, mne::AnalyzeWindowProfile& window)> extend;
 };
 
 //=============================================================================================================
 /**
  * Draws the window of an application on MNE Analyze's core and views as renderMneAnalyzeWindow() does, with the
  * setup key `actions` taking also {"drop": ["<file>", ...]}: files dropped on the window (relative ones against the
- * repository).
+ * repository), and {"tool": "<program>", "args": [...]}: a command-line tool of MNE-CPP beside the shots' program,
+ * e.g. mne_raw_to_bids writing a BIDS dataset into "{tmp}/..." (arguments in "{tmp}/" go to the shot's temporary
+ * folder, those in "resources/" are resolved against the repository).
  *
  * @param[in] spec       Shot specification.
  * @param[in] outPath    Destination PNG.

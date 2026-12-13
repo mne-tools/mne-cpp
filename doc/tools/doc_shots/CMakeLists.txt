@@ -106,6 +106,11 @@ endif()
 if(TARGET mne_inspect_profile)
     target_sources(${PROJECT_NAME} PRIVATE shot_mne_inspect_window.cpp shot_mne_inspect_window.h)
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_inspect_profile)
+    # The library's shots write their BIDS dataset with mne_raw_to_bids
+    if(TARGET mne_raw_to_bids)
+        add_dependencies(${PROJECT_NAME} mne_raw_to_bids)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_TOOLS_DIR="$<TARGET_FILE_DIR:mne_raw_to_bids>")
+    endif()
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_HAVE_INSPECT)
 endif()
 

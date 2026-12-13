@@ -42,6 +42,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -296,10 +297,16 @@ bool renderAnalyzeProfileWindow(const ShotSpec& spec, const QString& outPath, bo
         const mne::AnalyzeCommands commands(application, session, sample_data());
         mne::viz::ApplicationFrame::Options options;
         options.dark = spec.setup.value(QStringLiteral("dark")).toBool(false);
-        // The window outlives its frame, as in mne_analyze: the frame lets go of the window's views when it goes
+        // The window outlives its frame, as in mne_analyze: the frame lets go of the window's views when it goes; what
+        // the profile adds to the window outlives both
+        std::shared_ptr<void> extension;
         std::unique_ptr<mne::AnalyzeWindow> owner;
         mne::viz::ApplicationFrame frame(application, options);
-        owner = std::make_unique<mne::AnalyzeWindow>(frame, application, session, profile.window);
+        mne::AnalyzeWindowProfile windowProfile = profile.window;
+        if (profile.extend) {
+            extension = profile.extend(frame, application, extra, windowProfile);
+        }
+        owner = std::make_unique<mne::AnalyzeWindow>(frame, application, session, windowProfile);
         mne::AnalyzeWindow& window = *owner;
         frame.start();
         // Windows for undocked tiles (ui.tiles.undock), drawn beside the main window
@@ -334,6 +341,28 @@ bool renderAnalyzeProfileWindow(const ShotSpec& spec, const QString& outPath, bo
                     ok = false;
                 }
                 pump(frame, []() { return false; }, std::chrono::milliseconds(100));
+            } else if (action.contains(QStringLiteral("tool"))) {
+                // A tool beside the shots' program, e.g. writing the data the shot opens
+                std::vector<std::string> args;
+                for (const QJsonValue& arg : action.value(QStringLiteral("args")).toArray()) {
+                    const QString text = arg.toString();
+                    const QString resolved = text.startsWith(QLatin1String("{tmp}/")) ? QDir(dir.path()).filePath(text.mid(6))
+                                                                                      : (text.startsWith(QLatin1String("resources/")) ? QDir(QStringLiteral(MNE_DOC_SHOTS_REPO_ROOT)).filePath(text) : text);
+                    args.push_back(resolved.toStdString());
+                }
+                const std::string tool = action.value(QStringLiteral("tool")).toString().toStdString();
+                std::filesystem::path program = mne::executable_dir() / tool;
+#ifdef MNE_DOC_SHOTS_TOOLS_DIR
+                // The tools of a build tree lie in its folder of programs, not beside the shots' program
+                if (std::error_code missing; !std::filesystem::exists(program, missing)) {
+                    program = std::filesystem::path(MNE_DOC_SHOTS_TOOLS_DIR) / tool;
+                }
+#endif
+                const mne::ProcessResult result = mne::run_process(program, args);
+                if (!result.ok()) {
+                    err = QStringLiteral("%1 failed (%2): %3").arg(QString::fromStdString(tool)).arg(result.exit_code).arg(QString::fromStdString(result.error + result.std_err));
+                    ok = false;
+                }
             } else if (action.contains(QStringLiteral("chrome"))) {
                 const std::string command = action.value(QStringLiteral("chrome")).toString().toStdString();
                 if (!window.chrome_command(command)) {
