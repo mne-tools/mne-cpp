@@ -160,13 +160,13 @@
   "percent_claims": [
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 170,
+      "line": 173,
       "text": "MNE-Python within 0.1 %",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 447,
+      "line": 450,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },

@@ -49,8 +49,8 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 
 | Location | Claim | Status |
 |---|---|---|
-| `doc/website/docs/manual/analyze.mdx:170` | MNE-Python within 0.1 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:447` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
+| `doc/website/docs/manual/analyze.mdx:450` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **55.7% | generated-with-denominator |
 | `doc/dev-notes/v3.0.0-requirements.md:307` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:308` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |

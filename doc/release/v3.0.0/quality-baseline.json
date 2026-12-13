@@ -1014,7 +1014,7 @@
       "registered_test_percent": 89.13
     },
     "G4_screenshots": {
-      "referenced_images": 97,
+      "referenced_images": 100,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,

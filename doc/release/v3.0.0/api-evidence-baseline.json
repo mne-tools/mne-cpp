@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 572,
-    "exported_free_functions": 422,
+    "exported_free_functions": 423,
     "registered_classes": 837,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
@@ -1266,6 +1266,11 @@
     },
     {
       "name": "check_json_schema",
+      "header": "engine/command_schema.h",
+      "library": "engine"
+    },
+    {
+      "name": "json_schema_hint",
       "header": "engine/command_schema.h",
       "library": "engine"
     },
