@@ -3232,6 +3232,23 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Scan digitizes the head before it records (T25.3, D59; N11)
+
+- MNE Scan has a *Digitize* step between Devices and Check on the core and views of MNE Digitize (the same
+  `digitize.*` commands, hosted by the acquisition service). A recording made after it holds the digitized points and
+  the head position fitted with the digitized HPI coils, with its `-dig.fif` saved beside it: MNE-Python 1.11 reads
+  the recording's `info["dig"]` equal to `read_dig_fif` of the saved file within 1e-6 m and `dev_head_t` equal to the
+  fit within 1e-6 (0.8 mm and 0.5 degrees from the file's own head position). A recording without a digitization is
+  allowed and says so (D36).
+- MNE Digitize: `digitize.load` uses a saved digitization (`-dig.fif`, a raw `.fif`, BIDS electrodes and coordinate
+  system) instead of digitizing; `digitize.session` mirrors the session of another process; the MEG helmet is shown
+  where an HPI fit places it, as `mne.surface.get_meg_helmet_surf` (within 1e-6 m).
+- `RecordingOutput::start(file, RecordingHeadInfo)`; `FIFFRecorderOptions::dig` and `devHeadT`.
+
+**Breaking:** `mne::TRAPMUSIC` is removed; use `fit_music_dipoles(fwd, evoked, noise_cov, n, MusicScan::Trap)`, which
+follows `mne.beamformer.trap_music` (whitening, amplitudes, goodness of fit). `RAPMUSIC` and `PowellRAPMUSIC` stay as
+the dipole-pair scan on clustered forward solutions that MNE-Python lacks, no longer listed as `mne.beamformer.rap_music`.
+
 ### The parity matrix (T24.1, D58; N11)
 
 - Every public API of MNE-Python 1.11, mne-bids 0.17 and mne-connectivity 0.9 (1155) is mapped to its MNE-CPP
