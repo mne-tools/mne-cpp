@@ -17,7 +17,7 @@
  *   UpdateChecker does; file URLs and paths directly), the signature is checked against the trusted keys before the
  *   manifest is parsed, and a manifest with a lower serial than the last verified one of the channel is refused
  *   (replay). The last verified manifest is kept, so status works offline.
- * - **Install and update.** Dependencies first; the archive is downloaded into <state>/downloads/<sha256>.part,
+ * - **Install and update.** Dependencies first; the archive is downloaded into \<state\>/downloads/\<sha256\>.part,
  *   resumed with an HTTP range after an interruption, and kept only if its size and SHA-256 (and its signature, if
  *   it has one) match; it is unpacked into a staging folder beside the version folders, the exports of the
  *   dependencies are linked in, every file is hashed for repair, and only then is the staging folder renamed to the

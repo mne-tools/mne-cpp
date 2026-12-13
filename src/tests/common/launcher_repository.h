@@ -39,6 +39,7 @@
 #include <format>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <string>
 #include <thread>
@@ -82,8 +83,9 @@ struct FakeComponent
     std::vector<std::string> exports{};
     std::vector<std::string> executables{};
     bool suite = false;
-    std::string sha256{};   /**< A SHA-256 to publish instead of the archive's (a tampered download). */
-    std::string platform{}; /**< The archive's platform; empty: this one. */
+    std::string sha256{};                   /**< A SHA-256 to publish instead of the archive's (a tampered download). */
+    std::optional<Ed25519Seed> signed_by{}; /**< Signs the archive's SHA-256 with this key. */
+    std::string platform{};                 /**< The archive's platform; empty: this one. */
 };
 
 /**
@@ -114,12 +116,17 @@ inline std::filesystem::path publish(const std::filesystem::path& repo, const st
                                  {"url", "archives/" + file},
                                  {"size", static_cast<std::int64_t>(bytes.size())},
                                  {"sha256", component.sha256.empty() ? to_hex(SHA256::hash(bytes)) : component.sha256}};
+        JSONObject signedArchive = archive;
+        if (component.signed_by) {
+            const SHA256::Digest digest = SHA256::hash(bytes);
+            signedArchive.insert("signature", to_base64(ed25519_sign(*component.signed_by, digest)));
+        }
         list.append(JSONObject{{"id", component.id},
                                {"name", "Fake " + component.id},
                                {"description", "A component of a test."},
                                {"kind", component.kind},
                                {"version", component.version},
-                               {"archives", JSONArray{archive}},
+                               {"archives", JSONArray{signedArchive}},
                                {"dependencies", dependencies},
                                {"exports", JSONArray::from_string_list(component.exports)},
                                {"executables", JSONArray::from_string_list(component.executables)},

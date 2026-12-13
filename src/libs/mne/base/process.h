@@ -195,7 +195,7 @@ struct BASESHARED_EXPORT RunningProcess
 
 //=============================================================================================================
 /**
- * Lists the processes whose executable this user may read (proc_pidpath on macOS, /proc/<pid>/exe on Linux,
+ * Lists the processes whose executable this user may read (proc_pidpath on macOS, /proc/\<pid\>/exe on Linux,
  * QueryFullProcessImageNameW on Windows), e.g. to tell whether a program of an installed folder runs before the
  * folder is replaced. Processes of other users may be missing.
  *

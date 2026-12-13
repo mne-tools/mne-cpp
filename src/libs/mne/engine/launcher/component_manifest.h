@@ -17,8 +17,8 @@
  * Ed25519 signature of that SHA-256), its dependencies with their exact versions and the folders it exports to its
  * dependents. A serial that grows with every publication lets the launcher refuse an older manifest served again.
  *
- * The signature file is JSON, {"schema": "mne-cpp.launcher-signature/1", "signatures": [{"key": "<key id>",
- * "ed25519": "<base64>"}]}, each an Ed25519 signature of the exact bytes of manifest.json; one signature by a trusted
+ * The signature file is JSON, {"schema": "mne-cpp.launcher-signature/1", "signatures": [{"key": "\<key id\>",
+ * "ed25519": "\<base64\>"}]}, each an Ed25519 signature of the exact bytes of manifest.json; one signature by a trusted
  * key is enough, so a key is rotated by signing with the old and the new key for a while. The trusted keys are those
  * pinned in the build (launcher_pinned_keys()) and those an administrator's policy adds (launcher.trusted_keys, for a
  * mirror that signs again); nothing downloaded can add a key.

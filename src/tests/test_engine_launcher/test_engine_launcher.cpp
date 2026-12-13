@@ -37,6 +37,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -62,13 +63,15 @@ namespace
 
 constexpr const char* kSleepChild = "--sleep-child";
 
+#if defined(_WIN32)
+constexpr const char* kSelf = "test_engine_launcher.exe";
+#else
+constexpr const char* kSelf = "test_engine_launcher";
+#endif
+
 std::filesystem::path self()
 {
-#if defined(_WIN32)
-    return executable_dir() / "test_engine_launcher.exe";
-#else
-    return executable_dir() / "test_engine_launcher";
-#endif
+    return executable_dir() / kSelf;
 }
 
 /** A launcher on folders of @p root that trusts @p seed and reads @p manifest. */
@@ -157,6 +160,7 @@ public:
     void stagesItsOwnUpdate();
     void keepsScopesAndHandsOffElevation();
     void runsTheRegistryCommands();
+    void handlesLocksUrlsLeftoversAndArchiveSignatures();
 };
 
 //=============================================================================================================
@@ -824,6 +828,61 @@ void TestEngineLauncher::runsTheRegistryCommands()
 }
 
 //=============================================================================================================
+
+void TestEngineLauncher::handlesLocksUrlsLeftoversAndArchiveSignatures()
+{
+    const TemporaryDirectory dir("test_engine_launcher");
+    MNE_VERIFY(dir.is_valid());
+    const Ed25519Seed seed = mne::test::make_test_key();
+    // A repository in a folder with a space, read through a file URL
+    const std::filesystem::path repo = dir.path() / "my repo";
+    FakeComponent signedRuntime = runtime("1.0.0");
+    signedRuntime.signed_by = seed;
+    const std::filesystem::path manifest = publish(repo, {signedRuntime, tools("1.0.0", "1.0.0")}, 1, seed);
+    std::string url = "file://" + utf8_from_path(manifest);
+#if defined(_WIN32)
+    std::ranges::replace(url, '\\', '/');
+    url.insert(7, "/");
+#endif
+    const std::size_t space = url.find(' ');
+    url.replace(space, 1, "%20");
+    Launcher launcher(options_for(dir.path(), url, seed));
+
+    // Another launcher (a running process) holds the lock; one that ended left it behind
+    const InstallLayout& user = launcher.layout(InstallScope::User);
+    std::filesystem::create_directories(user.state / "launcher.lock");
+    const std::int64_t other = start_sleeper();
+    MNE_VERIFY(write_text_file(user.state / "launcher.lock" / "pid", std::to_string(other)).has_value());
+    MNE_COMPARE(error_code(launcher.install({"runtime"}, std::nullopt)), std::string("busy"));
+    end(other);
+
+    // A partial download longer than the archive is no part of it
+    const std::filesystem::path archive = repo / "archives" / "runtime-1.0.0.tar.gz";
+    const std::string sha = to_hex(SHA256::hash(read_file_bytes(archive).value_or(std::vector<std::byte>{})));
+    std::filesystem::create_directories(user.downloads_dir());
+    MNE_VERIFY(write_text_file(user.downloads_dir() / (sha + ".part"), std::string(std::filesystem::file_size(archive) + 10, 'x')).has_value());
+    auto installed = launcher.install({"runtime"}, std::nullopt);
+    MNE_VERIFY2(installed, installed ? "" : installed.error().message.c_str());
+    MNE_COMPARE(launcher.find_installed("runtime")->current, std::string("1.0.0"));
+    MNE_VERIFY(!std::filesystem::exists(user.state / "launcher.lock"));
+
+    // An archive signed by a key that is not trusted
+    FakeComponent badlySigned = runtime("2.0.0");
+    badlySigned.signed_by = mne::test::make_test_key();
+    publish(repo, {badlySigned}, 2, seed);
+    Launcher second(options_for(dir.path(), url, seed));
+    MNE_COMPARE(error_code(second.update({"runtime"})), std::string("signature_invalid"));
+    MNE_COMPARE(second.find_installed("runtime")->current, std::string("1.0.0"));
+
+    // Discovery in the platform's places finds none of these test components
+    Launcher::Options everywhere = options_for(dir.path(), url, seed);
+    everywhere.discovery_roots.reset();
+    Launcher looking(everywhere);
+    MNE_VERIFY(looking.manifest().has_value());
+    MNE_VERIFY(looking.discover().empty());
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
@@ -839,6 +898,7 @@ int main(int argc, char* argv[])
                                               {MNE_TEST(parsesAndChecksManifests), MNE_TEST(verifiesSignaturesAndRotatesKeys), MNE_TEST(installsUpdatesRollsBackAndRemoves),
                                                MNE_TEST(refusesTamperedArchivesAndManifests), MNE_TEST(waitsForRunningApplicationsAndAcquisition),
                                                MNE_TEST(resumesAnInterruptedDownload), MNE_TEST(adoptsCopiesInstalledByHand), MNE_TEST(repairsDamagedFiles),
-                                               MNE_TEST(stagesItsOwnUpdate), MNE_TEST(keepsScopesAndHandsOffElevation), MNE_TEST(runsTheRegistryCommands)},
+                                               MNE_TEST(stagesItsOwnUpdate), MNE_TEST(keepsScopesAndHandsOffElevation), MNE_TEST(runsTheRegistryCommands),
+                                               MNE_TEST(handlesLocksUrlsLeftoversAndArchiveSignatures)},
                                               argc, argv);
 }

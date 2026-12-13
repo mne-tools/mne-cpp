@@ -359,6 +359,10 @@ public:
     {
         std::error_code ec;
         std::filesystem::create_directories(folder.parent_path(), ec);
+        if (!std::filesystem::is_directory(folder.parent_path(), ec)) {
+            return refuse("failed", std::format("cannot write the launcher's records in {}", utf8_from_path(folder.parent_path())),
+                          "The person's folder of MNE Launcher must be writable; choose another with mne_launcher --root.");
+        }
         for (int attempt = 0; attempt < 2; ++attempt) {
             if (std::filesystem::create_directory(folder, ec)) {
                 std::ignore = write_text_file(folder / "pid", std::to_string(current_process_id()));

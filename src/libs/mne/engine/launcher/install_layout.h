@@ -12,12 +12,12 @@
  *
  * T28.1, D63. Every component has a folder of its own with a folder per installed version:
  *
- *     <components>/<id>/<version>/...     what the archive holds, and the exports of its dependencies
- *     <components>/<id>/component.json    the record: the current and the previous version (the atomic switch)
- *     <components>/<id>/current           a link to the current version folder (macOS, Linux)
- *     <state>/downloads/<sha256>.part     downloads, resumed after an interruption
- *     <state>/manifests/<channel>.json    the last verified manifest of each channel, with its signature
- *     <state>/adopted/<id>.json           what discovery found installed by a native package or by hand
+ *     \<components\>/\<id\>/\<version\>/...     what the archive holds, and the exports of its dependencies
+ *     \<components\>/\<id\>/component.json    the record: the current and the previous version (the atomic switch)
+ *     \<components\>/\<id\>/current           a link to the current version folder (macOS, Linux)
+ *     \<state\>/downloads/\<sha256\>.part     downloads, resumed after an interruption
+ *     \<state\>/manifests/\<channel\>.json    the last verified manifest of each channel, with its signature
+ *     \<state\>/adopted/\<id\>.json           what discovery found installed by a native package or by hand
  *
  * | Scope | Platform | components | state |
  * |---|---|---|---|
@@ -29,7 +29,7 @@
  * | all | Linux | /opt/mne-cpp | /var/lib/mne-cpp/launcher |
  *
  * A root given explicitly (mne_launcher --root, tests, a shared folder of a cluster) holds both: the components in it
- * and the state in <root>/launcher-state.
+ * and the state in \<root\>/launcher-state.
  */
 
 #ifndef ENGINE_INSTALL_LAYOUT_H
