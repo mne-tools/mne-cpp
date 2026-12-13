@@ -88,7 +88,7 @@ std::filesystem::path sample_data()
  *  relative one is resolved against the repository. */
 mne::JSONObject json_of(QJsonObject object, const QString& temporary)
 {
-    for (const char* key : {"file", "folder", "measurement", "source_space", "bem_solution", "forward", "covariance"}) {
+    for (const char* key : {"file", "folder", "measurement", "source_space", "bem_solution", "forward", "covariance", "subjects_dir"}) {
         const QString name = QString::fromLatin1(key);
         const QString path = object.value(name).toString();
         if (path.startsWith(QLatin1String("{tmp}/"))) {

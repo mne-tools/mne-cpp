@@ -320,6 +320,106 @@
             }
         },
         {
+            "id": "mne-analyze/walkthrough-alignment",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.subject.open", "params": {"subjects_dir": "resources/data/MNE-sample-data/subjects", "subject": "sample"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"}},
+                    {"run": "analyze.anatomy.source_space", "params": {"spacing": "oct6", "file": "{tmp}/sample-oct-6-src.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_model", "params": {"model": "three-layer", "file": "{tmp}/sample-5120-5120-5120-bem.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_solution", "params": {"file": "{tmp}/sample-5120-5120-5120-bem-sol.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.digitization", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.coreg.fiducials", "params": {"source": "estimated"}},
+                    {"run": "analyze.coreg.fit_fiducials"},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 6, "nasion_weight": 2.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.omit", "params": {"distance": 5.0}},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 20, "nasion_weight": 10.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.view.preset", "params": {"preset": "lateral"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/walkthrough-dspm",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.subject.open", "params": {"subjects_dir": "resources/data/MNE-sample-data/subjects", "subject": "sample"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"}},
+                    {"run": "analyze.anatomy.source_space", "params": {"spacing": "oct6", "file": "{tmp}/sample-oct-6-src.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_model", "params": {"model": "three-layer", "file": "{tmp}/sample-5120-5120-5120-bem.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_solution", "params": {"file": "{tmp}/sample-5120-5120-5120-bem-sol.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.digitization", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.coreg.fiducials", "params": {"source": "estimated"}},
+                    {"run": "analyze.coreg.fit_fiducials"},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 6, "nasion_weight": 2.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.omit", "params": {"distance": 5.0}},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 20, "nasion_weight": 10.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.forward.compute", "params": {"source_space": "{tmp}/sample-oct-6-src.fif", "bem_solution": "{tmp}/sample-5120-5120-5120-bem-sol.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "events": [1], "file": "{tmp}/sample_audvis-cov.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis-cov.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.results.apply_inverse", "params": {"method": "dSPM"}},
+                    {"wait_for": "estimate"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/walkthrough-results",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.subject.open", "params": {"subjects_dir": "resources/data/MNE-sample-data/subjects", "subject": "sample"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"}},
+                    {"run": "analyze.anatomy.source_space", "params": {"spacing": "oct6", "file": "{tmp}/sample-oct-6-src.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_model", "params": {"model": "three-layer", "file": "{tmp}/sample-5120-5120-5120-bem.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.anatomy.bem_solution", "params": {"file": "{tmp}/sample-5120-5120-5120-bem-sol.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.digitization", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.coreg.fiducials", "params": {"source": "estimated"}},
+                    {"run": "analyze.coreg.fit_fiducials"},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 6, "nasion_weight": 2.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.coreg.omit", "params": {"distance": 5.0}},
+                    {"run": "analyze.coreg.fit_icp", "params": {"iterations": 20, "nasion_weight": 10.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.forward.compute", "params": {"source_space": "{tmp}/sample-oct-6-src.fif", "bem_solution": "{tmp}/sample-5120-5120-5120-bem-sol.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "events": [1], "file": "{tmp}/sample_audvis-cov.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis-cov.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.results.apply_inverse", "params": {"method": "dSPM"}},
+                    {"wait_for": "estimate"}
+                ]
+            }
+        },
+        {
             "id": "mne-analyze/step-labels",
             "kind": "mne_analyze_window",
             "size": [1440, 900],

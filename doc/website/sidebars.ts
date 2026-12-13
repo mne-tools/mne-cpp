@@ -81,6 +81,7 @@ const sidebars: SidebarsConfig = {
                             label: 'MNE Analyze',
                             link: { type: 'doc', id: 'manual/analyze' },
                             items: [
+                                'manual/analyze-cookbook',
                                 'manual/analyze-files',
                                 'manual/mne-analyze-migration',
                             ],

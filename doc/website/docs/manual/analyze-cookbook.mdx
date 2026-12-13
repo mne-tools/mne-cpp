@@ -1,0 +1,170 @@
+---
+title: The MNE cookbook in MNE Analyze
+sidebar_label: The cookbook, step by step
+---
+# The MNE cookbook in MNE Analyze
+
+This page walks the [MNE cookbook](https://mne.tools/stable/documentation/cookbook.html) in MNE Analyze as a beginner does
+it: from the MRI reconstruction of the MNE sample subject and its recording to the source estimates of the auditory
+response, a morph to fsaverage and a movie, computing every piece on the way. It follows the cookbook and the MNE-Python
+tutorials *Head model and forward computation*, *Using an automated approach to coregistration* and *Source localization
+with MNE, dSPM, sLORETA, and eLORETA*, and gives for every step the MNE-Python call and how the values of MNE Analyze
+compare with it. The [MNE Analyze](analyze.mdx) page describes each step in full.
+
+![MNE Analyze at the end of the walk-through: the dSPM of the left auditory response with the operator made from the computed anatomy and alignment](/img/manual/auto/mne-analyze/walkthrough-results.png)
+
+The walk-through is a workflow scenario, `src/tests/workflows/mne-analyze/cookbook-walkthrough.scenario.json` (TASK 23):
+every step below is one command with its parameters and what it must give, and
+
+```bash
+python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows \
+    --scenario mne-analyze/cookbook-walkthrough
+```
+
+replays it through `mne_mcp` against the MNE-Python oracle
+`src/tests/test_analyze_core/data/walkthrough_oracle.json`, which
+`src/tests/test_analyze_core/data/make_walkthrough_oracle.py` writes with MNE-Python 1.11 from the same files, each step
+taking what the steps before it computed. The replay also checks where the results land, undo and redo, an invalid
+input of the main steps and the time of every step, and writes the screenshots for the figure review. The whole
+walk-through takes about 80 s on a laptop, most of it the morph.
+
+## Data
+
+| Step | MNE Analyze | MNE-Python | MNE-C |
+|---|---|---|---|
+| The subject | **File › Open Subject**, `analyze.subject.open` with `subjects_dir` `MNE-sample-data/subjects` and `subject` `sample` | `subjects_dir`, `subject="sample"` | `SUBJECTS_DIR`, `SUBJECT` |
+| The recording | **File › Open File**, `analyze.file.open` of `sample_audvis_raw.fif` | `mne.io.read_raw_fif` | `mne_browse_raw` |
+| The evoked responses | `analyze.file.open` of `sample_audvis-ave.fif` | `mne.read_evokeds(..., baseline=(None, 0))` | `mne_process_raw --ave` |
+
+The scenario writes every file it makes to its output folder: the defaults of the steps write into the subject's `bem`
+folder and next to the measurement, as MNE-Python's and MNE-C's tools do.
+
+## Anatomy
+
+| Step | MNE Analyze | MNE-Python | MNE-C |
+|---|---|---|---|
+| Source space | `analyze.anatomy.source_space`, spacing `oct6` | `mne.setup_source_space("sample", "oct6", add_dist="patch")` | [`mne_setup_source_space --oct 6`](tools-make-source-space.mdx) |
+| BEM for MEG | `analyze.anatomy.bem_model`, model `single-layer`, ico 4; `analyze.anatomy.bem_solution` | `mne.make_bem_model("sample", ico=4, conductivity=(0.3,))`, `mne.make_bem_solution` | [`mne_setup_forward_model --homog --surf --ico 4`](tools-setup-forward-model.mdx) |
+| BEM for MEG and EEG | `analyze.anatomy.bem_model`, model `three-layer`; `analyze.anatomy.bem_solution` | `mne.make_bem_model("sample", ico=4, conductivity=(0.3, 0.006, 0.3))`, `mne.make_bem_solution` | `mne_setup_forward_model --surf --ico 4` |
+| Head surface | `analyze.anatomy.head` | `mne make_scalp_surfaces` (the dense surface, `surf/lh.seghead`) | [`mne_make_scalp_surfaces`](tools-make-scalp-surfaces.mdx) |
+
+Each runs as a job; the sources appear on the white matter surface, the BEM surfaces as glass around it and as contours
+on the MRI: the inner skull inside the skull bone, the scalp on the skin (see [Anatomy](analyze.mdx#anatomy) for the
+figures). The cookbook computes the MEG and EEG forward solution, so the walk-through goes on with the three-layer BEM;
+the one-layer BEM is what the tutorial *Head model and forward computation* uses for MEG alone.
+
+## Alignment
+
+The tutorial *Using an automated approach to coregistration*, verbatim:
+
+| Step | MNE Analyze | MNE-Python |
+|---|---|---|
+| The digitized points | `analyze.coreg.digitization` of `sample_audvis_raw.fif` | `coreg = mne.coreg.Coregistration(info, "sample", subjects_dir, fiducials="estimated")` |
+| The MRI fiducials | `analyze.coreg.fiducials`, source `estimated` | `fiducials="estimated"` (`mne.coreg.get_mni_fiducials`) |
+| Fit to the fiducials | `analyze.coreg.fit_fiducials` | `coreg.fit_fiducials()` |
+| Fit to the head shape | `analyze.coreg.fit_icp`, iterations 6, nasion weight 2 | `coreg.fit_icp(n_iterations=6, nasion_weight=2.0)` |
+| Leave out distant points | `analyze.coreg.omit`, distance 5 mm | `coreg.omit_head_shape_points(distance=5.0 / 1000)` |
+| Fit again | `analyze.coreg.fit_icp`, iterations 20, nasion weight 10 | `coreg.fit_icp(n_iterations=20, nasion_weight=10.0)` |
+| Save | `analyze.coreg.save` | `mne.write_trans(..., coreg.trans)` |
+
+MNE-C and MNE Analyze 2.x aligned by hand (MNE-C's `mne_analyze` and MNE Align); see
+[Migrating from 2.x](mne-analyze-migration.mdx#from-mne-align).
+
+![After the tutorial's fit: the points on the scalp, the digitized LPA at the ear and the nasion in front of the forehead, the helmet around the head](/img/manual/auto/mne-analyze/walkthrough-alignment.png)
+
+The points lie on the skin, 2.0 mm from it on average, and 3 of the 78 head shape points are left out. As with the fit
+of [Alignment](analyze.mdx#alignment), the head shape of the sample data leaves the head free to turn about the
+left-right axis: this fit is turned 11.6° against the transform shipped with the sample data
+(`sample_audvis_raw-trans.fif`), its origin moves 9.5 mm, and the digitized points move 15.8 mm between the two on
+average (at most 24.9 mm); the digitized nasion lands at (9.1, 95.0, 15.2) mm, below the bridge of the nose. MNE-Python
+gives the same transform. The estimates below show what this does to the source estimate.
+
+## Forward, covariance and inverse
+
+| Step | MNE Analyze | MNE-Python | MNE-C |
+|---|---|---|---|
+| Forward | `analyze.forward.compute` with the computed source space, three-layer BEM solution and the alignment, mindist 5 mm | `mne.make_forward_solution(info, coreg.trans, src, bem, meg=True, eeg=True, mindist=5.0)` | [`mne_do_forward_solution --mindist 5`](tools-forward-solution.mdx) |
+| Noise covariance | `analyze.covariance.compute`, events `[1]`, -0.2 to 0 s, epochs to 0.5 s | `mne.compute_covariance(mne.Epochs(raw, events, 1, -0.2, 0.5, baseline=(None, 0), reject=..., proj=True), tmax=0.0, method="empirical")`, `mne.cov.regularize(cov, info, mag=0.1, grad=0.1, eeg=0.1, rank="full")` | [`mne_process_raw --cov`](tools-process-raw.mdx) |
+| Inverse operator | `analyze.inverse.make`, loose 0.2, depth 0.8, for the evoked responses | `mne.minimum_norm.make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8)` | [`mne_do_inverse_operator --loose 0.2 --depth`](tools-inverse-operator.mdx) |
+
+The epochs reject grad 4000e-13 T/m, mag 4e-12 T and EOG 150e-6 V peak to peak, as the tutorial. The tutorial estimates
+the covariance with `method=["shrunk", "empirical"]` and the cookbook with `method="auto"`; MNE Analyze computes the
+empirical covariance regularised as MNE-C does (`mne.cov.regularize`), so the oracle does the same. The evoked responses
+are those of `sample_audvis-ave.fif` ('Left Auditory', 55 averages), not `epochs.average()`.
+
+## Results, labels, morph and movie
+
+| Step | MNE Analyze | MNE-Python | MNE-C |
+|---|---|---|---|
+| dSPM, sLORETA, eLORETA, MNE | `analyze.results.apply_inverse`, method, SNR 3 | `mne.minimum_norm.apply_inverse(evoked, inv, 1 / 9, method)` | [`mne_make_movie --spm`, `--sLORETA`](tools-make-movie.mdx); [`mne_compute_mne`](tools-compute-mne.mdx) |
+| Label time courses | `analyze.labels.time_courses` of the signed dSPM (`pick_ori` `normal`) | `mne.extract_label_time_course(stc, labels, inv["src"], mode)` | `mne_make_movie --label` |
+| Morph | `analyze.morph.compute` to fsaverage, ico 5 | `mne.compute_source_morph(inv["src"], "sample", "fsaverage", spacing=5, smooth=None).apply(stc)` | `mne_make_movie --morph fsaverage` |
+| Movie | `analyze.movie.export`, 50 to 150 ms in steps of 10 ms | `brain.save_movie` | `mne_make_movie --mov` |
+
+The first estimate is shown on the inflated cortex, as `stc.plot()` shows it, whatever surface the Anatomy step left;
+undo brings the surface back with the estimate.
+
+![The dSPM of the left auditory response of the walk-through on the inflated left hemisphere at 100 ms](/img/manual/auto/mne-analyze/walkthrough-dspm.png)
+
+## Parity with MNE-Python
+
+MNE Analyze against MNE-Python 1.11 (numpy 2.2, scipy 1.15) on the same files; the replay fails beyond the tolerance.
+
+| Step | Value | MNE Analyze | MNE-Python | Difference | Tolerance |
+|---|---|---|---|---|---|
+| Source space | sources per hemisphere, triangles, patches | 4098, 8192, 4098 | 4098, 8192, 4098 | equal | equal |
+| | source vertex numbers (SHA-256) | lh `2339811f…`, rh `06c61b8c…` | the same | equal | equal |
+| BEM, one layer | unknowns; Frobenius norm of the solution | 2562; 51.877522 | 2562; 51.877523 | 4·10⁻⁹ | 10⁻⁴ |
+| BEM, three layers | unknowns; Frobenius norm of the solution | 7686; 51.785932 | 7686; 51.785933 | 3·10⁻⁸ | 10⁻⁴ |
+| Head surface | vertices | 267122 | 267122 | equal | equal |
+| Alignment | MRI fiducials (estimated) | | | < 10⁻⁶ mm | 10⁻⁴ mm |
+| | first ICP fit: iterations; rotation; translation | 6; (-23.80, -0.59, 2.61)°; (-2.74, 9.63, 23.75) mm | the same | 10⁻⁸ °, 3·10⁻⁸ mm | 10⁻⁵ °, 10⁻⁴ mm |
+| | omitted points | 3 | 3 | equal | equal |
+| | final fit: iterations; rotation; translation | 5; (-24.58, -0.17, 3.24)°; (-3.96, 9.49, 25.71) mm | the same | 2·10⁻⁸ °, 2·10⁻⁸ mm | 10⁻⁵ °, 10⁻⁴ mm |
+| | distances to the scalp: mean, median, max | 2.0029, 1.7746, 6.3676 mm | the same | < 10⁻⁸ relative | 10⁻⁶ |
+| Forward | MEG and EEG channels; sources (omitted) | 306, 60; 3732 (366), 3766 (332) | the same | equal | equal |
+| | Frobenius norm of the MEG and EEG gain | 0.0866484, 72973.51 | 0.0866485, 72973.46 | 7·10⁻⁷ | 10⁻⁴ |
+| Covariance | epochs, channels, nfree | 55, 364, 6654 | the same | equal | equal |
+| | mean variance of grad, mag, EEG | | | < 2·10⁻⁹ relative | 10⁻⁵ |
+| Inverse | channels, sources | 364, 7498 | the same | equal | equal |
+| | five largest singular values | 5.65832, 4.23361, 4.15874, 3.97622, 3.90698 | the same | 6·10⁻⁷ | 10⁻⁵ |
+| dSPM | peak: vertex, label, time, value | lh 76683, transversetemporal, 99.9 ms, 17.6326 | the same | 1.3·10⁻⁶ | 10⁻⁴ |
+| sLORETA | peak | lh 74333, superiortemporal, 103.2 ms, 5.93579 | the same | 2·10⁻⁷ | 10⁻⁴ |
+| eLORETA | peak | lh 74333, superiortemporal, 103.2 ms, 4.5582·10⁻¹⁰ | the same | 5·10⁻⁷ | 10⁻³ |
+| MNE | peak | lh 61817, bankssts, 104.9 ms, 5.9459·10⁻¹⁰ | the same | 2.8·10⁻⁶ | 10⁻⁴ |
+| Labels | peak sample and value of 4 labels in 4 modes | | | samples equal, values 1.4·10⁻⁵ | 10⁻⁴ |
+| Morph | peak on fsaverage: vertex, label, value | lh 3695, transversetemporal, 14.7559 | the same | 10⁻⁷ | 10⁻⁴ |
+| | peak positions (all estimates) | | | < 4·10⁻⁶ mm | 0.01 mm |
+
+## Where the response lands
+
+Every estimate peaks on the left auditory cortex at about 100 ms after the left-ear tones, in MNE Analyze where it
+peaks in MNE-Python:
+
+| Method | Peak (MRI surface RAS) | Left hemisphere | Right hemisphere at that time |
+|---|---|---|---|
+| dSPM | (-39.5, -16.2, 35.1) mm at 99.9 ms | 17.63, transversetemporal (Heschl's gyrus) | 11.00, transversetemporal |
+| sLORETA | (-57.5, -18.4, 30.4) mm at 103.2 ms | 5.94, superiortemporal | 3.03, supramarginal |
+| eLORETA | (-57.5, -18.4, 30.4) mm at 103.2 ms | 4.56·10⁻¹⁰, superiortemporal | 2.08·10⁻¹⁰, superiortemporal |
+| MNE | (-56.4, -28.1, 23.9) mm at 104.9 ms | 5.95·10⁻¹⁰, bankssts | 2.52·10⁻¹⁰, superiortemporal |
+
+The responses are bilateral; with MEG and EEG the left hemisphere's is the larger one, in MNE-Python too. The dipole fits
+of the [Dipoles](analyze.mdx#dipoles) step find the strongest dipole on the right, contralateral, superior temporal
+gyrus; the tutorial with MEG alone shows the dSPM of the right hemisphere. The label time courses show the N100 in all
+four labels, largest in transversetemporal-lh (pca_flip -11.8 at 98 ms) and superiortemporal-lh, and the morphed dSPM
+peaks on fsaverage's left transverse temporal gyrus at (-40.0, -25.2, 7.3) mm.
+
+With the shipped transform instead of the tutorial's fit (as in [Inverse](analyze.mdx#inverse)) the dSPM peaks at lh
+vertex 66907 on the superior temporal gyrus at (-40.9, -24.5, 31.6) mm and 103 ms with 16.46: the 11.6° turn of the
+alignment moves the peak by 9 mm along the superior temporal plane, from one auditory label to the next. Check the
+alignment before the forward model: where the digitized nasion and the LPA and RPA land is the first sign of a turn.
+
+## Migration notes
+
+- MNE-C users ran one program per step, each with its own options, and checked the alignment in MNE-C's
+  `mne_analyze`; MNE Analyze runs every step as a command of the same session, in the window, headless
+  (`mne_analyze --headless --control`) or through `mne_mcp`, and each step finds what it needs among the files of the
+  steps before it.
+- MNE Analyze 2.x had no anatomy, alignment, forward or inverse steps: it showed results computed elsewhere. MNE Align
+  2.x aligned by hand; its automated fit is now the tutorial's (`analyze.coreg.fit_icp`).
+- The covariance methods `shrunk`, `auto` and `factor_analysis` of `mne.compute_covariance` are not in MNE Analyze yet.
