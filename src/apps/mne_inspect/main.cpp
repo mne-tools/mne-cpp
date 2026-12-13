@@ -17,6 +17,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "inspect_library_commands.h"
+#include "inspect_library_view.h"
 #include "inspect_profile.h"
 
 #include <analyze_command_line.h>
@@ -32,6 +34,7 @@
 //=============================================================================================================
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <span>
 #include <utility>
@@ -49,14 +52,23 @@ int main(int argc, char* argv[])
     mne::AnalyzeSession session;
     const mne::AnalyzeCommands commands(application, session);
     const mne::InspectCommands inspect(application, session);
+    // The library: its previews are drawn on threads of their own and handed to the application's thread
+    mne::InspectLibrarySession library([&application](std::function<void()> task) { application.post(std::move(task)); });
+    const mne::InspectLibraryCommands libraryCommands(application, library);
     // Files and subject folders given are opened once the window runs; the frame reads its options
     mne::AnalyzeCommandLine line = mne::analyze_command_line(std::span<char* const>(argv, static_cast<std::size_t>(argc)));
     std::vector<char*> frameArgv = line.frame_argv();
-    // The window lives as long as the session it follows; each frame (window, headless, --registry-json) gets one
+    // The window lives as long as the session it follows; each frame (window, headless, --registry-json) gets one, with
+    // the library's view, which goes after the window
+    std::unique_ptr<mne::InspectLibraryView> libraryView;
     std::unique_ptr<mne::AnalyzeWindow> window;
     const int code = application.run(static_cast<int>(frameArgv.size()), frameArgv.data(), mne::viz::application_backends(), [&](mne::viz::ApplicationFrame& frame) {
         window.reset();
-        window = std::make_unique<mne::AnalyzeWindow>(frame, application, session, mne::inspect_window_profile());
+        libraryView.reset();
+        libraryView = std::make_unique<mne::InspectLibraryView>(frame, application, library);
+        mne::AnalyzeWindowProfile profile = mne::inspect_window_profile();
+        profile.extension = libraryView.get();
+        window = std::make_unique<mne::AnalyzeWindow>(frame, application, session, std::move(profile));
         if (!line.paths.empty()) {
             application.post([&window, paths = std::exchange(line.paths, {})]() {
                 if (window) {
@@ -66,5 +78,6 @@ int main(int argc, char* argv[])
         }
     });
     window.reset();
+    libraryView.reset();
     return code;
 }

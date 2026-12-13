@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <iterator>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -93,13 +94,15 @@ std::vector<StepLayout> step_layouts()
             step("dipoles", {"brain", "mri", "dipoles"}, "brain")};
 }
 
-/** @return What the viewer shows, all in its one step: the file inspector beside the views of what is open. */
-std::vector<StepLayout> viewer_layouts()
+/** @return What the viewer shows, all in its one step: the file inspector beside the views of what is open, and the
+ *  tiles of the profile's extension, the first of them in front. */
+std::vector<StepLayout> viewer_layouts(const std::vector<std::string>& extension)
 {
     StepLayout layout;
     layout.step = "data";
     layout.tiles = {"files", "brain", "inspect", "raw", "mri", "evoked", "dipoles"};
-    layout.active = "files";
+    layout.tiles.insert(layout.tiles.end(), extension.begin(), extension.end());
+    layout.active = extension.empty() ? std::string("files") : extension.front();
     return {layout};
 }
 
@@ -336,13 +339,20 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
 
     frame.shell().set_rail(rail_entries(), {});
     frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+Shift+O) or drop them on the window.");
-    frame.window_layout().set_steps(m_profile.cookbook ? step_layouts() : viewer_layouts());
-    if (std::optional<TileLayout> layout = TileLayout::from_json(kLayout)) {
+    std::vector<std::string> extensionTiles;
+    if (m_profile.extension != nullptr) {
+        m_profile.extension->attach(*this);
+        for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
+            extensionTiles.push_back(tile.id);
+        }
+    }
+    frame.window_layout().set_steps(m_profile.cookbook ? step_layouts() : viewer_layouts(extensionTiles));
+    if (std::optional<TileLayout> layout = TileLayout::from_json(m_profile.layout.empty() ? std::string(kLayout) : m_profile.layout)) {
         frame.window_layout().set_base(std::move(*layout));
     }
     build_view_form();
     apply_theme(m_theme);
-    show_tiles(!session.files().empty() || !session.subject().empty());
+    show_tiles(has_content());
     update_identity();
     update_steps();
     update_welcome();
@@ -415,6 +425,9 @@ std::size_t AnalyzeWindow::open_paths(const std::vector<std::filesystem::path>& 
 
 bool AnalyzeWindow::chrome_command(const std::string& command)
 {
+    if (m_profile.extension != nullptr && m_profile.extension->chrome_command(command)) {
+        return true;
+    }
     if (command.starts_with("step.")) {
         run("analyze.step", JSONObject{{"step", command.substr(5)}});
         return true;
@@ -470,7 +483,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
     switch (change) {
         case AnalyzeSession::Change::Subject:
         case AnalyzeSession::Change::Files:
-            show_tiles(!m_session.files().empty() || !m_session.subject().empty());
+            show_tiles(has_content());
             m_mriFigure->refresh();
             m_evokedFigure->refresh();
             m_dipoleFigure->refresh();
@@ -550,6 +563,9 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
 void AnalyzeWindow::apply_theme(const Theme& theme)
 {
     m_theme = theme;
+    if (m_profile.extension != nullptr) {
+        m_profile.extension->apply_theme(theme);
+    }
     m_mriView->set_theme(theme);
     m_mriFigure->set_theme(theme);
     m_evokedView->set_theme(theme);
@@ -597,6 +613,24 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
 
 //=============================================================================================================
 
+bool AnalyzeWindow::has_content() const
+{
+    return !m_session.files().empty() || !m_session.subject().empty() || (m_profile.extension != nullptr && m_profile.extension->has_content());
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::refresh()
+{
+    show_tiles(has_content());
+    update_welcome();
+    m_frame.shell().set_rail(rail_entries(), rail_active());
+    update_status();
+    update_inspector();
+}
+
+//=============================================================================================================
+
 void AnalyzeWindow::show_tiles(bool shown)
 {
     if (shown == m_tilesShown) {
@@ -607,6 +641,11 @@ void AnalyzeWindow::show_tiles(bool shown)
     if (!shown) {
         for (const char* id : {"files", "brain", "inspect", "raw", "mri", "evoked", "labels", "dipoles"}) {
             workspace.remove_tile(id);
+        }
+        if (m_profile.extension != nullptr) {
+            for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
+                workspace.remove_tile(tile.id);
+            }
         }
         return;
     }
@@ -620,6 +659,11 @@ void AnalyzeWindow::show_tiles(bool shown)
     m_frame.add_view(evoked, "mri", DockSide::Bottom);
     m_frame.add_view(tile_of("labels", "Label time courses", Icon::Topomap, m_labelView.get()), "evoked", DockSide::Center);
     m_frame.add_view(tile_of("dipoles", "Dipoles", Icon::Target, m_dipoleView.get()), "labels", DockSide::Center);
+    if (m_profile.extension != nullptr) {
+        for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
+            m_frame.add_view(tile, "brain", DockSide::Center);
+        }
+    }
     m_frame.window_layout().enter(m_session.step());
     update_scene_tiles();
 }
@@ -811,6 +855,9 @@ void AnalyzeWindow::update_welcome()
         c.action_label = std::move(action);
         return c;
     };
+    if (m_profile.extension != nullptr) {
+        welcome.presets = m_profile.extension->welcome_cards();
+    }
     if (m_profile.cookbook) {
         welcome.presets = {card("sample", "Open the MNE sample data", "The subject 'sample', its evoked responses and the dSPM of the left auditory response.",
                                 Icon::Sparkle, true, "Open sample data"),
@@ -819,9 +866,9 @@ void AnalyzeWindow::update_welcome()
                                 Icon::Folder, false, "Open file"),
                            card("session", "Open a session", "A session of MNE Analyze: its subject, files, estimate and views.", Icon::Bookmark, false, "Open session")};
     } else {
-        welcome.presets = {card("file", "Open a file", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, MRI, electrodes - shown at once in the view that suits it.",
-                                Icon::Folder, true, "Open file"),
-                           card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject")};
+        welcome.presets.push_back(card("file", "Open a file", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, MRI, electrodes - shown at once in the view that suits it.",
+                                       Icon::Folder, welcome.presets.empty(), "Open file"));
+        welcome.presets.push_back(card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject"));
     }
     m_recent.clear();
     for (const std::filesystem::path& file : m_application.session().recent_files()) {
@@ -1841,6 +1888,9 @@ std::vector<RailEntry> AnalyzeWindow::rail_entries() const
     if (m_profile.cookbook && found != analyze_steps().end() && (!found->available || (found->id != "data" && found->id != "results"))) {
         entries.push_back(RailEntry{"step", Icon::Sliders, "Step", 0, false});
     }
+    if (m_profile.extension != nullptr) {
+        std::ranges::copy(m_profile.extension->rail_entries(), std::back_inserter(entries));
+    }
     entries.push_back(RailEntry{"files", Icon::Folder, "Files", static_cast<int>(std::min<std::size_t>(m_session.files().size(), 99)), false});
     if (m_profile.cookbook) {
         entries.push_back(RailEntry{"cookbook", Icon::Protocol, "Cookbook", 0, false});
@@ -1883,6 +1933,14 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
     // A click on the active rail entry collapses its panel in the shell; this one opens a panel
     if (id == "cookbook" && !m_profile.cookbook) {
         return;
+    }
+    if (m_profile.extension != nullptr) {
+        if (const std::optional<std::pair<std::string, RenderSurfaceClient*>> panel = m_profile.extension->side_panel(id)) {
+            m_sidePanel = id;
+            m_frame.shell().set_rail(rail_entries(), id);
+            m_frame.shell().set_side_panel(panel->first, panel->second);
+            return;
+        }
     }
     if (id != "step") {
         m_sidePanel = id;
@@ -1965,7 +2023,7 @@ void AnalyzeWindow::update_inspector()
     for (const InspectorSection& section : m_frame.shell().inspector_sections()) {
         expanded[section.id] = section.expanded;
     }
-    std::vector<InspectorSection> sections;
+    std::vector<InspectorSection> sections = m_profile.extension != nullptr ? m_profile.extension->inspector_sections() : std::vector<InspectorSection>();
     // The file shown in the file inspector: its metadata and frames
     if (const AnalyzeSession::File* file = m_session.file(m_session.selected_file())) {
         const AnalyzeFileReport& report = file->content->report;
@@ -2165,6 +2223,8 @@ void AnalyzeWindow::update_inspector()
         title = "Coregistration";
     } else if (step == "results" && m_session.estimate() != nullptr) {
         title = "Source estimate";
+    } else if (m_profile.extension != nullptr && !m_profile.extension->inspector_title().empty()) {
+        title = m_profile.extension->inspector_title();
     } else if (step == "data" && selected != nullptr) {
         title = utf8_from_path(selected->content->path.filename());
     }
@@ -2206,5 +2266,6 @@ JSONObject AnalyzeWindow::inspect() const
                       {"structure_nodes", m_structure->items().count()},
                       {"inspector", sections},
                       {"side_panel", m_sidePanel},
-                      {"job", m_job ? JSONValue(m_job->to_json()) : JSONValue(nullptr)}};
+                      {"job", m_job ? JSONValue(m_job->to_json()) : JSONValue(nullptr)},
+                      {"extension", m_profile.extension != nullptr ? JSONValue(m_profile.extension->inspect()) : JSONValue(nullptr)}};
 }

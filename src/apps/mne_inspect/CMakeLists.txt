@@ -21,7 +21,7 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(mne_inspect_library PUBLIC STATICBUILD)
 endif()
 
-add_library(mne_inspect_profile STATIC inspect_profile.cpp inspect_profile.h)
+add_library(mne_inspect_profile STATIC inspect_profile.cpp inspect_profile.h inspect_library_view.cpp inspect_library_view.h)
 target_include_directories(mne_inspect_profile PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mne_inspect_profile PUBLIC mne_inspect_library mne_analyze_app mne_analyze_core mne_viz mne_engine mne_base)
 # The "In" icon of 2.x in gold, compiled in: the brand mark of the window needs no resource file

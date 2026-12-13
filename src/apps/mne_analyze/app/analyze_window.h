@@ -46,6 +46,89 @@
 namespace mne
 {
 
+class AnalyzeWindow;
+
+//=============================================================================================================
+/**
+ * @brief What an application adds to the window of MNE Analyze's views beside them, e.g. MNE Inspect its library
+ * (T27.2): tiles, cards of the welcome screen, rail entries with their side panels, sections of the inspector,
+ * commands of the chrome and its state in ui.inspect. Every hook but tiles() and has_content() adds nothing by
+ * default.
+ *
+ * @since 3.0.0
+ */
+class AnalyzeWindowExtension
+{
+public:
+    virtual ~AnalyzeWindowExtension() = default;
+
+    /** @param[in] window The window it is part of; it calls AnalyzeWindow::refresh() when its content changed. @since 3.0.0 */
+    virtual void attach(AnalyzeWindow& window) = 0;
+
+    /** @return Its tiles, in the order they are added; their clients outlive the window's use of them. @since 3.0.0 */
+    [[nodiscard]] virtual std::vector<viz::WorkbenchTile> tiles() = 0;
+
+    /** @return Whether it has something to show, so the tiles are shown though nothing is open. @since 3.0.0 */
+    [[nodiscard]] virtual bool has_content() const = 0;
+
+    /** @return Cards of the welcome screen before the profile's ("welcome.preset.<id>"). @since 3.0.0 */
+    [[nodiscard]] virtual std::vector<viz::PresetCard> welcome_cards() const
+    {
+        return {};
+    }
+
+    /** @return Entries of the rail before Files ("rail.<id>"). @since 3.0.0 */
+    [[nodiscard]] virtual std::vector<viz::RailEntry> rail_entries() const
+    {
+        return {};
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A rail entry.
+     *
+     * @return The title and the content of its side panel; nothing for an entry not its own.
+     *
+     * @since 3.0.0
+     */
+    virtual std::optional<std::pair<std::string, viz::RenderSurfaceClient*>> side_panel(const std::string& id)
+    {
+        static_cast<void>(id);
+        return std::nullopt;
+    }
+
+    /** @return Sections of the inspector before the window's own. @since 3.0.0 */
+    [[nodiscard]] virtual std::vector<viz::InspectorSection> inspector_sections()
+    {
+        return {};
+    }
+
+    /** @return The inspector's title while it shows something of its own; empty otherwise. @since 3.0.0 */
+    [[nodiscard]] virtual std::string inspector_title() const
+    {
+        return {};
+    }
+
+    /** @param[in] command A command of the chrome. @return Whether it is its own and was run. @since 3.0.0 */
+    virtual bool chrome_command(const std::string& command)
+    {
+        static_cast<void>(command);
+        return false;
+    }
+
+    /** @return Its state in ui.inspect. @since 3.0.0 */
+    [[nodiscard]] virtual JSONObject inspect() const
+    {
+        return {};
+    }
+
+    /** @param[in] theme The theme now. @since 3.0.0 */
+    virtual void apply_theme(const viz::Theme& theme)
+    {
+        static_cast<void>(theme);
+    }
+};
+
 //=============================================================================================================
 /**
  * @brief What an application on the core and the views of MNE Analyze shows of them: MNE Analyze with the cookbook,
@@ -59,9 +142,11 @@ struct AnalyzeWindowProfile
     /** What it is for, under the welcome screen's title and in its About panel. */
     std::string summary{"Source analysis of MEG and EEG along the MNE cookbook - from the subject's anatomy to source estimates on the cortex - and an "
                         "inspector of every file MNE reads."};
-    bool cookbook = true;                    /**< The cookbook's steps with their side panels, its rail entry and the movie export; false for a viewer. */
-    bool find_subject = false;               /**< Whether a file opened while no subject is open also opens the subject it lies beside (analyze_subject_beside()). */
-    std::vector<std::string> file_actions{}; /**< Registry commands offered under the opened files, e.g. handing them over to another application. */
+    bool cookbook = true;                        /**< The cookbook's steps with their side panels, its rail entry and the movie export; false for a viewer. */
+    bool find_subject = false;                   /**< Whether a file opened while no subject is open also opens the subject it lies beside (analyze_subject_beside()). */
+    std::vector<std::string> file_actions{};     /**< Registry commands offered under the opened files, e.g. handing them over to another application. */
+    AnalyzeWindowExtension* extension = nullptr; /**< What the application adds to the window; it outlives the window. @since 3.0.0 */
+    std::string layout{};                        /**< The arrangement of every tile as TileLayout JSON, the extension's too; empty for MNE Analyze's. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -105,6 +190,15 @@ public:
      * @since 3.0.0
      */
     std::size_t open_paths(const std::vector<std::filesystem::path>& paths);
+
+    //=========================================================================================================
+    /**
+     * Shows what the profile's extension has now: its tiles (with the views when it has content though nothing is
+     * open), the welcome screen, the rail and the inspector.
+     *
+     * @since 3.0.0
+     */
+    void refresh();
 
     /** @return What the window shows. @since 3.0.0 */
     [[nodiscard]] const AnalyzeWindowProfile& profile() const
@@ -197,6 +291,7 @@ private:
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
     void show_tiles(bool shown);
+    [[nodiscard]] bool has_content() const;
     void update_scene_tiles();
     void open_raw();
     void update_identity();

@@ -24,6 +24,8 @@
 #include <inspect_library.h>
 #include <inspect_library_commands.h>
 #include <inspect_previews.h>
+#include <analyze_window.h>
+#include <inspect_library_view.h>
 #include <inspect_profile.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -40,6 +42,13 @@
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/raw_reader.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/app/application_frame.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/views/input_event.h>
+#include <mne/viz/workbench/tile_layout.h>
+#include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -267,6 +276,7 @@ public:
     void annotationsInSidecarOnly();
     void previewsInBackgroundAndCached();
     void commands();
+    void libraryWindow();
 
 private:
     TemporaryDirectory m_dir;
@@ -659,7 +669,8 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
     MNE_VERIFY(redrawn.ok() && !redrawn.cached && redrawn.seconds > 0.0);
     std::vector<InspectLibraryItem> now = library->items();
     std::ranges::replace_if(now, [&raw](const InspectLibraryItem& item) { return item.id == raw.id; }, changed);
-    MNE_COMPARE(cache.prune(now), std::size_t{1});
+    // The first run's preview, and those of earlier runs where a kept cache has them
+    MNE_VERIFY(cache.prune(now) >= std::size_t{1});
     MNE_VERIFY(!std::filesystem::exists(old) && std::filesystem::exists(cache.file_of(changed)));
     // A file that cannot be drawn says why
     InspectLibraryItem broken = raw;
@@ -806,6 +817,161 @@ void TestInspectLibrary::commands()
 
 //=============================================================================================================
 
+void TestInspectLibrary::libraryWindow()
+{
+    viz::Application application(inspect_application_description(), m_dir.path() / "settings" / "window");
+    application.registry().set_admission(inspect_admission);
+    AnalyzeSession analyze;
+    const AnalyzeCommands analyzeCommands(application, analyze);
+    InspectLibrarySession session([&application](std::function<void()> task) { application.post(std::move(task)); });
+    const InspectLibraryCommands commands(application, session);
+    // As in mne_inspect: the window and the library's view outlive the frame, the view the window
+    std::unique_ptr<InspectLibraryView> view;
+    std::unique_ptr<AnalyzeWindow> window;
+    viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
+    view = std::make_unique<InspectLibraryView>(frame, application, session);
+    AnalyzeWindowProfile profile = inspect_window_profile();
+    profile.extension = view.get();
+    window = std::make_unique<AnalyzeWindow>(frame, application, analyze, profile);
+    const bool keep = m_root != m_dir.path() / "ds";
+    const auto shot = [&frame, keep, this](const std::string& tile, const std::string& name) {
+        const std::optional<viz::Image> image = frame.screenshot(tile, 1200, 760);
+        MNE_VERIFY(image.has_value() && image->width > 0);
+        if (keep) {
+            RasterImage raster(image->width, image->height);
+            for (int y = 0; y < image->height; ++y) {
+                for (int x = 0; x < image->width; ++x) {
+                    const viz::Color c = image->pixel(x, y);
+                    raster.set_pixel(x, y, RGB{c.r, c.g, c.b});
+                }
+            }
+            std::filesystem::create_directories(m_root.parent_path() / "library_previews");
+            static_cast<void>(raster.save_png(m_root.parent_path() / "library_previews" / (name + ".png")));
+        }
+    };
+    const auto pump = [&application]() {
+        for (int i = 0; i < 5; ++i) {
+            application.process_posted();
+        }
+    };
+
+    // Before a library opens: the welcome screen offers one, the rail has its entry, the library's tiles are not shown
+    MNE_VERIFY(!frame.inspect()["state"]["tiles_shown"].to_bool());
+    MNE_VERIFY(!view->has_content());
+    MNE_COMPARE(view->welcome_cards().front().id, std::string("library"));
+    MNE_COMPARE(view->rail_entries().front().id, std::string("library"));
+    MNE_VERIFY(window->chrome_command("welcome.preset.library"));
+    MNE_COMPARE(frame.form_command(), std::string("inspect.library.open"));
+
+    const CommandOutcome opened = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(m_root)}});
+    MNE_VERIFY(opened.has_value());
+    MNE_VERIFY(frame.inspect()["state"]["tiles_shown"].to_bool());
+    MNE_VERIFY(frame.workspace().tile("library") != nullptr && frame.workspace().tile("compare") != nullptr);
+    MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("library"));
+    MNE_COMPARE(frame.workspace().tile("library")->badge, std::string("7 / 7"));
+    // The previews come from their threads to the application's, and the grid draws them
+    MNE_VERIFY(session.previews().wait_idle(std::chrono::seconds(240)));
+    pump();
+    MNE_COMPARE(view->figure().thumbnails(), 7);
+    shot("library", "library_grid");
+    MNE_COMPARE(view->figure().drawn().size(), std::size_t{7});
+    const JSONObject inspected = frame.inspect()["state"]["extension"].to_object();
+    MNE_VERIFY(inspected["open"].to_bool());
+    MNE_COMPARE(inspected["thumbnails"].to_int(), 7);
+
+    // The filter bar in the rail's panel lists through inspect.library.list, and shows a filter set elsewhere
+    MNE_VERIFY(window->chrome_command("rail.library"));
+    MNE_COMPARE(frame.shell().side_panel_title(), std::string("Library"));
+    MNE_VERIFY(view->filters().set_value("subject", std::string("01")));
+    pump();
+    MNE_COMPARE(session.listed().size(), std::size_t{3});
+    MNE_VERIFY(application.run("inspect.library.list", JSONObject{{"datatype", "meg"}, {"has_bads", true}}).has_value());
+    MNE_COMPARE(view->filters().get<std::string>("subject"), std::string());
+    MNE_COMPARE(view->filters().get<std::string>("has_bads"), std::string("yes"));
+    MNE_COMPARE(session.listed().size(), std::size_t{4});
+    view->filters().trigger("clear");
+    pump();
+    MNE_COMPARE(session.listed().size(), std::size_t{7});
+
+    // A click selects, the inspector shows all metadata with the flag, stars and note to set
+    shot("library", "library_grid");
+    const auto centre = [](const viz::Rect& rect) {
+        return viz::Point{rect.x + rect.width / 2.0, rect.y + rect.height / 3.0};
+    };
+    const auto [firstId, firstRect] = view->figure().drawn().front();
+    const auto [lastId, lastRect] = view->figure().drawn().back();
+    MNE_VERIFY(view->figure().press(centre(firstRect), viz::Modifier::None));
+    pump();
+    MNE_COMPARE(session.selected(), firstId);
+    std::vector<std::string> sections;
+    for (const viz::InspectorSection& section : frame.shell().inspector_sections()) {
+        sections.push_back(section.id);
+    }
+    MNE_VERIFY(std::ranges::find(sections, "library_item") != sections.end());
+    MNE_VERIFY(std::ranges::find(sections, "library_annotation") != sections.end());
+    MNE_COMPARE(frame.shell().inspector_title(), session.library()->find(firstId)->title());
+    MNE_VERIFY(view->annotation_form() != nullptr);
+    MNE_VERIFY(view->annotation_form()->set_value("flag", std::string("pick")));
+    pump();
+    MNE_VERIFY(view->annotation_form()->set_value("stars", 3));
+    pump();
+    MNE_VERIFY(view->annotation_form()->set_value("note", std::string("clean run")));
+    pump();
+    const InspectAnnotation noted = session.library()->annotations().of(firstId);
+    MNE_VERIFY(noted.flag == InspectFlag::Pick);
+    MNE_COMPARE(noted.rating, 3);
+    MNE_COMPARE(noted.note, std::string("clean run"));
+    shot("", "library_window");
+    // The flag and the stars of a card: a click on the flag rejects the picked file, one on the fifth star rates it 5
+    shot("library", "library_grid");
+    const auto click = [&view](std::string_view action, std::string_view id, int value = 0, viz::Modifier modifiers = viz::Modifier::None) {
+        const std::optional<viz::Rect> rect = view->figure().target(action, id, value);
+        return rect && view->figure().press(viz::Point{rect->x + rect->width / 2.0, rect->y + rect->height / 2.0}, modifiers);
+    };
+    MNE_VERIFY(click("flag", firstId));
+    MNE_VERIFY(click("rate", firstId, 5));
+    MNE_VERIFY(!view->figure().target("rate", firstId, 6).has_value());
+    pump();
+    MNE_VERIFY(session.library()->annotations().of(firstId).flag == InspectFlag::Reject);
+    MNE_COMPARE(session.library()->annotations().of(firstId).rating, 5);
+
+    // A shift click compares with the selected file
+    shot("library", "library_grid");
+    MNE_VERIFY(view->figure().press(centre(view->figure().drawn().back().second), viz::Modifier::Shift));
+    pump();
+    MNE_VERIFY(session.compared().has_value());
+    MNE_COMPARE(session.compared()->second, lastId);
+    MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("compare"));
+    MNE_VERIFY(view->comparison().comparison()["differences"].to_int() > 0);
+    shot("compare", "library_compare");
+
+    // The list, by the switch of the bar
+    frame.workspace().focus_tile("library");
+    shot("library", "library_grid");
+    MNE_VERIFY(click("layout", "list"));
+    pump();
+    MNE_VERIFY(session.list_mode());
+    shot("library", "library_list");
+    MNE_COMPARE(view->figure().drawn().size(), std::size_t{7});
+    // A double click views the file in the quick viewer
+    MNE_VERIFY(view->figure().double_click(centre(view->figure().drawn()[3].second)));
+    pump();
+    MNE_COMPARE(analyze.files().size(), std::size_t{1});
+    MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("raw"));
+    MNE_VERIFY(!view->figure().double_click(viz::Point{-10.0, -10.0}));
+
+    // Dark, then the library closed: the file opened from it stays
+    frame.set_dark(true);
+    shot("library", "library_dark");
+    MNE_VERIFY(application.run("inspect.library.close").has_value());
+    MNE_VERIFY(!view->has_content());
+    MNE_VERIFY(frame.inspect()["state"]["tiles_shown"].to_bool());
+    shot("library", "library_closed");
+    std::filesystem::remove(m_root / std::string(InspectAnnotations::kFileName));
+}
+
+//=============================================================================================================
+
 MNE_TEST_MAIN(TestInspectLibrary,
               MNE_TEST(listsDatasetFromSidecars),
               MNE_TEST(equalsMneBids),
@@ -813,4 +979,5 @@ MNE_TEST_MAIN(TestInspectLibrary,
               MNE_TEST(filters),
               MNE_TEST(annotationsInSidecarOnly),
               MNE_TEST(previewsInBackgroundAndCached),
-              MNE_TEST(commands))
+              MNE_TEST(commands),
+              MNE_TEST(libraryWindow))

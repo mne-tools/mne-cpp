@@ -133,6 +133,12 @@ AnalyzeWindowProfile mne::inspect_window_profile()
     profile.cookbook = false;
     profile.find_subject = true;
     profile.file_actions = {"inspect.handover.analyze", "inspect.handover.browse"};
+    // The library and the comparison in front of the views of the files opened from it
+    profile.layout = R"({"version": 1, "focus": "library", "maximised": "", "detached": [],
+ "root": {"split": "horizontal", "weights": [0.18, 0.56, 0.26], "children": [
+   {"tabs": ["files"], "active": 0},
+   {"tabs": ["library", "compare", "brain", "inspect", "raw"], "active": 0},
+   {"split": "vertical", "weights": [0.52, 0.48], "children": [{"tabs": ["mri"], "active": 0}, {"tabs": ["evoked", "labels", "dipoles"], "active": 0}]}]}})";
     return profile;
 }
 
