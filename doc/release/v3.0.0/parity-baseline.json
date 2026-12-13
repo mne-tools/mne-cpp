@@ -129,6 +129,7 @@
         "test_mne_watershed_bem",
         "test_resolution_matrix",
         "test_scan_digitize",
+        "test_scan_replay",
         "test_sensor_field_mapper",
         "test_source_estimate_io",
         "test_source_estimate_types",

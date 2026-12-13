@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 354,
+    "directories": 355,
     "registration": {
-      "unconditional": 347,
+      "unconditional": 348,
       "conditional": 4,
       "unregistered": 3
     },
@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 43,
+      "sample-data": 44,
       "test-data": 129
     },
     "gui": 3,
@@ -177,6 +177,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -525,6 +526,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -873,6 +875,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -1221,6 +1224,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -1569,6 +1573,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -1917,6 +1922,7 @@
           "test_scan2x_references",
           "test_scan_digitize",
           "test_scan_headless",
+          "test_scan_replay",
           "test_scan_session",
           "test_scan_window",
           "test_source_streaming",
@@ -12429,6 +12435,42 @@
       "gui": false,
       "qskip_sites": 2,
       "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_scan_replay",
+      "cmake": "src/tests/test_scan_replay/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_scan_replay"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 900,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
