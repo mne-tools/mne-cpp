@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Tests SHA512 against the FIPS 180-4 vectors and Python's hashlib (every padding boundary), Ed25519 against
  *           the test vectors of RFC 8032 section 7.1, refused tampering (message, signature, key, S >= L, a key off
- *           the curve), round trips with random keys, and from_hex().
+ *           the curve) and round trips with random keys.
  */
 
 //=============================================================================================================
@@ -118,7 +118,11 @@ const std::vector<Vector>& rfc8032_vectors()
 
 std::vector<std::byte> bytes_of(std::string_view hex)
 {
-    return from_hex(hex).value_or(std::vector<std::byte>{});
+    std::vector<std::byte> bytes;
+    for (std::size_t i = 0; i + 1 < hex.size(); i += 2) {
+        bytes.push_back(static_cast<std::byte>(std::stoi(std::string(hex.substr(i, 2)), nullptr, 16)));
+    }
+    return bytes;
 }
 
 template<std::size_t N>
@@ -134,7 +138,7 @@ std::array<std::byte, N> array_of(std::string_view hex)
 
 //=============================================================================================================
 /**
- * @brief Tests SHA512, the Ed25519 functions and from_hex().
+ * @brief Tests SHA512 and the Ed25519 functions.
  */
 class TestBaseEd25519
 {
@@ -144,7 +148,6 @@ public:
     void signsAndVerifiesTheRfcVectors();
     void refusesTamperedSignatures();
     void roundTripsRandomKeys();
-    void parsesHex();
 };
 
 //=============================================================================================================
@@ -285,21 +288,8 @@ void TestBaseEd25519::roundTripsRandomKeys()
 }
 
 //=============================================================================================================
-
-void TestBaseEd25519::parsesHex()
-{
-    const std::vector<std::byte> bytes = from_hex("00ff7Fa0").value_or(std::vector<std::byte>{});
-    MNE_COMPARE(bytes.size(), std::size_t{4});
-    MNE_COMPARE(to_hex(bytes), std::string("00ff7fa0"));
-    MNE_VERIFY(from_hex("").has_value() && from_hex("")->empty());
-    MNE_VERIFY(!from_hex("abc").has_value());
-    MNE_VERIFY(!from_hex("0g").has_value());
-    MNE_VERIFY(!from_hex("g0").has_value());
-}
-
-//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
 MNE_TEST_MAIN(TestBaseEd25519, MNE_TEST(sha512HashesTheStandardVectors), MNE_TEST(sha512PadsEveryBoundaryAndSplit),
-              MNE_TEST(signsAndVerifiesTheRfcVectors), MNE_TEST(refusesTamperedSignatures), MNE_TEST(roundTripsRandomKeys), MNE_TEST(parsesHex))
+              MNE_TEST(signsAndVerifiesTheRfcVectors), MNE_TEST(refusesTamperedSignatures), MNE_TEST(roundTripsRandomKeys))

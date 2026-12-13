@@ -247,6 +247,10 @@ const std::vector<ToolContract>& contractTable()
         tool("tools/preprocessing/mne_rename_channels", {"--fif", M, "--alias", M}),
         tool("tools/preprocessing/mne_toggle_skips", {"--raw", M}),
 
+        // Installation
+        tool("tools/installation/mne_launcher", {})
+            .without(Check::NonexistentInput, "its input is a manifest URL; one that cannot be read ends with exit code 7 (test_mne_launcher)"),
+
         // Server
         tool("tools/server/mne_mcp", {})
             .without(Check::MissingInput, "an MCP server: without arguments it serves its standard input until that closes")

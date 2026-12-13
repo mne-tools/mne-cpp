@@ -66,6 +66,7 @@ set(SOURCES
   log.cpp
   process.cpp
   raster_image.cpp
+  running_process.cpp
   sha256.cpp
   sha512.cpp
   shared_memory.cpp
@@ -98,6 +99,7 @@ set(HEADERS
   process.h
   raster_image.h
   realtime.h
+  running_process.h
   sha256.h
   sha512.h
   shared_memory.h

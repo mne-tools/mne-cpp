@@ -17,6 +17,7 @@
 #include "launcher.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
+#include <mne/base/running_process.h>
 #include <mne/base/sha256.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/tar_archive.h>
@@ -76,14 +77,19 @@ std::string now_iso()
 
 std::string percent_decoded(std::string_view text)
 {
+    const auto digit = [](char c) -> int {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        const char lower = static_cast<char>(c | 0x20);
+        return lower >= 'a' && lower <= 'f' ? lower - 'a' + 10 : -1;
+    };
     std::string out;
     for (std::size_t i = 0; i < text.size(); ++i) {
-        if (text[i] == '%' && i + 2 < text.size()) {
-            if (const auto byte = from_hex(text.substr(i + 1, 2)); byte && byte->size() == 1) {
-                out.push_back(std::to_integer<char>((*byte)[0]));
-                i += 2;
-                continue;
-            }
+        if (text[i] == '%' && i + 2 < text.size() && digit(text[i + 1]) >= 0 && digit(text[i + 2]) >= 0) {
+            out.push_back(static_cast<char>((digit(text[i + 1]) * 16) + digit(text[i + 2])));
+            i += 2;
+            continue;
         }
         out.push_back(text[i]);
     }

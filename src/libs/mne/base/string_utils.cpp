@@ -334,38 +334,6 @@ std::string mne::to_hex(std::span<const std::byte> data)
 
 //=============================================================================================================
 
-std::optional<std::vector<std::byte>> mne::from_hex(std::string_view hex)
-{
-    if (hex.size() % 2 != 0) {
-        return std::nullopt;
-    }
-    const auto digit = [](char c) -> int {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        if (c >= 'A' && c <= 'F') {
-            return c - 'A' + 10;
-        }
-        return -1;
-    };
-    std::vector<std::byte> bytes;
-    bytes.reserve(hex.size() / 2);
-    for (std::size_t i = 0; i < hex.size(); i += 2) {
-        const int high = digit(hex[i]);
-        const int low = digit(hex[i + 1]);
-        if (high < 0 || low < 0) {
-            return std::nullopt;
-        }
-        bytes.push_back(static_cast<std::byte>((high << 4) | low));
-    }
-    return bytes;
-}
-
-//=============================================================================================================
-
 double mne::tie_away_from_zero(double value, int decimals)
 {
     if (!std::isfinite(value)) {

@@ -183,30 +183,6 @@ BASESHARED_EXPORT bool process_running(std::int64_t pid) noexcept;
 
 //=============================================================================================================
 /**
- * @brief A process of this computer and the executable it runs.
- *
- * @since 3.0.0
- */
-struct BASESHARED_EXPORT RunningProcess
-{
-    std::int64_t pid = 0;             /**< Its process id. */
-    std::filesystem::path executable; /**< The full path of its executable. */
-};
-
-//=============================================================================================================
-/**
- * Lists the processes whose executable this user may read (proc_pidpath on macOS, /proc/\<pid\>/exe on Linux,
- * QueryFullProcessImageNameW on Windows), e.g. to tell whether a program of an installed folder runs before the
- * folder is replaced. Processes of other users may be missing.
- *
- * @return The processes; empty in WebAssembly.
- *
- * @since 3.0.0
- */
-BASESHARED_EXPORT std::vector<RunningProcess> running_processes();
-
-//=============================================================================================================
-/**
  * The per-user folder of MNE-CPP's settings and run-time files (instance files of running applications): the
  * variable MNE_CPP_SETTINGS_DIR if it is set (tests point it at a temporary folder), else
  * %APPDATA%\\MNE-CPP on Windows, ~/Library/Application Support/MNE-CPP on macOS and

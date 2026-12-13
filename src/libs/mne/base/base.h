@@ -40,6 +40,7 @@
 #include "process.h"
 #include "raster_image.h"
 #include "realtime.h"
+#include "running_process.h"
 #include "sha256.h"
 #include "sha512.h"
 #include "shared_memory.h"

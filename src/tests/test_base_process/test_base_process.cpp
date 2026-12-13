@@ -18,6 +18,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/process.h>
+#include <mne/base/running_process.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #ifdef _WIN32

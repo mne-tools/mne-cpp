@@ -119,6 +119,13 @@ std::string error_code(const LauncherExpected<JSONObject>& result)
     return result ? std::string() : result.error().code;
 }
 
+std::string to_upper_hex(const Ed25519PublicKey& key)
+{
+    std::string hex = to_hex(key);
+    std::ranges::transform(hex, hex.begin(), [](char c) { return c >= 'a' && c <= 'f' ? static_cast<char>(c - 'a' + 'A') : c; });
+    return hex;
+}
+
 std::string command_code(const CommandOutcome& outcome)
 {
     return outcome ? std::string() : outcome.error().code;
@@ -268,13 +275,16 @@ void TestEngineLauncher::verifiesSignaturesAndRotatesKeys()
     const std::optional<TrustedKey> fromHex = trusted_key_from_hex(to_hex(publicKey), "policy");
     MNE_VERIFY(fromHex && fromHex->key == publicKey && fromHex->id == launcher_key_id(publicKey) && fromHex->id.size() == 16);
     MNE_VERIFY(!trusted_key_from_hex("abcd", "policy").has_value());
+    MNE_VERIFY(!trusted_key_from_hex("abc", "policy").has_value());
+    MNE_VERIFY(!trusted_key_from_hex(std::string(64, 'g'), "policy").has_value());
+    MNE_VERIFY(trusted_key_from_hex(to_upper_hex(publicKey), "policy").has_value());
     for (const TrustedKey& pinned : launcher_pinned_keys()) {
         MNE_COMPARE(pinned.source, std::string("pinned"));
     }
 
     // An archive's signature is over the 32 bytes of its SHA-256
     const std::string sha = to_hex(SHA256::hash("archive"));
-    const std::vector<std::byte> digest = from_hex(sha).value_or(std::vector<std::byte>{});
+    const SHA256::Digest digest = SHA256::hash("archive");
     const std::string archiveSignature = to_base64(ed25519_sign(oldKey, digest));
     MNE_VERIFY(verify_archive_signature(sha, archiveSignature, trustOld));
     MNE_VERIFY(!verify_archive_signature(sha, archiveSignature, trustNew));

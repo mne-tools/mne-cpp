@@ -63,6 +63,36 @@ bool is_safe_name(std::string_view name, bool allow_upper)
     });
 }
 
+/** @return The bytes of hex digits, or nothing for an odd length or another character. */
+std::optional<std::vector<std::byte>> hex_bytes(std::string_view hex)
+{
+    const auto digit = [](char c) -> int {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        if (c >= 'a' && c <= 'f') {
+            return c - 'a' + 10;
+        }
+        if (c >= 'A' && c <= 'F') {
+            return c - 'A' + 10;
+        }
+        return -1;
+    };
+    if (hex.size() % 2 != 0) {
+        return std::nullopt;
+    }
+    std::vector<std::byte> bytes;
+    for (std::size_t i = 0; i < hex.size(); i += 2) {
+        const int high = digit(hex[i]);
+        const int low = digit(hex[i + 1]);
+        if (high < 0 || low < 0) {
+            return std::nullopt;
+        }
+        bytes.push_back(static_cast<std::byte>((high * 16) + low));
+    }
+    return bytes;
+}
+
 bool is_sha256(std::string_view hex)
 {
     return hex.size() == 64 && std::ranges::all_of(hex, [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
@@ -448,7 +478,7 @@ std::string mne::launcher_key_id(const Ed25519PublicKey& key)
 
 std::optional<TrustedKey> mne::trusted_key_from_hex(std::string_view hex, std::string source)
 {
-    const std::optional<std::vector<std::byte>> bytes = from_hex(trimmed(hex));
+    const std::optional<std::vector<std::byte>> bytes = hex_bytes(trimmed(hex));
     if (!bytes || bytes->size() != 32) {
         return std::nullopt;
     }
@@ -518,7 +548,7 @@ std::string mne::sign_manifest(std::string_view manifest, std::span<const Ed2551
 
 bool mne::verify_archive_signature(std::string_view sha256, std::string_view signature, std::span<const TrustedKey> keys)
 {
-    const std::optional<std::vector<std::byte>> digest = from_hex(sha256);
+    const std::optional<std::vector<std::byte>> digest = hex_bytes(sha256);
     const std::optional<std::vector<std::byte>> decoded = from_base64(signature);
     if (!digest || digest->size() != 32 || !decoded || decoded->size() != 64) {
         return false;

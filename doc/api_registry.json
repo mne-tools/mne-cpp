@@ -16119,7 +16119,7 @@
     {
       "name": "RunningProcess",
       "module": "base",
-      "header": "base/process.h",
+      "header": "base/running_process.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
