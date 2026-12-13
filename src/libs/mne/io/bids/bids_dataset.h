@@ -49,6 +49,8 @@ namespace mne
  * coordsystem.json, electrodes.tsv and the session's scans.tsv); one the sidecars do not give is unset, so a reader
  * can take it from the data file's header instead.
  *
+ * @snippet ex_bids/main.cpp bids_dataset_read
+ *
  * @since 3.0.0
  */
 struct IOSHARED_EXPORT BIDSRecording

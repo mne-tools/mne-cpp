@@ -138,8 +138,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 30,
-      "tested": 12,
+      "classes": 31,
+      "tested": 13,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",

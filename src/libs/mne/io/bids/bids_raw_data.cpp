@@ -211,6 +211,33 @@ void readSidecarJson(const std::filesystem::path& path,
 // ANONYMOUS HELPERS — write side
 //=============================================================================================================
 
+/** BIDS channel type of the coil of an MEG or MEG reference channel, as mne-bids writes it (mne_bids.pick.get_coil_types). */
+constexpr std::array<std::pair<int, std::string_view>, 23> FIFF_COIL_TO_BIDS_MEG_TYPE{{
+    {FIFFV_COIL_KIT_GRAD, "MEGGRADAXIAL"},
+    {FIFFV_COIL_CTF_GRAD, "MEGGRADAXIAL"},
+    {FIFFV_COIL_CTF_GRAD | (3 << 16), "MEGGRADAXIAL"},
+    {FIFFV_COIL_CTF_GRAD | (2 << 16), "MEGGRADAXIAL"},
+    {FIFFV_COIL_AXIAL_GRAD_5CM, "MEGGRADAXIAL"},
+    {FIFFV_COIL_BABY_GRAD, "MEGGRADAXIAL"},
+    {FIFFV_COIL_CTF_REF_GRAD, "MEGREFGRADAXIAL"},
+    {FIFFV_COIL_CTF_REF_GOFF, "MEGREFGRADAXIAL"},
+    {FIFFV_COIL_VV_PLANAR_T1, "MEGGRADPLANAR"},
+    {FIFFV_COIL_VV_PLANAR_T2, "MEGGRADPLANAR"},
+    {FIFFV_COIL_VV_PLANAR_T3, "MEGGRADPLANAR"},
+    {FIFFV_COIL_POINT_MAGNETOMETER, "MEGMAG"},
+    {FIFFV_COIL_VV_MAG_W, "MEGMAG"},
+    {FIFFV_COIL_VV_MAG_T1, "MEGMAG"},
+    {FIFFV_COIL_VV_MAG_T2, "MEGMAG"},
+    {FIFFV_COIL_VV_MAG_T3, "MEGMAG"},
+    {FIFFV_COIL_NM_122, "MEGMAG"},
+    {FIFFV_COIL_MAGNES_MAG, "MEGMAG"},
+    {FIFFV_COIL_BABY_MAG, "MEGMAG"},
+    {FIFFV_COIL_QUSPIN_ZFOPM_MAG, "MEGMAG"},
+    {FIFFV_COIL_KIT_REF_GRAD, "MEGREFMAG"},
+    {FIFFV_COIL_CTF_REF_MAG, "MEGREFMAG"},
+    {FIFFV_COIL_BABY_REF_MAG, "MEGREFMAG"},
+}};
+
 //=========================================================================================================
 std::string fiffUnitToBidsString(int unit, int unitMul)
 {

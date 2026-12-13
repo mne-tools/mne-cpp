@@ -87,7 +87,7 @@ inline constexpr std::array<std::string_view, 5> BIDS_EEG_EXTENSIONS{".vhdr", ".
 //=============================================================================================================
 
 /** BIDS channel type of each FIFF channel kind written to channels.tsv; MEG channels take the type of their coil
- *  (FIFF_COIL_TO_BIDS_MEG_TYPE). */
+ *  (BIDSRawData::write). */
 inline constexpr std::array<std::pair<int, std::string_view>, 12> FIFF_KIND_TO_BIDS_TYPE{{
     {FIFFV_MEG_CH, "MEGOTHER"},
     {FIFFV_EEG_CH, "EEG"},
@@ -101,33 +101,6 @@ inline constexpr std::array<std::pair<int, std::string_view>, 12> FIFF_KIND_TO_B
     {FIFFV_ECOG_CH, "ECOG"},
     {FIFFV_SEEG_CH, "SEEG"},
     {FIFFV_DBS_CH, "DBS"},
-}};
-
-/** BIDS channel type of the coil of an MEG or MEG reference channel, as mne-bids writes it (mne_bids.pick.get_coil_types). */
-inline constexpr std::array<std::pair<int, std::string_view>, 23> FIFF_COIL_TO_BIDS_MEG_TYPE{{
-    {FIFFV_COIL_KIT_GRAD, "MEGGRADAXIAL"},
-    {FIFFV_COIL_CTF_GRAD, "MEGGRADAXIAL"},
-    {FIFFV_COIL_CTF_GRAD | (3 << 16), "MEGGRADAXIAL"},
-    {FIFFV_COIL_CTF_GRAD | (2 << 16), "MEGGRADAXIAL"},
-    {FIFFV_COIL_AXIAL_GRAD_5CM, "MEGGRADAXIAL"},
-    {FIFFV_COIL_BABY_GRAD, "MEGGRADAXIAL"},
-    {FIFFV_COIL_CTF_REF_GRAD, "MEGREFGRADAXIAL"},
-    {FIFFV_COIL_CTF_REF_GOFF, "MEGREFGRADAXIAL"},
-    {FIFFV_COIL_VV_PLANAR_T1, "MEGGRADPLANAR"},
-    {FIFFV_COIL_VV_PLANAR_T2, "MEGGRADPLANAR"},
-    {FIFFV_COIL_VV_PLANAR_T3, "MEGGRADPLANAR"},
-    {FIFFV_COIL_POINT_MAGNETOMETER, "MEGMAG"},
-    {FIFFV_COIL_VV_MAG_W, "MEGMAG"},
-    {FIFFV_COIL_VV_MAG_T1, "MEGMAG"},
-    {FIFFV_COIL_VV_MAG_T2, "MEGMAG"},
-    {FIFFV_COIL_VV_MAG_T3, "MEGMAG"},
-    {FIFFV_COIL_NM_122, "MEGMAG"},
-    {FIFFV_COIL_MAGNES_MAG, "MEGMAG"},
-    {FIFFV_COIL_BABY_MAG, "MEGMAG"},
-    {FIFFV_COIL_QUSPIN_ZFOPM_MAG, "MEGMAG"},
-    {FIFFV_COIL_KIT_REF_GRAD, "MEGREFMAG"},
-    {FIFFV_COIL_CTF_REF_MAG, "MEGREFMAG"},
-    {FIFFV_COIL_BABY_REF_MAG, "MEGREFMAG"},
 }};
 
 /** FIFF channel kind of each BIDS channel type read from channels.tsv. */
