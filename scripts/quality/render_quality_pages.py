@@ -154,6 +154,11 @@ def render(coverage: dict, api: dict, tests: dict, parity: dict, dashboard: dict
         "|---|---:|",
     ]
     lines += [f"| {level} | {count} |" for level, count in evidence.items()]
+    matrix = dashboard["gates"]["G6_parity"].get("parity_matrix")
+    if matrix:
+        lines += ["", "Machine-rendered from the [parity matrix](parity-matrix.mdx) (T24.1): "
+                  f"{matrix['parity_share']}% of {matrix['in_scope']} in-scope MNE-Python APIs at parity, "
+                  f"ratchet floor {matrix['parity_share_floor']}%."]
     lines.append("")
     return "\n".join(lines)
 

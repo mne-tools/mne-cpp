@@ -26,7 +26,9 @@ Regenerates, from the working tree plus the pinned CI evidence in
 outputs: both are imported from a named CI run because neither can be measured
 from a checkout without building.  ``mne-python-gap.json`` is likewise
 an input produced by ``scripts/parity/gap_analysis.py`` against the pinned
-MNE-Python install.
+MNE-Python install, and ``parity-matrix.json`` one of
+``scripts/parity/parity_matrix.py`` with the ratchet of
+``parity_matrix_policy.json`` (T24.1).
 
 Usage
 -----
@@ -106,6 +108,19 @@ def section_reports() -> dict[str, tuple[dict[str, Any], Callable[[dict[str, Any
     }
 
 
+def _parity_matrix() -> dict[str, Any]:
+    """The summary of the parity matrix (T24.1) and the floor of its ratchet."""
+    summary = _load("parity-matrix.json")["summary"]
+    policy = json.loads((Path(__file__).resolve().parent / "parity_matrix_policy.json").read_text(encoding="utf-8"))
+    return {
+        "apis": summary["total"],
+        "in_scope": summary["in_scope"],
+        "by_status": summary["by_status"],
+        "parity_share": summary["parity_share"],
+        "parity_share_floor": policy["parity_share_floor"],
+    }
+
+
 def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
     coverage = _load("coverage-baseline.json")
     gap = _load("mne-python-gap.json")
@@ -179,6 +194,7 @@ def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "claims_by_evidence": parity["summary"]["by_evidence"],
             "claims_by_status": parity["summary"]["by_claim"],
             "equivalence_without_static_evidence": parity["summary"]["equivalence_without_static_evidence"],
+            "parity_matrix": _parity_matrix(),
         },
     }
     qt_usage = sections.get("qt-usage-baseline") or audit_qt_usage.build_report()
@@ -261,6 +277,13 @@ def dashboard_rows(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
          ", ".join(f"{k} {v}" for k, v in g6["claims_by_evidence"].items()),
          status(g6["claims_by_evidence"]["unverified"] == 0 and g6["claims_by_evidence"]["cross-validated-live"] == 0)),
     ]
+    matrix = g6.get("parity_matrix")
+    if matrix:
+        rows.append(("G6", "Parity matrix: share at parity does not fall (T24.1)",
+                     f"{matrix['parity_share']}% of {matrix['in_scope']} in-scope APIs at parity (ratchet floor "
+                     f"{matrix['parity_share_floor']}%, may only rise); "
+                     + ", ".join(f"{k} {v}" for k, v in matrix["by_status"].items()),
+                     status(matrix["parity_share"] >= matrix["parity_share_floor"])))
     g11 = g.get("G11_example_gallery")
     if g11:
         rows.append(("G11", "Every example publishes a figure",
@@ -295,7 +318,7 @@ def render_dashboard(report: dict[str, Any]) -> str:
         "Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), "
         "[API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), "
         "[maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), "
-        "[MNE-Python gap](mne-python-gap.md), [Qt usage](qt-usage-baseline.md).",
+        "[MNE-Python gap](mne-python-gap.md), [parity matrix](parity-matrix.md), [Qt usage](qt-usage-baseline.md).",
         "",
         "G7 (signed artifacts) is verified on the tagged release; see `release-evidence.json` on the release page.",
     ]
