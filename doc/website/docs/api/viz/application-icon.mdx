@@ -1,0 +1,47 @@
+---
+id: application-icon
+title: "mne::viz::ApplicationIcon"
+sidebar_label: ApplicationIcon
+sidebar_position: 298
+---
+
+# ApplicationIcon
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/chrome_painter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/chrome_painter.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/chrome_painter.h>`
+
+```cpp
+struct mne::viz::ApplicationIcon
+```
+
+An application icon prepared to be drawn as a rounded square, as the Dock of macOS shows icons.
+
+The icons of the MNE-CPP applications are white squares with a thin frame of their colour at the edge; clipped to a rounded square their frame would be cut off at the corners. `of()` keeps the drawing inside the frame, and `ChromePainter::application_icon()` draws the frame again along the rounded outline (as scripts/packaging/make_macos_app_icon.py does for the Dock). An icon with transparent corners (it has its own outline) is drawn as it is.
+
+---
+
+## Static Methods
+
+### of(icon)
+
+**Parameters:**
+
+- **icon** : *std::shared_ptr&lt; const [Image](/docs/api/viz/image) &gt;*
+  A square icon.
+
+**Returns:**
+
+- *[ApplicationIcon](/docs/api/viz/application-icon)* — It prepared for drawing; one without artwork for nullptr.
+
+---
+
+## Example
+
+No example of its own: Drawn by ChromePainter::application_icon() in the top bar of every application and in MNE Launcher's catalog; test_viz_render compares the drawing with golden images at 1x and 2x.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -947,7 +947,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/tray-menu-item',
         'api/viz/tray-icon-options',
         'api/viz/tray-icon',
-        'api/viz/tray-backend'
+        'api/viz/tray-backend',
+        'api/viz/application-icon'
       ],
     },
     {

@@ -9954,7 +9954,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -14547,6 +14547,7 @@
       },
       "registry_classes": [
         "Affine2D",
+        "ApplicationIcon",
         "ApproximateTextMetrics",
         "AverageLayout",
         "AverageTile",

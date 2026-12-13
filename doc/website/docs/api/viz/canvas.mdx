@@ -395,9 +395,9 @@ Draws `text` with its baseline starting at `baseline`.
 
 ---
 
-### draw_image(target, image, smooth)
+### draw_image(target, image, smooth, radius)
 
-Draws `image` scaled into `target`.
+Draws `image` scaled into `target`, its corners clipped to arcs of `radius` (anti-aliased).
 
 **Parameters:**
 
@@ -409,6 +409,9 @@ Draws `image` scaled into `target`.
 
 - **smooth** : *bool*
   Bilinear instead of nearest-pixel scaling.
+
+- **radius** : *double*
+  Radius of the rounded corners, at most half the shorter side; 0: square (
 
 ---
 

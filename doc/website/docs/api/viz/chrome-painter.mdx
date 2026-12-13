@@ -526,6 +526,20 @@ Draws a thin progress or level bar.
 
 ---
 
+### application_icon(box, icon)
+
+Draws an application icon as a rounded square (corners of 22.5 % of the side, as macOS draws icons) without a frame around it: the icon's own frame follows the rounded outline; an icon with transparent corners is drawn as it is.
+
+**Parameters:**
+
+- **box** : *const [Rect](/docs/api/viz/rect) &*
+  The square it fills.
+
+- **icon** : *const [ApplicationIcon](/docs/api/viz/application-icon) &*
+  The icon.
+
+---
+
 ## Example
 
 - Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.

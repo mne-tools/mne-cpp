@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 114,
-    "referenced_images": 114,
+    "manifest_shots": 115,
+    "referenced_images": 115,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -1167,6 +1167,18 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/about",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
       ]
     },
     {
