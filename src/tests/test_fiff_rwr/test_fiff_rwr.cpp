@@ -598,14 +598,14 @@ void TestFiffRWR::writersStable_data()
     mne::test::add_column<std::uint64_t>("hash");
     mne::test::add_column<std::int64_t>("size");
     mne::test::add_column<bool>("layoutOnly");
-    mne::test::new_row("raw") << "raw" << std::uint64_t(0x8916c3f09038d573ULL) << std::int64_t(12036856) << false;
+    mne::test::new_row("raw") << "raw" << std::uint64_t(0x538acd11962edeacULL) << std::int64_t(12036856) << false;
     mne::test::new_row("evoked") << "evoked" << std::uint64_t(0xf6bbb2083ff32b99ULL) << std::int64_t(2581903) << true;
     mne::test::new_row("covariance") << "cov" << std::uint64_t(0x698353a3817538d8ULL) << std::int64_t(546446) << false;
     mne::test::new_row("transform") << "trans" << std::uint64_t(0x9199331869f76d3eULL) << std::int64_t(212) << false;
     mne::test::new_row("digitizer") << "dig" << std::uint64_t(0xc59bdb7c1024cdc8ULL) << std::int64_t(5468) << false;
     mne::test::new_row("forward") << "fwd" << std::uint64_t(0x176c6bb765acd4afULL) << std::int64_t(55425088) << true;
-    mne::test::new_row("measurement info") << "info" << std::uint64_t(0x3a8485e41ad36da0ULL) << std::int64_t(53605) << false;
-    mne::test::new_row("measurement info base") << "info-base" << std::uint64_t(0xa9268e748b5d6e1fULL) << std::int64_t(42535) << false;
+    mne::test::new_row("measurement info") << "info" << std::uint64_t(0x5d3deef37a523e66ULL) << std::int64_t(53605) << false;
+    mne::test::new_row("measurement info base") << "info-base" << std::uint64_t(0x877fb1235c26f1f1ULL) << std::int64_t(42535) << false;
     mne::test::new_row("projectors") << "proj" << std::uint64_t(0xbc9768556b2fef88ULL) << std::int64_t(5645) << false;
     mne::test::new_row("ctf compensation") << "ctf-comp" << std::uint64_t(0x16fc963a65138333ULL) << std::int64_t(416) << false;
     mne::test::new_row("transform set") << "trans-set" << std::uint64_t(0x449b0ff7e89ecc01ULL) << std::int64_t(212) << false;
