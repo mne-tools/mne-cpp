@@ -15,6 +15,7 @@ set(SOURCES
   kmeans.cpp
   multitaper.cpp
   mat_file.cpp
+  random_state.cpp
 )
 
 set(HEADERS
@@ -29,6 +30,7 @@ set(HEADERS
   kmeans.h
   multitaper.h
   mat_file.h
+  random_state.h
   tiled_product.h
 )
 

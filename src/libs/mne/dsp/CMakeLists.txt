@@ -38,6 +38,7 @@ set(SOURCES
   filter/resample.cpp
   ica/extended_infomax.cpp
   ica/ica.cpp
+  ica/infomax.cpp
   ica/picard_ica.cpp
   sss/bad_channels_maxwell.cpp
   sss/fine_calibration.cpp
@@ -83,6 +84,7 @@ set(HEADERS
   filter/resample.h
   ica/extended_infomax.h
   ica/ica.h
+  ica/infomax.h
   ica/picard_ica.h
   sss/bad_channels_maxwell.h
   sss/fine_calibration.h

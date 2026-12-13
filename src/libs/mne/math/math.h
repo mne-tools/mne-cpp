@@ -27,6 +27,7 @@
 #include "matrix_io.h"
 #include "multitaper.h"
 #include "numerics.h"
+#include "random_state.h"
 #include "simplex_algorithm.h"
 #include "sphere.h"
 #include "tiled_product.h"

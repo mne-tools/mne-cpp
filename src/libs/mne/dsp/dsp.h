@@ -56,6 +56,7 @@
 
 #include "ica/extended_infomax.h"
 #include "ica/ica.h"
+#include "ica/infomax.h"
 #include "ica/picard_ica.h"
 
 #include "sss/bad_channels_maxwell.h"

@@ -76,6 +76,14 @@
         "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },
+    "test_dsp_ica_python": {
+      "generators": [
+        "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_ica_python/data/ica_oracle.json": "004ea7ac71c723e9abeece6918779224cd1b847cbc557167a5bd458f51f086e3"
+      }
+    },
     "test_dsp_universal_brain_python": {
       "generators": [
         "src/tests/test_dsp_universal_brain_python/data/make_ubm_preprocessing_oracle.py"
