@@ -14,7 +14,8 @@ mne_add_application(${PROJECT_NAME}
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_anonymize.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_anonymize.icns
     BUNDLE_NAME "MNE Anonymize"
-    BUNDLE_IDENTIFIER org.mne-cpp.mne-anonymize)
+    BUNDLE_IDENTIFIER org.mne-cpp.mne-anonymize
+    BROWSER_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_anonymize_1024x1024.png)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_anonymize_ui)
 
 install(DIRECTORY ${PROJECT_RESOURCES_DIR}/mne_anonymize/

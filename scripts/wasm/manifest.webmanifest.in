@@ -1,0 +1,13 @@
+{
+    "name": "@MNE_PAGE_TITLE@",
+    "short_name": "@MNE_PAGE_SHORT_NAME@",
+    "description": "@MNE_PAGE_DESCRIPTION@",
+    "start_url": "@MNE_PAGE_NAME@.html",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#0b1220",
+    "theme_color": "#0b1220",
+    "icons": [
+        {"src": "@MNE_PAGE_ICON@", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}
+    ]
+}

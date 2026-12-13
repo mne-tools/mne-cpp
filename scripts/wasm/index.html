@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: BSD-3-Clause
+  Copyright (c) 2026 MNE-CPP Authors
+
+  The start page of MNE-CPP in the browser (D51), copied into out/wasm/bin by scripts/wasm/wasm.sh: the applications,
+  each a page of its own (cmake/MneBrowserPage.cmake).
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MNE-CPP in the browser</title>
+    <link rel="icon" type="image/png" href="mne_analyze.png">
+    <style>
+        :root { color-scheme: light dark; --background: #f6f7f9; --card: #ffffff; --text: #1c2330; --muted: #5d6675; --border: #dde1e7; }
+        @media (prefers-color-scheme: dark) { :root { --background: #0b1220; --card: #141c2c; --text: #e6e9ef; --muted: #98a2b3; --border: #263044; } }
+        body { margin: 0; background: var(--background); color: var(--text);
+               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        main { max-width: 920px; margin: 0 auto; padding: 48px 24px; }
+        header { display: flex; align-items: center; gap: 20px; margin-bottom: 8px; }
+        header img { height: 48px; }
+        h1 { font-size: 28px; margin: 0; }
+        p.lead { color: var(--muted); margin: 8px 0 32px; line-height: 1.5; }
+        .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+        a.app { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--border); border-radius: 12px;
+                background: var(--card); color: inherit; text-decoration: none; }
+        a.app:hover { border-color: var(--muted); }
+        a.app img { width: 64px; height: 64px; }
+        a.app strong { font-size: 18px; }
+        a.app span { color: var(--muted); font-size: 14px; line-height: 1.45; }
+        footer { color: var(--muted); font-size: 13px; margin-top: 32px; line-height: 1.5; }
+        footer a { color: var(--muted); }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <img src="mne-cpp-logo.svg" alt="MNE-CPP">
+        <h1>MNE-CPP in the browser</h1>
+    </header>
+    <p class="lead">The applications of MNE-CPP, compiled to WebAssembly. Nothing to install, and the files you open stay
+        on this computer: they are read into the page's memory and what the applications write comes back as a download.</p>
+    <div class="apps">
+        <a class="app" href="mne_browse.html"><img src="mne_browse.png" alt=""><strong>MNE Browse</strong>
+            <span>Raw MEG and EEG: bad channels, filtering, events, SSP, averaging and the noise covariance.</span></a>
+        <a class="app" href="mne_analyze.html"><img src="mne_analyze.png" alt=""><strong>MNE Analyze</strong>
+            <span>Source analysis along the MNE cookbook, and an inspector of every file MNE reads. Open a subject from a folder.</span></a>
+        <a class="app" href="mne_anonymize_gui.html"><img src="mne_anonymize_gui.png" alt=""><strong>MNE Anonymize</strong>
+            <span>Removes the subject, dates, experimenter, site and device from FIFF files before you share them.</span></a>
+    </div>
+    <footer>Needs a current Chrome, Edge, Firefox or Safari: the applications use threads, for which the page isolates
+        itself (a service worker sets COOP/COEP). Each page can be installed as an app.
+        <a href="https://mne-cpp.github.io/docs/development/wasm">About the WebAssembly builds</a></footer>
+</main>
+</body>
+</html>

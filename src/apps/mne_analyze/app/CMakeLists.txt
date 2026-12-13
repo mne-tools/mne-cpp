@@ -34,5 +34,8 @@ mne_add_application(${PROJECT_NAME}
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne-analyze.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_analyze.icns
     BUNDLE_NAME "MNE Analyze"
-    BUNDLE_IDENTIFIER org.mne-cpp.mne-analyze)
+    BUNDLE_IDENTIFIER org.mne-cpp.mne-analyze
+    BROWSER_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne-analyze_1024x1024.png
+    BROWSER_RESOURCES general/coilDefinitions general/sensorSurfaces general/selectionGroups general/2DLayouts general/hpiAlignment
+                      general/surf2bem)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_app)

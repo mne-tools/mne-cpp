@@ -3,185 +3,118 @@
 # Copyright (c) 2010-2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# aqt install-qt linux desktop 6.5.0 wasm_multithread --autodesktop
+# Builds MNE-CPP for the browser (D51): plain Emscripten, without Qt. The libraries, the examples that run in the
+# browser and the applications with the SDL backend of mne_viz, each application and ex_viz_sdl a page of its own
+# (cmake/MneBrowserPage.cmake). Output: out/wasm (bin/ the applications, examples/ the examples).
 
-argc=$# # number of arguments passed (not counting the command itself)
-argv=("$@") # list of arguments passed (not including the command itself)
+set -e
 
-function cleanAbsPath()
-{
-    local CLEAN_ABS_PATH="$( #spawns a new bash interpreter
-        cd "$1" >/dev/null 2>&1 #change directory to that folder
-        pwd -P
-    )"
-    echo "$CLEAN_ABS_PATH"
-}
-
-ECHO_FLAG=""
-EMSCRIPTEN_VERSION="$(sed -n 's/^EMSCRIPTEN_VERSION=//p' "$(dirname "$0")/../../src/3rdparty/external_deps.env")"
+SCRIPT_PATH="$(cd "$(dirname "$0")" && pwd -P)"
+PROJECT_BASE_PATH="$(cd "${SCRIPT_PATH}/../.." && pwd -P)"
+EMSCRIPTEN_VERSION="$(sed -n 's/^EMSCRIPTEN_VERSION=//p' "${PROJECT_BASE_PATH}/src/3rdparty/external_deps.env")"
 SAVE_LOG="true"
-SHOW_HELP="false"
 WARNINGS_AS_ERRORS="OFF"
-
-SCRIPT_PATH="$(cleanAbsPath "$(dirname "$0")")"
-PROJECT_BASE_PATH="$(cleanAbsPath "$SCRIPT_PATH/../..")"
-
-NUM_PARALLEL_PROC=1
-
+LINKER_FLAGS=""
+EMSDK_DIR="${EMSDK:-}"
 
 if [ "$(uname)" == "Darwin" ]; then
     NUM_PARALLEL_PROC=$(sysctl -n hw.logicalcpu)
 else
-    NUM_PARALLEL_PROC=$(expr $(nproc --all))
-    ECHO_FLAG="-e"
+    NUM_PARALLEL_PROC=$(nproc --all)
 fi
 
-## Stop at first error
-set -e
+usage() {
+    cat <<USAGE
+MNE-CPP WebAssembly build script (without Qt, D51)
 
-for (( j=0; j<argc; j++)); do
-    if [ "${argv[j]}" == "--emsdk" ] || [ "${argv[j]}" == "-e" ]; then
-        EMSCRIPTEN_VERSION="${argv[j+1]}" 
-		j=$j+1
-	elif [ "${argv[j]}" == "--no-log" ]; then
-		SAVE_LOG="false"
-	elif [ "${argv[j]}" == "--werror" ]; then
-		WARNINGS_AS_ERRORS="ON"
-	elif [ "${argv[j]}" == "--qt" ] || [ "${argv[j]}" == "-q" ]; then
-	        export Qt6_DIR="${argv[j+1]}"
-	        j=$j+1
-	elif [ "${argv[j]}" == "--qt-host" ]; then
-	        export QT_HOST_PATH="${argv[j+1]}"
-	        j=$j+1
-	elif [ "${argv[j]}" == "--help" ] || [ "${argv[j]}" == "-h" ]; then
-		SHOW_HELP="true"
-	fi
+Usage:
+    scripts/wasm/wasm.sh [--emsdk <VERSION>] [--emsdk-dir <DIR>] [--jobs <N>] [--function-names] [--werror] [--no-log]
+
+Uses the Emscripten SDK of the environment (EMSDK, as emsdk_env.sh sets it) or of --emsdk-dir; without either it
+clones the SDK into build/emsdk and activates the version of src/3rdparty/external_deps.env (${EMSCRIPTEN_VERSION}).
+
+Options:
+    --emsdk, -e     The Emscripten version to install and activate (default: ${EMSCRIPTEN_VERSION}).
+    --emsdk-dir     An emsdk checkout to use.
+    --jobs, -j      Parallel jobs (default: ${NUM_PARALLEL_PROC}).
+    --function-names  Keep the names of the functions, for stack traces in the browser's console.
+    --werror        Treat compiler warnings in MNE-CPP sources as errors (as CI does).
+    --no-log        No out/wasm/build_info.txt.
+    --help, -h      Prints this help text.
+USAGE
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --emsdk|-e) EMSCRIPTEN_VERSION="$2"; shift ;;
+        --emsdk-dir) EMSDK_DIR="$2"; shift ;;
+        --jobs|-j) NUM_PARALLEL_PROC="$2"; shift ;;
+        --function-names) LINKER_FLAGS="--profiling-funcs" ;;
+        --werror) WARNINGS_AS_ERRORS="ON" ;;
+        --no-log) SAVE_LOG="false" ;;
+        --help|-h) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
+    esac
+    shift
 done
 
-if [ ${SHOW_HELP} == "true" ]; then
-	echo "MNE-CPP wasm build script"
-	echo ""
-	echo "  This script is meant to be used with Qt version 6.5 and up."
-	echo ""
-	echo "Usage:"
-	echo "    wasm --emsdk <VERSION>"
-	echo ""
-	echo "Depends on the enviroment variable Qt6_DIR being set and having wasm qt installed."
-	echo "For more info, go to https://doc.qt.io/qt-6/wasm.html"
-	echo ""
-	echo "Options:"
-	echo "    --emsdk, -e  Set what version of emscripten to use."
-	echo "                 Default: EMSCRIPTEN_VERSION from src/3rdparty/external_deps.env"
-	echo "                 (${EMSCRIPTEN_VERSION}), matching the default Qt version."
-	echo ""
-	echo "    --qt, -q     Set path to qt installation manually."
-	echo "                 This path should be the directory that contains the wasm and"
-        echo "                 system qt folders (for example, in linux, the dir should"
-        echo "                 contain gcc_64 and wasm_multithread). Must be an absolute path."
-	echo ""
-  	echo "    --no-log     Omits build log."
-	echo ""
-	echo "    --werror     Treat compiler warnings in MNE-CPP sources as errors (as CI does)."
-	echo ""
-	echo "    --help, -h   Prints this help text."
-
-	exit 0
-fi
-
-# Make sure we run everything relative to root folder as pwd
-cd ${PROJECT_BASE_PATH}
-
-if [ -z "$Qt6_DIR" ]; then
-        echo ${ECHO_FLAG} "\033[31m[ERROR]\033[0m Qt6_DIR not set."
-        echo "Please set Qt6_DIR as an enviroment variable or pass it as an argument when calling with script using '--qt <DIR_PATH>"
-        exit 1
-fi
+cd "${PROJECT_BASE_PATH}"
 
 ## Emscripten
-echo "Setting up emsdk ${EMSCRIPTEN_VERSION}..."
-if [ -d "emsdk" ]; then
-	echo "Found emsdk folder."
-else
-	echo "emsdk folder not found. Fetching repo..."
-	git clone https://github.com/emscripten-core/emsdk.git
+if [ -z "${EMSDK_DIR}" ]; then
+    EMSDK_DIR="${PROJECT_BASE_PATH}/build/emsdk"
+    if [ ! -d "${EMSDK_DIR}" ]; then
+        echo "Cloning the Emscripten SDK into ${EMSDK_DIR}..."
+        git clone --depth 1 https://github.com/emscripten-core/emsdk.git "${EMSDK_DIR}"
+    fi
+fi
+if ! "${EMSDK_DIR}/emsdk" list 2>/dev/null | grep -q "${EMSCRIPTEN_VERSION}.*INSTALLED"; then
+    "${EMSDK_DIR}/emsdk" install "${EMSCRIPTEN_VERSION}"
+fi
+"${EMSDK_DIR}/emsdk" activate "${EMSCRIPTEN_VERSION}" > /dev/null
+# shellcheck disable=SC1091
+source "${EMSDK_DIR}/emsdk_env.sh" > /dev/null 2>&1
+echo "Emscripten: $(emcc --version | head -n 1)"
+
+# SDL3 of Emscripten's ports, threaded, once into Emscripten's cache rather than by the first parallel compiles
+embuilder build sdl3-mt
+
+## Build
+BUILD_DIRECTORY="${PROJECT_BASE_PATH}/build/wasm"
+OUTPUT_DIRECTORY="${PROJECT_BASE_PATH}/out/wasm"
+GENERATOR=()
+if command -v ninja > /dev/null; then
+    GENERATOR=(-G Ninja)
 fi
 
-cd emsdk
-git pull
-./emsdk install ${EMSCRIPTEN_VERSION}
-./emsdk activate ${EMSCRIPTEN_VERSION}
-source ./emsdk_env.sh
-cd ..
-echo "emsdk set up."
+# ONNX Runtime stays off: the published WebAssembly archive is single-threaded, so it cannot link into the threaded
+# build, and the browser runs no model yet (T20.10). Eigen's package lies outside Emscripten's sysroot, where the
+# toolchain looks for packages, so its folder is given.
+emcmake cmake "${GENERATOR[@]}" \
+    -S "${PROJECT_BASE_PATH}/src" \
+    -B "${BUILD_DIRECTORY}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_EXE_LINKER_FLAGS="${LINKER_FLAGS}" \
+    -DBINARY_OUTPUT_DIRECTORY="${OUTPUT_DIRECTORY}" \
+    -DWASM=ON \
+    -DMNE_BUILD_QT=OFF \
+    -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+    -DUSE_ONNXRUNTIME=OFF \
+    -DBUILD_EXAMPLES=ON \
+    -DMNE_WARNINGS_AS_ERRORS="${WARNINGS_AS_ERRORS}" \
+    -DEigen3_DIR="${PROJECT_BASE_PATH}/src/3rdparty/eigen/share/eigen3/cmake"
 
-## Build project
-SOURCE_DIRECTORY=${PROJECT_BASE_PATH}/src
-BUILD_DIRECTORY=${PROJECT_BASE_PATH}/build/wasm
-OUTPUT_DIRECTORY=${PROJECT_BASE_PATH}/out/wasm
+cmake --build "${BUILD_DIRECTORY}" --parallel "${NUM_PARALLEL_PROC}"
 
-# Determine host Qt path for cross-compilation
-if [ -n "${QT_HOST_PATH}" ] && [ -d "${QT_HOST_PATH}" ]; then
-    echo "Using QT_HOST_PATH from environment: ${QT_HOST_PATH}"
-elif [ -d "${Qt6_DIR}/gcc_64" ]; then
-    QT_HOST_PATH="${Qt6_DIR}/gcc_64"
-elif [ -d "${Qt6_DIR}/macos" ]; then
-    QT_HOST_PATH="${Qt6_DIR}/macos"
-else
-    echo "ERROR: No host Qt found. Set QT_HOST_PATH or install a desktop Qt alongside the WASM Qt."
-    exit 1
-fi
-
-# Locate Eigen package for cross-compilation
-EIGEN_DIR="${PROJECT_BASE_PATH}/src/3rdparty/eigen"
-EIGEN_CMAKE_ARGS=""
-if [ -f "${EIGEN_DIR}/share/eigen3/cmake/Eigen3Config.cmake" ]; then
-    EIGEN_CMAKE_ARGS="-DEigen3_DIR=${EIGEN_DIR}/share/eigen3/cmake"
-fi
-
-# Locate ONNX Runtime for cross-compilation
-ONNXRUNTIME_DIR="${PROJECT_BASE_PATH}/src/3rdparty/onnxruntime"
-ONNXRUNTIME_CMAKE_ARGS=""
-if [ -d "${ONNXRUNTIME_DIR}" ]; then
-    ONNXRUNTIME_CMAKE_ARGS="-DUSE_ONNXRUNTIME=ON -DONNXRUNTIME_ROOT_DIR=${ONNXRUNTIME_DIR}"
-fi
-
-${Qt6_DIR}/wasm_multithread/bin/qt-cmake \
-        -DQT_HOST_PATH=${QT_HOST_PATH} \
-	-DCMAKE_BUILD_TYPE=Release \
-	-DBINARY_OUTPUT_DIRECTORY=${OUTPUT_DIRECTORY} \
-	-S ${SOURCE_DIRECTORY} \
-	-B ${BUILD_DIRECTORY} \
-	-DWASM=ON \
-	-DMNE_WARNINGS_AS_ERRORS=${WARNINGS_AS_ERRORS} \
-	${EIGEN_CMAKE_ARGS} \
-	${ONNXRUNTIME_CMAKE_ARGS}
-
-cmake \
-	--build ${BUILD_DIRECTORY} \
-	--parallel ${NUM_PARALLEL_PROC}
-
-## Post-build: inject COOP/COEP service worker for cross-origin isolation
-# Required for SharedArrayBuffer / multi-threaded Wasm in Chrome & Safari
-POSTBUILD_SCRIPT="${SCRIPT_PATH}/wasm/wasm_postbuild.sh"
-if [ -x "$POSTBUILD_SCRIPT" ]; then
-	if [ -d "${OUTPUT_DIRECTORY}/bin" ]; then
-		"$POSTBUILD_SCRIPT" "${OUTPUT_DIRECTORY}/bin"
-	fi
-	if [ -d "${OUTPUT_DIRECTORY}/examples" ]; then
-		"$POSTBUILD_SCRIPT" "${OUTPUT_DIRECTORY}/examples"
-	fi
-fi
+# The start page of the applications
+cp "${SCRIPT_PATH}/index.html" "${OUTPUT_DIRECTORY}/bin/index.html"
 
 ## Log
-if [ ${SAVE_LOG} == "true" ]; then
-	echo "Saving build and system parameters..."
-	touch build_info.txt
-	echo "System Info: $(uname -rvop)" >> build_info.txt
-	echo "emsdk version: ${EMSCRIPTEN_VERSION}" >> build_info.txt
-	echo "Qt version: ${QT_VERSION}" >> build_info.txt
-	echo "Build time: $(date)" >> build_info.txt
-	echo "Build git hash: ${GIT_HASH}" >> build_info.txt
-	echo "Saved."
+if [ "${SAVE_LOG}" == "true" ]; then
+    {
+        echo "System: $(uname -rvop 2>/dev/null || uname -a)"
+        echo "Emscripten: ${EMSCRIPTEN_VERSION}"
+        echo "Build time: $(date)"
+        echo "Git hash: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+    } > "${OUTPUT_DIRECTORY}/build_info.txt"
 fi
-
-exit 0

@@ -19,6 +19,12 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
+# In the browser: ex_viz_sdl.html, the raw-data browser with ?arg=--browser
+mne_add_browser_page(${PROJECT_NAME}
+    TITLE "MNE-CPP trace view"
+    DESCRIPTION "The trace view of mne_viz drawn by its software renderer into the canvas, without Qt"
+    RESOURCES general/selectionGroups general/2DLayouts)
+
 # Runs without a display on SDL's dummy video driver
 if(BUILD_TESTS)
     mne_add_test(${PROJECT_NAME} COMMAND $<TARGET_FILE:${PROJECT_NAME}> --frames 5 ENVIRONMENT SDL_VIDEODRIVER=dummy

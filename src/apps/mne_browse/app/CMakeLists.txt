@@ -16,7 +16,9 @@ mne_add_application(${PROJECT_NAME}
     WINDOWS_ICON ${MNE_BROWSE_ICONS}/icon_browse.ico
     MACOS_ICON ${MNE_BROWSE_ICONS}/mne_browse.icns
     BUNDLE_NAME "MNE Browse"
-    BUNDLE_IDENTIFIER org.mne-cpp.mne-browse)
+    BUNDLE_IDENTIFIER org.mne-cpp.mne-browse
+    BROWSER_ICON ${MNE_BROWSE_ICONS}/icon_browse_1024x1024.png
+    BROWSER_RESOURCES general/selectionGroups general/2DLayouts)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_browse_ui)
 
 foreach(GROUP selectionGroups 2DLayouts)

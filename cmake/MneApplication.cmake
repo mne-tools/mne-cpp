@@ -20,6 +20,7 @@ run time (``--backend qt|sdl``, D43).
         [BUNDLE_NAME <name> BUNDLE_IDENTIFIER <id>]
         [DOCUMENT_NAME <name> DOCUMENT_EXTENSIONS <ext>...]
         [BACKENDS <backend>...]
+        [BROWSER_ICON <png>] [BROWSER_RESOURCES <dir>...]
         [INSTALL_DESTINATION <dir> | NO_INSTALL])
 
   Makes the console executable ``<target>`` from ``SOURCES``, links ``mne_viz``
@@ -50,6 +51,12 @@ run time (``--backend qt|sdl``, D43).
   ``INSTALL_DESTINATION`` (``bin`` by default) unless ``NO_INSTALL`` is given.
   The target property ``MNE_APPLICATION_BACKENDS`` lists the backends built.
 
+  In WebAssembly builds (``WASM``) the application is a page in the browser
+  with the SDL backend (D51, ``mne_add_browser_page()``): titled
+  ``BUNDLE_NAME``, with the icon ``BROWSER_ICON`` (a PNG of 1024 x 1024, by
+  default the brain of MNE-CPP) and the folders ``BROWSER_RESOURCES`` below
+  ``resources/`` preloaded.
+
 .. command:: mne_embed_resource
 
   ::
@@ -67,7 +74,7 @@ run time (``--backend qt|sdl``, D43).
 set(_MNE_APPLICATION_TEMPLATES "${CMAKE_CURRENT_LIST_DIR}")
 
 function(mne_add_application target)
-    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME" "SOURCES;DOCUMENT_EXTENSIONS;BACKENDS" ${ARGN})
+    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME;BROWSER_ICON" "SOURCES;DOCUMENT_EXTENSIONS;BACKENDS;BROWSER_RESOURCES" ${ARGN})
     if(NOT APP_SOURCES)
         message(FATAL_ERROR "mne_add_application(${target}): SOURCES are missing")
     endif()
@@ -115,6 +122,15 @@ function(mne_add_application target)
         file(TO_CMAKE_PATH "${APP_WINDOWS_ICON}" ico)
         file(WRITE "${generated}/${target}_icon.rc" "IDI_ICON1 ICON \"${ico}\"\n")
         target_sources(${target} PRIVATE "${generated}/${target}_icon.rc")
+    endif()
+
+    # In the browser: the page of the application, drawn by the SDL backend into its canvas (D51)
+    if(WASM)
+        set(title "${APP_BUNDLE_NAME}")
+        if(NOT title)
+            set(title ${target})
+        endif()
+        mne_add_browser_page(${target} TITLE "${title}" ICON "${APP_BROWSER_ICON}" RESOURCES ${APP_BROWSER_RESOURCES})
     endif()
 
     # With a window backend (Qt or SDL) the application is the app bundle <target>.app on macOS, so the Dock and the

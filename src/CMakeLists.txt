@@ -69,14 +69,27 @@ if(BUILD_ALL)
 endif()
 
 if(WASM)
+  # The browser builds (D51): plain Emscripten, without Qt, the windows through the SDL backend of mne_viz
+  if(NOT EMSCRIPTEN)
+    message(FATAL_ERROR "WASM=ON needs Emscripten's toolchain: configure with emcmake cmake (scripts/wasm/wasm.sh)")
+  endif()
   add_compile_definitions(WASMBUILD)
-  # Qt's threaded wasm links with -pthread + ALLOW_MEMORY_GROWTH; em++ only advises about JS-side speed.
-  add_link_options(-Wno-pthreads-mem-growth)
-  # Libraries without Qt do not inherit Qt's -pthread, but every object must share the threaded memory.
+  # Threads: every object shares the threaded memory, so the pages need cross-origin isolation (COOP/COEP, the COI
+  # service worker of scripts/wasm). em++ only advises that a growing memory is slower for JavaScript.
   add_compile_options(-pthread)
+  add_link_options(-pthread -Wno-pthreads-mem-growth)
+  # Exceptions are caught (e.g. Info::channel_type, std::expected::value) with Emscripten's JavaScript-based handling:
+  # native WebAssembly exceptions would run the destructors of what the application keeps on the stack when
+  # emscripten_set_main_loop hands its loop to the browser (mne_viz_sdl's SDLHost::run)
+  add_compile_options(-fexceptions)
+  add_link_options(-fexceptions)
+  # Up to 4 GB of memory; 8 MB of stack for the main thread (Emscripten's 64 kB do not hold the fixed-size matrices of
+  # Eigen) and 2 MB for every other thread, four of them started with the page
+  add_link_options(-sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=2MB
+                   -sPTHREAD_POOL_SIZE=4)
   set(BUILD_SHARED_LIBS OFF)
-  set(NO_TESTS ON)
-  set(NO_EXAMPLES ON)
+  # The windows of the browser builds; SDL3 is Emscripten's port
+  set(BUILD_VIZ_SDL ON)
   set(NO_IPC ON)
 endif()
 
@@ -441,6 +454,9 @@ endif()
 ## Add subdirectories
 
 add_subdirectory(libs)
+
+# mne_add_browser_page(): the page of a program in the browser (WASM, D51)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/MneBrowserPage.cmake)
 
 # mne_add_application(): an application on the shared frame of mne_viz, one registration file per window backend built
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/MneApplication.cmake)
