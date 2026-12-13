@@ -108,6 +108,24 @@ JSONArray json_of(const Vector3d& r, double scale = 1.0)
     return JSONArray{r.x() * scale, r.y() * scale, r.z() * scale};
 }
 
+// GCC 14 at -O3 takes the JSON values moved into the array below for uninitialised (as in MNE Browse's filter_json()
+// and MNE Analyze's coregistration); no other compiler does
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+JSONArray column_major_json(const Isometry3d& transform)
+{
+    JSONArray values;
+    for (int i = 0; i < 16; ++i) {
+        values.append(transform.matrix()(i % 4, i / 4));
+    }
+    return values;
+}
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+
 std::string kind_name(int kind)
 {
     switch (kind) {
@@ -571,14 +589,8 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
         motion.rotate(AngleAxisd(degrees.z(), Vector3d::UnitZ()) * AngleAxisd(degrees.y(), Vector3d::UnitY()) * AngleAxisd(degrees.x(), Vector3d::UnitX()));
         static_cast<void>(s->move_simulated_head(motion, vector_of("reference_slip_mm", 1e-3)));
         const SimulatedDigitizer* simulated = s->simulated();
-        const auto flat = [](const Isometry3d& transform) {
-            JSONArray values;
-            for (int i = 0; i < 16; ++i) {
-                values.append(transform.matrix()(i % 4, i / 4));
-            }
-            return values;
-        };
-        return JSONValue(JSONObject{{"head_to_device", flat(simulated->head_to_device())}, {"reference_to_head", flat(simulated->reference_to_head())}});
+        return JSONValue(JSONObject{{"head_to_device", column_major_json(simulated->head_to_device())},
+                                    {"reference_to_head", column_major_json(simulated->reference_to_head())}});
     };
     entries.push_back(std::move(simulate));
     return entries;
