@@ -487,76 +487,28 @@ jobs:
     secrets: inherit
 
   # ── WebAssembly ──────────────────────────────────────────────────────────
+  # The one build of the browser pages (D51), as on staging; this job publishes it
+  WasmBuild:
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/_reusable-wasm.yml
+    with:
+      upload_artifact: true
+    secrets: inherit
+
   WebAssembly:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
-    needs: CreateRelease
+    needs: [CreateRelease, WasmBuild]
+    env:
+      # No checkout in this job, so gh cannot infer the repository.
+      GH_REPO: ${{ github.repository }}
 
     steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Install dependencies
-      run: |
-        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
-        sudo apt-get update -qq
-        sudo apt-get install -qq build-essential libgl1-mesa-dev ninja-build
-
-    - name: Load external dependency versions
-      shell: bash
-      run: ./scripts/ci/load_external_deps.sh
-
-    - name: Setup Emscripten
-      run: |
-        cd ..
-        git clone https://github.com/emscripten-core/emsdk.git
-        cd emsdk
-        ./emsdk install "$EMSCRIPTEN_VERSION"
-        ./emsdk activate "$EMSCRIPTEN_VERSION"
-
-    - name: Download pre-built WASM Qt binaries
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -D /tmp
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        echo "Qt6_DIR=${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}" >> "$GITHUB_ENV"
-
-    - name: Download host Qt binaries for cross-compilation
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -D /tmp
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
-
-    - name: Download Eigen package
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind eigen \
-          --version "$EIGEN_VERSION" \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
-
-    - name: Build WASM
-      run: |
-        source ../emsdk/emsdk_env.sh
-        ./scripts/wasm/wasm.sh --emsdk "$EMSCRIPTEN_VERSION" --werror
-
-    - name: Prepare WASM artifacts
-      run: |
-        rm -rf resources/data
-        cp resources/design/logos/qtlogo.svg out/wasm/bin/qtlogo.svg
-        if [ -d "out/wasm/examples" ]; then
-          cp resources/design/logos/qtlogo.svg out/wasm/examples/qtlogo.svg
-        fi
-        # Replace bare Qt HTML with branded loading screens & inject COOP/COEP SW
-        ./scripts/wasm/wasm_postbuild.sh out/wasm/bin
-        if [ -d "out/wasm/examples" ]; then
-          ./scripts/wasm/wasm_postbuild.sh out/wasm/examples
-        fi
+    - name: Download WASM build
+      uses: actions/download-artifact@v8
+      with:
+        name: wasm-build
+        path: out/wasm
 
     - name: Package WASM
       run: |

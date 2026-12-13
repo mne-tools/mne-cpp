@@ -16,91 +16,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The one build of the browser pages (D51), as on staging
+  WasmBuild:
+    uses: ./.github/workflows/_reusable-wasm.yml
+    with:
+      upload_artifact: true
+    secrets: inherit
+
   WasmTest:
     runs-on: ubuntu-24.04
+    needs: WasmBuild
 
     steps:
     - name: Clone repository
       uses: actions/checkout@v5
-    - name: Install dependencies
-      run: |
-        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
-        sudo apt-get update -qq
-        sudo apt-get install -qq build-essential libgl1-mesa-dev ninja-build
-    - name: Load external dependency versions
-      shell: bash
-      run: ./scripts/ci/load_external_deps.sh
-    - name: Setup Emscripten
-      run: |
-        cd ..
-        git clone https://github.com/emscripten-core/emsdk.git
-        cd emsdk
-        ./emsdk install "$EMSCRIPTEN_VERSION"
-        ./emsdk activate "$EMSCRIPTEN_VERSION"
-    - name: Download pre-built WASM Qt binaries
-      id: download-qt-wasm
-      continue-on-error: true
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -D /tmp
-    - name: Trigger BuildQtBinaries and wait
-      if: steps.download-qt-wasm.outcome != 'success'
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        echo "WASM Qt binaries not found, triggering BuildQtBinaries workflow..."
-        gh workflow run buildqtbinaries.yml
-        # Wait for the run to appear
-        sleep 10
-        # Get the latest run ID for BuildQtBinaries
-        RUN_ID=$(gh run list -w BuildQtBinaries -L 1 --json databaseId -q '.[0].databaseId')
-        echo "Waiting for BuildQtBinaries run $RUN_ID to complete..."
-        gh run watch "$RUN_ID" --interval 30
-        # Retry download
-        echo "Retrying download..."
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -D /tmp
-    - name: Extract WASM Qt binaries
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        echo "Qt6_DIR=${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}" >> "$GITHUB_ENV"
-    - name: Download host Qt binaries for cross-compilation
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -D /tmp
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
-    - name: Download Eigen package
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        bash scripts/ci/download_toolchain.sh \
-          --kind eigen \
-          --version "$EIGEN_VERSION" \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
-    - name: Build WASM
-      run: |
-        source ../emsdk/emsdk_env.sh
-        ./scripts/wasm/wasm.sh --emsdk "$EMSCRIPTEN_VERSION" --werror
-    - name: Prepare WASM artifacts
-      run: |
-        # Delete folders which we do not want to ship
-        rm -rf resources/data
-        # Replace logo
-        cp resources/design/logos/qtlogo.svg out/wasm/bin/qtlogo.svg
-        if [ -d "out/wasm/examples" ]; then
-          cp resources/design/logos/qtlogo.svg out/wasm/examples/qtlogo.svg
-        fi
-        # Inject COOP/COEP service worker for cross-origin isolation
-        # (required for SharedArrayBuffer / multi-threaded Wasm in Chrome & Safari)
-        ./scripts/wasm/wasm_postbuild.sh out/wasm/bin
-        if [ -d "out/wasm/examples" ]; then
-          ./scripts/wasm/wasm_postbuild.sh out/wasm/examples
-        fi
+    - name: Download WASM build
+      uses: actions/download-artifact@v8
+      with:
+        name: wasm-build
+        path: ${{ runner.temp }}/wasm-build
     - name: Setup Github credentials
       uses: fusion-engineering/setup-git-credentials@v2
       with:
@@ -110,10 +44,10 @@ jobs:
         # Setup git credentials
         git config --global user.email christoph.dinh@mne-cpp.org
         git config --global user.name chdinh
-        # Save the wasm files first
-        cp -RT out/wasm/bin ../bin
-        if [ -d "out/wasm/examples" ]; then
-          cp -RT out/wasm/examples ../bin_examples
+        # The pages of the build, outside the checkout
+        cp -RT "$RUNNER_TEMP/wasm-build/bin" ../bin
+        if [ -d "$RUNNER_TEMP/wasm-build/examples" ]; then
+          cp -RT "$RUNNER_TEMP/wasm-build/examples" ../bin_examples
         fi
 
         # --- Update gh-pages branch ---

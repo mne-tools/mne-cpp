@@ -2,8 +2,10 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# Builds the WebAssembly applications and examples (Linux only). Callers that
-# publish them pass upload_artifact and deploy the "wasm-build" artifact.
+# Builds MNE-CPP for the browser without Qt (D51, Linux only): the libraries, the examples and the applications on the
+# SDL backend of mne_viz, each application a page of its own (PWA). Headless Chromium loads every page, waits for its
+# first frame, opens a FIFF file through each application's file picker and fails on any console error; the
+# screenshots are uploaded. Callers that publish the pages pass upload_artifact and deploy the "wasm-build" artifact.
 
 name: Reusable WebAssembly build
 
@@ -31,7 +33,7 @@ jobs:
       run: |
         sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
         sudo apt-get update -qq
-        sudo apt-get install -qq build-essential libgl1-mesa-dev ninja-build
+        sudo apt-get install -qq ninja-build
 
     - name: Load external dependency versions
       shell: bash
@@ -39,28 +41,8 @@ jobs:
 
     - name: Setup Emscripten
       run: |
-        cd ..
-        git clone https://github.com/emscripten-core/emsdk.git
-        cd emsdk
-        ./emsdk install "$EMSCRIPTEN_VERSION"
-        ./emsdk activate "$EMSCRIPTEN_VERSION"
-
-    - name: Download pre-built WASM Qt binaries
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -D /tmp
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_wasm.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/wasm_multithread"
-        echo "Qt6_DIR=${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}" >> "$GITHUB_ENV"
-
-    - name: Download host Qt binaries for cross-compilation
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        gh release download qt_binaries -R mne-tools/mne-cpp -p "qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -D /tmp
-        mkdir -p "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
-        tar xf "/tmp/qt6_${QT_VERSION_TOKEN}_static_binaries_linux.tar.gz" -C "${RUNNER_TOOL_CACHE}/Qt/${QT_VERSION}/gcc_64"
+        git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+        "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
 
     - name: Download Eigen package
       env:
@@ -71,41 +53,65 @@ jobs:
           --version "$EIGEN_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
-    - name: Download ONNX Runtime (WASM)
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind onnxruntime \
-          --version "$ONNXRUNTIME_VERSION" \
-          --platform wasm \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
-
     - name: Build WASM
-      run: |
-        source ../emsdk/emsdk_env.sh
-        ./scripts/wasm/wasm.sh --emsdk "$EMSCRIPTEN_VERSION" --werror
+      run: ./scripts/wasm/wasm.sh --emsdk-dir "$RUNNER_TEMP/emsdk" --emsdk "$EMSCRIPTEN_VERSION" --werror
 
-    - name: Prepare WASM artifacts
+    - name: Sizes of the pages
       run: |
-        rm -rf resources/data
-        # No application builds with Qt for WebAssembly any more (MNE Inspect and the 2.x MNE Browse are retired);
-        # the applications return to the browser without Qt (D51), so bin/ may be empty until then
-        mkdir -p out/wasm/bin
-        cp resources/design/logos/qtlogo.svg out/wasm/bin/qtlogo.svg
-        if [ -d "out/wasm/examples" ]; then
-          cp resources/design/logos/qtlogo.svg out/wasm/examples/qtlogo.svg
-        fi
-        # Replace bare Qt HTML with branded loading screens & inject COOP/COEP SW
-        ./scripts/wasm/wasm_postbuild.sh out/wasm/bin
-        if [ -d "out/wasm/examples" ]; then
-          ./scripts/wasm/wasm_postbuild.sh out/wasm/examples
-        fi
+        {
+          echo "### WebAssembly pages"
+          echo
+          echo "| Page | .wasm | .js | .data |"
+          echo "|---|---:|---:|---:|"
+          for page in out/wasm/bin/*.html out/wasm/examples/*.html; do
+            name="${page%.html}"
+            [ -f "${name}.wasm" ] || continue
+            data="-"
+            if [ -f "${name}.data" ]; then
+              data="$(du -h "${name}.data" | cut -f1)"
+            fi
+            echo "| $(basename "${name}") | $(du -h "${name}.wasm" | cut -f1) | $(du -h "${name}.js" | cut -f1) | ${data} |"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
 
+    # The truncated raw file of the sample data, opened in every application through its file picker
+    - name: Clone the sample data
+      run: |
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/mne-tools/mne-cpp-test-data.git \
+          resources/data/mne-cpp-test-data
+        git -C resources/data/mne-cpp-test-data sparse-checkout set MEG/sample
+
+    - name: Install Playwright
+      run: |
+        python3 -m pip install --quiet playwright==1.66.0
+        python3 -m playwright install --with-deps chromium
+
+    - name: Smoke test the pages in headless Chromium
+      run: |
+        python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots screenshots/bin \
+          --open resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif \
+          --command mne_browse=browse.open --command mne_analyze=analyze.file.open \
+          --command mne_anonymize_gui=anonymize.open
+        python3 scripts/wasm/smoke_test.py out/wasm/examples --screenshots screenshots/examples --query arg=--browser
+
+    - name: Upload the screenshots
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: wasm-screenshots
+        path: screenshots
+        retention-days: 7
+
+    # The pages: the applications in bin/, the canvas example in examples/ (the console examples only compile here)
     - name: Upload WASM build
       if: inputs.upload_artifact
       uses: actions/upload-artifact@v7
       with:
         name: wasm-build
-        path: out/wasm
+        path: |
+          out/wasm/build_info.txt
+          out/wasm/bin
+          out/wasm/examples/ex_viz_sdl.*
+          out/wasm/examples/coi-serviceworker.js
+          out/wasm/examples/mne-cpp-logo.svg
         retention-days: 1
