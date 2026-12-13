@@ -102,19 +102,27 @@ Image brand_image_of(const RasterImage& icon, int side)
     return image;
 }
 
+/** @return The parameter a dialog of the host chooses: "file" or "folder" when it is the command's only parameter without a default; empty otherwise. */
+std::string chosen_parameter(const RegistryCommand& command)
+{
+    const JSONObject properties = command.params["properties"].to_object(JSONObject());
+    for (const char* chosen : {"file", "folder"}) {
+        if (!properties.contains(chosen)) {
+            continue;
+        }
+        const bool alone = std::ranges::all_of(properties, [chosen](const auto& property) {
+            const auto& [name, schema] = property;
+            return name == chosen || schema.to_object(JSONObject()).contains("default");
+        });
+        return alone ? std::string(chosen) : std::string();
+    }
+    return {};
+}
+
 /** @return Whether a command's only parameter without a default is a file. */
 bool takes_a_file(const RegistryCommand& command)
 {
-    const JSONObject properties = command.params["properties"].to_object(JSONObject());
-    if (!properties.contains("file")) {
-        return false;
-    }
-    for (const auto& [name, schema] : properties) {
-        if (name != "file" && !schema.to_object(JSONObject()).contains("default")) {
-            return false;
-        }
-    }
-    return true;
+    return chosen_parameter(command) == "file";
 }
 
 /** @return The file filters of a command's file dialog: ui_hints "file_filters" ([{"name", "pattern"}]), else sessions. */
@@ -589,19 +597,21 @@ JSONArray ApplicationFrame::wait_for_jobs(const std::vector<std::string>& jobs, 
 
 void ApplicationFrame::ask_arguments(const RegistryCommand& command)
 {
-    if (takes_a_file(command)) {
-        // The host's file dialog where it has one; otherwise the generated form with a text field
+    if (const std::string chosen = chosen_parameter(command); !chosen.empty()) {
+        // The host's file or folder dialog where it has one; otherwise the generated form with a text field
         FileDialogRequest request;
         const bool writes = std::ranges::find(command.effects, "write_file") != command.effects.end();
-        request.kind = writes ? FileDialogRequest::Kind::Save : FileDialogRequest::Kind::Open;
+        request.kind = chosen == "folder" ? FileDialogRequest::Kind::Folder : (writes ? FileDialogRequest::Kind::Save : FileDialogRequest::Kind::Open);
         request.title = command.label;
-        request.filters = file_filters(command);
+        if (chosen == "file") {
+            request.filters = file_filters(command);
+        }
         // ui_hints "file_many": several files may be chosen, the first as "file", the others as "files"
         request.many = request.kind == FileDialogRequest::Kind::Open && command.ui_hints["file_many"].to_bool(false);
         RenderSurface* host = m_root->surface();
-        const bool shown = host != nullptr && host->show_file_dialog(request, [this, id = command.id](const std::vector<std::string>& paths) {
+        const bool shown = host != nullptr && host->show_file_dialog(request, [this, id = command.id, chosen](const std::vector<std::string>& paths) {
             if (!paths.empty()) {
-                JSONObject params{{"file", paths.front()}};
+                JSONObject params{{chosen, paths.front()}};
                 if (paths.size() > 1) {
                     params.insert("files", JSONArray::from_string_list(std::vector<std::string>(paths.begin() + 1, paths.end())));
                 }

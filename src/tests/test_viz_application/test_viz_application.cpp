@@ -1297,6 +1297,41 @@ void test_run_window(const std::filesystem::path& dir)
         CHECK(host.frames == 4);
         CHECK(host.surface.dialogs.size() == 1);
     }
+    // A command whose one parameter without a default is a folder asks the host's folder dialog for it
+    {
+        std::string chosen;
+        CommandEntry folder;
+        folder.id = "example.folder";
+        folder.label = "Open folder";
+        folder.group = "Example";
+        folder.kind = CommandKind::Dialog;
+        folder.params = JSONObject{{"type", "object"},
+                                   {"properties", JSONObject{{"folder", JSONObject{{"type", "string"}}}, {"deep", JSONObject{{"type", "boolean"}, {"default", false}}}}},
+                                   {"required", JSONArray{"folder"}}};
+        folder.effects = EffectConfigure;
+        folder.handler = [&chosen](const JSONObject& params) -> CommandOutcome {
+            chosen = params["folder"].to_std_string();
+            return JSONValue(JSONObject());
+        };
+        CHECK(application.add_command(std::move(folder)).has_value());
+        ApplicationFrame frame(application, ApplicationFrame::Options{});
+        FakeHost host(true);
+        host.surface.file = utf8_from_path(dir);
+        host.before_tick = [&host](int tick) {
+            if (tick == 1) {
+                host.choose("example.folder");
+            }
+            if (tick == 2) {
+                host.choose("app.quit");
+            }
+        };
+        CHECK(run_application_window(host, frame, WindowArguments{}) == ApplicationExitSuccess);
+        CHECK(host.surface.dialogs.size() == 1);
+        CHECK(host.surface.dialogs.front().kind == FileDialogRequest::Kind::Folder);
+        CHECK(host.surface.dialogs.front().filters.empty());
+        CHECK(path_from_utf8(chosen) == dir);
+        CHECK(application.registry().remove("example.folder"));
+    }
 
     // Files dropped on the window reach the application's drop handler, in their order, while the window runs; a
     // window without one takes no drops, and ui.drop says so

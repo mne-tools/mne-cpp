@@ -65,7 +65,8 @@ class WorkbenchRoot;
  * of a command that needs arguments. Every action of the user runs the command of the same id through the
  * registry; results of observing commands and errors appear as toasts. A command whose only parameter without a
  * default is "file" opens the host's file dialog with the filters of its ui_hints "file_filters" ([{"name",
- * "pattern"}]) and, with "file_many": true, passes further files chosen as "files". Its WindowEndpoint adds ui.* to the registry; a
+ * "pattern"}]) and, with "file_many": true, passes further files chosen as "files"; one whose only parameter without a
+ * default is "folder" opens its folder dialog. Its WindowEndpoint adds ui.* to the registry; a
  * frame without a host (the headless runner) still answers ui.inspect and ui.screenshot. Its WindowLayout shows the tiles
  * each step of the application needs and keeps what a person changes per step in "layout.json" of the application's
  * settings (ApplicationSession::settings_dir(), user_settings_dir()/\<program\> by default); the changes are undoable
