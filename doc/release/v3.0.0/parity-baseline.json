@@ -26,18 +26,18 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 393,
+    "claims": 390,
     "by_evidence": {
       "cross-validated-static": 210,
       "cross-validated-live": 1,
-      "tested": 180,
+      "tested": 177,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 136,
       "exceeds": 0,
-      "implemented": 163,
-      "partial": 94
+      "implemented": 161,
+      "partial": 93
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
@@ -50,7 +50,7 @@
       "parity": {
         "cross-validated-static": 156,
         "cross-validated-live": 1,
-        "tested": 106,
+        "tested": 103,
         "unverified": 0
       }
     },
@@ -161,6 +161,24 @@
   },
   "percent_claims": [
     {
+      "path": "doc/website/docs/development/parity-matrix.mdx",
+      "line": 21,
+      "text": "parity: **17.3 %",
+      "status": "generated-with-denominator"
+    },
+    {
+      "path": "doc/website/docs/development/quality.mdx",
+      "line": 79,
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 17.3%",
+      "status": "generated-with-denominator"
+    },
+    {
+      "path": "doc/website/docs/development/quality.mdx",
+      "line": 79,
+      "text": "MNE-Python APIs at parity, ratchet floor 17.3%",
+      "status": "generated-with-denominator"
+    },
+    {
       "path": "doc/website/docs/manual/analyze-cookbook.mdx",
       "line": 119,
       "text": "MNE-Python's own shrunk covariance moves by 0.8 %",
@@ -187,7 +205,7 @@
     {
       "path": "doc/dev-notes/gap-analysis.md",
       "line": 17,
-      "text": "parity: **55.7%",
+      "text": "parity: **55.3%",
       "status": "generated-with-denominator"
     },
     {
@@ -212,6 +230,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 684,
       "text": "2.4 % as MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 792,
+      "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
       "status": "unsupported"
     }
   ],
@@ -1988,15 +2012,6 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "Raw concatenation",
-      "python": "mne.concatenate_raws",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_fiff_raw_io",
-      "evidence": "tested"
-    },
-    {
-      "source": "parity",
       "mne_cpp": "Forward",
       "python": "mne.convert_forward_solution",
       "claimed": "implemented",
@@ -2295,15 +2310,6 @@
       "claimed": "partial",
       "equivalence": null,
       "test": "test_atlas_lookup",
-      "evidence": "tested"
-    },
-    {
-      "source": "parity",
-      "mne_cpp": "generateIcoVertices",
-      "python": "mne.grade_to_tris",
-      "claimed": "partial",
-      "equivalence": null,
-      "test": "test_fwd_source_space_ops_python",
       "evidence": "tested"
     },
     {
@@ -3133,15 +3139,6 @@
       "claimed": "partial",
       "equivalence": null,
       "test": "test_inv_dipole_rap_mne",
-      "evidence": "tested"
-    },
-    {
-      "source": "parity",
-      "mne_cpp": "Epochs",
-      "python": "mne.read_epochs",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_epochs",
       "evidence": "tested"
     },
     {

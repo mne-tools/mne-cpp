@@ -20,8 +20,8 @@ tested, not that its output was compared with MNE-Python.
 |---|---:|
 | equivalent | 136 |
 | exceeds | 0 |
-| implemented | 163 |
-| partial | 94 |
+| implemented | 161 |
+| partial | 93 |
 
 Equivalence claims without static cross-validation: none
 
@@ -31,9 +31,9 @@ Equivalence claims without static cross-validation: none
 |---|---:|---:|---:|
 | cross-validated-static | 54 | 156 | 210 |
 | cross-validated-live | 0 | 1 | 1 |
-| tested | 74 | 106 | 180 |
+| tested | 74 | 103 | 177 |
 | unverified | 2 | 0 | 2 |
-| **all claims** | 130 | 263 | 393 |
+| **all claims** | 130 | 260 | 390 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
@@ -49,15 +49,19 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 
 | Location | Claim | Status |
 |---|---|---|
+| `doc/website/docs/development/parity-matrix.mdx:21` | parity: **17.3 % | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 17.3% | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 17.3% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:119` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:367` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
 | `doc/website/docs/manual/analyze.mdx:469` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
-| `doc/dev-notes/gap-analysis.md:17` | parity: **55.7% | generated-with-denominator |
+| `doc/dev-notes/gap-analysis.md:17` | parity: **55.3% | generated-with-denominator |
 | `doc/dev-notes/v3.0.0-requirements.md:307` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:308` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:309` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:684` | 2.4 % as MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:792` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
 
 ## Equivalence claims
 

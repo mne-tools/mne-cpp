@@ -1050,25 +1050,37 @@
       "lock_mismatch": [],
       "inventoried_apis": 443,
       "by_status": {
-        "implemented": 196,
-        "partial": 94,
-        "missing": 145,
+        "implemented": 194,
+        "partial": 93,
+        "missing": 148,
         "not-applicable": 8
       },
-      "claims": 393,
+      "claims": 390,
       "claims_by_evidence": {
         "cross-validated-static": 210,
         "cross-validated-live": 1,
-        "tested": 180,
+        "tested": 177,
         "unverified": 2
       },
       "claims_by_status": {
         "equivalent": 136,
         "exceeds": 0,
-        "implemented": 163,
-        "partial": 94
+        "implemented": 161,
+        "partial": 93
       },
-      "equivalence_without_static_evidence": []
+      "equivalence_without_static_evidence": [],
+      "parity_matrix": {
+        "apis": 1155,
+        "in_scope": 913,
+        "by_status": {
+          "parity": 158,
+          "partial": 308,
+          "missing": 447,
+          "out-of-scope": 242
+        },
+        "parity_share": 17.3,
+        "parity_share_floor": 17.3
+      }
     },
     "G13_less_qt": {
       "libraries": {
