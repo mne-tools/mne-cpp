@@ -9,8 +9,8 @@
       "missing_tests": []
     },
     "base": {
-      "classes": 43,
-      "tested": 43,
+      "classes": 46,
+      "tested": 46,
       "untested": [],
       "missing_tests": []
     },
@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 91,
-      "tested": 91,
+      "classes": 104,
+      "tested": 104,
       "untested": [],
       "missing_tests": []
     },
