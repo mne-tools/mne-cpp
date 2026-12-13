@@ -79,6 +79,12 @@ inline constexpr auto IS_TRANSPOSED = 1;  /**< Defines IS_TRANSPOSED. */
  *
  * Reference: Mosher & Leahy, IEEE Trans. Signal Process. 47(2), 332-340, 1999.
  *
+ * Not mne.beamformer.rap_music: this scan takes pairs of dipoles, so two correlated sources are found together, on a
+ * forward solution as it is (clustered or not, unwhitened), window by window of streaming data (setStcAttr()), and
+ * gives a SourceEstimate; PowellRAPMUSIC searches the pairs with Powell's method. MNE-Python's RAP-MUSIC and
+ * TRAP-MUSIC of single dipoles on evoked data whitened with the noise covariance, with amplitudes and goodness of fit,
+ * are fit_music_dipoles().
+ *
  * @snippet ex_inv_beamformer/main.cpp inv_rap_music_usage
  */
 class INVSHARED_EXPORT RAPMUSIC

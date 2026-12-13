@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 90,
-      "tested": 90,
+      "classes": 91,
+      "tested": 91,
       "untested": [],
       "missing_tests": []
     },
@@ -115,8 +115,8 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 50,
-      "tested": 34,
+      "classes": 49,
+      "tested": 33,
       "untested": [
         "DipoleFitFilterSettings",
         "DipoleFitSettings",

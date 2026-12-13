@@ -1803,7 +1803,7 @@
     "mne_analyze:analyze.dipoles.music"
    ],
    "api": [
-    "RAPMUSIC"
+    "fit_music_dipoles()"
    ],
    "oracles": [
     "test_inv_music_dipoles",
@@ -1821,7 +1821,7 @@
     "mne_analyze:analyze.dipoles.music"
    ],
    "api": [
-    "TRAPMUSIC"
+    "fit_music_dipoles()"
    ],
    "oracles": [
     "test_inv_music_dipoles"

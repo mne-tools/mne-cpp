@@ -113,6 +113,8 @@ struct MusicDipoles
  * fit is its share of the explained variance (MNE-Python's _split_gof).
  *
  * Pick the channel types of the scan in @p fwd (Forward::pick_types()) and crop @p evoked to the time window before.
+ * The scan of pairs of correlated dipoles on unwhitened streaming data, also with Powell's search on clustered
+ * forward solutions, is RAPMUSIC and PowellRAPMUSIC; it has no counterpart in MNE-Python.
  *
  * @param[in] fwd           The forward solution: free or fixed orientations, not surface-oriented (as read).
  * @param[in] evoked        The evoked data.

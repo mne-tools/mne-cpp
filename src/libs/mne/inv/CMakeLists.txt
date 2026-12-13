@@ -10,7 +10,6 @@ set(SOURCES
     rap_music/music_dipoles.cpp
     rap_music/rap_music.cpp
     rap_music/powell_rap_music.cpp
-    rap_music/trap_music.cpp
     source_coupling.cpp
     source_estimate.cpp
     source_token.cpp
@@ -60,7 +59,6 @@ set(HEADERS
     rap_music/rap_music.h
     rap_music/powell_rap_music.h
     rap_music/music_dipole.h
-    rap_music/trap_music.h
     source_estimate.h
     inv_types.h
     source_token.h

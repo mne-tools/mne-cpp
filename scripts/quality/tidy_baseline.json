@@ -540,9 +540,6 @@
     "src/tests/test_tool_surface_math/test_tool_surface_math.cpp": {
       "bugprone-suspicious-include": 5
     },
-    "src/tests/test_trap_music/test_trap_music.cpp": {
-      "bugprone-random-generator-seed": 3
-    },
     "src/tools/conversion/mne_eximia2fiff/main.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },

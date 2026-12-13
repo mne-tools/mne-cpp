@@ -1475,9 +1475,6 @@
       "test_tool_surface_math": {
         "qt_free": true
       },
-      "test_trap_music": {
-        "qt_free": true
-      },
       "test_viz_application": {
         "qt_free": true
       },
