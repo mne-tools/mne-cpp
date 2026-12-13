@@ -1,0 +1,40 @@
+---
+id: autostart-entry
+title: "mne::AutostartEntry"
+sidebar_label: AutostartEntry
+sidebar_position: 277
+---
+
+# AutostartEntry
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/autostart.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/autostart.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/autostart.h>`
+
+```cpp
+struct mne::AutostartEntry
+```
+
+The registration as it is (or would be after a dry run).
+
+---
+
+## Public Methods
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — \{"mechanism", "location", "registered", "command", "changed", "dry_run"\}.
+
+---
+
+## Example
+
+No example of its own: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on&#124;off&#124;status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

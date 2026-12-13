@@ -1,0 +1,119 @@
+---
+id: launcher-autostart
+title: "mne::LauncherAutostart"
+sidebar_label: LauncherAutostart
+sidebar_position: 278
+---
+
+# LauncherAutostart
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/autostart.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/autostart.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/autostart.h>`
+
+```cpp
+class mne::LauncherAutostart
+```
+
+Registers and unregisters the background process of MNE [`Launcher`](/docs/api/engine/launcher) at login, for the person only.
+
+---
+
+## Public Methods
+
+### LauncherAutostart(options)
+
+**Parameters:**
+
+- **options** : *[AutostartOptions](/docs/api/engine/autostart-options)*
+  Where and how.
+
+---
+
+### mechanism()
+
+**Returns:**
+
+- *AutostartMechanism* — The mechanism of the platform.
+
+---
+
+### location()
+
+**Returns:**
+
+- *std::filesystem::path* — The file or key that holds the registration.
+
+---
+
+### state()
+
+**Returns:**
+
+- *[AutostartEntry](/docs/api/engine/autostart-entry)* — What is registered now: the program and arguments read back from the file or the key.
+
+---
+
+### enable(program, arguments)
+
+Registers `program` with `arguments` to start at login; an earlier registration is replaced.
+
+**Parameters:**
+
+- **program** : *const std::filesystem::path &*
+  The program, absolute.
+
+- **arguments** : *const std::vector&lt; std::string &gt; &*
+  Its arguments, e.g. \{"--background"\}.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [AutostartEntry](/docs/api/engine/autostart-entry) &gt;* — The registration, or why it could not be written.
+
+---
+
+### disable()
+
+Removes the registration; nothing to remove is no error.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [AutostartEntry](/docs/api/engine/autostart-entry) &gt;* — The registration after, or why it could not be removed.
+
+---
+
+### content(command)
+
+**Parameters:**
+
+- **command** : *const std::vector&lt; std::string &gt; &*
+  The program and its arguments.
+
+**Returns:**
+
+- *std::string* — What `enable()` writes: the property list, the desktop entry or the value of the Run key.
+
+---
+
+### command_of(text)
+
+**Parameters:**
+
+- **text** : *std::string_view*
+  What `content()` wrote, read back.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The program and its arguments in it; empty if it names none.
+
+---
+
+## Example
+
+No example of its own: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on&#124;off&#124;status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

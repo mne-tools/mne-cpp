@@ -674,7 +674,15 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/launcher-progress',
         'api/engine/launcher-task',
         'api/engine/launcher-command',
-        'api/engine/recording-head-info'
+        'api/engine/recording-head-info',
+        'api/engine/autostart-options',
+        'api/engine/autostart-entry',
+        'api/engine/launcher-autostart',
+        'api/engine/network-state',
+        'api/engine/update-schedule',
+        'api/engine/launcher-background-settings',
+        'api/engine/launcher-background-state',
+        'api/engine/launcher-background-control'
       ],
     },
     {
@@ -935,7 +943,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/window-layout',
         'api/viz/step-layout',
         'api/viz/compute-plan',
-        'api/viz/window-placement'
+        'api/viz/window-placement',
+        'api/viz/tray-menu-item',
+        'api/viz/tray-icon-options',
+        'api/viz/tray-icon',
+        'api/viz/tray-backend'
       ],
     },
     {

@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 352,
+    "directories": 354,
     "registration": {
-      "unconditional": 345,
+      "unconditional": 347,
       "conditional": 4,
       "unregistered": 3
     },
@@ -23,7 +23,7 @@
       "test-data": 129
     },
     "gui": 3,
-    "with_qskip": 107,
+    "with_qskip": 108,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -152,6 +152,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -498,6 +500,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -844,6 +848,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -1190,6 +1196,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -1536,6 +1544,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -1882,6 +1892,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -6700,6 +6712,8 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "AutostartEntry",
+        "AutostartOptions",
         "ComponentArchive",
         "ComponentDependency",
         "ComponentManifest",
@@ -6707,12 +6721,17 @@
         "InstalledComponent",
         "InstalledVersion",
         "Launcher",
+        "LauncherAutostart",
+        "LauncherBackgroundControl",
+        "LauncherBackgroundSettings",
         "LauncherCommand",
         "LauncherComponent",
         "LauncherError",
         "LauncherProgress",
         "LauncherTask",
-        "TrustedKey"
+        "NetworkState",
+        "TrustedKey",
+        "UpdateSchedule"
       ]
     },
     {
@@ -9869,6 +9888,81 @@
       },
       "registry_classes": [
         "LabelUtils"
+      ]
+    },
+    {
+      "name": "test_launcher_background",
+      "cmake": "src/tests/test_launcher_background/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_launcher_background"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "LauncherBackgroundState"
+      ]
+    },
+    {
+      "name": "test_launcher_window",
+      "cmake": "src/tests/test_launcher_window/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "mne_launcher_gui_registry",
+        "mne_launcher_gui_headless",
+        "mne_launcher_gui_sdl",
+        "test_launcher_window"
+      ],
+      "labels": [
+        "integration",
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "TrayBackend",
+        "TrayIcon",
+        "TrayIconOptions",
+        "TrayMenuItem"
       ]
     },
     {

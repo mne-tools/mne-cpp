@@ -212,7 +212,7 @@ Finds what native packages and copies unpacked by hand hold, for the components 
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — \{"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url) or "manifest_error", "locked_out", "components": [\{"id", "name", "kind", "description", "available", "installed" (the record or null), "update_available", "download_size", "running"\}]\}.
+- *[JSONObject](/docs/api/base/json-object)* — \{"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url), "manifest_error" (online, when the channel's manifest was not read: also when the last verified one is used), "locked_out", "components": [\{"id", "name", "kind", "description", "available", "installed" (the record or null), "update_available", "update_downloaded" (its archive is downloaded and checked, `prefetch()`), "download_size", "release_notes_url", "running"\}]\}.
 
 ---
 
@@ -318,6 +318,55 @@ Switches a staged version of the launcher itself (see `install()`) to current; c
 **Returns:**
 
 - *LauncherExpected&lt; std::optional&lt; std::string &gt; &gt;* — The version switched to, nothing if none was staged, or application_running (another launcher runs from the current version).
+
+---
+
+### prefetch(ids, task)
+
+Downloads and checks (size, SHA-256, signature) the archives of the updates of installed components and of the dependencies they need, without installing them (the background downloads of T28.4): a later update finds them in the downloads and only unpacks and switches, so nothing changes while a component runs or MNE Scan acquires.
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The installed components; empty: every one with an update.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Progress and cancellation.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"downloaded": [\{"id", "version", "bytes"\}], "ready": [ids downloaded before]\}, or the error.
+
+---
+
+### open(id, arguments)
+
+Starts the program of an installed component (an application, MNE [`Launcher`](/docs/api/engine/launcher)'s window) and does not wait for it.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  The component.
+
+- **arguments** : *const std::vector&lt; std::string &gt; &*
+  Arguments of the program.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"id", "program", "pid"\}, or not_installed, no_program or failed.
+
+---
+
+### program_path(component)
+
+**Parameters:**
+
+- **component** : *const [InstalledComponent](/docs/api/engine/installed-component) &*
+  An installed component.
+
+**Returns:**
+
+- *std::filesystem::path* — The program `open()` starts: the executable named like the component, else a window ("_gui"), else the first, in its version folder (bin/&lt;name&gt;, the app bundle bin/&lt;name&gt;.app on macOS) or the adopted copy (an app bundle, an AppImage); empty if it has none.
 
 ---
 

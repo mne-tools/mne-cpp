@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 650 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 658 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -31,7 +31,11 @@ Index of 650 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **apply_schema_defaults** `[fn]` in [mne](/docs/api/core/)
 - **apply_thread_policy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
 - **auto_covariance_methods** `[fn]` in [mne](/docs/api/core/)
+- **autostart_mechanism_name** `[fn]` in [mne](/docs/api/core/)
+- **AutostartMechanism** `[enum]` in [mne](/docs/api/core/) — How a platform starts a program at login.
 - **average_epochs** `[fn]` in [mne](/docs/api/core/)
+- **background_commands** `[fn]` in [mne](/docs/api/core/)
+- **background_status** `[fn]` in [mne](/docs/api/core/)
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
 - **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
 - **BeamformerWeightNorm** `[enum]` in [mne](/docs/api/core/) — Weight normalization strategy for beamformer spatial filters.
@@ -141,6 +145,7 @@ Index of 650 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **DipoleFitProgress** `[type]` in [mne](/docs/api/core/) — Told how far a dipole fit has come: the fraction done, 0 to 1, and what it does.
+- **disable_background** `[fn]` in [mne](/docs/api/core/) — Switches the background process off: the setting, the registration at login, and the running process ends.
 - **ed25519_public_key** `[fn]` in [mne](/docs/api/core/)
 - **ed25519_sign** `[fn]` in [mne](/docs/api/core/)
 - **ed25519_verify** `[fn]` in [mne](/docs/api/core/)
@@ -152,6 +157,7 @@ Index of 650 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **effect_names** `[fn]` in [mne](/docs/api/core/)
 - **EigenSampleMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
 - **electrode_positions** `[fn]` in [mne](/docs/api/core/) — The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
+- **enable_background** `[fn]` in [mne](/docs/api/core/) — Switches the background process on: the setting, the registration at login and, with `start_now`, the process.
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
@@ -421,6 +427,8 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **PortDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
 - **PortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
 - **PortValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
+- **probe_network_state** `[fn]` in [mne](/docs/api/core/)
+- **process_cpu_time** `[fn]` in [mne](/docs/api/core/) — The CPU time, user and system, a process used since it started: of this process or another of the same user (proc_pidinfo on macOS, /proc/&lt;pid&gt;/stat on Linux, GetProcessTimes on Windows).
 - **process_running** `[fn]` in [mne](/docs/api/core/)
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
 - **ProjectFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.

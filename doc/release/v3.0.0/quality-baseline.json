@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 349,
+      "registered": 351,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -157,6 +157,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -324,6 +326,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -491,6 +495,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -658,6 +664,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -825,6 +833,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -992,6 +1002,8 @@
           "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
+          "test_launcher_background",
+          "test_launcher_window",
           "test_lcmv_python",
           "test_math_multitaper",
           "test_mesh_interpolation",
@@ -1060,15 +1072,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 837,
+      "public_api_units": 849,
       "exported_not_registered": 5,
       "example_eligible": 623,
       "eligible_backed_percent": 99.2,
       "snippets": 661,
-      "registered_test_percent": 89.18
+      "registered_test_percent": 89.34
     },
     "G4_screenshots": {
-      "referenced_images": 109,
+      "referenced_images": 114,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -1146,7 +1158,7 @@
         "with_qt_outside_window": []
       },
       "applications": {
-        "count": 6,
+        "count": 7,
         "tokens": 0,
         "non_ui_tokens": 0,
         "ui_files": 0,

@@ -1,0 +1,100 @@
+---
+id: tray-icon
+title: "mne::viz::TrayIcon"
+sidebar_label: TrayIcon
+sidebar_position: 296
+---
+
+# TrayIcon
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/tray_icon.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/tray_icon.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/tray_icon.h>`
+
+```cpp
+class mne::viz::TrayIcon
+```
+
+An icon in the notification area or the menu bar.
+
+Every member is called on the thread that made it (macOS draws menus on the main thread only).
+
+---
+
+## Public Methods
+
+### TrayIcon()
+
+---
+
+### ~TrayIcon()
+
+---
+
+### TrayIcon()
+
+---
+
+### operator=()
+
+---
+
+### TrayIcon()
+
+---
+
+### operator=()
+
+---
+
+### set_menu(items)
+
+**Parameters:**
+
+- **items** : *const std::vector&lt; [TrayMenuItem](/docs/api/viz/tray-menu-item) &gt; &*
+  The menu, top to bottom; replaces the one shown.
+
+---
+
+### set_tooltip(tooltip)
+
+**Parameters:**
+
+- **tooltip** : *const std::string &*
+  Shown over the icon.
+
+---
+
+### set_icon(icon)
+
+**Parameters:**
+
+- **icon** : *const [Image](/docs/api/viz/image) &*
+  The icon, RGBA.
+
+---
+
+### wait(timeout)
+
+Sleeps until an entry of the menu is chosen or `timeout` is over.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::milliseconds*
+  The longest wait.
+
+**Returns:**
+
+- *std::optional&lt; std::string &gt;* — The id of the entry chosen; nothing when the time is over.
+
+---
+
+## Example
+
+No example of its own: An icon in the menu bar or notification area of the person's desktop is no figure to publish and would stay there during the docs build; mne_launcher_gui --background is its program and test_launcher_window drives it with a fake tray icon.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

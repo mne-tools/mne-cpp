@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 109,
-    "referenced_images": 109,
+    "manifest_shots": 114,
+    "referenced_images": 114,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -12,6 +12,7 @@
       "mne_browse_window",
       "mne_digitize_window",
       "mne_inspect_window",
+      "mne_launcher_window",
       "mne_scan_window",
       "widget_mockup"
     ],
@@ -1166,6 +1167,66 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/component-menu",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/grid-dark",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/list-light",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/settings",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
+      ]
+    },
+    {
+      "id": "mne-launcher/update-progress",
+      "kind": "mne_launcher_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/launcher.mdx"
       ]
     },
     {

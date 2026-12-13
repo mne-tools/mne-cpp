@@ -114,7 +114,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 100,
+      "files": 104,
       "modules": []
     },
     "fs": {
@@ -218,7 +218,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 269,
+      "files": 271,
       "modules": []
     },
     "viz/backends/qt": {
@@ -234,7 +234,7 @@
       },
       "public_header_includes": 11,
       "q_object": 2,
-      "files": 18,
+      "files": 20,
       "modules": [
         "Core",
         "Gui",
@@ -247,7 +247,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 11,
+      "files": 13,
       "modules": []
     }
   },
@@ -1174,14 +1174,14 @@
       }
     },
     "summary": {
-      "units": 6,
+      "units": 7,
       "with_qt": [],
       "tokens": 0,
       "non_ui_tokens": 0,
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 121
+      "files": 134
     },
     "units": {
       "mne_analyze": {
@@ -1230,6 +1230,16 @@
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
         "files": 11,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "mne_launcher": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 13,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2227,7 +2237,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 352,
+      "units": 354,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3973,6 +3983,22 @@
         "modules": []
       },
       "test_label_utils": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_launcher_background": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_launcher_window": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

@@ -3,23 +3,23 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 562,
-    "exported_free_functions": 446,
-    "registered_classes": 832,
+    "exported_classes": 571,
+    "exported_free_functions": 455,
+    "registered_classes": 844,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 262,
+    "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 742,
+    "registered_with_test": 754,
     "registered_test_unresolved": 0,
     "registered_with_example": 621,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 130,
     "registered_without_api_page": 0,
     "with_snippet": 661,
-    "public_api_units": 837,
+    "public_api_units": 849,
     "example_eligible": 623,
-    "example_exempt": 214,
+    "example_exempt": 226,
     "eligible_backed_by_registry_example": 618,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
@@ -81,9 +81,9 @@
       "with_snippet": 59
     },
     "engine": {
-      "public": 104,
-      "registered": 104,
-      "with_test": 104,
+      "public": 112,
+      "registered": 112,
+      "with_test": 112,
       "eligible": 76,
       "eligible_with_registry_example": 76,
       "eligible_used_by_example": 0,
@@ -189,9 +189,9 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 259,
-      "registered": 259,
-      "with_test": 258,
+      "public": 263,
+      "registered": 263,
+      "with_test": 262,
       "eligible": 133,
       "eligible_with_registry_example": 133,
       "eligible_used_by_example": 0,
@@ -870,6 +870,11 @@
       "library": "base"
     },
     {
+      "name": "process_cpu_time",
+      "header": "base/running_process.h",
+      "library": "base"
+    },
+    {
       "name": "trimmed",
       "header": "base/string_utils.h",
       "library": "base"
@@ -1325,6 +1330,11 @@
       "library": "engine"
     },
     {
+      "name": "autostart_mechanism_name",
+      "header": "engine/launcher/autostart.h",
+      "library": "engine"
+    },
+    {
       "name": "launcher_channel_name",
       "header": "engine/launcher/component_manifest.h",
       "library": "engine"
@@ -1397,6 +1407,31 @@
     {
       "name": "acquisition_lockout",
       "header": "engine/launcher/launcher.h",
+      "library": "engine"
+    },
+    {
+      "name": "probe_network_state",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine"
+    },
+    {
+      "name": "background_status",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine"
+    },
+    {
+      "name": "enable_background",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine"
+    },
+    {
+      "name": "disable_background",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine"
+    },
+    {
+      "name": "background_commands",
+      "header": "engine/launcher/launcher_background.h",
       "library": "engine"
     },
     {
@@ -2035,6 +2070,11 @@
       "library": "viz"
     },
     {
+      "name": "make_tray_icon",
+      "header": "viz/backends/qt/services/qt_tray.h",
+      "library": "viz"
+    },
+    {
       "name": "register_bundled_fonts",
       "header": "viz/backends/qt/services/qttheme.h",
       "library": "viz"
@@ -2042,6 +2082,11 @@
     {
       "name": "make_workbench_host",
       "header": "viz/backends/sdl/host/sdl_host.h",
+      "library": "viz"
+    },
+    {
+      "name": "make_tray_icon",
+      "header": "viz/backends/sdl/services/sdl_tray.h",
       "library": "viz"
     },
     {
@@ -8650,6 +8695,63 @@
       "exempt_reason": null
     },
     {
+      "name": "AutostartEntry",
+      "header": "engine/launcher/autostart.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/autostart-entry.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
+      "name": "AutostartOptions",
+      "header": "engine/launcher/autostart.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/autostart-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
+      "name": "LauncherAutostart",
+      "header": "engine/launcher/autostart.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/launcher-autostart.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
       "name": "ComponentArchive",
       "header": "engine/launcher/component_manifest.h",
       "library": "engine",
@@ -8876,6 +8978,101 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Installs and removes software in the person's folders and reads a signed manifest from the network, so a standalone example would change the computer; mne_launcher is its program and test_engine_launcher and test_mne_launcher exercise it against local manifests and a loopback server."
+    },
+    {
+      "name": "LauncherBackgroundControl",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/launcher-background-control.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
+      "name": "LauncherBackgroundSettings",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/launcher-background-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
+      "name": "LauncherBackgroundState",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_background",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/launcher-background-state.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
+      "name": "NetworkState",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/network-state.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
+    },
+    {
+      "name": "UpdateSchedule",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_launcher",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/update-schedule.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
     },
     {
       "name": "LauncherCommand",
@@ -20055,6 +20252,82 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "TrayBackend",
+      "header": "viz/workbench/tray_icon.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_window",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/tray-backend.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: An icon in the menu bar or notification area of the person's desktop is no figure to publish and would stay there during the docs build; mne_launcher_gui --background is its program and test_launcher_window drives it with a fake tray icon."
+    },
+    {
+      "name": "TrayIcon",
+      "header": "viz/workbench/tray_icon.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_window",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/tray-icon.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: An icon in the menu bar or notification area of the person's desktop is no figure to publish and would stay there during the docs build; mne_launcher_gui --background is its program and test_launcher_window drives it with a fake tray icon."
+    },
+    {
+      "name": "TrayIconOptions",
+      "header": "viz/workbench/tray_icon.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_window",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/tray-icon-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: An icon in the menu bar or notification area of the person's desktop is no figure to publish and would stay there during the docs build; mne_launcher_gui --background is its program and test_launcher_window drives it with a fake tray icon."
+    },
+    {
+      "name": "TrayMenuItem",
+      "header": "viz/workbench/tray_icon.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_window",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/tray-menu-item.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: An icon in the menu bar or notification area of the person's desktop is no figure to publish and would stay there during the docs build; mne_launcher_gui --background is its program and test_launcher_window drives it with a fake tray icon."
     },
     {
       "name": "StepLayout",

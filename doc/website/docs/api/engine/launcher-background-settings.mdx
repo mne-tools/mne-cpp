@@ -1,0 +1,63 @@
+---
+id: launcher-background-settings
+title: "mne::LauncherBackgroundSettings"
+sidebar_label: LauncherBackgroundSettings
+sidebar_position: 281
+---
+
+# LauncherBackgroundSettings
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/launcher_background.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/launcher_background.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/launcher_background.h>`
+
+```cpp
+struct mne::LauncherBackgroundSettings
+```
+
+The person's settings of the background process (section "launcher" of settings.json).
+
+---
+
+## Public Methods
+
+### may_download(network)
+
+**Parameters:**
+
+- **network** : *const [NetworkState](/docs/api/engine/network-state) &*
+  The network now.
+
+**Returns:**
+
+- *bool* — Whether updates may be downloaded on it.
+
+---
+
+## Static Methods
+
+### read(settings, policies)
+
+**Parameters:**
+
+- **settings** : *const std::filesystem::path &*
+  The person's settings.json.
+
+- **policies** : *std::span&lt; const std::filesystem::path &gt;*
+  The administrator's policy files.
+
+**Returns:**
+
+- *[LauncherBackgroundSettings](/docs/api/engine/launcher-background-settings)* — The settings; the policy wins for "background".
+
+---
+
+## Example
+
+No example of its own: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on&#124;off&#124;status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

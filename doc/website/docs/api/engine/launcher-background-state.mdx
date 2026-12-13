@@ -1,0 +1,102 @@
+---
+id: launcher-background-state
+title: "mne::LauncherBackgroundState"
+sidebar_label: LauncherBackgroundState
+sidebar_position: 282
+---
+
+# LauncherBackgroundState
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/launcher_background.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/launcher_background.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/launcher_background.h>`
+
+```cpp
+struct mne::LauncherBackgroundState
+```
+
+What the background process knows, in &lt;state&gt;/background.json.
+
+---
+
+## Public Methods
+
+### write(file)
+
+**Parameters:**
+
+- **file** : *const std::filesystem::path &*
+  The state file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Whether it was written (atomically).
+
+---
+
+### running()
+
+**Returns:**
+
+- *bool* — Whether the process it names runs.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The JSON of the file (see the file's description).
+
+---
+
+## Static Methods
+
+### file_of(layout)
+
+**Parameters:**
+
+- **layout** : *const [InstallLayout](/docs/api/engine/install-layout) &*
+  The person's folders.
+
+**Returns:**
+
+- *std::filesystem::path* — &lt;state&gt;/background.json.
+
+---
+
+### read(file)
+
+**Parameters:**
+
+- **file** : *const std::filesystem::path &*
+  The state file.
+
+**Returns:**
+
+- *[LauncherBackgroundState](/docs/api/engine/launcher-background-state)* — What it holds; the defaults if nothing.
+
+---
+
+### from_json(json)
+
+**Parameters:**
+
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
+  What `to_json()` wrote.
+
+**Returns:**
+
+- *[LauncherBackgroundState](/docs/api/engine/launcher-background-state)* — The state.
+
+---
+
+## Example
+
+No example of its own: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on&#124;off&#124;status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
