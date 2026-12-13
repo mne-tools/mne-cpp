@@ -3232,6 +3232,22 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### The MNE cookbook in MNE Analyze, end to end against MNE-Python (A6; N11)
+
+- The workflow scenario `cookbook-walkthrough` runs the whole cookbook from the subject's anatomy: oct6 source space,
+  1- and 3-layer BEM, head surface, coregistration as the automated-coregistration tutorial (ICP, omitted points),
+  forward, covariance, inverse operator, MNE, dSPM, sLORETA and eLORETA, label time courses, morphing to fsaverage and
+  a movie. Every step equals MNE-Python 1.11 (source vertices identical, BEM 3e-8, coregistration 3e-8 mm, gain 7e-7,
+  inverse 6e-7, peak values below 3e-6 relative) with the peaks on the same vertices: dSPM on the left transverse
+  temporal gyrus at 100 ms, sLORETA and eLORETA on the left superior temporal gyrus. Oracle generator
+  `make_walkthrough_oracle.py` in the pinned environment.
+- The Anatomy, Forward and Covariance results carry values to compare them by (source-vertex hash, BEM solution norm,
+  gain norms, noise variance per channel type).
+- A refused command says what its parameters may be (`json_schema_hint()`), in every application.
+- MNE Analyze shows the first estimate on the inflated cortex after its own Anatomy step, marks Anatomy and Alignment
+  done in the stepper, and refuses digitized points from a missing file as `not_found`.
+- Manual: [the cookbook in MNE Analyze](doc/website/docs/manual/analyze-cookbook.mdx).
+
 ### Views undock into windows on any screen (T18.12, D61; N11)
 
 - Every tile header has an *Undock* button next to *Hide* and *Maximise*, and its "..." menu *Undock into a window*.
