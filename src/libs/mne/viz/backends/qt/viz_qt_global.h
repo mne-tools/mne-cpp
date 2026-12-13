@@ -46,8 +46,8 @@
 //=============================================================================================================
 /**
  * @namespace mne::viz::qt
- * @brief     Qt backend of mne::viz: QRhi rendering of GPU frames, QWindow hosts, 2-D plots and viewers (plots/,
- *            viewers/), the 3-D brain view (3d/) and Qt item models adapting the view models of mne::viz.
+ * @brief     Qt backend of mne::viz: the host of the toolkit-free views and application windows (host/), the QRhi
+ *            renderer of GPU frames (renderer/) and host services (services/).
  */
 namespace mne::viz::qt
 {

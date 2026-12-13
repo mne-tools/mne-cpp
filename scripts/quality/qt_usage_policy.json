@@ -13,21 +13,15 @@
     "viz/backends/qt": {
       "Files dropped on the window": "WorkbenchWindow takes local files dropped on it from the file manager (dragEnterEvent, dropEvent) for viz::WorkbenchHost::set_drop_handler(), so MNE Inspect and MNE Analyze open what is dropped on them (D62, T27.1); this raised the viz/backends/qt ceilings once (tokens 1384 -> 1390, other 430 -> 436). The file a double click in Finder opens with the application (QFileOpenEvent to the application object) arrives the same way, so MNE Inspect is the default viewer of the files MNE reads; this raised them once more (tokens 1390 -> 1393, files 40 -> 41, global 271 -> 272, objects_signals 153 -> 154); test_viz_qt_render_surface_view, which sends drags, drops and file-open events to the window, 272 -> 313 tokens, one of them the Qt version check that picks the QPointF drag constructor of Qt 6.12 (the QPoint one is deprecated) over the QPoint one of Qt 6.10 and 6.11).",
       "Generic surface host (trace browser)": "RenderSurfaceView (kit/render_surface_view.h) hosts any Qt-free viz::RenderSurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
-      "SVGWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
-      "QWindow hosts and scene viewports (phase 3)": "ChannelWindow (QWindow + QRhi swap chain) next to the ChannelRhiView QRhiWidget host, and SceneViewport replacing the QGraphicsView scenes, raised the disp ceilings once (tokens 4846 -> 4885, public header includes 82 -> 89); the QRhiWidget hosts go with phase 4.",
       "Qt input translation shared with the brain view": "to_scene_pointer_event() and to_scene_wheel_event() (plots/helpers/sceneinput.h), which ChannelRhiRenderer and disp3D's BrainViewCore share instead of each translating Qt events, raised the disp ceilings once (tokens 4543 -> 4549); the brain view's camera, input, layout and overlay moving to mne_scene lowered disp3D from 1961 to 1807 tokens.",
       "QRhi backend of the GPU frame description": "RhiFrameRenderer (plots/helpers/rhiframerenderer.h) executes the Qt-free scene::GPUFrame of any view with QRhi: pipelines, buffers, textures and shader reflection checks in one place instead of in each renderer. ChannelRhiRenderer lost its own QRhi code to it, net raising the disp ceilings once (tokens 4529 -> 4546); the brain view moving onto it lowers disp3D.",
-      "Generic settings panel builder": "SettingsPanel (kit/settingspanel.h) builds the Qt Widgets of any Qt-free scene::SettingsForm, so a new toolkit needs one builder instead of a hand-written view per panel; the builder raised the disp ceilings once (tokens 4546 -> 4601); the covariance, spectrum, averaging, filter, artifact and time-frequency settings views ported onto it lowered them again (tokens 4601 -> 4519). The SPHARA, minimum norm, connectivity and trigger detection settings views followed (viz/backends/qt tokens 5793 -> 5743).",
-      "Qt adapters of the Qt-free view models": "ChannelInfoModel, FrequencySpectrumModel and BIDSViewModel became adapters of mne_viewmodels (ChannelTable, SpectrumTable, BIDSTree), and RtFiffRawViewModel and EvokedSetModel hand their SSP, compensator, SPHARA, filtering and trigger detection to mne_dsp (RtRawDisplay, DisplayCorrection). The adapters convert between the view models and QVariant, QStandardItem and QModelIndex, which raised the 'other' category once (1315 -> 1329) while the total fell (tokens 4519 -> 4403).",
       "BrainWindow host and GPU overlay (phase 3)": "BrainWindow (QWindow + QRhi swap chain), the forwarding BrainView host and the overlay painted into the GPU pass instead of child QLabels raised the disp3D ceilings once (tokens 1633 -> 1961); the QRhiWidget host goes with phase 4.",
       "One Qt backend library": "mne_disp and mne_disp3D merged into mne_viz_qt (src/libs/mne/viz/backends/qt), the Qt backend of mne_viz; their ceilings add up (tokens 4403 + 1807 -> 6208, public header includes 87 + 73 -> 159), minus the two export headers that became one.",
-      "QSettings adapter of viz::SettingsStore": "QtSettingsStore (qtsettingsstore.h) converts between viz::SettingValue and QVariant so the brain view's per-pane state (SubView, ViewVisibilityProfile) could leave the backend for mne_viz; the QVariant/QMetaType switch raised objects_signals once (657 -> 667) while the move lowered tokens (5942 -> 5922) and public header includes (150 -> 145).",
       "Queued hand-over of Qt-free worker callbacks": "The real-time controllers and SourceEstimateManager hand the std::function callbacks of the workers that moved to viz/brain/realtime over to their own thread with QMetaObject::invokeMethod(..., Qt::QueuedConnection), as the queued signal connections did before; this raised the global category once (950 -> 954) while the move lowered tokens (5857 -> 5805) and public header includes (140 -> 135).",
       "Qt dispatcher of viz::Dispatcher": "qtdispatcher.h (queued_dispatcher) posts the tasks of Qt-free brain view models to a QObject's event loop, so SourceEstimateSession and SensorStreamSession could leave the backend; the public header raised public header includes once (135 -> 137) and objects_signals (620 -> 621).",
       "Mipmapped textures of the GPU frame description": "RhiFrameRenderer generating mipmaps for GPUTexture::mipmaps (the depth frame of the video decal) raised the viz/backends/qt ceilings once (tokens 5774 -> 5785, gui 1711 -> 1722); BrainViewCore moving onto BrainFrameBuilder and RhiFrameRenderer lowers them again.",
       "Brain view on the GPU frame description": "BrainViewCore records its frames from viz::BrainFrameComposer through RhiFrameRenderer and owns the depth target over the QRhiWidget texture, raising the viz/backends/qt ceilings once (tokens 5785 -> 5793); the superseded BrainRenderer stays as deprecated public API, and its removal lowers them by its QRhi code.",
-      "Generic panel host": "PanelWidget (kit/panelwidget.h) shows any toolkit-free viz::Panel, and SettingsPanel gained the colour button, colour dialog and toned read-only texts of the new Info and Color fields, raising the gui category once (1725 -> 1733); the compensator and projector views replaced by viz::CompensatorPanel and viz::ProjectorsPanel lowered the total (tokens 5743 -> 5722), the forward settings view replaced by viz::ForwardPanel further (5722 -> 5686), and every further view ported to a panel lowers it again.",
-      "One look for every backend": "qttheme.h (theme_style_sheet(), apply_theme()) gives Qt panels the viz::Theme of the toolkit-free FormView and registers the bundled Source Sans 3 / Source Code Pro with QFontDatabase, and SettingsPanel lays rows out like FormView (labels left, editors right) with toned status chips, raising the viz/backends/qt ceilings once (tokens 5686 -> 5720, public header includes 133 -> 134).",
+      "One look for every backend": "qttheme.h (register_bundled_fonts()) registers the bundled Source Sans 3 / Source Code Pro of viz::Theme with QFontDatabase, so the Qt host draws the fonts of every backend. Its style sheet and palette for Qt panels (theme_style_sheet(), apply_theme()) went with PanelWidget and the QWidget forms of MNE Analyze 2.x (TASK 16, A7), which lowered the viz/backends/qt ceilings (tokens 1393 -> 538, public header includes 30 -> 11).",
       "Workbench window host": "WorkbenchWindow (kit/workbench_window.h) hosts the toolkit-free workbench of the 3.0 MNE Scan (D37): one RenderSurfaceView filling a QMainWindow, the native menu bar (macOS global menu) built from viz::MenuItemDescription, native file dialogs and a top-level window per detached tile, raising the viz/backends/qt ceilings once (tokens 2450 -> 2498, public header includes 77 -> 78); the application chrome itself is drawn by mne_viz and adds no Qt.",
       "Host services of the default Qt host": "host services: clipboard, IME, cursors, file dialogs of the default Qt host, maintainer decision 6 Dec 2026. RenderSurfaceView (and so WorkbenchWindow and its detached tiles) implements the viz::RenderSurface services the SDL host implements: QClipboard text, input method events and queries (commits as characters, the composition as viz::TextEditingEvent), all viz::CursorShape pointers and window-modal QFileDialogs with a test hook, raising the viz/backends/qt ceilings once (tokens 2487 -> 2538, files 33 -> 42, global 376 -> 394, gui 833 -> 838, objects_signals 235 -> 239, other 713 -> 720, strings 282 -> 290).",
       "Toolkit-free application host (D43)": "QtWorkbenchHost (kit/qt_workbench_host.h) implements viz::WorkbenchHost for Qt - QApplication, event loop, frame clock, close request, posted tasks - and WorkbenchWindow gained generic windows (openWindow/closeWindow) and a close handler, so applications such as MNE Scan write their window logic once for Qt and SDL (mne_scan --backend qt|sdl) and keep no Qt host of their own. It raised the viz/backends/qt ceilings once (tokens 2409 -> 2434) while the Qt host of mne_scan went (mne_scan tokens 10 -> 0, no Qt module)."
@@ -140,8 +134,8 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 1393,
-      "public_header_includes": 30,
+      "tokens": 538,
+      "public_header_includes": 11,
       "modules": [
         "Core",
         "Gui",
@@ -149,12 +143,12 @@
         "Widgets"
       ],
       "by_category": {
-        "files": 41,
-        "global": 272,
-        "gui": 362,
-        "objects_signals": 154,
-        "other": 436,
-        "strings": 126,
+        "files": 14,
+        "global": 109,
+        "gui": 255,
+        "objects_signals": 26,
+        "other": 98,
+        "strings": 34,
         "time": 2
       }
     },
@@ -507,15 +501,11 @@
       "test_viz_qt_brainsurface": "mne_viz_qt",
       "test_viz_qt_headless": "mne_viz_qt",
       "test_viz_qt_render_surface_view": "mne_viz_qt",
-      "test_viz_qt_svg_writer": "mne_viz_qt",
-      "test_viz_qt_viewers": "mne_viz_qt",
       "test_viz_qt_viewers2": "mne_viz_qt",
-      "test_viz_qt_viewers3": "mne_viz_qt",
-      "test_viz_qt_viewstate": "mne_viz_qt",
       "test_wasm_multi_draw": "QRhi on WebAssembly (WebGL)",
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
-    "max_qt_test": 10,
+    "max_qt_test": 6,
     "ceilings": {
       "test_acq_acquisition_device": {
         "qt_free": true
@@ -1561,49 +1551,12 @@
         ],
         "qt_test": true
       },
-      "test_viz_qt_svg_writer": {
-        "tokens": 191,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test",
-          "Widgets"
-        ],
-        "qt_test": true
-      },
-      "test_viz_qt_viewers": {
-        "tokens": 437,
-        "modules": [
-          "Core",
-          "Test",
-          "Widgets"
-        ],
-        "qt_test": true
-      },
       "test_viz_qt_viewers2": {
-        "tokens": 1326,
+        "tokens": 297,
         "modules": [
           "Core",
           "Test",
           "Widgets"
-        ],
-        "qt_test": true
-      },
-      "test_viz_qt_viewers3": {
-        "tokens": 18,
-        "modules": [
-          "Core",
-          "Test",
-          "Widgets"
-        ],
-        "qt_test": true
-      },
-      "test_viz_qt_viewstate": {
-        "tokens": 144,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
         ],
         "qt_test": true
       },
@@ -1635,6 +1588,9 @@
         "qt_free": true
       },
       "test_viz_viewmodels": {
+        "qt_free": true
+      },
+      "test_viz_viewstate": {
         "qt_free": true
       },
       "test_viz_workbench": {
@@ -1678,20 +1634,13 @@
         "Widgets"
       ]
     },
-    "$widgets_free_comment": "Files of mne_viz_qt that must not use Qt Widgets (fnmatch on the repository path): the scene painter, SVG writer, item models, renderers and QWindow hosts, so the rendering code stays ready for a non-Widgets front end. The widgets themselves live next to them in the same library.",
+    "$widgets_free_comment": "Files of mne_viz_qt that must not use Qt Widgets (fnmatch on the repository path): the scene painter, renderers, conversions and the dispatcher, so the rendering code stays ready for a non-Widgets front end. The widget host (RenderSurfaceView, WorkbenchWindow) lives next to them in the same library.",
     "widgets_free": {
       "include": [
         "src/libs/mne/viz/backends/qt/viz_qt_global.h",
-        "src/libs/mne/viz/backends/qt/detail/map_value.h",
         "src/libs/mne/viz/backends/qt/renderer/*",
         "src/libs/mne/viz/backends/qt/host/qtdispatcher.h",
-        "src/libs/mne/viz/backends/qt/services/qtconversions.h",
-        "src/libs/mne/viz/backends/qt/services/qtsettingsstore.*",
-        "src/libs/mne/viz/backends/qt/services/svg_writer.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/bids_view_model.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/channel_info_model.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/evoked_set_model.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/selectionitem.*"
+        "src/libs/mne/viz/backends/qt/services/qtconversions.h"
       ],
       "exclude": []
     }

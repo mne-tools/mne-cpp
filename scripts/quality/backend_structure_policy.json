@@ -13,37 +13,7 @@
         "viz_qt.h",
         "viz_qt_global.h"
       ],
-      "legacy": {
-        "TASK 16 (MNE Analyze 2.x): the QWidget forms and views and Qt item models that only MNE Analyze 2.x still uses (MNE Analyze Studio and its legacy files are gone with T15.7); everything else moved to FormView, PanelView, the item lists and trees, the figures and the workbench of mne_viz (T18.10)": [
-          "detail/map_value.h",
-          "kit/itemlistview.cpp",
-          "kit/itemlistview.h",
-          "kit/itemtreeview.cpp",
-          "kit/itemtreeview.h",
-          "kit/panelwidget.cpp",
-          "kit/panelwidget.h",
-          "kit/sceneviewport.cpp",
-          "kit/sceneviewport.h",
-          "kit/settingspanel.cpp",
-          "kit/settingspanel.h",
-          "viewers/abstractview.cpp",
-          "viewers/abstractview.h",
-          "viewers/formfiles/progressview.ui",
-          "viewers/helpers/bids_view_model.cpp",
-          "viewers/helpers/bids_view_model.h",
-          "viewers/helpers/channel_info_model.cpp",
-          "viewers/helpers/channel_info_model.h",
-          "viewers/helpers/evoked_set_model.cpp",
-          "viewers/helpers/evoked_set_model.h",
-          "viewers/helpers/selectionitem.h",
-          "viewers/multiview.cpp",
-          "viewers/multiview.h",
-          "viewers/multiviewwindow.cpp",
-          "viewers/multiviewwindow.h",
-          "viewers/progressview.cpp",
-          "viewers/progressview.h"
-        ]
-      }
+      "legacy": {}
     },
     "sdl": {
       "files": [

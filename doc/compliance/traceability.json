@@ -215,19 +215,17 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 266,
-      "tested": 265,
+      "classes": 252,
+      "tested": 251,
       "untested": [
         "VertexData"
       ],
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 20,
-      "tested": 19,
-      "untested": [
-        "MultiViewWindow"
-      ],
+      "classes": 5,
+      "tested": 5,
+      "untested": [],
       "missing_tests": []
     },
     "viz_sdl": {

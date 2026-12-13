@@ -245,7 +245,7 @@ draws (figures, the trace and brain views, forms, the workbench) is in `viz`.
 |---|---|---|
 | `host/`: `WorkbenchHost` and `RenderSurface` - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` | `SDLHost` |
 | `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi: Metal, Vulkan, Direct3D, OpenGL) | `SDLGPURenderer` (SDL3 GPU API: Metal, Direct3D 12, Vulkan), `SDLOffscreenRenderer` |
-| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, `SVGWriter` (SVG export of QPainter-drawn native widgets, left for the raw data view of MNE Analyze 2.x, TASK 16) (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, Qt conversions (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
 
 `scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. Its Qt-only
 3-D stack is gone (T18.9): the 3-D brain scene is `viz::BrainSceneView`, which `RenderSurfaceView`
@@ -253,11 +253,11 @@ and `SDLHost` host like any other client. Its Qt plot widgets are gone too (T18.
 of `viz` (`LineChart`, `ImagePlot`, ...) draw into a `Canvas`, `viz::ChartFigure` shows any of
 them in a `viz::FigureView`, `viz::PanelView` shows a panel's form and figure, and
 `viz::RawTraceBuffer` feeds the trace browsers from a measurement info. The QWidget forms and
-views and the Qt item models that only MNE Analyze 2.x still uses (`PanelWidget`, `SettingsPanel`,
-`ItemListView`, `ItemTreeView`, `SceneViewport`, `MultiView`, `MultiViewWindow`, `ProgressView`,
-`AbstractView`, `ChannelInfoModel`, `BIDSViewModel`, `EvokedSetModel`, `SelectionItem`) remain listed
-in `backend_structure_policy.json` until TASK 16 retires it; the list may only shrink. The files only
-MNE Analyze Studio used (`TimeRulerWidget`, `PreprocessingOperator`) went with it (T15.7).
+views and the Qt item models of MNE Analyze 2.x (`PanelWidget`, `SettingsPanel`, `ItemListView`, `ItemTreeView`,
+`SceneViewport`, `MultiView`, `MultiViewWindow`, `ProgressView`, `AbstractView`, `ChannelInfoModel`, `BIDSViewModel`,
+`EvokedSetModel`, `SelectionItem`), `QtSettingsStore` and `SVGWriter` went with that application (TASK 16), and the
+files only MNE Analyze Studio used (`TimeRulerWidget`, `PreprocessingOperator`) with the Studio (T15.7):
+`backend_structure_policy.json` lists no legacy file.
 
 The shaders belong to `viz`: GLSL in the Vulkan dialect, one `.vert` and `.frag` per shader
 id of `GPUFrame`, in `viz/gpu/shaders`, with a C++ twin per id in the software renderer.

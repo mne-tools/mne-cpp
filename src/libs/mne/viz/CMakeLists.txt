@@ -87,25 +87,12 @@ set(SOURCES
   panels/average_layout_panel.cpp
   panels/channel_selection_panel.cpp
   panels/compensator_panel.cpp
-  panels/control_3d_panel.cpp
-  panels/trigger_detection_panel.cpp
-  panels/averaging_panel.cpp
   panels/connectivity_panel.cpp
   panels/time_frequency_panel.cpp
-  panels/filter_design_panel.cpp
-  panels/filter_settings_panel.cpp
-  panels/dipole_fit_panel.cpp
-  panels/scaling_panel.cpp
-  panels/modality_selection_panel.cpp
-  panels/average_selection_panel.cpp
-  panels/butterfly_panel.cpp
-  panels/apply_to_panel.cpp
-  panels/raw_view_panel.cpp
   panels/panel.cpp
   panels/panel_view.cpp
   panels/projectors_panel.cpp
   panels/spectrum_panel.cpp
-  panels/bids_panel.cpp
   gpu/brain_frame.cpp
   gpu/detail/software_shaders.cpp
   gpu/gpu_frame.cpp
@@ -116,7 +103,6 @@ set(SOURCES
   host/render_surface.cpp
   host/trace_browser_client.cpp
   host/trace_view_client.cpp
-  models/bids_tree.cpp
   models/channel_table.cpp
   models/evoked_conditions.cpp
   models/item_list.cpp
@@ -238,25 +224,12 @@ set(HEADERS
   panels/average_layout_panel.h
   panels/channel_selection_panel.h
   panels/compensator_panel.h
-  panels/control_3d_panel.h
-  panels/trigger_detection_panel.h
-  panels/averaging_panel.h
   panels/connectivity_panel.h
   panels/time_frequency_panel.h
-  panels/filter_design_panel.h
-  panels/filter_settings_panel.h
-  panels/dipole_fit_panel.h
-  panels/scaling_panel.h
-  panels/modality_selection_panel.h
-  panels/average_selection_panel.h
-  panels/butterfly_panel.h
-  panels/apply_to_panel.h
-  panels/raw_view_panel.h
   panels/panel.h
   panels/panel_view.h
   panels/projectors_panel.h
   panels/spectrum_panel.h
-  panels/bids_panel.h
   gpu/brain_frame.h
   gpu/gpu_frame.h
   gpu/software_renderer.h
@@ -267,7 +240,6 @@ set(HEADERS
   host/render_surface.h
   host/trace_browser_client.h
   host/trace_view_client.h
-  models/bids_tree.h
   models/channel_table.h
   models/evoked_conditions.h
   models/item_list.h

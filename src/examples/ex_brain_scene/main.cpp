@@ -591,7 +591,7 @@ int main(int argc, char* argv[])
 
     //! [view_state_usage]
     // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
-    MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
+    MemorySettingsStore viewSettings; // FileSettingsStore keeps the same keys in a file
     SubView pane = SubView::defaultForIndex(2);
     pane.surfaceType = "inflated";
     pane.visibility.setObjectVisible("dipoles", false);

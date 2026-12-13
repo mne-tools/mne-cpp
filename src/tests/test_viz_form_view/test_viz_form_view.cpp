@@ -24,12 +24,14 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/viz/models/bids_tree.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/models/item_tree.h>
-#include <mne/viz/panels/bids_panel.h>
+#include <mne/viz/models/channel_table.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/panels/form_view.h>
+#include <mne/viz/panels/panel.h>
 #include <mne/viz/panels/projectors_panel.h>
 
 //=============================================================================================================
@@ -77,6 +79,46 @@ public:
     }
 
     int updates = 0;
+};
+
+/** A panel with a tree of a data set, as the structure panel of MNE Analyze has; Delete removes all but subjects. */
+class TreePanel : public Panel
+{
+public:
+    static constexpr const char* tree_key = "data";
+
+    TreePanel()
+    : Panel("TreeView", "Data")
+    , m_items(std::make_shared<ItemTree>())
+    {
+        m_items->set_visible_rows(12);
+        add_tree(tree_key, {}, m_items);
+        SettingField name;
+        name.key = "name";
+        name.kind = SettingField::Kind::Text;
+        name.label = "Name";
+        name.default_value = std::string();
+        name.group = "Add";
+        name.persistent = false;
+        form().add(std::move(name));
+        m_items->set_remove_handler([this](int node) {
+            if (!m_items->contains(node) || m_items->node(node).parent < 0) {
+                return false;
+            }
+            removed.push_back(node);
+            return true;
+        });
+    }
+
+    ItemTree& items() const
+    {
+        return *m_items;
+    }
+
+    std::vector<int> removed;
+
+private:
+    std::shared_ptr<ItemTree> m_items;
 };
 
 bool click(FormView& view, const std::string& key, FormView::Part part = FormView::Part::Editor)
@@ -486,6 +528,69 @@ void test_lists_in_form_view()
     CHECK(panel.load_layout("Vectorview-mag.lout") && !panel.layout_map().empty());
 }
 
+void test_channel_selection_of_a_measurement()
+{
+    // Two magnetometers, one bad, and three EEG electrodes on a cap of radius 9 cm that the layout file does not have
+    auto info = std::make_shared<mne::Info>();
+    const auto add = [&info](const std::string& name, int kind, const Eigen::Vector3f& position) {
+        mne::ChannelInfo ch;
+        ch.ch_name = name;
+        ch.kind = kind;
+        ch.unit = kind == FIFFV_MEG_CH ? FIFF_UNIT_T : FIFF_UNIT_V;
+        ch.chpos.r0 = position;
+        info->chs.push_back(ch);
+        info->ch_names.push_back(name);
+    };
+    add("MEG 0111", FIFFV_MEG_CH, {0.0f, 0.0f, 0.0f});
+    add("MEG 0121", FIFFV_MEG_CH, {0.0f, 0.0f, 0.0f});
+    add("EEG 001", FIFFV_EEG_CH, {0.0f, 0.09f, 0.0f});
+    add("EEG 002", FIFFV_EEG_CH, {-0.09f, 0.0f, 0.0f});
+    add("EEG 003", FIFFV_EEG_CH, {0.0f, 0.0f, 0.09f});
+    info->nchan = static_cast<int>(info->chs.size());
+    info->bads = {"MEG 0111"};
+    auto table = std::make_shared<ChannelTable>();
+    table->set_info(info);
+
+    ChannelSelectionPanel panel;
+    std::map<std::string, Point> loaded;
+    int selections = 0;
+    ChannelSelectionPanel::Callbacks callbacks;
+    callbacks.layout_loaded = [&loaded](const std::map<std::string, Point>& layout) {
+        loaded = layout;
+    };
+    callbacks.selection_changed = [&selections](const std::vector<SensorLayout::Sensor>&) {
+        ++selections;
+    };
+    panel.set_callbacks(std::move(callbacks));
+    panel.set_channel_table(table);
+    panel.reload_layout();
+
+    // The layout file and the electrodes laid out from their positions, reported to the host
+    CHECK(!loaded.empty() && loaded.contains("MEG 0111") && loaded.contains("EEG 001") && loaded.contains("EEG 003"));
+    CHECK(panel.layout_map().contains("EEG 002") && selections > 0);
+    // "All EEG" holds the electrodes of the measurement
+    panel.set_mapped_channels({"MEG 0111", "MEG 0121"});
+    CHECK(panel.selection_groups().at("All EEG") == std::vector<std::string>({"EEG 001", "EEG 002", "EEG 003"}));
+
+    // The bad magnetometer is shown as bad until that is switched off
+    const auto bad = [&panel](const std::string& name) {
+        for (const SensorLayout::Sensor& sensor : panel.sensors().sensor_layout().sensors()) {
+            if (sensor.name == name) {
+                return sensor.bad;
+            }
+        }
+        return false;
+    };
+    CHECK(bad("MEG 0111") && !bad("MEG 0121"));
+    panel.form().set_value("showBadChannelsAsRed", false);
+    CHECK(!bad("MEG 0111"));
+
+    // Choosing another layout file reads it
+    loaded.clear();
+    panel.form().set_value("selectedLayoutFile", std::string("Vectorview-grad.lout"));
+    CHECK(panel.layout_file() == "Vectorview-grad.lout" && loaded.contains("MEG 0112") && !loaded.contains("MEG 0111"));
+}
+
 void test_item_tree()
 {
     ItemTree tree;
@@ -545,6 +650,7 @@ void test_item_tree()
     CHECK(tree.count() == 2 && tree.current() == -1 && tree.children(10).empty() && tree.add("v", 10) == 14);
     tree.set_all_expanded(false);
     CHECK(!tree.is_expanded(10) && tree.visible_nodes() == std::vector<int>({10, 13}));
+    CHECK(tree.children(-1) == tree.roots());
     tree.clear();
     CHECK(tree.count() == 0 && tree.visible_nodes().empty() && !tree.move_current(1));
 
@@ -556,27 +662,25 @@ void test_item_tree()
 
 void test_tree_in_form_view()
 {
-    // The BIDS panel: its tree in FormView, clicked, expanded and collapsed, and driven with the keyboard
-    BIDSTree bids;
-    const int subject = bids.add_subject("01");
-    const int session = bids.add_session(subject, "01");
-    const BIDSTree::Placement raw = bids.add_data_to_session(session, "raw.fif", BIDSTree::Functional);
-    const int average = bids.add_to_data(raw.item, "average", 20);
-    const int second = bids.add_subject("02");
-    const int secondSession = bids.add_session(second, "02");
-    BIDSPanel panel;
+    // A tree in FormView (sub-01, ses-01, func, raw.fif, average, sub-02, ses-02): clicked, expanded and collapsed,
+    // and driven with the keyboard
+    TreePanel panel;
+    ItemTree& tree = panel.items();
+    const int subject = tree.add("sub-01");
+    const int session = tree.add("ses-01", subject);
+    const int folder = tree.add("func", session);
+    const int item = tree.add("raw.fif", folder);
+    const int average = tree.add("average", item);
+    const int second = tree.add("sub-02");
+    const int secondSession = tree.add("ses-02", second);
     std::vector<int> picked;
-    std::vector<int> removed;
-    BIDSPanel::Callbacks callbacks;
-    callbacks.selection_changed = [&picked](int node) {
-        picked.push_back(node);
-    };
-    callbacks.remove = [&removed](int node) {
-        removed.push_back(node);
-    };
-    panel.set_callbacks(std::move(callbacks));
-    panel.set_bids_tree(bids);
-    panel.select(raw.item);
+    tree.add_listener([&picked, &tree](ItemTree::Change change) {
+        if (change == ItemTree::Change::Selection) {
+            picked.push_back(tree.current());
+        }
+    });
+    tree.select(item);
+    picked.clear();
 
     // As drawn with the bundled fonts, the raw file selected
     {
@@ -589,16 +693,17 @@ void test_tree_in_form_view()
         target.pixel_height = 860;
         SoftwareRenderer renderer;
         renderer.set_fonts(fonts);
-        CHECK(scene_golden::matches_png(renderer.render(golden.frame(target), golden.resources()), GOLDEN_DIR "/bids_panel.png"));
+        CHECK(scene_golden::matches_png(renderer.render(golden.frame(target), golden.resources()), GOLDEN_DIR "/tree_panel.png"));
     }
-    panel.select(-1);
-    CHECK(picked.empty());
+    tree.select(-1);
+    CHECK(picked == std::vector<int>({-1}));
+    picked.clear();
 
     FormView view(panel);
     CountingSurface surface;
     view.attach(&surface);
     view.set_view_size(360, 1200);
-    const std::string key = BIDSPanel::tree_key;
+    const std::string key = TreePanel::tree_key;
     const auto pointer = [&view](const Rect& rect, PointerEvent::Type type = PointerEvent::Type::Press) {
         PointerEvent press;
         press.type = type;
@@ -610,7 +715,7 @@ void test_tree_in_form_view()
     // Rows: sub-01, ses-01, func, raw.fif, average, sub-02, ses-02
     CHECK(view.item_rect(key, 6).has_value() && !view.item_rect(key, 7));
     CHECK(view.expander_rect(key, second).has_value() && !view.expander_rect(key, average) && !view.expander_rect(key, secondSession));
-    CHECK(pointer(*view.item_rect(key, 3)) && panel.selected() == raw.item && picked == std::vector<int>({raw.item}));
+    CHECK(pointer(*view.item_rect(key, 3)) && tree.current() == item && picked == std::vector<int>({item}));
 
     // A click on a marker collapses the node; the rows below move up
     const Rect marker = *view.expander_rect(key, session);
@@ -620,48 +725,48 @@ void test_tree_in_form_view()
     press.y = marker.center().y;
     press.button = MouseButton::Left;
     const int updates = surface.updates;
-    CHECK(view.handle_pointer(press) && !panel.items().is_expanded(session) && surface.updates > updates);
-    CHECK(panel.selected() == raw.item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 4));
-    CHECK(view.handle_pointer(press) && panel.items().is_expanded(session));
+    CHECK(view.handle_pointer(press) && !tree.is_expanded(session) && surface.updates > updates);
+    CHECK(tree.current() == item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 4));
+    CHECK(view.handle_pointer(press) && tree.is_expanded(session));
 
     // A double click on a row selects and toggles it
-    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && panel.selected() == subject);
-    CHECK(!panel.items().is_expanded(subject) && !view.item_rect(key, 3));
-    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && panel.items().is_expanded(subject));
+    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && tree.current() == subject);
+    CHECK(!tree.is_expanded(subject) && !view.item_rect(key, 3));
+    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && tree.is_expanded(subject));
 
     // The keys: Down and Up between rows, Left collapses or goes up, Right expands or goes down
     press_key(view, Key::Down);
-    CHECK(panel.selected() == session);
+    CHECK(tree.current() == session);
     press_key(view, Key::Left);
-    CHECK(!panel.items().is_expanded(session) && panel.selected() == session);
+    CHECK(!tree.is_expanded(session) && tree.current() == session);
     press_key(view, Key::Right);
-    CHECK(panel.items().is_expanded(session) && panel.selected() == session);
+    CHECK(tree.is_expanded(session) && tree.current() == session);
     press_key(view, Key::Right);
-    CHECK(panel.selected() == raw.folder);
+    CHECK(tree.current() == folder);
     press_key(view, Key::Down);
     press_key(view, Key::Down);
-    CHECK(panel.selected() == average);
+    CHECK(tree.current() == average);
     press_key(view, Key::Left);
-    CHECK(panel.selected() == raw.item);
+    CHECK(tree.current() == item);
     press_key(view, Key::Up);
-    CHECK(panel.selected() == raw.folder);
+    CHECK(tree.current() == folder);
 
     // Delete asks the owner to remove the node, but not a subject
     press_key(view, Key::Delete);
-    CHECK(removed == std::vector<int>({raw.folder}));
-    panel.select(subject);
+    CHECK(panel.removed == std::vector<int>({folder}));
+    tree.select(subject);
     KeyEvent del;
     del.key = Key::Delete;
-    CHECK(!view.handle_key(del) && removed.size() == 1);
+    CHECK(!view.handle_key(del) && panel.removed.size() == 1);
 
     // A box of fewer rows scrolls with the wheel and keeps the selection in view
-    panel.items().set_visible_rows(3);
+    tree.set_visible_rows(3);
     view.set_view_size(360, 1200);
     CHECK(!view.item_rect(key, 3));
     press_key(view, Key::Down);
     press_key(view, Key::Down);
     press_key(view, Key::Down);
-    CHECK(panel.selected() == raw.item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 0));
+    CHECK(tree.current() == item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 0));
     WheelEvent wheel;
     const Rect box = *view.editor_rect(key);
     wheel.x = box.center().x;
@@ -812,6 +917,7 @@ int main()
     test_structure_and_visibility();
     test_item_list();
     test_lists_in_form_view();
+    test_channel_selection_of_a_measurement();
     test_item_tree();
     test_tree_in_form_view();
     test_host_services();

@@ -12,8 +12,7 @@
  * The rows are the channels of the measurement info; the columns show the channel number, original name, alias,
  * the name the channel has in a 2-D sensor layout, kind, MEG type, unit, layout position, digitizer position,
  * active filter, coil type, bad flag and number of compensators. ChannelTable maps MEG and EEG channel names to
- * layout names ("MEG 0113", "EEG 001") and finds rows by name, without a GUI toolkit; viz::qt::ChannelInfoModel
- * adapts it to a Qt item model.
+ * layout names ("MEG 0113", "EEG 001") and finds rows by name, without a GUI toolkit.
  */
 
 #ifndef VIZ_CHANNEL_TABLE_H

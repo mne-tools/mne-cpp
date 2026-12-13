@@ -2,7 +2,6 @@
   "$comment": "Doxygen compounds deliberately left out of the API registry and site (release gate G3). scripts/doxy2mdx/audit_registry.py --check fails on any public class in the Doxygen XML that is neither registered nor matched here, and on any entry here that matches nothing. Every entry needs a reason.",
   "namespaces": {
     "std": "Standard library.",
-    "Ui": "Qt Designer generated form classes.",
     "mne::viz::surface_keys": "String-key constants for the surface lookups of the brain view, not types."
   },
   "classes": {

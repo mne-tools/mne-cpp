@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests the toolkit-independent view models ChannelTable, SpectrumTable and BIDSTree without Qt.
+ * @brief    Tests the toolkit-independent view models ChannelTable and SpectrumTable without Qt.
  */
 
 //=============================================================================================================
@@ -17,7 +17,6 @@
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/viz/models/bids_tree.h>
 #include <mne/viz/models/channel_table.h>
 #include <mne/viz/models/spectrum_table.h>
 
@@ -93,6 +92,14 @@ void test_channel_table()
     CHECK(table.is_bad(2) && !table.is_bad(0));
     CHECK(table.bad_channels() == StringList{"EEG-001"});
     CHECK(table.text(3, ChannelTable::Column::Number) == "3");
+    // The columns of a row as an item view shows them
+    CHECK(table.text(2, ChannelTable::Column::OriginalName) == "EEG-001" && table.text(2, ChannelTable::Column::Alias) == "EEG-001");
+    CHECK(table.text(2, ChannelTable::Column::MappedLayoutName) == "EEG 001");
+    CHECK(table.text(0, ChannelTable::Column::MegType) == "MEG_grad");
+    CHECK(table.text(2, ChannelTable::Column::Kind) == std::to_string(FIFFV_EEG_CH));
+    CHECK(table.text(2, ChannelTable::Column::Unit) == std::to_string(table.info()->chs[2].unit));
+    CHECK(table.text(2, ChannelTable::Column::CoilType) == std::to_string(table.info()->chs[2].chpos.coil_type));
+    CHECK(table.text(2, ChannelTable::Column::ActiveFilter).empty() && table.text(2, ChannelTable::Column::Compensators) == "0");
     CHECK(table.text(2, ChannelTable::Column::Bad) == "true");
     CHECK(table.text(0, ChannelTable::Column::Digitizer) == "(1|-2|3.5)");
     CHECK(table.text(0, ChannelTable::Column::Position) == "(0|0)");
@@ -145,52 +152,6 @@ void test_spectrum_table()
     CHECK(std::abs(log.freq_scale()[1] - std::log10(100.0 / 3.0 + 1.0) / std::log10(2.0 * 100.0 / 3.0 + 1.0)) < 1e-12);
 }
 
-void test_bids_tree()
-{
-    CHECK(BIDSTree::subject_name("01 a") == "sub-01a" && BIDSTree::subject_name("sub-02") == "sub-02");
-    CHECK(BIDSTree::session_name("x") == "ses-x");
-    CHECK(BIDSTree::folder_name(BIDSTree::Behavioral) == "beh" && BIDSTree::folder_name(20) == "unknown");
-
-    BIDSTree tree;
-    const int subject = tree.add_subject("01");
-    const int session = tree.add_session(subject, "01");
-    CHECK(tree.node(session).subject == subject && tree.node(session).parent == subject);
-
-    const BIDSTree::Placement raw = tree.add_data_to_session(session, "raw.fif", BIDSTree::Functional);
-    CHECK(raw.folder_created && tree.node(raw.folder).name == "func");
-    const BIDSTree::Placement raw2 = tree.add_data_to_session(session, "raw2.fif", BIDSTree::Functional);
-    CHECK(!raw2.folder_created && raw2.folder == raw.folder);
-    CHECK((tree.path(raw2.item) == std::vector<int>{0, 0, 0, 1}));
-
-    const int average = tree.add_to_data(raw.item, "avg", 20);
-    CHECK(tree.node(average).session == session && tree.node(average).subject == subject);
-
-    // Sessions go to every subject with the name, which are then numbered
-    const int other = tree.add_subject("sub-01");
-    const std::vector<int> sessions = tree.add_session("sub-01", "02");
-    CHECK(sessions.size() == 2 && tree.node(subject).name == "sub-011" && tree.node(other).name == "sub-012");
-    CHECK(tree.add_session("sub-01", "03").empty());
-
-    // Moving the last item out of a folder removes the folder; the item keeps its id and sub-items
-    const BIDSTree::Placement moved = tree.move_data(raw.item, sessions[1]);
-    CHECK(moved.item == raw.item && moved.folder_created);
-    CHECK(tree.node(raw.item).session == sessions[1] && tree.node(average).subject == other);
-    CHECK(tree.contains(raw.folder));
-    tree.move_data(raw2.item, sessions[1]);
-    CHECK(!tree.contains(raw.folder));
-    CHECK(tree.node(moved.folder).children.size() == 2);
-
-    tree.move_session(sessions[1], subject);
-    CHECK(tree.node(raw.item).subject == subject && tree.node(sessions[1]).parent == subject);
-
-    tree.rename(other, "sub-x");
-    CHECK(tree.node(other).name == "sub-x");
-    tree.remove(subject);
-    CHECK(!tree.contains(subject) && !tree.contains(raw.item) && !tree.contains(average));
-    CHECK((tree.subjects() == std::vector<int>{other}));
-    CHECK(tree.node(other).children.empty() && (tree.path(other) == std::vector<int>{0}));
-}
-
 } // namespace
 
 //=============================================================================================================
@@ -202,7 +163,6 @@ int main()
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
         {"channel_table", test_channel_table},
         {"spectrum_table", test_spectrum_table},
-        {"bids_tree", test_bids_tree},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

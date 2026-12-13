@@ -6,14 +6,12 @@
 
 # mne_viz_qt is the Qt backend of mne_viz: a host (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), the QRhi
 # renderer of GPU frames and host services. Figures, forms, panels, the workbench and the 3-D brain scene are
-# toolkit-free in mne_viz; the host shows them like any other client. The QWidget forms and views and the Qt item
-# models in kit/ and viewers/ remain only for MNE Analyze 2.x (TASK 16).
+# toolkit-free in mne_viz; the host shows them like any other client.
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_qt LANGUAGES CXX)
 
 # Handle qt uic, moc, rrc automatically
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
@@ -32,28 +30,13 @@ set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate ShaderTools)
 
 set(SOURCES
-    services/qtsettingsstore.cpp
     host/sceneinput.cpp
     renderer/scenepainter.cpp
     renderer/rhiframerenderer.cpp
-    detail/map_value.h
-    viewers/abstractview.cpp
-    viewers/progressview.cpp
-    viewers/multiviewwindow.cpp
-    viewers/multiview.cpp
-    kit/itemlistview.cpp
-    kit/itemtreeview.cpp
-    kit/panelwidget.cpp
     services/qttheme.cpp
-    services/svg_writer.cpp
-    kit/sceneviewport.cpp
-    kit/settingspanel.cpp
     host/qt_workbench_host.cpp
     host/render_surface_view.cpp
     host/workbench_window.cpp
-    viewers/helpers/evoked_set_model.cpp
-    viewers/helpers/channel_info_model.cpp
-    viewers/helpers/bids_view_model.cpp
 )
 
 set(HEADERS
@@ -62,36 +45,15 @@ set(HEADERS
     host/sceneinput.h
     renderer/scenepainter.h
     renderer/rhiframerenderer.h
-    viewers/abstractview.h
-    viewers/progressview.h
-    viewers/multiviewwindow.h
-    viewers/multiview.h
-    kit/itemlistview.h
-    kit/itemtreeview.h
-    kit/panelwidget.h
     services/qttheme.h
-    kit/sceneviewport.h
-    kit/settingspanel.h
     host/qt_workbench_host.h
     host/render_surface_view.h
     host/workbench_window.h
-    viewers/helpers/evoked_set_model.h
-    viewers/helpers/selectionitem.h
-    viewers/helpers/channel_info_model.h
-    viewers/helpers/bids_view_model.h
     services/qtconversions.h
     host/qtdispatcher.h
-    services/qtsettingsstore.h
-    services/svg_writer.h
 )
 
-set(UI
-    viewers/formfiles/progressview.ui
-)
-
-set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/viewers/formfiles")
-
-add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${UI})
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 # ── QRhi / shader compilation ───────────────────────────────────────────────
 # The GLSL (Vulkan dialect) belongs to mne_viz (viz/gpu/shaders, one source per shader id); qsb compiles it here into

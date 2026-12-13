@@ -11,9 +11,7 @@
  *
  * mne_viz_qt shows the toolkit-free figures, views, panels and the workbench of mne_viz with Qt: a host
  * (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), a QRhi renderer of GPU frames and host services (theme,
- * settings, SVG export of QPainter-drawn widgets). The QWidget forms and views in kit/ and viewers/ remain only for
- * MNE Analyze 2.x, which TASK 16 retires. It is the only access header that includes Qt; mne/viz/viz.h stays free of
- * it.
+ * conversions). It is the only access header that includes Qt; mne/viz/viz.h stays free of it.
  */
 
 #ifndef VIZ_QT_VIZ_QT_H
@@ -31,28 +29,10 @@
 #include "host/sceneinput.h"
 #include "host/workbench_window.h"
 
-#include "kit/itemlistview.h"
-#include "kit/itemtreeview.h"
-#include "kit/panelwidget.h"
-#include "kit/sceneviewport.h"
-#include "kit/settingspanel.h"
-
 #include "renderer/rhiframerenderer.h"
 #include "renderer/scenepainter.h"
 
 #include "services/qtconversions.h"
-#include "services/qtsettingsstore.h"
 #include "services/qttheme.h"
-#include "services/svg_writer.h"
-
-#include "viewers/abstractview.h"
-#include "viewers/multiview.h"
-#include "viewers/multiviewwindow.h"
-#include "viewers/progressview.h"
-
-#include "viewers/helpers/bids_view_model.h"
-#include "viewers/helpers/channel_info_model.h"
-#include "viewers/helpers/evoked_set_model.h"
-#include "viewers/helpers/selectionitem.h"
 
 #endif // VIZ_QT_VIZ_QT_H

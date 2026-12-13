@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    The viz::Theme of the toolkit-free panels applied to Qt Widgets.
+ * @brief    The fonts of viz::Theme registered with Qt.
  */
 
 #ifndef VIZ_QT_QTTHEME_H
@@ -18,15 +18,6 @@
 //=============================================================================================================
 
 #include <mne/viz/backends/qt/viz_qt_global.h>
-#include <mne/viz/figures/theme.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QString>
-
-class QWidget;
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz::qt
@@ -34,28 +25,6 @@ class QWidget;
 
 namespace mne::viz::qt
 {
-
-//=============================================================================================================
-/**
- * @param[in] theme   Colours, fonts and metrics of the panels.
- *
- * @return A Qt style sheet that gives group boxes, fields, spin boxes, combo boxes and buttons the look of
- *         viz::FormView, so panels look alike in every backend.
- *
- * @since 3.0.0
- */
-VIZQTSHARED_EXPORT QString theme_style_sheet(const viz::Theme& theme);
-
-//=============================================================================================================
-/**
- * Gives a widget and its children the theme: style sheet, font and palette.
- *
- * @param[in] widget   Widget, e.g. a PanelWidget.
- * @param[in] theme    Colours, fonts and metrics of the panels.
- *
- * @since 3.0.0
- */
-VIZQTSHARED_EXPORT void apply_theme(QWidget* widget, const viz::Theme& theme);
 
 //=============================================================================================================
 /**

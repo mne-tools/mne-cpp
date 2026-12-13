@@ -425,9 +425,7 @@ add_subdirectory(test_viz_viewmodels)
 
 
 # New comprehensive coverage tests
-add_subdirectory(test_viz_qt_viewers)
 add_subdirectory(test_viz_qt_viewers2)
-add_subdirectory(test_viz_qt_viewers3)
 add_subdirectory(test_viz_qt_render_surface_view)
 add_subdirectory(test_viz_qt_headless)
 
@@ -447,8 +445,7 @@ add_subdirectory(test_dsp_display_preprocessing)
 # Communication library tests
 
 # Utils, disp, and mne_viz_qt coverage tests
-add_subdirectory(test_viz_qt_svg_writer)
-add_subdirectory(test_viz_qt_viewstate)
+add_subdirectory(test_viz_viewstate)
 add_subdirectory(test_viz_qt_brainsurface)
 
 # v2.1.0 coverage gap-closing tests
