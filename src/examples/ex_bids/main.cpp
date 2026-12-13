@@ -256,6 +256,15 @@ int main(int argc, char* argv[])
     }
     //! [bids_round_trip_figure]
 
+    //! [bids_dataset_read]
+    // The written dataset as a whole, from its sidecars alone: its subjects and each recording's metadata
+    const Expected<BIDSDataset> dataset = BIDSDataset::read(out.path());
+    const std::vector<std::string> subjects = BIDSDataset::entity_values(out.path(), "subject");
+    //! [bids_dataset_read]
+    const bool listed = dataset && dataset->recordings().size() == 2 && subjects == std::vector<std::string>{"01", "02"} &&
+        dataset->participant("02") != nullptr && dataset->recordings().front().sfreq.has_value();
+    ok &= expect(listed, std::format("the written dataset lists {} recordings of the subjects {}", dataset ? dataset->recordings().size() : 0, mne::join(subjects, ", ")));
+
     std::println("{}", ok ? "All bids checks passed." : "bids checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -34,6 +34,7 @@
 #include "bids/bids_channel.h"
 #include "bids/bids_const.h"
 #include "bids/bids_coordinate_system.h"
+#include "bids/bids_dataset.h"
 #include "bids/bids_dataset_description.h"
 #include "bids/bids_electrode.h"
 #include "bids/bids_event.h"

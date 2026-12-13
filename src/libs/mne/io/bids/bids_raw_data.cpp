@@ -22,6 +22,7 @@
 #include "bids_channel.h"
 #include "bids_dataset_description.h"
 #include "bids_const.h"
+#include "bids_tsv_file.h"
 #include <mne/io/edf/edf_reader.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 
@@ -32,6 +33,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <format>
 #include <map>
@@ -255,6 +258,38 @@ std::string_view channelTypeDescription(int kind)
 }
 
 //=========================================================================================================
+/** @return The BIDS type of a channel: MEG and MEG reference channels by their coil, as mne-bids writes them. */
+std::string_view bidsChannelType(const ChannelInfo& ch)
+{
+    if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_REF_MEG_CH) {
+        if (const std::optional<std::string_view> type = bids_lookup(FIFF_COIL_TO_BIDS_MEG_TYPE, ch.chpos.coil_type)) {
+            return *type;
+        }
+        // A coil mne-bids does not know: a gradiometer measures T/m
+        const bool gradiometer = ch.unit == FIFF_UNIT_T_M;
+        if (ch.kind == FIFFV_REF_MEG_CH) {
+            return gradiometer ? "MEGREFGRADPLANAR" : "MEGREFMAG";
+        }
+        return gradiometer ? "MEGGRADPLANAR" : "MEGMAG";
+    }
+    return bids_lookup(FIFF_KIND_TO_BIDS_TYPE, ch.kind).value_or("MISC");
+}
+
+//=========================================================================================================
+/** @return The description of a BIDS channel type of MEG, as mne-bids writes it; empty for another type. */
+std::string_view megTypeDescription(std::string_view type)
+{
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 7> descriptions{{{"MEGGRADAXIAL", "Axial Gradiometer"},
+                                                                                                {"MEGREFGRADAXIAL", "Axial Gradiometer Reference"},
+                                                                                                {"MEGGRADPLANAR", "Planar Gradiometer"},
+                                                                                                {"MEGREFGRADPLANAR", "Planar Gradiometer Reference"},
+                                                                                                {"MEGMAG", "Magnetometer"},
+                                                                                                {"MEGREFMAG", "Magnetometer Reference"},
+                                                                                                {"MEGOTHER", "MEG Other"}}};
+    return bids_lookup(descriptions, type).value_or(std::string_view());
+}
+
+//=========================================================================================================
 std::vector<BIDSChannel> buildChannelRecords(const Info& info)
 {
     std::vector<BIDSChannel> records;
@@ -263,14 +298,15 @@ std::vector<BIDSChannel> buildChannelRecords(const Info& info)
     for (const ChannelInfo& ch : info.chs) {
         BIDSChannel rec;
         rec.name = ch.ch_name;
-        rec.type = bids_lookup(FIFF_KIND_TO_BIDS_TYPE, ch.kind).value_or("MISC");
+        rec.type = bidsChannelType(ch);
         rec.units = fiffUnitToBidsString(ch.unit, ch.unit_mul);
         rec.samplingFreq = std::format("{:.10g}", static_cast<double>(info.sfreq));
         rec.lowCutoff = info.highpass > 0.0f ? std::format("{:.10g}", static_cast<double>(info.highpass)) : "n/a";
         rec.highCutoff = info.lowpass > 0.0f ? std::format("{:.10g}", static_cast<double>(info.lowpass)) : "n/a";
         rec.notch = "n/a";
         rec.status = info.isBad(ch.ch_name) ? "bad" : "good";
-        rec.description = channelTypeDescription(ch.kind);
+        const std::string_view meg = megTypeDescription(rec.type);
+        rec.description = meg.empty() ? channelTypeDescription(ch.kind) : meg;
 
         records.push_back(std::move(rec));
     }
@@ -561,6 +597,65 @@ bool copyBrainVisionFiles(const std::filesystem::path& srcVhdr, const BIDSPath& 
     }
 
     return true;
+}
+
+//=========================================================================================================
+/** Adds the subject to participants.tsv at the root, as mne-bids does: a row of "n/a" values beside its id. */
+bool writeParticipant(const BIDSPath& bidsPath)
+{
+    const std::filesystem::path path = bidsPath.root() / "participants.tsv";
+    const std::string id = "sub-" + bidsPath.subject();
+    std::vector<std::string> headers;
+    std::vector<BIDSTSVRow> rows;
+    if (fileExists(path)) {
+        rows = BIDSTSVFile::read_tsv(path, headers);
+    }
+    if (headers.empty()) {
+        headers = {"participant_id", "age", "sex", "hand", "weight", "height"};
+    }
+    if (std::ranges::any_of(rows, [&id](const BIDSTSVRow& row) { return BIDSTSVFile::value(row, "participant_id") == id; })) {
+        return true;
+    }
+    rows.push_back(BIDSTSVRow{{"participant_id", id}});
+    return BIDSTSVFile::write_tsv(path, headers, rows);
+}
+
+//=========================================================================================================
+/** @return The acquisition time of a measurement date as mne-bids writes it in scans.tsv, or "n/a". */
+std::string acquisitionTime(const Info& info)
+{
+    if (info.meas_date[0] == 0) {
+        return "n/a";
+    }
+    const std::chrono::sys_seconds seconds{std::chrono::seconds(info.meas_date[0])};
+    return std::format("{:%Y-%m-%dT%H:%M:%S}.{:06}Z", seconds, std::max(info.meas_date[1], 0));
+}
+
+//=========================================================================================================
+/** Lists the data file in the scans.tsv of its subject and session with its acquisition time, as mne-bids does. */
+bool writeScan(const BIDSPath& bidsPath, const Info& info)
+{
+    std::filesystem::path folder = bidsPath.root() / ("sub-" + bidsPath.subject());
+    std::string name = "sub-" + bidsPath.subject();
+    if (!bidsPath.session().empty()) {
+        folder /= "ses-" + bidsPath.session();
+        name += "_ses-" + bidsPath.session();
+    }
+    const std::filesystem::path path = folder / (name + "_scans.tsv");
+    const std::string file = bidsPath.datatype() + "/" + bidsPath.basename();
+    std::vector<std::string> headers;
+    std::vector<BIDSTSVRow> rows;
+    if (fileExists(path)) {
+        rows = BIDSTSVFile::read_tsv(path, headers);
+    }
+    if (headers.empty()) {
+        headers = {"filename", "acq_time"};
+    }
+    // The file was just written: its row says when it was acquired
+    std::erase_if(rows, [&file](const BIDSTSVRow& row) { return BIDSTSVFile::value(row, "filename") == file; });
+    rows.push_back(BIDSTSVRow{{"filename", file}, {"acq_time", acquisitionTime(info)}});
+    std::ranges::sort(rows, {}, [](const BIDSTSVRow& row) { return std::string(BIDSTSVFile::value(row, "filename")); });
+    return BIDSTSVFile::write_tsv(path, headers, rows);
 }
 
 //=========================================================================================================
@@ -931,7 +1026,17 @@ BIDSPath BIDSRawData::write(const BIDSPath& bidsPath,
     }
 
     //=========================================================================================================
-    // Step 8 — Write dataset_description.json (never overwrite)
+    // Step 8 — List the subject in participants.tsv and the file in its session's scans.tsv
+    //=========================================================================================================
+    if (!writeParticipant(bidsPath)) {
+        mne::Log::warning("[BIDSRawData::write] Failed to write participants.tsv");
+    }
+    if (!writeScan(bidsPath, raw.info)) {
+        mne::Log::warning("[BIDSRawData::write] Failed to write scans.tsv");
+    }
+
+    //=========================================================================================================
+    // Step 9 — Write dataset_description.json (never overwrite)
     //=========================================================================================================
     {
         const std::filesystem::path descPath = bidsPath.root() / "dataset_description.json";

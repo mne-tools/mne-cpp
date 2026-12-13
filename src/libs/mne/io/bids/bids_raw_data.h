@@ -154,7 +154,9 @@ public:
      * 4. *_electrodes.tsv + *_coordsystem.json
      * 5. *_events.tsv
      * 6. *_{datatype}.json  (iEEG sidecar)
-     * 7. dataset_description.json
+     * 7. participants.tsv (the subject) and the session's *_scans.tsv (the file and its acquisition time), as
+     *    mne-bids writes them; MEG channels are typed by their coil in channels.tsv (MEGGRADPLANAR, MEGMAG, ...)
+     * 8. dataset_description.json
      *
      * @param[in] bidsPath   Target BIDSPath (root, subject, task, datatype, suffix, extension).
      * @param[in] sourcePath Path to the original raw data file to copy.

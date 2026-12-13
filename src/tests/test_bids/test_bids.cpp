@@ -26,6 +26,7 @@
 #include <mne/io/bids/bids_electrode.h>
 #include <mne/io/bids/bids_event.h>
 #include <mne/io/bids/bids_coordinate_system.h>
+#include <mne/io/bids/bids_dataset.h>
 #include <mne/io/bids/bids_dataset_description.h>
 #include <mne/io/bids/bids_raw_data.h>
 #include <mne/io/bids/bids_tsv_file.h>
@@ -146,6 +147,7 @@ public:
     void testBrainVisionReaderVariants();
     void testWriteFromInfoAndReadRejects();
     void testWriteSidecarsPerDatatype();
+    void testDatasetReadsRecordingsFromSidecars();
 
     // BIDSPath setter/getter coverage
     void testPathSettersGetters();
@@ -1097,6 +1099,141 @@ void TestBids::testWriteSidecarsPerDatatype()
 
 //=============================================================================================================
 
+void TestBids::testDatasetReadsRecordingsFromSidecars()
+{
+    // A recording of a planar gradiometer, a magnetometer, a bad EEG channel and a trigger, with two events
+    BIDSRawData data;
+    mne::Info& info = data.raw.info;
+    info.sfreq = 200.0f;
+    info.linefreq = 50.0f;
+    info.meas_date[0] = 1700000000; // 2023-11-14T22:13:20 UTC
+    info.meas_date[1] = 250000;
+    for (const auto& [name, kind, unit, coil] : {std::tuple{"MEG 0112", FIFFV_MEG_CH, FIFF_UNIT_T_M, FIFFV_COIL_VV_PLANAR_T1},
+                                                 std::tuple{"MEG 0111", FIFFV_MEG_CH, FIFF_UNIT_T, FIFFV_COIL_VV_MAG_T1},
+                                                 std::tuple{"MEG 0113", FIFFV_MEG_CH, FIFF_UNIT_T_M, FIFFV_COIL_NONE},
+                                                 std::tuple{"EEG 001", FIFFV_EEG_CH, FIFF_UNIT_V, FIFFV_COIL_EEG},
+                                                 std::tuple{"STI 014", FIFFV_STIM_CH, FIFF_UNIT_NONE, FIFFV_COIL_NONE}}) {
+        mne::ChannelInfo ch;
+        ch.ch_name = name;
+        ch.kind = kind;
+        ch.unit = unit;
+        ch.chpos.coil_type = coil;
+        info.chs.push_back(ch);
+        info.ch_names.push_back(ch.ch_name);
+    }
+    info.nchan = static_cast<int>(info.chs.size());
+    info.bads = {"EEG 001"};
+    data.raw.first_samp = 0;
+    data.raw.last_samp = 399;
+    data.events = {BIDSEvent{0.5f, 0.0f, 100, 1, "auditory"}, BIDSEvent{1.0f, 0.0f, 200, 2, "visual"}};
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    BIDSRawData::WriteOptions opts;
+    opts.copyData = false;
+    BIDSPath first(dir.path(), "01", "01", "audvis", "meg", "meg", ".fif");
+    first.set_run("1");
+    BIDSPath run2 = first;
+    run2.set_run("2");
+    MNE_VERIFY(data.write(first, {}, opts) == first);
+    MNE_VERIFY(data.write(run2, {}, opts) == run2);
+    // Written again, the run keeps one row in scans.tsv and its subject one in participants.tsv
+    opts.overwrite = true;
+    MNE_VERIFY(data.write(run2, {}, opts) == run2);
+    info.meas_date[0] = 0;
+    info.bads.clear();
+    data.events.clear();
+    const BIDSPath eeg(dir.path(), "02", {}, "rest", "eeg", "eeg", ".edf");
+    MNE_VERIFY(data.write(eeg, {}, opts) == eeg);
+    // Only the sidecars were written: the data files are empty stand-ins, which reading the sidecars never opens
+    for (const BIDSPath& written : {first, run2, eeg}) {
+        MNE_VERIFY(mne::write_text_file(written.file_path(), {}).has_value());
+    }
+
+    // MEG channels are typed by their coil (a coil mne-bids does not know by its unit), as mne-bids writes them
+    const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(first.channels_tsv_path().file_path());
+    MNE_COMPARE(channels.size(), std::size_t{5});
+    MNE_COMPARE(channels[0].type, std::string("MEGGRADPLANAR"));
+    MNE_COMPARE(channels[0].description, std::string("Planar Gradiometer"));
+    MNE_COMPARE(channels[1].type, std::string("MEGMAG"));
+    MNE_COMPARE(channels[2].type, std::string("MEGGRADPLANAR"));
+    std::vector<std::string> headers;
+    const std::vector<BIDSTSVRow> participants = BIDSTSVFile::read_tsv(dir.path() / "participants.tsv", headers);
+    MNE_COMPARE(participants.size(), std::size_t{2});
+    MNE_COMPARE(headers.front(), std::string("participant_id"));
+    MNE_COMPARE(std::string(BIDSTSVFile::value(participants[1], "participant_id")), std::string("sub-02"));
+    MNE_COMPARE(std::string(BIDSTSVFile::value(participants[1], "age")), std::string("n/a"));
+    const std::vector<BIDSTSVRow> scans = BIDSTSVFile::read_tsv(dir.path() / "sub-01" / "ses-01" / "sub-01_ses-01_scans.tsv", headers);
+    MNE_COMPARE(scans.size(), std::size_t{2});
+    MNE_COMPARE(std::string(BIDSTSVFile::value(scans[0], "filename")), std::string("meg/sub-01_ses-01_task-audvis_run-01_meg.fif"));
+    MNE_COMPARE(std::string(BIDSTSVFile::value(scans[0], "acq_time")), std::string("2023-11-14T22:13:20.250000Z"));
+    MNE_COMPARE(std::string(BIDSTSVFile::value(BIDSTSVFile::read_tsv(dir.path() / "sub-02" / "sub-02_scans.tsv", headers).front(), "acq_time")), std::string("n/a"));
+
+    // Derived data and hidden folders are no part of the dataset
+    const std::filesystem::path derived = dir.path() / "derivatives" / "pipeline" / "sub-03" / "meg";
+    std::filesystem::create_directories(derived);
+    MNE_VERIFY(mne::write_text_file(derived / "sub-03_task-audvis_meg.fif", {}).has_value());
+    std::filesystem::create_directories(dir.path() / ".cache");
+    MNE_VERIFY(mne::write_text_file(dir.path() / ".cache" / "sub-04_task-x_meg.fif", {}).has_value());
+    MNE_COMPARE(BIDSPath(dir.path(), {}, {}, {}, "meg", "meg", ".fif").match().size(), std::size_t{2});
+
+    // As mne_bids.get_entity_vals gives them: from every file name, sidecars too
+    MNE_COMPARE(BIDSDataset::entity_values(dir.path(), "subject"), (std::vector<std::string>{"01", "02"}));
+    MNE_COMPARE(BIDSDataset::entity_values(dir.path(), "session"), std::vector<std::string>{"01"});
+    MNE_COMPARE(BIDSDataset::entity_values(dir.path(), "run"), (std::vector<std::string>{"01", "02"}));
+    MNE_COMPARE(BIDSDataset::entity_values(dir.path(), "task"), (std::vector<std::string>{"audvis", "rest"}));
+    MNE_VERIFY(BIDSDataset::entity_values(dir.path(), "suffix").empty());
+
+    const mne::Expected<BIDSDataset> dataset = BIDSDataset::read(dir.path());
+    MNE_VERIFY(dataset.has_value());
+    MNE_COMPARE(dataset->root(), dir.path());
+    MNE_COMPARE(dataset->participants().size(), std::size_t{2});
+    MNE_VERIFY(dataset->participant("02") != nullptr);
+    MNE_VERIFY(dataset->participant("03") == nullptr);
+    MNE_COMPARE(dataset->description().bidsVersion, std::string("1.9.0"));
+    const std::vector<BIDSRecording>& recordings = dataset->recordings();
+    MNE_COMPARE(recordings.size(), std::size_t{3});
+    const BIDSRecording& meg = recordings[0];
+    MNE_COMPARE(meg.path.basename(), std::string("sub-01_ses-01_task-audvis_run-01_meg.fif"));
+    MNE_COMPARE(meg.sfreq.value_or(0.0), 200.0);
+    MNE_COMPARE(meg.line_freq.value_or(0.0), 50.0);
+    MNE_COMPARE(meg.duration.value_or(0.0), 399.0 / 200.0);
+    MNE_COMPARE(meg.channel_types, (std::map<std::string, int, std::less<>>{{"eeg", 1}, {"grad", 2}, {"mag", 1}, {"stim", 1}}));
+    MNE_COMPARE(meg.channel_count(), 5);
+    MNE_COMPARE(meg.bads, std::vector<std::string>{"EEG 001"});
+    MNE_COMPARE(meg.events.value_or(-1), 2);
+    MNE_VERIFY(meg.digitized.has_value() && !*meg.digitized);
+    MNE_COMPARE(meg.acq_time, std::string("2023-11-14T22:13:20.250000Z"));
+    // The session's coordsystem.json serves every run
+    MNE_COMPARE(meg.coordsystem.filename(), std::filesystem::path("sub-01_ses-01_coordsystem.json"));
+    MNE_COMPARE(recordings[1].path.run(), std::string("02"));
+    const BIDSRecording& edf = recordings[2];
+    MNE_COMPARE(edf.path.datatype(), std::string("eeg"));
+    MNE_VERIFY(edf.bads.empty());
+    MNE_VERIFY(!edf.events.has_value());
+    MNE_VERIFY(edf.acq_time.empty());
+    MNE_VERIFY(edf.digitized.has_value() && !*edf.digitized);
+    // A sidecar's "n/a" leaves the value unset; a lone data file has none of them
+    const BIDSPath lone(dir.path(), "05", {}, "rest", "eeg", "eeg", ".bdf");
+    MNE_VERIFY(lone.mkdirs());
+    MNE_VERIFY(mne::write_text_file(lone.file_path(), {}).has_value());
+    MNE_VERIFY(mne::write_text_file(lone.sidecar_json_path().file_path(), R"({"SamplingFrequency": "n/a", "PowerLineFrequency": "n/a"})").has_value());
+    const BIDSRecording alone = BIDSDataset::read_recording(lone);
+    MNE_VERIFY(!alone.sfreq && !alone.line_freq && !alone.duration && alone.channel_types.empty() && alone.channels.empty());
+    MNE_VERIFY(!alone.sidecar.empty());
+
+    // A file name that is no BIDS name, a folder that is no dataset, and none at all
+    MNE_VERIFY(!BIDSPath::from_file(dir.path(), dir.path() / "README").has_value());
+    MNE_VERIFY(!BIDSPath::from_file(dir.path(), dir.path() / "notes_draft_meg.fif").has_value());
+    MNE_VERIFY(!BIDSPath::from_file(dir.path(), dir.path() / "task-rest_meg.json").has_value());
+    MNE_COMPARE(BIDSPath::from_file(dir.path(), dir.path() / "sub-01" / "sub-01_scans.tsv")->datatype(), std::string());
+    mne::TemporaryDirectory empty;
+    MNE_VERIFY(!BIDSDataset::is_dataset(empty.path()));
+    MNE_COMPARE(BIDSDataset::read(empty.path()).error().code, mne::ErrorCode::InvalidArgument);
+    MNE_COMPARE(BIDSDataset::read(empty.path() / "missing").error().code, mne::ErrorCode::NotFound);
+}
+
+//=============================================================================================================
+
 void TestBids::testWriteFromInfoAndReadRejects()
 {
     // Sidecars written from an in-memory recording: one channel of every BIDS type, filters and metadata
@@ -1342,4 +1479,4 @@ void TestBids::testBidsGlobalBuildInfo()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestBids, MNE_TEST(testPathConstruction), MNE_TEST(testPathSidecarDerivation), MNE_TEST(testChannelsReadTsv), MNE_TEST(testChannelsWriteRoundTrip), MNE_TEST(testElectrodesReadTsv), MNE_TEST(testElectrodesWriteRoundTrip), MNE_TEST(testEventsReadTsv), MNE_TEST(testEventsWriteRoundTrip), MNE_TEST(testCoordinateSystemReadJson), MNE_TEST(testCoordinateSystemWriteRoundTrip), MNE_TEST(testDatasetDescriptionRead), MNE_TEST(testDatasetDescriptionWriteRoundTrip), MNE_TEST(testSidecarsReportUnreadableFiles), MNE_TEST(testReadBrainVision), MNE_TEST(testReadEdf), MNE_TEST(testWriteRoundTrip), MNE_TEST(testBrainVisionReaderMatchesPython), MNE_TEST(testBrainVisionReaderVariants), MNE_TEST(testWriteFromInfoAndReadRejects), MNE_TEST(testWriteSidecarsPerDatatype), MNE_TEST(testPathSettersGetters), MNE_TEST(testPathValidation), MNE_TEST(testPathEquality), MNE_TEST(testBidsGlobalBuildInfo))
+MNE_TEST_MAIN(TestBids, MNE_TEST(testPathConstruction), MNE_TEST(testPathSidecarDerivation), MNE_TEST(testChannelsReadTsv), MNE_TEST(testChannelsWriteRoundTrip), MNE_TEST(testElectrodesReadTsv), MNE_TEST(testElectrodesWriteRoundTrip), MNE_TEST(testEventsReadTsv), MNE_TEST(testEventsWriteRoundTrip), MNE_TEST(testCoordinateSystemReadJson), MNE_TEST(testCoordinateSystemWriteRoundTrip), MNE_TEST(testDatasetDescriptionRead), MNE_TEST(testDatasetDescriptionWriteRoundTrip), MNE_TEST(testSidecarsReportUnreadableFiles), MNE_TEST(testReadBrainVision), MNE_TEST(testReadEdf), MNE_TEST(testWriteRoundTrip), MNE_TEST(testBrainVisionReaderMatchesPython), MNE_TEST(testBrainVisionReaderVariants), MNE_TEST(testWriteFromInfoAndReadRejects), MNE_TEST(testWriteSidecarsPerDatatype), MNE_TEST(testDatasetReadsRecordingsFromSidecars), MNE_TEST(testPathSettersGetters), MNE_TEST(testPathValidation), MNE_TEST(testPathEquality), MNE_TEST(testBidsGlobalBuildInfo))

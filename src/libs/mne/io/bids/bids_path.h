@@ -47,6 +47,7 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -329,6 +330,17 @@ public:
      * @return Matching paths, sorted by file path.
      */
     std::vector<BIDSPath> match() const;
+
+    /**
+     * Reads the entities, suffix and extension of a file of a BIDS dataset from its name, and its datatype from
+     * its folder (none for a file in a subject or session folder), as mne_bids.get_bids_path_from_fname does;
+     * labels are kept as written (run "1" stays "1").
+     * @param[in] root  The root of the dataset.
+     * @param[in] file  A file of the dataset, e.g. root/sub-01/meg/sub-01_task-rest_meg.fif.
+     * @return The path, or nothing for a name that is no BIDS file name (no subject, a part without key before the suffix).
+     * @since 3.0.0
+     */
+    static std::optional<BIDSPath> from_file(const std::filesystem::path& root, const std::filesystem::path& file);
 
     //=========================================================================================================
     // Validation

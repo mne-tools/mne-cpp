@@ -26,6 +26,8 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include <optional>
+#include <system_error>
 #include <utility>
 
 //=============================================================================================================
@@ -312,6 +314,61 @@ bool BIDSPath::mkdirs() const
 
 //=============================================================================================================
 
+std::optional<BIDSPath> BIDSPath::from_file(const std::filesystem::path& root, const std::filesystem::path& file)
+{
+    const std::string name = mne::utf8_from_path(file.filename());
+    const std::size_t dot = name.find('.');
+    if (name.starts_with('.') || dot == std::string::npos)
+        return std::nullopt;
+
+    BIDSPath p;
+    p.m_sRoot = root;
+    p.m_sExtension = name.substr(dot);
+    const std::string dirName = mne::utf8_from_path(file.parent_path().filename());
+    if (!dirName.starts_with("sub-") && !dirName.starts_with("ses-"))
+        p.m_sDatatype = dirName;
+
+    const mne::StringList parts = mne::split(std::string_view(name).substr(0, dot), '_');
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        const std::size_t dash = parts[i].find('-');
+        if (dash == std::string::npos) {
+            // Only the last part may be the suffix
+            if (i != parts.size() - 1)
+                return std::nullopt;
+            p.m_sSuffix = parts[i];
+            continue;
+        }
+        const std::string_view key = std::string_view(parts[i]).substr(0, dash);
+        std::string val = parts[i].substr(dash + 1);
+        // Labels are kept as on disk (the run and split setters would pad), so the path names the file found
+        if (key == "sub")
+            p.m_sSubject = std::move(val);
+        else if (key == "ses")
+            p.m_sSession = std::move(val);
+        else if (key == "task")
+            p.m_sTask = std::move(val);
+        else if (key == "acq")
+            p.m_sAcquisition = std::move(val);
+        else if (key == "run")
+            p.m_sRun = std::move(val);
+        else if (key == "proc")
+            p.m_sProcessing = std::move(val);
+        else if (key == "space")
+            p.m_sSpace = std::move(val);
+        else if (key == "recording")
+            p.m_sRecording = std::move(val);
+        else if (key == "split")
+            p.m_sSplit = std::move(val);
+        else if (key == "desc")
+            p.m_sDescription = std::move(val);
+    }
+    if (p.m_sSubject.empty())
+        return std::nullopt;
+    return p;
+}
+
+//=============================================================================================================
+
 std::vector<BIDSPath> BIDSPath::match() const
 {
     // Like mne_bids.BIDSPath.match: every set entity must equal the file's, unset ones match anything
@@ -324,60 +381,18 @@ std::vector<BIDSPath> BIDSPath::match() const
          it != std::filesystem::recursive_directory_iterator();
          it.increment(error)) {
         const std::string name = mne::utf8_from_path(it->path().filename());
-        if (name.starts_with('.')) {
+        // Hidden folders, and the derived and source data beside the raw data (mne_bids ignores them too)
+        if (name.starts_with('.') || (it.depth() == 0 && (name == "derivatives" || name == "sourcedata"))) {
             if (it->is_directory(error))
                 it.disable_recursion_pending();
             continue;
         }
         if (!it->is_regular_file(error))
             continue;
-        const std::size_t dot = name.find('.');
-        if (dot == std::string::npos)
+        std::optional<BIDSPath> found = from_file(m_sRoot, it->path());
+        if (!found)
             continue;
-
-        BIDSPath p;
-        p.m_sRoot = m_sRoot;
-        p.m_sExtension = name.substr(dot);
-        const std::string dirName = mne::utf8_from_path(it->path().parent_path().filename());
-        if (!dirName.starts_with("sub-") && !dirName.starts_with("ses-"))
-            p.m_sDatatype = dirName;
-
-        bool valid = true;
-        const mne::StringList parts = mne::split(std::string_view(name).substr(0, dot), '_');
-        for (std::size_t i = 0; i < parts.size() && valid; ++i) {
-            const std::size_t dash = parts[i].find('-');
-            if (dash == std::string::npos) {
-                // Only the last part may be the suffix
-                valid = (i == parts.size() - 1);
-                p.m_sSuffix = parts[i];
-                continue;
-            }
-            const std::string_view key = std::string_view(parts[i]).substr(0, dash);
-            std::string val = parts[i].substr(dash + 1);
-            // Labels are kept as on disk (the run and split setters would pad), so the path names the file found
-            if (key == "sub")
-                p.m_sSubject = std::move(val);
-            else if (key == "ses")
-                p.m_sSession = std::move(val);
-            else if (key == "task")
-                p.m_sTask = std::move(val);
-            else if (key == "acq")
-                p.m_sAcquisition = std::move(val);
-            else if (key == "run")
-                p.m_sRun = std::move(val);
-            else if (key == "proc")
-                p.m_sProcessing = std::move(val);
-            else if (key == "space")
-                p.m_sSpace = std::move(val);
-            else if (key == "recording")
-                p.m_sRecording = std::move(val);
-            else if (key == "split")
-                p.m_sSplit = std::move(val);
-            else if (key == "desc")
-                p.m_sDescription = std::move(val);
-        }
-        if (!valid || p.m_sSubject.empty())
-            continue;
+        BIDSPath& p = *found;
 
         const std::array<std::pair<const std::string*, const std::string*>, 13> wanted{{
             {&m_sSubject, &p.m_sSubject},
