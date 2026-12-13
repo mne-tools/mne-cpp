@@ -1,0 +1,89 @@
+---
+id: sha512
+title: "mne::SHA512"
+sidebar_label: SHA512
+sidebar_position: 109
+---
+
+# SHA512
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/sha512.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/sha512.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/sha512.h>`
+
+```cpp
+class mne::SHA512
+```
+
+Computes SHA-512 digests in one call or incrementally, e.g.
+
+for Ed25519 (`ed25519.h`).
+
+Use `to_hex()` from `string_utils.h` for the hex text of a digest.
+
+---
+
+## Public Methods
+
+### update(data)
+
+Appends bytes to the hashed message.
+
+**Parameters:**
+
+- **data** : *std::span&lt; const std::byte &gt;*
+  The bytes to append.
+
+**Returns:**
+
+- *[SHA512](/docs/api/base/sha512) &* — This hash, to chain calls.
+
+---
+
+### update(text)
+
+Appends text, as its bytes, to the hashed message.
+
+**Parameters:**
+
+- **text** : *std::string_view*
+  The text to append.
+
+**Returns:**
+
+- *[SHA512](/docs/api/base/sha512) &* — This hash, to chain calls.
+
+---
+
+### digest()
+
+**Returns:**
+
+- *Digest* — The digest of everything appended so far; more data can still be appended.
+
+---
+
+## Static Methods
+
+### hash(data)
+
+**Parameters:**
+
+- **data** : *std::span&lt; const std::byte &gt;*
+  The message.
+
+**Returns:**
+
+- *Digest* — The digest of `data`.
+
+---
+
+## Example
+
+No example of its own: A hash used by ed25519_sign() and ed25519_verify(); mne_launcher verifies the signed manifests with them, and test_base_ed25519 checks it against FIPS 180-4 and Python's hashlib.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

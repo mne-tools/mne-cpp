@@ -1,0 +1,351 @@
+---
+id: launcher
+title: "mne::Launcher"
+sidebar_label: Launcher
+sidebar_position: 268
+---
+
+# Launcher
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/launcher.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/launcher.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/launcher.h>`
+
+```cpp
+class mne::Launcher
+```
+
+The installs, updates and removals of MNE-CPP's components on this computer.
+
+Not thread-safe: one operation at a time per object; between processes a lock file in the person's state folder refuses a second launcher that changes components at the same time ("busy").
+
+---
+
+## Public Methods
+
+### Launcher(options)
+
+**Parameters:**
+
+- **options** : *Options*
+  The folders, the manifest and the trust.
+
+---
+
+### set_text_fetcher(fetcher)
+
+**Parameters:**
+
+- **fetcher** : *TextFetcher*
+  Reads the manifest and its signature; the default runs curl for http(s).
+
+---
+
+### set_file_fetcher(fetcher)
+
+**Parameters:**
+
+- **fetcher** : *FileFetcher*
+  Downloads archives; the default runs curl for http(s), with resume.
+
+---
+
+### set_lockout(lockout)
+
+**Parameters:**
+
+- **lockout** : *Lockout*
+  Says why nothing may change now; the default reads the instance files of the running applications (an MNE Scan with an open device).
+
+---
+
+### set_elevation(elevation)
+
+**Parameters:**
+
+- **elevation** : *Elevation*
+  Runs operations for everyone with administrator rights; empty: they fail with elevation_required.
+
+---
+
+### channel()
+
+**Returns:**
+
+- *LauncherChannel* — The channel followed: the policy's, else `Options::channel`, else the person's settings, else stable.
+
+---
+
+### channel_managed()
+
+**Returns:**
+
+- *bool* — Whether the administrator's policy decides the channel.
+
+---
+
+### set_channel(chosen)
+
+**Parameters:**
+
+- **chosen** : *LauncherChannel*
+  The channel to follow.
+
+**Returns:**
+
+- *LauncherExpected&lt; void &gt;* — Nothing, or "managed" (the policy decides it) or "failed".
+
+---
+
+### default_scope()
+
+**Returns:**
+
+- *InstallScope* — The scope new components get: the person's settings, else "user".
+
+---
+
+### set_default_scope(chosen)
+
+**Parameters:**
+
+- **chosen** : *InstallScope*
+  The scope.
+
+**Returns:**
+
+- *LauncherExpected&lt; void &gt;* — Nothing, or "failed".
+
+---
+
+### manifest_url()
+
+**Returns:**
+
+- *std::string* — The URL of the channel's manifest.
+
+---
+
+### trusted_keys()
+
+**Returns:**
+
+- *std::vector&lt; [TrustedKey](/docs/api/engine/trusted-key) &gt;* — The trusted keys: pinned, the policy's and the options'.
+
+---
+
+### layout(scope)
+
+**Parameters:**
+
+- **scope** : *InstallScope*
+  A scope.
+
+**Returns:**
+
+- *const [InstallLayout](/docs/api/engine/install-layout) &* — Its folders.
+
+---
+
+### manifest(refresh, task)
+
+Fetches, verifies and parses the channel's manifest; once per object unless `refresh`.
+
+Offline, the last verified manifest of the channel is used (verified again).
+
+**Parameters:**
+
+- **refresh** : *bool*
+  Fetch again.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Cancellation.
+
+**Returns:**
+
+- *LauncherExpected&lt; const [ComponentManifest](/docs/api/engine/component-manifest) * &gt;* — The manifest, or manifest_unavailable, signature_invalid, manifest_invalid or stale_manifest.
+
+---
+
+### installed()
+
+**Returns:**
+
+- *std::vector&lt; [InstalledComponent](/docs/api/engine/installed-component) &gt;* — The components installed by the launcher (both scopes) and those adopted; one per id, the launcher's copy first. Offline; `discover()` refreshes the adopted ones.
+
+---
+
+### find_installed(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A component.
+
+**Returns:**
+
+- *std::optional&lt; [InstalledComponent](/docs/api/engine/installed-component) &gt;* — It, if installed (see `installed()`).
+
+---
+
+### discover()
+
+Finds what native packages and copies unpacked by hand hold, for the components of the manifest (the last verified one), and records them as adopted; adoptions whose copy is gone are forgotten.
+
+**Returns:**
+
+- *std::vector&lt; [InstalledComponent](/docs/api/engine/installed-component) &gt;* — The adopted components.
+
+---
+
+### status(online, task)
+
+**Parameters:**
+
+- **online** : *bool*
+  Whether to fetch the manifest (else the last verified one, if any).
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Cancellation.
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — \{"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url) or "manifest_error", "locked_out", "components": [\{"id", "name", "kind", "description", "available", "installed" (the record or null), "update_available", "download_size", "running"\}]\}.
+
+---
+
+### install(ids, scope, task)
+
+Installs components of the manifest with their dependencies; one already at the manifest's version is left.
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The components.
+
+- **scope** : *std::optional&lt; InstallScope &gt;*
+  For whom; nothing: `default_scope()` (an installed component keeps its scope).
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Progress, cancellation and how long to wait for running programs.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"installed": [\{"id", "version", "previous", "scope", "staged"\}], "unchanged": [ids]\}, or the error.
+
+---
+
+### update(ids, task)
+
+Updates installed components to the manifest's versions; an adopted copy gets a copy managed by the launcher beside it.
+
+The launcher itself goes first when the manifest needs a newer one.
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The components; empty: every installed one with a newer version.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Progress, cancellation and waiting.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"installed": [...], "unchanged": [ids], "superseded": [\{"id", "origin", "location"\}]\}, or the error.
+
+---
+
+### remove(ids, task)
+
+Removes components the launcher installed, with all their versions; refused for one another installed component needs ("required_by") and for an adopted copy ("not_managed").
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The components.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Cancellation and waiting.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"removed": [ids], "freed_bytes"\}, or the error.
+
+---
+
+### repair(ids, task)
+
+Checks every file of the current versions against the hashes taken at installation and installs a damaged version again from the archive it came from.
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The components; empty: every one the launcher installed.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Progress, cancellation and waiting.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"repaired": [\{"id", "version", "damaged": [files]\}], "intact": [ids]\}, or the error.
+
+---
+
+### rollback(ids, task)
+
+Switches components back to their previous version (the current one becomes the previous).
+
+**Parameters:**
+
+- **ids** : *const std::vector&lt; std::string &gt; &*
+  The components.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Cancellation and waiting.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — \{"rolled_back": [\{"id", "version", "previous"\}]\}, or the error.
+
+---
+
+### apply_staged_update()
+
+Switches a staged version of the launcher itself (see `install()`) to current; called when the launcher starts.
+
+**Returns:**
+
+- *LauncherExpected&lt; std::optional&lt; std::string &gt; &gt;* — The version switched to, nothing if none was staged, or application_running (another launcher runs from the current version).
+
+---
+
+### running_programs(component)
+
+**Parameters:**
+
+- **component** : *const [InstalledComponent](/docs/api/engine/installed-component) &*
+  An installed component.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — Its programs that run now, e.g. "mne_scan (pid 4711)": instance files of its executables and processes whose executable lies in its folder; this process is left out.
+
+---
+
+### locked_out()
+
+**Returns:**
+
+- *std::string* — Why nothing may change now (the lockout); empty if it may.
+
+---
+
+## Example
+
+No example of its own: Installs and removes software in the person's folders and reads a signed manifest from the network, so a standalone example would change the computer; mne_launcher is its program and test_engine_launcher and test_mne_launcher exercise it against local manifests and a loopback server.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

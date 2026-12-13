@@ -284,11 +284,11 @@ const Events events = Events::find_events(raw).value(); // rising edges on STI 0
 Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const EpochData& firstEpoch = *epochs.front();
 Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
-// mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
-ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
+// mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -2.4857e-11 T/m
+ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -2.4856977661053185e-11, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 2.312112435473983e-09, 1e-6),
              "Epochs/EpochData: 6 epochs of event 1 match mne.Epochs");
-// mne Epochs.average(): |MEG| = 6.0801e-13 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
-ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.080119131626428e-13, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
+// mne Epochs.average(): |MEG| = 1.9923e-09 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
+ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 1.992333437051348e-09, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
              "Epochs::average matches mne Epochs.average");
 ````
 

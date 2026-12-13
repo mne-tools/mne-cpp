@@ -13,12 +13,9 @@ sidebar_position: 0
 
 | Folder | Contents |
 |---|---|
-| `host/` | `RenderSurfaceView`, the QRhiWidget host of any `mne::viz::RenderSurfaceClient` (trace browsers, the 3-D brain scene), and the workbench window |
-| `renderer/` | The QRhi renderer of `mne::viz` GPU frames (`RhiFrameRenderer`) |
-| `kit/` | Widgets built from `mne::viz` descriptions: panels, settings panels, item list and tree views, scene viewports |
-| `services/` | Host services: `QtTheme`, `QtSettingsStore`, conversions between Qt and `mne::viz` types |
-| `plots/` | 2-D plots |
-| `viewers/` | Qt windows, widgets, settings panels built from `mne::viz::SettingsForm`, and Qt item models adapting the `mne::viz` view models |
+| `host/` | `RenderSurfaceView`, the QRhiWidget host of any `mne::viz::RenderSurfaceClient` (trace browsers, the 3-D brain scene, forms and figures), the workbench window and `QtWorkbenchHost`, which runs the application windows of the shared frame |
+| `renderer/` | The QRhi renderer of `mne::viz` GPU frames (`RhiFrameRenderer`) and the painter of display lists (`ScenePainter`) |
+| `services/` | Host services: the bundled fonts registered with Qt, conversions between Qt and `mne::viz` types |
 
 It is the only library that uses Qt (Qt Gui, which includes QRhi, and Qt Widgets). Further backends of `mne_viz` go next to it under `src/libs/mne/viz/backends/`.
 
@@ -37,7 +34,7 @@ The 3-D brain scene is toolkit-free: [`mne::viz::BrainSceneView`](/docs/api/viz/
 objects, cameras, panes, picking and streams, and describes every frame as a `GPUFrame`. This library only hosts it:
 `RenderSurfaceView` shows it like any other `RenderSurfaceClient` and `RhiFrameRenderer` draws its frames with QRhi
 (Metal, Vulkan, Direct3D or OpenGL); `queued_dispatcher()` hands the results of its loading and streaming threads to
-the GUI thread, and `QtSettingsStore` keeps its pane layout in `QSettings`.
+the GUI thread.
 
 ```cpp
 #include <mne/viz/viz.h>
@@ -56,6 +53,10 @@ surface.show();
 The Qt-only 3-D stack of earlier versions (`BrainView`, `BrainViewCore`, `BrainWindow`, `BrainTreeModel` and its tree
 items, `MultimodalScene`, `SliceObject`, `VideoOverlay`, `RayPicker`, `MultiViewLayout`, `SourceEstimateManager`,
 `SensorStreamManager`) was removed in v3.0.0; see the [Visualization library](/docs/api/viz/) for its counterparts.
+So were the QWidget forms, views and Qt item models of MNE Analyze 2.x (`PanelWidget`, `SettingsPanel`, `ItemListView`,
+`ItemTreeView`, `SceneViewport`, `MultiView`, `ProgressView`, `AbstractView`, `ChannelInfoModel`, `BIDSViewModel`,
+`EvokedSetModel`), `QtSettingsStore` and `SVGWriter`: panels are shown by `mne::viz::FormView` and `PanelView`, figures
+are written by `mne::viz::FigureWriter`.
 
 ### Doxygen Reference
 

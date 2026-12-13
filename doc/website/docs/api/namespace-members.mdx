@@ -7,12 +7,14 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 621 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 650 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
+- **acquisition_lockout** `[fn]` in [mne](/docs/api/core/) — The acquisition lockout across processes: an MNE Scan (or any application on the shared frame) whose instance file lists an open device.
 - **add_device_controls** `[fn]` in [mne](/docs/api/core/) — Adds one entry per control of an opened device, "devices/&lt;device&gt;/&lt;control id&gt;": a parameter is read when invoked without "value" and written with it, a command takes "arguments", a status is read.
+- **add_launcher_commands** `[fn]` in [mne](/docs/api/core/) — Registers the launcher.
 - **add_mcp_client_entry** `[fn]` in [mne](/docs/api/core/) — Writes or updates the server "mne" in the client's configuration file; creates the file and its folder if needed.
 - **add_model_store** `[fn]` in [mne](/docs/api/core/) — Adds the commands of a model store to a registry: "models.list" (observe), "models.install" (network, write file), "models.verify" (observe) and "models.remove" (write file).
 - **add_node_parameters** `[fn]` in [mne](/docs/api/core/) — Adds one entry per live parameter of every node of the graph an executor runs, "&lt;prefix&gt;/&lt;node&gt;/&lt;parameter&gt;": read when invoked without "value", set with it through the graph's mailbox at a block boundary or, for a restart parameter, by a rebuilt graph (`BlockExecutor::set_parameter()`), from the sample "at" ("now" or a sample index).
@@ -78,6 +80,8 @@ Index of 621 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **CommandLineType** `[enum]` in [mne](/docs/api/core/) — The type of an option's value or of a positional argument, as describe-json reports it.
 - **CommandOutcome** `[type]` in [mne](/docs/api/core/) — The result of an invocation: a JSON value matching the entry's result schema, or a [`CommandError`](/docs/api/engine/command-error).
 - **compare_versions** `[fn]` in [mne](/docs/api/core/) — Compares two versions.
+- **component_kind_name** `[fn]` in [mne](/docs/api/core/)
+- **ComponentKind** `[enum]` in [mne](/docs/api/core/) — What a component is.
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
 - **compute_bridged_electrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
@@ -137,6 +141,12 @@ Index of 621 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **DipoleFitProgress** `[type]` in [mne](/docs/api/core/) — Told how far a dipole fit has come: the fraction done, 0 to 1, and what it does.
+- **ed25519_public_key** `[fn]` in [mne](/docs/api/core/)
+- **ed25519_sign** `[fn]` in [mne](/docs/api/core/)
+- **ed25519_verify** `[fn]` in [mne](/docs/api/core/)
+- **Ed25519PublicKey** `[type]` in [mne](/docs/api/core/) — The public key of Ed25519: the encoded point [a]B.
+- **Ed25519Seed** `[type]` in [mne](/docs/api/core/) — The private key of Ed25519: 32 random bytes.
+- **Ed25519Signature** `[type]` in [mne](/docs/api/core/) — An Ed25519 signature: the encoded point R followed by the scalar S.
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
 - **effect_names** `[fn]` in [mne](/docs/api/core/)
@@ -160,6 +170,7 @@ Index of 621 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **ExecutionEventKind** `[enum]` in [mne](/docs/api/core/) — What happened.
 - **ExecutionMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
 - **exponentially_weighted_covariance** `[fn]` in [mne](/docs/api/core/) — The weighted covariance of every row of `data` over the whole recording, the newest sample with weight 1 and each older one `decay` times the next: numpy.cov(data, aweights=decay ** (N - 1 - t)).
+- **extract_tar_gz** `[fn]` in [mne](/docs/api/core/) — Unpacks a .tar.gz, or a plain .tar, into `destination` (created if needed); an entry that exists is replaced.
 - **extras_from_json** `[fn]` in [mne](/docs/api/core/)
 - **extras_to_json** `[fn]` in [mne](/docs/api/core/)
 - **factor_analysis_covariance** `[fn]` in [mne](/docs/api/core/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
@@ -247,8 +258,10 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **inference_device_from_name** `[fn]` in [mne](/docs/api/core/)
 - **inference_device_name** `[fn]` in [mne](/docs/api/core/)
 - **InferenceDevice** `[enum]` in [mne](/docs/api/core/) — Where a model runs: the processor, or an accelerator reached through a runtime's device API.
+- **install_scope_name** `[fn]` in [mne](/docs/api/core/)
 - **installation_kind_name** `[fn]` in [mne](/docs/api/core/)
 - **InstallationKind** `[enum]` in [mne](/docs/api/core/) — How the running MNE-CPP was installed.
+- **InstallScope** `[enum]` in [mne](/docs/api/core/) — For whom components are installed.
 - **instances_dir** `[fn]` in [mne](/docs/api/core/)
 - **inverse_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the inverse of a symmetric matrix A into the inverse of A + alpha u uᵀ in place, by the Sherman-Morrison formula: A⁻¹ - alpha (A⁻¹u)(A⁻¹u)ᵀ / (1 + alpha uᵀA⁻¹u).
 - **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
@@ -266,6 +279,14 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **KMeansStart** `[enum]` in [mne](/docs/api/core/) — Initialization strategy for K-Means clustering.
 - **kProductTile** `[var]` in [mne](/docs/api/core/) — Side of the tiles `add_tiled_product()` multiplies; Eigen packs a tile's two operands on the stack (32 kB each).
 - **latin1_to_utf8** `[fn]` in [mne](/docs/api/core/)
+- **launcher_architecture** `[fn]` in [mne](/docs/api/core/)
+- **launcher_channel_name** `[fn]` in [mne](/docs/api/core/)
+- **launcher_commands** `[fn]` in [mne](/docs/api/core/)
+- **launcher_key_id** `[fn]` in [mne](/docs/api/core/)
+- **launcher_pinned_keys** `[fn]` in [mne](/docs/api/core/) — The release keys pinned in this build: MNE-CPP's signing keys, the current one and, during a rotation, the next (see the developer documentation, "MNE Launcher").
+- **launcher_platform** `[fn]` in [mne](/docs/api/core/)
+- **LauncherChannel** `[enum]` in [mne](/docs/api/core/) — The release channels of MNE [`Launcher`](/docs/api/engine/launcher) (D63).
+- **LauncherExpected** `[type]` in [mne](/docs/api/core/) — A result or a [`LauncherError`](/docs/api/engine/launcher-error).
 - **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/core/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
 - **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
 - **local_clock** `[fn]` in [mne](/docs/api/core/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
@@ -376,7 +397,10 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **parameter_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a parameter value from JSON, e.g.
 - **parameter_to_json** `[fn]` in [mne](/docs/api/core/)
 - **ParameterApply** `[enum]` in [mne](/docs/api/core/) — When a parameter change takes effect.
+- **parse_component_kind** `[fn]` in [mne](/docs/api/core/)
+- **parse_install_scope** `[fn]` in [mne](/docs/api/core/)
 - **parse_iso8601** `[fn]` in [mne](/docs/api/core/)
+- **parse_launcher_channel** `[fn]` in [mne](/docs/api/core/)
 - **parse_mcp_client** `[fn]` in [mne](/docs/api/core/)
 - **parse_progress_line** `[fn]` in [mne](/docs/api/core/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
 - **parse_update_channel** `[fn]` in [mne](/docs/api/core/)
@@ -495,6 +519,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **ResumeMode** `[enum]` in [mne](/docs/api/core/) — How an output to a person leaves an incident.
 - **RingMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
+- **running_processes** `[fn]` in [mne](/docs/api/core/) — Lists the processes whose executable this user may read (proc_pidpath on macOS, /proc/&lt;pid&gt;/exe on Linux, QueryFullProcessImageNameW on Windows), e.g.
 - **safety_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a safety policy from the JSON of a setup document: model_to_stimulation ("allow", "refuse").
 - **safety_policy_to_json** `[fn]` in [mne](/docs/api/core/)
 - **SafetyHandler** `[type]` in [mne](/docs/api/core/) — The application's reaction to an incident at an output to a person whose reaction is `SafetyReaction::Handler`.
@@ -512,6 +537,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **set_this_thread_priority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
 - **setup_source_space** `[fn]` in [mne](/docs/api/core/) — Sets up the cortical source space of a subject as `mne.setup_source_space`(subject, spacing, surface, add_dist="patch") does: the sphere surface surf/?h.sphere is normalized, every point of a subdivided icosahedron (the ico-N surfaces of icos.fif) or octahedron takes its nearest sphere vertex (a vertex taken twice moves to the last free neighbor), the triangles of the icosahedron become the source triangulation, and with patch_info the surface distances from the sources (Dijkstra) give the nearest source of every vertex and the patch of every source.
 - **SetupProgress** `[type]` in [mne](/docs/api/core/) — Reports the progress of a long setup step and asks whether to go on.
+- **sign_manifest** `[fn]` in [mne](/docs/api/core/) — Signs a manifest, e.g.
 - **SignalGeometryKind** `[enum]` in [mne](/docs/api/core/) — What the channels of one sample form in space, as mne_acq's `StreamGeometryKind`.
 - **simulate_evoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
 - **simulate_evoked_noiseless** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data without noise.
@@ -590,6 +616,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
+- **trusted_key_from_hex** `[fn]` in [mne](/docs/api/core/)
 - **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
 - **UniversalBrainDevice** `[enum]` in [mne](/docs/api/core/) — The device whose input layer of the Universal Brain Model reads a recording.
 - **update_channel** `[fn]` in [mne](/docs/api/core/)
@@ -604,6 +631,8 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
 - **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
+- **verify_archive_signature** `[fn]` in [mne](/docs/api/core/)
+- **verify_manifest_signature** `[fn]` in [mne](/docs/api/core/) — Checks the detached signature of a manifest.
 - **version_within_pin** `[fn]` in [mne](/docs/api/core/)
 - **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.

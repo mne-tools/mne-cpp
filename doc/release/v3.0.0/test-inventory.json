@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 351,
+    "directories": 352,
     "registration": {
-      "unconditional": 344,
+      "unconditional": 345,
       "conditional": 4,
       "unregistered": 3
     },
@@ -18,12 +18,12 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 4,
-      "python": 16,
+      "python": 17,
       "sample-data": 43,
       "test-data": 129
     },
-    "gui": 6,
-    "with_qskip": 106,
+    "gui": 3,
+    "with_qskip": 107,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -54,10 +54,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -107,6 +109,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -162,6 +165,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -191,6 +195,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -360,6 +365,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -391,10 +400,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -444,6 +455,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -499,6 +511,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -528,6 +541,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -697,6 +711,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -728,10 +746,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -781,6 +801,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -836,6 +857,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -865,6 +887,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1034,6 +1057,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -1065,10 +1092,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -1118,6 +1147,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -1173,6 +1203,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -1202,6 +1233,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1371,6 +1403,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -1402,10 +1438,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -1455,6 +1493,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -1510,6 +1549,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -1539,6 +1579,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1708,6 +1749,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -1739,10 +1784,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -1792,6 +1839,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -1847,6 +1895,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -1876,6 +1925,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -2045,6 +2095,10 @@
           "test_viz_qt_colormap",
           "test_viz_qt_plots",
           "test_viz_qt_surface_view",
+          "test_viz_qt_svg_writer",
+          "test_viz_qt_viewers",
+          "test_viz_qt_viewers3",
+          "test_viz_qt_viewstate",
           "test_viz_rt_sweep",
           "test_writetofile_status"
         ]
@@ -3171,6 +3225,40 @@
       ]
     },
     {
+      "name": "test_base_ed25519",
+      "cmake": "src/tests/test_base_ed25519/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_base_ed25519"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SHA512"
+      ]
+    },
+    {
       "name": "test_base_json",
       "cmake": "src/tests/test_base_json/CMakeLists.txt",
       "registration": {
@@ -3330,7 +3418,7 @@
       "timeout": 60,
       "requirements": [],
       "gui": false,
-      "qskip_sites": 4,
+      "qskip_sites": 5,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -3343,7 +3431,8 @@
       },
       "registry_classes": [
         "ProcessOptions",
-        "ProcessResult"
+        "ProcessResult",
+        "RunningProcess"
       ]
     },
     {
@@ -3518,6 +3607,40 @@
         "SourceIndex",
         "StrongIndex",
         "VertexIndex"
+      ]
+    },
+    {
+      "name": "test_base_tar_archive",
+      "cmake": "src/tests/test_base_tar_archive/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_base_tar_archive"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "TarExtraction"
       ]
     },
     {
@@ -6544,6 +6667,52 @@
       },
       "registry_classes": [
         "TriggerOutput"
+      ]
+    },
+    {
+      "name": "test_engine_launcher",
+      "cmake": "src/tests/test_engine_launcher/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_launcher"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ComponentArchive",
+        "ComponentDependency",
+        "ComponentManifest",
+        "InstallLayout",
+        "InstalledComponent",
+        "InstalledVersion",
+        "Launcher",
+        "LauncherCommand",
+        "LauncherComponent",
+        "LauncherError",
+        "LauncherProgress",
+        "LauncherTask",
+        "TrustedKey"
       ]
     },
     {
@@ -11065,6 +11234,40 @@
       "registry_classes": []
     },
     {
+      "name": "test_mne_launcher",
+      "cmake": "src/tests/test_mne_launcher/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mne_launcher"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "python"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_mne_library",
       "cmake": "src/tests/test_mne_library/CMakeLists.txt",
       "registration": {
@@ -13851,12 +14054,12 @@
         "AverageLayoutFigure",
         "AverageLayoutPanel",
         "ButterflyFigure",
-        "ButterflyPanel",
         "ChartFigure",
         "EvokedAverages",
         "FigurePlacement",
         "FigureView",
         "FigureWriter",
+        "FilterResponseFigure",
         "PanelView",
         "PlacementPoint",
         "SceneFigure",
@@ -13937,7 +14140,6 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "BIDSPanel",
         "ChannelSelectionPanel",
         "FormView",
         "ItemList",
@@ -14108,80 +14310,6 @@
       ]
     },
     {
-      "name": "test_viz_qt_svg_writer",
-      "cmake": "src/tests/test_viz_qt_svg_writer/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_svg_writer"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "SVGWriter"
-      ]
-    },
-    {
-      "name": "test_viz_qt_viewers",
-      "cmake": "src/tests/test_viz_qt_viewers/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_viewers"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AbstractView",
-        "MultiView",
-        "PanelWidget",
-        "ProgressView",
-        "SettingsPanel"
-      ]
-    },
-    {
       "name": "test_viz_qt_viewers2",
       "cmake": "src/tests/test_viz_qt_viewers2/CMakeLists.txt",
       "registration": {
@@ -14201,80 +14329,6 @@
       "timeout": 60,
       "requirements": [],
       "gui": true,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "BIDSViewModel",
-        "ChannelInfoModel",
-        "EvokedSetModel",
-        "ItemListView",
-        "ItemTreeView",
-        "QtTextMetrics",
-        "SceneViewport",
-        "SelectionItem"
-      ]
-    },
-    {
-      "name": "test_viz_qt_viewers3",
-      "cmake": "src/tests/test_viz_qt_viewers3/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_viewers3"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_viz_qt_viewstate",
-      "cmake": "src/tests/test_viz_qt_viewstate/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_viewstate"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,
       "ci_excluded_on": [],
@@ -14287,11 +14341,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MemorySettingsStore",
-        "QtSettingsStore",
-        "SettingsStore",
-        "SubView",
-        "ViewVisibilityProfile"
+        "QtTextMetrics"
       ]
     },
     {
@@ -14463,27 +14513,15 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "ApplyToPanel",
-        "AverageSelectionPanel",
-        "AveragingPanel",
         "CompensatorPanel",
         "ConnectivityPanel",
-        "Control3DPanel",
-        "DipoleFitPanel",
         "FileSettingsStore",
-        "FilterDesignPanel",
-        "FilterResponseFigure",
-        "FilterSettingsPanel",
-        "ModalitySelectionPanel",
         "Panel",
         "ProjectorsPanel",
-        "RawViewPanel",
-        "ScalingPanel",
         "SettingChoice",
         "SettingField",
         "SettingsForm",
-        "TimeFrequencyPanel",
-        "TriggerDetectionPanel"
+        "TimeFrequencyPanel"
       ]
     },
     {
@@ -14717,9 +14755,45 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "BIDSTree",
         "ChannelTable",
         "SpectrumTable"
+      ]
+    },
+    {
+      "name": "test_viz_viewstate",
+      "cmake": "src/tests/test_viz_viewstate/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_viewstate"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "MemorySettingsStore",
+        "SettingsStore",
+        "SubView",
+        "ViewVisibilityProfile"
       ]
     },
     {

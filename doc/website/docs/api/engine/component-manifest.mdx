@@ -1,0 +1,88 @@
+---
+id: component-manifest
+title: "mne::ComponentManifest"
+sidebar_label: ComponentManifest
+sidebar_position: 262
+---
+
+# ComponentManifest
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/component_manifest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/component_manifest.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/component_manifest.h>`
+
+```cpp
+class mne::ComponentManifest
+```
+
+The manifest of a channel: its components and versions.
+
+---
+
+## Public Methods
+
+### find(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A component id.
+
+**Returns:**
+
+- *const [LauncherComponent](/docs/api/engine/launcher-component) ** — The component, or nullptr.
+
+---
+
+### resolve_url(url)
+
+**Parameters:**
+
+- **url** : *std::string_view*
+  An archive's URL.
+
+**Returns:**
+
+- *std::string* — `url` if it is absolute (has a scheme) or an absolute path, else resolved against base_url.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The manifest as JSON, in the form `parse()` reads.
+
+---
+
+## Static Methods
+
+### parse(json, base_url)
+
+Parses and checks a manifest: the schema, a known channel, unique ids that are safe as folder names (lowercase letters, digits, '-', '_', '.
+
+'; not a folder of a suite installation such as "bin" or "lib"), versions, 64-digit SHA-256s, archives with a platform, an architecture and a URL, dependencies that are in the manifest.
+
+**Parameters:**
+
+- **json** : *std::string_view*
+  The text of manifest.json.
+
+- **base_url** : *std::string_view*
+  Where it was read from, for relative URLs; a URL or a local path.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [ComponentManifest](/docs/api/engine/component-manifest) &gt;* — The manifest, or Format with what is wrong and where.
+
+---
+
+## Example
+
+No example of its own: Installs and removes software in the person's folders and reads a signed manifest from the network, so a standalone example would change the computer; mne_launcher is its program and test_engine_launcher and test_mne_launcher exercise it against local manifests and a loopback server.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

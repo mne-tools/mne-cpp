@@ -152,6 +152,7 @@
         "test_crossval_covariance",
         "test_ml_model_trainer",
         "test_mne_compute_raw_inverse",
+        "test_mne_launcher",
         "test_pybridge_python_runner",
         "test_tool_conversion_extended"
       ]
@@ -194,13 +195,13 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 367,
+      "line": 368,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 469,
+      "line": 470,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },

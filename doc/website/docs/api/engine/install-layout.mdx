@@ -1,0 +1,121 @@
+---
+id: install-layout
+title: "mne::InstallLayout"
+sidebar_label: InstallLayout
+sidebar_position: 267
+---
+
+# InstallLayout
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/install_layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/install_layout.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/install_layout.h>`
+
+```cpp
+struct mne::InstallLayout
+```
+
+The folders of one scope: where the components go and where the launcher keeps its records.
+
+---
+
+## Public Methods
+
+### component_dir(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A component.
+
+**Returns:**
+
+- *std::filesystem::path* — Its folder.
+
+---
+
+### version_dir(id, version)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A component.
+
+- **version** : *std::string_view*
+  A version.
+
+**Returns:**
+
+- *std::filesystem::path* — The folder of that version.
+
+---
+
+### record_file(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A component.
+
+**Returns:**
+
+- *std::filesystem::path* — Its record, component.json.
+
+---
+
+### downloads_dir()
+
+**Returns:**
+
+- *std::filesystem::path* — The folder of the downloads.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — \{"scope", "components", "state"\}.
+
+---
+
+## Static Methods
+
+### for_scope(which)
+
+**Parameters:**
+
+- **which** : *InstallScope*
+  A scope.
+
+**Returns:**
+
+- *[InstallLayout](/docs/api/engine/install-layout)* — The platform's folders of `which` (see the table of this file).
+
+---
+
+### at_root(root, which)
+
+**Parameters:**
+
+- **root** : *const std::filesystem::path &*
+  A folder.
+
+- **which** : *InstallScope*
+  The scope it stands for.
+
+**Returns:**
+
+- *[InstallLayout](/docs/api/engine/install-layout)* — The components in `root` and the state in root/launcher-state.
+
+---
+
+## Example
+
+No example of its own: Installs and removes software in the person's folders and reads a signed manifest from the network, so a standalone example would change the computer; mne_launcher is its program and test_engine_launcher and test_mne_launcher exercise it against local manifests and a loopback server.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

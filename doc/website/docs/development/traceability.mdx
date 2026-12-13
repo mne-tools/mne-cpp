@@ -8,16 +8,16 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-754 of 845 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+742 of 832 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
 | acq | yes | 77 | 77 | 100 % |
-| base | yes | 43 | 43 | 100 % |
+| base | yes | 46 | 46 | 100 % |
 | channels | yes | 14 | 13 | 93 % |
 | core | yes | 32 | 14 | 44 % |
 | dsp | yes | 63 | 61 | 97 % |
-| engine | yes | 91 | 91 | 100 % |
+| engine | yes | 104 | 104 | 100 % |
 | fwd | yes | 34 | 16 | 47 % |
 | inv | yes | 49 | 33 | 67 % |
 | io | yes | 32 | 14 | 44 % |
@@ -31,8 +31,8 @@ sidebar_label: Traceability
 | mna | no | 20 | 20 | 100 % |
 | mri | no | 9 | 6 | 67 % |
 | pybridge | no | 3 | 3 | 100 % |
-| viz | no | 266 | 265 | 100 % |
-| viz_qt | no | 20 | 19 | 95 % |
+| viz | no | 252 | 251 | 100 % |
+| viz_qt | no | 5 | 5 | 100 % |
 | viz_sdl | no | 2 | 2 | 100 % |
 
 ## Classes without a named test
@@ -47,4 +47,3 @@ sidebar_label: Traceability
 - **fs**: `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`
 - **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MRISlice`
 - **viz**: `VertexData`
-- **viz_qt**: `MultiViewWindow`

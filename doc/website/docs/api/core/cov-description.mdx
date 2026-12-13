@@ -25,7 +25,7 @@ Ported from covDataRec (MNE-C browser_types.h).
 // An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
 CovDescription covariance;
 covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
-covariance.rej.eegReject = 14.230782369752743e-9f;
+covariance.rej.eegReject = 46.5e-6f;
 CovDefinition preStim;
 preStim.events = {1, 2};
 preStim.tmin = -0.2f;
@@ -49,11 +49,11 @@ const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, 
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 445"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 447"
 // An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
 CovDescription covariance;
 covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
-covariance.rej.eegReject = 14.230782369752743e-9f;
+covariance.rej.eegReject = 46.5e-6f;
 CovDefinition preStim;
 preStim.events = {1, 2};
 preStim.tmin = -0.2f;
@@ -61,8 +61,8 @@ preStim.tmax = 0.0f;
 covariance.defs.push_back(preStim);
 const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
                                                             covariance.removeSampleMean, preStim.ignore, preStim.delay, &covariance.rej);
-// mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
-// keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
+// mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=46.5e-6)),
+// keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 9.431970843797748e-11
 ````
 
 ## Authors of this file

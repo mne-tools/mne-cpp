@@ -245,7 +245,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 470"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 472"
 const std::filesystem::path eveName = tmp.file_path("audvis-eve.fif");
 const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;

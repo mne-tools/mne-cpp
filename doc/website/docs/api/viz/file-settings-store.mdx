@@ -77,6 +77,23 @@ Writes every value to the file, making its directory if needed.
 
 ## Used in examples
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 593"
+// A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
+MemorySettingsStore viewSettings; // FileSettingsStore keeps the same keys in a file
+SubView pane = SubView::defaultForIndex(2);
+pane.surfaceType = "inflated";
+pane.visibility.setObjectVisible("dipoles", false);
+pane.save(viewSettings, "multi2_");
+SubView restored;
+restored.load(viewSettings, "multi2_");
+ok &= expect(restored.surfaceType == "inflated" && restored.brainShader == pane.brainShader && !restored.visibility.isObjectVisible("dipoles"),
+             "SubView: surface, shader and visibility round-trip through a settings store");
+````
+
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.

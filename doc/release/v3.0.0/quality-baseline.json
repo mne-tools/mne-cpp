@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 348,
+      "registered": 349,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -59,10 +59,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -112,6 +114,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -167,6 +170,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -196,6 +200,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "macos-26-qt-min": [
@@ -221,10 +226,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -274,6 +281,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -329,6 +337,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -358,6 +367,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "ubuntu-24.04": [
@@ -383,10 +393,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -436,6 +448,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -491,6 +504,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -520,6 +534,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "ubuntu-24.04-qt-min": [
@@ -545,10 +560,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -598,6 +615,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -653,6 +671,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -682,6 +701,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026": [
@@ -707,10 +727,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -760,6 +782,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -815,6 +838,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -844,6 +868,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026-qt-min": [
@@ -869,10 +894,12 @@
           "test_anonymize_paths",
           "test_anonymize_window",
           "test_atlas_lookup",
+          "test_base_ed25519",
           "test_base_latest_value",
           "test_base_portable_random",
           "test_base_shared_memory",
           "test_base_strong_index",
+          "test_base_tar_archive",
           "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
@@ -922,6 +949,7 @@
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_launcher",
           "test_engine_live",
           "test_engine_mcp_clients",
           "test_engine_model_store_commands",
@@ -977,6 +1005,7 @@
           "test_ml_ubm_encoder_python",
           "test_mna_file",
           "test_mne_acq_latency",
+          "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
           "test_mri_volume",
@@ -1006,6 +1035,7 @@
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
           "test_viz_source_surface_mapping",
+          "test_viz_viewstate",
           "test_viz_workbench"
         ]
       },
@@ -1030,12 +1060,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 850,
+      "public_api_units": 837,
       "exported_not_registered": 5,
       "example_eligible": 623,
       "eligible_backed_percent": 99.2,
       "snippets": 661,
-      "registered_test_percent": 89.23
+      "registered_test_percent": 89.18
     },
     "G4_screenshots": {
       "referenced_images": 109,
@@ -1101,11 +1131,11 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 1393,
+        "tokens_by_design": 538,
         "with_qt_outside_design": []
       },
       "tools": {
-        "count": 88,
+        "count": 89,
         "with_qt": [
           "acquisition/mne_acq"
         ],

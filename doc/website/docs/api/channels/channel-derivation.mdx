@@ -178,7 +178,7 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 507"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 509"
 const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage);
 RowVectorXi inputs(2);
 inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");

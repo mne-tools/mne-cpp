@@ -63,6 +63,7 @@ The documented classes this example uses most:
 - [BrainTextureView](../../api/viz/brain-texture-view.mdx)
 - [DipoleObject](../../api/viz/dipole-object.mdx)
 - [ElectrodeObject](../../api/viz/electrode-object.mdx)
+- [FileSettingsStore](../../api/viz/file-settings-store.mdx)
 - [GeometryInfo](../../api/viz/geometry-info.mdx)
 - [GPUFrameTarget](../../api/viz/gpu-frame-target.mdx)
 - [GPUFrame](../../api/viz/gpu-frame.mdx)
@@ -1134,7 +1135,7 @@ int main(int argc, char* argv[])
 
     //! [view_state_usage]
     // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
-    MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
+    MemorySettingsStore viewSettings; // FileSettingsStore keeps the same keys in a file
     SubView pane = SubView::defaultForIndex(2);
     pane.surfaceType = "inflated";
     pane.visibility.setObjectVisible("dipoles", false);

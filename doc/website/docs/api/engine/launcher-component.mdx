@@ -1,0 +1,56 @@
+---
+id: launcher-component
+title: "mne::LauncherComponent"
+sidebar_label: LauncherComponent
+sidebar_position: 263
+---
+
+# LauncherComponent
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/component_manifest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/component_manifest.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/component_manifest.h>`
+
+```cpp
+struct mne::LauncherComponent
+```
+
+One installable part of MNE-CPP as a manifest describes it.
+
+---
+
+## Public Methods
+
+### archive_for(platform, arch)
+
+**Parameters:**
+
+- **platform** : *std::string_view*
+  A platform, e.g. "macos".
+
+- **arch** : *std::string_view*
+  An architecture, e.g. "arm64".
+
+**Returns:**
+
+- *const [ComponentArchive](/docs/api/engine/component-archive) ** — The archive for them (an exact match first, then "universal", then "any"), or nullptr.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The component as JSON, in the manifest's form.
+
+---
+
+## Example
+
+No example of its own: Installs and removes software in the person's folders and reads a signed manifest from the network, so a standalone example would change the computer; mne_launcher is its program and test_engine_launcher and test_mne_launcher exercise it against local manifests and a loopback server.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
