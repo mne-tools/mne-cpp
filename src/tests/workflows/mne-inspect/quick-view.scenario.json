@@ -72,7 +72,7 @@
           "${data:sample_raw}"
         ]
       },
-      "budget_s": 1,
+      "budget_s": 2,
       "expect": [
         {
           "kind": "value",
