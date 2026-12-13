@@ -3232,6 +3232,17 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Scan in the workflow scenarios (T23.4; N11)
+
+- The replay runner drives MNE Scan: `mne-scan/digitize-and-record` and the new `mne-scan/replay-average-source`
+  (the sample data replayed, the left-ear tones averaged, the dSPM of the sample's MEG inverse operator) pass. The
+  averages equal MNE-Python 1.11 (55 epochs; peaks MEG 1332 at 84.9 ms, MEG 1441 at 78.3 ms, EEG 011 at 93.2 ms),
+  the dSPM peaks at lh vertex 70819 on the superior temporal gyrus at 101.6 ms, as in MNE-Python.
+- `mne_scan --headless --control --grant-agents`: a replay or test without an operator may act, on simulated devices
+  and file replays only (anything else is refused with `simulation_only`); without it agents only observe (D23).
+  `--window` serves the window's `ui.*` commands headless. `observe.result` names the peaks of evoked responses and
+  source estimates (vertex, aparc label, position). Setup `scan_sample_inverse.mna`. Scenario steps can wait (`until`).
+
 ### MNE Launcher: the window and the background process (T28.3, T28.4, D63; N11)
 
 - `mne_launcher_gui`, Qt-free on the SDL backend, Light and Dark in its own orange (`ThemeAccent::Orange`): the
