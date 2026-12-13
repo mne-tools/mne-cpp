@@ -196,6 +196,20 @@ BASESHARED_EXPORT std::filesystem::path user_settings_dir();
 
 //=============================================================================================================
 /**
+ * The per-user folder of what MNE-CPP programs cache and can make again, e.g. the previews of MNE Inspect: the
+ * variable MNE_CPP_CACHE_DIR if it is set, else the folder "cache" of user_settings_dir() when MNE_CPP_SETTINGS_DIR
+ * is set (so a test that points its settings at a temporary folder caches there too), else
+ * %LOCALAPPDATA%\MNE-CPP\Cache on Windows, ~/Library/Caches/MNE-CPP on macOS and $XDG_CACHE_HOME/mne-cpp (default
+ * ~/.cache/mne-cpp) elsewhere. The folder is not created.
+ *
+ * @return The folder.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::filesystem::path user_cache_dir();
+
+//=============================================================================================================
+/**
  * @return The name of this machine, like QSysInfo::machineHostName().
  */
 BASESHARED_EXPORT std::string host_name();

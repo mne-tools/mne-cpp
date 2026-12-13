@@ -800,6 +800,38 @@ std::filesystem::path mne::user_settings_dir()
 
 //=============================================================================================================
 
+std::filesystem::path mne::user_cache_dir()
+{
+    const auto variable = [](const char* name) -> std::string {
+        const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe): read-only
+        return value == nullptr ? std::string() : std::string(value);
+    };
+    if (const std::string overridden = variable("MNE_CPP_CACHE_DIR"); !overridden.empty()) {
+        return path_from_utf8(overridden);
+    }
+    if (!variable("MNE_CPP_SETTINGS_DIR").empty()) {
+        return user_settings_dir() / "cache";
+    }
+#if defined(_WIN32)
+    if (const wchar_t* local = _wgetenv(L"LOCALAPPDATA"); local != nullptr && *local != L'\0') { // NOLINT(concurrency-mt-unsafe): read-only
+        return std::filesystem::path(local) / "MNE-CPP" / "Cache";
+    }
+    return std::filesystem::temp_directory_path() / "MNE-CPP" / "Cache";
+#else
+    const std::string home = variable("HOME");
+#if defined(__APPLE__)
+    return std::filesystem::path(home.empty() ? "/tmp" : home) / "Library" / "Caches" / "MNE-CPP";
+#else
+    if (const std::string cache = variable("XDG_CACHE_HOME"); !cache.empty()) {
+        return std::filesystem::path(cache) / "mne-cpp";
+    }
+    return std::filesystem::path(home.empty() ? "/tmp" : home) / ".cache" / "mne-cpp";
+#endif
+#endif
+}
+
+//=============================================================================================================
+
 std::string mne::host_name()
 {
 #if defined(_WIN32)

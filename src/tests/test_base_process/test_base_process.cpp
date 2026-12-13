@@ -498,6 +498,19 @@ void TestBaseProcess::findsTheSettingsFolder()
     set_environment("MNE_CPP_SETTINGS_DIR", "");
     const std::filesystem::path folder = user_settings_dir();
     MNE_VERIFY(folder.filename() == "MNE-CPP" || folder.filename() == "mne-cpp");
+    // The cache: its own variable, else beside the settings a test points elsewhere, else the platform's folder
+    const char* cacheSet = std::getenv("MNE_CPP_CACHE_DIR"); // NOLINT(concurrency-mt-unsafe): one thread
+    const std::string previousCache = cacheSet != nullptr ? cacheSet : "";
+    set_environment("MNE_CPP_CACHE_DIR", utf8_from_path(dir.path() / "own"));
+    MNE_COMPARE(user_cache_dir(), dir.path() / "own");
+    set_environment("MNE_CPP_CACHE_DIR", "");
+    set_environment("MNE_CPP_SETTINGS_DIR", utf8_from_path(dir.path()));
+    MNE_COMPARE(user_cache_dir(), dir.path() / "cache");
+    set_environment("MNE_CPP_SETTINGS_DIR", "");
+    const std::filesystem::path cache = user_cache_dir();
+    MNE_VERIFY(cache != user_settings_dir());
+    MNE_VERIFY(cache.filename() == "MNE-CPP" || cache.filename() == "mne-cpp" || cache.filename() == "Cache");
+    set_environment("MNE_CPP_CACHE_DIR", previousCache);
     if (!previous.empty()) {
         set_environment("MNE_CPP_SETTINGS_DIR", previous);
     }
