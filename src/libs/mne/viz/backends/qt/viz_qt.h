@@ -32,6 +32,7 @@
 #include "renderer/rhiframerenderer.h"
 #include "renderer/scenepainter.h"
 
+#include "services/qt_tray.h"
 #include "services/qtconversions.h"
 #include "services/qttheme.h"
 

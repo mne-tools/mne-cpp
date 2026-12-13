@@ -16,12 +16,14 @@ endif()
 
 # The backend is a host (SDLHost: windows, input, run loop), a GPUFrame renderer (SDLGPURenderer on the SDL3 GPU API,
 # SDLOffscreenRenderer without a window) and the host services (pointer shapes, clipboard, input methods), as every
-# backend of mne_viz (scripts/quality/check_backend_structure.py)
+# backend of mne_viz (scripts/quality/check_backend_structure.py), and the tray icon (SDL_CreateTray) of programs
+# without a window
 set(SOURCES
   host/sdl_host.cpp
   renderer/sdl_gpu_renderer.cpp
   renderer/sdl_offscreen_renderer.cpp
   services/sdl_host_services.cpp
+  services/sdl_tray.cpp
 )
 
 # The public headers: free of SDL, so that consumers use SDL only through mne_viz_sdl
@@ -30,6 +32,7 @@ set(HEADERS
   viz_sdl_global.h
   host/sdl_host.h
   renderer/sdl_offscreen_renderer.h
+  services/sdl_tray.h
 )
 
 # Internal: SDLGPURenderer records into SDL command buffers of the hosts and the offscreen renderer; the precompiled

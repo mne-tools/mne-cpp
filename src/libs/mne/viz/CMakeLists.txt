@@ -133,6 +133,7 @@ set(SOURCES
   workbench/command_palette.cpp
   workbench/workbench_shell.cpp
   workbench/window_layout.cpp
+  workbench/tray_icon.cpp
   workbench/workbench_host.cpp
 )
 
@@ -272,6 +273,7 @@ set(HEADERS
   workbench/command_palette.h
   workbench/workbench_shell.h
   workbench/window_layout.h
+  workbench/tray_icon.h
   workbench/workbench_host.h
   viz.h
   viz_global.h

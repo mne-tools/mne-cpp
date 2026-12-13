@@ -60,7 +60,8 @@ enum class ThemeAccent
     Green,   /**< The green of the MNE Browse icon (88, 186, 71), darkened to a text-safe accent. @since 3.0.0 */
     Violet,  /**< The violet of the MNE Anonymize icon (94, 53, 177) with its lavender (168, 136, 230). @since 3.0.0 */
     Gold,    /**< The gold of the MNE Inspect icon (219, 170, 0), darkened to a text-safe ochre in the Light theme. @since 3.0.0 */
-    Teal     /**< The teal of the MNE Digitize icon (0, 122, 116) with its light teal (64, 184, 170), greener than the low-priority alarm teal. @since 3.0.0 */
+    Teal,    /**< The teal of the MNE Digitize icon (0, 122, 116) with its light teal (64, 184, 170), greener than the low-priority alarm teal. @since 3.0.0 */
+    Orange   /**< The orange of the MNE Launcher icon (232, 100, 26), darkened to a text-safe burnt orange (196, 78, 10) in the Light theme; the hue no other application has, between the red and the amber of the alarms. @since 3.0.0 */
 };
 
 //=============================================================================================================

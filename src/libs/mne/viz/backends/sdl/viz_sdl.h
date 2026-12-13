@@ -25,4 +25,6 @@
 
 #include "renderer/sdl_offscreen_renderer.h"
 
+#include "services/sdl_tray.h"
+
 #endif // VIZ_SDL_VIZ_SDL_H

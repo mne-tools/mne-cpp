@@ -33,6 +33,7 @@ set(SOURCES
     host/sceneinput.cpp
     renderer/scenepainter.cpp
     renderer/rhiframerenderer.cpp
+    services/qt_tray.cpp
     services/qttheme.cpp
     host/qt_workbench_host.cpp
     host/render_surface_view.cpp
@@ -45,6 +46,7 @@ set(HEADERS
     host/sceneinput.h
     renderer/scenepainter.h
     renderer/rhiframerenderer.h
+    services/qt_tray.h
     services/qttheme.h
     host/qt_workbench_host.h
     host/render_surface_view.h

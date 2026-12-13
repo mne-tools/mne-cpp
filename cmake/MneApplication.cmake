@@ -19,6 +19,7 @@ run time (``--backend qt|sdl``, D43).
         [WINDOWS_ICON <file.ico>] [MACOS_ICON <file.icns>]
         [BUNDLE_NAME <name> BUNDLE_IDENTIFIER <id>]
         [DOCUMENT_NAME <name> DOCUMENT_EXTENSIONS <ext>...]
+        [BACKENDS <backend>...]
         [INSTALL_DESTINATION <dir> | NO_INSTALL])
 
   Makes the console executable ``<target>`` from ``SOURCES``, links ``mne_viz``
@@ -26,7 +27,9 @@ run time (``--backend qt|sdl``, D43).
   (``MNE_BUILD_QT``), then ``mne_viz_sdl`` - and compiles one registration file
   per backend, generated from ``MneApplicationBackend.cpp.in``, plus the table
   ``mne::viz::application_backends()`` of them (``MneApplicationBackends.cpp.in``,
-  the default first). The registrations call the generic
+  the default first), with ``mne::viz::application_trays()``, each backend's
+  ``make_tray_icon()``. ``BACKENDS`` (e.g. ``sdl``) builds only those named,
+  e.g. for an application that must stay Qt-free (MNE Launcher, D63). The registrations call the generic
   ``mne::viz::<backend>::make_workbench_host()`` of the backend library, so the
   logic of an application has no conditional on the backends. The generated
   files lie in ``${CMAKE_BINARY_DIR}/generated/<target>``, outside ``src/``, so
@@ -63,20 +66,23 @@ run time (``--backend qt|sdl``, D43).
 set(_MNE_APPLICATION_TEMPLATES "${CMAKE_CURRENT_LIST_DIR}")
 
 function(mne_add_application target)
-    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME" "SOURCES;DOCUMENT_EXTENSIONS" ${ARGN})
+    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME" "SOURCES;DOCUMENT_EXTENSIONS;BACKENDS" ${ARGN})
     if(NOT APP_SOURCES)
         message(FATAL_ERROR "mne_add_application(${target}): SOURCES are missing")
     endif()
     add_executable(${target} ${APP_SOURCES})
     target_link_libraries(${target} PRIVATE mne_viz)
 
-    # The default backend comes first: qt when built with Qt, else sdl
+    # The default backend comes first: qt when built with Qt, else sdl; BACKENDS keeps only those named
+    if(NOT APP_BACKENDS)
+        set(APP_BACKENDS qt sdl)
+    endif()
     set(backends)
-    if(MNE_BUILD_QT AND TARGET mne_viz_qt)
+    if(MNE_BUILD_QT AND TARGET mne_viz_qt AND "qt" IN_LIST APP_BACKENDS)
         list(APPEND backends qt)
         target_link_libraries(${target} PRIVATE mne_viz_qt)
     endif()
-    if(TARGET mne_viz_sdl)
+    if(TARGET mne_viz_sdl AND "sdl" IN_LIST APP_BACKENDS)
         list(APPEND backends sdl)
         target_link_libraries(${target} PRIVATE mne_viz_sdl)
     endif()
@@ -84,12 +90,15 @@ function(mne_add_application target)
     set(MNE_APPLICATION_TARGET ${target})
     set(MNE_APPLICATION_BACKEND_DECLARATIONS "")
     set(MNE_APPLICATION_BACKEND_ENTRIES "")
+    set(MNE_APPLICATION_TRAY_ENTRIES "")
     foreach(MNE_APPLICATION_BACKEND IN LISTS backends)
         configure_file("${_MNE_APPLICATION_TEMPLATES}/MneApplicationBackend.cpp.in"
                        "${generated}/application_backend_${MNE_APPLICATION_BACKEND}.cpp" @ONLY)
         target_sources(${target} PRIVATE "${generated}/application_backend_${MNE_APPLICATION_BACKEND}.cpp")
         string(APPEND MNE_APPLICATION_BACKEND_DECLARATIONS "mne::viz::ApplicationBackend mne_application_backend_${MNE_APPLICATION_BACKEND}();\n")
         string(APPEND MNE_APPLICATION_BACKEND_ENTRIES "mne_application_backend_${MNE_APPLICATION_BACKEND}(), ")
+        string(APPEND MNE_APPLICATION_BACKEND_DECLARATIONS "mne::viz::TrayBackend mne_application_tray_${MNE_APPLICATION_BACKEND}();\n")
+        string(APPEND MNE_APPLICATION_TRAY_ENTRIES "mne_application_tray_${MNE_APPLICATION_BACKEND}(), ")
     endforeach()
     list(LENGTH backends MNE_APPLICATION_BACKEND_COUNT)
     configure_file("${_MNE_APPLICATION_TEMPLATES}/MneApplicationBackends.cpp.in" "${generated}/application_backends.cpp" @ONLY)

@@ -26,3 +26,8 @@ mne::viz::ApplicationBackend mne_application_backend_@MNE_APPLICATION_BACKEND@()
 {
     return mne::viz::ApplicationBackend{"@MNE_APPLICATION_BACKEND@", &mne::viz::@MNE_APPLICATION_BACKEND@::make_workbench_host};
 }
+
+mne::viz::TrayBackend mne_application_tray_@MNE_APPLICATION_BACKEND@()
+{
+    return mne::viz::TrayBackend{"@MNE_APPLICATION_BACKEND@", &mne::viz::@MNE_APPLICATION_BACKEND@::make_tray_icon};
+}
