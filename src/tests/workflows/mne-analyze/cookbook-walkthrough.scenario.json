@@ -3,20 +3,20 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-analyze/cookbook-walkthrough",
   "title": "The whole MNE cookbook on the auditory responses of the sample subject, from the anatomy to the movie",
-  "description": "A beginner's walk through the MNE cookbook and the MNE-Python tutorials 'Head model and forward computation', 'Using an automated approach to coregistration' and 'Source localization with MNE, dSPM, sLORETA, and eLORETA' (TASK 16 A6, D55; T23.4): the source space, the one- and three-layer BEM models and solutions and the head surface computed by MNE Analyze, the head aligned with the MRI as mne.coreg.Coregistration does it, then the forward model of these, the noise covariance, the inverse operator, dSPM, sLORETA, eLORETA and MNE, label time courses, the morph to fsaverage and a movie. Every step uses what the steps before it computed; the oracle is MNE-Python running the same chain.",
+  "description": "A beginner's walk through the MNE cookbook and the MNE-Python tutorials 'Head model and forward computation', 'Using an automated approach to coregistration' and 'Source localization with MNE, dSPM, sLORETA, and eLORETA' (TASK 16 A6, D55; T23.4): the source space, the one- and three-layer BEM models and solutions and the head surface computed by MNE Analyze, the head aligned with the MRI as mne.coreg.Coregistration does it, then the forward model of these, the noise covariance (shrunk or empirical, whichever predicts unseen data better) and the evoked response of the epochs as the tutorial computes them, the inverse operator, dSPM, sLORETA, eLORETA and MNE, label time courses, the morph to fsaverage and a movie. Every step uses what the steps before it computed; the oracle is MNE-Python running the same chain. MNE-Python's shrunk covariance depends, by about 1 %, on the arbitrary basis its LAPACK gives the subspace of the rank of the projected data (two LAPACK drivers differ by 0.8 %), so the values computed from it are compared within 5 % (the singular values of the operator within 2 %, the peak sample of a label time course within one sample) and the places the estimates peak at exactly.",
   "application": {"name": "mne_analyze", "theme": "light", "size": [1440, 900]},
   "data": {
     "requires": ["MNE-sample-data", "fsaverage"],
     "files": {
       "subjects_dir": "resources/data/MNE-sample-data/subjects",
       "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
-      "evoked": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"
+      "raw_filt": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif"
     }
   },
   "oracles": {
     "walkthrough": {"file": "src/tests/test_analyze_core/data/walkthrough_oracle.json", "generator": "src/tests/test_analyze_core/data/make_walkthrough_oracle.py", "mne_python": "1.11.0"}
   },
-  "agent": {"goal": "Starting from the MRI reconstruction of the MNE sample subject and its recording, do the whole MNE cookbook yourself: set up the source space, make and solve the head models, make the scalp surface, align the head with the MRI from the digitized points, compute the forward model, the noise covariance and the inverse operator, find where the brain responds to the left-ear tones at about 100 ms with dSPM, sLORETA, eLORETA and MNE, get the time courses of the auditory cortex, bring the estimate to fsaverage and export a short movie of the response."},
+  "agent": {"goal": "Starting from the MRI reconstruction of the MNE sample subject and its recording, do the whole MNE cookbook yourself: set up the source space, make and solve the head models, make the scalp surface, align the head with the MRI from the digitized points, compute the forward model, the noise covariance and the evoked response of the left-ear tones as the tutorial does, the inverse operator, find where the brain responds to the left-ear tones at about 100 ms with dSPM, sLORETA, eLORETA and MNE, get the time courses of the auditory cortex, bring the estimate to fsaverage and export a short movie of the response."},
   "steps": [
     {
       "id": "open-subject",
@@ -38,16 +38,6 @@
       "budget_s": 60,
       "expect": [
         {"kind": "value", "pointer": "/kind", "equals": "raw"}
-      ]
-    },
-    {
-      "id": "open-evoked",
-      "goal": "Open the averaged auditory and visual responses",
-      "command": "analyze.file.open",
-      "params": {"file": "${data:evoked}"},
-      "budget_s": 60,
-      "expect": [
-        {"kind": "value", "pointer": "/kind", "equals": "evoked"}
       ]
     },
     {
@@ -279,18 +269,40 @@
     },
     {
       "id": "covariance",
-      "goal": "Estimate the noise from the time before the left-ear tones",
+      "goal": "Estimate the noise from the time before the left-ear tones, shrunk or empirical as the tutorial",
       "command": "analyze.covariance.compute",
-      "params": {"measurement": "${data:raw}", "events": [1], "tmin": -0.2, "tmax": 0.0, "epoch_tmax": 0.5, "file": "${out}/sample_audvis-cov.fif"},
+      "params": {"measurement": "${data:raw_filt}", "events": [1], "tmin": -0.2, "tmax": 0.0, "epoch_tmax": 0.5, "channels": "meg", "method": ["shrunk", "empirical"],
+                 "file": "${out}/sample_audvis_filt-0-40-cov.fif"},
       "wait": true,
       "budget_s": 300,
       "expect": [
         {"kind": "value", "pointer": "/epochs", "equals": {"oracle": "walkthrough:/covariance/epochs"}},
         {"kind": "value", "pointer": "/channels", "equals": {"oracle": "walkthrough:/covariance/channels"}},
         {"kind": "value", "pointer": "/nfree", "equals": {"oracle": "walkthrough:/covariance/nfree"}},
-        {"kind": "value", "pointer": "/diagonal_mean/grad", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/grad"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/diagonal_mean/mag", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/mag"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/diagonal_mean/eeg", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/eeg"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/method", "equals": {"oracle": "walkthrough:/covariance/method"}},
+        {"kind": "value", "pointer": "/estimators/0/method", "equals": {"oracle": "walkthrough:/covariance/estimators/0/method"}},
+        {"kind": "value", "pointer": "/estimators/0/loglik", "equals": {"oracle": "walkthrough:/covariance/estimators/0/loglik"}, "rel_tol": 0.005},
+        {"kind": "value", "pointer": "/estimators/1/method", "equals": {"oracle": "walkthrough:/covariance/estimators/1/method"}},
+        {"kind": "value", "pointer": "/estimators/1/loglik", "equals": {"oracle": "walkthrough:/covariance/estimators/1/loglik"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/diagonal_mean/grad", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/grad"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/diagonal_mean/mag", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/mag"}, "rel_tol": 0.05},
+        {"kind": "error", "params": {"measurement": "${data:raw_filt}", "method": ["pca"]}, "code": "invalid_params", "hint_contains": "rank"},
+        {"kind": "ui", "step": "covariance"}
+      ]
+    },
+    {
+      "id": "evoked",
+      "goal": "Average the epochs of the left-ear tones into the evoked response of the MEG channels",
+      "command": "analyze.evoked.average",
+      "params": {"measurement": "${data:raw_filt}", "events": [1], "tmin": -0.2, "tmax": 0.5, "channels": "meg", "comment": "aud_l",
+                 "file": "${out}/sample_audvis_filt-0-40-ave.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/nave", "equals": {"oracle": "walkthrough:/evoked/nave"}},
+        {"kind": "value", "pointer": "/channels/meg", "equals": {"oracle": "walkthrough:/evoked/channels"}},
+        {"kind": "value", "pointer": "/comment", "equals": {"oracle": "walkthrough:/evoked/comment"}},
+        {"kind": "value", "pointer": "/samples", "equals": {"oracle": "walkthrough:/evoked/samples"}},
         {"kind": "ui", "step": "covariance"}
       ]
     },
@@ -298,17 +310,17 @@
       "id": "inverse",
       "goal": "Make the inverse operator with loose orientations and depth weighting",
       "command": "analyze.inverse.make",
-      "params": {"forward": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "${out}/sample_audvis-cov.fif", "measurement": "${data:evoked}", "loose": 0.2, "depth": 0.8, "file": "${out}/sample_audvis-meg-eeg-oct-6-inv.fif"},
+      "params": {"forward": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "${out}/sample_audvis_filt-0-40-cov.fif", "measurement": "${out}/sample_audvis_filt-0-40-ave.fif", "loose": 0.2, "depth": 0.8, "file": "${out}/sample_audvis-meg-eeg-oct-6-inv.fif"},
       "wait": true,
       "budget_s": 300,
       "expect": [
         {"kind": "value", "pointer": "/channels", "equals": {"oracle": "walkthrough:/inverse/channels"}},
         {"kind": "value", "pointer": "/sources", "equals": {"oracle": "walkthrough:/inverse/sources"}},
-        {"kind": "value", "pointer": "/singular_values/0", "equals": {"oracle": "walkthrough:/inverse/singular_values/0"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/singular_values/1", "equals": {"oracle": "walkthrough:/inverse/singular_values/1"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/singular_values/2", "equals": {"oracle": "walkthrough:/inverse/singular_values/2"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/singular_values/3", "equals": {"oracle": "walkthrough:/inverse/singular_values/3"}, "rel_tol": 1e-05},
-        {"kind": "value", "pointer": "/singular_values/4", "equals": {"oracle": "walkthrough:/inverse/singular_values/4"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/singular_values/0", "equals": {"oracle": "walkthrough:/inverse/singular_values/0"}, "rel_tol": 0.02},
+        {"kind": "value", "pointer": "/singular_values/1", "equals": {"oracle": "walkthrough:/inverse/singular_values/1"}, "rel_tol": 0.02},
+        {"kind": "value", "pointer": "/singular_values/2", "equals": {"oracle": "walkthrough:/inverse/singular_values/2"}, "rel_tol": 0.02},
+        {"kind": "value", "pointer": "/singular_values/3", "equals": {"oracle": "walkthrough:/inverse/singular_values/3"}, "rel_tol": 0.02},
+        {"kind": "value", "pointer": "/singular_values/4", "equals": {"oracle": "walkthrough:/inverse/singular_values/4"}, "rel_tol": 0.02},
         {"kind": "ui", "step": "inverse"}
       ]
     },
@@ -321,11 +333,11 @@
       "expect": [
         {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/dSPM/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/dSPM/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/dSPM/peak/position_mm"}, "position_tol_mm": 0.01},
         {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/dSPM/peak/time"}, "abs_tol": 1e-06},
-        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/dSPM/peak/value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/dSPM/peak/value"}, "rel_tol": 0.05},
         {"kind": "undo_redo", "state_command": "analyze.status"},
         {"kind": "error", "params": {"method": "dSPM", "condition": 7}, "code": "invalid_params", "hint_contains": "condition"},
         {"kind": "ui", "step": "results", "tiles_visible": ["brain"]},
-        {"kind": "screenshot", "name": "dspm", "tile": "brain", "expected_anatomy": "dSPM of the left auditory N100 with the operator made from the computed anatomy and alignment, strongest on the left superior temporal plane (Heschl's gyrus, transversetemporal) at about 100 ms"}
+        {"kind": "screenshot", "name": "dspm", "tile": "brain", "expected_anatomy": "dSPM of the left auditory N100 with the operator made from the computed anatomy and alignment, strongest on the left superior temporal gyrus next to Heschl's gyrus (superiortemporal) at about 105 ms"}
       ]
     },
     {
@@ -337,7 +349,7 @@
       "expect": [
         {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/sLORETA/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/sLORETA/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/sLORETA/peak/position_mm"}, "position_tol_mm": 0.01},
         {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/sLORETA/peak/time"}, "abs_tol": 1e-06},
-        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/sLORETA/peak/value"}, "rel_tol": 0.0001}
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/sLORETA/peak/value"}, "rel_tol": 0.05}
       ]
     },
     {
@@ -349,7 +361,7 @@
       "expect": [
         {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/eLORETA/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/eLORETA/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/eLORETA/peak/position_mm"}, "position_tol_mm": 0.01},
         {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/eLORETA/peak/time"}, "abs_tol": 1e-06},
-        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/eLORETA/peak/value"}, "rel_tol": 0.001},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/eLORETA/peak/value"}, "rel_tol": 0.05},
         {"kind": "screenshot", "name": "eloreta", "tile": "brain", "expected_anatomy": "eLORETA of the left auditory N100, smoother than the dSPM, strongest on the left superior temporal gyrus"}
       ]
     },
@@ -362,7 +374,7 @@
       "expect": [
         {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/MNE/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/MNE/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/MNE/peak/position_mm"}, "position_tol_mm": 0.01},
         {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/MNE/peak/time"}, "abs_tol": 1e-06},
-        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/MNE/peak/value"}, "rel_tol": 0.0001}
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/MNE/peak/value"}, "rel_tol": 0.05}
       ]
     },
     {
@@ -383,38 +395,38 @@
       "budget_s": 60,
       "expect": [
         {"kind": "value", "pointer": "/courses", "length": 16},
-        {"kind": "value", "pointer": "/courses/0/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/0/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/1/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/1/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/2/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/2/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/3/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/3/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/4/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/4/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/5/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/5/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/6/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/6/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/7/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/7/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/8/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/8/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/9/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/9/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/10/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/10/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/11/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/11/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/12/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/12/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/13/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/13/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/14/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/14/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_value"}, "rel_tol": 0.0001},
-        {"kind": "value", "pointer": "/courses/15/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_sample"}},
-        {"kind": "value", "pointer": "/courses/15/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/0/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/0/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/1/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/1/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/2/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/2/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/3/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/3/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/4/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/4/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/5/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/5/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/6/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/6/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/7/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/7/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/8/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/8/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/9/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/9/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/10/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/10/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/11/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/11/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/12/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/12/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/13/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/13/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/14/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/14/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_value"}, "rel_tol": 0.05},
+        {"kind": "value", "pointer": "/courses/15/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_sample"}, "abs_tol": 1},
+        {"kind": "value", "pointer": "/courses/15/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_value"}, "rel_tol": 0.05},
         {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
         {"kind": "error", "params": {"labels": ["nowhere-lh"]}, "code": "invalid_params", "hint_contains": "analyze.labels.list"},
         {"kind": "ui", "step": "labels", "tiles_visible": ["brain", "labels"]},
@@ -438,7 +450,7 @@
       "expect": [
         {"kind": "placement", "pointer": "/peak", "frame": "fsaverage", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/morph/peak/vertex"}, "label": {"oracle": "walkthrough:/morph/peak/label"}, "position_mm": {"oracle": "walkthrough:/morph/peak/position_mm"}, "position_tol_mm": 0.01},
         {"kind": "value", "pointer": "/peak/sample", "equals": {"oracle": "walkthrough:/morph/peak/sample"}},
-        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/morph/peak/value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/morph/peak/value"}, "rel_tol": 0.05},
         {"kind": "ui", "step": "morph", "tiles_visible": ["brain"]},
         {"kind": "screenshot", "name": "morph-fsaverage", "tile": "brain", "expected_anatomy": "The dSPM on the inflated fsaverage left hemisphere, strongest on the superior temporal plane (transversetemporal); nothing of the sample subject's head, BEM or sensors drawn"}
       ]

@@ -23,7 +23,7 @@
         "src/tests/test_analyze_core/data/dipole_oracle.json": "3dc643f2d30c87588e82782913db07898f0e3811a0dbb26103f02f58e9f63b07",
         "src/tests/test_analyze_core/data/file_oracle.json": "f46fe6c7527e12f48f119b01c35d3bfd35d825a663139a326fffe62549292ff4",
         "src/tests/test_analyze_core/data/sample_audvis_set1.bdip": "a7b3679def60edbc4efc3fef066493be44cfd21fc7b762c8bcc7be88d9c1276a",
-        "src/tests/test_analyze_core/data/walkthrough_oracle.json": "b7a127885091c4d3ac59166ef70b549cc06846849151e5e12b1318c7f6cb29ab"
+        "src/tests/test_analyze_core/data/walkthrough_oracle.json": "ae25dd2433e830699ee2c9c7a47a4395a63737f9191d3dc785d4262dc46c9a28"
       }
     },
     "test_analyze_view": {

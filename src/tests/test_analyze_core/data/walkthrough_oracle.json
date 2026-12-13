@@ -397,52 +397,69 @@
  },
  "covariance": {
   "epochs": 55,
-  "channels": 364,
-  "nfree": 6654,
+  "channels": 305,
+  "nfree": 1704,
+  "method": "shrunk",
+  "loglik": -1468.4582,
+  "estimators": [
+   {
+    "method": "shrunk",
+    "loglik": -1468.4582
+   },
+   {
+    "method": "empirical",
+    "loglik": -1574.60775
+   }
+  ],
   "diagonal_mean": {
-   "grad": 3.26798799e-23,
-   "mag": 2.93982997e-26,
-   "eeg": 7.3124851e-11
+   "grad": 1.82142278e-23,
+   "mag": 2.33851524e-26
   }
  },
+ "evoked": {
+  "nave": 55,
+  "channels": 306,
+  "comment": "aud_l",
+  "samples": 106
+ },
  "inverse": {
-  "channels": 364,
+  "channels": 305,
   "sources": 7498,
   "singular_values": [
-   5.65832462,
-   4.23360819,
-   4.15873805,
-   3.97621665,
-   3.90697639
+   4.3837914,
+   4.31489227,
+   4.03831527,
+   3.83082872,
+   3.62823982
   ]
  },
  "estimates": {
   "dSPM": {
    "peak": {
     "hemisphere": "lh",
-    "vertex": 76683,
-    "label": "transversetemporal",
-    "value": 17.6326412,
-    "time": 0.0998976066,
-    "sample": 180,
+    "vertex": 70819,
+    "label": "superiortemporal",
+    "value": 29.1932199,
+    "time": 0.106557447,
+    "sample": 46,
     "position_mm": [
-     -39.478054,
-     -16.2443314,
-     35.0562897
+     -42.6623039,
+     -20.7326508,
+     29.8728657
     ]
    },
    "hemispheres": [
     {
      "hemi": "lh",
-     "vertex": 76683,
-     "label": "transversetemporal",
-     "value": 17.6326412
+     "vertex": 70819,
+     "label": "superiortemporal",
+     "value": 29.1932199
     },
     {
      "hemi": "rh",
-     "vertex": 73919,
-     "label": "transversetemporal",
-     "value": 10.9972999
+     "vertex": 75148,
+     "label": "supramarginal",
+     "value": 15.2803162
     }
    ]
   },
@@ -451,9 +468,9 @@
     "hemisphere": "lh",
     "vertex": 74333,
     "label": "superiortemporal",
-    "value": 5.9357883,
-    "time": 0.103227527,
-    "sample": 182,
+    "value": 8.5004805,
+    "time": 0.106557447,
+    "sample": 46,
     "position_mm": [
      -57.5301437,
      -18.4176083,
@@ -465,13 +482,13 @@
      "hemi": "lh",
      "vertex": 74333,
      "label": "superiortemporal",
-     "value": 5.9357883
+     "value": 8.5004805
     },
     {
      "hemi": "rh",
      "vertex": 70096,
      "label": "supramarginal",
-     "value": 3.02508653
+     "value": 5.45582031
     }
    ]
   },
@@ -480,9 +497,9 @@
     "hemisphere": "lh",
     "vertex": 74333,
     "label": "superiortemporal",
-    "value": 4.55817774e-10,
-    "time": 0.103227527,
-    "sample": 182,
+    "value": 4.64493744e-10,
+    "time": 0.106557447,
+    "sample": 46,
     "position_mm": [
      -57.5301437,
      -18.4176083,
@@ -494,42 +511,42 @@
      "hemi": "lh",
      "vertex": 74333,
      "label": "superiortemporal",
-     "value": 4.55817774e-10
+     "value": 4.64493744e-10
     },
     {
      "hemi": "rh",
-     "vertex": 77805,
-     "label": "superiortemporal",
-     "value": 2.07763358e-10
+     "vertex": 64743,
+     "label": "supramarginal",
+     "value": 2.52359995e-10
     }
    ]
   },
   "MNE": {
    "peak": {
     "hemisphere": "lh",
-    "vertex": 61817,
+    "vertex": 70838,
     "label": "bankssts",
-    "value": 5.9459531e-10,
-    "time": 0.104892487,
-    "sample": 183,
+    "value": 6.3432358e-10,
+    "time": 0.106557447,
+    "sample": 46,
     "position_mm": [
-     -56.4260521,
-     -28.0736771,
-     23.9420319
+     -58.4248276,
+     -20.6768036,
+     28.6952229
     ]
    },
    "hemispheres": [
     {
      "hemi": "lh",
-     "vertex": 61817,
+     "vertex": 70838,
      "label": "bankssts",
-     "value": 5.9459531e-10
+     "value": 6.3432358e-10
     },
     {
      "hemi": "rh",
-     "vertex": 77805,
-     "label": "superiortemporal",
-     "value": 2.51660512e-10
+     "vertex": 70096,
+     "label": "supramarginal",
+     "value": 3.04794917e-10
     }
    ]
   }
@@ -551,129 +568,129 @@
    {
     "label": "superiortemporal-lh",
     "mode": "mean",
-    "peak_sample": 182,
-    "peak_time": 0.103227527,
-    "peak_value": -2.2355987
+    "peak_sample": 46,
+    "peak_time": 0.106557447,
+    "peak_value": -3.71777219
    },
    {
     "label": "superiortemporal-lh",
     "mode": "mean_flip",
-    "peak_sample": 178,
-    "peak_time": 0.0965676864,
-    "peak_value": -4.08671962
+    "peak_sample": 45,
+    "peak_time": 0.0998976066,
+    "peak_value": -7.31220984
    },
    {
     "label": "superiortemporal-lh",
     "mode": "pca_flip",
-    "peak_sample": 181,
-    "peak_time": 0.101562567,
-    "peak_value": -7.28454687
+    "peak_sample": 46,
+    "peak_time": 0.106557447,
+    "peak_value": -12.4433226
    },
    {
     "label": "superiortemporal-lh",
     "mode": "max",
-    "peak_sample": 182,
-    "peak_time": 0.103227527,
-    "peak_value": 17.090719
+    "peak_sample": 46,
+    "peak_time": 0.106557447,
+    "peak_value": 28.8937318
    },
    {
     "label": "transversetemporal-lh",
     "mode": "mean",
-    "peak_sample": 178,
-    "peak_time": 0.0965676864,
-    "peak_value": -6.34091792
+    "peak_sample": 45,
+    "peak_time": 0.0998976066,
+    "peak_value": -9.81358061
    },
    {
     "label": "transversetemporal-lh",
     "mode": "mean_flip",
-    "peak_sample": 179,
-    "peak_time": 0.0982326465,
-    "peak_value": -10.5793319
+    "peak_sample": 45,
+    "peak_time": 0.0998976066,
+    "peak_value": -19.4305733
    },
    {
     "label": "transversetemporal-lh",
     "mode": "pca_flip",
-    "peak_sample": 179,
-    "peak_time": 0.0982326465,
-    "peak_value": -11.7766319
+    "peak_sample": 45,
+    "peak_time": 0.0998976066,
+    "peak_value": -20.8570673
    },
    {
     "label": "transversetemporal-lh",
     "mode": "max",
-    "peak_sample": 179,
-    "peak_time": 0.0982326465,
-    "peak_value": 17.581616
+    "peak_sample": 46,
+    "peak_time": 0.106557447,
+    "peak_value": 28.8979673
    },
    {
     "label": "superiortemporal-rh",
     "mode": "mean",
-    "peak_sample": 160,
+    "peak_sample": 40,
     "peak_time": 0.0665984044,
-    "peak_value": -0.92473841
+    "peak_value": -1.2928614
    },
    {
     "label": "superiortemporal-rh",
     "mode": "mean_flip",
-    "peak_sample": 172,
+    "peak_sample": 43,
     "peak_time": 0.0865779257,
-    "peak_value": -3.4385393
+    "peak_value": -4.97295858
    },
    {
     "label": "superiortemporal-rh",
     "mode": "pca_flip",
-    "peak_sample": 171,
-    "peak_time": 0.0849129656,
-    "peak_value": -7.9585778
+    "peak_sample": 43,
+    "peak_time": 0.0865779257,
+    "peak_value": -12.5959868
    },
    {
     "label": "superiortemporal-rh",
     "mode": "max",
-    "peak_sample": 172,
+    "peak_sample": 43,
     "peak_time": 0.0865779257,
-    "peak_value": 14.5405069
+    "peak_value": 22.4731303
    },
    {
     "label": "transversetemporal-rh",
     "mode": "mean",
-    "peak_sample": 168,
-    "peak_time": 0.0799180853,
-    "peak_value": -6.89769965
+    "peak_sample": 43,
+    "peak_time": 0.0865779257,
+    "peak_value": -9.75129552
    },
    {
     "label": "transversetemporal-rh",
     "mode": "mean_flip",
-    "peak_sample": 175,
-    "peak_time": 0.091572806,
-    "peak_value": -5.61994858
+    "peak_sample": 44,
+    "peak_time": 0.0932377661,
+    "peak_value": -8.46859501
    },
    {
     "label": "transversetemporal-rh",
     "mode": "pca_flip",
-    "peak_sample": 171,
-    "peak_time": 0.0849129656,
-    "peak_value": -11.3668974
+    "peak_sample": 43,
+    "peak_time": 0.0865779257,
+    "peak_value": -17.0473051
    },
    {
     "label": "transversetemporal-rh",
     "mode": "max",
-    "peak_sample": 172,
+    "peak_sample": 43,
     "peak_time": 0.0865779257,
-    "peak_value": 15.3276141
+    "peak_value": 23.0034084
    }
   ]
  },
  "morph": {
   "peak": {
    "hemisphere": "lh",
-   "vertex": 3695,
+   "vertex": 7670,
    "label": "transversetemporal",
-   "value": 14.7559284,
+   "value": 25.6038218,
    "time": 0.0998976066,
-   "sample": 180,
+   "sample": 45,
    "position_mm": [
-    -39.9874535,
-    -25.2479248,
-    7.28223133
+    -40.897583,
+    -24.2975807,
+    5.40647984
    ]
   }
  }

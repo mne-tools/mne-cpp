@@ -16,12 +16,12 @@ to coregistration" and "Source localization with MNE, dSPM, sLORETA, and eLORETA
   coreg.fit_icp(n_iterations=6, nasion_weight=2.0); coreg.omit_head_shape_points(distance=5.0 / 1000);
   coreg.fit_icp(n_iterations=20, nasion_weight=10.0) - the tutorial verbatim; coreg.trans is the -trans.fif;
 - forward: mne.make_forward_solution(raw.info, coreg.trans, src, bem (three layers), meg=True, eeg=True, mindist=5.0);
-- covariance: mne.compute_covariance(mne.Epochs(raw, events, event_id=1, tmin=-0.2, tmax=0.5, proj=True,
-  baseline=(None, 0), reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6)), tmax=0.0, method="empirical") regularised
-  with mne.cov.regularize(cov, epochs.info, mag=0.1, grad=0.1, eeg=0.1, proj=True, rank="full") as MNE-C and MNE
-  Analyze do (the tutorial's method=["shrunk", "empirical"] is not in MNE Analyze yet);
-- inverse: mne.minimum_norm.make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8) of 'Left Auditory' of
-  sample_audvis-ave.fif with baseline (None, 0);
+- covariance and evoked response as the tutorial "Source localization with MNE, dSPM, sLORETA, and eLORETA":
+  epochs = mne.Epochs(raw, events, dict(aud_l=1), tmin=-0.2, tmax=0.5, proj=True, picks=("meg", "eog"),
+  baseline=(None, 0), reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6)) of sample_audvis_filt-0-40_raw.fif;
+  mne.compute_covariance(epochs, tmax=0.0, method=["shrunk", "empirical"], rank=None) (the chosen estimator, not
+  regularised again); evoked = epochs.average().pick("meg");
+- inverse: mne.minimum_norm.make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8);
 - estimates: apply_inverse(evoked, inv, 1 / 9, method, pick_ori=None) for dSPM, sLORETA, eLORETA and MNE;
 - labels: extract_label_time_course of the dSPM with pick_ori="normal" for four aparc labels in four modes;
 - morph: mne.compute_source_morph(inv["src"], "sample", "fsaverage", spacing=5, smooth=None).apply(stc) of the dSPM.
@@ -220,24 +220,30 @@ def main():
     }
     print("forward:", oracle["forward"])
 
-    # Covariance of the pre-stimulus part of the epochs of the left-ear tones
-    raw = mne.io.read_raw_fif(MEG_DIR / "sample_audvis_raw.fif", preload=True)
+    # Covariance and evoked response of the left-ear tones as the tutorial
+    raw = mne.io.read_raw_fif(MEG_DIR / "sample_audvis_filt-0-40_raw.fif", preload=True)
     events = mne.find_events(raw, stim_channel="STI 014")
-    epochs = mne.Epochs(raw, events, event_id=1, tmin=-0.2, tmax=0.5, proj=True, baseline=(None, 0), reject=REJECT, preload=True)
-    cov = mne.compute_covariance(epochs, tmax=0.0, method="empirical")
-    cov = mne.cov.regularize(cov, epochs.info, mag=0.1, grad=0.1, eeg=0.1, proj=True, rank="full")
+    raw.info["bads"] = ["MEG 2443", "EEG 053"]
+    epochs = mne.Epochs(raw, events, dict(aud_l=1), -0.2, 0.5, proj=True, picks=("meg", "eog"), baseline=(None, 0), reject=REJECT, preload=True)
+    covs = mne.compute_covariance(epochs, tmax=0.0, method=["shrunk", "empirical"], rank=None, return_estimators=True)
+    cov = covs[0]
     cov_types = np.array([mne.channel_type(epochs.info, epochs.ch_names.index(name)) for name in cov.ch_names])
     diag = np.diag(cov.data)
     oracle["covariance"] = {
         "epochs": len(epochs),
         "channels": len(cov.ch_names),
         "nfree": int(cov["nfree"]),
-        "diagonal_mean": {kind: number(diag[cov_types == kind].mean()) for kind in ("grad", "mag", "eeg")},
+        "method": cov["method"],
+        "loglik": number(cov["loglik"]),
+        "estimators": [{"method": c["method"], "loglik": number(c["loglik"])} for c in covs],
+        "diagonal_mean": {kind: number(diag[cov_types == kind].mean()) for kind in ("grad", "mag")},
     }
     print("covariance:", oracle["covariance"])
+    evoked = epochs.average().pick("meg")
+    oracle["evoked"] = {"nave": int(evoked.nave), "channels": len(evoked.ch_names), "comment": evoked.comment, "samples": len(evoked.times)}
+    print("evoked:", oracle["evoked"])
 
-    # Inverse operator and estimates of the 'Left Auditory' response
-    evoked = mne.read_evokeds(MEG_DIR / "sample_audvis-ave.fif", condition=0, baseline=(None, 0))
+    # Inverse operator and estimates of the response to the left-ear tones
     inv = make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8)
     sing = np.sort(inv["sing"])[::-1]
     oracle["inverse"] = {"channels": int(inv["eigen_fields"]["ncol"]), "sources": int(inv["nsource"]), "singular_values": numbers(sing[:5])}
