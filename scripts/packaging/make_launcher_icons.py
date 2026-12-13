@@ -6,7 +6,21 @@
 # @since    3.0.0
 # @date     December, 2026
 #
-"""Render the icons of MNE Launcher ("MNE-CPP" in its window) and of the components of its catalog.
+"""Render the icons of MNE-CPP's applications and components, and of MNE Launcher ("MNE-CPP" in its window).
+
+One generator for every icon, so they cannot drift apart. The applications (MNE Scan, MNE Analyze, MNE Browse, MNE
+Anonymize, MNE Digitize, MNE Inspect) and the components of the launcher's catalog (the command-line tools, the C++
+SDK, the sample data, the AI models, the Python environment and the runtime) share one family: a white square with a
+frame of the icon's colour at its edge, two letters of that colour in Source Sans 3 (``resources/fonts``, the font
+mne_viz bundles) with the same cap height, left edge and baseline, and the icon's own artwork in the lower part -
+the waves of Scan, Analyze, Browse and the libraries, the pixel squares of Anonymize, the dots of Digitize, the lines
+of Inspect, a ribbon for each component. The artwork lies in ``resources/design/icons/<id>.png`` (1024 x 1024, RGBA):
+the applications' and the runtime's were taken from their 2.x icons (the drawing below the letters, white made
+transparent, the frame left out), the components' are rendered here (``--artwork``). From them it writes every size
+an application uses - ``<prefix>_<n>x<n>.png`` from 16 to 1024, the ``.ico``, the macOS ``.iconset`` and ``.icns``
+(scripts/packaging/make_macos_app_icon.py), the logos of ``resources/<app>/images`` and the website's
+``doc/website/static/img/icon_*_256x256.png`` - and the components' ``resources/components/images``. ``--check``
+renders them again and compares them with the committed files (scripts/quality/tests/test_make_launcher_icons.py).
 
 MNE Launcher carries the MNE-CPP logo (D63): the low-poly brain of ``resources/design/logos/MNE-CPP_Logo.svg``
 without the wordmark and without the crosses beside it. This script extracts the brain into
@@ -21,17 +35,16 @@ without the wordmark and without the crosses beside it. This script extracts the
 * ``icon_mne_launcher_tray_64x64.png`` with ``icon_mne_launcher_tray_mask_64x64.png``: the brain in its colours for
   the tray of Windows and Linux, the colour and its coverage.
 
-The components without a program of their own get icons in the style of the applications' icons (a white square,
-a frame and two letters of a colour, a ribbon of waves) in ``resources/components/images``. Their hues follow the
-catalog's order (tools, SDK, sample data, AI models, Python): each takes the former hue of the entry above it, so the
-command-line tools take the orange MNE Launcher had; the runtime keeps the brown "Li" library icon of the website.
-``--contact-sheet`` writes every application and component icon side by side at 64 and 128 px, as the catalog draws
-them.
+The components' hues follow the catalog's order (tools, SDK, sample data, AI models, Python): each takes the former hue
+of the entry above it, so the command-line tools take the orange MNE Launcher had; the runtime keeps the brown "Li" of
+the libraries. ``--contact-sheet`` writes every application and component icon side by side at 64 and 128 px, as the
+catalog draws them.
 
 Usage:
-    python3 scripts/packaging/make_launcher_icons.py [--contact-sheet sheet.png]
+    python3 scripts/packaging/make_launcher_icons.py [--artwork] [--contact-sheet sheet.png]
+    python3 scripts/packaging/make_launcher_icons.py --check
 
-Needs rsvg-convert, Pillow and, for the .icns, macOS iconutil.
+Needs Pillow; rsvg-convert for the launcher's icons and --artwork; macOS iconutil for the .icns.
 """
 
 from __future__ import annotations
@@ -55,10 +68,17 @@ LOGO = REPO_ROOT / "resources" / "design" / "logos" / "MNE-CPP_Logo.svg"
 BRAIN = REPO_ROOT / "resources" / "design" / "logos" / "MNE-CPP_Brain.svg"
 APP_ICONS = REPO_ROOT / "src" / "apps" / "mne_launcher" / "app" / "resources" / "images" / "appIcons"
 COMPONENT_ICONS = REPO_ROOT / "resources" / "components" / "images"
-LIBRARY_ICON = REPO_ROOT / "doc" / "website" / "static" / "img" / "icon_mne-lib_256x256.png"
 FONT = REPO_ROOT / "resources" / "fonts" / "SourceSans3-Regular.ttf"
 APP_SIZES = [16, 32, 48, 64, 96, 128, 256, 1024]
 CANVAS = 1024
+
+ARTWORK = REPO_ROOT / "resources" / "design" / "icons"
+WEBSITE = REPO_ROOT / "doc" / "website" / "static" / "img"
+FRAME = 16  # the frame at the edge of the 1024 icon
+CAP_HEIGHT = 330  # the letters' cap height
+LETTERS_LEFT = 116  # the left edge of the first letter's ink
+BASELINE = 462  # the letters' baseline
+ICO_SIZES = [(16, 16), (32, 32), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)]
 
 # The components in the catalog's order with their letters, the colour of frame and letters (text-safe on white)
 # and of the waves; each takes the hue the entry above it had: tools the launcher's orange, the SDK the tools'
@@ -72,15 +92,49 @@ COMPONENTS = {
     "python-env": ("Py", (128, 30, 136), (184, 84, 190), (0.25, 0.48, 0.85, 0.35)),
 }
 
-# The applications' square icons, for the contact sheet
-APPLICATIONS = {
-    "mne_scan": "src/apps/mne_scan/app/resources/images/appIcons/icon_mne_scan_128x128.png",
-    "mne_analyze": "src/apps/mne_analyze/app/resources/images/appIcons/icon_mne-analyze_128x128.png",
-    "mne_browse": "src/apps/mne_browse/Resources/Images/ApplicationIcons/icon_browse_128x128.png",
-    "mne_anonymize": "src/apps/mne_anonymize/app/resources/images/appIcons/icon_mne_anonymize_128x128.png",
-    "mne_digitize": "src/apps/mne_digitize/app/resources/images/appIcons/icon_mne_digitize_128x128.png",
-    "mne_inspect": "src/apps/mne_inspect/resources/images/appIcons/icon_mne_inspect_128x128.png",
-}
+
+class LetterIcon:
+    """An icon of the family: its letters and colour, and where its sizes go."""
+
+    def __init__(self, ident: str, letters: str, colour: tuple[int, int, int], folder: str = "", prefix: str = "", iconset: str = "",
+                 extra: tuple[tuple[str, int], ...] = ()):
+        self.ident = ident
+        self.letters = letters
+        self.colour = colour
+        self.folder = REPO_ROOT / folder if folder else None
+        self.prefix = prefix
+        self.iconset = iconset
+        self.extra = [(REPO_ROOT / path, size) for path, size in extra]
+
+    def outputs(self) -> list[tuple[Path, int]]:
+        """The PNG files and their sizes."""
+        files = list(self.extra)
+        if self.folder is not None:
+            files += [(self.folder / f"{self.prefix}_{size}x{size}.png", size) for size in APP_SIZES]
+        return files
+
+
+# Every icon of the family, the applications first, in the order of the contact sheet
+ICONS = [
+    LetterIcon("mne_scan", "Sc", (31, 101, 176), "src/apps/mne_scan/app/resources/images/appIcons", "icon_mne_scan", "mne_scan",
+               (("resources/mne_scan/images/mne_scan_logo_128.png", 128), ("doc/website/static/img/icon_mne_scan_256x256.png", 256))),
+    LetterIcon("mne_analyze", "An", (224, 53, 111), "src/apps/mne_analyze/app/resources/images/appIcons", "icon_mne-analyze", "mne_analyze",
+               (("doc/website/static/img/icon_mne-analyze_256x256.png", 256),)),
+    LetterIcon("mne_browse", "Br", (91, 186, 71), "src/apps/mne_browse/Resources/Images/ApplicationIcons", "icon_browse", "mne_browse",
+               (("doc/website/static/img/icon_mne-browse_256x256.png", 256),)),
+    LetterIcon("mne_anonymize", "Az", (94, 53, 177), "src/apps/mne_anonymize/app/resources/images/appIcons", "icon_mne_anonymize", "mne_anonymize",
+               (("resources/mne_anonymize/images/mne_anonymize_logo_128.png", 128),)),
+    LetterIcon("mne_digitize", "Dg", (0, 122, 116), "src/apps/mne_digitize/app/resources/images/appIcons", "icon_mne_digitize", "mne_digitize",
+               (("resources/mne_digitize/images/mne_digitize_logo_128.png", 128), ("doc/website/static/img/icon_mne_digitize_256x256.png", 256))),
+    LetterIcon("mne_inspect", "In", (219, 170, 0), "src/apps/mne_inspect/resources/images/appIcons", "icon_mne_inspect", "mne_inspect",
+               (("doc/website/static/img/icon_mne_inspect_256x256.png", 256),)),
+] + [
+    LetterIcon(cid, letters, colour, extra=((f"resources/components/images/icon_{cid}_128x128.png", 128), (f"resources/components/images/icon_{cid}_256x256.png", 256)))
+    for cid, (letters, colour, _wave, _shape) in COMPONENTS.items()
+] + [
+    LetterIcon("runtime", "Li", (93, 53, 42), extra=(("resources/components/images/icon_runtime_128x128.png", 128), ("resources/components/images/icon_runtime_256x256.png", 256),
+                                                     ("doc/website/static/img/icon_mne-lib_256x256.png", 256))),
+]
 
 
 def brain_elements(svg: str) -> list[str]:
@@ -167,20 +221,114 @@ def ribbon_svg(colour: tuple[int, int, int], shape: tuple[float, float, float, f
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">\n' + "\n".join(lines) + "\n</svg>\n"
 
 
-def component_icon(letters: str, colour: tuple[int, int, int], wave: tuple[int, int, int], shape: tuple[float, float, float, float],
-                   work: Path) -> Image.Image:
-    """A component's icon at 1024: white, a frame and two letters of the colour, a ribbon of waves."""
-    icon = Image.new("RGBA", (CANVAS, CANVAS), (255, 255, 255, 255))
-    icon.alpha_composite(render(ribbon_svg(wave, shape), CANVAS, work, f"ribbon-{letters}"))
-    draw = ImageDraw.Draw(icon)
-    font = ImageFont.truetype(str(FONT), 470)
-    # The letters' cap height starts at 11.5 % from the top and left, as in the applications' icons
-    left, top, _, _ = draw.textbbox((0, 0), letters[0], font=font)
-    draw.text((118 - left, 118 - top), letters, font=font, fill=colour + (255,))
-    frame = 16
-    for i in range(frame):
-        draw.rectangle((i, i, CANVAS - 1 - i, CANVAS - 1 - i), outline=colour + (255,))
-    return icon
+def letter_font() -> tuple[ImageFont.FreeTypeFont, int]:
+    """Source Sans 3 at the size whose cap height is CAP_HEIGHT, and that size."""
+    probe = ImageFont.truetype(str(FONT), 1000)
+    _, top, _, bottom = probe.getbbox("H", anchor="ls")
+    size = round(CAP_HEIGHT * 1000 / (bottom - top))
+    return ImageFont.truetype(str(FONT), size), size
+
+
+def ink_left(font: ImageFont.FreeTypeFont, letter: str) -> int:
+    """How far right of its origin the ink of @p letter begins (its left side bearing; getbbox() reports the origin)."""
+    probe = Image.new("L", (2 * CANVAS, CANVAS), 0)
+    ImageDraw.Draw(probe).text((CANVAS // 2, CANVAS // 2), letter, font=font, fill=255, anchor="ls")
+    return probe.getbbox()[0] - CANVAS // 2
+
+
+def letter_icon(icon: LetterIcon, artwork: Image.Image) -> Image.Image:
+    """An icon of the family at 1024: white, the artwork, the letters on the common baseline and left edge, the frame."""
+    image = Image.new("RGBA", (CANVAS, CANVAS), (255, 255, 255, 255))
+    image.alpha_composite(artwork.convert("RGBA"))
+    draw = ImageDraw.Draw(image)
+    font, _ = letter_font()
+    draw.text((LETTERS_LEFT - ink_left(font, icon.letters[0]), BASELINE), icon.letters, font=font, fill=icon.colour + (255,), anchor="ls")
+    draw.rectangle((0, 0, CANVAS - 1, CANVAS - 1), outline=icon.colour + (255,), width=FRAME)
+    return image.convert("RGB")
+
+
+def component_artwork(wave: tuple[int, int, int], shape: tuple[float, float, float, float], work: Path, name: str) -> Image.Image:
+    """The ribbon of a component, inside the frame, transparent around it."""
+    ribbon = render(ribbon_svg(wave, shape), CANVAS, work, f"ribbon-{name}")
+    inside = Image.new("L", (CANVAS, CANVAS), 0)
+    ImageDraw.Draw(inside).rectangle((FRAME, FRAME, CANVAS - 1 - FRAME, CANVAS - 1 - FRAME), fill=255)
+    ribbon.putalpha(ImageChops.multiply(ribbon.split()[3], inside))
+    return ribbon
+
+
+def family() -> dict[str, tuple[LetterIcon, Image.Image]]:
+    """Every icon of the family at 1024, from the artwork in resources/design/icons."""
+    rendered = {}
+    for icon in ICONS:
+        with Image.open(ARTWORK / f"{icon.ident}.png") as artwork:
+            rendered[icon.ident] = (icon, letter_icon(icon, artwork))
+    return rendered
+
+
+def sized(image: Image.Image, size: int) -> Image.Image:
+    return image if image.size == (size, size) else image.resize((size, size), Image.LANCZOS)
+
+
+def icon_at(icon: LetterIcon, image: Image.Image, size: int) -> Image.Image:
+    """The icon at @p size; small sizes keep a frame of at least one whole pixel, which resampling would wash out."""
+    scaled = sized(image, size).copy()
+    if size * FRAME < CANVAS * 2:
+        ImageDraw.Draw(scaled).rectangle((0, 0, size - 1, size - 1), outline=icon.colour, width=1)
+    return scaled
+
+
+def write_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> None:
+    """Writes every size of every icon, the .ico and the macOS icon of the applications."""
+    for icon, image in rendered.values():
+        for path, size in icon.outputs():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            icon_at(icon, image, size).save(path)
+        if icon.folder is not None:
+            image.save(icon.folder / f"{icon.prefix}.ico", sizes=ICO_SIZES, append_images=[icon_at(icon, image, side) for side, _ in ICO_SIZES])
+            make_macos_app_icon.write_icon(make_macos_app_icon.rounded_icon(image), icon.folder, icon.iconset)
+
+
+def differs(expected: Image.Image, path: Path) -> str:
+    """Why the file at @p path is not @p expected (small differences of the font rasteriser are allowed); empty if it is."""
+    if not path.is_file():
+        return "missing"
+    with Image.open(path) as opened:
+        actual = opened.convert("RGB")
+    if actual.size != expected.size:
+        return f"{actual.size[0]} x {actual.size[1]} instead of {expected.size[0]} x {expected.size[1]}"
+    difference = ImageChops.difference(actual, expected.convert("RGB")).convert("L")
+    histogram = difference.histogram()
+    # Another FreeType draws the edges of the letters a little differently: those few pixels may differ
+    large = sum(histogram[48:])
+    if large > max(4, expected.size[0] * expected.size[1] // 200):
+        return f"{large} pixels differ"
+    return ""
+
+
+def check_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> list[str]:
+    """The files of the family that do not match what this generator renders."""
+    problems = []
+    for icon, image in rendered.values():
+        files = icon.outputs()
+        if icon.folder is not None:
+            rounded = make_macos_app_icon.rounded_icon(image)
+            for size in make_macos_app_icon.SIZES:
+                files_rounded = [(icon.folder / f"{icon.iconset}.iconset" / f"icon_{size}x{size}.png", size),
+                                 (icon.folder / f"{icon.iconset}.iconset" / f"icon_{size}x{size}@2x.png", 2 * size)]
+                for path, side in files_rounded:
+                    if why := differs(sized(rounded, side), path):
+                        problems.append(f"{path.relative_to(REPO_ROOT)}: {why}")
+            ico = icon.folder / f"{icon.prefix}.ico"
+            sizes: list[tuple[int, int]] = []
+            if ico.is_file():
+                with Image.open(ico) as opened:
+                    sizes = sorted(opened.info.get("sizes", []))
+            if sizes != ICO_SIZES:
+                problems.append(f"{ico.relative_to(REPO_ROOT)}: not the sizes {ICO_SIZES}")
+        for path, size in files:
+            if why := differs(icon_at(icon, image, size), path):
+                problems.append(f"{path.relative_to(REPO_ROOT)}: {why}")
+    return problems
 
 
 def catalog_rendering(icon: Image.Image, side: int) -> Image.Image:
@@ -225,7 +373,18 @@ def contact_sheet(icons: list[tuple[str, Image.Image]], path: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--contact-sheet", type=Path, help="also write every application and component icon side by side")
+    parser.add_argument("--artwork", action="store_true", help="render the components' ribbons into resources/design/icons first")
+    parser.add_argument("--check", action="store_true", help="only compare the committed icons of the family with what this renders")
     args = parser.parse_args()
+    if args.check:
+        problems = check_family(family())
+        for problem in problems:
+            print(f"make_launcher_icons: {problem}", file=sys.stderr)
+        if problems:
+            print("make_launcher_icons: run scripts/packaging/make_launcher_icons.py and commit the icons", file=sys.stderr)
+            return 1
+        print(f"make_launcher_icons: the {len(ICONS)} icons of the family are current")
+        return 0
     if shutil.which("rsvg-convert") is None:
         print("make_launcher_icons: rsvg-convert is needed (librsvg)", file=sys.stderr)
         return 1
@@ -248,23 +407,15 @@ def main() -> int:
         alpha = tray.split()[3]
         Image.merge("RGB", (alpha, alpha, alpha)).save(APP_ICONS / "icon_mne_launcher_tray_mask_64x64.png")
 
-        # The components
-        COMPONENT_ICONS.mkdir(parents=True, exist_ok=True)
-        components: list[tuple[str, Image.Image]] = []
-        for cid, (letters, colour, wave, shape) in COMPONENTS.items():
-            icon = component_icon(letters, colour, wave, shape, work)
-            for size in (128, 256):
-                icon.resize((size, size), Image.LANCZOS).convert("RGB").save(COMPONENT_ICONS / f"icon_{cid}_{size}x{size}.png")
-            components.append((cid, icon))
-        library = Image.open(LIBRARY_ICON).convert("RGB")
-        library.save(COMPONENT_ICONS / "icon_runtime_256x256.png")
-        library.resize((128, 128), Image.LANCZOS).save(COMPONENT_ICONS / "icon_runtime_128x128.png")
-        components.append(("runtime", library.convert("RGBA")))
-
-        if args.contact_sheet:
-            icons = [(name, Image.open(REPO_ROOT / path).convert("RGBA")) for name, path in APPLICATIONS.items()]
-            contact_sheet(icons + components, args.contact_sheet)
-    print(f"Rendered the icons of MNE Launcher into {APP_ICONS} and of the components into {COMPONENT_ICONS}")
+        # The family: the components' ribbons, then every icon from its artwork
+        if args.artwork:
+            for cid, (_letters, _colour, wave, shape) in COMPONENTS.items():
+                component_artwork(wave, shape, work, cid).save(ARTWORK / f"{cid}.png")
+    rendered = family()
+    write_family(rendered)
+    if args.contact_sheet:
+        contact_sheet([(ident, image) for ident, (_icon, image) in rendered.items()], args.contact_sheet)
+    print(f"Rendered the icons of MNE Launcher into {APP_ICONS} and the {len(ICONS)} icons of the family")
     return 0
 
 

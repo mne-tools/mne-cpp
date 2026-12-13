@@ -46,11 +46,44 @@ class MakeLauncherIconsTests(unittest.TestCase):
         # The tools take MNE Launcher's former orange, the SDK the tools' former slate
         self.assertEqual(icons.COMPONENTS["tools"][1], (196, 78, 10))
         self.assertEqual(icons.COMPONENTS["sdk"][1], (70, 86, 108))
-        for cid in icons.COMPONENTS:
-            for size in (128, 256):
-                path = icons.COMPONENT_ICONS / f"icon_{cid}_{size}x{size}.png"
-                self.assertEqual(Image.open(path).size, (size, size), path)
-        self.assertEqual(Image.open(icons.COMPONENT_ICONS / "icon_runtime_256x256.png").size, (256, 256))
+        self.assertEqual([icon.letters for icon in icons.ICONS], ["Sc", "An", "Br", "Az", "Dg", "In", "Tl", "Sd", "Da", "Ml", "Py", "Li"])
+
+    def test_the_committed_icons_are_what_the_generator_renders(self):
+        rendered = icons.family()
+        self.assertEqual(icons.check_family(rendered), [])
+        # Every icon has an artwork and every size it is used in
+        for icon, _image in rendered.values():
+            self.assertTrue((icons.ARTWORK / f"{icon.ident}.png").is_file(), icon.ident)
+            self.assertTrue(icon.outputs(), icon.ident)
+        scan = rendered["mne_scan"][0]
+        self.assertIn((icons.REPO_ROOT / "doc/website/static/img/icon_mne_scan_256x256.png", 256), scan.outputs())
+        # A changed file is found: another size, other pixels, none
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "icon.png"
+            image = rendered["mne_scan"][1]
+            self.assertEqual(icons.differs(image, path), "missing")
+            image.resize((64, 64)).save(path)
+            self.assertIn("instead of", icons.differs(image, path))
+            Image.new("RGB", image.size, (0, 0, 0)).save(path)
+            self.assertIn("pixels differ", icons.differs(image, path))
+
+    def test_the_letters_share_size_left_edge_and_baseline(self):
+        font, size = icons.letter_font()
+        self.assertGreater(size, 400)
+        for icon, image in icons.family().values():
+            mask = Image.new("L", image.size, 0)
+            pixels = image.load()
+            target = icon.colour
+            # The ink of the letters: the icon's colour above the artwork, inside the frame
+            for y in range(icons.FRAME + 4, icons.BASELINE + 4):
+                for x in range(icons.FRAME + 4, 700, 2):
+                    if sum(abs(a - b) for a, b in zip(pixels[x, y], target)) < 60:
+                        mask.putpixel((x, y), 255)
+            left, _, _, bottom = mask.getbbox()
+            self.assertLessEqual(abs(left - icons.LETTERS_LEFT), 2, icon.ident)
+            # The baseline, or the descender of g, y and the overshoot of round letters below it
+            self.assertLessEqual(abs(bottom - icons.BASELINE), 8, icon.ident)
+        self.assertLess(icons.ink_left(font, "A"), icons.ink_left(font, "B"))
 
     def test_icons_are_drawn_as_rounded_squares_with_their_frame(self):
         icon = Image.open(icons.COMPONENT_ICONS / "icon_tools_256x256.png").convert("RGBA")
@@ -75,10 +108,12 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertEqual(mask.size, (44, 44))
             covered = sum(1 for v in mask.getdata() if v > 128)
             self.assertTrue(150 < covered < 44 * 44 // 2, covered)
-            icon = icons.component_icon("Tl", (196, 78, 10), (232, 100, 26), (0.2, 0.5, 0.3, 0.8), work)
+            artwork = icons.component_artwork((232, 100, 26), (0.2, 0.5, 0.3, 0.8), work, "tools")
+            self.assertEqual(artwork.getpixel((4, 900))[3], 0)
+            icon = icons.letter_icon(icons.ICONS[6], artwork)
             self.assertEqual(icon.size, (1024, 1024))
-            self.assertEqual(icon.getpixel((4, 512))[:3], (196, 78, 10))
-            self.assertEqual(icon.getpixel((60, 512))[:3], (255, 255, 255))
+            self.assertEqual(icon.getpixel((4, 512)), (196, 78, 10))
+            self.assertEqual(icon.getpixel((60, 512)), (255, 255, 255))
             sheet = work / "sheet.png"
             icons.contact_sheet([("tools", icon)], sheet)
             self.assertTrue(sheet.is_file())
