@@ -15,6 +15,9 @@
 //=============================================================================================================
 
 #include "sdl_host_services.h"
+#if defined(__EMSCRIPTEN__)
+#include "sdl_browser_services.h"
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -93,17 +96,25 @@ SDL_SystemCursor mne::viz::sdl::detail::system_cursor_of(CursorShape shape)
 
 void mne::viz::sdl::detail::set_sdl_clipboard_text(const std::string& text)
 {
+#if defined(__EMSCRIPTEN__)
+    set_browser_clipboard_text(text);
+#else
     SDL_SetClipboardText(text.c_str());
+#endif
 }
 
 //=============================================================================================================
 
 std::string mne::viz::sdl::detail::sdl_clipboard_text()
 {
+#if defined(__EMSCRIPTEN__)
+    return browser_clipboard_text();
+#else
     char* text = SDL_GetClipboardText();
     std::string result = text ? text : "";
     SDL_free(text);
     return result;
+#endif
 }
 
 //=============================================================================================================

@@ -8,10 +8,19 @@
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_sdl LANGUAGES CXX)
 
-find_package(SDL3 CONFIG QUIET)
-if(NOT SDL3_FOUND)
-  message(WARNING "mne_viz_sdl: SDL3 not found, the SDL backend is skipped (set SDL3_DIR or CMAKE_PREFIX_PATH)")
-  return()
+if(EMSCRIPTEN)
+  # SDL3 of Emscripten's ports (-sUSE_SDL=3, the threaded variant with -pthread), built into Emscripten's cache on
+  # first use: the browser builds draw through it into the canvas (D51)
+  if(NOT TARGET SDL3::SDL3)
+    add_library(SDL3::SDL3 INTERFACE IMPORTED)
+    set_target_properties(SDL3::SDL3 PROPERTIES INTERFACE_COMPILE_OPTIONS "-sUSE_SDL=3" INTERFACE_LINK_LIBRARIES "-sUSE_SDL=3")
+  endif()
+else()
+  find_package(SDL3 CONFIG QUIET)
+  if(NOT SDL3_FOUND)
+    message(WARNING "mne_viz_sdl: SDL3 not found, the SDL backend is skipped (set SDL3_DIR or CMAKE_PREFIX_PATH)")
+    return()
+  endif()
 endif()
 
 # The backend is a host (SDLHost: windows, input, run loop), a GPUFrame renderer (SDLGPURenderer on the SDL3 GPU API,
@@ -49,6 +58,12 @@ set(GENERATED
   renderer/sdl_gpu_shaders.inc
 )
 
+# In the browser: the file picker, downloads, the clipboard and the end of the application through the page
+if(EMSCRIPTEN)
+  list(APPEND SOURCES services/sdl_browser_services.cpp)
+  list(APPEND PRIVATE_HEADERS services/sdl_browser_services.h)
+endif()
+
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS} ${GENERATED})
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
@@ -64,6 +79,11 @@ if(APPLE)
 endif()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_VIZ_SDL_LIBRARY)
+
+# The page's side of the browser host services, a JavaScript library linked into every program with mne_viz_sdl
+if(EMSCRIPTEN)
+  target_link_options(${PROJECT_NAME} INTERFACE "--js-library=${CMAKE_CURRENT_SOURCE_DIR}/services/sdl_browser_services.js")
+endif()
 
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

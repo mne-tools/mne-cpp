@@ -336,10 +336,13 @@ void Application::register_update_check()
 
 void Application::start_update_check()
 {
+    // The browser loads the current version from the website with every page
+#if !defined(__EMSCRIPTEN__)
     m_quietUpdateCheck = true;
     if (!m_updates->start_startup_check()) {
         m_quietUpdateCheck = false;
     }
+#endif
 }
 
 //=============================================================================================================
@@ -1377,7 +1380,12 @@ int Application::run(int argc, char* argv[], std::span<const ApplicationBackend>
         ApplicationFrame::Options options;
         options.dark = chosen.dark;
         options.drawn_menus = !host.native_menus();
+#if defined(__EMSCRIPTEN__)
+        // A page cannot listen on a port: no control channel in the browser (D51)
+        options.control = false;
+#else
         options.control = chosen.control;
+#endif
         options.project = chosen.project;
         options.host = chosen.backend;
         auto frame = std::make_unique<ApplicationFrame>(*this, options);

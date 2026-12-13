@@ -17,10 +17,17 @@
 #include "sdl_host.h"
 #include <mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h>
 #include <mne/viz/backends/sdl/services/sdl_host_services.h>
+#if defined(__EMSCRIPTEN__)
+#include <mne/viz/backends/sdl/services/sdl_browser_services.h>
+#endif
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/base/string_utils.h>
 
 #include <SDL3/SDL.h>
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,6 +60,12 @@ using mne::viz::sdl::detail::code_points_of;
 
 namespace
 {
+
+#if defined(__EMSCRIPTEN__)
+constexpr bool kBrowser = true; // one canvas, the page is the window, the browser's event loop drives the frames (D51)
+#else
+constexpr bool kBrowser = false;
+#endif
 
 /** A display of SDL with the name the host gives it, unique among the displays, and its bounds on the desktop. */
 struct NamedDisplay
@@ -204,6 +217,10 @@ RenderSurfaceSize size_of(SDL_Window* window)
 
 SDLHost::Rendering rendering_of(SDLHost::Rendering requested)
 {
+    if (kBrowser) {
+        // The software renderer draws into the canvas; a WebGPU GPUFrame renderer follows once measured necessary (D51)
+        return SDLHost::Rendering::Software;
+    }
     if (requested != SDLHost::Rendering::Automatic) {
         return requested;
     }
@@ -328,6 +345,16 @@ struct SDLHost::ExtraWindow : public RenderSurface
 
 //=============================================================================================================
 
+/** The client and the frame callback of run() while the browser's event loop runs it. */
+struct SDLHost::BrowserLoop
+{
+    RenderSurfaceClient* client = nullptr;
+    const std::function<void(std::int64_t)>* before_frame = nullptr;
+    int frames = 0;
+};
+
+//=============================================================================================================
+
 /** A file dialog shown by SDL; SDL's callback may come on another thread, the result is handed over in run(). */
 struct SDLHost::PendingDialog
 {
@@ -362,6 +389,9 @@ SDLHost::SDLHost(Options options)
         m_error = SDL_GetError();
         return;
     }
+#if defined(__EMSCRIPTEN__)
+    detail::start_browser_services();
+#endif
     const Rendering rendering = rendering_of(m_options.rendering);
     if (rendering != Rendering::Software) {
         m_native->device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
@@ -438,7 +468,9 @@ std::string SDLHost::renderer_name() const
 
 bool SDLHost::open_output(Output& output, const std::string& title, int width, int height)
 {
-    output.window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    // In the browser the canvas fills the page and follows its size and devicePixelRatio
+    const SDL_WindowFlags fill = kBrowser ? SDL_WINDOW_FILL_DOCUMENT : 0;
+    output.window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | fill);
     if (!output.window) {
         return false;
     }
@@ -533,61 +565,114 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
     if (!is_open()) {
         return 0;
     }
+    begin_run(client);
+#if defined(__EMSCRIPTEN__)
+    // The browser's event loop calls browser_turn() once per animation frame; run() does not return, and the
+    // caller's stack (and what lives on it) stays for the life of the page
+    m_browserLoop = std::make_unique<BrowserLoop>(BrowserLoop{&client, &before_frame, 0});
+    emscripten_set_main_loop_arg(&SDLHost::browser_turn, this, 0, false);
+    detail::unwind_keeping_stack();
+#else
+    int frames = 0;
+    for (Turn last = turn(client, before_frame, frames); last != Turn::Ended; last = turn(client, before_frame, frames)) {
+        // An idle window waits for input instead of redrawing unchanged frames
+        if (last == Turn::Idle) {
+            SDL_WaitEventTimeout(nullptr, 16);
+        }
+    }
+    end_run(client);
+    return frames;
+#endif
+}
 
+//=============================================================================================================
+
+void SDLHost::begin_run(RenderSurfaceClient& client)
+{
     client.attach(this);
     // Typed text arrives as SDL_EVENT_TEXT_INPUT, in its case and with shifted and composed characters
     SDL_StartTextInput(m_native->window);
     m_size = RenderSurfaceSize{};
     m_updateRequested = true;
+}
 
-    int frames = 0;
-    while (!m_closeRequested && (m_options.frame_limit < 0 || frames < m_options.frame_limit)) {
-        // The user closed the main window or pressed Escape: the close handler may keep it open
-        if (!dispatch(client) && may_close()) {
-            break;
-        }
-        finish_dialogs();
-        run_posted();
-        const std::int64_t now = now_ms();
-        if (before_frame) {
-            before_frame(now);
-        }
-        if (m_closeRequested) {
-            break;
-        }
+//=============================================================================================================
 
-        // A window moved to a display of another pixel density gets another pixel size here
-        const RenderSurfaceSize size = size_of(m_native->window);
-        if (size.width != m_size.width || size.height != m_size.height || size.pixel_width != m_size.pixel_width) {
-            m_size = size;
-            client.resize(m_size);
-            m_updateRequested = true;
-        }
-
-        if (client.tick(now)) {
-            m_updateRequested = true;
-        }
-        // Without a limit an idle window waits for input instead of redrawing unchanged frames
-        if (!m_updateRequested && m_options.frame_limit < 0) {
-            update_extra_windows(now);
-            remove_closed_windows();
-            SDL_WaitEventTimeout(nullptr, 16);
-            continue;
-        }
-        m_updateRequested = false;
-        const std::uint64_t start = SDL_GetTicksNS();
-        present(*m_main, client);
-        m_lastFrameMs = static_cast<double>(SDL_GetTicksNS() - start) / 1.0e6;
-        ++m_frameCount;
-        update_extra_windows(now);
-        remove_closed_windows();
-        ++frames;
+SDLHost::Turn SDLHost::turn(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame, int& frames)
+{
+    if (m_closeRequested || (m_options.frame_limit >= 0 && frames >= m_options.frame_limit)) {
+        return Turn::Ended;
+    }
+    // The user closed the main window or pressed Escape: the close handler may keep it open
+    if (!dispatch(client) && may_close()) {
+        return Turn::Ended;
+    }
+    finish_dialogs();
+    run_posted();
+    const std::int64_t now = now_ms();
+    if (before_frame) {
+        before_frame(now);
+    }
+    if (m_closeRequested) {
+        return Turn::Ended;
     }
 
+    // A window moved to a display of another pixel density gets another pixel size here
+    const RenderSurfaceSize size = size_of(m_native->window);
+    if (size.width != m_size.width || size.height != m_size.height || size.pixel_width != m_size.pixel_width) {
+        m_size = size;
+        client.resize(m_size);
+        m_updateRequested = true;
+    }
+
+    if (client.tick(now)) {
+        m_updateRequested = true;
+    }
+    // Without a limit an idle window draws nothing
+    if (!m_updateRequested && m_options.frame_limit < 0) {
+        update_extra_windows(now);
+        remove_closed_windows();
+        return Turn::Idle;
+    }
+    m_updateRequested = false;
+    const std::uint64_t start = SDL_GetTicksNS();
+    present(*m_main, client);
+    m_lastFrameMs = static_cast<double>(SDL_GetTicksNS() - start) / 1.0e6;
+    ++m_frameCount;
+    update_extra_windows(now);
+    remove_closed_windows();
+    ++frames;
+    return Turn::Drawn;
+}
+
+//=============================================================================================================
+
+void SDLHost::end_run(RenderSurfaceClient& client)
+{
     SDL_StopTextInput(m_native->window);
     client.attach(nullptr);
     m_closeRequested = false;
-    return frames;
+}
+
+//=============================================================================================================
+
+void SDLHost::browser_turn([[maybe_unused]] void* host)
+{
+#if defined(__EMSCRIPTEN__)
+    auto* self = static_cast<SDLHost*>(host);
+    BrowserLoop& loop = *self->m_browserLoop;
+    detail::poll_browser_downloads();
+    const int drawn = loop.frames;
+    const Turn last = self->turn(*loop.client, *loop.before_frame, loop.frames);
+    if (drawn == 0 && loop.frames > 0) {
+        detail::browser_first_frame();
+    }
+    if (last == Turn::Ended) {
+        emscripten_cancel_main_loop();
+        self->end_run(*loop.client);
+        detail::browser_application_ended();
+    }
+#endif
 }
 
 //=============================================================================================================
@@ -621,6 +706,20 @@ bool SDLHost::show_file_dialog(const FileDialogRequest& request, FileDialogCallb
     auto dialog = std::make_unique<PendingDialog>();
     dialog->host = this;
     dialog->done = std::move(done);
+#if defined(__EMSCRIPTEN__)
+    // The browser's file picker; the chosen files are copied into the in-memory file system (D51)
+    PendingDialog* chosen = dialog.get();
+    {
+        const std::lock_guard<std::mutex> lock(m_dialogMutex);
+        m_dialogs.push_back(std::move(dialog));
+    }
+    detail::show_browser_file_dialog(request, [this, chosen](const std::vector<std::string>& paths) {
+        const std::lock_guard<std::mutex> lock(m_dialogMutex);
+        chosen->paths = paths;
+        chosen->finished = true;
+    });
+    return true;
+#else
     dialog->title = request.title;
     dialog->location = request.location;
     dialog->names.reserve(request.filters.size());
@@ -657,6 +756,7 @@ bool SDLHost::show_file_dialog(const FileDialogRequest& request, FileDialogCallb
     SDL_ShowFileDialogWithProperties(type, &PendingDialog::callback, pending, props);
     SDL_DestroyProperties(props);
     return true;
+#endif
 }
 
 //=============================================================================================================
@@ -796,7 +896,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                     break;
                 }
                 const bool used = (!extra && m_keyHandler && m_keyHandler(key)) || client.handle_key(key);
-                if (!used && key.key == Key::Escape && !extra) {
+                if (!used && key.key == Key::Escape && !extra && !kBrowser) {
                     return false;
                 }
                 break;
@@ -852,7 +952,8 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
 
 int SDLHost::open_window(RenderSurfaceClient& client, const std::string& title, int width, int height)
 {
-    if (!is_open()) {
+    // The browser has one canvas: an undocked tile stays in the window
+    if (!is_open() || kBrowser) {
         return 0;
     }
     auto extra = std::make_unique<ExtraWindow>(*this, m_nextWindow);

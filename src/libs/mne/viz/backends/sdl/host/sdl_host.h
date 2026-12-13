@@ -189,6 +189,10 @@ public:
      * is reached. Closing the window or Escape ask the close handler (set_close_handler()) first; while it
      * refuses, the loop runs on.
      *
+     * In WebAssembly the browser's event loop runs the turns, one per animation frame (emscripten_set_main_loop),
+     * and run() does not return: what the caller keeps on its stack lives on with the page. When the loop ends,
+     * the page is told so (Module.onApplicationEnded); Escape does not end it there (D51).
+     *
      * @param[in] client        The view to show; attached for the duration of the call.
      * @param[in] before_frame  Called with the clock before each frame, e.g. to stream new data in.
      *
@@ -352,6 +356,20 @@ private:
     struct ExtraWindow;
     struct PendingDialog;
 
+    /** What one turn of the event loop did. */
+    enum class Turn
+    {
+        Drawn, /**< A frame of the main window was drawn. */
+        Idle,  /**< Nothing changed: the loop may wait for input. */
+        Ended  /**< The loop ends: the window closed, close() was called or the frame limit was reached. */
+    };
+
+    struct BrowserLoop;
+
+    void begin_run(RenderSurfaceClient& client);
+    Turn turn(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame, int& frames);
+    void end_run(RenderSurfaceClient& client);
+    static void browser_turn(void* host);
     bool dispatch(RenderSurfaceClient& client);
     bool open_output(Output& output, const std::string& title, int width, int height);
     void present(Output& output, RenderSurfaceClient& client);
@@ -379,6 +397,7 @@ private:
     std::vector<std::function<void()>> m_posted;
     std::mutex m_dialogMutex;
     std::vector<std::unique_ptr<PendingDialog>> m_dialogs;
+    std::unique_ptr<BrowserLoop> m_browserLoop; /**< What the browser's event loop runs (WebAssembly). */
 };
 
 //=============================================================================================================
