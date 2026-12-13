@@ -3232,6 +3232,19 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### Noise covariance estimators as mne.compute_covariance (A6b; N11)
+
+- `estimate_covariance()` in `mne_stats`: every method of `mne.compute_covariance` (empirical, diagonal_fixed,
+  shrinkage, shrunk, ledoit_wolf, oas, pca, factor_analysis, auto), with MNE-Python's rank handling, scaling per channel
+  type and the choice between several methods by cross-validated log-likelihood; `Covariance::method` and `loglik` as
+  `cov["method"]` and `cov["loglik"]`. On data of full rank every method equals MNE-Python to 3e-12; the empirical
+  covariance always. With projectors, MNE-Python fits shrunk, ledoit_wolf, oas and diagonal_fixed in a basis of the
+  projected subspace that its LAPACK chooses, and moves by 0.8 % between its own drivers; MNE-CPP is within 2.4 %.
+- MNE Analyze: `analyze.covariance.compute` takes `method` (default `["empirical"]`, as MNE-Python), `rank` and
+  `channels`, and shows the method kept and every method's score; `analyze.evoked.average` averages epochs into the
+  evoked response as `epochs.average()` (to 3e-8). The cookbook walk-through follows the tutorial
+  (`["shrunk", "empirical"]`, shrunk kept as by MNE-Python; dSPM at lh vertex 70819, superior temporal, as MNE-Python).
+
 ### Long commands compute in the background; RAP-MUSIC and TRAP-MUSIC (N11)
 
 - Commands that compute long run in the background when started from the window (a form's Apply, menus, the
