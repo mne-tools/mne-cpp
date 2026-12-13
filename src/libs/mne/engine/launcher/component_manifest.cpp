@@ -44,11 +44,13 @@ namespace
 constexpr std::string_view kSignatureSchema = "mne-cpp.launcher-signature/1";
 
 /**
- * MNE-CPP's release keys (Ed25519 public keys, hex). Empty until the maintainers have made the release key (see the
- * developer documentation, "MNE Launcher", Signing): until then only a key of the administrator's policy is trusted.
- * A rotation adds the next key here one release before the old one is removed.
+ * MNE-CPP's release keys (Ed25519 public keys, hex; see the developer documentation, "MNE Launcher", Signing). The
+ * private key exists only as the CI secret MNE_LAUNCHER_SIGNING_KEY and in the maintainer's offline backup. A rotation
+ * adds the next key here one release before the old one is removed.
  */
-constexpr std::array<std::string_view, 0> kPinnedKeys{};
+constexpr std::array<std::string_view, 1> kPinnedKeys{
+    "1dc6ce98dffd4de56fdf05f0f2ab85516d4dca709fae5b0d5632bac5be15e5db", // key id 322b33761c474266, made 13 Dec 2026
+};
 
 /** Folders of a suite installation and of the launcher's own layout, which no component may be called. */
 constexpr std::array<std::string_view, 12> kReservedIds{"bin", "lib", "lib64", "include", "share", "plugins", "resources", "doc", "licenses", "current", "downloads", "launcher-state"};

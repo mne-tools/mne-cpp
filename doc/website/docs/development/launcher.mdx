@@ -99,7 +99,8 @@ and trust it through `MNE_CPP_POLICY` or `Launcher::Options::trusted_keys`.
 
 **Making the release key** (once, by a maintainer, offline): `python3 scripts/release/make_manifest.py keygen --out
 release.key` prints the public key; the private key goes into the repository secret and an offline backup, the public
-key into `kPinnedKeys`. Until that is done the pinned list is empty and launchers trust only keys of a policy.
+key into `kPinnedKeys`. The current release key, made on 13 Dec 2026, has the key id `322b33761c474266` (public key
+`1dc6ce98dffd4de56fdf05f0f2ab85516d4dca709fae5b0d5632bac5be15e5db`).
 
 **Rotating the key**: (1) make the next key and pin it beside the current one in a release; (2) once that release is
 out, sign every manifest with both keys (`--key-env` twice: the signature file holds both); (3) after the launchers
