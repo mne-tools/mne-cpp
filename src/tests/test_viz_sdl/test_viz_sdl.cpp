@@ -18,6 +18,7 @@
 
 #include <mne/viz/backends/sdl/host/sdl_host.h>
 #include <mne/viz/backends/sdl/renderer/sdl_offscreen_renderer.h>
+#include <mne/viz/backends/sdl/services/sdl_tray.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/brain_frame.h>
@@ -418,6 +419,8 @@ int main(int argc, char* argv[])
         // SDL's own choice, as SDLHost makes it: Metal, else Direct3D 12, else Vulkan
         CHECK(drivers.empty() || SDLOffscreenRenderer().backend_name().starts_with(drivers.front() + "/") || !SDLOffscreenRenderer().is_available());
     } else {
+        // No tray without a desktop: SDL's dummy driver has none
+        CHECK(mne::viz::sdl::make_tray_icon(TrayIconOptions{}) == nullptr);
         test_host_on_dummy_driver();
     }
     if (g_failures != 0) {

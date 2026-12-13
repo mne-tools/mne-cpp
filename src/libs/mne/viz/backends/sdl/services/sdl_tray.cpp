@@ -17,6 +17,10 @@
 #include "sdl_tray.h"
 
 #include <SDL3/SDL.h>
+#if defined(__APPLE__)
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -31,6 +35,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -64,6 +69,63 @@ SDL_Surface* surface_of(const Image& image)
     return surface;
 }
 
+#if defined(__APPLE__)
+/** Sends a message of the Objective-C runtime: SDL offers neither template images nor activation. */
+template<typename Result, typename... Arguments>
+Result send(id receiver, const char* selector, Arguments... arguments)
+{
+    return reinterpret_cast<Result (*)(id, SEL, Arguments...)>(objc_msgSend)(receiver, sel_registerName(selector), arguments...); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): objc_msgSend is called with the selector's signature
+}
+
+/** The application object of Cocoa. */
+id shared_application()
+{
+    return send<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), "sharedApplication"); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): a class is an object
+}
+
+/** The buttons of the menu bar below @p view (a status bar window's content holds them in a container view). */
+void collect_status_buttons(id view, Class button, std::vector<id>& found)
+{
+    if (view == nullptr) {
+        return;
+    }
+    if (send<bool>(view, "isKindOfClass:", button)) {
+        found.push_back(view);
+        return;
+    }
+    const id subviews = send<id>(view, "subviews");
+    const auto count = send<unsigned long>(subviews, "count");
+    for (unsigned long i = 0; i < count; ++i) {
+        collect_status_buttons(send<id>(subviews, "objectAtIndex:", i), button, found);
+    }
+}
+
+/**
+ * Marks the images of this process's buttons in the menu bar as template images, which macOS tints for light and dark
+ * menu bars (SDL_CreateTray() shows the image as it is); setting the image again refreshes the copies of the item on
+ * the other displays.
+ */
+void mark_menu_bar_templates()
+{
+    const Class button = objc_getClass("NSStatusBarButton");
+    if (button == nullptr) {
+        return;
+    }
+    const id windows = send<id>(shared_application(), "windows");
+    const auto count = send<unsigned long>(windows, "count");
+    std::vector<id> buttons;
+    for (unsigned long i = 0; i < count; ++i) {
+        collect_status_buttons(send<id>(send<id>(windows, "objectAtIndex:", i), "contentView"), button, buttons);
+    }
+    for (const id view : buttons) {
+        if (const id image = send<id>(view, "image"); image != nullptr) {
+            send<void>(image, "setTemplate:", true);
+            send<void>(view, "setImage:", image);
+        }
+    }
+}
+#endif
+
 /** The tray of SDL3 with the entries of a TrayIconOptions::menu. */
 class SDLTrayIcon final : public TrayIcon
 {
@@ -90,18 +152,27 @@ public:
 
     bool open(const TrayIconOptions& options)
     {
-        // A program of the menu bar only: no Dock icon and no menu of its own on macOS
-        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+        // A program of the menu bar only: no Dock icon and no menu of its own on macOS; a window's program keeps both
+        if (!SDL_WasInit(SDL_INIT_VIDEO)) {
+            SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+        }
         if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
             return false;
         }
         m_video = true;
+        // Without a desktop (SDL's dummy and offscreen drivers: tests, servers) there is no tray
+        const std::string_view driver = SDL_GetCurrentVideoDriver() != nullptr ? SDL_GetCurrentVideoDriver() : "";
+        if (driver == "dummy" || driver == "offscreen") {
+            return false;
+        }
         m_wake = SDL_RegisterEvents(1);
+        m_monochrome = options.monochrome;
         m_surface = surface_of(options.icon);
         m_tray = SDL_CreateTray(m_surface, options.tooltip.c_str());
         if (m_tray == nullptr) {
             return false;
         }
+        mark_templates();
         set_menu(options.menu);
         return true;
     }
@@ -153,10 +224,29 @@ public:
             return;
         }
         SDL_SetTrayIcon(m_tray, surface);
+        mark_templates();
         if (m_surface != nullptr) {
             SDL_DestroySurface(m_surface);
         }
         m_surface = surface;
+    }
+
+    void show_windows() override
+    {
+        int count = 0;
+        SDL_Window** windows = SDL_GetWindows(&count);
+        for (int i = 0; i < count && windows != nullptr; ++i) {
+            if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_MINIMIZED) != 0) {
+                SDL_RestoreWindow(windows[i]);
+            }
+            SDL_ShowWindow(windows[i]);
+            SDL_RaiseWindow(windows[i]);
+        }
+        SDL_free(windows);
+#if defined(__APPLE__)
+        // A click in the menu bar does not activate the program
+        send<void>(shared_application(), "activateIgnoringOtherApps:", true);
+#endif
     }
 
     std::optional<std::string> wait(std::chrono::milliseconds timeout) override
@@ -182,6 +272,15 @@ public:
     }
 
 private:
+    void mark_templates() const
+    {
+#if defined(__APPLE__)
+        if (m_monochrome) {
+            mark_menu_bar_templates();
+        }
+#endif
+    }
+
     struct Slot
     {
         SDLTrayIcon* owner = nullptr;
@@ -202,6 +301,7 @@ private:
     SDL_Tray* m_tray = nullptr;
     SDL_Surface* m_surface = nullptr;
     bool m_video = false;
+    bool m_monochrome = false;
     Uint32 m_wake = 0;
     std::vector<std::unique_ptr<Slot>> m_slots;
     std::deque<std::string> m_chosen;

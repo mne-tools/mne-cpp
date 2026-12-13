@@ -12,7 +12,8 @@
  *
  * T28.4. A program without a window (MNE Launcher's background process) shows an icon whose menu offers a few
  * actions; it waits for a choice with wait(), which sleeps until one is made or the time is up, so the program uses
- * no CPU while nothing happens. A backend makes one with its make_tray_icon() (the SDL backend with SDL_CreateTray;
+ * no CPU while nothing happens. A program with a window (MNE Launcher's window) asks with wait(0) once a frame, while
+ * its window's event loop delivers the clicks. A backend makes one with its make_tray_icon() (the SDL backend with SDL_CreateTray;
  * nullptr where the backend or the desktop has none); mne_add_application() lists them in application_trays().
  */
 
@@ -69,6 +70,7 @@ struct TrayIconOptions
     std::string tooltip{};            /**< Shown over the icon. */
     Image icon{};                     /**< The icon, e.g. 64 x 64 RGBA; empty for the backend's default. */
     std::vector<TrayMenuItem> menu{}; /**< The menu, top to bottom. */
+    bool monochrome = false;          /**< The icon is black with alpha, for the menu bar of macOS, which tints it for light and dark (a template image); also for set_icon(). @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -109,6 +111,9 @@ public:
      * @since 3.0.0
      */
     virtual std::optional<std::string> wait(std::chrono::milliseconds timeout) = 0;
+
+    /** Brings the windows of this process to the front, restoring minimized ones; by default nothing. @since 3.0.0 */
+    virtual void show_windows();
 };
 
 //=============================================================================================================

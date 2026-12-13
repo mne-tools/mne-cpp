@@ -1032,6 +1032,10 @@ void SDLHost::remove_closed_windows()
 
 std::unique_ptr<WorkbenchHost> mne::viz::sdl::make_workbench_host(const WorkbenchHostOptions& options)
 {
+    // The application's name, e.g. in the application menu of macOS ("About MNE-CPP", "Quit MNE-CPP")
+    if (!options.application.empty()) {
+        SDL_SetAppMetadata(options.application.c_str(), nullptr, nullptr);
+    }
     SDLHost::Options sdl;
     sdl.title = options.title;
     sdl.width = options.width;

@@ -58,6 +58,10 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 # The public headers include mne_viz; SDL stays private. The only target that links SDL3::SDL3
 # (scripts/quality/check_headers.py checks it): applications, examples and the SDK use SDL through mne_viz_sdl
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_viz PRIVATE SDL3::SDL3)
+# The tray icon marks its image a template image of the menu bar through the Objective-C runtime
+if(APPLE)
+  target_link_libraries(${PROJECT_NAME} PRIVATE objc)
+endif()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_VIZ_SDL_LIBRARY)
 

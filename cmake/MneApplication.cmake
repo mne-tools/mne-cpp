@@ -38,8 +38,9 @@ run time (``--backend qt|sdl``, D43).
 
   ``WINDOWS_ICON`` is the icon resource of the Windows executable and
   ``MACOS_ICON`` the icon of the macOS bundle. With
-  ``BUNDLE_NAME`` and ``BUNDLE_IDENTIFIER``, an application built with Qt is the
-  app bundle ``<target>.app`` on macOS (``BUILD_MAC_APP_BUNDLE``) with the
+  ``BUNDLE_NAME`` and ``BUNDLE_IDENTIFIER``, an application built with a window
+  backend (Qt or SDL) is the app bundle ``<target>.app`` on macOS
+  (``BUILD_MAC_APP_BUNDLE``) with the
   Info.plist of ``MneApplicationInfo.plist.in``, and ``bin/<target>`` links to
   its executable, also when installed. With ``DOCUMENT_NAME`` and
   ``DOCUMENT_EXTENSIONS`` (e.g. ``fif stc mgz``) the bundle declares itself the
@@ -116,10 +117,11 @@ function(mne_add_application target)
         target_sources(${target} PRIVATE "${generated}/${target}_icon.rc")
     endif()
 
-    # With Qt the application is the app bundle <target>.app on macOS; bin/<target> links to its executable, so the
-    # command line and the tests find it beside the other programs
+    # With a window backend (Qt or SDL) the application is the app bundle <target>.app on macOS, so the Dock and the
+    # application switcher show its name and icon; bin/<target> links to its executable, so the command line and the
+    # tests find it beside the other programs
     set(bundle OFF)
-    if(APPLE AND BUILD_MAC_APP_BUNDLE AND "qt" IN_LIST backends AND APP_BUNDLE_NAME AND APP_BUNDLE_IDENTIFIER)
+    if(APPLE AND BUILD_MAC_APP_BUNDLE AND backends AND APP_BUNDLE_NAME AND APP_BUNDLE_IDENTIFIER)
         set(bundle ON)
     endif()
     if(bundle)
