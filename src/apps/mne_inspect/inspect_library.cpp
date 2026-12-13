@@ -710,7 +710,9 @@ JSONObject InspectLibrary::facets() const
     };
     JSONArray sfreqs;
     for (const double rate : rates) {
-        sfreqs.append(rate);
+        // A named value: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
+        const JSONValue value(rate);
+        sfreqs.append(value);
     }
     return JSONObject{{"subject", list(subjects)}, {"session", list(sessions)}, {"task", list(tasks)}, {"datatype", list(datatypes)}, {"kind", list(kinds)}, {"sfreq", sfreqs}};
 }
