@@ -1534,6 +1534,12 @@ void ScanSession::apply_digitization_locked()
 
 //=============================================================================================================
 
+// GCC 14 with --coverage -O1 takes the JSON values moved into the arrays below for uninitialised (as in MNE Browse's
+// and MNE Digitize's commands); no other compiler or optimisation level does
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 JSONObject ScanSession::recording_head_locked(const std::filesystem::path& file, const std::shared_ptr<RecordingOutput>& recorder, RecordingHeadInfo& head)
 {
     JSONObject report;
@@ -1607,6 +1613,9 @@ JSONObject ScanSession::recording_head_locked(const std::filesystem::path& file,
     report.insert("warnings", warnings);
     return report;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 //=============================================================================================================
 

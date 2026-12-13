@@ -270,8 +270,8 @@ bool is_data_file(const BIDSPath& path)
 int BIDSRecording::channel_count() const
 {
     int count = 0;
-    for (const auto& [type, channels] : channel_types) {
-        count += channels;
+    for (const auto& [type, number] : channel_types) {
+        count += number;
     }
     return count;
 }
