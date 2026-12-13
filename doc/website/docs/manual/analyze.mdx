@@ -315,7 +315,8 @@ nose, the LPA and RPA in front of the ears. With the shipped transform (`analyze
 ![The shipped transform on the MRI planes through the digitized nasion](/img/manual/auto/mne-analyze/alignment-shipped-mri.png)
 
 MNE Analyze replaces MNE Align, which recorded the digitization with a Polhemus digitizer and aligned it in a wizard;
-the [migration notes](mne-analyze-migration.mdx#from-mne-align) say where its parts went.
+the digitizing is [MNE Digitize](digitize.mdx) and the *Digitize* step of MNE Scan, which save the `-dig.fif` this step
+loads, and the [migration notes](mne-analyze-migration.mdx#from-mne-align) say where every part went.
 
 ## Forward
 
@@ -550,8 +551,9 @@ headless.
 | `analyze.evoked.average` | Averages the epochs of raw data around events into an evoked response, as `Epochs.average()` (a job) |
 | `analyze.inverse.make` | Makes the inverse operator (a job) |
 | `app.jobs`, `app.job`, `app.cancel` | The jobs and their progress; waits for one (`wait_s`); cancels one |
-| `analyze.results.apply_inverse`, `analyze.results.peak` | Computes a source estimate (norm or normal, undoable); where it is largest |
+| `analyze.results.apply_inverse`, `.peak`, `.show_estimate` | Computes a source estimate (norm or normal, undoable); where it is largest; shows another of the estimates (undoable) |
 | `analyze.labels.list`, `analyze.labels.time_courses` | The labels of a parcellation; the time courses of the estimate in labels (undoable) |
+| `analyze.connectivity.compute` | The connectivity of the label time courses with `mne_connectivity`, shown as a network (undoable) |
 | `analyze.morph.compute`, `analyze.morph.show` | Morphs the estimate to fsaverage (a job); shows the morphed or the subject's estimate (undoable) |
 | `analyze.movie.export` | Writes the estimate on the brain over time as PNG frames and an animated PNG (a job) |
 | `analyze.dipoles.fit` | Fits dipoles to evoked responses over a window, as `mne.fit_dipole` (a job; undoable) |
@@ -559,10 +561,13 @@ headless.
 | `analyze.dipoles.list`, `.inspect`, `.select` | The dipoles with their place in the head and the MRI; one in detail; selects one (undoable) |
 | `analyze.dipoles.save`, `.load` | Writes and reads `.dip` and `.bdip` files (loading undoable) |
 | `analyze.pick` | Picks a vertex: label, position in the MRI, value |
-| `analyze.view.*` | Surface, hemisphere, direction, time, thresholds, colour map, layers, condition, crosshair (undoable) |
+| `analyze.view.surface`, `.hemisphere`, `.shading`, `.preset`, `.views`, `.viewport` | The cortical surface, hemispheres, shading, direction and the views (undoable) |
+| `analyze.view.time`, `.playback`, `.thresholds`, `.colormap`, `.condition` | The time, playback, thresholds and colour map of the estimate, the condition of the evoked responses (undoable) |
+| `analyze.view.layer`, `.bem_layer`, `.bem_color`, `.sensors`, `.digitizer`, `.field`, `.network`, `.crosshair` | The layers of the scene and how they look, the MRI crosshair (undoable) |
 | `analyze.status`, `analyze.view.state` | The state of the session and of the view |
 
-`mne_analyze --registry-json` lists them with their parameters and results.
+[The command reference](analyze-commands.mdx) lists every command with its menu, parameters and defaults, generated from
+the registry; `mne_analyze --registry-json` prints them with the JSON Schemas of their parameters and results.
 
 ## Online
 

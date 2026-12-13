@@ -18,7 +18,8 @@ All four are removed in 3.0; nothing of them is kept for compatibility. MNE Insp
 gold icon. The command-line tool `mne_dipole_fit` stays. The new MNE Analyze is built on the shared
 application frame of `mne_viz` (`viz/app`), like MNE Scan: a Qt-free core (`src/apps/mne_analyze/core`), a window drawn
 by `mne_viz` in Qt or SDL3, every action a command of the registry, and the same commands headless for scripts and
-agents. It grows package by package along the MNE cookbook; the [MNE Analyze](analyze.mdx) page says what works today. [The cookbook, step by step](analyze-cookbook.mdx)
+agents. It covers the MNE cookbook from the subject's anatomy to dipoles, each step compared with MNE-Python; the
+[MNE Analyze](analyze.mdx) page describes it and [the command reference](analyze-commands.mdx) lists every command. [The cookbook, step by step](analyze-cookbook.mdx)
 lists the MNE-C programs each step replaces.
 
 ## Applications
@@ -34,16 +35,50 @@ lists the MNE-C programs each step replaces.
 
 ## MNE Analyze 2.x plugins
 
-| 2.x plugin | 3.0 |
-|---|---|
-| Data Loader, Data Manager | **File › Open File** (`analyze.file.open`) for every kind of file, the **Files** rail and the file inspector |
-| Raw Data Viewer | The **Raw data** tile; [MNE Browse](browse-raw.mdx) for bad channels, filtering and events |
-| Averaging | The **Evoked responses** tile shows averages; averaging is a part of [MNE Browse](browse-raw.mdx) (TASK 21) |
-| Filtering, Channel Selection, Scaling, Annotation Manager | [MNE Browse](browse-raw.mdx) |
-| Co-registration | The [**Alignment**](analyze.mdx#alignment) step |
-| Dipole Fit | The [**Dipoles**](analyze.mdx#dipoles) step (`analyze.dipoles.*`), which also absorbed the window of [`mne_dipole_fit`](dipole-fit.mdx) |
-| Real-time | [MNE Scan](scan.mdx) |
-| Source Localization | **Results › Compute Source Estimate** (`analyze.results.apply_inverse`), equal to `mne.minimum_norm.apply_inverse` |
+Every plugin of MNE Analyze 2.x and each of its features, with where it is in 3.0. Raw data work (filtering, channel
+selection, events, averaging) went to [MNE Browse](browse-raw.mdx), which is MNE-C's `mne_browse_raw` on the same
+frame; source analysis is the cookbook of MNE Analyze.
+
+| 2.x plugin | Feature | 3.0 |
+|---|---|---|
+| Data Loader | **File › Load** of raw `.fif` files | **File › Open File** (`analyze.file.open`) for every kind of file MNE reads, also by drag and drop and on the command line |
+| Data Loader | **File › Save** of a raw `.fif` | MNE Browse: `browse.raw.save`; MNE Analyze writes MNA projects (`analyze.project.write`) |
+| Data Manager | The loaded files and derived data as a BIDS-like tree of subjects and sessions | The **Files** rail (`analyze.files`) with the file inspector (`analyze.file.inspect`); a BIDS dataset of several subjects is the library of [MNE Inspect](inspect.mdx) |
+| Data Manager | Choosing the file the viewer shows, and the average | `analyze.file.select`; the condition of the **Evoked responses** tile (`analyze.view.condition`) |
+| Data Manager | **Remove** an item | **File › Close** (`analyze.file.close`), undoable |
+| Data Manager | Moving items to another session or subject | Not kept: files stay where they are; an MNA project (`analyze.project.write`) groups them |
+| Signal Viewer | The raw traces of the selected file, the file name and filter state | The **Raw data** tile; [MNE Browse](browse-raw.mdx) for working on raw data |
+| Signal Viewer | A cursor set by a click, to mark a time or to add an event at | MNE Browse: `browse.events.add` at a time, a drag over the traces adds an annotation |
+| Settings | **Scaling** tab: a slider per channel type | MNE Browse: `browse.scales` |
+| Settings | **Controls** tab: view settings, which views follow the sliders | MNE Browse: `browse.display`, `browse.view` |
+| Settings | **3D** tab: the 3-D view's settings | The inspector's **View** section of MNE Analyze (`analyze.view.*`) |
+| Filtering | A band-pass with **Activate filter** | MNE Browse: `browse.filter`, `browse.filter.toggle`, as `raw.filter()` and `raw.notch_filter()` of MNE-Python |
+| Filtering | **Advanced filter design** (Research mode): filter types, parameters and a preview | MNE Browse: MNE-Python's FIR design (high-pass and low-pass edges, notches) and `browse.filter.response`, the frequency response as a figure; designing filters by hand is not kept |
+| Channel Selection | The sensor layout of the device, picking by a click or a box; selection groups loaded and saved (`resources/general/selectionGroups`) | MNE Browse: `browse.selection` with the selections of `mne_browse_raw` (`mne_browse_raw_vv.sel`) and one per channel type |
+| Event Manager | Event groups with a name, type and colour | MNE Browse: the events of the recording by their value (`browse.events.list`) and annotations by their description (`browse.annotations.*`) |
+| Event Manager | Adding an event by the context menu or the `E` key | MNE Browse: `browse.events.add`, `browse.events.edit`, `browse.events.remove` |
+| Event Manager | **Load from Stim Channels**: trigger detection with a threshold | MNE Browse: `browse.events.find`, as `mne.find_events` |
+| Event Manager | **Show selected events only** | MNE Browse: `browse.events.jump` and the list of events |
+| Event Manager | **Save Events** to `.eve` | MNE Browse: `browse.events.save` (`-eve.fif` or `.eve`), `browse.events.load` |
+| Averaging | Averages around the events of a group: prestimulus, poststimulus, baseline, **Drop Rejected** | MNE Browse: `browse.average`, `browse.average.parameters`; MNE Analyze: `analyze.evoked.average`, as `Epochs.average()` |
+| Averaging | The averages in the Data Manager and in a layout | The **Evoked responses** tile (`analyze.view.condition`); MNE Browse: `browse.average.show`, `browse.average.save` |
+| Co-registration | The subject's head from its BEM | The [**Alignment**](analyze.mdx#alignment) step: the scalp of the subject (`analyze.coreg.digitization`) |
+| Co-registration | Fiducials picked in the 3-D view or loaded | `analyze.coreg.fiducial` (a click on the scalp or the MRI), `analyze.coreg.fiducials`, `analyze.coreg.fiducials.save` |
+| Co-registration | **Load Transformation**, **Store Transformation** | `analyze.coreg.trans`, `analyze.coreg.save` |
+| Co-registration | Weights per kind of point, EEG, HPI and head shape points used or not | The weights of `analyze.coreg.fit_fiducials` and `analyze.coreg.fit_icp` (`hsp_weight`, `eeg_weight`, `hpi_weight`; 0 leaves a kind out) |
+| Co-registration | The largest distance of a point from the head | `analyze.coreg.omit` |
+| Co-registration | ICP iterations and convergence limit, **Fit Fiducials**, **Fit ICP** | `analyze.coreg.fit_fiducials`, `analyze.coreg.fit_icp` (`iterations`), as `mne.coreg.Coregistration` |
+| Co-registration | Scaling of the MRI: none, uniform, 3-axis | Not in 3.0: the head is fitted without scaling |
+| Co-registration | Translation and rotation by hand | `analyze.coreg.nudge`, `analyze.coreg.reset` (undoable) |
+| Dipole Fit | The measurement, BEM, MRI transform and noise covariance, each from a list of loaded files | The parameters of `analyze.dipoles.fit` in the [**Dipoles**](analyze.mdx#dipoles) step; the files of the session |
+| Dipole Fit | The fit's name and the fitted set in the Data Manager | The dipoles of the session (`analyze.dipoles.list`), saved with `analyze.dipoles.save` |
+| Source Localization | A source estimate of the loaded data | **Results › Compute Source Estimate** (`analyze.results.apply_inverse`), equal to `mne.minimum_norm.apply_inverse`, with the operator of the [Inverse](analyze.mdx#inverse) step |
+| View3D | The 3-D view of surfaces, source estimates and dipoles | The **Brain** and **Multimodal** tiles; the inspector's View section |
+| Cortical Surface | FreeSurfer surfaces of a subject, the hemisphere and the variant | `analyze.subject.open`, `analyze.view.surface`, `analyze.view.hemisphere` |
+| Control Manager | The settings of every view in one panel | The inspector (`ui.inspector.mode`) and the command palette (`Ctrl+K`) |
+| Real-time (**Open MNE Scan Session**) | A recording of MNE Scan 2.x opened while it was being written | Not in 3.0: MNE Scan 3.0 writes FIFF recordings that MNE Analyze and MNE Browse open |
+| Sample plugin | The template of a plugin | No plugins: a feature is a command of the registry (`AnalyzeCommands`) and a view of `mne_viz` |
+| — | Modes **Clinical** and **Research** | Not kept: every command is always available; the palette finds them |
 
 ## MNE Inspect
 
@@ -102,11 +137,11 @@ Analyze, which fits as MNE-Python's `mne coreg` does and gives MNE-Python's tran
 | Step 1, **Setup**: load the head BEM | The scalp of the subject is found: the fit measures on `bem/<subject>-head-dense.fif` or `surf/lh.seghead`, the views show `bem/<subject>-head.fif` (make them in the [Anatomy](analyze.mdx#anatomy) step) |
 | Step 1: twin fiducials by a double click on the BEM | MRI fiducials of `bem/<subject>-fiducials.fif`, estimated through fsaverage, or picked: **Click sets** LPA, nasion or RPA, then a click on the scalp or in the MRI (`analyze.coreg.fiducial`); **Save the MRI fiducials** writes them for the subject |
 | Step 2, **Load FIFF…** | **Load digitized points** (`analyze.coreg.digitization`) from a raw, evoked or digitizer file |
-| Steps 2-4: live capture of fiducials, EEG cap and head shape with a Polhemus FASTRAK | Not in MNE Analyze 3.0: digitize with the acquisition software and load the file. The digitizer of MNE Align is `mne::PolhemusDigitizer` of `mne_acq`, used with `PolhemusCoregistration` |
+| Steps 2-4: live capture of fiducials, EEG cap and head shape with a Polhemus FASTRAK | [MNE Digitize](digitize.mdx) (`mne_digitize`, the `digitize.*` commands) and the *Digitize* step of MNE Scan, which save a `-dig.fif` that the Alignment step loads. The digitizer of MNE Align is `mne::PolhemusDigitizer` of `mne_acq` |
 | Step 5, **Run ICP Fit** (point to triangle, RMSE, fiducial residuals) | **Fit to the fiducials** and **Fit to the head shape** (`analyze.coreg.fit_fiducials`, `analyze.coreg.fit_icp`, the latter a job), **Omit distant points**; the inspector's **Coregistration** section lists the distances per kind and the fiducials' distances |
 | — | **Adjust**: nudge the rotation and translation, start from a `-trans.fif`, reset; every change undoable |
 | Step 6, **Save -trans.fif…** | **Save the transform** (`analyze.coreg.save`), opened at once for the forward solution |
-| Step 6, **Save digitisation FIFF…** | Not needed: the points come from a file |
+| Step 6, **Save digitisation FIFF…** | [MNE Digitize](digitize.mdx) saves the points it takes as `-dig.fif` and into a BIDS dataset |
 | Step 7, **Done** | The steps bar; the session (`app.save`) keeps the coregistration |
 
 For developers:
@@ -153,5 +188,7 @@ and `--gui` are removed, and `DipoleFit::calculateFit()` takes a `DipoleFitProgr
 | `events`: `Communicator`, `Event` | Commands of the registry (`CommandRegistry`), the session's listeners |
 | `MainWindow`, `MultiView`, docks | `ApplicationFrame` of `mne_viz`, `AnalyzeWindow` with its tiles |
 | `mne_inspect_app_core`, its plugins `inspect_electrodes` and `inspect_mri_slices` | `AnalyzeFileContent`, `AnalyzeBrainScene`, `AnalyzeMriFigure` |
+| The panels of the plugins in `mne_viz`: `DipoleFitPanel`, `Control3DPanel`, `BIDSPanel` with `BIDSTree`, `ButterflyPanel`, `AveragingPanel`, `AverageSelectionPanel`, `TriggerDetectionPanel`, `FilterDesignPanel`, `FilterSettingsPanel`, `ScalingPanel`, `ModalitySelectionPanel`, `RawViewPanel`, `ApplyToPanel` | Removed in 3.0: the panels of MNE Analyze and MNE Browse are generated from their commands (`analyze.*`, `browse.*`); `ButterflyFigure` draws butterfly plots without a panel |
+| The Qt widgets of the plugins in `mne_viz_qt`: `PanelWidget`, `SettingsPanel`, `ItemListView`, `ItemTreeView`, `SceneViewport`, `MultiView`, `MultiViewWindow`, `ProgressView`, `AbstractView`, `ChannelInfoModel`, `EvokedSetModel`, `BIDSViewModel`, `SelectionItem`, `QtSettingsStore`, `SVGWriter`, `qt::theme_style_sheet()`, `qt::apply_theme()` | Removed in 3.0: `FormView`, `PanelView` and `FigureView` of `mne_viz` show panels, lists, trees and figures in every backend; `FileSettingsStore` keeps settings; `FigureWriter` and `write_svg()` write figures |
 
 The [developer page](../development/analyze.mdx) describes the new structure.

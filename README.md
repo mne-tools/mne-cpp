@@ -43,14 +43,14 @@ Applications
 
 | Application | Description |
 |---|---|
-| **MNE Browse** | Raw data browsing, filtering, event detection, averaging, ICA, and covariance computation |
+| **MNE Browse** | Raw data browsing: bad channels, filtering, events and annotations, SSP, averaging and the noise covariance, each equal to MNE-Python |
 | **MNE Scan** | Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents — MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, BrainFlow, LSL, FieldTrip buffer |
-| **MNE Analyze** | Source analysis along the MNE cookbook (the anatomy, the coregistration of head and MRI, source estimates on the cortex, the MRI, evoked responses) and an inspector of every file MNE reads; replaces MNE Align |
+| **MNE Analyze** | Source analysis along the MNE cookbook (the anatomy, the coregistration of head and MRI, forward solution, covariance, inverse, source estimates on the cortex and the MRI, labels, morphing, movies, dipole fitting) and an inspector of every file MNE reads, each step equal to MNE-Python; replaces MNE Analyze 2.x, MNE Align and the window of `mne_dipole_fit` |
 | **MNE Inspect** | The quick viewer beside MNE Analyze: every file MNE reads at once in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse |
-| **MNE Dipole Fit** | Sequential equivalent current dipole fitting for focal brain activity |
 | **MNE Anonymize** | Removing personal information from FIFF files, in a window, on the command line and by agents |
+| **MNE Digitize** | Digitizing a head before a measurement with a Polhemus Fastrak: fiducials, HPI coils, EEG electrodes and head shape, saved as `-dig.fif` and BIDS |
 
-MNE Analyze Studio is retired in 3.0: its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](https://mne-cpp.github.io/docs/development/automation-architecture).
+MNE Analyze Studio is retired in 3.0: its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](https://mne-cpp.github.io/docs/development/automation-architecture). The [migration notes](https://mne-cpp.github.io/docs/manual/mne-analyze-migration) say where every feature of MNE Analyze 2.x, MNE Inspect 2.x, MNE Align and the window of `mne_dipole_fit` went; dipole fitting in scripts stays with the command-line tool `mne_dipole_fit`.
 
 80+ [command-line tools](https://mne-cpp.github.io/docs/manual/tools-overview) for BEM models, forward/inverse computation, data conversion, anonymization, acquisition and streaming — most of them C++ ports of the original [MNE-C](http://www.nmr.mgh.harvard.edu/martinos/userInfo/data/MNE_register/index.php) utilities.
 

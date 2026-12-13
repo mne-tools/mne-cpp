@@ -181,7 +181,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz` (windows, input, native file dialogs, clipboard, IME; frames on the GPU through the SDL3 GPU API with precompiled SPIR-V (Vulkan), MSL (Metal) and DXIL (Direct3D 12) shaders, or with the software renderer), and `ex_viz_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`), no shader compiler and no Qt. After changing a shader in `src/libs/mne/viz/gpu/shaders` build the pinned shader tools once with `scripts/viz/build_shader_tools.sh` (glslang and SDL_shadercross, see `scripts/viz/shader_tools.json`) and run `python3 scripts/viz/generate_sdl_shaders.py` |
 | `BUILD_TESTS` | `OFF` | Build unit tests |
 | `BUILD_ALL` | `OFF` | Enable apps, examples, and tests |
-| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the Qt backend `mne_viz_qt`, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
+| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the Qt backend `mne_viz_qt`, applications, the window of `mne_acq view` and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
 | `WASM` | `OFF` | Configure for WebAssembly (see [WebAssembly](wasm.mdx)) |
 
 `mne_base` compresses with the system's zlib. Where there is none (as on a plain Windows machine), CMake downloads the zlib release pinned by `MNE_CPP_ZLIB_VERSION` and `MNE_CPP_ZLIB_SHA256` at configure time and builds it into the library; for an offline build, set `FETCHCONTENT_SOURCE_DIR_MNECPP_ZLIB` to an unpacked zlib source tree.
@@ -189,8 +189,8 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 
 ### Libraries without Qt
 
-Only `mne_viz_qt` (the Qt backend of `mne_viz`), the applications, the plugins and the windows of two CLI tools
-use Qt. To build the other libraries and the CLI tools without it, configure with `-DMNE_BUILD_QT=OFF`, or leave Qt off
+Only `mne_viz_qt` (the Qt backend of `mne_viz`), the windows of the applications and the window of the CLI tool
+`mne_acq view` use Qt. To build the other libraries and the CLI tools without it, configure with `-DMNE_BUILD_QT=OFF`, or leave Qt off
 `CMAKE_PREFIX_PATH`: CMake then reports that Qt was not found and switches `MNE_BUILD_QT` off for that
 configuration. Eigen is still required.
 
