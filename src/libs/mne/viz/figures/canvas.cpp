@@ -258,10 +258,10 @@ void Canvas::draw_text(Point baseline, std::string_view text)
 
 //=============================================================================================================
 
-void Canvas::draw_image(const Rect& target, std::shared_ptr<const Image> image, bool smooth)
+void Canvas::draw_image(const Rect& target, std::shared_ptr<const Image> image, bool smooth, double radius)
 {
     if (image && image->width > 0 && image->height > 0) {
-        add(ImageShape{target, std::move(image), smooth});
+        add(ImageShape{target, std::move(image), smooth, std::clamp(radius, 0.0, std::max(0.0, std::min(target.width, target.height) / 2.0))});
     }
 }
 

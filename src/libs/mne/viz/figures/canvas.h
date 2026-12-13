@@ -263,13 +263,14 @@ public:
     void draw_text(Point baseline, std::string_view text);
 
     /**
-     * Draws @p image scaled into @p target.
+     * Draws @p image scaled into @p target, its corners clipped to arcs of @p radius (anti-aliased).
      *
      * @param[in] target   Rectangle the image fills.
      * @param[in] image   Image.
      * @param[in] smooth   Bilinear instead of nearest-pixel scaling.
+     * @param[in] radius   Radius of the rounded corners, at most half the shorter side; 0: square (@since 3.0.0).
      */
-    void draw_image(const Rect& target, std::shared_ptr<const Image> image, bool smooth = false);
+    void draw_image(const Rect& target, std::shared_ptr<const Image> image, bool smooth = false, double radius = 0.0);
 
     /** @return The figure recorded so far. */
     const DisplayList& display_list() const

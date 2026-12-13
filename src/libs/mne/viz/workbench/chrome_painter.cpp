@@ -37,6 +37,13 @@ namespace
 {
 
 constexpr int kShadowSteps = 8;
+constexpr double kIconCorner = 0.225; // the corner radius of application icons, a fraction of the side
+
+/** Whether a pixel is blank: transparent or nearly white. */
+bool blank(const Color& c)
+{
+    return c.a < 128 || std::min({c.r, c.g, c.b}) > 200;
+}
 
 std::array<Point, 8> octagon(Point c, double r)
 {
@@ -665,5 +672,69 @@ void ChromePainter::level_bar(const Rect& rect, double fraction, Color color) co
         m_canvas.set_brush(Brush::solid(color));
         m_canvas.draw_rounded_rect(Rect{rect.x, rect.y, std::max(rect.height, rect.width * f), rect.height}, r, r);
     }
+    m_canvas.restore();
+}
+
+//=============================================================================================================
+
+ApplicationIcon ApplicationIcon::of(std::shared_ptr<const Image> icon)
+{
+    ApplicationIcon prepared;
+    if (!icon || icon->width <= 0 || icon->height <= 0) {
+        return prepared;
+    }
+    const Image& image = *icon;
+    prepared.shaped = image.pixel(0, 0).a == 0 && image.pixel(image.width - 1, image.height - 1).a == 0;
+    // The frame on the middle row from the left edge: a thin margin, the frame, white inside it (the letters of the
+    // icons begin further in)
+    const int row = image.height / 2;
+    int x = 0;
+    while (x < image.width / 4 && blank(image.pixel(x, row))) {
+        ++x;
+    }
+    const int start = x;
+    while (x < image.width / 4 && !blank(image.pixel(x, row))) {
+        ++x;
+    }
+    if (prepared.shaped || start > image.width / 32 || x >= image.width / 4) {
+        prepared.artwork = std::move(icon);
+        return prepared;
+    }
+    prepared.frame = image.pixel(start, row);
+    prepared.frame_width = static_cast<double>(x - start) / image.width;
+    auto inner = std::make_shared<Image>(Image::transparent(image.width - 2 * x, image.height - 2 * x));
+    for (int y = 0; y < inner->height; ++y) {
+        for (int u = 0; u < inner->width; ++u) {
+            inner->set_pixel(u, y, image.pixel(u + x, y + x));
+        }
+    }
+    prepared.artwork = std::move(inner);
+    return prepared;
+}
+
+//=============================================================================================================
+
+void ChromePainter::application_icon(const Rect& box, const ApplicationIcon& icon) const
+{
+    if (!icon.artwork) {
+        return;
+    }
+    if (icon.shaped) {
+        m_canvas.draw_image(box, icon.artwork, true);
+        return;
+    }
+    const double radius = box.width * kIconCorner;
+    if (!icon.frame) {
+        m_canvas.draw_image(box, icon.artwork, true, radius);
+        return;
+    }
+    // The frame fills the rounded square, the drawing lies on it: no background shows between them
+    const double border = std::max(1.0, box.width * icon.frame_width);
+    m_canvas.save();
+    m_canvas.set_antialiasing(true);
+    m_canvas.set_pen(Pen::none());
+    m_canvas.set_brush(Brush::solid(*icon.frame));
+    m_canvas.draw_rounded_rect(box, radius, radius);
+    m_canvas.draw_image(box.adjusted(border, border, -border, -border), icon.artwork, true, std::max(0.0, radius - border));
     m_canvas.restore();
 }

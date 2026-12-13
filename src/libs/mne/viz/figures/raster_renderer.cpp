@@ -605,11 +605,28 @@ private:
     void draw(const ImageShape& shape)
     {
         const Image& image = *shape.image;
-        const Affine2D place = Affine2D::scaling(shape.target.width / image.width, shape.target.height / image.height) *
-            Affine2D::translation(shape.target.x, shape.target.y);
+        const double unitX = shape.target.width / image.width;
+        const double unitY = shape.target.height / image.height;
+        const Affine2D place = Affine2D::scaling(unitX, unitY) * Affine2D::translation(shape.target.x, shape.target.y);
+        // Device pixels per unit of the target, for the anti-aliased edge of the rounded corners
+        const double perUnit = std::sqrt(std::abs(m_device.m11 * m_device.m22 - m_device.m12 * m_device.m21));
+        const auto covered = [&](double sx, double sy) {
+            const double r = shape.radius;
+            const double x = sx * unitX;
+            const double y = sy * unitY;
+            const double dx = std::max({r - x, x - (shape.target.width - r), 0.0});
+            const double dy = std::max({r - y, y - (shape.target.height - r), 0.0});
+            return std::clamp(0.5 - (std::hypot(dx, dy) - r) * perUnit, 0.0, 1.0);
+        };
+        const auto clipped = [&](Color c, double sx, double sy) {
+            if (shape.radius > 0.0) {
+                c.a = static_cast<std::uint8_t>(std::lround(c.a * covered(sx, sy)));
+            }
+            return c;
+        };
         paintMapped(image.width, image.height, place, [&](double sx, double sy) {
             if (!shape.smooth) {
-                return image.pixel(static_cast<int>(sx), static_cast<int>(sy));
+                return clipped(image.pixel(static_cast<int>(sx), static_cast<int>(sy)), sx, sy);
             }
             // Bilinear between the four nearest pixel centres
             const double fx = std::clamp(sx - 0.5, 0.0, image.width - 1.0);
@@ -627,7 +644,7 @@ private:
             const auto mix = [&](std::uint8_t p, std::uint8_t q, std::uint8_t r, std::uint8_t s) {
                 return static_cast<std::uint8_t>(std::lround((p * (1 - tx) + q * tx) * (1 - ty) + (r * (1 - tx) + s * tx) * ty));
             };
-            return Color{mix(a.r, b.r, c.r, d.r), mix(a.g, b.g, c.g, d.g), mix(a.b, b.b, c.b, d.b), mix(a.a, b.a, c.a, d.a)};
+            return clipped(Color{mix(a.r, b.r, c.r, d.r), mix(a.g, b.g, c.g, d.g), mix(a.b, b.b, c.b, d.b), mix(a.a, b.a, c.a, d.a)}, sx, sy);
         });
     }
 

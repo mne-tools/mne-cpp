@@ -969,6 +969,7 @@ private:
 
     std::string m_application = "MNE Scan";
     std::shared_ptr<const Image> m_brandImage;
+    ApplicationIcon m_brandIcon;
     std::string m_subject;
     std::string m_protocol;
     std::vector<WorkflowStep> m_steps;

@@ -33,6 +33,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <variant>
 
 //=============================================================================================================
@@ -45,6 +48,28 @@ using namespace mne::viz::qt;
 
 namespace
 {
+
+/** A copy of @p image whose corners beyond arcs of @p radius (in the units of @p target) are transparent, anti-aliased. */
+viz::Image with_rounded_corners(const viz::Image& image, const viz::Rect& target, double radius)
+{
+    viz::Image out = image;
+    const double rx = target.width > 0.0 ? radius * image.width / target.width : 0.0;
+    const double ry = target.height > 0.0 ? radius * image.height / target.height : 0.0;
+    if (rx <= 0.0 || ry <= 0.0) {
+        return out;
+    }
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const double dx = std::max({rx - (x + 0.5), x + 0.5 - (image.width - rx), 0.0}) / rx;
+            const double dy = std::max({ry - (y + 0.5), y + 0.5 - (image.height - ry), 0.0}) / ry;
+            const double covered = std::clamp((1.0 - std::hypot(dx, dy)) * std::min(rx, ry) + 0.5, 0.0, 1.0);
+            viz::Color c = out.pixel(x, y);
+            c.a = static_cast<std::uint8_t>(std::lround(c.a * covered));
+            out.set_pixel(x, y, c);
+        }
+    }
+    return out;
+}
 
 QColor to_qcolor(viz::Color c)
 {
@@ -208,7 +233,9 @@ private:
 
     void paint(const viz::ImageShape& shape)
     {
-        const viz::Image& image = *shape.image;
+        // Rounded corners: the pixels beyond the arcs become transparent, in the image's own resolution
+        const viz::Image rounded = shape.radius > 0.0 ? with_rounded_corners(*shape.image, shape.target, shape.radius) : viz::Image{};
+        const viz::Image& image = shape.radius > 0.0 ? rounded : *shape.image;
         const QImage view(image.rgba.data(), image.width, image.height, image.width * 4, QImage::Format_RGBA8888);
         m_painter.setRenderHint(QPainter::SmoothPixmapTransform, shape.smooth);
         m_painter.drawImage(toQRect(shape.target), view);

@@ -363,6 +363,7 @@ void WorkbenchShell::set_identity(std::string application, std::string subject, 
 void WorkbenchShell::set_brand_image(std::shared_ptr<const Image> image)
 {
     m_brandImage = std::move(image);
+    m_brandIcon = ApplicationIcon::of(m_brandImage);
     invalidate("top");
 }
 
@@ -1610,15 +1611,8 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
     double x = r.x + 16.0;
     const Rect mark{x, cy - brand_mark_size / 2.0, brand_mark_size, brand_mark_size};
     if (m_brandImage) {
-        // The application's icon, with the corners of the mark and a hairline so a white icon stands on white chrome
-        canvas.draw_image(mark, m_brandImage, true);
-        canvas.set_brush(Brush{});
-        // A band of chrome whose inner edge is the rounded mark (radius 7) covers the square corners of the icon:
-        // they lie 7 (sqrt 2 - 1) = 2.9 px outside the arc, the band is 4 px wide
-        canvas.set_pen(Pen{t.chrome, 4.0});
-        canvas.draw_rounded_rect(mark.adjusted(-2.0, -2.0, 2.0, 2.0), 9.0, 9.0);
-        canvas.set_pen(Pen{t.border, 1.0});
-        canvas.draw_rounded_rect(mark.adjusted(0.5, 0.5, -0.5, -0.5), 7.0, 7.0);
+        // The application's icon as a rounded square, its own frame along the outline
+        painter.application_icon(mark, m_brandIcon);
     } else {
         canvas.set_pen(Pen::none());
         canvas.set_brush(Brush::linear_gradient({mark.x, mark.y}, {mark.right(), mark.bottom()}, {{0.0, Color{20, 104, 196}}, {1.0, Color{1, 60, 135}}}));

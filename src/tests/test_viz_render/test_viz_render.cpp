@@ -32,6 +32,7 @@
 #include <mne/viz/figures/spline_plot.h>
 #include <mne/viz/figures/ticks.h>
 #include <mne/viz/figures/vector_plot.h>
+#include <mne/viz/workbench/chrome_painter.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/temporary_directory.h>
 
@@ -362,7 +363,79 @@ public:
     void averageLayoutPlacesTilesOnTheLayout();
     void splinePlotMapsPixelsAndData();
     void splinePlotPlacesAndMovesThresholds();
+    void roundedImagesKeepTheirCornersAndFrames();
 };
+
+//=============================================================================================================
+
+void TestVizRender::roundedImagesKeepTheirCornersAndFrames()
+{
+    // A square application icon: white, a frame of 2 pixels at its edge, a dark block in the middle
+    auto square = std::make_shared<Image>(Image::transparent(64, 64));
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            const bool frame = x < 2 || y < 2 || x >= 62 || y >= 62;
+            const bool block = x >= 24 && x < 40 && y >= 24 && y < 40;
+            square->set_pixel(x, y, frame ? Color{31, 101, 176} : (block ? Color{20, 20, 20} : Color{255, 255, 255}));
+        }
+    }
+    const ApplicationIcon framed = ApplicationIcon::of(square);
+    MNE_VERIFY(framed.frame && *framed.frame == (Color{31, 101, 176}));
+    MNE_COMPARE(framed.frame_width, 2.0 / 64.0);
+    MNE_COMPARE(framed.artwork->width, 60);
+    MNE_VERIFY(framed.artwork->pixel(0, 0) == (Color{255, 255, 255}) && !framed.shaped);
+    // Without a frame (white to the edge) and with transparent corners (its own outline): as it is
+    auto plain = std::make_shared<Image>(*square);
+    auto shaped = std::make_shared<Image>(*square);
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            if (x < 2 || y < 2 || x >= 62 || y >= 62) {
+                plain->set_pixel(x, y, Color{255, 255, 255});
+            }
+            if (std::hypot(std::max({8.0 - x, x - 55.0, 0.0}), std::max({8.0 - y, y - 55.0, 0.0})) > 8.0) {
+                shaped->set_pixel(x, y, Color{0, 0, 0, 0});
+            }
+        }
+    }
+    MNE_VERIFY(!ApplicationIcon::of(plain).frame && ApplicationIcon::of(plain).artwork == plain);
+    MNE_VERIFY(ApplicationIcon::of(shaped).shaped);
+    MNE_VERIFY(!ApplicationIcon::of(nullptr).artwork);
+
+    // The image clipped to arcs of 22.5 % of its side; the application icons with their frame along the outline
+    const ApproximateTextMetrics metrics;
+    const Theme theme = Theme::light();
+    Canvas canvas(328, 80, Color{200, 200, 200});
+    canvas.draw_image({8, 8, 64, 64}, square, true, 14.4);
+    canvas.draw_image({8, 8, 0, 0}, square, true, 4.0);
+    const ChromePainter painter(canvas, theme, metrics);
+    painter.application_icon({88, 8, 64, 64}, framed);
+    painter.application_icon({168, 8, 64, 64}, ApplicationIcon::of(plain));
+    painter.application_icon({248, 8, 64, 64}, ApplicationIcon::of(shaped));
+    const std::size_t drawn = canvas.display_list().commands.size();
+    painter.application_icon({0, 0, 64, 64}, ApplicationIcon{});
+    MNE_COMPARE(canvas.display_list().commands.size(), drawn);
+    const auto* image = std::get_if<ImageShape>(&canvas.display_list().commands.front().shape);
+    MNE_VERIFY(image != nullptr && image->radius == 14.4);
+    // A radius beyond half the side is half the side
+    MNE_COMPARE(std::get<ImageShape>(canvas.display_list().commands[1].shape).radius, 0.0);
+
+    const RasterImage once = to_raster(canvas.display_list());
+    // The corners show the background, the middle the icon; the frame follows the rounded corner
+    MNE_COMPARE(once.pixel(8, 8), (RGB{200, 200, 200}));
+    MNE_COMPARE(once.pixel(40, 40), (RGB{20, 20, 20}));
+    MNE_COMPARE(once.pixel(88, 8), (RGB{200, 200, 200}));
+    const RGB arc = once.pixel(92, 13);
+    MNE_VERIFY(arc.b > arc.r + 40);
+    MNE_COMPARE(once.pixel(248, 8), (RGB{200, 200, 200}));
+    MNE_VERIFY2(golden::matches_png(once, GOLDEN_DIR "/rounded_icons.png"), golden::last_message());
+    RasterOptions twice;
+    twice.scale = 2.0;
+    MNE_VERIFY2(golden::matches_png(to_raster(canvas.display_list(), twice), GOLDEN_DIR "/rounded_icons@2x.png"), golden::last_message());
+    // In SVG the rounded corners are a clip path of the image
+    const std::string svg = to_svg(canvas.display_list());
+    MNE_VERIFY(svg.find("<clipPath id=\"r0\"><rect x=\"8\" y=\"8\" width=\"64\" height=\"64\" rx=\"14.4\"/></clipPath>") != std::string::npos);
+    MNE_VERIFY(svg.find("clip-path=\"url(#r0)\"") != std::string::npos);
+}
 
 //=============================================================================================================
 
@@ -926,4 +999,4 @@ void TestVizRender::splinePlotPlacesAndMovesThresholds()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestVizRender, MNE_TEST(transformsComposeLikeQTransform), MNE_TEST(canvasRecordsStateWithEachCommand), MNE_TEST(invisibleDrawingRecordsNothing), MNE_TEST(gradientInterpolatesBetweenStops), MNE_TEST(approximateMetricsScaleWithTheFont), MNE_TEST(ticksFallOnRoundNumbers), MNE_TEST(svgMatchesGoldenFile), MNE_TEST(svgEscapesTextAndWritesFiles), MNE_TEST(rasterMatchesGoldenFile), MNE_TEST(rasterFillsWholePixelsOfAlignedRects), MNE_TEST(rasterClipsShapesAndText), MNE_TEST(rasterScalesTheFigure), MNE_TEST(cubicPathsFlattenAndExport), MNE_TEST(colormapsMatchTheirDefinition), MNE_TEST_DATA(plotsMatchGoldenFiles), MNE_TEST(linePlotPicksUnusedPaletteColors), MNE_TEST(filterResponseIsRelativeToItsMaximum), MNE_TEST(filterResponseDrawsItsPhaseBesideTheMagnitude), MNE_TEST(butterflyAxesMapTimeAndValue), MNE_TEST(rectsContainIntersectAndUnite), MNE_TEST(sensorLayoutSelectsLikeAGraphicsScene), MNE_TEST(averageLayoutPlacesTilesOnTheLayout), MNE_TEST(splinePlotMapsPixelsAndData), MNE_TEST(splinePlotPlacesAndMovesThresholds))
+MNE_TEST_MAIN(TestVizRender, MNE_TEST(transformsComposeLikeQTransform), MNE_TEST(canvasRecordsStateWithEachCommand), MNE_TEST(invisibleDrawingRecordsNothing), MNE_TEST(gradientInterpolatesBetweenStops), MNE_TEST(approximateMetricsScaleWithTheFont), MNE_TEST(ticksFallOnRoundNumbers), MNE_TEST(svgMatchesGoldenFile), MNE_TEST(svgEscapesTextAndWritesFiles), MNE_TEST(rasterMatchesGoldenFile), MNE_TEST(rasterFillsWholePixelsOfAlignedRects), MNE_TEST(rasterClipsShapesAndText), MNE_TEST(rasterScalesTheFigure), MNE_TEST(cubicPathsFlattenAndExport), MNE_TEST(colormapsMatchTheirDefinition), MNE_TEST_DATA(plotsMatchGoldenFiles), MNE_TEST(linePlotPicksUnusedPaletteColors), MNE_TEST(filterResponseIsRelativeToItsMaximum), MNE_TEST(filterResponseDrawsItsPhaseBesideTheMagnitude), MNE_TEST(butterflyAxesMapTimeAndValue), MNE_TEST(rectsContainIntersectAndUnite), MNE_TEST(sensorLayoutSelectsLikeAGraphicsScene), MNE_TEST(averageLayoutPlacesTilesOnTheLayout), MNE_TEST(splinePlotMapsPixelsAndData), MNE_TEST(splinePlotPlacesAndMovesThresholds), MNE_TEST(roundedImagesKeepTheirCornersAndFrames))

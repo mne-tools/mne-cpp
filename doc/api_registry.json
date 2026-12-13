@@ -13098,6 +13098,25 @@
       "sidebar_position": 218
     },
     {
+      "name": "ApplicationIcon",
+      "module": "viz",
+      "header": "viz/workbench/chrome_painter.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_render",
+      "status": "documented",
+      "notes": "An application icon prepared to be drawn as a rounded square with its frame along the outline",
+      "documented": true,
+      "sidebar_position": 298,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Drawn by ChromePainter::application_icon() in the top bar of every application and in MNE Launcher's catalog; test_viz_render compares the drawing with golden images at 1x and 2x."
+    },
+    {
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,

@@ -178,7 +178,7 @@ struct TextShape
 };
 
 /**
- * An image scaled into a rectangle.
+ * An image scaled into a rectangle, optionally clipped to a rectangle with rounded corners (an application icon).
  *
  * @since 3.0.0
  */
@@ -187,6 +187,7 @@ struct ImageShape
     Rect target;                        /**< Rectangle the image fills. */
     std::shared_ptr<const Image> image; /**< Pixels. */
     bool smooth = false;                /**< Bilinear instead of nearest-pixel scaling. */
+    double radius = 0.0;                /**< Radius of the corners the image is clipped to, in the units of target; 0: square. @since 3.0.0 */
 
     friend bool operator==(const ImageShape&, const ImageShape&) = default;
 };

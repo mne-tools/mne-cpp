@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include "icons.h"
+#include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/geometry.h>
 #include <mne/viz/figures/style.h>
 #include <mne/viz/figures/theme.h>
@@ -28,6 +29,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -123,6 +125,29 @@ enum class ButtonKind
     Secondary, /**< Outlined on the surface. */
     Ghost,     /**< No outline until hovered: toolbars, headers. */
     Danger     /**< Filled red: destructive, safety-critical confirmations. */
+};
+
+//=============================================================================================================
+/**
+ * @brief An application icon prepared to be drawn as a rounded square, as the Dock of macOS shows icons.
+ *
+ * The icons of the MNE-CPP applications are white squares with a thin frame of their colour at the edge; clipped to
+ * a rounded square their frame would be cut off at the corners. of() keeps the drawing inside the frame, and
+ * ChromePainter::application_icon() draws the frame again along the rounded outline (as
+ * scripts/packaging/make_macos_app_icon.py does for the Dock). An icon with transparent corners (it has its own
+ * outline) is drawn as it is.
+ *
+ * @since 3.0.0
+ */
+struct VIZSHARED_EXPORT ApplicationIcon
+{
+    std::shared_ptr<const Image> artwork{}; /**< The drawing inside the frame, or the whole icon. */
+    std::optional<Color> frame{};           /**< The colour of its frame; none without one. */
+    double frame_width = 0.0;               /**< The width of the frame, a fraction of the side. */
+    bool shaped = false;                    /**< Its corners are transparent: drawn as it is, not clipped. */
+
+    /** @param[in] icon A square icon. @return It prepared for drawing; one without artwork for nullptr. @since 3.0.0 */
+    [[nodiscard]] static ApplicationIcon of(std::shared_ptr<const Image> icon);
 };
 
 //=============================================================================================================
@@ -484,6 +509,19 @@ public:
      * @since 3.0.0
      */
     void level_bar(const Rect& rect, double fraction, Color color) const;
+
+    //=========================================================================================================
+    /**
+     * Draws an application icon as a rounded square (corners of 22.5 % of the side, as macOS draws icons) without a
+     * frame around it: the icon's own frame follows the rounded outline; an icon with transparent corners is drawn
+     * as it is.
+     *
+     * @param[in] box   The square it fills.
+     * @param[in] icon  The icon.
+     *
+     * @since 3.0.0
+     */
+    void application_icon(const Rect& box, const ApplicationIcon& icon) const;
 
 private:
     Canvas& m_canvas;

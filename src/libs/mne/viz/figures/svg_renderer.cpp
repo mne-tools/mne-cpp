@@ -332,9 +332,17 @@ private:
         }
         const std::vector<std::uint8_t> png = raster.encode_png();
         const std::string data = to_base64(std::as_bytes(std::span(png)));
-        m_out += std::format("<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\"{}{} xlink:href=\"data:image/png;base64,{}\"/>\n",
+        std::string clipped;
+        if (image.radius > 0.0) {
+            // The rounded corners: a clip path in the user space of the image, so its transform applies to both
+            const int id = m_roundedClips++;
+            m_out += std::format("<defs><clipPath id=\"r{}\"><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{}\"/></clipPath></defs>\n", id,
+                                 num(image.target.x), num(image.target.y), num(image.target.width), num(image.target.height), num(image.radius));
+            clipped = std::format(" clip-path=\"url(#r{})\"", id);
+        }
+        m_out += std::format("<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\"{}{}{} xlink:href=\"data:image/png;base64,{}\"/>\n",
                              num(image.target.x), num(image.target.y), num(image.target.width), num(image.target.height),
-                             image.smooth ? "" : " style=\"image-rendering:pixelated\"", transformAttribute(command), data);
+                             image.smooth ? "" : " style=\"image-rendering:pixelated\"", clipped, transformAttribute(command), data);
     }
 
     const SVGOptions& m_options;
@@ -344,6 +352,7 @@ private:
     std::vector<Clip> m_openClips;
     std::vector<Clip> m_clipDefs;
     int m_gradients = 0;
+    int m_roundedClips = 0;
 };
 
 } // namespace
