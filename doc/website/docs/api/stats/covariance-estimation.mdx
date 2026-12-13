@@ -1,0 +1,34 @@
+---
+id: covariance-estimation
+title: "mne::CovarianceEstimation"
+sidebar_label: CovarianceEstimation
+sidebar_position: 13
+---
+
+# CovarianceEstimation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/covariance_estimation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/covariance_estimation.h)
+
+:::info[Python equivalent]
+`mne.compute_covariance(method, method_params, cv, scalings, rank)` in MNE-Python.
+:::
+
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/covariance_estimation.h>`
+
+```cpp
+struct mne::CovarianceEstimation
+```
+
+The arguments of mne.compute_covariance that choose the estimator.
+
+---
+
+## Example
+
+No example of its own: The arguments of estimate_covariance(), epochs_covariance() and raw_covariance() that choose the estimator; a plain struct filled by the caller (analyze.covariance.compute shows its use).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

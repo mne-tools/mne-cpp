@@ -26,31 +26,31 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 389,
+    "claims": 393,
     "by_evidence": {
-      "cross-validated-static": 204,
+      "cross-validated-static": 210,
       "cross-validated-live": 1,
-      "tested": 182,
+      "tested": 180,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 136,
       "exceeds": 0,
-      "implemented": 159,
+      "implemented": 163,
       "partial": 94
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 50,
+        "cross-validated-static": 54,
         "cross-validated-live": 0,
         "tested": 74,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 154,
+        "cross-validated-static": 156,
         "cross-validated-live": 1,
-        "tested": 108,
+        "tested": 106,
         "unverified": 0
       }
     },
@@ -132,6 +132,7 @@
         "test_source_estimate_types",
         "test_spectral_connectivity",
         "test_stats_cluster_permutation_test",
+        "test_stats_covariance_estimation",
         "test_surface_laplacian",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
@@ -160,6 +161,12 @@
   },
   "percent_claims": [
     {
+      "path": "doc/website/docs/manual/analyze-cookbook.mdx",
+      "line": 119,
+      "text": "MNE-Python's own shrunk covariance moves by 0.8 %",
+      "status": "unsupported"
+    },
+    {
       "path": "doc/website/docs/manual/analyze.mdx",
       "line": 173,
       "text": "MNE-Python within 0.1 %",
@@ -167,7 +174,13 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 450,
+      "line": 367,
+      "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/website/docs/manual/analyze.mdx",
+      "line": 469,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
@@ -193,6 +206,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 309,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 684,
+      "text": "2.4 % as MNE-Python",
       "status": "unsupported"
     }
   ],
@@ -880,6 +899,46 @@
       "equivalence": null,
       "test": "test_stats_covariance_estimator",
       "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "CovarianceEstimation",
+      "python": "mne.compute_covariance(method, method_params, cv, scalings, rank)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "CovarianceMethodParams",
+      "python": "mne.compute_covariance(method_params=...)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "CovarianceRank",
+      "python": "mne.compute_covariance(rank=...)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "CovarianceEstimate",
+      "python": "mne.compute_covariance(return_estimators=True)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
     },
     {
       "source": "classes",
@@ -1841,12 +1900,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "CovarianceEstimator / CovarianceStream",
+      "mne_cpp": "estimate_covariance, epochs_covariance / CovarianceStream",
       "python": "mne.compute_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_covariance_estimator",
-      "evidence": "tested"
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
     },
     {
       "source": "parity",
@@ -1888,12 +1948,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "CovarianceEstimator",
+      "mne_cpp": "raw_covariance, estimate_covariance",
       "python": "mne.compute_raw_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_covariance_estimator",
-      "evidence": "tested"
+      "test": "test_stats_covariance_estimation",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
     },
     {
       "source": "parity",

@@ -370,7 +370,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/stats/multiple-comparison-correction',
         'api/stats/t-test',
         'api/stats/shrunk-covariance',
-        'api/stats/factor-analysis-covariance'
+        'api/stats/factor-analysis-covariance',
+        'api/stats/covariance-estimation',
+        'api/stats/covariance-method-params',
+        'api/stats/covariance-rank',
+        'api/stats/covariance-estimate'
       ],
     },
     {

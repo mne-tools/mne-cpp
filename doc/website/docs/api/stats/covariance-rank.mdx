@@ -1,0 +1,34 @@
+---
+id: covariance-rank
+title: "mne::CovarianceRank"
+sidebar_label: CovarianceRank
+sidebar_position: 15
+---
+
+# CovarianceRank
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/covariance_estimation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/covariance_estimation.h)
+
+:::info[Python equivalent]
+`mne.compute_covariance(rank=...)` in MNE-Python.
+:::
+
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/covariance_estimation.h>`
+
+```cpp
+struct mne::CovarianceRank
+```
+
+The rank of mne.compute_covariance(rank=...): estimated from the data (None), from the projectors ("info"), the number of channels ("full"), each optionally given per channel type ("meg", "mag", "grad", "eeg").
+
+---
+
+## Example
+
+No example of its own: The rank argument of estimate_covariance() (None, 'info', 'full' or per channel type); a plain struct.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

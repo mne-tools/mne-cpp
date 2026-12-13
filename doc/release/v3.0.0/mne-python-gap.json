@@ -2805,8 +2805,8 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "CovarianceEstimator / CovarianceStream",
-      "note": "epochs covariance",
+      "mne_cpp": "estimate_covariance, epochs_covariance / CovarianceStream",
+      "note": "every method (empirical, diagonal_fixed, shrinkage, shrunk, ledoit_wolf, oas, pca, factor_analysis, auto), rank None/'info'/'full', cross-validated log-likelihood; keep_sample_mean=False only in Covariance::compute_from_epochs",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2817,8 +2817,8 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "CovarianceEstimator",
-      "note": "raw covariance",
+      "mne_cpp": "raw_covariance, estimate_covariance",
+      "note": "raw covariance with every method of compute_covariance",
       "evidence": "parity-record",
       "equivalence": ""
     },

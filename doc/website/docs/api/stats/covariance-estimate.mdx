@@ -1,0 +1,34 @@
+---
+id: covariance-estimate
+title: "mne::CovarianceEstimate"
+sidebar_label: CovarianceEstimate
+sidebar_position: 16
+---
+
+# CovarianceEstimate
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/covariance_estimation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/covariance_estimation.h)
+
+:::info[Python equivalent]
+`mne.compute_covariance(return_estimators=True)` in MNE-Python.
+:::
+
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/covariance_estimation.h>`
+
+```cpp
+struct mne::CovarianceEstimate
+```
+
+The covariance one method estimates, with what it chose.
+
+---
+
+## Example
+
+No example of its own: What estimate_covariance() returns per method: the covariance with its method and log-likelihood, the shrinkage per channel type or the number of components.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

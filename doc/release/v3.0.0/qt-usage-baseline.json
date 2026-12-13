@@ -216,7 +216,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 15,
+      "files": 17,
       "modules": []
     },
     "viz": {
@@ -2217,7 +2217,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 349,
+      "units": 350,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -4598,6 +4598,14 @@
         "modules": []
       },
       "test_stats_cluster_permutation_test": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_stats_covariance_estimation": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

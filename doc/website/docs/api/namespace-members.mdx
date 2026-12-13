@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 615 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 620 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -28,6 +28,7 @@ Index of 615 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
 - **apply_schema_defaults** `[fn]` in [mne](/docs/api/core/)
 - **apply_thread_policy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
+- **auto_covariance_methods** `[fn]` in [mne](/docs/api/core/)
 - **average_epochs** `[fn]` in [mne](/docs/api/core/)
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
 - **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
@@ -97,6 +98,9 @@ Index of 615 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **COR_PIXEL_SIZE** `[var]` in [mne](/docs/api/core/) — Pixel size for COR slices (1mm in meters).
 - **COR_WIDTH** `[var]` in [mne](/docs/api/core/) — Width of each COR slice in pixels.
 - **count_annotations** `[fn]` in [mne](/docs/api/core/) — Counts annotations by description, like `mne.count_annotations`.
+- **covariance_method_name** `[fn]` in [mne](/docs/api/core/)
+- **covariance_method_of** `[fn]` in [mne](/docs/api/core/)
+- **CovarianceMethod** `[enum]` in [mne](/docs/api/core/) — A method of mne.compute_covariance.
 - **cpu_architecture** `[fn]` in [mne](/docs/api/core/)
 - **current_cpu** `[fn]` in [mne](/docs/api/core/)
 - **current_process_id** `[fn]` in [mne](/docs/api/core/)
@@ -147,6 +151,7 @@ Index of 615 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **EngineExpected** `[type]` in [mne](/docs/api/core/) — A value or the [`EngineError`](/docs/api/engine/engine-error) why there is none (control path).
 - **epochs_covariance** `[fn]` in [mne](/docs/api/core/)
 - **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
+- **estimate_covariance** `[fn]` in [mne](/docs/api/core/) — Estimates the noise covariance of samples by each method of `estimation`, as mne.compute_covariance(epochs, method, method_params, cv, scalings, rank, return_estimators=True) does with the samples of the epochs.
 - **estimate_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Estimates the MRI fiducials of a subject through fsaverage, as mne.coreg.get_mni_fiducials: the fiducials of fsaverage (MNI305) mapped by the inverse of the subject's MRI to MNI transform (mri/transforms/talairach.xfm and the scanner RAS of mri/orig.mgz, else mri/T1.mgz).
 - **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
 - **estimate_talairach_rigid** `[fn]` in [mne](/docs/api/core/) — Estimates the rigid part of the MRI to MNI Talairach transform of a subject as MNE-Python's _estimate_talxfm_rigid: a translation, rotation and three scalings fitted by least squares to the MNI origin, unit axes and half unit axes mapped into the MRI, without the scalings.

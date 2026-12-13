@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 346,
+      "registered": 347,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -179,6 +179,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -338,6 +339,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -497,6 +499,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -656,6 +659,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -815,6 +819,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -974,6 +979,7 @@
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
           "test_tool_check_eeg_locations",
           "test_viz_application",
@@ -1012,12 +1018,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 844,
+      "public_api_units": 848,
       "exported_not_registered": 5,
       "example_eligible": 622,
       "eligible_backed_percent": 99.2,
       "snippets": 659,
-      "registered_test_percent": 89.15
+      "registered_test_percent": 89.21
     },
     "G4_screenshots": {
       "referenced_images": 100,
@@ -1049,17 +1055,17 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 389,
+      "claims": 393,
       "claims_by_evidence": {
-        "cross-validated-static": 204,
+        "cross-validated-static": 210,
         "cross-validated-live": 1,
-        "tested": 182,
+        "tested": 180,
         "unverified": 2
       },
       "claims_by_status": {
         "equivalent": 136,
         "exceeds": 0,
-        "implemented": 159,
+        "implemented": 163,
         "partial": 94
       },
       "equivalence_without_static_evidence": []
