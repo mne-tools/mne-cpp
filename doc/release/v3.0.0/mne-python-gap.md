@@ -122,7 +122,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.maxwell_filter` | partial | SSS/tSSS (mne) | no movement compensation |
 | `mne.preprocessing.regress_artifact` | partial | mne::EOGRegression::fitApply | matrix input; no betas input or output |
 | `mne.preprocessing.annotate_break` | missing | — | break annotation not ported |
-| `mne.preprocessing.annotate_movement` | missing | — | movement annotation not ported |
+| `mne.preprocessing.annotate_movement` | missing | AnnotateMovementParams | movement annotation not ported |
 | `mne.preprocessing.annotate_nan` | missing | — | NaN annotation not ported |
 | `mne.preprocessing.apply_pca_obs` | missing | — | PCA-OBS cardiac removal not ported |
 | `mne.preprocessing.compute_average_dev_head_t` | missing | — | average device->head transform not ported |

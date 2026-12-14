@@ -157,6 +157,26 @@ The data channels (MEG including reference MEG, EEG, CSD, sEEG, ECoG, DBS, fNIRS
 
 ---
 
+### pick(picks, exclude_bads)
+
+Picks channels as inst.pick(picks, exclude) of MNE-Python: either channel types ("grad", "mag", "eeg", "eog", ..., "meg" for the MEG sensors, "data" for the data channels without the reference MEG sensors, "all"), which pick the channels of those types in channel order, or channel names, which pick them in the order given.
+
+pick_types(meg="grad", eog=True) is pick(\{"grad", "eog"\}, true).
+
+**Parameters:**
+
+- **picks** : *const StringList &*
+  The channel types or the channel names.
+
+- **exclude_bads** : *bool*
+  Whether the bad channels are left out (exclude="bads").
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::RowVectorXi &gt;* — The channel indices, or why there are none (a name that is neither a type nor a channel, types and names mixed, nothing picked).
+
+---
+
 ### empty()
 
 True if FIFF measurement file information is empty.

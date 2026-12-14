@@ -1,0 +1,34 @@
+---
+id: infomax-parameters
+title: "mne::InfomaxParameters"
+sidebar_label: InfomaxParameters
+sidebar_position: 95
+---
+
+# InfomaxParameters
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/ica/infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/infomax.h)
+
+:::info[Python equivalent]
+`mne.preprocessing.infomax` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/ica/infomax.h>`
+
+```cpp
+struct mne::InfomaxParameters
+```
+
+The parameters of mne.preprocessing.infomax, with its defaults.
+
+---
+
+## Example
+
+No example of its own: The parameters of the (extended) Infomax solver behind ICA::fit; exercised by test_dsp_ica_python against MNE-Python and selected by the method of the analyze.preprocess.ica command.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

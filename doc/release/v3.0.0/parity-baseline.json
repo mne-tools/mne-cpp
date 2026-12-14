@@ -26,9 +26,9 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 390,
+    "claims": 395,
     "by_evidence": {
-      "cross-validated-static": 212,
+      "cross-validated-static": 217,
       "cross-validated-live": 1,
       "tested": 175,
       "unverified": 2
@@ -36,13 +36,13 @@
     "by_claim": {
       "equivalent": 137,
       "exceeds": 0,
-      "implemented": 160,
+      "implemented": 165,
       "partial": 93
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 56,
+        "cross-validated-static": 61,
         "cross-validated-live": 0,
         "tested": 72,
         "unverified": 2
@@ -82,8 +82,12 @@
         "test_dsp_cross_spectral_density",
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
+        "test_dsp_filter_python",
         "test_dsp_fir_filter",
+        "test_dsp_ica_python",
+        "test_dsp_maxwell_python",
         "test_dsp_multitaper",
+        "test_dsp_preprocessing_python",
         "test_dsp_simulate",
         "test_dsp_spectrum",
         "test_dsp_universal_brain_python",
@@ -167,19 +171,19 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **17.3 %",
+      "text": "parity: **24.4 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 17.3%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 24.4%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "MNE-Python APIs at parity, ratchet floor 17.3%",
+      "text": "MNE-Python APIs at parity, ratchet floor 24.4%",
       "status": "generated-with-denominator"
     },
     {
@@ -196,13 +200,13 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 368,
+      "line": 388,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 470,
+      "line": 490,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
@@ -240,6 +244,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 792,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 795,
+      "text": "parity (57.9 %",
       "status": "unsupported"
     }
   ],
@@ -1469,6 +1479,56 @@
       "test": "test_fwd_head_to_mri_fit",
       "evidence": "cross-validated-static",
       "tolerance": "1e-12 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "AnnotateMovementParams",
+      "python": "mne.preprocessing.annotate_movement",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_preprocessing_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "HeadPositionTransforms",
+      "python": "mne.chpi.head_pos_to_trans_rot_t",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_preprocessing_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ICAParameters",
+      "python": "mne.preprocessing.ICA",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_ica_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ICABads",
+      "python": "mne.preprocessing.ICA.find_bads_eog",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_ica_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InfomaxParameters",
+      "python": "mne.preprocessing.infomax",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_ica_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-09"
     },
     {
       "source": "parity",

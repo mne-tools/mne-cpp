@@ -20,7 +20,7 @@ tested, not that its output was compared with MNE-Python.
 |---|---:|
 | equivalent | 137 |
 | exceeds | 0 |
-| implemented | 160 |
+| implemented | 165 |
 | partial | 93 |
 
 Equivalence claims without static cross-validation: none
@@ -29,15 +29,15 @@ Equivalence claims without static cross-validation: none
 
 | Evidence | classes (`python_equiv`) | parity records (implemented/partial) | Total |
 |---|---:|---:|---:|
-| cross-validated-static | 56 | 156 | 212 |
+| cross-validated-static | 61 | 156 | 217 |
 | cross-validated-live | 0 | 1 | 1 |
 | tested | 72 | 103 | 175 |
 | unverified | 2 | 0 | 2 |
-| **all claims** | 130 | 260 | 390 |
+| **all claims** | 135 | 260 | 395 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
-Tests comparing against embedded MNE-Python values: `test_acq_fiff_head_digitization`, `test_analyze_core`, `test_analyze_dipoles`, `test_analyze_headless`, `test_analyze_view`, `test_anonymize_core`, `test_beamformer_python`, `test_bids`, `test_browse_core`, `test_browse_headless`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_digitize_core`, `test_dipole_fit_python`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detector`, `test_dsp_average_tfr`, `test_dsp_cross_spectral_density`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_fir_filter`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_spectrum`, `test_dsp_universal_brain_python`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_core_python`, `test_fiff_fs_library`, `test_fiff_io_evoked_info`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_anatomy_setup`, `test_fwd_bem_driver_python`, `test_fwd_ctf_comp_python`, `test_fwd_head_to_mri_fit`, `test_fwd_python`, `test_fwd_sample_forward`, `test_fwd_source_space_ops_python`, `test_fwd_source_space_python`, `test_inspect_library`, `test_inv_cov_python`, `test_inv_eloreta_python`, `test_inv_music_dipoles`, `test_inv_raw_data_python`, `test_inv_sample_results`, `test_inv_source_placement`, `test_inv_sparse`, `test_io_read_raw`, `test_lcmv_python`, `test_math_multitaper`, `test_ml_ubm_encoder_python`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_scan_digitize`, `test_scan_replay`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster_permutation_test`, `test_stats_covariance_estimation`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`, `test_viz_colormap_python`
+Tests comparing against embedded MNE-Python values: `test_acq_fiff_head_digitization`, `test_analyze_core`, `test_analyze_dipoles`, `test_analyze_headless`, `test_analyze_view`, `test_anonymize_core`, `test_beamformer_python`, `test_bids`, `test_browse_core`, `test_browse_headless`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_digitize_core`, `test_dipole_fit_python`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detector`, `test_dsp_average_tfr`, `test_dsp_cross_spectral_density`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_filter_python`, `test_dsp_fir_filter`, `test_dsp_ica_python`, `test_dsp_maxwell_python`, `test_dsp_multitaper`, `test_dsp_preprocessing_python`, `test_dsp_simulate`, `test_dsp_spectrum`, `test_dsp_universal_brain_python`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_core_python`, `test_fiff_fs_library`, `test_fiff_io_evoked_info`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_anatomy_setup`, `test_fwd_bem_driver_python`, `test_fwd_ctf_comp_python`, `test_fwd_head_to_mri_fit`, `test_fwd_python`, `test_fwd_sample_forward`, `test_fwd_source_space_ops_python`, `test_fwd_source_space_python`, `test_inspect_library`, `test_inv_cov_python`, `test_inv_eloreta_python`, `test_inv_music_dipoles`, `test_inv_raw_data_python`, `test_inv_sample_results`, `test_inv_source_placement`, `test_inv_sparse`, `test_io_read_raw`, `test_lcmv_python`, `test_math_multitaper`, `test_ml_ubm_encoder_python`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_scan_digitize`, `test_scan_replay`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster_permutation_test`, `test_stats_covariance_estimation`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`, `test_viz_colormap_python`
 
 Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack_export`, `test_acq_fiff_recorder`, `test_crossval_covariance`, `test_ml_model_trainer`, `test_mne_compute_raw_inverse`, `test_mne_launcher`, `test_pybridge_python_runner`, `test_tool_conversion_extended`
 
@@ -49,19 +49,20 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 
 | Location | Claim | Status |
 |---|---|---|
-| `doc/website/docs/development/parity-matrix.mdx:21` | parity: **17.3 % | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 17.3% | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 17.3% | generated-with-denominator |
+| `doc/website/docs/development/parity-matrix.mdx:21` | parity: **24.4 % | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 24.4% | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 24.4% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:119` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:368` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:470` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:388` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:490` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **55.3% | generated-with-denominator |
 | `doc/dev-notes/v3.0.0-requirements.md:307` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:308` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:309` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:684` | 2.4 % as MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:792` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:795` | parity (57.9 % | unsupported |
 
 ## Equivalence claims
 

@@ -302,6 +302,23 @@ ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && 
              std::format("annotate_amplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
 ````
 
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 254"
+moving[2].rotation = moving[0].rotation * Eigen::Quaterniond(Eigen::AngleAxisd(10.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()));
+AnnotateMovementParams limits;
+limits.rotation_velocity_limit = 5.0; // degrees per s
+const Expected<Annotations> movement = annotate_movement(moving, info.sfreq, raw.first_samp, recording.cols(), devHead, Eigen::MatrixX3d(), limits);
+const Expected<Eigen::Matrix4d> average = compute_average_dev_head_t(moving, info.sfreq, raw.first_samp, recording.cols());
+const HeadPositionTransforms transforms = head_pos_to_trans_rot_t(moving);
+const bool turned = transforms.rotation.size() == 3 && transforms.rotation[2].isApprox(moving[2].rotation.toRotationMatrix(), 1e-12);
+ok &= expect(movement && movement->size() == 1 && (*movement)[0].description == "BAD_mov_rotat_vel" && std::fabs((*movement)[0].onset - 1.0) < 1e-9 &&
+                 std::fabs((*movement)[0].duration - 0.5) < 1e-9 && average && average->topRightCorner<3, 1>().isApprox(devHead.topRightCorner<3, 1>()) && turned,
+             "annotate_movement marks the turn of 20 deg/s from 1 s to 1.5 s; average head position and transforms");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

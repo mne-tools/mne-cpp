@@ -24,10 +24,11 @@ class mne::MovementCompensation
 Maxwell movement compensation using SSS.
 
 ```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
-std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
-MovementCompensationParams moveParams;
-moveParams.origin = params.origin;
-const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
+std::vector<HeadPosition> headPos(1); // one position from t = 0: the head position of the recording
+const Eigen::Matrix4d devHead = info.dev_head_t.trans.cast<double>();
+headPos[0].rotation = Eigen::Quaterniond(Eigen::Matrix3d(devHead.topLeftCorner<3, 3>()));
+headPos[0].translation = devHead.topRightCorner<3, 1>();
+const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, info.sfreq, MovementCompensationParams());
 
 const TemporaryDirectory dir("ex_dsp_maxwell");
 const std::filesystem::path posPath = dir.file_path("head.pos"); // MaxFilter -headpos format
@@ -120,11 +121,11 @@ Writes a MaxFilter head position file, like mne.chpi.write_head_pos.
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 240"
-std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
-MovementCompensationParams moveParams;
-moveParams.origin = params.origin;
-const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 230"
+const Eigen::Matrix4d devHead = info.dev_head_t.trans.cast<double>();
+headPos[0].rotation = Eigen::Quaterniond(Eigen::Matrix3d(devHead.topLeftCorner<3, 3>()));
+headPos[0].translation = devHead.topRightCorner<3, 1>();
+const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, info.sfreq, MovementCompensationParams());
 ````
 
 ## Authors of this file

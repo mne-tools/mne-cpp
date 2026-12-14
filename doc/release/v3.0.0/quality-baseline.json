@@ -14,9 +14,9 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 352,
+      "registered": 356,
       "conditional": 4,
-      "unregistered": 3,
+      "unregistered": 1,
       "without_labels": 0,
       "without_timeout": 0,
       "ci_executed": {
@@ -98,10 +98,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -268,10 +272,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -438,10 +446,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -608,10 +620,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -778,10 +794,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -948,10 +968,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1078,12 +1102,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 850,
+      "public_api_units": 856,
       "exported_not_registered": 5,
-      "example_eligible": 623,
+      "example_eligible": 625,
       "eligible_backed_percent": 99.2,
-      "snippets": 662,
-      "registered_test_percent": 89.35
+      "snippets": 666,
+      "registered_test_percent": 89.42
     },
     "G4_screenshots": {
       "referenced_images": 115,
@@ -1115,9 +1139,9 @@
         "missing": 148,
         "not-applicable": 8
       },
-      "claims": 390,
+      "claims": 395,
       "claims_by_evidence": {
-        "cross-validated-static": 212,
+        "cross-validated-static": 217,
         "cross-validated-live": 1,
         "tested": 175,
         "unverified": 2
@@ -1125,7 +1149,7 @@
       "claims_by_status": {
         "equivalent": 137,
         "exceeds": 0,
-        "implemented": 160,
+        "implemented": 165,
         "partial": 93
       },
       "equivalence_without_static_evidence": [],
@@ -1133,13 +1157,13 @@
         "apis": 1155,
         "in_scope": 913,
         "by_status": {
-          "parity": 158,
-          "partial": 309,
-          "missing": 446,
+          "parity": 223,
+          "partial": 265,
+          "missing": 425,
           "out-of-scope": 242
         },
-        "parity_share": 17.3,
-        "parity_share_floor": 17.3
+        "parity_share": 24.4,
+        "parity_share_floor": 24.4
       }
     },
     "G13_less_qt": {
@@ -1149,7 +1173,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 538,
+        "tokens_by_design": 537,
         "with_qt_outside_design": []
       },
       "tools": {

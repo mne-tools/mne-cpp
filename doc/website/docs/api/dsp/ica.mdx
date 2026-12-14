@@ -71,6 +71,185 @@ The excluded component(s) are zeroed in source space before back-projection.
 
 ---
 
+### get_sources(raw_info, data)
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`; it holds every fitted channel.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The sources (n_components x samples), as ica.get_sources(raw).get_data().
+
+---
+
+### apply(raw_info, data, removed, kept)
+
+Removes components from a recording as ica.apply(raw, include, exclude): the fitted channels are reconstructed from the kept [`ICA`](/docs/api/dsp/ica) components and from every PCA component beyond them; the other channels stay as they are.
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+- **removed** : *const std::optional&lt; std::vector&lt; int &gt; &gt; &*
+  The components to remove (exclude); none for the exclude member.
+
+- **kept** : *const std::vector&lt; int &gt; &*
+  The components to keep (include); when not empty, every other one is removed.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The cleaned recording.
+
+---
+
+### get_components()
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The topographies of the components (fitted channels x components), as ica.get_components().
+
+---
+
+### get_channel_types()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The type of every fitted channel ("mag", "grad", "eeg", ...), as ica.get_channel_types().
+
+---
+
+### get_explained_variance_ratio(raw_info, data, components, ch_types)
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+- **components** : *const std::vector&lt; int &gt; &*
+  The components; empty for all.
+
+- **ch_types** : *const std::vector&lt; std::string &gt; &*
+  The channel types ("mag", "grad", "eeg"); empty for every data channel type of `raw_info`.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::map&lt; std::string, double &gt; &gt;* — Per channel type the fraction of the variance the components explain, as ica.get_explained_variance_ratio(raw, components, ch_type).
+
+---
+
+### score_sources(raw_info, data, target, l_freq, h_freq)
+
+Scores every source against a target as ica.score_sources(raw, target, "pearsonr", l_freq, h_freq): the Pearson correlation, after band-pass filtering both (zero-double FIR, Hann, firwin2, 10 s) when both edges are given.
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+- **target** : *const Eigen::RowVectorXd &*
+  The target time course, one value per sample of `data`.
+
+- **l_freq** : *double*
+  High-pass edge in Hz; negative for no filter.
+
+- **h_freq** : *double*
+  Low-pass edge in Hz; negative for no filter.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::VectorXd &gt;* — One score per component.
+
+---
+
+### find_bads_eog(raw_info, data, ch_names, threshold, l_freq, h_freq, measure)
+
+Finds the components of eye blinks and movements as ica.find_bads_eog(raw, ch_name, threshold, l_freq,
+h_freq, measure): the sources correlated with each EOG channel (band-pass `l_freq` - `h_freq`), the outliers of the absolute correlation by iterated z-scores ("zscore") or above `threshold` ("correlation").
+
+Records them in labels ("eog", "eog/&lt;i&gt;/&lt;channel&gt;").
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+- **ch_names** : *const std::vector&lt; std::string &gt; &*
+  The EOG channels; empty for every good EOG channel of `raw_info`.
+
+- **threshold** : *double*
+  The z-score or correlation limit; negative for "auto" (3 or 0.9).
+
+- **l_freq** : *double*
+  High-pass edge in Hz.
+
+- **h_freq** : *double*
+  Low-pass edge in Hz.
+
+- **measure** : *const std::string &*
+  "zscore" or "correlation".
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [ICABads](/docs/api/dsp/ica-bads) &gt;* — The components and the scores, or why there are none.
+
+---
+
+### find_bads_ecg(raw_info, data, ch_name, threshold, score_method, l_freq, h_freq, measure)
+
+Finds the components of the heart beat as ica.find_bads_ecg(raw, ch_name, threshold, l_freq=8, h_freq=16, method, measure): "ctps" (the default) epochs the recording around the heart beats (-0.5 to 0.5 s, found in the ECG channel or the mean of the magnetometers band-passed `l_freq` - `h_freq`) and keeps the components whose cross-trial phase statistic reaches `threshold`; "correlation" correlates the sources with the ECG as find_bads_eog does.
+
+Records them in labels ("ecg", "ecg/&lt;channel&gt;").
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info`.
+
+- **ch_name** : *const std::string &*
+  The ECG channel; empty for the first good ECG channel, else the magnetometers' mean.
+
+- **threshold** : *double*
+  The limit; negative for "auto" (ctps: the Kuiper statistic of p = 1e-20; correlation: 3 or 0.9).
+
+- **score_method** : *const std::string &*
+  "ctps" or "correlation" (method).
+
+- **l_freq** : *double*
+  High-pass edge in Hz.
+
+- **h_freq** : *double*
+  Low-pass edge in Hz.
+
+- **measure** : *const std::string &*
+  "zscore" or "correlation" (method "correlation").
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [ICABads](/docs/api/dsp/ica-bads) &gt;* — The components and the scores, or why there are none.
+
+---
+
 ## Static Methods
 
 ### run(matData, nComponents, maxIter, tol, randomSeed)
@@ -97,6 +276,46 @@ Fit FastICA on the given data matrix.
 **Returns:**
 
 - *[ICA](/docs/api/dsp/ica)* — The fitted [`ICA`](/docs/api/dsp/ica) with its mixing/unmixing matrices and source time series.
+
+---
+
+### fit(raw_info, data, parameters, picks)
+
+Fits [`ICA`](/docs/api/dsp/ica) to a recording as mne.preprocessing.ICA(...).fit(raw): the channels are scaled by the standard deviation of their channel type (the pre-whitener), the active projectors of `raw_info` applied, the data decomposed by PCA (whitened, signs as scikit-learn's svd_flip), the first n_components PCA components unmixed by FastICA or infomax from numpy.random.[RandomState](/docs/api/math/random-state)(random_state), and the components sorted by explained variance.
+
+**Parameters:**
+
+- **raw_info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of `data`.
+
+- **data** : *const Eigen::MatrixXd &*
+  The recording, one row per channel of `raw_info` (high-pass filtered, e.g. at 1 Hz).
+
+- **parameters** : *const [ICAParameters](/docs/api/dsp/ica-parameters) &*
+  The parameters of mne.preprocessing.ICA.
+
+- **picks** : *const std::vector&lt; int &gt; &*
+  The channels to fit; empty for the good data channels (MEG and EEG), as picks=None.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [ICA](/docs/api/dsp/ica) &gt;* — The fitted [`ICA`](/docs/api/dsp/ica), or why it cannot be fitted.
+
+---
+
+### ctps_threshold(sfreq, pk_threshold)
+
+**Parameters:**
+
+- **sfreq** : *double*
+  The sampling frequency in Hz.
+
+- **pk_threshold** : *double*
+  The -log10 of the p-value the Kuiper statistic is chosen for (20: p = 1e-20).
+
+**Returns:**
+
+- *double* — The "auto" threshold of find_bads_ecg's ctps, as ICA._get_ctps_threshold().
 
 ---
 

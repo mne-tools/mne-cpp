@@ -143,6 +143,8 @@ Apply the filter in a zero-phase forward-backward pass to every row of a matrix.
 
 Designs the zero-phase FIR filter of `mne.filter.create_filter` with its defaults: firwin design with a Hamming window, "auto" transition bands (min(max(0.25 f, 2 Hz), f) below, min(max(0.25 f, 2 Hz), Nyquist - f) above) and "auto" length 3.3 / narrowest band.
 
+With `dLFreq` above `dHFreq` it is the band-stop of create_filter(l_freq &gt; h_freq), which passes below `dHFreq` and above `dLFreq` (since 3.0.0).
+
 **Parameters:**
 
 - **dSFreq** : *double*

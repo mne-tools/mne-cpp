@@ -271,6 +271,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/epoch-parameters',
         'api/dsp/epoch-group',
         'api/dsp/bad-span',
+        'api/dsp/annotate-movement-params',
+        'api/dsp/head-position-transforms',
+        'api/dsp/ica-parameters',
+        'api/dsp/ica-bads',
+        'api/dsp/infomax-parameters',
         'api/dsp/trigger-edge'
       ],
     },
@@ -411,7 +416,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/math/mat-file',
         'api/math/mat-variable',
         'api/math/numerics',
-        'api/math/multitaper'
+        'api/math/multitaper',
+        'api/math/random-state'
       ],
     },
     {

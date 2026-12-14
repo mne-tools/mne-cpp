@@ -21,85 +21,81 @@ Minimal include: `#include <mne/dsp/sss/maxwell_filter.h>`
 class mne::MaxwellFilter
 ```
 
-Implements Signal Space Separation (SSS) and temporal SSS (tSSS) for MEG data.
+Signal-space separation of MEG data: the basis of a sensor array and its application.
 
 ```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
-MaxwellFilter::Params params; // internal order 8, external order 3
-params.origin = Vector3d(0.0, 0.0, 0.04);
-const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
+MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
+const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
 ```
 
 ```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
-const MatrixXd cleaned = MaxwellFilter::apply(data, basis); // MEG rows replaced by their internal-space reconstruction
+const MatrixXd cleaned = MaxwellFilter::apply(data, *basis); // MEG rows replaced by their internal-space reconstruction
 ```
-
-SSS::applyTemporal additionally removes near-field artefacts (tSSS).
 
 ---
 
 ## Static Methods
 
-### computeBasis(fiffInfo, params)
+### computeBasis(info, params, head_position)
 
-Build the SSS spherical-harmonic basis from MEG sensor geometry.
-
-Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used. Sensor positions and normals are taken from `ChannelInfo::chpos` (coil-centre single-point model).
+Computes the SSS decomposition of the MEG channels of `info` at the head position of info.dev_head_t (or at `head_position`), with the good channels of info.bads; the reconstruction (S_recon) is at info.dev_head_t.
 
 **Parameters:**
 
-- **fiffInfo** : *const [Info](/docs/api/core/info) &*
-  Measurement info containing channel positions.
+- **info** : *const [Info](/docs/api/core/info) &*
+  The measurement info: channels with positions, bads, dev_head_t and the digitization.
 
 - **params** : *const Params &*
-  SSS configuration (order, origin, regularisation).
+  The parameters.
+
+- **head_position** : *const std::optional&lt; Eigen::Matrix4d &gt; &*
+  The device to head transform of the decomposition; none for info.dev_head_t. (
 
 **Returns:**
 
-- *Basis* — `Basis` struct containing all projectors needed for SSS and tSSS.
+- *[Expected](/docs/api/base/expected)&lt; Basis &gt;* — The decomposition, or why there is none (no MEG channels, too few good ones, no head shape for the origin, a bad condition, an unreadable calibration or cross-talk file).
 
 ---
 
-### apply(matData, basis)
+### apply(data, basis)
 
-Apply SSS to MEG data — suppress external (environmental) interference.
+Applies SSS: every MEG channel (bad ones reconstructed) from the internal expansion of the good channels (after the cross-talk compensation); the other channels pass through.
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
-  Full sensor data (n_channels × n_samples). Non-MEG channels are passed through unchanged.
+- **data** : *const Eigen::MatrixXd &*
+  The data, one row per channel of the info of the basis.
 
 - **basis** : *const Basis &*
-  Precomputed basis from `computeBasis()`.
+  The decomposition.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — SSS-cleaned data (n_channels × n_samples).
+- *Eigen::MatrixXd* — The filtered data.
 
 ---
 
-### applyTemporal(matData, basis, iBufferLength, dCorrLimit)
+### applyTemporal(data, basis, st_duration, st_correlation)
 
-Apply temporal SSS (tSSS) — additionally suppress near-field artefacts.
-
-tSSS processes the data in sliding windows and removes the temporal subspace of the external expansion that exceeds `dCorrLimit` (relative to the dominant singular value).
+Applies tSSS: in constant-overlap-add windows of `st_duration` samples (Hann, half overlap), projects out of the good channels the temporal components shared by the internal and the residual expansion with a correlation of at least `st_correlation`, then applies SSS.
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
-  Full sensor data (n_channels × n_samples).
+- **data** : *const Eigen::MatrixXd &*
+  The data, one row per channel of the info of the basis.
 
 - **basis** : *const Basis &*
-  Precomputed basis from `computeBasis()`.
+  The decomposition.
 
-- **iBufferLength** : *int*
-  Window length in samples (default 10000 ≈ 10 s at 1 kHz).
+- **st_duration** : *int*
+  The window in samples.
 
-- **dCorrLimit** : *double*
-  [`Correlation`](/docs/api/connectivity/correlation) threshold [0, 1]; singular vectors of the external subspace whose normalised value exceeds this are removed from the internal expansion (default 0.98).
+- **st_correlation** : *double*
+  The correlation limit.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — tSSS-cleaned data (n_channels × n_samples).
+- *Eigen::MatrixXd* — The filtered data.
 
 ---
 
@@ -116,11 +112,14 @@ tSSS processes the data in sliding windows and removes the temporal subspace of 
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 196"
-MaxwellFilter::Params params; // internal order 8, external order 3
-params.origin = Vector3d(0.0, 0.0, 0.04);
-const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
-const std::vector<int>& meg = basis.megChannelIdx;
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 178"
+MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
+const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
+ok &= expect(basis.has_value(), basis ? std::format("SSS basis: {} internal and {} external moments, condition {:.0f}, origin ({:.1f}, {:.1f}, {:.1f}) mm", basis->n_use_in, basis->S_decomp.cols() - basis->n_use_in, basis->condition, 1e3 * basis->origin.x(), 1e3 * basis->origin.y(), 1e3 * basis->origin.z()) : std::string(basis.error().what()));
+if (!basis) {
+    return EXIT_FAILURE;
+}
+const std::vector<int>& meg = basis->meg_picks;
 ````
 
 ## Authors of this file

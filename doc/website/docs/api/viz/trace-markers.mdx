@@ -300,11 +300,11 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
 
-### [ex_filtering](../../examples/viz/ex_filtering.mdx)
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
-Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 77"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 89"
  * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
@@ -321,7 +321,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
 
-Also used in [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx).
+Also used in [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx).
 
 ## Authors of this file
 

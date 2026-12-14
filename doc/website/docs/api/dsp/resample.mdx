@@ -84,11 +84,13 @@ The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-w
 
 ---
 
-### resampleFft(matData, dNewSFreq, dOldSFreq)
+### resampleFft(matData, dNewSFreq, dOldSFreq, npad)
 
 Resamples every row in the frequency domain, as `mne.io.Raw.resample` and `mne.filter.resample` do with their defaults (method "fft", npad "auto", window "auto" = boxcar, pad "auto" = "reflect_limited"): each row is padded by odd reflection about its end samples to a power of two (at least min(n / 8, 100) samples on each side), transformed, cut or zero-padded to the new length in the frequency domain and transformed back, and the padding is removed.
 
 Unlike `resample()`, the ratio need not be rational.
+
+With `npad` given (mne.filter.resample's default is 100) each row is padded by that many samples on both sides instead.
 
 **Parameters:**
 
@@ -96,10 +98,13 @@ Unlike `resample()`, the ratio need not be rational.
   Input matrix (n_channels × n_samples).
 
 - **dNewSFreq** : *double*
-  Target sampling frequency in Hz.
+  Target sampling frequency in Hz (or the factor to upsample by).
 
 - **dOldSFreq** : *double*
-  Original sampling frequency in Hz.
+  Original sampling frequency in Hz (or the factor to downsample by).
+
+- **npad** : *Eigen::Index*
+  The padding on each side; negative for "auto".
 
 **Returns:**
 
@@ -123,6 +128,27 @@ Unlike `resample()`, the ratio need not be rational.
 **Returns:**
 
 - *Eigen::Index* — The number of samples `resampleFft()` returns, max(round(nSamples · dNewSFreq / dOldSFreq), 1), as in MNE-Python.
+
+---
+
+### resamplePolyphase(matData, up, down)
+
+Resamples every row by polyphase filtering as mne.filter.resample(x, up, down, method="polyphase") does with its defaults: the output has round(n · up / down) samples, the ratio of that to n in lowest terms (p / q) is applied by scipy.signal.resample_poly with the low-pass firwin(20 max(p, q) + 1, 1 / max(p, q), window=("kaiser", 5.0)) and the rows extended by reflection ("reflect").
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Input matrix (n_channels × n_samples).
+
+- **up** : *double*
+  The factor to upsample by.
+
+- **down** : *double*
+  The factor to downsample by.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The resampled matrix (n_channels × round(n_samples · up / down)).
 
 ---
 

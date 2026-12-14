@@ -7,25 +7,33 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 658 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 695 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
 - **acquisition_lockout** `[fn]` in [mne](/docs/api/core/) — The acquisition lockout across processes: an MNE Scan (or any application on the shared frame) whose instance file lists an open device.
+- **add_channels** `[fn]` in [mne](/docs/api/core/) — Appends the channels of another recording of the same samples as raw.add_channels([other]): its channel descriptors after this one's, the bad channels of both, its rows after this one's.
 - **add_device_controls** `[fn]` in [mne](/docs/api/core/) — Adds one entry per control of an opened device, "devices/&lt;device&gt;/&lt;control id&gt;": a parameter is read when invoked without "value" and written with it, a command takes "arguments", a status is read.
 - **add_launcher_commands** `[fn]` in [mne](/docs/api/core/) — Registers the launcher.
 - **add_mcp_client_entry** `[fn]` in [mne](/docs/api/core/) — Writes or updates the server "mne" in the client's configuration file; creates the file and its folder if needed.
 - **add_model_store** `[fn]` in [mne](/docs/api/core/) — Adds the commands of a model store to a registry: "models.list" (observe), "models.install" (network, write file), "models.verify" (observe) and "models.remove" (write file).
 - **add_node_parameters** `[fn]` in [mne](/docs/api/core/) — Adds one entry per live parameter of every node of the graph an executor runs, "&lt;prefix&gt;/&lt;node&gt;/&lt;parameter&gt;": read when invoked without "value", set with it through the graph's mailbox at a block boundary or, for a restart parameter, by a rebuilt graph (`BlockExecutor::set_parameter()`), from the sample "at" ("now" or a sample index).
 - **add_operations** `[fn]` in [mne](/docs/api/core/) — Adds one entry per operation of an [`OperationRegistry`](/docs/api/engine/operation-registry), "operations/&lt;op_type&gt;", run through `engine` (`Engine::dispatch()`): parameters \{"attributes": \{...\}, "inputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}, "id"\}, result \{"id", "outputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}\}.
+- **add_proj** `[fn]` in [mne](/docs/api/core/) — Adds projectors as raw.add_proj(projs, remove_existing): inactive, after the existing ones (instead of them with `remove_existing`), a projector equal to one there already (kind, description, channels and vector) not twice.
 - **add_reference_channels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
 - **add_tiled_product** `[fn]` in [mne](/docs/api/core/) — result += lhs * rhs, tile by tile, without allocating: the real-time counterpart of result.noalias() += lhs * rhs.
 - **add_update_check** `[fn]` in [mne](/docs/api/core/) — Adds "app.update.status" (observe), "app.update.check" (network) and "app.update.settings" (configure) to a registry.
 - **annotate_amplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
+- **annotate_break** `[fn]` in [mne](/docs/api/core/) — Annotates the breaks between the annotated (or event) spans as mne.preprocessing.annotate_break(raw, events,
+min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spans merged where they overlap, every gap of at least `min_break_duration` (also before the first and after the last span) annotated "BAD_break", from `t_start_after_previous` after the span before it to `t_stop_before_next` before the span after it (from the first sample, to the last one at the ends).
+- **annotate_movement** `[fn]` in [mne](/docs/api/core/) — Annotates the head movement as mne.preprocessing.annotate_movement(raw, pos, ...): the stretches between head positions where the head turns or moves faster than the limits, and the head positions where an HPI coil is farther than the limit from its position under the average transform (or dev_head_t).
 - **annotate_muscle_zscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
+- **annotate_nan** `[fn]` in [mne](/docs/api/core/) — Annotates the spans of NaN of every channel as mne.preprocessing.annotate_nan(raw): one "BAD_NAN" annotation per run of NaN samples of a channel, for that channel, from the first NaN sample to the sample after the run (to the last sample for a run at the end), in the order of their onsets.
 - **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
+- **append_raw** `[fn]` in [mne](/docs/api/core/) — Appends another recording of the same channels in time as raw.append(other): its samples after this one's, its annotations shifted behind this one's, and at the junction the annotations "BAD boundary" and "EDGE boundary" of duration 0.
 - **apply_forward** `[fn]` in [mne](/docs/api/core/) — [`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
+- **apply_hilbert** `[fn]` in [mne](/docs/api/core/) — The analytic signal of every row as raw.apply_hilbert(n_fft): scipy.signal.hilbert with the row zero-padded to `n_fft` samples, cut back to the samples of the row.
 - **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
 - **apply_schema_defaults** `[fn]` in [mne](/docs/api/core/)
@@ -87,11 +95,13 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **component_kind_name** `[fn]` in [mne](/docs/api/core/)
 - **ComponentKind** `[enum]` in [mne](/docs/api/core/) — What a component is.
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
+- **compute_average_dev_head_t** `[fn]` in [mne](/docs/api/core/) — The device to head transform averaged over the recording as mne.preprocessing.compute_average_dev_head_t(raw, pos): each head position weighs as many good samples as it holds (up to the next position; samples in annotations "BAD..." do not count), the rotations are averaged as quaternions (Markley et al.
 - **compute_bridged_electrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
 - **compute_electrical_distance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
 - **compute_filtered_average** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
 - **compute_lof_scores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
+- **compute_maxwell_basis** `[fn]` in [mne](/docs/api/core/) — The SSS basis of mne.preprocessing.compute_maxwell_basis(info, origin, int_order, ext_order, calibration, ...).
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
 - **compute_source_psd** `[fn]` in [mne](/docs/api/core/) — Compute PSD for a source estimate using Welch's method.
 - **compute_whitener** `[fn]` in [mne](/docs/api/core/) — Compute whitening matrix from a noise covariance.
@@ -110,6 +120,11 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **covariance_method_of** `[fn]` in [mne](/docs/api/core/)
 - **CovarianceMethod** `[enum]` in [mne](/docs/api/core/) — A method of mne.compute_covariance.
 - **cpu_architecture** `[fn]` in [mne](/docs/api/core/)
+- **create_ecg_epochs** `[fn]` in [mne](/docs/api/core/) — [`Epochs`](/docs/api/core/epochs) around the heart beats as mne.preprocessing.create_ecg_epochs(raw, tmin, tmax, l_freq, h_freq): the beats of `ArtifactDetector::detectEcg` with the ECG band-passed `l_freq` - `h_freq` (the ECG channel, else the mean of the magnetometers), epochs of every channel of the unfiltered data from `tmin` to `tmax`, no baseline.
+- **create_eog_epochs** `[fn]` in [mne](/docs/api/core/) — [`Epochs`](/docs/api/core/epochs) around the blinks as mne.preprocessing.create_eog_epochs(raw, tmin, tmax, l_freq, h_freq): the blinks of `ArtifactDetector::detectEog` (EOG band-passed `l_freq` - `h_freq`), epochs of every channel of the unfiltered data from `tmin` to `tmax`, no baseline.
+- **crop_by_annotations** `[fn]` in [mne](/docs/api/core/) — The spans raw.crop_by_annotations(annotations) cuts, one per annotation: crop(onset, onset + duration), an onset before the first sample moved to it as MNE-Python does (by less than sfreq / 2 s).
+- **crop_raw** `[fn]` in [mne](/docs/api/core/) — Crops a recording in time as raw.crop(tmin, tmax, include_tmax): the samples of `crop_span()`, first_samp moved to the first one kept, and the annotations that overlap the kept span clipped to it, their onsets from the new first sample.
+- **crop_span** `[fn]` in [mne](/docs/api/core/)
 - **current_cpu** `[fn]` in [mne](/docs/api/core/)
 - **current_process_id** `[fn]` in [mne](/docs/api/core/)
 - **cut_epochs** `[fn]` in [mne](/docs/api/core/) — Cuts the epochs of one event id as `mne.Epochs`(raw, events, \{id\}, tmin, tmax, baseline, reject, flat, proj): an epoch spans round(tmin sfreq) to round(tmax sfreq) samples around its event, is dropped if it leaves the data, has the baseline mean subtracted and the projector applied, and is rejected when the peak-to-peak value of a good channel of a type exceeds its reject limit or stays below its flat limit.
@@ -133,11 +148,13 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **defaultRowVectorXi** `[var]` in [mne](/docs/api/core/)
 - **defaultTris** `[fn]` in [mne](/docs/api/core/)
 - **defaultVectorXi** `[var]` in [mne](/docs/api/core/)
+- **del_proj** `[fn]` in [mne](/docs/api/core/) — Removes projectors as raw.del_proj(idx): the one at `index`, or every one without an index.
 - **denormals_flushed** `[fn]` in [mne](/docs/api/core/)
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold.
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_grad()` for several channels.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_max()` for several channels.
+- **detrend** `[fn]` in [mne](/docs/api/core/) — Removes the mean (`order` 0) or the least-squares line (`order` 1) of every row, as mne.filter.detrend(x, order) (scipy.signal.detrend, type "constant" or "linear").
 - **DeviceControlEventKind** `[enum]` in [mne](/docs/api/core/) — What a [`DeviceControlEvent`](/docs/api/acq/device-control-event) reports.
 - **DeviceControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
 - **DeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
@@ -146,6 +163,7 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **DipoleFitProgress** `[type]` in [mne](/docs/api/core/) — Told how far a dipole fit has come: the fraction done, 0 to 1, and what it does.
 - **disable_background** `[fn]` in [mne](/docs/api/core/) — Switches the background process off: the setting, the registration at login, and the running process ends.
+- **drop_channels** `[fn]` in [mne](/docs/api/core/) — Removes channels as raw.drop_channels(ch_names).
 - **ed25519_public_key** `[fn]` in [mne](/docs/api/core/)
 - **ed25519_sign** `[fn]` in [mne](/docs/api/core/)
 - **ed25519_verify** `[fn]` in [mne](/docs/api/core/)
@@ -169,6 +187,7 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
 - **estimate_covariance** `[fn]` in [mne](/docs/api/core/) — Estimates the noise covariance of samples by each method of `estimation`, as mne.compute_covariance(epochs, method, method_params, cv, scalings, rank, return_estimators=True) does with the samples of the epochs.
 - **estimate_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Estimates the MRI fiducials of a subject through fsaverage, as mne.coreg.get_mni_fiducials: the fiducials of fsaverage (MNI305) mapped by the inverse of the subject's MRI to MNI transform (mri/transforms/talairach.xfm and the scanner RAS of mri/orig.mgz, else mri/T1.mgz).
+- **estimate_ringing_samples** `[fn]` in [mne](/docs/api/core/) — Estimates how long a filter rings as mne.filter.estimate_ringing_samples(sos, max_try): the impulse response in chunks of 1000 samples until a chunk holds no value above 0.001 of the largest one so far; the padding (padlen) of construct_iir_filter.
 - **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
 - **estimate_talairach_rigid** `[fn]` in [mne](/docs/api/core/) — Estimates the rigid part of the MRI to MNI Talairach transform of a subject as MNE-Python's _estimate_talxfm_rigid: a translation, rotation and three scalings fitted by least squares to the MNI origin, unit axes and half unit axes mapped into the MRI, without the scalings.
 - **events_from_annotations** `[fn]` in [mne](/docs/api/core/) — Converts annotations to events, like `mne.events_from_annotations`.
@@ -211,7 +230,7 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **filter_file** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
 - **filter_file** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
 - **filter_raw** `[fn]` in [mne](/docs/api/core/)
-- **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
+- **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Finds bad channels with the Local Outlier Factor as mne.preprocessing.find_bad_channels_lof.
 - **find_head_surface** `[fn]` in [mne](/docs/api/core/) — Finds the head surface of a subject as MNE-Python's coregistration does: the high-resolution one is bem/&lt;subject&gt;-head-dense.fif, surf/lh.seghead or surf/lh.smseghead, the low-resolution one bem/outer_skin.surf, bem/&lt;subject&gt;-head-sparse.fif or bem/&lt;subject&gt;-head.fif, the first that exists.
 - **find_instances** `[fn]` in [mne](/docs/api/core/) — Reads the instance files of running applications, newest first; removes files whose process no longer runs and skips files that cannot be read.
 - **find_mri_fiducials** `[fn]` in [mne](/docs/api/core/)
@@ -220,7 +239,8 @@ Index of 658 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **fir_filter_causal** `[fn]` in [mne](/docs/api/core/) — Filters every row of `data` causally with `coefficients` over the whole recording, starting at rest: y[n] = sum over k of h[k] x[n - k], with x[n] = 0 before the first sample.
 - **fit_music_dipoles** `[fn]` in [mne](/docs/api/core/) — Finds dipoles of evoked data with RAP-MUSIC or TRAP-MUSIC, as mne.beamformer.rap_music(evoked, forward, noise_cov,
 n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, the data and the noise covariance share (good ones) are whitened with the noise covariance (projections and rank as mne.cov.compute_whitener); the eigenvectors of the n_dipoles largest eigenvalues of M M^T of the whitened data M span the signal subspace; each scan takes the source of the largest subspace correlation of its (projected) gain columns with the (projected) signal subspace, with the orientation of that correlation; the topographies found are projected out of the gain and the signal subspace before the next scan, and TRAP-MUSIC keeps one dimension less of the signal subspace after every scan.
-- **fix_stim_artifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
+- **fit_sphere_to_headshape** `[fn]` in [mne](/docs/api/core/) — Fits a sphere to the head shape as mne.bem.fit_sphere_to_headshape(info, dig_kinds="auto"): the extra digitization points (with the EEG points when there are fewer than 4), without those on the nose (z &lt; 0, y &gt; 0), by linear least squares.
+- **fix_stim_artifact** `[fn]` in [mne](/docs/api/core/) — Repairs stimulus artifacts around events as mne.preprocessing.fix_stim_artifact.
 - **fixed_length_events** `[fn]` in [mne](/docs/api/core/)
 - **flush_denormals** `[fn]` in [mne](/docs/api/core/) — Switches flushing denormals to zero on or off for the calling thread; does nothing where the platform has no such mode.
 - **format_iso8601** `[fn]` in [mne](/docs/api/core/)
@@ -252,23 +272,31 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
+- **head_pos_to_trans_rot_t** `[fn]` in [mne](/docs/api/core/) — Converts head positions to translations, rotation matrices and times as mne.chpi.head_pos_to_trans_rot_t(quats) (quat_to_rot of the quaternion's vector part, its scalar part the non-negative root).
 - **HeadPointKind** `[enum]` in [mne](/docs/api/core/) — The kinds of digitized points a [`HeadToMriFit`](/docs/api/fwd/head-to-mri-fit) uses.
+- **hilbert_envelope** `[fn]` in [mne](/docs/api/core/) — The amplitude envelope of every row as raw.apply_hilbert(n_fft, envelope=True): the magnitude of `apply_hilbert()`.
 - **host_name** `[fn]` in [mne](/docs/api/core/)
+- **ica_find_ecg_events** `[fn]` in [mne](/docs/api/core/) — Finds the heart beats in an [`ICA`](/docs/api/dsp/ica) source as mne.preprocessing.ica_find_ecg_events(raw, ecg_source, l_freq,
+h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` - `h_freq`.
+- **ica_find_eog_events** `[fn]` in [mne](/docs/api/core/) — Finds the eye blinks in an [`ICA`](/docs/api/dsp/ica) source as mne.preprocessing.ica_find_eog_events(raw, eog_source, l_freq, h_freq): the peaks of the source band-passed `l_freq` - `h_freq`, as find_eog_events.
 - **ICAComponentLabel** `[enum]` in [mne](/docs/api/core/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
 - **IEEGLeadType** `[enum]` in [mne](/docs/api/core/) — Kind of lead a contact sits on.
 - **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
+- **iir_filter_data** `[fn]` in [mne](/docs/api/core/) — Filters every row forward and backward (zero phase) as mne.filter.filter_data(..., method="iir") does with second-order sections: the row is padded by `padlen` samples of odd reflection ("reflect_limited"), filtered by scipy.signal.sosfiltfilt (each pass starting from the steady state of its first sample) and the padding removed.
 - **index_of** `[fn]` in [mne](/docs/api/core/)
 - **index_range** `[fn]` in [mne](/docs/api/core/)
 - **index_values** `[fn]` in [mne](/docs/api/core/) — The ints of a list of indices, e.g.
 - **inference_device_from_name** `[fn]` in [mne](/docs/api/core/)
 - **inference_device_name** `[fn]` in [mne](/docs/api/core/)
 - **InferenceDevice** `[enum]` in [mne](/docs/api/core/) — Where a model runs: the processor, or an accelerator reached through a runtime's device API.
+- **infomax** `[fn]` in [mne](/docs/api/core/) — Runs infomax [`ICA`](/docs/api/dsp/ica) as mne.preprocessing.infomax(data, ..., return_n_iter=True).
 - **install_scope_name** `[fn]` in [mne](/docs/api/core/)
 - **installation_kind_name** `[fn]` in [mne](/docs/api/core/)
 - **InstallationKind** `[enum]` in [mne](/docs/api/core/) — How the running MNE-CPP was installed.
 - **InstallScope** `[enum]` in [mne](/docs/api/core/) — For whom components are installed.
 - **instances_dir** `[fn]` in [mne](/docs/api/core/)
+- **interpolate_bads** `[fn]` in [mne](/docs/api/core/) — Interpolates the bad EEG channels as inst.interpolate_bads(reset_bads, origin=origin, exclude=exclude) does for EEG (method "spline"): every bad EEG channel from the good EEG channels not in `exclude` by `make_interpolation_matrix()` about the origin, by default the sphere fitted to the head shape (`fit_sphere_to_headshape()`).
 - **inverse_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the inverse of a symmetric matrix A into the inverse of A + alpha u uᵀ in place, by the Sherman-Morrison formula: A⁻¹ - alpha (A⁻¹u)(A⁻¹u)ᵀ / (1 + alpha uᵀA⁻¹u).
 - **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
 - **is_complex** `[fn]` in [mne](/docs/api/core/)
@@ -295,6 +323,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **LauncherExpected** `[type]` in [mne](/docs/api/core/) — A result or a [`LauncherError`](/docs/api/engine/launcher-error).
 - **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/core/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
 - **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
+- **load_bad_channels** `[fn]` in [mne](/docs/api/core/) — Marks the bad channels of a file as raw.load_bad_channels(bad_file, force): one channel name per line (empty lines skipped) replaces the bad channels of the info.
 - **local_clock** `[fn]` in [mne](/docs/api/core/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
 - **local_outlier_factor** `[fn]` in [mne](/docs/api/core/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
 - **LSLChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
@@ -303,6 +332,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **make_dig_montage** `[fn]` in [mne](/docs/api/core/) — Makes a montage of named EEG electrodes, as mne.channels.make_dig_montage(ch_pos=..., nasion=..., lpa=..., rpa=..., coord_frame="unknown") does.
 - **make_head_surface** `[fn]` in [mne](/docs/api/core/) — The dense head surface of a subject as mne.bem.make_scalp_surfaces writes it to bem/&lt;subject&gt;-head-dense.fif: surf/lh.seghead (or lh.smseghead) of mkheadsurf, checked, as a BEM surface of the head (id 4, sigma 1) in MRI coordinates in m.
 - **make_indices** `[fn]` in [mne](/docs/api/core/) — Makes indices of the ints of a list, e.g.
+- **make_interpolation_matrix** `[fn]` in [mne](/docs/api/core/) — The spherical-spline interpolation matrix of MNE-Python's _make_interpolation_matrix: the positions projected on the unit sphere, the spline g(cos) = sum over n = 1 ... 50 of (2 n + 1) / (n^4 (n + 1)^4 4 pi) P_n(cos), the matrix of the good positions regularised by `alpha` on its diagonal and bordered by ones, its pseudo-inverse.
 - **make_sphara_projector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's positions, as mne.channels.make_standard_montage does.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
@@ -314,6 +344,8 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **MATRIX_CODING_RCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_RCS encoding.
 - **MatrixDau16** `[type]` in [mne](/docs/api/core/)
 - **MatrixShort** `[type]` in [mne](/docs/api/core/)
+- **maxwell_filter** `[fn]` in [mne](/docs/api/core/) — Maxwell-filters a recording as mne.preprocessing.maxwell_filter(raw, origin, int_order, ext_order, calibration,
+cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at the head position of the info.
 - **mcp_client_config_file** `[fn]` in [mne](/docs/api/core/)
 - **mcp_client_id** `[fn]` in [mne](/docs/api/core/)
 - **mcp_client_name** `[fn]` in [mne](/docs/api/core/)
@@ -368,6 +400,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **nearest_sources_on_surface** `[fn]` in [mne](/docs/api/core/) — The nearest source of every vertex of a surface along its edges: Dijkstra from all sources at once, as scipy.sparse.csgraph.dijkstra(min_only=True) on mne.surface.mesh_dist does in add_source_space_distances.
+- **next_fast_len** `[fn]` in [mne](/docs/api/core/)
 - **node_parameter_schema** `[fn]` in [mne](/docs/api/core/)
 - **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.
 - **node_policy_to_json** `[fn]` in [mne](/docs/api/core/)
@@ -418,6 +451,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **peak_prominences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
 - **person_output_of** `[fn]` in [mne](/docs/api/core/)
 - **PersonOutput** `[enum]` in [mne](/docs/api/core/) — What a node delivers to a person, for the safety rules of graph validation (T14.6).
+- **pick_raw** `[fn]` in [mne](/docs/api/core/) — Keeps the channels of `sel` in that order, as raw.pick(picks): the info picked (`Info::pick_info`, the bad channels kept that remain) and the rows of the data.
 - **pin_current_thread** `[fn]` in [mne](/docs/api/core/) — Pins the calling thread to a core, with the same platform rules as `ThreadPool::pin_worker()`.
 - **pin_this_thread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
 - **placement_issue_tag** `[fn]` in [mne](/docs/api/core/)
@@ -520,6 +554,9 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **register_tmsi_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **remove_instance_file** `[fn]` in [mne](/docs/api/core/)
 - **remove_mcp_client_entry** `[fn]` in [mne](/docs/api/core/) — Removes the server "mne" from the client's configuration file if it starts mne_mcp; everything else is kept.
+- **reorder_channels** `[fn]` in [mne](/docs/api/core/) — Puts the channels in the order of `ch_names` as raw.reorder_channels(ch_names); channels not listed are dropped.
+- **resample_raw** `[fn]` in [mne](/docs/api/core/) — Resamples a recording in place as raw.resample(sfreq, events=events, method=method) with its defaults: the channels by `Resample::resampleFft()` ("fft") or `Resample::resamplePolyphase()` ("polyphase") to round(samples · sfreq / old sfreq) samples, the stimulus channels by taking the first non-zero value of each new sample's span (as MNE-C's decimate_stimch), first_samp scaled and rounded, the info's sfreq set and its lowpass limited to the new Nyquist frequency, and the events' samples scaled and rounded (at most the last sample).
+- **rescale_channels** `[fn]` in [mne](/docs/api/core/) — Multiplies the channels of each type by its factor as raw.rescale(scalings).
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)
@@ -540,6 +577,9 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **SampleLayout** `[enum]` in [mne](/docs/api/core/) — Memory layout of a ring.
 - **SampleRounding** `[enum]` in [mne](/docs/api/core/) — What `map_sample_exact()` does with an instant that is not on the target's schedulable grid.
 - **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
+- **save_raw** `[fn]` in [mne](/docs/api/core/) — Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded [`Raw`](/docs/api/core/raw): the measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in single precision divided by each channel's calibration.
+- **savgol_filter** `[fn]` in [mne](/docs/api/core/) — Low-passes every row with a Savitzky-Golay filter as raw.savgol_filter(h_freq): scipy.signal.savgol_filter with polyorder 5 and a window of round(sfreq / h_freq) rounded down to an even number plus one samples (mode "interp": the samples within half a window of the ends from a polynomial fitted to the first and last window).
+- **set_annotations** `[fn]` in [mne](/docs/api/core/) — The annotations of a recording as raw.set_annotations(annotations) keeps them: those that overlap the recording (0 to n_times / sfreq s from its first sample) clipped to it.
 - **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
 - **set_eeg_reference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
 - **set_this_thread_priority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.

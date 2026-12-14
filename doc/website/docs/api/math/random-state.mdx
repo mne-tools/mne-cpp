@@ -1,0 +1,107 @@
+---
+id: random-state
+title: "mne::RandomState"
+sidebar_label: RandomState
+sidebar_position: 47
+---
+
+# RandomState
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Math Library &nbsp;·&nbsp; **Source:** [`math/random_state.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/random_state.h)
+
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/random_state.h>`
+
+```cpp
+class mne::RandomState
+```
+
+The random number generator of numpy.random.RandomState(seed) (legacy MT19937).
+
+---
+
+## Public Methods
+
+### RandomState(seed)
+
+Seeds the generator as numpy.random.RandomState(seed).
+
+**Parameters:**
+
+- **seed** : *std::uint32_t*
+  The integer seed.
+
+---
+
+### random_sample()
+
+**Returns:**
+
+- *double* — The next double in [0, 1), as `RandomState.random_sample()`.
+
+---
+
+### standard_normal()
+
+**Returns:**
+
+- *double* — The next standard normal deviate, as `RandomState.standard_normal()` (polar method, cached pair).
+
+---
+
+### uniform(low, high, size)
+
+**Parameters:**
+
+- **low** : *double*
+  Lower bound.
+
+- **high** : *double*
+  Upper bound.
+
+- **size** : *Eigen::Index*
+  How many.
+
+**Returns:**
+
+- *Eigen::VectorXd* — size doubles uniform in [low, high), as RandomState.uniform(low, high, size).
+
+---
+
+### normal(rows, cols)
+
+**Parameters:**
+
+- **rows** : *Eigen::Index*
+  Rows.
+
+- **cols** : *Eigen::Index*
+  Columns.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — A rows x cols matrix of standard normal deviates filled row by row, as `RandomState.normal`(size=(rows, cols)).
+
+---
+
+### random_permutation(n)
+
+**Parameters:**
+
+- **n** : *Eigen::Index*
+  The number of indices.
+
+**Returns:**
+
+- *std::vector&lt; Eigen::Index &gt;* — The permutation of 0..n-1 of mne.utils.random_permutation: the indices that sort n uniform draws.
+
+---
+
+## Example
+
+No example of its own: The numpy.random.RandomState generator that seeds ICA::fit like MNE-Python's random_state; exercised by test_dsp_ica_python, which reproduces MNE-Python's seeded decomposition.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

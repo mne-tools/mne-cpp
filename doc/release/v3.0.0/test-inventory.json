@@ -6,11 +6,11 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 355,
+    "directories": 357,
     "registration": {
-      "unconditional": 348,
+      "unconditional": 352,
       "conditional": 4,
-      "unregistered": 3
+      "unregistered": 1
     },
     "missing_directories": [],
     "duplicate_test_names": {},
@@ -19,8 +19,8 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 44,
-      "test-data": 129
+      "sample-data": 48,
+      "test-data": 130
     },
     "gui": 3,
     "with_qskip": 108,
@@ -93,10 +93,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -442,10 +446,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -791,10 +799,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1140,10 +1152,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1489,10 +1505,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1838,10 +1858,14 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
+          "test_dsp_filter_python",
           "test_dsp_fir_filter",
+          "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
+          "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
+          "test_dsp_preprocessing_python",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -2786,7 +2810,8 @@
         "mne_analyze_sdl",
         "test_analyze_headless",
         "test_analyze_headless_anatomy",
-        "test_analyze_headless_cookbook"
+        "test_analyze_headless_cookbook",
+        "test_analyze_headless_preprocess"
       ],
       "labels": [
         "integration",
@@ -2796,7 +2821,8 @@
       ],
       "timeout": 900,
       "requirements": [
-        "sample-data"
+        "sample-data",
+        "test-data"
       ],
       "gui": false,
       "qskip_sites": 0,
@@ -5637,6 +5663,42 @@
       ]
     },
     {
+      "name": "test_dsp_filter_python",
+      "cmake": "src/tests/test_dsp_filter_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_filter_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_dsp_fir_filter",
       "cmake": "src/tests/test_dsp_fir_filter/CMakeLists.txt",
       "registration": {
@@ -5703,6 +5765,47 @@
       },
       "registry_classes": [
         "ICA"
+      ]
+    },
+    {
+      "name": "test_dsp_ica_python",
+      "cmake": "src/tests/test_dsp_ica_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_ica_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ICABads",
+        "ICAParameters",
+        "InfomaxParameters",
+        "RandomState"
       ]
     },
     {
@@ -5810,6 +5913,42 @@
       ]
     },
     {
+      "name": "test_dsp_maxwell_python",
+      "cmake": "src/tests/test_dsp_maxwell_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_maxwell_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_dsp_movement_compensation",
       "cmake": "src/tests/test_dsp_movement_compensation/CMakeLists.txt",
       "registration": {
@@ -5913,6 +6052,45 @@
       "registry_classes": [
         "PeakFinder",
         "PeakFinderParams"
+      ]
+    },
+    {
+      "name": "test_dsp_preprocessing_python",
+      "cmake": "src/tests/test_dsp_preprocessing_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_preprocessing_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "AnnotateMovementParams",
+        "HeadPositionTransforms"
       ]
     },
     {
@@ -15008,66 +15186,6 @@
         "WorkbenchTile",
         "WorkflowStep"
       ]
-    },
-    {
-      "name": "test_wasm_multi_draw",
-      "cmake": "src/tests/test_wasm_multi_draw/CMakeLists.txt",
-      "registration": {
-        "state": "unregistered",
-        "via": null,
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": "Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case."
-      },
-      "add_test_names": [
-        "test_wasm_multi_draw"
-      ],
-      "labels": [],
-      "timeout": null,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_wasm_multi_pass",
-      "cmake": "src/tests/test_wasm_multi_pass/CMakeLists.txt",
-      "registration": {
-        "state": "unregistered",
-        "via": null,
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": "Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case."
-      },
-      "add_test_names": [
-        "test_wasm_multi_pass"
-      ],
-      "labels": [],
-      "timeout": null,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
     }
   ]
 }

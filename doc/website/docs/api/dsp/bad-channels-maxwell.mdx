@@ -25,17 +25,16 @@ Minimal include: `#include <mne/dsp/sss/bad_channels_maxwell.h>`
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
-Channels whose SSS reconstruction error is anomalously high are flagged as bad. This mirrors MNE-Python's mne.preprocessing.find_bad_channels_maxwell().
+The recording is low-passed (40 Hz) and cut into chunks (5 s). In each chunk a channel is flat when the standard deviation of one of its short segments falls below 1e-15 T/m (gradiometers) or 1e-17 T (magnetometers); the other channels are Maxwell-filtered, and the channel whose peak-to-peak difference to its reconstruction has the largest z-score among them is noisy when that z-score reaches the limit (7); the noisy channel is dropped from the decomposition and the search repeated. A channel noisy or flat in at least min_count chunks (5) is bad. This is MNE-Python's algorithm (after MaxFilter's autobad), on [MaxwellFilter](/docs/api/dsp/maxwell-filter).
 
 Reference: Taulu, S., Kajola, M. (2005). J. Appl. Phys. 97, 124905.
 
 ```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
-MatrixXd broken = data;
-broken.row(meg[40]).array() += 2e-7; // a sensor with a constant offset the multipole model cannot explain
-BadChannelsMaxwellParams badParams;
-badParams.origin = params.origin;
-badParams.dZThreshold = 50.0; // robust z-score of the reconstruction residual
-const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams);
+Info unmarked = info;
+unmarked.bads.clear();              // search all MEG channels, as the MNE-Python tutorial
+BadChannelsMaxwellParams badParams; // 40 Hz low-pass, 5 s chunks, z-score limit 7
+badParams.min_count = 1;            // the recording is shorter than five chunks
+const Expected<BadChannelsMaxwell> bads = BadChannelsMaxwell::find(recording, unmarked, badParams);
 ```
 
 ---

@@ -1893,7 +1893,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "missing",
-      "mne_cpp": "",
+      "mne_cpp": "AnnotateMovementParams",
       "note": "movement annotation not ported",
       "evidence": "parity-record",
       "equivalence": ""

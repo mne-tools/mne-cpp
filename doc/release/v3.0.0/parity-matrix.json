@@ -2571,7 +2571,8 @@
    "status": "parity",
    "commands": [],
    "api": [
-    "head_pos_to_trans_rot_t()"
+    "head_pos_to_trans_rot_t()",
+    "HeadPositionTransforms"
    ],
    "oracles": [
     {
@@ -3920,7 +3921,8 @@
     "ICA",
     "PicardICA",
     "ExtendedInfomax",
-    "ICALabel"
+    "ICALabel",
+    "ICAParameters"
    ],
    "oracles": [
     {
@@ -4009,7 +4011,8 @@
    ],
    "api": [
     "ICA::find_bads_eog",
-    "ICALabel"
+    "ICALabel",
+    "ICABads"
    ],
    "oracles": [
     {
@@ -4232,7 +4235,8 @@
    "status": "parity",
    "commands": [],
    "api": [
-    "annotate_movement()"
+    "annotate_movement()",
+    "AnnotateMovementParams"
    ],
    "oracles": [
     {
@@ -4744,7 +4748,8 @@
    "commands": [],
    "api": [
     "infomax()",
-    "ExtendedInfomax"
+    "ExtendedInfomax",
+    "InfomaxParameters"
    ],
    "oracles": [
     {

@@ -53,8 +53,8 @@ const Annotations emgBad = annotate_muscle_zscore(emgData, info.pick_info(RowVec
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
 
-Algorithm of `mne.preprocessing.annotate_muscle_zscore` with ch_type None:
-Pick the magnetometers, else the gradiometers, else the EEG channels.
+Algorithm of `mne.preprocessing.annotate_muscle_zscore`:
+Pick the channels of params.sChType or, if empty, the magnetometers, else the gradiometers, else the EEG channels; as raw.pick(ch_type) of MNE-Python the bad channels are kept.
 
 
 Band-pass them with mne's default FIR filter (`FIRFilter::filterData`).
@@ -124,6 +124,75 @@ For every data channel that is not bad, the absolute differences between consecu
 **Returns:**
 
 - *[Annotations](/docs/api/core/annotations)* — "BAD_flat" and "BAD_peak" annotations.
+
+---
+
+### annotate_nan(data, info, sfreq)
+
+```cpp
+[Annotations](/docs/api/core/annotations) annotate_nan(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq);
+```
+
+Annotates the spans of NaN of every channel as mne.preprocessing.annotate_nan(raw): one "BAD_NAN" annotation per run of NaN samples of a channel, for that channel, from the first NaN sample to the sample after the run (to the last sample for a run at the end), in the order of their onsets.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_times).
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Measurement info (the channel names).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+**Returns:**
+
+- *[Annotations](/docs/api/core/annotations)* — The annotations, onsets in s from the first sample.
+
+---
+
+### annotate_break(annotations, events, sfreq, first_samp, n_times, min_break_duration, t_start_after_previous, t_stop_before_next, ignore)
+
+```cpp
+[Expected](/docs/api/base/expected)< [Annotations](/docs/api/core/annotations) > annotate_break(const [Annotations](/docs/api/core/annotations) & annotations, const Eigen::MatrixXi & events, double sfreq, int first_samp, Eigen::Index n_times, double min_break_duration, double t_start_after_previous, double t_stop_before_next, const std::vector< std::string > & ignore);
+```
+
+Annotates the breaks between the annotated (or event) spans as mne.preprocessing.annotate_break(raw, events,
+min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spans merged where they overlap, every gap of at least `min_break_duration` (also before the first and after the last span) annotated "BAD_break", from `t_start_after_previous` after the span before it to `t_stop_before_next` before the span after it (from the first sample, to the last one at the ends).
+
+**Parameters:**
+
+- **annotations** : *const [Annotations](/docs/api/core/annotations) &*
+  The annotations (onsets in s from the first sample); with `events` none.
+
+- **events** : *const Eigen::MatrixXi &*
+  If not empty, the events (absolute sample, before, id) instead of the annotations, as annotations of duration 0.
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **first_samp** : *int*
+  The first sample of the recording.
+
+- **n_times** : *Eigen::Index*
+  The samples of the recording.
+
+- **min_break_duration** : *double*
+  The shortest break in s.
+
+- **t_start_after_previous** : *double*
+  The time in s after the preceding span the break starts.
+
+- **t_stop_before_next** : *double*
+  The time in s before the next span the break ends.
+
+- **ignore** : *const std::vector&lt; std::string &gt; &*
+  The description prefixes (case-insensitive) of annotations that are no span (not used with events).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [Annotations](/docs/api/core/annotations) &gt;* — The "BAD_break" annotations, onsets in s from the first sample, or why there are none (no span, a break shorter than its margins).
 
 ---
 

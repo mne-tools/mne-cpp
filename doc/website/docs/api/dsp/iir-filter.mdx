@@ -36,7 +36,9 @@ const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward
 
 ### designButterworth(iOrder, type, dCutoffLow, dCutoffHigh, dSFreq)
 
-Design a Butterworth filter as a cascade of second-order sections.
+Design a Butterworth filter as a cascade of second-order sections, as scipy.signal.butter(iOrder, ..., output="sos") and mne.filter.construct_iir_filter(dict(order=iOrder, ftype="butter", output="sos")): the analogue prototype transformed to the pre-warped band and mapped by the bilinear transform, unit gain in the pass band.
+
+Since 3.0.0 a band-pass or band-stop of order n has 2 n poles in n sections, as scipy's (it had 4 n).
 
 **Parameters:**
 
@@ -57,7 +59,7 @@ Design a Butterworth filter as a cascade of second-order sections.
 
 **Returns:**
 
-- *std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt;* — QVector of [`IIRBiquad`](/docs/api/dsp/iir-biquad) sections (multiply their transfer functions to get H(z)).
+- *std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt;* — The sections (multiply their transfer functions to get H(z)).
 
 ---
 

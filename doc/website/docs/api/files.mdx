@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 616 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 622 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -199,6 +199,7 @@ All 616 documented header and source files in the MNE-CPP library tree, grouped 
 | [`bridged_electrodes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bridged_electrodes.h) | `dsp/artifacts/bridged_electrodes.h` |
 | [`eog_regression.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/eog_regression.h) | `dsp/artifacts/eog_regression.h` |
 | [`stim_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/stim_artifact.h) | `dsp/artifacts/stim_artifact.h` |
+| [`channel_interpolation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/channel_interpolation.h) | `dsp/channel_interpolation.h` |
 | [`dsp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/dsp.h) | `dsp/dsp.h` |
 | [`dsp_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/dsp_global.h) | `dsp/dsp_global.h` |
 | [`eeg_reference.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/eeg_reference.h) | `dsp/eeg_reference.h` |
@@ -212,11 +213,14 @@ All 616 documented header and source files in the MNE-CPP library tree, grouped 
 | [`overlap_add_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/overlap_add_filter.h) | `dsp/filter/overlap_add_filter.h` |
 | [`parks_mcclellan.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/parks_mcclellan.h) | `dsp/filter/parks_mcclellan.h` |
 | [`resample.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/resample.h) | `dsp/filter/resample.h` |
+| [`signal_transforms.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/signal_transforms.h) | `dsp/filter/signal_transforms.h` |
 | [`extended_infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/extended_infomax.h) | `dsp/ica/extended_infomax.h` |
 | [`ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/ica.h) | `dsp/ica/ica.h` |
+| [`infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/infomax.h) | `dsp/ica/infomax.h` |
 | [`picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/picard_ica.h) | `dsp/ica/picard_ica.h` |
 | [`peak_finder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/peak_finder.h) | `dsp/peak_finder.h` |
 | [`rank_one_update.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rank_one_update.h) | `dsp/rank_one_update.h` |
+| [`raw_editing.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/raw_editing.h) | `dsp/raw_editing.h` |
 | [`raw_processing.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/raw_processing.h) | `dsp/raw_processing.h` |
 | [`recursive_covariance.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/recursive_covariance.h) | `dsp/recursive_covariance.h` |
 | [`simulate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/simulate.h) | `dsp/simulate.h` |
@@ -454,6 +458,7 @@ All 616 documented header and source files in the MNE-CPP library tree, grouped 
 | [`matrix_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/matrix_io.h) | `math/matrix_io.h` |
 | [`multitaper.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/multitaper.h) | `math/multitaper.h` |
 | [`numerics.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/numerics.h) | `math/numerics.h` |
+| [`random_state.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/random_state.h) | `math/random_state.h` |
 | [`simplex_algorithm.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/simplex_algorithm.h) | `math/simplex_algorithm.h` |
 | [`sphere.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/sphere.h) | `math/sphere.h` |
 | [`tiled_product.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/tiled_product.h) | `math/tiled_product.h` |
@@ -586,6 +591,7 @@ All 616 documented header and source files in the MNE-CPP library tree, grouped 
 | [`sdl_gpu_renderer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h) | `viz/backends/sdl/renderer/sdl_gpu_renderer.h` |
 | [`sdl_gpu_shaders.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_shaders.h) | `viz/backends/sdl/renderer/sdl_gpu_shaders.h` |
 | [`sdl_offscreen_renderer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/renderer/sdl_offscreen_renderer.h) | `viz/backends/sdl/renderer/sdl_offscreen_renderer.h` |
+| [`sdl_browser_services.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/services/sdl_browser_services.h) | `viz/backends/sdl/services/sdl_browser_services.h` |
 | [`sdl_host_services.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/services/sdl_host_services.h) | `viz/backends/sdl/services/sdl_host_services.h` |
 | [`sdl_tray.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/services/sdl_tray.h) | `viz/backends/sdl/services/sdl_tray.h` |
 | [`viz_sdl.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/viz_sdl.h) | `viz/backends/sdl/viz_sdl.h` |

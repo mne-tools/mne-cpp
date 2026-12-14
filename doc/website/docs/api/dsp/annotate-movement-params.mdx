@@ -1,0 +1,70 @@
+---
+id: annotate-movement-params
+title: "mne::AnnotateMovementParams"
+sidebar_label: AnnotateMovementParams
+sidebar_position: 91
+---
+
+# AnnotateMovementParams
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/movement_compensation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/movement_compensation.h)
+
+:::info[Python equivalent]
+`mne.preprocessing.annotate_movement` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/movement_compensation.h>`
+
+```cpp
+struct mne::AnnotateMovementParams
+```
+
+The limits of `annotate_movement()`; a limit that is not set is not checked.
+
+```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
+std::vector<HeadPosition> moving(3, headPos[0]); // the head turns 10 degrees about z between 1 s and 1.5 s
+const double firstTime = raw.first_samp / static_cast<double>(info.sfreq);
+for (int k = 0; k < 3; ++k) {
+    moving[static_cast<std::size_t>(k)].dTime = firstTime + std::array<double, 3>{0.0, 1.0, 1.5}[static_cast<std::size_t>(k)];
+    moving[static_cast<std::size_t>(k)].rotation.normalize(); // a unit quaternion, as in a .pos file
+}
+moving[2].rotation = moving[0].rotation * Eigen::Quaterniond(Eigen::AngleAxisd(10.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()));
+AnnotateMovementParams limits;
+limits.rotation_velocity_limit = 5.0; // degrees per s
+const Expected<Annotations> movement = annotate_movement(moving, info.sfreq, raw.first_samp, recording.cols(), devHead, Eigen::MatrixX3d(), limits);
+const Expected<Eigen::Matrix4d> average = compute_average_dev_head_t(moving, info.sfreq, raw.first_samp, recording.cols());
+const HeadPositionTransforms transforms = head_pos_to_trans_rot_t(moving);
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
+- Build target: `ex_dsp_maxwell` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 254"
+moving[2].rotation = moving[0].rotation * Eigen::Quaterniond(Eigen::AngleAxisd(10.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()));
+AnnotateMovementParams limits;
+limits.rotation_velocity_limit = 5.0; // degrees per s
+const Expected<Annotations> movement = annotate_movement(moving, info.sfreq, raw.first_samp, recording.cols(), devHead, Eigen::MatrixX3d(), limits);
+const Expected<Eigen::Matrix4d> average = compute_average_dev_head_t(moving, info.sfreq, raw.first_samp, recording.cols());
+const HeadPositionTransforms transforms = head_pos_to_trans_rot_t(moving);
+const bool turned = transforms.rotation.size() == 3 && transforms.rotation[2].isApprox(moving[2].rotation.toRotationMatrix(), 1e-12);
+ok &= expect(movement && movement->size() == 1 && (*movement)[0].description == "BAD_mov_rotat_vel" && std::fabs((*movement)[0].onset - 1.0) < 1e-9 &&
+                 std::fabs((*movement)[0].duration - 0.5) < 1e-9 && average && average->topRightCorner<3, 1>().isApprox(devHead.topRightCorner<3, 1>()) && turned,
+             "annotate_movement marks the turn of 20 deg/s from 1 s to 1.5 s; average head position and transforms");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

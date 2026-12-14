@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 572,
-    "exported_free_functions": 455,
-    "registered_classes": 845,
+    "exported_classes": 578,
+    "exported_free_functions": 492,
+    "registered_classes": 851,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 755,
+    "registered_with_test": 761,
     "registered_test_unresolved": 0,
-    "registered_with_example": 621,
+    "registered_with_example": 623,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 130,
+    "registered_with_python_equiv": 135,
     "registered_without_api_page": 0,
-    "with_snippet": 662,
-    "public_api_units": 850,
-    "example_eligible": 623,
-    "example_exempt": 227,
-    "eligible_backed_by_registry_example": 618,
+    "with_snippet": 666,
+    "public_api_units": 856,
+    "example_eligible": 625,
+    "example_exempt": 231,
+    "eligible_backed_by_registry_example": 620,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -72,13 +72,13 @@
       "with_snippet": 31
     },
     "dsp": {
-      "public": 63,
-      "registered": 63,
-      "with_test": 61,
-      "eligible": 58,
-      "eligible_with_registry_example": 58,
+      "public": 68,
+      "registered": 68,
+      "with_test": 66,
+      "eligible": 60,
+      "eligible_with_registry_example": 60,
       "eligible_used_by_example": 0,
-      "with_snippet": 59
+      "with_snippet": 63
     },
     "engine": {
       "public": 112,
@@ -126,9 +126,9 @@
       "with_snippet": 31
     },
     "math": {
-      "public": 10,
-      "registered": 10,
-      "with_test": 10,
+      "public": 11,
+      "registered": 11,
+      "with_test": 11,
       "eligible": 9,
       "eligible_with_registry_example": 9,
       "eligible_used_by_example": 0,
@@ -1055,6 +1055,26 @@
       "library": "dsp"
     },
     {
+      "name": "annotate_nan",
+      "header": "dsp/artifacts/annotate_artifact.h",
+      "library": "dsp"
+    },
+    {
+      "name": "annotate_break",
+      "header": "dsp/artifacts/annotate_artifact.h",
+      "library": "dsp"
+    },
+    {
+      "name": "create_ecg_epochs",
+      "header": "dsp/artifacts/artifact_detector.h",
+      "library": "dsp"
+    },
+    {
+      "name": "create_eog_epochs",
+      "header": "dsp/artifacts/artifact_detector.h",
+      "library": "dsp"
+    },
+    {
       "name": "find_bad_channels_lof",
       "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp"
@@ -1077,6 +1097,16 @@
     {
       "name": "fix_stim_artifact",
       "header": "dsp/artifacts/stim_artifact.h",
+      "library": "dsp"
+    },
+    {
+      "name": "make_interpolation_matrix",
+      "header": "dsp/channel_interpolation.h",
+      "library": "dsp"
+    },
+    {
+      "name": "interpolate_bads",
+      "header": "dsp/channel_interpolation.h",
       "library": "dsp"
     },
     {
@@ -1115,6 +1145,16 @@
       "library": "dsp"
     },
     {
+      "name": "estimate_ringing_samples",
+      "header": "dsp/filter/iir_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iir_filter_data",
+      "header": "dsp/filter/iir_filter.h",
+      "library": "dsp"
+    },
+    {
       "name": "filter_file",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
@@ -1142,6 +1182,46 @@
     {
       "name": "compute_filtered_average",
       "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "detrend",
+      "header": "dsp/filter/signal_transforms.h",
+      "library": "dsp"
+    },
+    {
+      "name": "savgol_filter",
+      "header": "dsp/filter/signal_transforms.h",
+      "library": "dsp"
+    },
+    {
+      "name": "apply_hilbert",
+      "header": "dsp/filter/signal_transforms.h",
+      "library": "dsp"
+    },
+    {
+      "name": "hilbert_envelope",
+      "header": "dsp/filter/signal_transforms.h",
+      "library": "dsp"
+    },
+    {
+      "name": "next_fast_len",
+      "header": "dsp/filter/signal_transforms.h",
+      "library": "dsp"
+    },
+    {
+      "name": "ica_find_ecg_events",
+      "header": "dsp/ica/ica.h",
+      "library": "dsp"
+    },
+    {
+      "name": "ica_find_eog_events",
+      "header": "dsp/ica/ica.h",
+      "library": "dsp"
+    },
+    {
+      "name": "infomax",
+      "header": "dsp/ica/infomax.h",
       "library": "dsp"
     },
     {
@@ -1180,6 +1260,76 @@
       "library": "dsp"
     },
     {
+      "name": "pick_raw",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "drop_channels",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reorder_channels",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "add_channels",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "rescale_channels",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "crop_span",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "crop_raw",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "append_raw",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "crop_by_annotations",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "set_annotations",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "add_proj",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "del_proj",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "load_bad_channels",
+      "header": "dsp/raw_editing.h",
+      "library": "dsp"
+    },
+    {
+      "name": "resample_raw",
+      "header": "dsp/raw_processing.h",
+      "library": "dsp"
+    },
+    {
       "name": "exponentially_weighted_covariance",
       "header": "dsp/recursive_covariance.h",
       "library": "dsp"
@@ -1207,6 +1357,36 @@
     {
       "name": "make_sphara_projector",
       "header": "dsp/sphara.h",
+      "library": "dsp"
+    },
+    {
+      "name": "fit_sphere_to_headshape",
+      "header": "dsp/sss/maxwell_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "compute_maxwell_basis",
+      "header": "dsp/sss/maxwell_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "maxwell_filter",
+      "header": "dsp/sss/maxwell_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "head_pos_to_trans_rot_t",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp"
+    },
+    {
+      "name": "compute_average_dev_head_t",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp"
+    },
+    {
+      "name": "annotate_movement",
+      "header": "dsp/sss/movement_compensation.h",
       "library": "dsp"
     },
     {
@@ -1896,6 +2076,11 @@
     },
     {
       "name": "write_raw_fif",
+      "header": "io/fiff/fiff_raw_io.h",
+      "library": "io"
+    },
+    {
+      "name": "save_raw",
       "header": "io/fiff/fiff_raw_io.h",
       "library": "io"
     },
@@ -7452,6 +7637,67 @@
       "exempt_reason": null
     },
     {
+      "name": "ICABads",
+      "header": "dsp/ica/ica.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_ica_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#ica_run"
+      ],
+      "api_page": "doc/website/docs/api/dsp/ica-bads.mdx",
+      "python_equiv": "mne.preprocessing.ICA.find_bads_eog",
+      "example_eligible": false,
+      "exempt_reason": "registry: The (indices, scores) result of ICA::find_bads_eog and ICA::find_bads_ecg; exercised by test_dsp_ica_python against MNE-Python and reported by the analyze.preprocess.ica command of MNE Analyze."
+    },
+    {
+      "name": "ICAParameters",
+      "header": "dsp/ica/ica.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_ica_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#ica_run"
+      ],
+      "api_page": "doc/website/docs/api/dsp/ica-parameters.mdx",
+      "python_equiv": "mne.preprocessing.ICA",
+      "example_eligible": false,
+      "exempt_reason": "registry: The parameters of ICA::fit (n_components, method, fit_params, max_iter, random_state); exercised by test_dsp_ica_python against MNE-Python and set by the analyze.preprocess.ica command of MNE Analyze."
+    },
+    {
+      "name": "InfomaxParameters",
+      "header": "dsp/ica/infomax.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_ica_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/dsp/infomax-parameters.mdx",
+      "python_equiv": "mne.preprocessing.infomax",
+      "example_eligible": false,
+      "exempt_reason": "registry: The parameters of the (extended) Infomax solver behind ICA::fit; exercised by test_dsp_ica_python against MNE-Python and selected by the method of the analyze.preprocess.ica command."
+    },
+    {
       "name": "PicardICA",
       "header": "dsp/ica/picard_ica.h",
       "library": "dsp",
@@ -7816,6 +8062,31 @@
       "exempt_reason": null
     },
     {
+      "name": "AnnotateMovementParams",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_preprocessing_python",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/annotate-movement-params.mdx",
+      "python_equiv": "mne.preprocessing.annotate_movement",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "HeadPosition",
       "header": "dsp/sss/movement_compensation.h",
       "library": "dsp",
@@ -7831,10 +8102,37 @@
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/head-position.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HeadPositionTransforms",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_preprocessing_python",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/head-position-transforms.mdx",
+      "python_equiv": "mne.chpi.head_pos_to_trans_rot_t",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7854,7 +8152,9 @@
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/movement-compensation.mdx",
       "python_equiv": "mne.preprocessing.maxwell_filter (head_pos)",
@@ -7877,7 +8177,9 @@
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage",
+        "ex_dsp_maxwell/main.cpp#annotate_movement_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/movement-compensation-params.mdx",
       "python_equiv": null,
@@ -13427,6 +13729,25 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "RandomState",
+      "header": "math/random_state.h",
+      "library": "math",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_ica_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/math/random-state.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The numpy.random.RandomState generator that seeds ICA::fit like MNE-Python's random_state; exercised by test_dsp_ica_python, which reproduces MNE-Python's seeded decomposition."
     },
     {
       "name": "SimplexAlgorithm",

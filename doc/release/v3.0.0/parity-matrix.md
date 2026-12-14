@@ -187,7 +187,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 |---|---|---|---|---|
 | `mne.Projection` | parity | `mne_browse:browse.proj.list`; `Projection` | `test_core_projection_python` |  |
 | `mne.add_reference_channels` | parity | `add_reference_channels()` | `test_dsp_eeg_reference` |  |
-| `mne.chpi.head_pos_to_trans_rot_t` | parity | `head_pos_to_trans_rot_t()` | `test_dsp_preprocessing_python` |  |
+| `mne.chpi.head_pos_to_trans_rot_t` | parity | `head_pos_to_trans_rot_t()`, `HeadPositionTransforms` | `test_dsp_preprocessing_python` |  |
 | `mne.chpi.read_head_pos` | parity | `MovementCompensation::read_head_pos` | `test_dsp_preprocessing_python` |  |
 | `mne.chpi.write_head_pos` | parity | `MovementCompensation::write_head_pos` | `test_dsp_preprocessing_python` |  |
 | `mne.compute_proj_epochs` | parity | `Projection::compute_from_raw` | `test_fiff_core_python` |  |
@@ -230,10 +230,10 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.set_channel_types` | parity | `Info::set_channel_types` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.set_eeg_reference` | parity | `mne_browse:browse.proj.eeg_reference`; `set_eeg_reference()` | `test_dsp_eeg_reference` |  |
 | `mne.io.Raw.set_meas_date` | parity | `mne_anonymize:anonymize.options`; `Info::set_meas_date` | `test_dsp_preprocessing_python` |  |
-| `mne.preprocessing.ICA` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA`, `PicardICA`, `ExtendedInfomax`, `ICALabel` | `test_dsp_ica_python` | ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save |
+| `mne.preprocessing.ICA` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA`, `PicardICA`, `ExtendedInfomax`, `ICALabel`, `ICAParameters` | `test_dsp_ica_python` | ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save |
 | `mne.preprocessing.ICA.apply` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::apply` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.ICA.find_bads_ecg` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_ecg`, `ICALabel` | `test_dsp_ica_python` |  |
-| `mne.preprocessing.ICA.find_bads_eog` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_eog`, `ICALabel` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.ICA.find_bads_eog` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_eog`, `ICALabel`, `ICABads` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.ICA.fit` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::fit`, `PicardICA`, `ExtendedInfomax` | `test_dsp_ica_python` | fastica and infomax (extended) compared; picard is not in the pinned reference environment |
 | `mne.preprocessing.ICA.get_channel_types` | parity | `ICA::get_channel_types` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.ICA.get_components` | parity | `ICA::get_components` | `test_dsp_ica_python` |  |
@@ -241,7 +241,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.ICA.get_sources` | parity | `ICA::get_sources` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.ICA.score_sources` | parity | `ICA::score_sources` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.annotate_break` | parity | `annotate_break()` | `test_dsp_preprocessing_python` |  |
-| `mne.preprocessing.annotate_movement` | parity | `annotate_movement()` | `test_dsp_preprocessing_python` | the HPI coil positions are given (Info holds no hpi_results) |
+| `mne.preprocessing.annotate_movement` | parity | `annotate_movement()`, `AnnotateMovementParams` | `test_dsp_preprocessing_python` | the HPI coil positions are given (Info holds no hpi_results) |
 | `mne.preprocessing.annotate_muscle_zscore` | parity | `annotate_muscle_zscore()`, `AnnotateArtifact` | `test_dsp_annotate_artifact`, `test_dsp_preprocessing_python` | no BAD_ACQ_SKIP spans left out (reject_by_annotation) |
 | `mne.preprocessing.annotate_nan` | parity | `annotate_nan()` | `test_dsp_preprocessing_python` |  |
 | `mne.preprocessing.compute_average_dev_head_t` | parity | `compute_average_dev_head_t()` | `test_dsp_preprocessing_python` | one recording at a time (MNE-Python also averages over a list) |
@@ -257,7 +257,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.fix_stim_artifact` | parity | `fix_stim_artifact()`, `StimArtifact` | `test_dsp_preprocessing_python` | on the data matrix: the rows to repair are given (MNE-Python's default are the data channels); Raw only, no Epochs or Evoked |
 | `mne.preprocessing.ica_find_ecg_events` | parity | `ica_find_ecg_events()`, `ArtifactDetector::detectEcg` | `test_dsp_ica_python`, `test_dsp_artifact_detector` |  |
 | `mne.preprocessing.ica_find_eog_events` | parity | `ica_find_eog_events()`, `ArtifactDetector::detectEog` | `test_dsp_ica_python`, `test_dsp_artifact_detector` |  |
-| `mne.preprocessing.infomax` | parity | `infomax()`, `ExtendedInfomax` | `test_dsp_ica_python` |  |
+| `mne.preprocessing.infomax` | parity | `infomax()`, `ExtendedInfomax`, `InfomaxParameters` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.maxwell_filter` | parity | `mne_analyze:analyze.preprocess.maxwell`; `maxwell_filter()`, `MaxwellFilter`, `MovementCompensation` | `test_dsp_maxwell_python` | SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation |
 | `mne.preprocessing.peak_finder` | parity | `peak_finder_mne()`, `PeakFinder` | `test_dsp_artifact_detector` |  |
 | `mne.preprocessing.read_fine_calibration` | parity | `FineCalibration::read`, `FineCalibration` | `test_dsp_maxwell_python` |  |

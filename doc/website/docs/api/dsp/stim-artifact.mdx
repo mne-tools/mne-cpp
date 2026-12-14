@@ -25,7 +25,7 @@ Minimal include: `#include <mne/dsp/artifacts/stim_artifact.h>`
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
-Repairs stimulus artifacts in continuous data by replacing samples in a window around each stimulus event with either linearly interpolated values (from the window boundaries) or zeros. This mirrors the functionality of MNE-Python's mne.preprocessing.fix_stim_artifact().
+Repairs stimulus artifacts in continuous data in a window around each stimulus event by linear interpolation, a (1 - Hann) taper or the baseline mean, as mne.preprocessing.fix_stim_artifact().
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 MatrixXd stim = data;
@@ -34,45 +34,58 @@ events << 500, 0, 1, 1500, 0, 1;
 for (int r = 0; r < events.rows(); ++r) {
     stim.block(0, events(r, 0), kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
 }
-fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
+const bool stimFixed = fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008).has_value(); // a line from -4 ms to +8 ms
 ```
 
 ---
 
 ## Functions
 
-### fix_stim_artifact(data, events, sfreq, eventId, tmin, tmax, mode)
+### fix_stim_artifact(data, events, sfreq, eventId, tmin, tmax, mode, baseline, first_samp, picks)
 
 ```cpp
-void fix_stim_artifact(Eigen::MatrixXd & data, const Eigen::MatrixXi & events, double sfreq, int eventId, double tmin, double tmax, StimArtifactMode mode);
+[Expected](/docs/api/base/expected)< void > fix_stim_artifact(Eigen::MatrixXd & data, const Eigen::MatrixXi & events, double sfreq, int eventId, double tmin, double tmax, StimArtifactMode mode, std::optional< std::pair< double, double > > baseline, int first_samp, const Eigen::RowVectorXi & picks);
 ```
 
-Repair stimulus artifacts by interpolating or zeroing data around events.
+Repairs stimulus artifacts around events as mne.preprocessing.fix_stim_artifact.
 
-For each event sample, the data in the window [event + tmin_samples, event + tmax_samples] is either linearly interpolated from the boundary values or set to zero.
+For each event the samples event + ceil(sfreq * tmin) up to, but not including, event + ceil(sfreq * tmax) of the picked rows are replaced, one event after the other.
 
 **Parameters:**
 
 - **data** : *Eigen::MatrixXd &*
-  Data matrix (n_channels x n_times). Modified in-place.
+  Data matrix (n_channels x n_times), changed in place.
 
 - **events** : *const Eigen::MatrixXi &*
-  Event matrix (Nx3: [sample, before, after]). Only the sample column (col 0) is used to locate artifact windows.
+  [`Events`](/docs/api/core/events) (n x 3: sample, before, after) in samples of the recording.
 
 - **sfreq** : *double*
   Sampling frequency in Hz.
 
 - **eventId** : *int*
-  If &gt;= 0, only process events where column 2 (after) matches this value. If &lt; 0, process all events. Default: -1.
+  Only the events with this id (column 2); a negative id takes every event.
 
 - **tmin** : *double*
-  Start of artifact window in seconds relative to event (negative = before event). Default: 0.0 (event onset).
+  Start of the window in seconds relative to the event.
 
 - **tmax** : *double*
-  End of artifact window in seconds relative to event. Default: 0.01 (10 ms after event).
+  End of the window in seconds relative to the event.
 
 - **mode** : *StimArtifactMode*
-  Repair mode (Linear interpolation or zero-padding). Default: `StimArtifactMode::Linear`.
+  How the window is filled.
+
+- **baseline** : *std::optional&lt; std::pair&lt; double, double &gt; &gt;*
+  The baseline (from, to) in seconds relative to the event; needed by the constant mode.
+
+- **first_samp** : *int*
+  The sample of the recording at column 0 of `data`.
+
+- **picks** : *const Eigen::RowVectorXi &*
+  The rows to repair; all rows if empty (MNE-Python takes the data channels).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why nothing was changed: no events, a window of fewer than 4 samples in the window mode, no baseline in the constant mode, a pick outside the data, or a window or baseline outside the data.
 
 ---
 

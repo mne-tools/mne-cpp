@@ -49,7 +49,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 538,
+    "tokens": 537,
     "gui_outside_design": []
   },
   "libraries": {
@@ -106,7 +106,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 82,
+      "files": 90,
       "modules": []
     },
     "engine": {
@@ -154,7 +154,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 19,
+      "files": 21,
       "modules": []
     },
     "ml": {
@@ -222,11 +222,11 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 538,
+      "tokens": 537,
       "by_category": {
         "files": 14,
         "global": 109,
-        "gui": 255,
+        "gui": 254,
         "objects_signals": 26,
         "other": 98,
         "strings": 34,
@@ -247,7 +247,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 13,
+      "files": 15,
       "modules": []
     }
   },
@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 138
+      "files": 139
     },
     "units": {
       "mne_analyze": {
@@ -1189,7 +1189,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 33,
+        "files": 34,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2232,12 +2232,10 @@
       "test_viz_qt_brainsurface": "mne_viz_qt",
       "test_viz_qt_headless": "mne_viz_qt",
       "test_viz_qt_render_surface_view": "mne_viz_qt",
-      "test_viz_qt_viewers2": "mne_viz_qt",
-      "test_wasm_multi_draw": "QRhi on WebAssembly (WebGL)",
-      "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
+      "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 355,
+      "units": 357,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2246,9 +2244,7 @@
         "test_viz_qt_brainsurface",
         "test_viz_qt_headless",
         "test_viz_qt_render_surface_view",
-        "test_viz_qt_viewers2",
-        "test_wasm_multi_draw",
-        "test_wasm_multi_pass"
+        "test_viz_qt_viewers2"
       ],
       "qt_test": [
         "test_doc_shots",
@@ -2258,7 +2254,7 @@
         "test_viz_qt_render_surface_view",
         "test_viz_qt_viewers2"
       ],
-      "tokens": 1284,
+      "tokens": 1129,
       "testing_tokens": 490
     },
     "units": {
@@ -3054,6 +3050,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_dsp_filter_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_dsp_fir_filter": {
         "tokens": 0,
         "by_category": {},
@@ -3063,6 +3067,14 @@
         "modules": []
       },
       "test_dsp_ica": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_ica_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -3094,6 +3106,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_dsp_maxwell_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_dsp_movement_compensation": {
         "tokens": 0,
         "by_category": {},
@@ -3111,6 +3131,14 @@
         "modules": []
       },
       "test_dsp_peak_finder": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_preprocessing_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -5175,47 +5203,6 @@
         "qt_files": 0,
         "qt_test": false,
         "modules": []
-      },
-      "test_wasm_multi_draw": {
-        "tokens": 86,
-        "by_category": {
-          "files": 2,
-          "global": 8,
-          "gui": 51,
-          "logging": 4,
-          "other": 9,
-          "strings": 11,
-          "time": 1
-        },
-        "files": 1,
-        "qt_files": 1,
-        "qt_test": false,
-        "modules": [
-          "Core",
-          "Gui",
-          "GuiPrivate",
-          "Widgets"
-        ]
-      },
-      "test_wasm_multi_pass": {
-        "tokens": 69,
-        "by_category": {
-          "files": 2,
-          "global": 1,
-          "gui": 50,
-          "logging": 1,
-          "other": 11,
-          "strings": 4
-        },
-        "files": 1,
-        "qt_files": 1,
-        "qt_test": false,
-        "modules": [
-          "Core",
-          "Gui",
-          "GuiPrivate",
-          "Widgets"
-        ]
       }
     }
   }
