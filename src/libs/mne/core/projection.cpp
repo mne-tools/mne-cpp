@@ -411,7 +411,7 @@ std::vector<Projection> Projection::compute_from_raw(const Raw& raw,
     // mne.compute_proj_epochs); removing the mean first yields a different subspace.
     MatrixXd data(nchan, epochs.size() * ns);
     for (int e = 0; e < std::ssize(epochs); ++e) {
-        data.middleCols(e * ns, ns) = epochs[e];
+        data.middleCols(static_cast<Eigen::Index>(e) * ns, ns) = epochs[e];
     }
     const std::array<std::vector<int>, 3> groups = pcaChannelGroups(raw.info);
     const int nVec[3] = {nGrad, nMag, nEeg};

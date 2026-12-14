@@ -194,7 +194,7 @@ HPIDipoleFitter::FitError HPIDipoleFitter::dipfitError(const Eigen::MatrixXd& ma
 
     // apply averaging per coil
     for (int i = 0; i < sensors.ncoils(); i++) {
-        matLf.row(i) = sensors.w(i) * matLfSensor.block(i * iNp, 0, iNp, matLfSensor.cols());
+        matLf.row(i) = sensors.w(i) * matLfSensor.block(static_cast<Eigen::Index>(i) * iNp, 0, iNp, matLfSensor.cols());
     }
     //matLf = sensors.tra * matLf;
 

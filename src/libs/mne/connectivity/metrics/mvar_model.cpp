@@ -154,7 +154,8 @@ void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
     //      ...
     //      data(:, 0:end-p)]
     MatrixXd matY = dataCentered.rightCols(nObs);
-    MatrixXd matZ(nCh * p, nObs);
+    const Eigen::Index nRegressors = static_cast<Eigen::Index>(nCh) * p;
+    MatrixXd matZ(nRegressors, nObs);
 
     for (int k = 0; k < p; ++k) {
         matZ.middleRows(static_cast<Eigen::Index>(k) * nCh, nCh) = dataCentered.middleCols(p - 1 - k, nObs);
@@ -163,13 +164,13 @@ void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
     // Solve Y = A * Z via least squares: A = Y * Z^T * (Z * Z^T)^{-1}
     MatrixXd matZZT = matZ * matZ.transpose();
     MatrixXd matYZT = matY * matZ.transpose();
-    MatrixXd matA = matYZT * matZZT.ldlt().solve(MatrixXd::Identity(nCh * p, nCh * p));
+    MatrixXd matA = matYZT * matZZT.ldlt().solve(MatrixXd::Identity(nRegressors, nRegressors));
 
     // Extract coefficient matrices A_1..A_p
     m_coeffs.clear();
     m_coeffs.reserve(p);
     for (int k = 0; k < p; ++k) {
-        m_coeffs.push_back(matA.middleCols(k * nCh, nCh));
+        m_coeffs.push_back(matA.middleCols(static_cast<Eigen::Index>(k) * nCh, nCh));
     }
 
     // Compute noise covariance from residuals
@@ -207,7 +208,8 @@ int MVARModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
 
         // Build regression matrices
         MatrixXd matY = dataCentered.rightCols(nObs);
-        MatrixXd matZ(nCh * p, nObs);
+        const Eigen::Index nRegressors = static_cast<Eigen::Index>(nCh) * p;
+        MatrixXd matZ(nRegressors, nObs);
 
         for (int k = 0; k < p; ++k) {
             matZ.middleRows(static_cast<Eigen::Index>(k) * nCh, nCh) = dataCentered.middleCols(p - 1 - k, nObs);
@@ -216,7 +218,7 @@ int MVARModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
         // Solve via OLS
         MatrixXd matZZT = matZ * matZ.transpose();
         MatrixXd matYZT = matY * matZ.transpose();
-        MatrixXd matA = matYZT * matZZT.ldlt().solve(MatrixXd::Identity(nCh * p, nCh * p));
+        MatrixXd matA = matYZT * matZZT.ldlt().solve(MatrixXd::Identity(nRegressors, nRegressors));
 
         // Residual covariance
         MatrixXd matE = matY - matA * matZ;

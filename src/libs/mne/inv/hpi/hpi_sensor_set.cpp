@@ -87,16 +87,17 @@ void HPISensorSet::initFromFwdCoilSet(const std::shared_ptr<mne::SensorCoilSet>&
         m_ez(i, 1) = coil->ez[1];
         m_ez(i, 2) = coil->ez[2];
 
+        const Eigen::Index first = static_cast<Eigen::Index>(i) * m_np;
         for (int p = 0; p < m_np; p++) {
-            m_w(i * m_np + p) = coil->w[p];
+            m_w(first + p) = coil->w[p];
             for (int c = 0; c < 3; c++) {
                 matRmag(p, c) = coil->rmag(p, c);
                 matCosmag(p, c) = coil->cosmag(p, c);
             }
         }
 
-        m_cosmag.block(i * m_np, 0, m_np, 3) = matCosmag;
-        m_rmag.block(i * m_np, 0, m_np, 3) = matRmag;
+        m_cosmag.block(first, 0, m_np, 3) = matCosmag;
+        m_rmag.block(first, 0, m_np, 3) = matRmag;
     }
     m_tra = MatrixXd::Identity(m_ncoils, m_ncoils);
 }

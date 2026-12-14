@@ -131,6 +131,10 @@ int main(int argc, char* argv[])
     }
 
     const BEMSurface& surf = bem[surfIdx];
+    // The scaled coordinate in single precision, as MNE-C computes it before printing
+    const auto scaled = [&](int k, int axis) -> float {
+        return lengthMult * surf.rr(k, axis);
+    };
 
     // Write output
     std::ofstream out(path_from_utf8(outName));
@@ -144,9 +148,9 @@ int main(int argc, char* argv[])
         for (int k = 0; k < surf.np; k++)
             out << std::format("{:5} {:9.4f} {:9.4f} {:9.4f}\n",
                                k + 1,
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 0), 4),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 1), 4),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 2), 4));
+                               mne::tie_away_from_zero(scaled(k, 0), 4),
+                               mne::tie_away_from_zero(scaled(k, 1), 4),
+                               mne::tie_away_from_zero(scaled(k, 2), 4));
         out << std::format("{:5}\n", surf.ntri);
         for (int k = 0; k < surf.ntri; k++) {
             out << std::format("{:5} {:4} {:4} {:4}\n",
@@ -160,9 +164,9 @@ int main(int argc, char* argv[])
         for (int k = 0; k < surf.np; k++)
             out << std::format("{:5} {:9.4f} {:9.4f} {:9.4f}\n",
                                k + 1,
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 0), 4),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 1), 4),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 2), 4));
+                               mne::tie_away_from_zero(scaled(k, 0), 4),
+                               mne::tie_away_from_zero(scaled(k, 1), 4),
+                               mne::tie_away_from_zero(scaled(k, 2), 4));
         out << std::format("{:5}\n", surf.ntri);
         for (int k = 0; k < surf.ntri; k++) {
             out << std::format("{:5} {:4} {:4} {:4}\n",
@@ -174,9 +178,9 @@ int main(int argc, char* argv[])
     } else {
         for (int k = 0; k < surf.np; k++)
             out << std::format("{:10.3f} {:10.3f} {:10.3f}\n",
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 0), 3),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 1), 3),
-                               mne::tie_away_from_zero(lengthMult * surf.rr(k, 2), 3));
+                               mne::tie_away_from_zero(scaled(k, 0), 3),
+                               mne::tie_away_from_zero(scaled(k, 1), 3),
+                               mne::tie_away_from_zero(scaled(k, 2), 3));
     }
 
     out.close();

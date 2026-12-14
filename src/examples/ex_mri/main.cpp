@@ -147,8 +147,8 @@ void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 
         }
 
         // The slice at its physical aspect ratio, as large as the panel allows
-        const double physicalWidth = imageWidth * spacing[static_cast<std::size_t>(horizontal)];
-        const double physicalHeight = imageHeight * spacing[static_cast<std::size_t>(vertical)];
+        const double physicalWidth = static_cast<double>(imageWidth) * spacing[static_cast<std::size_t>(horizontal)];
+        const double physicalHeight = static_cast<double>(imageHeight) * spacing[static_cast<std::size_t>(vertical)];
         const double scale = (kPanel - 2.0 * kMargin) / std::max(physicalWidth, physicalHeight);
         const viz::Rect target{static_cast<double>(p) * kPanel + 0.5 * (kPanel - physicalWidth * scale), kTitle + 0.5 * (kPanel - physicalHeight * scale),
                                physicalWidth * scale, physicalHeight * scale};
