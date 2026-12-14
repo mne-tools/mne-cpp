@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 227,
+   "parity": 228,
    "partial": 267,
-   "missing": 446,
+   "missing": 445,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 24.1,
+  "parity_share": 24.3,
   "by_area": {
    "io": {
     "parity": 8,
@@ -153,13 +153,13 @@
     "parity_share": 38.5
    },
    "preprocessing": {
-    "parity": 81,
+    "parity": 82,
     "partial": 22,
-    "missing": 42,
+    "missing": 41,
     "out-of-scope": 10,
     "total": 155,
     "in_scope": 145,
-    "parity_share": 55.9
+    "parity_share": 56.6
    },
    "epochs": {
     "parity": 20,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 225,
+    "parity": 226,
     "partial": 252,
-    "missing": 396,
+    "missing": 395,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 25.8
+    "parity_share": 25.9
    },
    "mne-bids": {
     "parity": 2,
@@ -4579,6 +4579,35 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.eyetracking.find_blinks",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "find_blinks()",
+    "FindBlinksParams"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_find_blinks",
+     "generators": [
+      "src/tests/test_dsp_find_blinks/data/make_blinks_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_find_blinks/data/blinks_oracle.json",
+      "src/tests/test_dsp_find_blinks/data/eyelink_pupil_raw.fif"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.find_bad_channels_lof",
    "package": "mne",
    "kind": "function",
@@ -5756,21 +5785,6 @@
   },
   {
    "python": "mne.preprocessing.eyetracking.convert_units",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "eye-tracking processing is not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.eyetracking.find_blinks",
    "package": "mne",
    "kind": "function",
    "area": "preprocessing",

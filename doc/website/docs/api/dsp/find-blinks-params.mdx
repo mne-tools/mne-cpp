@@ -1,0 +1,60 @@
+---
+id: find-blinks-params
+title: "mne::FindBlinksParams"
+sidebar_label: FindBlinksParams
+sidebar_position: 96
+---
+
+# FindBlinksParams
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/annotate_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/annotate_artifact.h)
+
+:::info[Python equivalent]
+`mne.preprocessing.eyetracking.find_blinks` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/annotate_artifact.h>`
+
+```cpp
+struct mne::FindBlinksParams
+```
+
+Parameters of `find_blinks()` (chs_src, dropout_value, description and chs_dest of mne.preprocessing.eyetracking.find_blinks).
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+FindBlinksParams blinkSearch;
+blinkSearch.sources = {"EEG0"}; // the pupil channels when none are named
+blinkSearch.dropout = 0.0;      // EyeLink's dropout value; NaN when none is given
+const Annotations eyeBlinks = find_blinks(eye, info, kSFreq, blinkSearch).value();
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 333"
+MatrixXd eye = data;
+eye.row(0).segment(static_cast<Index>(2.0 * kSFreq), static_cast<Index>(0.1 * kSFreq)).setZero();
+FindBlinksParams blinkSearch;
+blinkSearch.sources = {"EEG0"}; // the pupil channels when none are named
+blinkSearch.dropout = 0.0;      // EyeLink's dropout value; NaN when none is given
+const Annotations eyeBlinks = find_blinks(eye, info, kSFreq, blinkSearch).value();
+ok &= expect(eyeBlinks.size() == 1 && std::fabs(eyeBlinks[0].onset - 2.0) < 1e-9 && std::fabs(eyeBlinks[0].duration - 0.1) < 1e-9 && eyeBlinks[0].ch_names == StringList{"EEG0"},
+             std::format("find_blinks: {} blink(s), the first at {:g} s for {:g} s (2 s, 0.1 s)", eyeBlinks.size(), eyeBlinks.empty() ? -1.0 : eyeBlinks[0].onset, eyeBlinks.empty() ? -1.0 : eyeBlinks[0].duration));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

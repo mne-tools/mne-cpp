@@ -32,7 +32,9 @@
 #include <cmath>
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <format>
+#include <iterator>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -332,4 +334,70 @@ Expected<Annotations> mne::annotate_break(const Annotations& annotations,
         breaks.append(onset, last - onset, "BAD_break");
     }
     return breaks;
+}
+
+//=============================================================================================================
+
+Expected<Annotations> mne::find_blinks(const MatrixXd& data, const Info& info, double sfreq, const FindBlinksParams& params)
+{
+    const auto index_of = [&info](const std::string& name) -> Index {
+        const auto found = std::ranges::find(info.ch_names, name);
+        return found == info.ch_names.end() ? -1 : static_cast<Index>(std::distance(info.ch_names.begin(), found));
+    };
+    std::vector<Index> sources;
+    std::vector<std::string> sourceNames;
+    if (params.sources.empty()) {
+        for (Index c = 0; c < static_cast<Index>(info.ch_names.size()); ++c) {
+            if (info.channel_type(static_cast<std::int32_t>(c)) == "pupil") {
+                sources.push_back(c);
+                sourceNames.push_back(info.ch_names[static_cast<std::size_t>(c)]);
+            }
+        }
+        if (sources.empty()) {
+            return std::unexpected(Error(ErrorCode::InvalidArgument, "find_blinks: no pupil channels; name the channels to find blinks in"));
+        }
+    } else {
+        for (const std::string& name : params.sources) {
+            const Index c = index_of(name);
+            if (c < 0) {
+                return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("find_blinks: no channel {}", name)));
+            }
+            sources.push_back(c);
+            sourceNames.push_back(name);
+        }
+    }
+    std::vector<std::string> destination = params.destination.value_or(sourceNames);
+    for (const std::string& name : destination) {
+        if (index_of(name) < 0) {
+            return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("find_blinks: no channel {}", name)));
+        }
+    }
+    for (const Index c : sources) {
+        if (c >= data.rows()) {
+            return std::unexpected(Error(ErrorCode::InvalidArgument, "find_blinks: the data has fewer rows than the info has channels"));
+        }
+    }
+
+    // A dropout in any source channel: the union over the channels merges blinks that overlap across them
+    const Index n = data.cols();
+    const auto dropped = [&](Index i) {
+        return std::ranges::any_of(sources, [&](Index c) { return params.dropout ? data(c, i) == *params.dropout : std::isnan(data(c, i)); });
+    };
+    // _annotations_from_mask(times, mask, description): from the first sample of a run to the one after it, limited
+    // to the last sample
+    Annotations annotations;
+    for (Index i = 0; i < n;) {
+        if (!dropped(i)) {
+            ++i;
+            continue;
+        }
+        const Index start = i;
+        while (i < n && dropped(i)) {
+            ++i;
+        }
+        const Index stop = std::min(i, n - 1);
+        annotations.append(static_cast<double>(start) / sfreq, static_cast<double>(stop - start) / sfreq, params.description, destination);
+    }
+    Log::info("find_blinks: found {} blink(s)", annotations.size());
+    return annotations;
 }

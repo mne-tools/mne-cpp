@@ -63,6 +63,7 @@ The documented classes this example uses most:
 - [EegReference](../../api/dsp/eeg-reference.mdx)
 - [EOGEventParams](../../api/dsp/eog-event-params.mdx)
 - [EOGRegression](../../api/dsp/eog-regression.mdx)
+- [FindBlinksParams](../../api/dsp/find-blinks-params.mdx)
 - [StimArtifact](../../api/dsp/stim-artifact.mdx)
 - [Color](../../api/viz/color.mdx)
 - [DisplayList](../../api/viz/display-list.mdx)
@@ -405,6 +406,18 @@ int main()
     // mne.preprocessing.annotate_muscle_zscore on the same data: one BAD_muscle, onset 1.563 s, duration 0.875 s
     ok &= expect(emgBad.size() == 1 && std::fabs(emgBad[0].onset - 1.563) < 1e-9 && std::fabs(emgBad[0].duration - 0.875) < 1e-9,
                  std::format("annotate_muscle_zscore marks {} EMG burst(s), first at {:g} s for {:g} s (mne: 1.563 s, 0.875 s)", emgBad.size(), emgBad.empty() ? -1.0 : emgBad[0].onset, emgBad.empty() ? -1.0 : emgBad[0].duration));
+
+    // An eye tracker's pupil size recorded in place of EEG0: EyeLink writes 0 while the eye is closed, here 2.0-2.1 s
+    MatrixXd eye = data;
+    eye.row(0).segment(static_cast<Index>(2.0 * kSFreq), static_cast<Index>(0.1 * kSFreq)).setZero();
+    //! [find_blinks_usage]
+    FindBlinksParams blinkSearch;
+    blinkSearch.sources = {"EEG0"}; // the pupil channels when none are named
+    blinkSearch.dropout = 0.0;      // EyeLink's dropout value; NaN when none is given
+    const Annotations eyeBlinks = find_blinks(eye, info, kSFreq, blinkSearch).value();
+    //! [find_blinks_usage]
+    ok &= expect(eyeBlinks.size() == 1 && std::fabs(eyeBlinks[0].onset - 2.0) < 1e-9 && std::fabs(eyeBlinks[0].duration - 0.1) < 1e-9 && eyeBlinks[0].ch_names == StringList{"EEG0"},
+                 std::format("find_blinks: {} blink(s), the first at {:g} s for {:g} s (2 s, 0.1 s)", eyeBlinks.size(), eyeBlinks.empty() ? -1.0 : eyeBlinks[0].onset, eyeBlinks.empty() ? -1.0 : eyeBlinks[0].duration));
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};

@@ -84,6 +84,15 @@
         "src/tests/test_dsp_filter_python/data/filter_oracle.json": "2f5fdfc9c59e72b2dde63196ce4a82d75ca27f1d1eea0a8890612487bf95a798"
       }
     },
+    "test_dsp_find_blinks": {
+      "generators": [
+        "src/tests/test_dsp_find_blinks/data/make_blinks_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_find_blinks/data/blinks_oracle.json": "f61af3c9b877967d874eb0e87d343307a112f040f2c8b9ee4c56e7878d8f8f31",
+        "src/tests/test_dsp_find_blinks/data/eyelink_pupil_raw.fif": "fb4600cc593f94795e3ff4d573ceb2c0baa39e0bca7a2b41beb5d44d16607024"
+      }
+    },
     "test_dsp_ica_python": {
       "generators": [
         "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"

@@ -65,8 +65,8 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 68,
-      "tested": 66,
+      "classes": 69,
+      "tested": 67,
       "untested": [
         "BadChannelDetectorParams",
         "MaxwellFilterParams"
@@ -209,8 +209,8 @@
       "missing_tests": []
     },
     "stats": {
-      "classes": 12,
-      "tested": 12,
+      "classes": 17,
+      "tested": 17,
       "untested": [],
       "missing_tests": []
     },

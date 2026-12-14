@@ -1,0 +1,260 @@
+{
+ "mne_version": "1.13.2",
+ "file": "eyelink_pupil_raw.fif",
+ "source": "MNE-testing-data/eyetrack/test_eyelink.asc",
+ "first_samp": 6500,
+ "first_time": 13.0,
+ "sfreq": 500.0,
+ "n_times": 11501,
+ "channel_types": [
+  "pupil",
+  "pupil"
+ ],
+ "tracker_blinks": [
+  {
+   "onset": 14.106,
+   "onset_from_first_sample": 1.1059999999999999,
+   "duration": 0.078
+  },
+  {
+   "onset": 14.118,
+   "onset_from_first_sample": 1.1180000000000003,
+   "duration": 0.04
+  },
+  {
+   "onset": 17.494,
+   "onset_from_first_sample": 4.494,
+   "duration": 0.074
+  },
+  {
+   "onset": 17.504,
+   "onset_from_first_sample": 4.504000000000001,
+   "duration": 0.042
+  },
+  {
+   "onset": 22.502,
+   "onset_from_first_sample": 9.501999999999999,
+   "duration": 0.05
+  },
+  {
+   "onset": 28.542,
+   "onset_from_first_sample": 15.542000000000002,
+   "duration": 0.108
+  },
+  {
+   "onset": 28.56,
+   "onset_from_first_sample": 15.559999999999999,
+   "duration": 0.052
+  },
+  {
+   "onset": 32.096,
+   "onset_from_first_sample": 19.095999999999997,
+   "duration": 0.092
+  },
+  {
+   "onset": 32.108,
+   "onset_from_first_sample": 19.107999999999997,
+   "duration": 0.062
+  },
+  {
+   "onset": 34.046,
+   "onset_from_first_sample": 21.046,
+   "duration": 0.056
+  },
+  {
+   "onset": 34.06,
+   "onset_from_first_sample": 21.060000000000002,
+   "duration": 0.012
+  }
+ ],
+ "cases": [
+  {
+   "name": "pupils",
+   "chs_src": [],
+   "dropout_value": 0,
+   "description": "BAD_blink",
+   "chs_dest": null,
+   "annotations": [
+    {
+     "onset": 14.106,
+     "onset_from_first_sample": 1.1059999999999999,
+     "duration": 0.07799999999999985,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    },
+    {
+     "onset": 17.494,
+     "onset_from_first_sample": 4.494,
+     "duration": 0.07399999999999984,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    },
+    {
+     "onset": 22.502000000000002,
+     "onset_from_first_sample": 9.502000000000002,
+     "duration": 0.049999999999998934,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    },
+    {
+     "onset": 28.542,
+     "onset_from_first_sample": 15.542000000000002,
+     "duration": 0.10800000000000054,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    },
+    {
+     "onset": 32.096000000000004,
+     "onset_from_first_sample": 19.096000000000004,
+     "duration": 0.09199999999999875,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    },
+    {
+     "onset": 34.046,
+     "onset_from_first_sample": 21.046,
+     "duration": 0.05600000000000094,
+     "description": "BAD_blink",
+     "ch_names": [
+      "pupil_left",
+      "pupil_right"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "left_to_all",
+   "chs_src": [
+    "pupil_left"
+   ],
+   "dropout_value": 0,
+   "description": "BAD_blink",
+   "chs_dest": "all",
+   "annotations": [
+    {
+     "onset": 14.106,
+     "onset_from_first_sample": 1.1059999999999999,
+     "duration": 0.07799999999999985,
+     "description": "BAD_blink",
+     "ch_names": []
+    },
+    {
+     "onset": 17.494,
+     "onset_from_first_sample": 4.494,
+     "duration": 0.07399999999999984,
+     "description": "BAD_blink",
+     "ch_names": []
+    },
+    {
+     "onset": 22.502000000000002,
+     "onset_from_first_sample": 9.502000000000002,
+     "duration": 0.049999999999998934,
+     "description": "BAD_blink",
+     "ch_names": []
+    },
+    {
+     "onset": 28.542,
+     "onset_from_first_sample": 15.542000000000002,
+     "duration": 0.10800000000000054,
+     "description": "BAD_blink",
+     "ch_names": []
+    },
+    {
+     "onset": 32.096000000000004,
+     "onset_from_first_sample": 19.096000000000004,
+     "duration": 0.09199999999999875,
+     "description": "BAD_blink",
+     "ch_names": []
+    },
+    {
+     "onset": 34.046,
+     "onset_from_first_sample": 21.046,
+     "duration": 0.05600000000000094,
+     "description": "BAD_blink",
+     "ch_names": []
+    }
+   ]
+  },
+  {
+   "name": "right_to_left",
+   "chs_src": [
+    "pupil_right"
+   ],
+   "dropout_value": 0,
+   "description": "blink",
+   "chs_dest": [
+    "pupil_left"
+   ],
+   "annotations": [
+    {
+     "onset": 14.118,
+     "onset_from_first_sample": 1.1180000000000003,
+     "duration": 0.039999999999999813,
+     "description": "blink",
+     "ch_names": [
+      "pupil_left"
+     ]
+    },
+    {
+     "onset": 17.503999999999998,
+     "onset_from_first_sample": 4.503999999999998,
+     "duration": 0.0420000000000007,
+     "description": "blink",
+     "ch_names": [
+      "pupil_left"
+     ]
+    },
+    {
+     "onset": 28.560000000000002,
+     "onset_from_first_sample": 15.560000000000002,
+     "duration": 0.0519999999999996,
+     "description": "blink",
+     "ch_names": [
+      "pupil_left"
+     ]
+    },
+    {
+     "onset": 32.108000000000004,
+     "onset_from_first_sample": 19.108000000000004,
+     "duration": 0.062000000000001165,
+     "description": "blink",
+     "ch_names": [
+      "pupil_left"
+     ]
+    },
+    {
+     "onset": 34.06,
+     "onset_from_first_sample": 21.060000000000002,
+     "duration": 0.012000000000000455,
+     "description": "blink",
+     "ch_names": [
+      "pupil_left"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nan",
+   "chs_src": [],
+   "dropout_value": null,
+   "description": "BAD_blink",
+   "chs_dest": null,
+   "annotations": []
+  }
+ ]
+}

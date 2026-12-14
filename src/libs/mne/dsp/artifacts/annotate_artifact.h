@@ -154,6 +154,23 @@ DSPSHARED_EXPORT mne::Annotations annotate_amplitude(
 
 //=============================================================================================================
 /**
+ * @brief Parameters of find_blinks() (chs_src, dropout_value, description and chs_dest of
+ *        mne.preprocessing.eyetracking.find_blinks).
+ *
+ * @snippet ex_dsp_artifacts/main.cpp find_blinks_usage
+ *
+ * @since 3.0.0
+ */
+struct DSPSHARED_EXPORT FindBlinksParams
+{
+    std::vector<std::string> sources;                    /**< Channels searched for dropouts; empty for every pupil channel. */
+    std::optional<double> dropout;                       /**< The value of a dropout (0 in EyeLink data); none for NaN. */
+    std::string description = "BAD_blink";               /**< Description of the annotations. */
+    std::optional<std::vector<std::string>> destination; /**< Channels of the annotations; none for the sources, empty for all channels. */
+};
+
+//=============================================================================================================
+/**
  * Annotates the spans of NaN of every channel as mne.preprocessing.annotate_nan(raw): one "BAD_NAN" annotation per
  * run of NaN samples of a channel, for that channel, from the first NaN sample to the sample after the run (to the
  * last sample for a run at the end), in the order of their onsets.
@@ -202,6 +219,25 @@ DSPSHARED_EXPORT Expected<mne::Annotations> annotate_break(const mne::Annotation
                                                            double t_start_after_previous = 5.0,
                                                            double t_stop_before_next = 5.0,
                                                            const std::vector<std::string>& ignore = {"bad", "edge"});
+
+//=============================================================================================================
+/**
+ * Finds the blinks of eye-tracking data as mne.preprocessing.eyetracking.find_blinks(raw, chs_src, method="dropout",
+ * dropout_value, description, chs_dest): the samples at which any source channel holds the dropout value, merged over
+ * the channels, one annotation per run from its first sample to the sample after it (to the last sample for a run at
+ * the end), for the destination channels.
+ *
+ * @param[in] data     Raw data matrix (n_channels × n_times).
+ * @param[in] info     Measurement info (channel names and types).
+ * @param[in] sfreq    Sampling frequency in Hz.
+ * @param[in] params   Source channels, dropout value, description and destination channels.
+ *
+ * @return The blink annotations, onsets in s from the first sample, or why there are none (no pupil channel, an
+ *         unknown channel).
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT Expected<mne::Annotations> find_blinks(const Eigen::MatrixXd& data, const mne::Info& info, double sfreq, const FindBlinksParams& params = {});
 
 } // namespace mne
 #endif // ANNOTATE_ARTIFACT_DSP_H

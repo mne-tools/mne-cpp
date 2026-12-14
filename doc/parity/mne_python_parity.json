@@ -4496,6 +4496,16 @@
    "python": "mne.preprocessing.equalize_bads"
   },
   {
+   "python": "mne.preprocessing.eyetracking.find_blinks",
+   "area": "preprocessing",
+   "api": [
+    "find_blinks()"
+   ],
+   "oracles": [
+    "test_dsp_find_blinks"
+   ]
+  },
+  {
    "python": "mne.preprocessing.find_bad_channels_lof",
    "api": [
     "find_bad_channels_lof()",

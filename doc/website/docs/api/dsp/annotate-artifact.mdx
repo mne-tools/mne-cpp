@@ -196,6 +196,34 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 
 ---
 
+### find_blinks(data, info, sfreq, params)
+
+```cpp
+[Expected](/docs/api/base/expected)< [Annotations](/docs/api/core/annotations) > find_blinks(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [FindBlinksParams](/docs/api/dsp/find-blinks-params) & params);
+```
+
+Finds the blinks of eye-tracking data as mne.preprocessing.eyetracking.find_blinks(raw, chs_src, method="dropout", dropout_value, description, chs_dest): the samples at which any source channel holds the dropout value, merged over the channels, one annotation per run from its first sample to the sample after it (to the last sample for a run at the end), for the destination channels.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_times).
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Measurement info (channel names and types).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **params** : *const [FindBlinksParams](/docs/api/dsp/find-blinks-params) &*
+  Source channels, dropout value, description and destination channels.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [Annotations](/docs/api/core/annotations) &gt;* — The blink annotations, onsets in s from the first sample, or why there are none (no pupil channel, an unknown channel).
+
+---
+
 ## Example
 
 - Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
