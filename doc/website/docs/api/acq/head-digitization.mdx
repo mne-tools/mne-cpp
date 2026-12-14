@@ -25,7 +25,7 @@ The digitization is a value: copy it to keep a state, e.g. for undo. `dig()` hol
 
 ```cpp
 mne::HeadDigitization digitization;
-digitization.set_montage(montage);                       // e.g. from mne::make_standard_montage("standard_1020")
+digitization.set_montage(montage);                       // e.g. from mne::make_standard_montage("colin27_1020")
 while (digitization.next_target().phase != mne::DigitizationPhase::HeadShape) {
     digitization.take(sample);                           // a StylusSample when the stylus button is pressed
 }

@@ -230,7 +230,7 @@ Records them in labels ("ecg", "ecg/&lt;channel&gt;").
   The ECG channel; empty for the first good ECG channel, else the magnetometers' mean.
 
 - **threshold** : *double*
-  The limit; negative for "auto" (ctps: the Kuiper statistic of p = 1e-20; correlation: 3 or 0.9).
+  The limit; negative for "auto" (ctps: CTPS_AUTO_THRESHOLD; correlation: 3 or 0.9).
 
 - **score_method** : *const std::string &*
   "ctps" or "correlation" (method).
@@ -300,22 +300,6 @@ Fits [`ICA`](/docs/api/dsp/ica) to a recording as mne.preprocessing.ICA(...).fit
 **Returns:**
 
 - *[Expected](/docs/api/base/expected)&lt; [ICA](/docs/api/dsp/ica) &gt;* — The fitted [`ICA`](/docs/api/dsp/ica), or why it cannot be fitted.
-
----
-
-### ctps_threshold(sfreq, pk_threshold)
-
-**Parameters:**
-
-- **sfreq** : *double*
-  The sampling frequency in Hz.
-
-- **pk_threshold** : *double*
-  The -log10 of the p-value the Kuiper statistic is chosen for (20: p = 1e-20).
-
-**Returns:**
-
-- *double* — The "auto" threshold of find_bads_ecg's ctps, as ICA._get_ctps_threshold().
 
 ---
 

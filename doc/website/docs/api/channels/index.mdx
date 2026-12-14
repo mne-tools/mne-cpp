@@ -30,7 +30,7 @@ Dependencies: `mne_base`, `mne_core`, Eigen3 (public), `mne_math` and `mne_io` (
 | `ASAElectrodeReader` | `channels/asa_electrode_reader.h` | Reading ANT/ASA `.elc` electrode files into a `DigMontage` (and their 2-D positions) (`mne.channels.read_custom_montage()`) |
 | `LayoutMaker`, `LayoutOptions` | `channels/layout_maker.h` | Making 2-D layouts from 3-D positions |
 | `DigMontage` | `channels/dig_montage.h` | Digitizer points with the names of their EEG electrodes (`mne.channels.DigMontage`) |
-| `make_dig_montage()`, `make_standard_montage()`, `electrode_positions()` | `channels/dig_montage.h` | A `DigMontage` from named positions and the built-in standard montages (`standard_1020`, `standard_1010`, `standard_1005`), and the positions of its electrodes (`mne.channels.make_dig_montage()`, `make_standard_montage()`, `DigMontage.get_positions()`) |
+| `make_dig_montage()`, `make_standard_montage()`, `electrode_positions()` | `channels/dig_montage.h` | A `DigMontage` from named positions and the built-in standard montages (`colin27_1020`, `colin27_1010`, `colin27_1005`), and the positions of its electrodes (`mne.channels.make_dig_montage()`, `make_standard_montage()`, `DigMontage.get_positions()`) |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `channels/dig_montage.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan (`mne.channels.read_dig_*()`) |
 | `ChannelSelection` | `channels/channel_selection.h` | A named group of channels |
 | `ChannelSelectionFile` | `channels/channel_selection_file.h` | Reading and writing channel selections (MNE `.sel`, Brainstorm `.mon`) |
@@ -51,7 +51,7 @@ Dependencies: `mne_base`, `mne_core`, Eigen3 (public), `mne_math` and `mne_io` (
 using namespace mne;
 
 // The 10-20 positions of the standard montage, in metres in the MNI frame
-const DigMontage montage = make_standard_montage("standard_1020").value();
+const DigMontage montage = make_standard_montage("colin27_1020").value();
 const std::vector<Eigen::Vector3d> positions = electrode_positions(montage);
 
 // Bipolar re-referencing along two depth leads: LH1-LH2, LH2-LH3, RA1-RA2
