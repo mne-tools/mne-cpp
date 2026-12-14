@@ -945,11 +945,11 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
     }
     const std::size_t ringBytes = capacity * info.frameBytes();
     SampleStreamOptions dma;
-    dma.external.data = static_cast<std::byte*>(::operator new(ringBytes, std::align_val_t(4096)));
+    dma.external.data = static_cast<std::byte*>(countedAllocOrThrow(ringBytes, 4096));
     dma.external.bytes = ringBytes;
     dma.external.memory = {RingMemoryKind::HostPinned, 0};
     dma.external.release = [data = dma.external.data] {
-        ::operator delete(data, std::align_val_t(4096));
+        countedAlignedFree(data);
     };
     std::byte* const cardBuffer = dma.external.data;
     auto writer = StreamWriter::create(info, dma);
