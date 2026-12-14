@@ -43,7 +43,7 @@
     "inspect": {
       "file": "src/tests/test_inspect_profile/data/inspect_oracle.json",
       "generator": "src/tests/test_inspect_profile/data/make_inspect_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

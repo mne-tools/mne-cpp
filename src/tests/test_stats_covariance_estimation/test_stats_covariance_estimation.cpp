@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Tests the noise covariance estimators of mne.compute_covariance(method=...) against MNE-Python.
  *
- * data/covariance_oracle.json was generated with MNE-Python 1.11 (data/make_covariance_oracle.py in the pinned
+ * data/covariance_oracle.json was generated with MNE-Python 1.13 (data/make_covariance_oracle.py in the pinned
  * reference environment) on the epochs of the tutorial "Source localization with MNE, dSPM, sLORETA, and eLORETA":
  * the left-ear tones of sample_audvis_filt-0-40_raw.fif, -0.2 to 0.5 s, baseline (None, 0), the covariance up to 0 s.
  * Each case compares the methods in the order of their cross-validated log-likelihood (the chosen one first), the

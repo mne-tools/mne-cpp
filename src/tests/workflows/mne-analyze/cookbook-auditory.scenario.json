@@ -18,17 +18,17 @@
     "cookbook": {
       "file": "src/tests/test_analyze_core/data/cookbook_oracle.json",
       "generator": "src/tests/test_analyze_core/data/make_cookbook_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     },
     "forward": {
       "file": "src/tests/test_fwd_sample_forward/data/forward_oracle.json",
       "generator": "src/tests/test_fwd_sample_forward/data/make_forward_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     },
     "results": {
       "file": "src/tests/test_inv_sample_results/data/results_oracle.json",
       "generator": "src/tests/test_inv_sample_results/data/make_results_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

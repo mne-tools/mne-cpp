@@ -8,6 +8,13 @@ The same 12 channels x 120 samples of the MNE-CPP sample raw file (with its
 SSP projectors and first sample) are saved by mne-python in each of its
 storage formats: short (FIFFT_DAU_PACK16), int, single and double. The
 values printed at the end are the oracle the test asserts.
+
+The source is MEG/sample/sample_audvis_trunc_raw.fif of mne-cpp-test-data as it was before commit db775e3 (its
+channels then had the range 0.000305176, so the data read 3276.8 times smaller); the calibrations below are chosen
+for those values, so the fixtures are made from that version:
+
+    git -C <mne-cpp-test-data> show db775e3^:MEG/sample/sample_audvis_trunc_raw.fif > trunc_before_db775e3.fif
+    python make_raw_format_fixtures.py trunc_before_db775e3.fif
 """
 
 import sys

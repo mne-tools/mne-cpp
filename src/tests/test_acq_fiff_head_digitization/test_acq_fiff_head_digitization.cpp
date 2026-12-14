@@ -12,7 +12,7 @@
  *           what it saves equals what MNE-Python and MNE-BIDS make of the sample's digitization; every check fires
  *           on a constructed case and stays quiet on the sample.
  *
- *           Reference values are generated with MNE-Python 1.11 and MNE-BIDS 0.17 (mne.channels.read_dig_fif,
+ *           Reference values are generated with MNE-Python 1.13 and MNE-BIDS 0.21 (mne.channels.read_dig_fif,
  *           mne.channels.make_dig_montage, mne.transforms.get_ras_to_neuromag_trans, mne_bids.write_raw_bids) by
  *           data/make_digitize_oracle.py into data/digitize_oracle.json; check_digitization.py reads the files written
  *           here with MNE-Python.

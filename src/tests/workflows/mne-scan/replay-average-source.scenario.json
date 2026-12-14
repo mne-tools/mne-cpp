@@ -22,7 +22,7 @@
     "replay": {
       "file": "src/tests/test_scan_replay/data/replay_oracle.json",
       "generator": "src/tests/test_scan_replay/data/make_replay_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

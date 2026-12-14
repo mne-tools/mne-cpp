@@ -200,7 +200,7 @@ def main() -> None:
                       "data": stats(cropped.get_data(picks=PICKS))}
     oracle["crop"] = crops
 
-    # rename_channels of MNE-Python 1.11 renames in the projectors that copies share, so it gets a recording of its own
+    # rename_channels of MNE-Python (1.11 to 1.13) renames in the projectors that copies share, so it gets a recording of its own
     renamed = mne.io.read_raw_fif(RAW, verbose="error").crop(tmax=30).load_data()
     renamed.rename_channels({"MEG 0111": "M0111", "MEG 2443": "BAD2443", "EEG 001": "Fp1"})
     oracle["rename"] = {"ch_names": renamed.ch_names, "bads": renamed.info["bads"],

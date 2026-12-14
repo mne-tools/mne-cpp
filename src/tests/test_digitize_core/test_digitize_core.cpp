@@ -13,7 +13,7 @@
  *           every change reported for undo, structured errors with hints, saving, the reference check and the
  *           session document.
  *
- *           Reference values are generated with MNE-Python 1.11 (mne.channels.make_standard_montage with
+ *           Reference values are generated with MNE-Python 1.13 (mne.channels.make_standard_montage with
  *           transform_to_head, mne.channels.read_dig_fif) by
  *           src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py.
  */
@@ -550,7 +550,7 @@ public:
 
     void megHelmetWhereMnePythonPutsIt()
     {
-        // mne.surface.get_meg_helmet_surf(info) of test_hpiFit_raw.fif with MNE-Python 1.11.0: the 306m helmet moved by
+        // mne.surface.get_meg_helmet_surf(info) of test_hpiFit_raw.fif with MNE-Python 1.13.2: the 306m helmet moved by
         // the device to head transform of the recording (first, last and mean vertex, m)
         const std::filesystem::path raw = sample_dir().parent_path() / "mne-cpp-test-data" / "MEG" / "sample" / "test_hpiFit_raw.fif";
         if (!std::filesystem::exists(raw)) {

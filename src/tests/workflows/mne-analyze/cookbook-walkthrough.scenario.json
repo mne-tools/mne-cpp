@@ -14,7 +14,7 @@
     }
   },
   "oracles": {
-    "walkthrough": {"file": "src/tests/test_analyze_core/data/walkthrough_oracle.json", "generator": "src/tests/test_analyze_core/data/make_walkthrough_oracle.py", "mne_python": "1.11.0"}
+    "walkthrough": {"file": "src/tests/test_analyze_core/data/walkthrough_oracle.json", "generator": "src/tests/test_analyze_core/data/make_walkthrough_oracle.py", "mne_python": "1.13.2"}
   },
   "agent": {"goal": "Starting from the MRI reconstruction of the MNE sample subject and its recording, do the whole MNE cookbook yourself: set up the source space, make and solve the head models, make the scalp surface, align the head with the MRI from the digitized points, compute the forward model, the noise covariance and the evoked response of the left-ear tones as the tutorial does, the inverse operator, find where the brain responds to the left-ear tones at about 100 ms with dSPM, sLORETA, eLORETA and MNE, get the time courses of the auditory cortex, bring the estimate to fsaverage and export a short movie of the response."},
   "steps": [

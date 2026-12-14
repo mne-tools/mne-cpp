@@ -12,7 +12,7 @@
  *           operator and with the MEG and EEG inverse operator, each equal to mne.minimum_norm.apply_inverse (peak
  *           time, vertex, aparc label on the auditory cortex, position in MRI surface RAS, value), undo of a view
  *           command, ui.inspect, ui.screenshot (into MNE_CPP_FIGURE_DIR when it is set) and app.quit; the Anatomy step
- *           against MNE-Python; the Alignment step (analyze.coreg.*) against mne.coreg.Coregistration (MNE-Python 1.11,
+ *           against MNE-Python; the Alignment step (analyze.coreg.*) against mne.coreg.Coregistration (MNE-Python 1.13,
  *           test_fwd_head_to_mri_fit/data/coreg_oracle.json): the fits, omission, undo, the saved -trans.fif and the views.
  */
 

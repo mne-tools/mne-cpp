@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Tests the colour maps of mne_viz that matplotlib and MNE-Python have against matplotlib's colours.
  *
- * The expected values were generated with MNE-Python 1.11 and matplotlib 3.10 (data/make_colormap_oracle.py):
+ * The expected values were generated with MNE-Python 1.13 and matplotlib 3.11 (data/make_colormap_oracle.py):
  * cmap(x, bytes=True) of matplotlib's hot, viridis, RdBu_r, coolwarm, magma, inferno, plasma, cividis, Reds, Blues, jet,
  * bone, cool and viridis_r and of mne.viz.utils.mne_analyze_colormap((0.3, 0.9, 1.0)), at the 256 colours of each
  * table and at 1013 further points.

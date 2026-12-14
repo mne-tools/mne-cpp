@@ -11,7 +11,7 @@
  *
  *           mne_list_bem lists the BEM of data/two_layer-bem.fif (make_list_bem_oracle.py); its output is compared
  *           with the surfaces mne.read_bem_surfaces reads from that file, in the formats of MNE-C mne_list_bem.
- *           Reference values are generated with MNE-Python 1.11 by data/make_list_bem_oracle.py.
+ *           Reference values are generated with MNE-Python 1.13 by data/make_list_bem_oracle.py.
  */
 
 //=============================================================================================================

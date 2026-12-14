@@ -6,9 +6,9 @@
 
 The left auditory responses of sample_audvis-ave.fif (condition 0, no baseline, the projectors applied, as MNE Analyze
 reads them) at the sample nearest 0.1 s, mapped with the head to MRI transform sample_audvis_raw-trans.fif,
-origin="auto" and mode="accurate" (the Legendre series summed in full, as mne::FieldMap does; MNE-Python's default
-mode="fast" interpolates a table and differs from it by up to 0.6 of the largest MEG value at the edge of the helmet)
-onto the surfaces mne.make_field_map takes: the EEG field and the MEG field with meg_surf="head" onto
+origin="auto" and mode="accurate" (the Legendre series of 100 terms summed in full, as mne::FieldMap does; since
+MNE-Python 1.13 both modes evaluate the series directly instead of interpolating a table, MNE-Python's default
+mode="fast" with 50 terms) onto the surfaces mne.make_field_map takes: the EEG field and the MEG field with meg_surf="head" onto
 the head of mne.get_head_surf("sample") (the head of sample-5120-5120-5120-bem.fif, 2562 vertices), the MEG field with
 meg_surf="helmet" onto the helmet of get_meg_helmet_surf (306m moved to MRI coordinates with the device to head and
 the head to MRI transform, stored with the values so the test can check it maps onto the same vertices in the same

@@ -15,7 +15,7 @@ Inputs (synthetic, seeded):
   derivations.txt             MNE-C channel derivations (repeated, implicit and cancelling weights)
   comp_matrix.txt             an MNE-C ASCII compensation matrix
 
-Oracle (written by MNE-Python 1.11):
+Oracle (written by MNE-Python 1.13):
   expected_run1-ave.fif       mne.Epochs(run1, find_events, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average()
   expected_grand-ave.fif      mne.combine_evoked of the averages of run1 and run2, weights 'nave'
   expected_run1-cov.fif       mne.compute_covariance(epochs of the codes 1 and 2, keep_sample_mean=False)

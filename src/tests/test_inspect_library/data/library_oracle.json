@@ -19,8 +19,8 @@
   ]
  },
  "generator": "src/tests/test_inspect_library/data/make_library_oracle.py",
- "mne_bids": "0.17.0",
- "mne_python": "1.11.0",
+ "mne_bids": "0.21.0",
+ "mne_python": "1.13.2",
  "recordings": {
   "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif": {
    "bads": [

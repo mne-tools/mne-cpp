@@ -15,7 +15,7 @@
  *   2. Compares them element-wise with MNE-Python reference values in
  *      mne-cpp-test-data/Result/parity/field_map, produced by
  *      make_field_map_fixtures.py, make_multi_evoked_fixtures.py and
- *      make_helmet_fixtures.py (mne 1.11.0) from the same sample data.
+ *      make_helmet_fixtures.py (mne 1.13.2) from the same sample data.
  *
  * The test covers both MEG (magnetometers + gradiometers) and EEG modalities,
  * validating self-dot products, surface-dot products, and the final SVD-based

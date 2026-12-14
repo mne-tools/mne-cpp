@@ -11,7 +11,7 @@
  *           the BEM layers, sensors and digitizer points by kind, and the MEG and EEG fields on the helmet and the scalp.
  *
  * The fields are checked against mne.make_field_map(origin="auto", mode="accurate"): the expected values were generated
- * with MNE-Python 1.11 (data/make_field_oracle.py) on the surfaces MNE-Python takes, in the frames MNE Analyze places
+ * with MNE-Python 1.13 (data/make_field_oracle.py) on the surfaces MNE-Python takes, in the frames MNE Analyze places
  * them in.
  */
 

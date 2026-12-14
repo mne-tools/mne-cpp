@@ -39,7 +39,7 @@ covariance
     every value.
 
 Every comparison prints the largest absolute difference and its ratio to the largest value; the script fails when
-one exceeds its tolerance. It needs MNE-Python (any 1.11 environment) and the MNE sample data in
+one exceeds its tolerance. It needs MNE-Python (any 1.13 environment) and the MNE sample data in
 ``resources/data/MNE-sample-data``.
 
 Usage

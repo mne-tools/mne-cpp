@@ -12,7 +12,7 @@
  * @date     September, 2019
  * @brief    Test for anonymizing a fiff raw file
  *
- *           Reference values are generated with MNE-Python 1.11 (Raw.anonymize) by data/make_anonymize_oracle.py.
+ *           Reference values are generated with MNE-Python 1.13 (Raw.anonymize) by data/make_anonymize_oracle.py.
  */
 
 //=============================================================================================================

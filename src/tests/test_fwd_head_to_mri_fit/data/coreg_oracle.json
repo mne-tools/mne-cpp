@@ -1,5 +1,5 @@
 {
- "mne_version": "1.11.0",
+ "mne_version": "1.13.2",
  "subject": "sample",
  "measurement": "MEG/sample/sample_audvis_raw.fif",
  "scalp": "surf/lh.seghead",

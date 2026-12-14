@@ -327,7 +327,7 @@ void TestInspectLibrary::listsDatasetFromSidecars()
 
 void TestInspectLibrary::equalsMneBids()
 {
-    // The expected values were generated with mne-bids 0.17 and MNE-Python 1.11 (make_library_oracle.py) from the dataset
+    // The expected values were generated with mne-bids 0.21 and MNE-Python 1.13 (make_library_oracle.py) from the dataset
     // this test writes
     const std::filesystem::path oracleFile = std::filesystem::path(DATA_DIR) / "library_oracle.json";
     const Expected<std::string> oracleText = read_text_file(oracleFile);

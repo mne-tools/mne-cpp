@@ -2,7 +2,7 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# fit_music_dipoles (RAP-MUSIC, TRAP-MUSIC) against mne.beamformer.rap_music and trap_music of MNE-Python 1.11
+# fit_music_dipoles (RAP-MUSIC, TRAP-MUSIC) against mne.beamformer.rap_music and trap_music of MNE-Python 1.13
 # (data/music_oracle.json): sources, positions, orientations, amplitudes, goodness of fit, subspace correlations and
 # explained variance of the dipoles of the left auditory response of the MNE sample data
 cmake_minimum_required(VERSION 3.14)

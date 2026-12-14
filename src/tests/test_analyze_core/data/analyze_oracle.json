@@ -1,5 +1,5 @@
 {
-  "mne_version": "1.11.0",
+  "mne_version": "1.13.2",
   "condition": "Left Auditory",
   "snr": 3.0,
   "method": "dSPM",

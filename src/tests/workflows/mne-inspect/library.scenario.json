@@ -198,7 +198,7 @@
     "library": {
       "file": "src/tests/test_inspect_library/data/library_oracle.json",
       "generator": "src/tests/test_inspect_library/data/make_library_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

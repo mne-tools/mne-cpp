@@ -1,5 +1,5 @@
 {
-  "mne_version": "1.11.0",
+  "mne_version": "1.13.2",
   "kinds": {
     "sfreq": 250.0,
     "n_times": 500,

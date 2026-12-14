@@ -2,7 +2,7 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# Qt-free: the Dipoles step of mne_analyze --headless over the control channel against mne.fit_dipole of MNE-Python 1.11
+# Qt-free: the Dipoles step of mne_analyze --headless over the control channel against mne.fit_dipole of MNE-Python 1.13
 # (test_analyze_core/data/dipole_oracle.json) - positions, orientations, amplitudes, goodness of fit, khi^2 and confidence
 # volumes of the auditory N100 dipoles and the label of the best one - with undo, .dip and .bdip files and refused input;
 # RAP-MUSIC and TRAP-MUSIC against mne.beamformer.rap_music and trap_music (test_inv_music_dipoles/data/music_oracle.json);

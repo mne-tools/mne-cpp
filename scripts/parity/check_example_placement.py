@@ -36,7 +36,7 @@ depth, condition, baseline and epochs:
     reported (a single dipole can settle on the neighbouring cluster of the one a pair takes with it).
 
 The library itself is covered by the CTest ``test_inv_source_placement``; this script checks the examples and
-their figures. It needs MNE-Python (any 1.11 environment) and the MNE sample data in
+their figures. It needs MNE-Python (any 1.13 environment) and the MNE sample data in
 ``resources/data/MNE-sample-data``.
 
 Usage

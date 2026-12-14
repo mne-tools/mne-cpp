@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Editing, annotating, SSP and bad-channel interpolation of the MNE sample data against MNE-Python.
  *
- * The expected values were generated with MNE-Python 1.11 (data/make_preprocessing_oracle.py) on the first 30 s of
+ * The expected values were generated with MNE-Python 1.13 (data/make_preprocessing_oracle.py) on the first 30 s of
  * sample_audvis_raw.fif (60 s for the projectors). Compared are mne.io.Raw.get_channel_types, Raw.pick,
  * Raw.pick_types, Raw.pick_channels, Raw.crop, Raw.rename_channels (mne.rename_channels), Raw.set_channel_types,
  * Raw.drop_channels, Raw.reorder_channels, Raw.rescale, Raw.add_channels, Raw.append, Raw.set_meas_date,

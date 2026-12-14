@@ -10,7 +10,7 @@
  * @brief    Maxwell filtering of the MNE sample data against MNE-Python: maxwell_filter (SSS and tSSS),
  *           compute_maxwell_basis, find_bad_channels_maxwell, fit_sphere_to_headshape and the fine calibration.
  *
- * The expected values were generated with MNE-Python 1.11 (data/make_maxwell_oracle.py) along the tutorial
+ * The expected values were generated with MNE-Python 1.13 (data/make_maxwell_oracle.py) along the tutorial
  * "Signal-space separation (SSS) and Maxwell filtering": sample_audvis_raw.fif cropped to 60 s, the fine calibration
  * sss_cal_mgh.dat and the cross-talk matrix ct_sparse_mgh.fif of the sample data. Compared are
  * mne.bem.fit_sphere_to_headshape, mne.preprocessing.compute_maxwell_basis (with and without calibration),

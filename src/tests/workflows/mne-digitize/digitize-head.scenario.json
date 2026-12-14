@@ -26,7 +26,7 @@
     "digitize": {
       "file": "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json",
       "generator": "src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

@@ -8,7 +8,7 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Command-line tests of mne_acq info, record and view on FIFF files written by MNE-Python.
- *           Reference values are generated with MNE-Python 1.11 (read_raw_fif, find_events) by
+ *           Reference values are generated with MNE-Python 1.13 (read_raw_fif, find_events) by
  *           data/make_acq_fixtures.py.
  */
 

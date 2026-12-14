@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    ICA on the MNE sample data against MNE-Python's mne.preprocessing.ICA (fastica and infomax).
  *
- * The expected values were generated with MNE-Python 1.11 (data/make_ica_oracle.py) along the tutorial "Repairing
+ * The expected values were generated with MNE-Python 1.13 (data/make_ica_oracle.py) along the tutorial "Repairing
  * artifacts with ICA": sample_audvis_raw.fif cropped to 60 s, picked to magnetometers, EEG, stimulus and EOG, a copy
  * high-pass filtered at 1 Hz, ICA(n_components=15, max_iter="auto", random_state=97) fitted with fastica, infomax and
  * extended infomax. Compared are ICA.fit (pre_whitener_, pca_mean_, pca_explained_variance_, pca_components_,

@@ -42,7 +42,7 @@
     "files": {
       "file": "src/tests/test_analyze_core/data/file_oracle.json",
       "generator": "src/tests/test_analyze_core/data/make_file_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

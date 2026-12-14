@@ -10,7 +10,7 @@
  * @brief    The Dipoles step of MNE Analyze (T16.1 A5) driven over the control channel of mne_analyze --headless,
  *           against MNE-Python and MNE-C.
  *
- * The expected dipoles were generated with MNE-Python 1.11 (test_analyze_core/data/make_dipole_oracle.py,
+ * The expected dipoles were generated with MNE-Python 1.13 (test_analyze_core/data/make_dipole_oracle.py,
  * dipole_oracle.json): mne.fit_dipole of the 'Left Auditory' and 'Right Auditory' responses of the MNE sample data,
  * cropped to 70-80 ms, with sample_audvis-cov.fif, the one-layer sample-5120-bem-sol.fif and
  * sample_audvis_raw-trans.fif, as the tutorial "Source localization with equivalent current dipole (ECD) fit". Every
@@ -20,7 +20,7 @@
  * the average: khi^2 is nave times MNE-Python's, the confidence volume nave^-3/2 times. The library reproduces MNE-C's
  * own fit of the left auditory response shipped with the sample data (sample_audvis_set1.dip) with MNE-C's settings.
  *
- * RAP-MUSIC and TRAP-MUSIC (analyze.dipoles.music) were generated with MNE-Python 1.11 too
+ * RAP-MUSIC and TRAP-MUSIC (analyze.dipoles.music) were generated with MNE-Python 1.13 too
  * (test_inv_music_dipoles/data/make_music_oracle.py, music_oracle.json): mne.beamformer.rap_music and trap_music of
  * the 'Left Auditory' response from 50 to 150 ms with sample_audvis-cov.fif and sample_audvis-meg-eeg-oct-6-fwd.fif,
  * two dipoles as MNE-Python's examples; the sources, positions, orientations, amplitudes, goodness of fit, subspace

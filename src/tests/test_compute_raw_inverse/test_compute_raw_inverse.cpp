@@ -629,7 +629,7 @@ void TestComputeRawInverse::testStcMatchesMnePython()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test STC Matches MNE-Python >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // ref-lh/rh.stc: mne.minimum_norm.apply_inverse (dSPM, lambda2 = 1/9, no baseline) on the same evoked and
-    // inverse in mne-cpp-test-data. Reference values produced by make_raw_inverse_fixtures.py (mne 1.11.0).
+    // inverse in mne-cpp-test-data. Reference values produced by make_raw_inverse_fixtures.py (mne 1.13.2).
     const std::string pyDir = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/parity/compute_raw_inverse";
     MNE_VERIFY2(std::filesystem::exists(mne::path_from_utf8(pyDir + "/ref-lh.stc")) && std::filesystem::exists(mne::path_from_utf8(pyDir + "/ref-rh.stc")),
                 ("MNE-Python reference STCs missing in " + pyDir));

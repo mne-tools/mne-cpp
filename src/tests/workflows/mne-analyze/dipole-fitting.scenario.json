@@ -16,12 +16,12 @@
     "dipoles": {
       "file": "src/tests/test_analyze_core/data/dipole_oracle.json",
       "generator": "src/tests/test_analyze_core/data/make_dipole_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     },
     "music": {
       "file": "src/tests/test_inv_music_dipoles/data/music_oracle.json",
       "generator": "src/tests/test_inv_music_dipoles/data/make_music_oracle.py",
-      "mne_python": "1.11.0"
+      "mne_python": "1.13.2"
     }
   },
   "agent": {

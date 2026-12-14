@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    fit_music_dipoles() (RAP-MUSIC, TRAP-MUSIC) against MNE-Python.
  *
- * The expected dipoles were generated with MNE-Python 1.11 (data/make_music_oracle.py, music_oracle.json):
+ * The expected dipoles were generated with MNE-Python 1.13 (data/make_music_oracle.py, music_oracle.json):
  * mne.beamformer.rap_music and mne.beamformer.trap_music of the 'Left Auditory' response of the MNE sample data
  * (baseline (None, 0), cropped to 50-150 ms, the good MEG channels) with sample_audvis-cov.fif and
  * sample_audvis-meg-eeg-oct-6-fwd.fif, as MNE-Python's examples plot_rap_music.py and plot_trap_music.py: two dipoles

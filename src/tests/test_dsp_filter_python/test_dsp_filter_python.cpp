@@ -11,7 +11,7 @@
  *           construct_iir_filter, estimate_ringing_samples, filter_data (IIR), resample, Raw.resample, detrend,
  *           Raw.savgol_filter and Raw.apply_hilbert.
  *
- * The expected values were generated with MNE-Python 1.11 (data/make_filter_oracle.py) on the first 20 s of
+ * The expected values were generated with MNE-Python 1.13 (data/make_filter_oracle.py) on the first 20 s of
  * sample_audvis_raw.fif, two gradiometers, a magnetometer, an EEG and the EOG channel. Compared are
  * mne.filter.create_filter (FIR low-pass, high-pass, band-pass and band-stop kernels: same lengths and taps),
  * mne.filter.notch_filter, mne.filter.construct_iir_filter and create_filter(method="iir") (Butterworth of order 4:
