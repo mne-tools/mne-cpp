@@ -12716,7 +12716,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 18,
+      "qskip_sites": 20,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {

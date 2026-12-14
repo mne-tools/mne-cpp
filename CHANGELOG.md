@@ -3232,6 +3232,12 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Scan keeps the results of a finished run (N11)
+
+- Going to the Check or Record step started a finished acquisition again, which reloaded the setup and threw its
+  averages and source estimates away (seen in CI, where the window learned of the end before the next step). The steps
+  start only a setup that has not run yet, and the window asks the service for its state first.
+
 ### MNE Browse, MNE Analyze and MNE Anonymize in the browser, without Qt (D51; N11)
 
 - The browser builds use plain Emscripten with the SDL backend of `mne_viz`: the software renderer draws into the
