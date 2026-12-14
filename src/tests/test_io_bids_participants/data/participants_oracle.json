@@ -1,0 +1,54 @@
+{
+ "mne_version": "1.13.2",
+ "mne_bids_version": "0.21.0",
+ "participants": {
+  "01": {
+   "participant_id": "sub-01",
+   "age": 25.0,
+   "sex": "M",
+   "hand": "R",
+   "height": 1.8,
+   "weight": 75.5,
+   "acq_time": {
+    "utc": "2021-03-04T05:06:07.000000"
+   },
+   "group": "control"
+  },
+  "02": {
+   "participant_id": "sub-02",
+   "age": "89+",
+   "sex": "F",
+   "hand": "L",
+   "height": null,
+   "weight": 60.0,
+   "acq_time": {
+    "utc": "2021-03-04T03:06:07.123456"
+   },
+   "group": "patient"
+  },
+  "03": {
+   "participant_id": "sub-03",
+   "age": 30.0,
+   "sex": "M",
+   "hand": "A",
+   "height": 1.65,
+   "weight": 70.0,
+   "acq_time": {
+    "utc": "2021-01-01T05:29:59.000000"
+   },
+   "group": "y"
+  },
+  "04": {
+   "participant_id": "sub-04",
+   "age": 40.0,
+   "sex": null,
+   "hand": "R",
+   "height": -1.5,
+   "weight": "nan",
+   "acq_time": {
+    "utc": "2019-07-01T12:00:00.000000"
+   },
+   "group": null
+  }
+ }
+}

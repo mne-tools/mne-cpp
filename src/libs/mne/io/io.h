@@ -40,6 +40,7 @@
 #include "bids/bids_dataset_description.h"
 #include "bids/bids_electrode.h"
 #include "bids/bids_event.h"
+#include "bids/bids_participants.h"
 #include "bids/bids_path.h"
 #include "bids/bids_raw_data.h"
 #include "bids/bids_tsv_file.h"

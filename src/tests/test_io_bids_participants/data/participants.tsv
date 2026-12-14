@@ -1,0 +1,7 @@
+﻿participant_id	age	sex	hand	height	weight	acq_time	group
+sub-01	25	M	R	1.80	75.5	2021-03-04T05:06:07Z	control
+sub-02	89+	F	L	n/a	60	2021-03-04T05:06:07.123456+02:00	patient
+03	n/a	n/a	n/a	1.7e0	inf	n/a	x
+sub-03	 30 	M	A	1.65	70	2020-12-31 23:59:59-05:30	y
+sub-01	99	F	L	2.0	80	2022-01-01T00:00:00Z	duplicate
+sub-04	4e1	n/a	R	-1.5	nan	2019-07-01T12:00Z	n/a

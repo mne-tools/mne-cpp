@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 707 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 710 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -65,6 +65,8 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **BIDS_IEEG_EXTENSIONS** `[var]` in [mne](/docs/api/core/) — Supported raw data file extensions for iEEG in BIDS, lowercase with the leading dot.
 - **bids_lookup** `[fn]` in [mne](/docs/api/core/) — Looks a key up in one of the mapping tables above.
 - **BIDS_TYPE_TO_FIFF_KIND** `[var]` in [mne](/docs/api/core/) — FIFF channel kind of each BIDS channel type read from channels.tsv.
+- **BIDSParticipant** `[type]` in [mne](/docs/api/core/) — A row of participants.tsv: column name to value, the participant_id column included.
+- **BIDSParticipantValue** `[type]` in [mne](/docs/api/core/) — A value of participants.tsv: none for n/a, a number for age, height and weight, a UTC time for acq_time, else (and for what cannot be parsed, such as an age of 89+) the text.
 - **BIDSTSVRow** `[type]` in [mne](/docs/api/core/) — Represents a single row of a BIDS TSV file as a column-name → value map.
 - **BIG_TIME** `[var]` in [mne](/docs/api/core/)
 - **BlockResult** `[type]` in [mne](/docs/api/core/) — Result of a per-block call: nothing, or the code of what went wrong (real-time path).
@@ -522,6 +524,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_mni_transform** `[fn]` in [mne](/docs/api/core/) — Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm file (MNE-C read_mni_coord_transform_file).
 - **read_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Reads MRI fiducials, as mne.io.read_fiducials.
 - **read_mri_to_mni** `[fn]` in [mne](/docs/api/core/) — Reads the MRI to MNI Talairach transform of a subject as mne.read_talxfm: MRI surface RAS to the scanner RAS of mri/orig.mgz (else mri/T1.mgz) by its header, then to MNI Talairach (MNI305) by mri/transforms/talairach.xfm.
+- **read_participants** `[fn]` in [mne](/docs/api/core/) — Reads a participants.tsv as mne_bids.read_participants(fname): the rows keyed by subject label (participant_id without "sub-"), the first of rows with the same participant_id, the one with "sub-" of a label written with and without it; values typed as `BIDSParticipantValue` says (an acq_time without time zone is local time, as MNE-BIDS reads it).
 - **read_polhemus_fastscan** `[fn]` in [mne](/docs/api/core/) — Reads the points of a Polhemus FastSCAN .txt file, as mne.channels.read_polhemus_fastscan does.
 - **read_policy** `[fn]` in [mne](/docs/api/core/)
 - **read_raw** `[fn]` in [mne](/docs/api/core/) — Opens raw data in any format of mne_io, like mne.io.read_raw(path, preload=False): the reader is chosen from the extension of the file name (in any letter case):

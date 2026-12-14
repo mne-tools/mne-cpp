@@ -6613,7 +6613,11 @@
   {
    "python": "mne_bids.read_participants",
    "api": [
+    "read_participants()",
     "BIDSDataset::participants"
+   ],
+   "oracles": [
+    "test_io_bids_participants"
    ]
   },
   {

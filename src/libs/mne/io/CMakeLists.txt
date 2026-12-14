@@ -37,6 +37,7 @@ set(SOURCES
     bids/bids_coordinate_system.cpp
     bids/bids_event.cpp
     bids/bids_dataset.cpp
+    bids/bids_participants.cpp
     bids/bids_dataset_description.cpp
     bids/bids_raw_data.cpp
 )
@@ -80,6 +81,7 @@ set(HEADERS
     bids/bids_path.h
     bids/bids_tsv_file.h
     bids/bids_dataset.h
+    bids/bids_participants.h
     bids/bids_dataset_description.h
     bids/bids_raw_data.h
 )

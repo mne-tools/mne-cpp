@@ -3,8 +3,8 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **237**, partial **267**, missing **436**, out of scope **250**.
-- Machine-rendered share at parity: **25.2 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **238**, partial **266**, missing **436**, out of scope **250**.
+- Machine-rendered share at parity: **25.3 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -25,14 +25,14 @@
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
 | Visualisation | Views | 5 | 35 | 69 | 36 | 145 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
-| BIDS | Data and Batch | 2 | 7 | 29 | 1 | 39 | 5.3 % |
+| BIDS | Data and Batch | 3 | 6 | 29 | 1 | 39 | 7.9 % |
 | Datasets |  | 0 | 1 | 0 | 77 | 78 | 0.0 % |
 | Python utilities |  | 0 | 0 | 0 | 76 | 76 | — |
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
 | mne | 235 | 252 | 386 | 249 | 1122 | 26.9 % |
-| mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
+| mne-bids | 3 | 6 | 29 | 1 | 39 | 7.9 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
 ## Largest gaps
@@ -45,7 +45,7 @@
 | Time-frequency | 40 | 25 |
 | Preprocessing | 38 | 22 |
 | Data I/O | 31 | 12 |
-| BIDS | 29 | 7 |
+| BIDS | 29 | 6 |
 | Anatomy, coregistration and forward | 22 | 40 |
 
 ## Data I/O
@@ -1153,18 +1153,18 @@ Out of scope:
 
 mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 
-2 at parity, 7 partial, 29 missing, 1 out of scope.
+3 at parity, 6 partial, 29 missing, 1 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne_bids.BIDSPath` | parity | `mne_digitize:digitize.save_bids`; `BIDSPath` | `test_bids` |  |
+| `mne_bids.read_participants` | parity | `read_participants()`, `BIDSDataset::participants` | `test_io_bids_participants` |  |
 | `mne_bids.read_raw_bids` | parity | `BIDSRawData`, `BIDSRecording` | `test_bids` |  |
 | `mne_bids.events_file_to_annotation_kwargs` | partial | `BIDSEvent::read_tsv` | — | differs: reads events.tsv into events, not annotation arguments |
 | `mne_bids.find_matching_paths` | partial | `BIDSPath::match` | — | differs: matches the entities of one BIDSPath; no lists of entity values |
 | `mne_bids.get_entity_vals` | partial | `BIDSDataset` | — | no listing of the entity values of a dataset |
 | `mne_bids.make_dataset_description` | partial | `BIDSDatasetDescription::write` | — |  |
 | `mne_bids.mark_channels` | partial | `BIDSChannel::write_tsv` | — | differs: channels.tsv is written with the status of the channels; no update of an existing file |
-| `mne_bids.read_participants` | partial | `BIDSDataset::participants` | — |  |
 | `mne_bids.write_raw_bids` | partial | `mne_digitize:digitize.save_bids`, `cli:mne_mna_bids_converter`; `BIDSRawData::write` | `test_acq_fiff_head_digitization` | differs: writes the raw data with channels, electrodes, events and coordinate system sidecars; the oracle compares the digitization sidecars |
 | `mne_bids.anonymize_dataset` | missing | — | — | no anonymization of a BIDS dataset |
 | `mne_bids.convert_montage_to_mri` | missing | — | — | no montage conversion to MRI coordinates |

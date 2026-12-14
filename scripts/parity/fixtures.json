@@ -353,6 +353,15 @@
         "src/tests/test_io_bci2000/data/bci2k_synthetic.dat": "f1d1b9422162cc0b0e0ea647436e8654b2dbc387d4cac81dbc4ecd8ef3876f4d"
       }
     },
+    "test_io_bids_participants": {
+      "generators": [
+        "src/tests/test_io_bids_participants/data/make_participants_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_bids_participants/data/participants.tsv": "9d2f38a423d6973a504f934ac9ee55d86442be20e831ddd49e73004b4398e7df",
+        "src/tests/test_io_bids_participants/data/participants_oracle.json": "3af362e03d9aaa3b202a0d93a46e8b11d79f7a40533f56a90cf14d34bbc070a2"
+      }
+    },
     "test_ml_inference_backends": {
       "generators": [
         "src/tests/test_ml_inference_backends/data/make_linear.py"

@@ -775,6 +775,9 @@
       "test_io_bci2000": {
         "qt_free": true
       },
+      "test_io_bids_participants": {
+        "qt_free": true
+      },
       "test_launcher_background": {
         "qt_free": true
       },
