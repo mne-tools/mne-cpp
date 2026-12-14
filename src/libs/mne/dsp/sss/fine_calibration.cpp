@@ -89,8 +89,8 @@ Expected<void> FineCalibration::write(const std::filesystem::path& path) const
 {
     std::string text;
     for (const FineCalibrationEntry& entry : m_entries) {
-        // As mne.preprocessing.write_fine_calibration: "MEG0113" and six decimals
-        std::format_to(std::back_inserter(text), "MEG{:04}", entry.chNumber);
+        // As mne.preprocessing.write_fine_calibration and MaxFilter: the bare channel number ("113") and six decimals
+        std::format_to(std::back_inserter(text), "{}", entry.chNumber);
         const Matrix<double, 3, 3, RowMajor> axes = entry.orientation;
         const auto put = [&text](double value) {
             std::format_to(std::back_inserter(text), " {:.6f}", value);

@@ -98,7 +98,7 @@
       ],
       "fixtures": {
         "src/tests/test_dsp_maxwell_python/data/maxwell_oracle.json": "5f286d32c7b267f5dca80edf417c58adfbe07166be4cdf39df947b301eeaee87",
-        "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat": "bcee3ef7c1525b8627f49eed0deb553afb907cac30ce89a8f0e3107dcb6a2028"
+        "src/tests/test_dsp_maxwell_python/data/sss_cal_written.dat": "07beec241e14163dcc368936220b7b1957266df7dd4b4e26bb19a2aac25028b5"
       }
     },
     "test_dsp_preprocessing_python": {
