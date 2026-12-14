@@ -5,7 +5,7 @@
   "area_floors": {
     "io": 15.4,
     "info": 38.5,
-    "preprocessing": 55.9,
+    "preprocessing": 57.9,
     "epochs": 15.5,
     "covariance": 50.0,
     "time_frequency": 3.0,

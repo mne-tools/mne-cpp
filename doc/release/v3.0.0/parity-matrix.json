@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 228,
+   "parity": 230,
    "partial": 267,
-   "missing": 445,
+   "missing": 443,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 24.3,
+  "parity_share": 24.5,
   "by_area": {
    "io": {
     "parity": 8,
@@ -153,13 +153,13 @@
     "parity_share": 38.5
    },
    "preprocessing": {
-    "parity": 82,
+    "parity": 84,
     "partial": 22,
-    "missing": 41,
+    "missing": 39,
     "out-of-scope": 10,
     "total": 155,
     "in_scope": 145,
-    "parity_share": 56.6
+    "parity_share": 57.9
    },
    "epochs": {
     "parity": 20,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 226,
+    "parity": 228,
     "partial": 252,
-    "missing": 395,
+    "missing": 393,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 25.9
+    "parity_share": 26.1
    },
    "mne-bids": {
     "parity": 2,
@@ -3954,6 +3954,33 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.GradientRemover",
+   "package": "mne",
+   "kind": "class",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "GradientRemover"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_gradient_remover",
+     "generators": [
+      "src/tests/test_dsp_gradient_remover/data/make_gradient_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_gradient_remover/data/gradient_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.ICA",
    "package": "mne",
    "kind": "class",
@@ -4928,6 +4955,33 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "remove_fmri_gradient_artifact()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_gradient_remover",
+     "generators": [
+      "src/tests/test_dsp_gradient_remover/data/make_gradient_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_gradient_remover/data/gradient_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "TR onsets must increase and lie in the data (a negative onset is read from the end of the data by MNE-Python 1.13.2)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.write_fine_calibration",
    "package": "mne",
    "kind": "function",
@@ -5634,21 +5688,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.preprocessing.GradientRemover",
-   "package": "mne",
-   "kind": "class",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no removal of fMRI gradient artifacts",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.ICA.find_bads_ref",
    "package": "mne",
    "kind": "method",
@@ -6094,21 +6133,6 @@
    "oracles": [],
    "differences": "",
    "note": "raw realignment not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.remove_fmri_gradient_artifact",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no removal of fMRI gradient artifacts",
    "view": "",
    "reason": "",
    "deprecated": false

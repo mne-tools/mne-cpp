@@ -64,6 +64,8 @@ The documented classes this example uses most:
 - [EOGEventParams](../../api/dsp/eog-event-params.mdx)
 - [EOGRegression](../../api/dsp/eog-regression.mdx)
 - [FindBlinksParams](../../api/dsp/find-blinks-params.mdx)
+- [GradientRemover](../../api/dsp/gradient-remover.mdx)
+- [GradientTemplateWindow](../../api/dsp/gradient-template-window.mdx)
 - [StimArtifact](../../api/dsp/stim-artifact.mdx)
 - [Color](../../api/viz/color.mdx)
 - [DisplayList](../../api/viz/display-list.mdx)
@@ -418,6 +420,25 @@ int main()
     //! [find_blinks_usage]
     ok &= expect(eyeBlinks.size() == 1 && std::fabs(eyeBlinks[0].onset - 2.0) < 1e-9 && std::fabs(eyeBlinks[0].duration - 0.1) < 1e-9 && eyeBlinks[0].ch_names == StringList{"EEG0"},
                  std::format("find_blinks: {} blink(s), the first at {:g} s for {:g} s (2 s, 0.1 s)", eyeBlinks.size(), eyeBlinks.empty() ? -1.0 : eyeBlinks[0].onset, eyeBlinks.empty() ? -1.0 : eyeBlinks[0].duration));
+
+    // EEG recorded in an MRI scanner: every TR of 1 s adds the same gradient artifact, 100 times the EEG
+    std::vector<Index> trOnsets;
+    MatrixXd scanned = data;
+    for (Index onset = 0; onset + static_cast<Index>(kSFreq) <= scanned.cols(); onset += static_cast<Index>(kSFreq)) {
+        trOnsets.push_back(onset);
+        for (Index s = 0; s < static_cast<Index>(kSFreq); ++s) {
+            scanned.col(onset + s).array() += 1e-3 * std::sin(2.0 * kPi * 37.0 * static_cast<double>(s) / kSFreq);
+        }
+    }
+    //! [gradient_remover_usage]
+    // Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
+    const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
+    const MatrixXd unscanned = gradients.correct();
+    //! [gradient_remover_usage]
+    // A TR between two others: its template is the artifact plus the mean EEG of its neighbours, so the corrected
+    // TR is the detrended EEG up to that mean, far below the artifact
+    const double artifactLeft = (unscanned.middleCols(static_cast<Index>(kSFreq), static_cast<Index>(kSFreq)) - *GradientRemover::create(data, trOnsets, GradientTemplateWindow{1, 1}).value().correctedTr(1)).cwiseAbs().maxCoeff();
+    ok &= expect(trOnsets.size() >= 3 && artifactLeft < 1e-9, std::format("GradientRemover: {} TRs, the gradient artifact of TR 1 removed to {:.1e} V", trOnsets.size(), artifactLeft));
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};

@@ -4174,7 +4174,12 @@
   },
   {
    "python": "mne.preprocessing.GradientRemover",
-   "note": "no removal of fMRI gradient artifacts"
+   "api": [
+    "GradientRemover"
+   ],
+   "oracles": [
+    "test_dsp_gradient_remover"
+   ]
   },
   {
    "python": "mne.preprocessing.ICA",
@@ -4675,7 +4680,13 @@
   },
   {
    "python": "mne.preprocessing.remove_fmri_gradient_artifact",
-   "note": "no removal of fMRI gradient artifacts"
+   "api": [
+    "remove_fmri_gradient_artifact()"
+   ],
+   "oracles": [
+    "test_dsp_gradient_remover"
+   ],
+   "note": "TR onsets must increase and lie in the data (a negative onset is read from the end of the data by MNE-Python 1.13.2)"
   },
   {
    "python": "mne.preprocessing.write_fine_calibration",

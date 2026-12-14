@@ -1,0 +1,180 @@
+---
+id: gradient-remover
+title: "mne::GradientRemover"
+sidebar_label: GradientRemover
+sidebar_position: 97
+---
+
+# GradientRemover
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/gradient_remover.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/gradient_remover.h)
+
+:::info[Python equivalent]
+`mne.preprocessing.GradientRemover` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/gradient_remover.h>`
+
+```cpp
+class mne::GradientRemover
+```
+
+Average artifact subtraction of the fMRI gradient artifact on a (channels x samples) matrix, as mne.preprocessing.GradientRemover: the TR epochs start at their own onsets and last the median TR spacing; a TR with a full window of neighbours gets the template window.before / total times the mean of the detrended epochs before it plus window.after / total times the mean of those after it; the first window.before and last window.after TRs have no template and are only detrended.
+
+Removes the fMRI gradient artifact from EEG by average artifact subtraction.
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+// Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
+const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
+const MatrixXd unscanned = gradients.correct();
+```
+
+---
+
+## Public Methods
+
+### window()
+
+**Returns:**
+
+- *[GradientTemplateWindow](/docs/api/dsp/gradient-template-window)* — The template window.
+
+---
+
+### trSpacing()
+
+**Returns:**
+
+- *Eigen::Index* — The samples of a TR epoch: the median TR spacing, rounded half to even.
+
+---
+
+### trCount()
+
+**Returns:**
+
+- *int* — The number of TRs.
+
+---
+
+### channelCount()
+
+**Returns:**
+
+- *Eigen::Index* — The number of channels.
+
+---
+
+### trData(n)
+
+**Parameters:**
+
+- **n** : *int*
+  The TR, from 0.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The data of TR `n` (channels x `trSpacing()`), or why there is none (out of range).
+
+---
+
+### detrendedTr(n)
+
+**Parameters:**
+
+- **n** : *int*
+  The TR, from 0.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The data of TR `n` with the least-squares line of every channel removed (scipy.signal.detrend).
+
+---
+
+### trTemplate(n)
+
+**Parameters:**
+
+- **n** : *int*
+  The TR, from 0.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The artifact template of TR `n`; zero for a TR without a full window of neighbours.
+
+---
+
+### correctedTr(n)
+
+**Parameters:**
+
+- **n** : *int*
+  The TR, from 0.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The detrended data of TR `n` minus its template.
+
+---
+
+### correct()
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The data with every TR epoch replaced by its corrected epoch, in the order of the TRs (a later TR overwrites the overlap of an earlier one); the samples outside the TRs are unchanged.
+
+---
+
+## Static Methods
+
+### create(data, tr_onsets, window, tr_tolerance)
+
+Prepares the removal.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  The EEG (channels x samples).
+
+- **tr_onsets** : *const std::vector&lt; Eigen::Index &gt; &*
+  The sample (from 0) at which every TR begins, in increasing order.
+
+- **window** : *[GradientTemplateWindow](/docs/api/dsp/gradient-template-window)*
+  The neighbouring TRs of a template.
+
+- **tr_tolerance** : *int*
+  The largest deviation in samples of a TR spacing from the median spacing.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; GradientRemover &gt;* — The remover, or why the arguments do not fit (fewer than two TRs, onsets not increasing or outside the data, spacings that deviate more than the tolerance, an empty or negative window).
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 354"
+// Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
+const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
+const MatrixXd unscanned = gradients.correct();
+// A TR between two others: its template is the artifact plus the mean EEG of its neighbours, so the corrected
+// TR is the detrended EEG up to that mean, far below the artifact
+const double artifactLeft = (unscanned.middleCols(static_cast<Index>(kSFreq), static_cast<Index>(kSFreq)) - *GradientRemover::create(data, trOnsets, GradientTemplateWindow{1, 1}).value().correctedTr(1)).cwiseAbs().maxCoeff();
+ok &= expect(trOnsets.size() >= 3 && artifactLeft < 1e-9, std::format("GradientRemover: {} TRs, the gradient artifact of TR 1 removed to {:.1e} V", trOnsets.size(), artifactLeft));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

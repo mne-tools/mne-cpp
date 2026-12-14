@@ -93,6 +93,14 @@
         "src/tests/test_dsp_find_blinks/data/eyelink_pupil_raw.fif": "fb4600cc593f94795e3ff4d573ceb2c0baa39e0bca7a2b41beb5d44d16607024"
       }
     },
+    "test_dsp_gradient_remover": {
+      "generators": [
+        "src/tests/test_dsp_gradient_remover/data/make_gradient_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_gradient_remover/data/gradient_oracle.json": "2fe6c513728111065a313880f83e814cfb98aa249cbf7cc484a6172c8ba13ecb"
+      }
+    },
     "test_dsp_ica_python": {
       "generators": [
         "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"

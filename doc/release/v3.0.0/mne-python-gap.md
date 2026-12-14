@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **194**, of which **115** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Implemented: **196**, of which **117** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **93**
-- Missing: **160**
+- Missing: **158**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **53.8%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **54.3%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -22,7 +22,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 |---|---:|---:|---:|---:|---:|---:|
 | I/O & Readers | 17 | 7 | 2 | 42 | 0 | 61 |
 | Core Data Containers | 40 | 25 | 14 | 7 | 3 | 64 |
-| Preprocessing & Artifacts | 16 | 8 | 9 | 19 | 1 | 45 |
+| Preprocessing & Artifacts | 18 | 10 | 9 | 17 | 1 | 45 |
 | Channels & Montages | 15 | 8 | 10 | 17 | 1 | 43 |
 | Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
 | Covariance & Whitening | 6 | 2 | 1 | 0 | 0 | 7 |
@@ -126,7 +126,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.ica_find_eog_events` | partial | detectEog | needs an Info EOG channel; no ICA-source input |
 | `mne.preprocessing.maxwell_filter` | partial | SSS/tSSS (mne) | no movement compensation |
 | `mne.preprocessing.regress_artifact` | partial | mne::EOGRegression::fitApply | matrix input; no betas input or output |
-| `mne.preprocessing.GradientRemover` | missing | — | no removal of fMRI gradient artifacts |
 | `mne.preprocessing.annotate_break` | missing | — | break annotation not ported |
 | `mne.preprocessing.annotate_movement` | missing | AnnotateMovementParams | movement annotation not ported |
 | `mne.preprocessing.annotate_nan` | missing | — | NaN annotation not ported |
@@ -144,7 +143,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.read_ica` | missing | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | raw realignment not ported |
-| `mne.preprocessing.remove_fmri_gradient_artifact` | missing | — | no removal of fMRI gradient artifacts |
 
 ### Channels & Montages
 
@@ -358,5 +356,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-194 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+196 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

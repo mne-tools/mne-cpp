@@ -277,6 +277,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/ica-bads',
         'api/dsp/infomax-parameters',
         'api/dsp/find-blinks-params',
+        'api/dsp/gradient-remover',
+        'api/dsp/gradient-template-window',
         'api/dsp/trigger-edge'
       ],
     },

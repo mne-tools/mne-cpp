@@ -22,6 +22,7 @@ set(SOURCES
   universal_brain_preprocessor.cpp
   xdawn.cpp
   artifacts/annotate_artifact.cpp
+  artifacts/gradient_remover.cpp
   artifacts/artifact_detector.cpp
   artifacts/bad_channel_detector.cpp
   artifacts/bad_channels_lof.cpp
@@ -71,6 +72,7 @@ set(HEADERS
   universal_brain_preprocessor.h
   xdawn.h
   artifacts/annotate_artifact.h
+  artifacts/gradient_remover.h
   artifacts/artifact_detector.h
   artifacts/bad_channel_detector.h
   artifacts/bad_channels_lof.h

@@ -757,6 +757,9 @@
       "test_dsp_find_blinks": {
         "qt_free": true
       },
+      "test_dsp_gradient_remover": {
+        "qt_free": true
+      },
       "test_launcher_background": {
         "qt_free": true
       },

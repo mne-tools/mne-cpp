@@ -43,6 +43,7 @@
 #include "artifacts/bad_channels_lof.h"
 #include "artifacts/bridged_electrodes.h"
 #include "artifacts/eog_regression.h"
+#include "artifacts/gradient_remover.h"
 #include "artifacts/stim_artifact.h"
 
 #include "filter/cosine_filter.h"

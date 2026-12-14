@@ -9,12 +9,12 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 194,
+      "implemented": 196,
       "partial": 93,
-      "missing": 160,
+      "missing": 158,
       "not-applicable": 8
     },
-    "equivalent": 115,
+    "equivalent": 117,
     "by_domain": {
       "io": {
         "implemented": 17,
@@ -31,11 +31,11 @@
         "equivalent": 25
       },
       "preprocessing": {
-        "implemented": 16,
+        "implemented": 18,
         "partial": 9,
-        "missing": 19,
+        "missing": 17,
         "not-applicable": 1,
-        "equivalent": 8
+        "equivalent": 10
       },
       "filter": {
         "implemented": 0,
@@ -131,7 +131,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 53.8
+    "parity_percent": 54.3
   },
   "apis": [
     {
@@ -1635,6 +1635,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.preprocessing.GradientRemover",
+      "name": "GradientRemover",
+      "submodule": "preprocessing",
+      "kind": "class",
+      "domain": "preprocessing",
+      "status": "implemented",
+      "mne_cpp": "GradientRemover",
+      "note": "average artifact subtraction of the fMRI gradient artifact",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.preprocessing.Xdawn",
       "name": "Xdawn",
       "submodule": "preprocessing",
@@ -1815,6 +1827,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+      "name": "remove_fmri_gradient_artifact",
+      "submodule": "preprocessing",
+      "kind": "function",
+      "domain": "preprocessing",
+      "status": "implemented",
+      "mne_cpp": "remove_fmri_gradient_artifact",
+      "note": "on the good data channels or picks",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.preprocessing.write_fine_calibration",
       "name": "write_fine_calibration",
       "submodule": "preprocessing",
@@ -1931,18 +1955,6 @@
       "status": "partial",
       "mne_cpp": "mne::EOGRegression::fitApply",
       "note": "matrix input; no betas input or output",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.preprocessing.GradientRemover",
-      "name": "GradientRemover",
-      "submodule": "preprocessing",
-      "kind": "class",
-      "domain": "preprocessing",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no removal of fMRI gradient artifacts",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2147,18 +2159,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "raw realignment not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.preprocessing.remove_fmri_gradient_artifact",
-      "name": "remove_fmri_gradient_artifact",
-      "submodule": "preprocessing",
-      "kind": "function",
-      "domain": "preprocessing",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no removal of fMRI gradient artifacts",
       "evidence": "parity-record",
       "equivalence": ""
     },

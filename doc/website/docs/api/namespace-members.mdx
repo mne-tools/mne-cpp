@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 702 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 703 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -561,6 +561,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **register_simulated_audio_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the simulated-audio:// scheme (a clocked audio output simulated in software, optionally played into a file) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_tmsi_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **remove_fmri_gradient_artifact** `[fn]` in [mne](/docs/api/core/) — Removes the fMRI gradient artifact from data channels in place, as mne.preprocessing.remove_fmri_gradient_artifact(raw, tr_events, window, tr_tol, picks, method="AAS"): the picked rows are replaced by `GradientRemover::correct()` of them.
 - **remove_instance_file** `[fn]` in [mne](/docs/api/core/)
 - **remove_mcp_client_entry** `[fn]` in [mne](/docs/api/core/) — Removes the server "mne" from the client's configuration file if it starts mne_mcp; everything else is kept.
 - **reorder_channels** `[fn]` in [mne](/docs/api/core/) — Puts the channels in the order of `ch_names` as raw.reorder_channels(ch_names); channels not listed are dropped.

@@ -1,0 +1,54 @@
+---
+id: gradient-template-window
+title: "mne::GradientTemplateWindow"
+sidebar_label: GradientTemplateWindow
+sidebar_position: 98
+---
+
+# GradientTemplateWindow
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/gradient_remover.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/gradient_remover.h)
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/gradient_remover.h>`
+
+```cpp
+struct mne::GradientTemplateWindow
+```
+
+The neighbouring TRs averaged into the template of a TR (window of mne.preprocessing.[GradientRemover](/docs/api/dsp/gradient-remover); an even integer n of MNE-Python is \{n / 2, n / 2\}).
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+// Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
+const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
+const MatrixXd unscanned = gradients.correct();
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 354"
+// Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
+const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
+const MatrixXd unscanned = gradients.correct();
+// A TR between two others: its template is the artifact plus the mean EEG of its neighbours, so the corrected
+// TR is the detrended EEG up to that mean, far below the artifact
+const double artifactLeft = (unscanned.middleCols(static_cast<Index>(kSFreq), static_cast<Index>(kSFreq)) - *GradientRemover::create(data, trOnsets, GradientTemplateWindow{1, 1}).value().correctedTr(1)).cwiseAbs().maxCoeff();
+ok &= expect(trOnsets.size() >= 3 && artifactLeft < 1e-9, std::format("GradientRemover: {} TRs, the gradient artifact of TR 1 removed to {:.1e} V", trOnsets.size(), artifactLeft));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

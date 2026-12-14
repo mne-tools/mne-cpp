@@ -3,8 +3,8 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **228**, partial **267**, missing **445**, out of scope **250**.
-- Machine-rendered share at parity: **24.3 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **230**, partial **267**, missing **443**, out of scope **250**.
+- Machine-rendered share at parity: **24.5 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -12,7 +12,7 @@
 |---|---|---:|---:|---:|---:|---:|---:|
 | Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
 | Info, channels and montages | Data | 20 | 18 | 14 | 4 | 56 | 38.5 % |
-| Preprocessing | Preprocessing | 82 | 22 | 41 | 10 | 155 | 56.6 % |
+| Preprocessing | Preprocessing | 84 | 22 | 39 | 10 | 155 | 57.9 % |
 | Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 67 | 14 | 143 | 15.5 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
@@ -31,7 +31,7 @@
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 226 | 252 | 395 | 249 | 1122 | 25.9 % |
+| mne | 228 | 252 | 393 | 249 | 1122 | 26.1 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -41,9 +41,9 @@
 |---|---:|---:|
 | Visualisation | 69 | 35 |
 | Events, epochs and evoked | 67 | 42 |
-| Preprocessing | 41 | 22 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
+| Preprocessing | 39 | 22 |
 | Data I/O | 32 | 12 |
 | BIDS | 29 | 7 |
 | Anatomy, coregistration and forward | 22 | 40 |
@@ -184,7 +184,7 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-82 at parity, 22 partial, 41 missing, 10 out of scope.
+84 at parity, 22 partial, 39 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -233,6 +233,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.set_channel_types` | parity | `Info::set_channel_types` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.set_eeg_reference` | parity | `mne_browse:browse.proj.eeg_reference`; `set_eeg_reference()` | `test_dsp_eeg_reference` |  |
 | `mne.io.Raw.set_meas_date` | parity | `mne_anonymize:anonymize.options`; `Info::set_meas_date` | `test_dsp_preprocessing_python` |  |
+| `mne.preprocessing.GradientRemover` | parity | `GradientRemover` | `test_dsp_gradient_remover` |  |
 | `mne.preprocessing.ICA` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA`, `PicardICA`, `ExtendedInfomax`, `ICALabel`, `ICAParameters` | `test_dsp_ica_python` | ICA::fit with method fastica and infomax (extended) compared; picard (PicardICA) is not in the pinned reference environment; no save |
 | `mne.preprocessing.ICA.apply` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::apply` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.ICA.find_bads_ecg` | parity | `mne_analyze:analyze.preprocess.ica`; `ICA::find_bads_ecg`, `ICALabel` | `test_dsp_ica_python` |  |
@@ -265,6 +266,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.maxwell_filter` | parity | `mne_analyze:analyze.preprocess.maxwell`; `maxwell_filter()`, `MaxwellFilter`, `MovementCompensation` | `test_dsp_maxwell_python` | SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation |
 | `mne.preprocessing.peak_finder` | parity | `peak_finder_mne()`, `PeakFinder` | `test_dsp_artifact_detector` |  |
 | `mne.preprocessing.read_fine_calibration` | parity | `FineCalibration::read`, `FineCalibration` | `test_dsp_maxwell_python` |  |
+| `mne.preprocessing.remove_fmri_gradient_artifact` | parity | `remove_fmri_gradient_artifact()` | `test_dsp_gradient_remover` | TR onsets must increase and lie in the data (a negative onset is read from the end of the data by MNE-Python 1.13.2) |
 | `mne.preprocessing.write_fine_calibration` | parity | `FineCalibration::write` | `test_dsp_maxwell_python` |  |
 | `mne.read_proj` | parity | `mne_browse:browse.proj.load`; `FIFFStream::read_proj` | `test_fiff_stream_python` |  |
 | `mne.set_bipolar_reference` | parity | `set_bipolar_reference()` | `test_dsp_eeg_reference` |  |
@@ -301,7 +303,6 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.get_montage` | missing | — | — | no montage from a recording's digitization |
 | `mne.io.Raw.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.io.Raw.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
-| `mne.preprocessing.GradientRemover` | missing | — | — | no removal of fMRI gradient artifacts |
 | `mne.preprocessing.ICA.find_bads_ref` | missing | — | — | no reference-channel ICA criterion |
 | `mne.preprocessing.ICA.save` | missing | — | — | no writer of ICA solutions |
 | `mne.preprocessing.apply_pca_obs` | missing | — | — | PCA-OBS cardiac removal not ported |
@@ -332,7 +333,6 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.read_ica` | missing | — | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | — | raw realignment not ported |
-| `mne.preprocessing.remove_fmri_gradient_artifact` | missing | — | — | no removal of fMRI gradient artifacts |
 
 Out of scope:
 
