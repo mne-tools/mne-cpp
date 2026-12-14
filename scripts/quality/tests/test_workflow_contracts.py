@@ -172,9 +172,9 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertEqual(re.findall(r"^  ([a-z_]+):", triggers, re.MULTILINE), ["workflow_call"])
 
     def test_pull_requests_and_staging_run_the_ci_pipeline(self) -> None:
-        # D64: one pipeline of five groups, the same for every pull request and every push to staging
+        # D64: one pipeline, the same for every pull request and every push to staging
         pipeline = (WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
-        for group in ("_reusable-tests.yml", "_reusable-qt-free.yml", "_reusable-sanitizers.yml",
+        for group in ("_reusable-tests.yml", "_reusable-ui-sdl.yml", "_reusable-qt-free.yml", "_reusable-sanitizers.yml",
                       "_reusable-browser-docs.yml"):
             self.assertIn(f"uses: ./.github/workflows/{group}", pipeline)
         self.assertIn("\n  Quality:\n", pipeline)
@@ -217,11 +217,66 @@ class WorkflowContracts(unittest.TestCase):
         for step in checks:
             self.assertIn("if: ${{ !cancelled() }}", step)
 
-    def test_build_and_test_uses_one_qt_and_sdl(self) -> None:
+    def test_configurations_are_named_by_what_they_build(self) -> None:
+        # D65: the jobs of the CI pipeline say what they build, with readable OS names
+        names = {
+            "_reusable-tests.yml": "name: UI build (Qt backend) (${{ matrix.platform }})",
+            "_reusable-ui-sdl.yml": "name: UI build (SDL backend) (${{ matrix.platform }})",
+            "_reusable-qt-free.yml": "name: No UI (linux)",
+            "_reusable-browser-docs.yml": "name: WebAssembly (SDL backend)",
+        }
+        for workflow, name in names.items():
+            with self.subTest(workflow=workflow):
+                self.assertIn(f"    {name}\n", (WORKFLOWS / workflow).read_text(encoding="utf-8"))
+        docs = (WORKFLOWS / "_reusable-browser-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("\n  DocsBuild:\n    name: Docs build\n", docs)
+        self.assertIn("\n  Site:\n", docs)
+        for workflow in ("_reusable-tests.yml", "_reusable-ui-sdl.yml"):
+            text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+            for os_name, platform in (("ubuntu-24.04", "linux"), ("macos-26", "macos"), ("windows-2025-vs2026", "windows")):
+                self.assertIn(f"- os: {os_name}\n            platform: {platform}", text)
+        everything = "".join(p.read_text(encoding="utf-8") for p in WORKFLOWS.glob("*.yml"))
+        for old in ("Build & Test", "Qt-free Linux", "NativeBuild"):
+            self.assertNotIn(old, everything)
+
+    def test_ui_build_with_the_sdl_backend_has_no_qt_and_the_pinned_sdl(self) -> None:
+        text = (WORKFLOWS / "_reusable-ui-sdl.yml").read_text(encoding="utf-8")
+        self.assertIn('os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]', text)
+        self.assertNotIn("--kind qt", text)
+        self.assertEqual(text.count("-DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON"), 2)
+        self.assertIn('--kind sdl --version "$SDL_VERSION" --linkage dynamic', text)
+        self.assertIn('--kind sdl --version "%SDL_VERSION%" --linkage dynamic', text)
+        self.assertEqual(text.count("sdl_build.py configure-check configure.log --without-qt"), 2)
+        # The backend's tests, not the library suite again; GPU frames on Metal and WARP or the job fails
+        self.assertIn('-R "$SDL_TESTS" -E "$SDL_TESTS_EXCLUDED"', text)
+        self.assertIn("gpu_renderer_matches_software on ${driver}/", text)
+        selection = re.compile(re.search(r"SDL_TESTS: >-\n    (\S+)", text).group(1))
+        excluded = re.compile(re.search(r"SDL_TESTS_EXCLUDED: '(\S+)'", text).group(1))
+        for name in ("test_viz_sdl", "test_viz_sdl_gpu", "test_viz_backend_conformance", "test_viz_backend_conformance_bench",
+                     "test_analyze_window", "mne_analyze_sdl", "test_launcher_window", "ex_viz_sdl", "ex_brain_scene_sdl"):
+            self.assertTrue(selection.search(name) and not excluded.search(name), name)
+        for name in ("test_dsp_ica", "test_fiff_rwr", "test_viz_colormap_python", "mne_analyze_qt", "ex_brain_scene_qt"):
+            self.assertFalse(selection.search(name) and not excluded.search(name), name)
+
+    def test_toolchain_builds_the_pinned_sdl(self) -> None:
+        text = (WORKFLOWS / "toolchain.yml").read_text(encoding="utf-8")
+        self.assertIn("          - sdl\n", text)
+        sdl = _job(text, "SDL")
+        for step in ("sdl_build.py pin-check --upstream", "sdl_build.py checkout", "sdl_build.py build", "sdl_build.py package",
+                     "test_viz_sdl"):
+            self.assertIn(step, sdl)
+        self.assertIn("platform: [linux, macos_arm64, windows]", sdl)
+        self.assertIn("linkage: [dynamic, static]", sdl)
+        publish = _job(text, "SDLPublish")
+        self.assertIn("if: github.repository == 'mne-tools/mne-cpp'", publish)
+        self.assertIn("gh release upload sdl_artifacts", publish)
+
+    def test_ui_build_with_the_qt_backend_uses_one_qt_and_no_sdl(self) -> None:
         text = (WORKFLOWS / "_reusable-tests.yml").read_text(encoding="utf-8")
         self.assertIn('os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]', text)
         self.assertNotRegex(text, r"QT_MIN_VERSION|qt_version|QT_BUILD_VERSION")
-        self.assertEqual(text.count("-DBUILD_VIZ_SDL=ON"), 2)  # macOS and Windows
+        self.assertEqual(text.count("-DMNE_BUILD_QT=ON -DBUILD_VIZ_SDL=OFF"), 3)  # linux, macos and windows
+        self.assertNotIn("--kind sdl", text)
         # The header check and the access header cost moved here with the minimum-Qt job
         self.assertIn("-DMNE_HEADER_CHECK=ON", text)
         self.assertIn("measure_access_headers.py -p build --check", text)
@@ -232,7 +287,7 @@ class WorkflowContracts(unittest.TestCase):
         text = (WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
         release = _job(text, "CreateDevRelease")
         self.assertIn("needs: [Nightly, CI]", release)
-        self.assertLess(release.index('contains("Build & Test / ")'), release.index("gh release create dev_build"))
+        self.assertLess(release.index('contains("/ UI build (Qt backend) (")'), release.index("gh release create dev_build"))
         self.assertIn('"$(wc -l < compiled.tsv)" -ne 3', release)
         # No push hands a release to another run any more
         self.assertNotIn("release_only", text)

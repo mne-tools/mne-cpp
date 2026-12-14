@@ -10,7 +10,8 @@
 # branch (a fork runs it there without opening a pull request).
 #
 # Runs the CI pipeline of staging (_reusable-ci.yml, D64) - Quality,
-# Build & Test, Qt-free Linux, Sanitizers, Browser & Docs - without coverage
+# UI build (Qt backend), UI build (SDL backend), No UI, Sanitizers, Browser &
+# Docs - without coverage
 # collection (staging collects and gates it), with AcqBench against the base
 # of the pull request and the figure review of the gallery. No deployments,
 # no releases.

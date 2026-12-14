@@ -1,0 +1,259 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: UI build (SDL backend) - MNE-CPP on Linux, macOS and Windows without Qt (MNE_BUILD_QT=OFF,
+# find_package(Qt6) disabled) and with the pinned SDL3 (SDL_VERSION of src/3rdparty/external_deps.env, the
+# sdl_artifacts archives of the Toolchain workflow, D65): every library, tool, example and application that builds
+# without Qt, the applications with the sdl backend only.
+# The tests are the backend's, not the library suite again (UI build (Qt backend) runs that): CTest selects them by
+# name (SDL_TESTS below) - the viz tests (test_viz_*, the backend conformance test included), the scenes
+# (test_multimodal_scene, test_mri_slicer), the applications (test_<app>_window|headless|background, the
+# <app>_registry|headless|sdl|files runs, test_engine_launcher, test_mne_launcher) and the examples of mne_viz
+# (ex_viz_*, ex_brain_scene*, ex_plot_widgets*, ex_acq_*_sdl), without the MNE-Python oracles (*_python, also run
+# by UI build (Qt backend)) and the Qt runs (*_qt*, not built here).
+# GPU: the frames of test_viz_sdl_gpu and test_viz_backend_conformance go to Metal on macOS and to Direct3D 12 on the
+# WARP software adapter on Windows (the runners have no GPU; WARP is the only adapter DXGI lists there), and the job
+# fails unless they did; Linux has no adapter, so those tests skip themselves (SDL's dummy and offscreen drivers).
+# Called by _reusable-ci.yml (group "UI build (SDL backend)").
+# ---------------------------------------------------------------------------
+name: Reusable UI build (SDL backend)
+
+on:
+  workflow_call:
+    inputs:
+      save_ccache:
+        description: "Save the compiler cache and prune older entries (needs actions: write)"
+        required: false
+        default: false
+        type: boolean
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  SDL_TESTS: >-
+    ^(test_viz_.*|test_multimodal_scene|test_mri_slicer|test_(engine|mne)_launcher|test_(analyze|browse|anonymize|digitize|inspect|launcher|scan)_.*|mne_[a-z_]+_(registry|headless|sdl|files)|ex_viz_.*|ex_brain_scene.*|ex_plot_widgets.*|ex_acq_.*_sdl)$
+  SDL_TESTS_EXCLUDED: '(_python|_qt|_qt_host)$'
+
+jobs:
+  UISDL:
+    name: UI build (SDL backend) (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: macos-26
+            platform: macos
+          - os: windows-2025-vs2026
+            platform: windows
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14 (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Clone mne-cpp test data
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    - name: Install Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+        architecture: ${{ matrix.os == 'macos-26' && 'arm64' || 'x64' }}
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    # No Qt: Eigen, ONNX Runtime and the pinned SDL3, each from its toolchain release
+    - name: Download Eigen, ONNX Runtime and SDL3 (Linux|MacOS)
+      if: runner.os != 'Windows'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh --kind eigen --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+        ./scripts/ci/download_toolchain.sh --kind onnxruntime --version "$ONNXRUNTIME_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+        ./scripts/ci/download_toolchain.sh --kind sdl --version "$SDL_VERSION" --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/sdl"
+
+    - name: Download Eigen, ONNX Runtime and SDL3 (Windows)
+      if: runner.os == 'Windows'
+      shell: cmd
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen" || exit /b 1
+        call scripts\ci\download_toolchain.bat --kind onnxruntime --version "%ONNXRUNTIME_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\onnxruntime" || exit /b 1
+        call scripts\ci\download_toolchain.bat --kind sdl --version "%SDL_VERSION%" --linkage dynamic --output-dir "%RUNNER_TEMP%\sdl" || exit /b 1
+
+    # The same cross-OS cache entry as UI build (Qt backend) (_reusable-tests.yml) and Docs build
+    - name: Cache MNE sample data
+      id: cache-mne-data
+      uses: actions/cache@v6
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.cache-mne-data.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        pip install mne==1.11.0
+        python -c "import mne; mne.datasets.sample.data_path('mne_data')"
+
+    # Tests that name MNE-sample-data files in REQUIRES_DATA read them from resources/data
+    - name: Link MNE sample data into resources/data
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          # shellcheck disable=SC2016
+          powershell -NoProfile -Command 'New-Item -ItemType Junction -Path "$env:GITHUB_WORKSPACE\resources\data\MNE-sample-data" -Target "$env:GITHUB_WORKSPACE\mne_data\MNE-sample-data" | Out-Null'
+        else
+          ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+        fi
+
+    - name: Set up ccache
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          sudo apt-get install -q ccache
+        elif [ "$RUNNER_OS" = "macOS" ]; then
+          brew install ccache
+        else
+          choco install --no-progress -y ccache ninja
+        fi
+        {
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_COMPILERCHECK=content"
+          echo "CCACHE_MAXSIZE=${{ runner.os == 'Windows' && '1000M' || '600M' }}"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          echo "CCACHE_KEY_PREFIX=ccache-v2-sdl-${{ matrix.os }}-"
+        } >> "$GITHUB_ENV"
+
+    - name: Restore ccache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ${{ env.CCACHE_KEY_PREFIX }}${{ github.run_id }}
+        restore-keys: ${{ env.CCACHE_KEY_PREFIX }}
+
+    - name: Reset ccache statistics
+      shell: bash
+      run: ccache --zero-stats
+
+    # ── Build: no Qt, the pinned SDL3; the configure log must name both ──────
+    - name: Configure and compile MNE-CPP (Linux|MacOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        env -u CMAKE_PREFIX_PATH cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON \
+              -DMNE_WARNINGS_AS_ERRORS=ON -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+              -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR" 2>&1 | tee configure.log
+        python3 scripts/ci/sdl_build.py configure-check configure.log --without-qt
+        cmake --build build -j "$(getconf _NPROCESSORS_ONLN)"
+
+    - name: Configure and compile MNE-CPP (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $vsInstallPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $vsInstallPath) { throw 'Could not locate a Visual Studio installation with VC tools.' }
+        $vcvarsPath = Join-Path $vsInstallPath 'VC\Auxiliary\Build\vcvars64.bat'
+        cmd.exe /c "call `"$vcvarsPath`" && set > %RUNNER_TEMP%\vcvars.txt"
+        Get-Content "$env:RUNNER_TEMP\vcvars.txt" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
+        $env:CMAKE_PREFIX_PATH = $null
+        # As UI build (Qt backend): Ninja, no precompiled headers and no debug information, so ccache caches it
+        cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON `
+              -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DBUILD_VIZ_SDL=ON "-DSDL3_DIR=$env:SDL3_DIR" `
+              -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW 2>&1 | Tee-Object -FilePath configure.log
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        python scripts/ci/sdl_build.py configure-check configure.log --without-qt
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build build --config Release --parallel
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        ccache --show-stats
+
+    - name: Save ccache
+      if: inputs.save_ccache
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ${{ env.CCACHE_KEY_PREFIX }}${{ github.run_id }}
+
+    - name: Prune superseded ccache entries
+      if: inputs.save_ccache
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        ccache --show-stats || true
+        current="${CCACHE_KEY_PREFIX}${{ github.run_id }}"
+        gh cache list --key "$CCACHE_KEY_PREFIX" --ref "$GITHUB_REF" --limit 100 --json id,key \
+            --jq ".[] | select(.key != \"$current\") | .id" |
+          while read -r id; do
+            gh cache delete "$id" || true
+          done
+
+    # ── Tests: the SDL backend, mne_viz and the applications (SDL_TESTS) ────
+    # No retry (gate G1); an empty selection fails. The applications' own runs choose SDL's dummy driver
+    # (ENVIRONMENT of their mne_add_test); Linux has no display, so everything else gets the offscreen driver.
+    - name: Run the SDL backend tests
+      shell: bash
+      env:
+        SDL_VIDEODRIVER: ${{ runner.os == 'Linux' && 'offscreen' || '' }}
+      run: |
+        [ -n "$SDL_VIDEODRIVER" ] || unset SDL_VIDEODRIVER
+        ctest --test-dir build -C Release -R "$SDL_TESTS" -E "$SDL_TESTS_EXCLUDED" \
+              --output-on-failure \
+              --no-tests=error \
+              --output-junit test-results.xml \
+              --test-output-size-passed 262144 \
+              --timeout 1800
+
+    # Where the runner has an adapter, the GPU tests must have drawn on it, not skipped
+    - name: Check that the GPU tests drew on Metal (macOS) and WARP (Windows)
+      if: runner.os != 'Linux'
+      shell: bash
+      run: |
+        ctest --test-dir build -C Release -R '^test_viz_sdl_gpu$' -V | tee gpu.log
+        driver="${{ runner.os == 'macOS' && 'metal' || 'direct3d12' }}"
+        grep -q "gpu_renderer_matches_software on ${driver}/" gpu.log || {
+          echo "::error::test_viz_sdl_gpu did not draw on ${driver}"
+          exit 1
+        }
+
+    # Every not-run test and every skip must carry a reason (gate G1).
+    - name: Summarize test run
+      if: always() && hashFiles('build/test-results.xml') != ''
+      shell: bash
+      run: |
+        python scripts/quality/summarize_test_run.py build/test-results.xml \
+          --platform "${{ matrix.os }} (SDL $SDL_VERSION, no Qt)" \
+          --require-reasons >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-results-sdl-${{ matrix.os }}
+        path: build/test-results.xml
+        retention-days: 30
+        if-no-files-found: warn

@@ -83,7 +83,7 @@ class StaticSizeTests(unittest.TestCase):
         self.assertIsNotNone(size.ceiling_of(policy, "test_acq_minimal_program", "Linux"))
 
     def test_ci_builds_statically_and_checks_the_size(self) -> None:
-        # Qt-free Linux, a group of the CI pipeline of pull requests and staging
+        # No UI, a group of the CI pipeline of pull requests and staging
         reusable = (_WORKFLOWS / "_reusable-qt-free.yml").read_text(encoding="utf-8")
         self.assertIn("-DBUILD_SHARED_LIBS=OFF", reusable)
         self.assertIn("python3 scripts/quality/check_static_size.py", reusable)

@@ -311,11 +311,11 @@ def _value(block: str, key: str) -> str | None:
 
 class TestWorkflowWiring(unittest.TestCase):
     def test_release_branches_cannot_disable_coverage(self) -> None:
-        """Staging passes literal true to the CI pipeline, which hands it to Build & Test, with no override."""
+        """Staging passes literal true to the CI pipeline, which hands it to UI build (Qt backend), with no override."""
         staging = (_WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
         self.assertEqual("true", _value(_block(_block(staging, "CI:"), "with:"), "coverage"))
         pipeline = (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
-        self.assertEqual("${{ inputs.coverage }}", _value(_block(_block(pipeline, "BuildTest:"), "with:"), "coverage"))
+        self.assertEqual("${{ inputs.coverage }}", _value(_block(_block(pipeline, "UIQt:"), "with:"), "coverage"))
         for text in (staging, pipeline):
             self.assertNotIn("skip-coverage", text)
 

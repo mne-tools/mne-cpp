@@ -198,9 +198,9 @@ class ArtifactTests(unittest.TestCase):
                      self.artifact(4, 40, "staging", "2026-12-05T00:00:00Z", expired=True),
                      self.artifact(5, 50, "main", "2026-12-06T00:00:00Z"),
                      self.artifact(6, 60, "staging", "2026-12-07T00:00:00Z")]
-        jobs = {10: [("CI / Browser & Docs / NativeBuild", "success")],
-                20: [("CI / Browser & Docs / NativeBuild", "success"), ("CI / Browser & Docs / Site", "failure")],
-                60: [("CI / Browser & Docs / NativeBuild", "failure")]}
+        jobs = {10: [("CI / Browser & Docs / Docs build", "success")],
+                20: [("CI / Browser & Docs / Docs build", "success"), ("CI / Browser & Docs / Site", "failure")],
+                60: [("CI / Browser & Docs / Docs build", "failure")]}
         chosen = review.choose_baseline(artifacts, "staging", lambda run: jobs.get(run, []))
         self.assertEqual(chosen["id"], 2)
         self.assertIsNone(review.choose_baseline(artifacts, "feature/x", lambda run: jobs.get(run, [])))

@@ -34,7 +34,7 @@ request description: ``check`` exits 1 when the review is needed and the box
 pull request template is not ticked.
 
 ``baseline`` finds the newest ``example-figures`` artifact of a branch (or a
-release tag) whose NativeBuild job (``_reusable-browser-docs.yml``) succeeded
+release tag) whose Docs build job (``_reusable-browser-docs.yml``) succeeded
 (to download with ``gh run download``), and
 ``release-notes`` writes the section of the release notes that links the
 figure review of the release pull request (staging into main).
@@ -80,7 +80,7 @@ CHECKLIST = "doc/dev-notes/figure-review-checklist.md"
 TICKED = re.compile(r"^\s*[-*]\s*\[[xX]\]\s.*figure review checklist", re.IGNORECASE | re.MULTILINE)
 FIGURES_ARTIFACT = "example-figures"
 REVIEW_ARTIFACT = "figure-review"
-FIGURES_JOB = "NativeBuild"
+FIGURES_JOB = "Docs build"
 RELEASE_HEAD = "staging"
 
 
@@ -376,7 +376,7 @@ def own_branch_artifacts(artifacts: Iterable[dict[str, Any]], branch: str) -> li
 
 def choose_baseline(artifacts: Iterable[dict[str, Any]], branch: str, jobs: Callable[[int], list[tuple[str, str | None]]],
                     tries: int = 20) -> dict[str, Any] | None:
-    """The newest figures artifact of the branch whose NativeBuild job succeeded (the artifact is uploaded even when it fails)."""
+    """The newest figures artifact of the branch whose Docs build job succeeded (the artifact is uploaded even when it fails)."""
     for artifact in own_branch_artifacts(artifacts, branch)[:tries]:
         if any(name.split(" / ")[-1] == FIGURES_JOB and conclusion == "success" for name, conclusion in jobs(artifact["workflow_run"]["id"])):
             return artifact

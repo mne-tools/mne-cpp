@@ -106,11 +106,11 @@ class TestStrictConfig(unittest.TestCase):
                 self.assertNotIn("MNECPP_ALLOW_MISSING_SCREENSHOTS", workflow.read_text(encoding="utf-8"))
 
     def test_site_builds_wait_for_generated_screenshots(self) -> None:
-        """The docs gate builds the site from the screenshots and figures of the NativeBuild job."""
+        """The docs gate builds the site from the screenshots and figures of the Docs build job."""
         docs = (_WORKFLOWS / "_reusable-browser-docs.yml").read_text(encoding="utf-8")
-        native = docs[docs.index("\n  NativeBuild:\n"):docs.index("\n  Site:\n")]
+        native = docs[docs.index("\n  DocsBuild:\n"):docs.index("\n  Site:\n")]
         body = docs[docs.index("\n  Site:\n"):docs.index("\n  # T19.7")]
-        self.assertRegex(body[:200], r"needs: NativeBuild\b")
+        self.assertRegex(body[:200], r"needs: DocsBuild\b")
         self.assertLess(body.index("name: doc-screenshots"), body.index("doc/check-docs.sh"))
         # G11: the gallery comes from the examples run in the same workflow, never from the repository
         self.assertLess(body.index("name: example-figures"), body.index("--example-figures"))
@@ -126,7 +126,7 @@ class TestStrictConfig(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("bash") and shutil.which("sed"), "needs bash and sed")
     def test_example_figures_job_builds_every_example_target(self) -> None:
-        """The NativeBuild job picks every ex_* target from `cmake --build --target help`, upper case included."""
+        """The Docs build job picks every ex_* target from `cmake --build --target help`, upper case included."""
         import re
         import subprocess
 

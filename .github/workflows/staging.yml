@@ -7,9 +7,9 @@
 # ═══════════════════════════════════════════════════════════════════════════
 #
 # Every push to `staging` runs the CI pipeline (_reusable-ci.yml, D64): Quality,
-# Build & Test (Linux with coverage, macOS, Windows), Qt-free Linux, Sanitizers
-# and Browser & Docs, and deploys the dev website (mne-cpp.github.io/dev/) once
-# Quality and Browser & Docs pass.
+# UI build (Qt backend) (linux with coverage, macos, windows), UI build (SDL
+# backend), No UI, Sanitizers and Browser & Docs, and deploys the dev website
+# (mne-cpp.github.io/dev/) once Quality and Browser & Docs pass.
 #
 # Nightly (only when `staging` moved since the last nightly) and on manual
 # dispatch, the same pipeline runs together with the long checks and the dev
@@ -20,9 +20,9 @@
 #   • the rolling "dev_build" pre-release: Linux, macOS, Windows, SDK archives,
 #     installers, the Doxygen qch and the WebAssembly pages, deployed to
 #     mne-cpp.github.io/doxygen-api/dev/ and mne-cpp/wasm, then checksums and
-#     signing evidence. They start only once every Build & Test configuration
-#     compiled, so a broken build never replaces the last good dev_build;
-#     failing tests do not block them but fail the run.
+#     signing evidence. They start only once every UI build (Qt backend)
+#     configuration compiled, so a broken build never replaces the last good
+#     dev_build; failing tests do not block them but fail the run.
 # A failing nightly opens an issue, which closes when a nightly passes again.
 #
 # Coverage is uploaded to Codecov and checked against the floor and the
@@ -90,7 +90,7 @@ jobs:
         fi
         echo "run=$run" >> "$GITHUB_OUTPUT"
 
-  # ── The CI pipeline: Quality, Build & Test, Qt-free Linux, Sanitizers, Browser & Docs ──
+  # ── The CI pipeline: Quality, UI build (Qt and SDL backend), No UI, Sanitizers, Browser & Docs ──
   CI:
     needs: Nightly
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.Nightly.outputs.run == 'true') }}
@@ -130,7 +130,7 @@ jobs:
   # The website's numbers come from a quiet developer machine; this job
   # measures the acquisition suite so drifts show up, and keeps the results
   # and charts as an artifact. Shared runners vary by tens of percent, so
-  # nothing is gated here; AcqBench (Qt-free Linux) gates regressions per push.
+  # nothing is gated here; AcqBench (No UI) gates regressions per push.
   Benchmarks:
     needs: Nightly
     if: needs.Nightly.outputs.run == 'true'
@@ -249,7 +249,8 @@ jobs:
       contents: read
 
   # ── Create / update the dev_build pre-release ────────────────────────────
-  # Only once every Build & Test configuration compiled: a broken build never
+  # Only once every UI build (Qt backend) configuration compiled - the
+  # configuration the dev builds are made of: a broken build never
   # replaces the last good dev_build. Failing tests do not block it; they fail
   # the run (and open the nightly failure issue).
   CreateDevRelease:
@@ -261,18 +262,18 @@ jobs:
       contents: write
 
     steps:
-    - name: Check that every Build & Test configuration compiled
+    - name: Check that every UI build (Qt backend) configuration compiled
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
         gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
-          --jq '.jobs[] | select(.name | contains("Build & Test / ")) |
+          --jq '.jobs[] | select(.name | contains("/ UI build (Qt backend) (")) |
                 [.name, ([.steps[] | select(.name | startswith("Configure and compile MNE-CPP")) | select(.conclusion != "skipped") | .conclusion] | first // "missing")] | @tsv' \
           > compiled.tsv
         cat compiled.tsv
         if [ "$(wc -l < compiled.tsv)" -ne 3 ] || awk -F'\t' '$2 != "success" { bad = 1 } END { exit !bad }' compiled.tsv; then
-          echo "::error::Not every Build & Test configuration (Linux, macOS, Windows) compiled, so dev_build is left unchanged."
+          echo "::error::Not every UI build (Qt backend) configuration (linux, macos, windows) compiled, so dev_build is left unchanged."
           exit 1
         fi
 

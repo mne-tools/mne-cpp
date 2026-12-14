@@ -3,14 +3,15 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: Build & Test MNE-CPP on Linux, macOS and Windows with the one pinned Qt (QT_VERSION of
-# src/3rdparty/external_deps.env) and, on macOS and Windows, the SDL backend of mne_viz.
+# Reusable workflow: UI build (Qt backend) - MNE-CPP on Linux, macOS and Windows with the one pinned Qt (QT_VERSION
+# of src/3rdparty/external_deps.env, MNE_BUILD_QT=ON) and without the SDL backend (BUILD_VIZ_SDL=OFF; the SDL backend
+# is UI build (SDL backend) of _reusable-ui-sdl.yml, D65): every library, application, tool, example and test.
 # Linux also compiles every public and access header on its own (MNE_HEADER_CHECK), measures the access header
 # cost, runs the clang-tidy ratchet and, with `coverage`, collects coverage, uploads it to Codecov and checks
 # the floor and the regression of scripts/quality/coverage_policy.json.
-# Called by _reusable-ci.yml (group "Build & Test").
+# Called by _reusable-ci.yml (group "UI build (Qt backend)"); staging's dev_build waits until all three compiled.
 # ---------------------------------------------------------------------------
-name: Reusable Build & Test
+name: Reusable UI build (Qt backend)
 
 on:
   workflow_call:
@@ -34,6 +35,7 @@ env:
 
 jobs:
   Tests:
+    name: UI build (Qt backend) (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     env:
       HAS_CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
@@ -43,6 +45,13 @@ jobs:
       max-parallel: 3
       matrix:
         os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: macos-26
+            platform: macos
+          - os: windows-2025-vs2026
+            platform: windows
 
     steps:
     - name: Clone repository
@@ -140,28 +149,6 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         call scripts\ci\download_toolchain.bat --kind onnxruntime --version "%ONNXRUNTIME_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\onnxruntime"
-
-    # The SDL backend of mne_viz next to Qt: ex_viz_sdl, mne_acq view and the SDL tests. macOS draws with Metal;
-    # Windows with Direct3D 12 on the WARP software adapter (the runners have no GPU, so the frames of
-    # test_viz_sdl_gpu and test_viz_backend_conformance go to WARP, the only adapter DXGI lists there).
-    # Ubuntu 24.04 has no SDL3 package; Linux builds the SDL backend for the browser (Browser & Docs).
-    - name: Install SDL3 (macOS)
-      if: runner.os == 'macOS'
-      run: |
-        brew install sdl3
-        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3" >> "$GITHUB_ENV"
-
-    - name: Install SDL3 (Windows)
-      if: runner.os == 'Windows'
-      shell: bash
-      run: |
-        archive="$RUNNER_TEMP/SDL3-devel-3.4.20-VC.zip"
-        curl -fsSL -o "$archive" https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip
-        echo "1ec3009655ee37b1f73e52b3b120acc5afd8abaf9532f3303b1bf1dfe91b5969  $archive" | sha256sum -c -
-        7z x -y "$archive" -o"$RUNNER_TEMP" > /dev/null
-        sdl="$(cygpath -m "$RUNNER_TEMP/SDL3-3.4.20")"
-        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$sdl/cmake" >> "$GITHUB_ENV"
-        cygpath -w "$RUNNER_TEMP/SDL3-3.4.20/lib/x64" >> "$GITHUB_PATH"
 
     - name: Install MNE-Python
       run: |
@@ -262,7 +249,7 @@ jobs:
         # header (MNE_HEADER_CHECK, T11.3); the Windows job builds without precompiled headers, so a missing
         # #include of a source file still fails one job.
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON ${COV_FLAG} \
-              -DMNE_PRECOMPILED_HEADERS=ON -DMNE_HEADER_CHECK=ON
+              -DMNE_BUILD_QT=ON -DBUILD_VIZ_SDL=OFF -DMNE_PRECOMPILED_HEADERS=ON -DMNE_HEADER_CHECK=ON
         cmake --build build -j "$(nproc)"
 
     # MNE-CPP headers and lines each access header pulls in may only fall (scripts/quality/access_header_policy.json);
@@ -310,8 +297,8 @@ jobs:
     - name: Configure and compile MNE-CPP (MacOS)
       if: matrix.os == 'macos-26'
       run: |
-        read -ra sdl <<< "${SDL_ARGS:-}"
-        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON "${sdl[@]}"
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON \
+              -DMNE_BUILD_QT=ON -DBUILD_VIZ_SDL=OFF
         cmake --build build -j "$(sysctl -n hw.logicalcpu)"
 
     # All libraries share the namespace mne, so two of them can define the same function.
@@ -332,9 +319,8 @@ jobs:
         # Ninja compiles the files of a target in parallel, msbuild only the targets. ccache cannot cache an MSVC
         # compile that uses a precompiled header or writes a .pdb, so neither is used here; with policy CMP0141
         # a Release build has no debug information at all.
-        $sdlArgs = -split $env:SDL_ARGS
         cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON `
-              -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW @sdlArgs
+              -DMNE_BUILD_QT=ON -DBUILD_VIZ_SDL=OFF -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         cmake --build build --config Release --parallel
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

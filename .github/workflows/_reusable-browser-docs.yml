@@ -6,11 +6,12 @@
 # Reusable workflow: the browser build and the documentation (group "Browser & Docs" of _reusable-ci.yml; the tag
 # release of main.yml calls it for the stable site and the published WebAssembly pages).
 #
-# WebAssembly (D51): MNE-CPP for the browser without Qt, the libraries, the examples and the applications on the
-#   SDL backend of mne_viz, each application a page of its own (PWA). Headless Chromium loads every page, waits for
-#   its first frame, opens a FIFF file through each application's file picker and fails on any console error; the
-#   screenshots are uploaded. With upload_wasm the pages are the `wasm-build` artifact the callers publish.
-# NativeBuild: one native Linux build of the applications, the examples, mne_mcp and mne_doc_shots, then
+# WebAssembly (SDL backend) (D51): MNE-CPP for the browser without Qt, the libraries, the examples and the
+#   applications on the SDL backend of mne_viz (Emscripten's SDL3 port, pinned through EMSCRIPTEN_VERSION, D65), each
+#   application a page of its own (PWA). Headless Chromium loads every page, waits for its first frame, opens a FIFF
+#   file through each application's file picker and fails on any console error; the screenshots are uploaded. With
+#   upload_wasm the pages are the `wasm-build` artifact the callers publish.
+# Docs build: one native Linux build of the applications, the examples, mne_mcp and mne_doc_shots, then
 #   - the documentation screenshots: every entry of doc/website/screenshots/manifest.json rendered from the real
 #     applications and validated (G4), uploaded as `doc-screenshots`;
 #   - the figures of the examples gallery (G11, T8.1): the examples run with the MNE sample data and
@@ -25,7 +26,7 @@
 #     MNE-Python oracles, placement, UI state, undo and redo, errors, budgets); the report with the screenshots
 #     is the `workflow-scenarios` artifact.
 #   Each part runs even when another failed, so a run reports all of them.
-# Site: doc/check-docs.sh - the script developers run locally - with the screenshots and figures of NativeBuild
+# Site: doc/check-docs.sh - the script developers run locally - with the screenshots and figures of Docs build
 #   (gates G3/G4/G11: API docs, snippets, gallery, quality page, screenshots, site build, version routing); the
 #   built site is the `website-<channel>` artifact the callers deploy.
 # FigureReview (pull requests, T19.7): the figures before and after, the before | after | difference images as
@@ -54,6 +55,7 @@ env:
 
 jobs:
   WebAssembly:
+    name: WebAssembly (SDL backend)
     runs-on: ubuntu-24.04
 
     steps:
@@ -147,7 +149,8 @@ jobs:
           out/wasm/examples/mne-cpp-logo.svg
         retention-days: 1
 
-  NativeBuild:
+  DocsBuild:
+    name: Docs build
     runs-on: ubuntu-24.04
 
     steps:
@@ -226,7 +229,7 @@ jobs:
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
 
-    # Read-only: the Linux build of Build & Test of pull requests uses the same flags; staging keeps it warm.
+    # Read-only: the Linux build of UI build (Qt backend) of pull requests uses the same flags; staging keeps it warm.
     - name: Set up ccache
       run: |
         {
@@ -362,7 +365,7 @@ jobs:
 
   Site:
     runs-on: ubuntu-24.04
-    needs: NativeBuild
+    needs: DocsBuild
     # The screenshots and figures exist when their steps passed, even if a scenario failed
     if: ${{ !cancelled() }}
 
@@ -439,7 +442,7 @@ jobs:
   # actions and pull-requests read (the default token of pull requests, also of forks).
   FigureReview:
     if: ${{ github.event_name == 'pull_request' && !cancelled() }}
-    needs: NativeBuild
+    needs: DocsBuild
     runs-on: ubuntu-24.04
 
     steps:
@@ -452,7 +455,7 @@ jobs:
         name: example-figures
         path: ${{ runner.temp }}/figures-after
 
-    # The newest example-figures artifact of the base branch whose NativeBuild job succeeded; main is only released
+    # The newest example-figures artifact of the base branch whose Docs build job succeeded; main is only released
     # by tags, so a pull request into main compares with the figures of the latest release
     - name: Download the figures of the base branch
       env:

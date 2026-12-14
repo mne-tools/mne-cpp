@@ -3,17 +3,22 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: the CI pipeline of every push to staging and every pull request (D64). Five groups:
+# Reusable workflow: the CI pipeline of every push to staging and every pull request (D64). The configurations are
+# named by what they build (D65):
 #
-#   Quality         the static gates, no build (G1-G6, G13 and the ratchets of scripts/quality)
-#   Build & Test    Linux, macOS and Windows with the one pinned Qt and SDL; Linux with the header check, the access
-#                   header cost, clang-tidy and, with `coverage`, the coverage floor and regression gate
-#                   (_reusable-tests.yml)
-#   Qt-free Linux   the embedded build, the Qt-free SDK, the static build, the real-time standard and AcqBench
-#                   (_reusable-qt-free.yml)
-#   Sanitizers      mne_acq under ThreadSanitizer and Address/UB sanitizers (_reusable-sanitizers.yml)
-#   Browser & Docs  WebAssembly with the Playwright smoke test, the screenshots, the example figures, the workflow
-#                   scenarios and the website (_reusable-browser-docs.yml)
+#   Quality                  the static gates, no build (G1-G6, G13 and the ratchets of scripts/quality)
+#   UI build (Qt backend)    linux, macos, windows: the pinned Qt (MNE_BUILD_QT=ON) without the SDL backend, every
+#                            test; linux with the header check, the access header cost, clang-tidy and, with
+#                            `coverage`, the coverage floor and regression gate (_reusable-tests.yml)
+#   UI build (SDL backend)   linux, macos, windows: no Qt (MNE_BUILD_QT=OFF) and the pinned SDL3, the applications on
+#                            the sdl backend; the SDL, viz and application tests and the backend conformance test,
+#                            GPU frames on Metal (macos) and WARP (windows) (_reusable-ui-sdl.yml)
+#   No UI (linux)            neither Qt nor SDL: the embedded build, the Qt-free SDK, the static build, the
+#                            real-time standard and AcqBench (_reusable-qt-free.yml)
+#   Sanitizers               mne_acq under ThreadSanitizer and Address/UB sanitizers (_reusable-sanitizers.yml)
+#   Browser & Docs           WebAssembly (SDL backend) with the Playwright smoke test; Docs build: the screenshots,
+#                            the example figures and the workflow scenarios; Site: the website
+#                            (_reusable-browser-docs.yml)
 #
 # With deploy_website the site goes to mne-cpp.github.io/dev/ once Quality and Browser & Docs passed.
 # Called by staging.yml and pull-request.yml; the caller grants the permissions (contents read; actions write and
@@ -205,29 +210,36 @@ jobs:
         path: ${{ runner.temp }}/quality
         retention-days: 30
 
-  # ── 2. Build & Test: Linux, macOS, Windows with the pinned Qt and SDL ────
-  # Coverage is only collected on Ubuntu. Floor and regression tolerance come from
+  # ── 2. UI build (Qt backend): linux, macos, windows with the pinned Qt ──
+  # Coverage is only collected on linux. Floor and regression tolerance come from
   # scripts/quality/coverage_policy.json.
-  BuildTest:
-    name: Build & Test
+  UIQt:
+    name: UI build (Qt backend)
     uses: ./.github/workflows/_reusable-tests.yml
     with:
       coverage: ${{ inputs.coverage }}
       save_ccache: ${{ inputs.save_ccache }}
     secrets: inherit
 
-  # ── 3. Qt-free Linux: embedded, Qt-free SDK, static build, real-time standard, AcqBench ──
-  QtFree:
-    name: Qt-free Linux
+  # ── 3. UI build (SDL backend): linux, macos, windows without Qt, with the pinned SDL3 ──
+  UISDL:
+    name: UI build (SDL backend)
+    uses: ./.github/workflows/_reusable-ui-sdl.yml
+    with:
+      save_ccache: ${{ inputs.save_ccache }}
+
+  # ── 4. No UI (linux): embedded, Qt-free SDK, static build, real-time standard, AcqBench ──
+  NoUI:
+    name: No UI
     uses: ./.github/workflows/_reusable-qt-free.yml
     with:
       bench_base_sha: ${{ inputs.bench_base_sha }}
 
-  # ── 4. mne_acq under ThreadSanitizer and Address/UB sanitizers ───────────
+  # ── 5. mne_acq under ThreadSanitizer and Address/UB sanitizers ───────────
   Sanitizers:
     uses: ./.github/workflows/_reusable-sanitizers.yml
 
-  # ── 5. Browser & Docs: WebAssembly, screenshots, figures, scenarios, site ─
+  # ── 6. Browser & Docs: WebAssembly (SDL backend), Docs build, Site ─────
   BrowserDocs:
     name: Browser & Docs
     uses: ./.github/workflows/_reusable-browser-docs.yml

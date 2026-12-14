@@ -3,8 +3,9 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: everything without Qt, on one Linux runner (group "Qt-free Linux" of _reusable-ci.yml).
-# No Qt is downloaded; each check is one step and runs even when an earlier one failed, so a run reports all of them:
+# Reusable workflow: No UI - everything without a UI toolkit, on one Linux runner (group "No UI" of _reusable-ci.yml).
+# Neither Qt nor SDL3 is downloaded (the UI builds are _reusable-tests.yml and _reusable-ui-sdl.yml, D65); each check
+# is one step and runs even when an earlier one failed, so a run reports all of them:
 #
 # Embedded (D21, AC-T2.1-4): mne_base, mne_network and mne_acq build and test without exceptions and RTTI
 #   (scripts/ci/embedded).
@@ -32,7 +33,7 @@
 #   branch) run alternately on this runner; a gated metric more than 20 % worse than the base fails. Without a
 #   base that has the standard-C++ suite, the commit is compared with itself (the noise floor of the runner).
 # ---------------------------------------------------------------------------
-name: Reusable Qt-free Linux
+name: Reusable No UI
 
 on:
   workflow_call:
@@ -48,7 +49,8 @@ env:
   LLVM_VERSION: '21'
 
 jobs:
-  QtFree:
+  NoUI:
+    name: No UI (linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 180
 
@@ -105,7 +107,7 @@ jobs:
           2>&1 | tee configure.log
         grep -q "Static build: dead-code elimination" configure.log
         cmake --build build-static -j "$(nproc)"
-        # Tests that need recordings run in Build & Test, which has the data
+        # Tests that need recordings run in UI build (Qt backend), which has the data
         ctest --test-dir build-static --output-on-failure --no-tests=error -j "$(nproc)" -LE requires-data
         program=build-static/out/tests/test_acq_minimal_program
         if ldd "$program" | grep -E "libmne_"; then

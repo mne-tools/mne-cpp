@@ -140,7 +140,7 @@ colour and captioned; every example outside
 only names the example in its `## Results` section (`<ExampleResults>`); the
 generator lists the figures, captions and console output of the run in
 `doc/website/src/data/example-results.json` (git-ignored), from which the page
-and the explorer thumbnail are drawn. In CI the `NativeBuild` job
+and the explorer thumbnail are drawn. In CI the `Docs build` job
 (`_reusable-browser-docs.yml`) runs the examples and uploads them as
 `example-figures`; the `Site` job passes them to `doc/check-docs.sh
 --example-figures`, which fails on an example that has to publish a figure and
