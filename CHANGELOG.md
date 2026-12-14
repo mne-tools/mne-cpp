@@ -1094,6 +1094,16 @@ names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_sc
 
 Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
 
+### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
+
+- Qt 6.12.1, built by the Toolchain workflow with only qtbase and qtshadertools (D64); ONNX Runtime 1.32.0 built
+  from microsoft/onnxruntime at v1.32.0 (fab30a4649, review approved in `scripts/ci/onnxruntime_pin.json`). Their
+  archives are verified against `scripts/ci/toolchain_checksums.sha256`. The pin check of ONNX Runtime hashes the
+  committed `cmake/deps.txt`, which Windows checks out with CRLF.
+- The website on Docusaurus 3.10.2 and React 19; `npm audit` reports nothing (the Dependabot alerts of
+  `doc/website/package-lock.json`).
+- GitHub Actions on their current majors (checkout v7, setup-python v7, cache v6, codecov v7, setup-node v7).
+
 ### CI: eight workflows, one pipeline (D64)
 
 GitHub Actions is down from 24 workflows in the sidebar to eight: Staging, Pull Request, Release, Release Candidate,

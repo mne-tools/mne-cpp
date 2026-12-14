@@ -15,7 +15,7 @@
       "risk": "Wrong, stale or frozen display; a crashed application. Acquired data, processing results and files do not pass through Qt.",
       "mitigation": "The libraries that acquire, process and store data build and pass their tests without Qt (Qt-free SDK job on three platforms). Qt use is ratcheted per library, tool and application (audit_qt_usage.py) and per module (audit_qt_modules.py). Display tests run offscreen in CI.",
       "safety_relevant": false,
-      "version": "6.12.0",
+      "version": "6.12.1",
       "modules": [
         "Core",
         "Gui",
@@ -67,7 +67,7 @@
       "risk": "Wrong model output; a crash inside the runtime.",
       "mitigation": "Optional; no built-in processing step depends on it. The archives are built in CI from microsoft/onnxruntime (the mirror chdinh/onnxruntime as a fallback) at the commit pinned in scripts/ci/onnxruntime_pin.json (submodules and cmake/deps.txt verified, telemetry off) and published after the review recorded there; download_toolchain verifies the archives against scripts/ci/toolchain_checksums.sha256. test_ml_models and test_ml_inference_backends check the model wrapper and every offered execution provider against a closed form.",
       "safety_relevant": false,
-      "version": "1.31.0"
+      "version": "1.32.0"
     },
     {
       "id": "sdl3",

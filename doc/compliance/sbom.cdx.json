@@ -27,7 +27,7 @@
       "type": "library",
       "bom-ref": "qt",
       "name": "Qt",
-      "version": "6.12.0",
+      "version": "6.12.1",
       "supplier": {
         "name": "The Qt Company"
       },
@@ -37,7 +37,7 @@
         }
       ],
       "description": "Windows, widgets, painting, GPU rendering through QRhi, the applications' event loop.",
-      "purl": "pkg:generic/qt@6.12.0",
+      "purl": "pkg:generic/qt@6.12.1",
       "externalReferences": [
         {
           "type": "website",
@@ -49,31 +49,31 @@
           "type": "library",
           "bom-ref": "qt-core",
           "name": "Qt Core",
-          "version": "6.12.0"
+          "version": "6.12.1"
         },
         {
           "type": "library",
           "bom-ref": "qt-gui",
           "name": "Qt Gui",
-          "version": "6.12.0"
+          "version": "6.12.1"
         },
         {
           "type": "library",
           "bom-ref": "qt-guiprivate",
           "name": "Qt GuiPrivate",
-          "version": "6.12.0"
+          "version": "6.12.1"
         },
         {
           "type": "library",
           "bom-ref": "qt-shadertools",
           "name": "Qt ShaderTools",
-          "version": "6.12.0"
+          "version": "6.12.1"
         },
         {
           "type": "library",
           "bom-ref": "qt-widgets",
           "name": "Qt Widgets",
-          "version": "6.12.0"
+          "version": "6.12.1"
         }
       ]
     },
@@ -125,7 +125,7 @@
       "type": "library",
       "bom-ref": "onnxruntime",
       "name": "ONNX Runtime",
-      "version": "1.31.0",
+      "version": "1.32.0",
       "supplier": {
         "name": "Microsoft"
       },
@@ -135,7 +135,7 @@
         }
       ],
       "description": "Inference of user-supplied ONNX models.",
-      "purl": "pkg:generic/onnxruntime@1.31.0",
+      "purl": "pkg:generic/onnxruntime@1.32.0",
       "externalReferences": [
         {
           "type": "website",
