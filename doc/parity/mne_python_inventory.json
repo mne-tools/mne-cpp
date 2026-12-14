@@ -2,8 +2,8 @@
  "schema": "mne-cpp.parity-inventory/1",
  "generated_by": "scripts/parity/parity_inventory.py",
  "packages": {
-  "mne": "1.11.0",
-  "mne-bids": "0.17.0",
+  "mne": "1.13.2",
+  "mne-bids": "0.21.0",
   "mne-connectivity": "0.9.0"
  },
  "namespaces": {
@@ -86,10 +86,10 @@
   "mne.Report"
  ],
  "summary": {
-  "total": 1155,
+  "total": 1190,
   "by_package": {
-   "mne": 1092,
-   "mne-bids": 34,
+   "mne": 1122,
+   "mne-bids": 39,
    "mne-connectivity": 29
   }
  },
@@ -634,6 +634,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.Epochs.reconstruct_proj",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
    "python": "mne.Epochs.rename_channels",
    "package": "mne",
    "namespace": "mne.Epochs",
@@ -656,6 +663,13 @@
   },
   {
    "python": "mne.Epochs.reset_drop_log_selection",
+   "package": "mne",
+   "namespace": "mne.Epochs",
+   "kind": "method",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.reset_index",
    "package": "mne",
    "namespace": "mne.Epochs",
    "kind": "method",
@@ -1047,6 +1061,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.Evoked.reconstruct_proj",
+   "package": "mne",
+   "namespace": "mne.Evoked",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
    "python": "mne.Evoked.rename_channels",
    "package": "mne",
    "namespace": "mne.Evoked",
@@ -1163,6 +1184,13 @@
    "package": "mne",
    "namespace": "mne.Forward",
    "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.HEDAnnotations",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "class",
    "deprecated": false
   },
   {
@@ -2258,6 +2286,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.channels.read_meg_canonical_info",
+   "package": "mne",
+   "namespace": "mne.channels",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.channels.read_polhemus_fastscan",
    "package": "mne",
    "namespace": "mne.channels",
@@ -2462,13 +2497,6 @@
   },
   {
    "python": "mne.coreg.coregister_fiducials",
-   "package": "mne",
-   "namespace": "mne.coreg",
-   "kind": "function",
-   "deprecated": false
-  },
-  {
-   "python": "mne.coreg.fit_matched_points",
    "package": "mne",
    "namespace": "mne.coreg",
    "kind": "function",
@@ -2713,6 +2741,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.datasets.erp_core.fetch_file",
+   "package": "mne",
+   "namespace": "mne.datasets.erp_core",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.datasets.erp_core.get_version",
    "package": "mne",
    "namespace": "mne.datasets.erp_core",
@@ -2842,6 +2877,20 @@
    "python": "mne.datasets.limo.load_data",
    "package": "mne",
    "namespace": "mne.datasets.limo",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.lite_data.data_path",
+   "package": "mne",
+   "namespace": "mne.datasets.lite_data",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.lite_data.get_version",
+   "package": "mne",
+   "namespace": "mne.datasets.lite_data",
    "kind": "function",
    "deprecated": false
   },
@@ -3252,6 +3301,34 @@
    "deprecated": false
   },
   {
+   "python": "mne.decoding.read_csp",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_spoc",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_ssd",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_xdawn_transformer",
+   "package": "mne",
+   "namespace": "mne.decoding",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.dig_mri_distances",
    "package": "mne",
    "namespace": "mne",
@@ -3595,6 +3672,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.gui.dipolefit",
+   "package": "mne",
+   "namespace": "mne.gui",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.head_to_mni",
    "package": "mne",
    "namespace": "mne",
@@ -3805,6 +3889,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.get_annotation_spans",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.get_channel_types",
    "package": "mne",
    "namespace": "mne.io.Raw",
@@ -3918,6 +4009,13 @@
   },
   {
    "python": "mne.io.Raw.plot_sensors",
+   "package": "mne",
+   "namespace": "mne.io.Raw",
+   "kind": "method",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.reconstruct_proj",
    "package": "mne",
    "namespace": "mne.io.Raw",
    "kind": "method",
@@ -4078,6 +4176,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_bci2k",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_bdf",
    "package": "mne",
    "namespace": "mne.io",
@@ -4204,6 +4309,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_mef",
+   "package": "mne",
+   "namespace": "mne.io",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_nedf",
    "package": "mne",
    "namespace": "mne.io",
@@ -4284,6 +4396,13 @@
    "python": "mne.label.select_sources",
    "package": "mne",
    "namespace": "mne.label",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.label_adjacency",
+   "package": "mne",
+   "namespace": "mne",
    "kind": "function",
    "deprecated": false
   },
@@ -4617,6 +4736,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.GradientRemover",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.ICA",
    "package": "mne",
    "namespace": "mne.preprocessing",
@@ -4904,6 +5030,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.eyetracking.find_blinks",
+   "package": "mne",
+   "namespace": "mne.preprocessing.eyetracking",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.eyetracking.get_screen_visual_angle",
    "package": "mne",
    "namespace": "mne.preprocessing.eyetracking",
@@ -5129,6 +5262,13 @@
   },
   {
    "python": "mne.preprocessing.regress_artifact",
+   "package": "mne",
+   "namespace": "mne.preprocessing",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.remove_fmri_gradient_artifact",
    "package": "mne",
    "namespace": "mne.preprocessing",
    "kind": "function",
@@ -5691,6 +5831,34 @@
    "python": "mne.stats.combine_adjacency",
    "package": "mne",
    "namespace": "mne.stats",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_area",
+   "package": "mne",
+   "namespace": "mne.stats.erp",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_area_latency",
+   "package": "mne",
+   "namespace": "mne.stats.erp",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_peak_latency",
+   "package": "mne",
+   "namespace": "mne.stats.erp",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_peak",
+   "package": "mne",
+   "namespace": "mne.stats.erp",
    "kind": "function",
    "deprecated": false
   },
@@ -6458,6 +6626,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.transforms.fit_matched_points",
+   "package": "mne",
+   "namespace": "mne.transforms",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.transforms.get_ras_to_neuromag_trans",
    "package": "mne",
    "namespace": "mne.transforms",
@@ -6598,6 +6773,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.utils.NamedInt",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
    "python": "mne.utils.ProgressBar",
    "package": "mne",
    "namespace": "mne.utils",
@@ -6718,6 +6900,13 @@
   },
   {
    "python": "mne.utils.copy_function_doc_to_method_doc",
+   "package": "mne",
+   "namespace": "mne.utils",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.copytree_rw",
    "package": "mne",
    "namespace": "mne.utils",
    "kind": "function",
@@ -7004,6 +7193,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.viz.LayeredMesh",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "class",
+   "deprecated": false
+  },
+  {
    "python": "mne.viz.add_background_image",
    "package": "mne",
    "namespace": "mne.viz",
@@ -7026,6 +7222,13 @@
   },
   {
    "python": "mne.viz.circular_layout",
+   "package": "mne",
+   "namespace": "mne.viz",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.clear_3d_figure",
    "package": "mne",
    "namespace": "mne.viz",
    "kind": "function",
@@ -7634,6 +7837,13 @@
    "deprecated": false
   },
   {
+   "python": "mne.volume_label_adjacency",
+   "package": "mne",
+   "namespace": "mne",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne.what",
    "package": "mne",
    "namespace": "mne",
@@ -7809,6 +8019,20 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.copyfiles.copyfile_mef",
+   "package": "mne-bids",
+   "namespace": "mne_bids.copyfiles",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.deface_mri",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.events_file_to_annotation_kwargs",
    "package": "mne-bids",
    "namespace": "mne_bids",
@@ -7900,7 +8124,28 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.open_lock",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.print_dir_tree",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.read_epochs_bids",
+   "package": "mne-bids",
+   "namespace": "mne_bids",
+   "kind": "function",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.read_participants",
    "package": "mne-bids",
    "namespace": "mne_bids",
    "kind": "function",

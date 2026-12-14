@@ -12,9 +12,9 @@ MNE-C SVN) to identify features and algorithms not yet ported.
 > parity figure. The domain narratives further below are hand-maintained
 > context and must not contradict the generated data.
 
-- Generated reference: **MNE-Python 1.11.0** (pinned 1.11.x).
-- Inventoried public APIs: **443** — implemented **194**, partial **93**, missing **148**, not-applicable **8**.
-- Machine-rendered parity: **55.3%** of 435 in-scope APIs (implemented + ½·partial; not-applicable excluded).
+- Generated reference: **MNE-Python 1.13.2** (pinned 1.13.x).
+- Inventoried public APIs: **455** — implemented **194**, partial **93**, missing **160**, not-applicable **8**.
+- Machine-rendered parity: **53.8%** of 447 in-scope APIs (implemented + ½·partial; not-applicable excluded).
 
 ---
 

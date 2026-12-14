@@ -2,8 +2,8 @@
  "schema": "mne-cpp.parity-matrix/1",
  "generated_by": "scripts/parity/parity_matrix.py",
  "packages": {
-  "mne": "1.11.0",
-  "mne-bids": "0.17.0",
+  "mne": "1.13.2",
+  "mne-bids": "0.21.0",
   "mne-connectivity": "0.9.0"
  },
  "sources": [
@@ -124,51 +124,51 @@
   }
  ],
  "summary": {
-  "total": 1155,
+  "total": 1190,
   "by_status": {
    "parity": 223,
-   "partial": 265,
-   "missing": 425,
-   "out-of-scope": 242
+   "partial": 267,
+   "missing": 450,
+   "out-of-scope": 250
   },
-  "in_scope": 913,
-  "parity_share": 24.4,
+  "in_scope": 940,
+  "parity_share": 23.7,
   "by_area": {
    "io": {
     "parity": 8,
     "partial": 12,
-    "missing": 30,
+    "missing": 32,
     "out-of-scope": 3,
-    "total": 53,
-    "in_scope": 50,
-    "parity_share": 16.0
+    "total": 55,
+    "in_scope": 52,
+    "parity_share": 15.4
    },
    "info": {
     "parity": 20,
     "partial": 18,
-    "missing": 13,
+    "missing": 14,
     "out-of-scope": 4,
-    "total": 55,
-    "in_scope": 51,
-    "parity_share": 39.2
+    "total": 56,
+    "in_scope": 52,
+    "parity_share": 38.5
    },
    "preprocessing": {
     "parity": 81,
     "partial": 22,
-    "missing": 37,
+    "missing": 42,
     "out-of-scope": 10,
-    "total": 150,
-    "in_scope": 140,
-    "parity_share": 57.9
+    "total": 155,
+    "in_scope": 145,
+    "parity_share": 55.9
    },
    "epochs": {
     "parity": 20,
     "partial": 42,
-    "missing": 63,
+    "missing": 67,
     "out-of-scope": 14,
-    "total": 139,
-    "in_scope": 125,
-    "parity_share": 16.0
+    "total": 143,
+    "in_scope": 129,
+    "parity_share": 15.5
    },
    "covariance": {
     "parity": 8,
@@ -200,20 +200,20 @@
    "statistics": {
     "parity": 15,
     "partial": 0,
-    "missing": 10,
+    "missing": 16,
     "out-of-scope": 0,
-    "total": 25,
-    "in_scope": 25,
-    "parity_share": 60.0
+    "total": 31,
+    "in_scope": 31,
+    "parity_share": 48.4
    },
    "anatomy": {
     "parity": 31,
-    "partial": 39,
+    "partial": 40,
     "missing": 22,
     "out-of-scope": 12,
-    "total": 104,
-    "in_scope": 92,
-    "parity_share": 33.7
+    "total": 105,
+    "in_scope": 93,
+    "parity_share": 33.3
    },
    "source_imaging": {
     "parity": 25,
@@ -236,10 +236,10 @@
    "decoding": {
     "parity": 0,
     "partial": 8,
-    "missing": 14,
+    "missing": 18,
     "out-of-scope": 2,
-    "total": 24,
-    "in_scope": 22,
+    "total": 28,
+    "in_scope": 26,
     "parity_share": 0.0
    },
    "simulation": {
@@ -255,8 +255,8 @@
     "parity": 5,
     "partial": 35,
     "missing": 69,
-    "out-of-scope": 34,
-    "total": 143,
+    "out-of-scope": 36,
+    "total": 145,
     "in_scope": 109,
     "parity_share": 4.6
    },
@@ -271,19 +271,19 @@
    },
    "bids": {
     "parity": 2,
-    "partial": 6,
-    "missing": 26,
-    "out-of-scope": 0,
-    "total": 34,
-    "in_scope": 34,
-    "parity_share": 5.9
+    "partial": 7,
+    "missing": 29,
+    "out-of-scope": 1,
+    "total": 39,
+    "in_scope": 38,
+    "parity_share": 5.3
    },
    "datasets": {
     "parity": 0,
     "partial": 1,
     "missing": 0,
-    "out-of-scope": 74,
-    "total": 75,
+    "out-of-scope": 77,
+    "total": 78,
     "in_scope": 1,
     "parity_share": 0.0
    },
@@ -291,8 +291,8 @@
     "parity": 0,
     "partial": 0,
     "missing": 0,
-    "out-of-scope": 74,
-    "total": 74,
+    "out-of-scope": 76,
+    "total": 76,
     "in_scope": 0,
     "parity_share": 0.0
    }
@@ -300,21 +300,21 @@
   "by_package": {
    "mne": {
     "parity": 221,
-    "partial": 251,
-    "missing": 378,
-    "out-of-scope": 242,
-    "total": 1092,
-    "in_scope": 850,
-    "parity_share": 26.0
+    "partial": 252,
+    "missing": 400,
+    "out-of-scope": 249,
+    "total": 1122,
+    "in_scope": 873,
+    "parity_share": 25.3
    },
    "mne-bids": {
     "parity": 2,
-    "partial": 6,
-    "missing": 26,
-    "out-of-scope": 0,
-    "total": 34,
-    "in_scope": 34,
-    "parity_share": 5.9
+    "partial": 7,
+    "missing": 29,
+    "out-of-scope": 1,
+    "total": 39,
+    "in_scope": 38,
+    "parity_share": 5.3
    },
    "mne-connectivity": {
     "parity": 0,
@@ -876,6 +876,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_bci2k",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "BCI2000 .dat reader not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_boxy",
    "package": "mne",
    "kind": "function",
@@ -1036,6 +1051,21 @@
    "oracles": [],
    "differences": "",
    "note": "Hitachi fNIRS reader not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_mef",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "MEF3 reader not ported (BIDS lists the extension)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -2146,7 +2176,7 @@
      "fixtures": []
     }
    ],
-   "differences": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled",
+   "differences": "colin27_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (fsaverage_*, spherical_*, biosemi, easycap, GSN-HydroCel, ...) are not bundled",
    "note": "",
    "view": "",
    "reason": "",
@@ -2391,6 +2421,21 @@
    "oracles": [],
    "differences": "",
    "note": "Curry dig reader not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.channels.read_meg_canonical_info",
+   "package": "mne",
+   "kind": "function",
+   "area": "info",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no canonical MEG sensor sets for interpolation across systems",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -5500,6 +5545,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.get_annotation_spans",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no conversion of annotation spans to the time of the recording",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.get_montage",
    "package": "mne",
    "kind": "method",
@@ -5525,6 +5585,36 @@
    "oracles": [],
    "differences": "",
    "note": "no interpolation to another montage",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.Raw.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no reconstruction of the signal the SSP projectors remove",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.GradientRemover",
+   "package": "mne",
+   "kind": "class",
+   "area": "preprocessing",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no removal of fMRI gradient artifacts",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -5666,6 +5756,21 @@
   },
   {
    "python": "mne.preprocessing.eyetracking.convert_units",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "eye-tracking processing is not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.eyetracking.find_blinks",
    "package": "mne",
    "kind": "function",
    "area": "preprocessing",
@@ -5975,6 +6080,21 @@
    "oracles": [],
    "differences": "",
    "note": "raw realignment not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no removal of fMRI gradient artifacts",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -7781,6 +7901,21 @@
    "deprecated": true
   },
   {
+   "python": "mne.Epochs.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "epochs",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no reconstruction of the signal the SSP projectors remove",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.Epochs.rename_channels",
    "package": "mne",
    "kind": "method",
@@ -7836,6 +7971,21 @@
    "oracles": [],
    "differences": "",
    "note": "no drop log selection",
+   "view": "",
+   "reason": "",
+   "deprecated": true
+  },
+  {
+   "python": "mne.Epochs.reset_index",
+   "package": "mne",
+   "kind": "method",
+   "area": "epochs",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no drop log selection (reset_drop_log_selection, renamed in MNE-Python 1.13)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -8171,6 +8321,21 @@
    "deprecated": true
   },
   {
+   "python": "mne.Evoked.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "epochs",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no reconstruction of the signal the SSP projectors remove",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.Evoked.rename_channels",
    "package": "mne",
    "kind": "method",
@@ -8286,6 +8451,21 @@
    "oracles": [],
    "differences": "",
    "note": "no time shift",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.HEDAnnotations",
+   "package": "mne",
+   "kind": "class",
+   "area": "epochs",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no HED tags on annotations",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -11089,6 +11269,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.label_adjacency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no adjacency of cortical labels",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.spatial_dist_adjacency",
    "package": "mne",
    "kind": "function",
@@ -11144,6 +11339,66 @@
    "oracles": [],
    "differences": "",
    "note": "bootstrap CI not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_area",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "the ERP area and latency measures are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_area_latency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "the ERP area and latency measures are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_peak_latency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "the ERP area and latency measures are not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_peak",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "the ERP area and latency measures are not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -11234,6 +11489,21 @@
    "oracles": [],
    "differences": "",
    "note": "cluster summary stc not ported",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.volume_label_adjacency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no adjacency of volume labels",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -12376,23 +12646,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.coreg.fit_matched_points",
-   "package": "mne",
-   "kind": "function",
-   "area": "anatomy",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "fitMatchedPoints()"
-   ],
-   "oracles": [],
-   "differences": "rigid fit; no scaling",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.decimate_surface",
    "package": "mne",
    "kind": "function",
@@ -12563,6 +12816,26 @@
    "differences": "no MRI scaling",
    "note": "",
    "view": "MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits)",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.gui.dipolefit",
+   "package": "mne",
+   "kind": "function",
+   "area": "anatomy",
+   "status": "partial",
+   "commands": [
+    "mne_analyze:analyze.dipoles.fit",
+    "mne_analyze:analyze.dipoles.select",
+    "mne_analyze:analyze.dipoles.inspect",
+    "mne_analyze:analyze.dipoles.save"
+   ],
+   "api": [],
+   "oracles": [],
+   "differences": "fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit",
+   "note": "",
+   "view": "MNE Analyze: the Dipoles step (fit, list, sources on the brain)",
    "reason": "",
    "deprecated": false
   },
@@ -12844,6 +13117,23 @@
    ],
    "oracles": [],
    "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.transforms.fit_matched_points",
+   "package": "mne",
+   "kind": "function",
+   "area": "anatomy",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "fitMatchedPoints()"
+   ],
+   "oracles": [],
+   "differences": "rigid fit; no scaling",
    "note": "",
    "view": "",
    "reason": "",
@@ -16196,6 +16486,66 @@
    "deprecated": false
   },
   {
+   "python": "mne.decoding.read_csp",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "decoders are not saved or read",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_spoc",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "decoders are not saved or read",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_ssd",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "decoders are not saved or read",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_xdawn_transformer",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "decoders are not saved or read",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.decoding.BaseEstimator",
    "package": "mne",
    "kind": "class",
@@ -18396,6 +18746,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.viz.LayeredMesh",
+   "package": "mne",
+   "kind": "class",
+   "area": "visualisation",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "the PyVista mesh of the Python Brain for streaming; MNE-CPP's brain views (BrainSceneView) stream source estimates with their own renderer",
+   "deprecated": false
+  },
+  {
    "python": "mne.viz.add_background_image",
    "package": "mne",
    "kind": "function",
@@ -18453,6 +18818,21 @@
    "note": "",
    "view": "",
    "reason": "matplotlib layout helper of the Python figures, not an analysis",
+   "deprecated": false
+  },
+  {
+   "python": "mne.viz.clear_3d_figure",
+   "package": "mne",
+   "kind": "function",
+   "area": "visualisation",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "selects or drives the matplotlib, PyVista or Qt backend of the Python figures; MNE-CPP's views have their own Qt and SDL backends",
    "deprecated": false
   },
   {
@@ -19413,6 +19793,23 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.read_participants",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "BIDSDataset::participants"
+   ],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.write_raw_bids",
    "package": "mne-bids",
    "kind": "function",
@@ -19578,6 +19975,36 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.copyfiles.copyfile_mef",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.deface_mri",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no defacing of MRIs",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.get_anat_landmarks",
    "package": "mne-bids",
    "kind": "function",
@@ -19713,6 +20140,21 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.read_epochs_bids",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "missing",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "no epochs read from BIDS",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.search_folder_for_text",
    "package": "mne-bids",
    "kind": "function",
@@ -19830,6 +20272,21 @@
    "note": "no writer of the MEG cross-talk into BIDS",
    "view": "",
    "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne_bids.open_lock",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "file lock helper of the Python package for parallel writes",
    "deprecated": false
   },
   {
@@ -20196,6 +20653,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.datasets.erp_core.fetch_file",
+   "package": "mne",
+   "kind": "function",
+   "area": "datasets",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data)",
+   "deprecated": false
+  },
+  {
    "python": "mne.datasets.erp_core.get_version",
    "package": "mne",
    "kind": "function",
@@ -20467,6 +20939,36 @@
   },
   {
    "python": "mne.datasets.limo.load_data",
+   "package": "mne",
+   "kind": "function",
+   "area": "datasets",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data)",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.lite_data.data_path",
+   "package": "mne",
+   "kind": "function",
+   "area": "datasets",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data)",
+   "deprecated": false
+  },
+  {
+   "python": "mne.datasets.lite_data.get_version",
    "package": "mne",
    "kind": "function",
    "area": "datasets",
@@ -21276,6 +21778,21 @@
    "deprecated": false
   },
   {
+   "python": "mne.utils.NamedInt",
+   "package": "mne",
+   "kind": "class",
+   "area": "utilities",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "utilities of MNE-Python's own code base (logging, decorators, numpy and file helpers)",
+   "deprecated": false
+  },
+  {
    "python": "mne.utils.ProgressBar",
    "package": "mne",
    "kind": "class",
@@ -21532,6 +22049,21 @@
   },
   {
    "python": "mne.utils.copy_function_doc_to_method_doc",
+   "package": "mne",
+   "kind": "function",
+   "area": "utilities",
+   "status": "out-of-scope",
+   "commands": [],
+   "api": [],
+   "oracles": [],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "utilities of MNE-Python's own code base (logging, decorators, numpy and file helpers)",
+   "deprecated": false
+  },
+  {
+   "python": "mne.utils.copytree_rw",
    "package": "mne",
    "kind": "function",
    "area": "utilities",

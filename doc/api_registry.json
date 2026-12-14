@@ -4,7 +4,7 @@
     "version": "1.1.0",
     "last_updated": "2026-07-11",
     "mne_cpp_version": "2.4.0",
-    "mne_python_ref": "1.11.0",
+    "mne_python_ref": "1.13.2",
     "mne_c_ref": "SVN r12960"
   },
   "modules": {
@@ -18262,7 +18262,7 @@
   ],
   "parity": {
     "$comment": "Qualitative MNE-CPP<->MNE-Python parity map. Hand-curated data (NOT generated): each record classifies one public MNE-Python API against the pinned reference. Existing C++ classes above with a 'mne_python'/'python_equiv' field are auto-counted as implemented and need NOT be repeated here; this array captures APIs realised as CLI tools/methods, partial coverage, genuine gaps (missing), and out-of-scope (not-applicable). scripts/parity/gap_analysis.py extracts the pinned MNE-Python inventory, checks every symbol is classified here or in 'classes', and renders doc/release/v2.4.0/mne-python-gap.{json,md}. A record or class may add 'equivalence': 'equivalent' (or 'exceeds' with an 'exceeds' note) only when its 'test' compares with embedded MNE-Python reference values; scripts/validate_api_registry.py enforces this (G6).",
-    "mne_python_pinned": "1.11",
+    "mne_python_pinned": "1.13",
     "status_values": [
       "implemented",
       "partial",
@@ -18316,6 +18316,12 @@
         "mne_cpp": "Evoked (constructed directly)",
         "note": "",
         "test": "test_fiff_io_evoked_info"
+      },
+      {
+        "python": "mne.HEDAnnotations",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no HED tags on annotations"
       },
       {
         "python": "mne.Label",
@@ -18704,6 +18710,12 @@
         "test": "test_mne_library"
       },
       {
+        "python": "mne.channels.read_meg_canonical_info",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no canonical MEG sensor sets for interpolation across systems"
+      },
+      {
         "python": "mne.channels.read_polhemus_fastscan",
         "status": "implemented",
         "mne_cpp": "mne::read_polhemus_fastscan",
@@ -19014,6 +19026,30 @@
         "status": "missing",
         "mne_cpp": "",
         "note": "sklearn helper not ported"
+      },
+      {
+        "python": "mne.decoding.read_csp",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "decoders are not saved or read"
+      },
+      {
+        "python": "mne.decoding.read_spoc",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "decoders are not saved or read"
+      },
+      {
+        "python": "mne.decoding.read_ssd",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "decoders are not saved or read"
+      },
+      {
+        "python": "mne.decoding.read_xdawn_transformer",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "decoders are not saved or read"
       },
       {
         "python": "mne.dig_mri_distances",
@@ -19393,6 +19429,12 @@
         "note": "Artemis123 reader not ported"
       },
       {
+        "python": "mne.io.read_raw_bci2k",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "BCI2000 .dat reader not ported"
+      },
+      {
         "python": "mne.io.read_raw_bdf",
         "status": "implemented",
         "mne_cpp": "read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)",
@@ -19513,6 +19555,12 @@
         "test": "test_tool_conversion_extended"
       },
       {
+        "python": "mne.io.read_raw_mef",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "MEF3 reader not ported"
+      },
+      {
         "python": "mne.io.read_raw_nedf",
         "status": "missing",
         "mne_cpp": "",
@@ -19580,6 +19628,12 @@
         "mne_cpp": "Info::write",
         "note": "",
         "test": "test_core_info"
+      },
+      {
+        "python": "mne.label_adjacency",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no adjacency of cortical labels"
       },
       {
         "python": "mne.label_sign_flip",
@@ -19895,6 +19949,12 @@
         "test": "test_dsp_eog_regression"
       },
       {
+        "python": "mne.preprocessing.GradientRemover",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no removal of fMRI gradient artifacts"
+      },
+      {
         "python": "mne.preprocessing.ICA",
         "status": "partial",
         "mne_cpp": "mne::ICA::run/excludeComponents, ExtendedInfomax",
@@ -20142,6 +20202,12 @@
         "mne_cpp": "mne::EOGRegression::fitApply",
         "note": "matrix input; no betas input or output",
         "test": "test_dsp_eog_regression"
+      },
+      {
+        "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no removal of fMRI gradient artifacts"
       },
       {
         "python": "mne.preprocessing.write_fine_calibration",
@@ -21026,6 +21092,12 @@
         "mne_cpp": "TransformSet::headToMni",
         "note": "head points only; no vertex/surface-RAS input",
         "test": "test_fiff_core_python"
+      },
+      {
+        "python": "mne.volume_label_adjacency",
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no adjacency of volume labels"
       },
       {
         "python": "mne.what",

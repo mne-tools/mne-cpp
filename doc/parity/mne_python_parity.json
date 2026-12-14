@@ -2,8 +2,8 @@
  "$schema": "./mne_python_parity.schema.json",
  "$comment": "The parity matrix of MNE-CPP against MNE-Python, mne-bids and mne-connectivity (T24.1, D58): per API of doc/parity/mne_python_inventory.json (entries) or per group (rules: fnmatch patterns, later rules and the entry win) its area, the MNE-CPP commands (<application>:<command id> of doc/parity/command_registries.json, cli:<tool> of src/tools), the library API (a class of doc/api_registry.json, Class::member, or function() of a library header), the oracle tests that compare it with MNE-Python (a registered test of src/tests, or scenario:<id> of src/tests/workflows), documented differences, or why it is out of scope. A class of doc/api_registry.json whose mne_python names an API is joined automatically. The status is computed by scripts/parity/parity_matrix.py: parity = command or API plus an oracle and no differences; partial = command or API without oracle or with differences; missing; out-of-scope. Edit this file, then run python3 scripts/parity/parity_matrix.py.",
  "packages": {
-  "mne": "1.11.0",
-  "mne-bids": "0.17.0",
+  "mne": "1.13.2",
+  "mne-bids": "0.21.0",
   "mne-connectivity": "0.9.0"
  },
  "areas": [
@@ -727,6 +727,10 @@
    "note": "no epochs image topography"
   },
   {
+   "python": "mne.Epochs.reconstruct_proj",
+   "note": "no reconstruction of the signal the SSP projectors remove"
+  },
+  {
    "python": "mne.Epochs.rename_channels",
    "note": "no renaming on epochs"
   },
@@ -741,6 +745,10 @@
   {
    "python": "mne.Epochs.reset_drop_log_selection",
    "note": "no drop log selection"
+  },
+  {
+   "python": "mne.Epochs.reset_index",
+   "note": "no drop log selection (reset_drop_log_selection, renamed in MNE-Python 1.13)"
   },
   {
    "python": "mne.Epochs.save",
@@ -1054,6 +1062,10 @@
    "note": "no whitened evoked figure"
   },
   {
+   "python": "mne.Evoked.reconstruct_proj",
+   "note": "no reconstruction of the signal the SSP projectors remove"
+  },
+  {
    "python": "mne.Evoked.rename_channels",
    "note": "no renaming"
   },
@@ -1137,6 +1149,11 @@
    "api": [
     "Forward::write"
    ]
+  },
+  {
+   "python": "mne.HEDAnnotations",
+   "area": "epochs",
+   "note": "no HED tags on annotations"
   },
   {
    "python": "mne.Info",
@@ -2112,6 +2129,10 @@
    "differences": "reads .lout and .lay layouts"
   },
   {
+   "python": "mne.channels.read_meg_canonical_info",
+   "note": "no canonical MEG sensor sets for interpolation across systems"
+  },
+  {
    "python": "mne.channels.read_polhemus_fastscan",
    "api": [
     "read_polhemus_fastscan()"
@@ -2377,13 +2398,6 @@
    ]
   },
   {
-   "python": "mne.coreg.fit_matched_points",
-   "api": [
-    "fitMatchedPoints()"
-   ],
-   "differences": "rigid fit; no scaling"
-  },
-  {
    "python": "mne.coreg.read_mri_cfg",
    "note": "the MRI scaling of a template is not ported"
   },
@@ -2574,6 +2588,22 @@
   {
    "python": "mne.decoding.get_spatial_filter_from_estimator",
    "note": "sklearn helper not ported"
+  },
+  {
+   "python": "mne.decoding.read_csp",
+   "note": "decoders are not saved or read"
+  },
+  {
+   "python": "mne.decoding.read_spoc",
+   "note": "decoders are not saved or read"
+  },
+  {
+   "python": "mne.decoding.read_ssd",
+   "note": "decoders are not saved or read"
+  },
+  {
+   "python": "mne.decoding.read_xdawn_transformer",
+   "note": "decoders are not saved or read"
   },
   {
    "python": "mne.dig_mri_distances",
@@ -2937,6 +2967,17 @@
    "view": "MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits)"
   },
   {
+   "python": "mne.gui.dipolefit",
+   "commands": [
+    "mne_analyze:analyze.dipoles.fit",
+    "mne_analyze:analyze.dipoles.select",
+    "mne_analyze:analyze.dipoles.inspect",
+    "mne_analyze:analyze.dipoles.save"
+   ],
+   "differences": "fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit",
+   "view": "MNE Analyze: the Dipoles step (fit, list, sources on the brain)"
+  },
+  {
    "python": "mne.head_to_mni",
    "area": "anatomy",
    "api": [
@@ -3197,6 +3238,10 @@
    ]
   },
   {
+   "python": "mne.io.Raw.get_annotation_spans",
+   "note": "no conversion of annotation spans to the time of the recording"
+  },
+  {
    "python": "mne.io.Raw.get_channel_types",
    "api": [
     "InfoBase::channel_type"
@@ -3339,6 +3384,10 @@
     "mne_analyze:analyze.view.sensors"
    ],
    "view": "MNE Analyze: sensors in 3-D"
+  },
+  {
+   "python": "mne.io.Raw.reconstruct_proj",
+   "note": "no reconstruction of the signal the SSP projectors remove"
   },
   {
    "python": "mne.io.Raw.rename_channels",
@@ -3524,6 +3573,10 @@
    "note": "Artemis123 reader not ported"
   },
   {
+   "python": "mne.io.read_raw_bci2k",
+   "note": "BCI2000 .dat reader not ported"
+  },
+  {
    "python": "mne.io.read_raw_bdf",
    "commands": [
     "mne_browse:browse.open"
@@ -3645,6 +3698,10 @@
    ]
   },
   {
+   "python": "mne.io.read_raw_mef",
+   "note": "MEF3 reader not ported (BIDS lists the extension)"
+  },
+  {
    "python": "mne.io.read_raw_nedf",
    "note": "NEDF reader not ported"
   },
@@ -3702,6 +3759,11 @@
   {
    "python": "mne.label.select_sources",
    "note": "no random source selection in a label"
+  },
+  {
+   "python": "mne.label_adjacency",
+   "area": "statistics",
+   "note": "no adjacency of cortical labels"
   },
   {
    "python": "mne.label_sign_flip",
@@ -4109,6 +4171,10 @@
     "test_dsp_eog_regression"
    ],
    "differences": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving"
+  },
+  {
+   "python": "mne.preprocessing.GradientRemover",
+   "note": "no removal of fMRI gradient artifacts"
   },
   {
    "python": "mne.preprocessing.ICA",
@@ -4596,6 +4662,10 @@
     "EOGRegression::fitApply"
    ],
    "differences": "matrix input; no betas input or output"
+  },
+  {
+   "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+   "note": "no removal of fMRI gradient artifacts"
   },
   {
    "python": "mne.preprocessing.write_fine_calibration",
@@ -5115,6 +5185,22 @@
     "test_stats_cluster_permutation_test"
    ],
    "note": "integer dimensions via Adjacency::chain"
+  },
+  {
+   "python": "mne.stats.erp.compute_area",
+   "note": "the ERP area and latency measures are not ported"
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_area_latency",
+   "note": "the ERP area and latency measures are not ported"
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_peak_latency",
+   "note": "the ERP area and latency measures are not ported"
+  },
+  {
+   "python": "mne.stats.erp.compute_peak",
+   "note": "the ERP area and latency measures are not ported"
   },
   {
    "python": "mne.stats.erp.compute_sme",
@@ -5727,6 +5813,13 @@
    "note": "no volumetric (affine and SDR) registration"
   },
   {
+   "python": "mne.transforms.fit_matched_points",
+   "api": [
+    "fitMatchedPoints()"
+   ],
+   "differences": "rigid fit; no scaling"
+  },
+  {
    "python": "mne.transforms.get_ras_to_neuromag_trans",
    "api": [
     "ras_to_neuromag_transform()"
@@ -5820,6 +5913,14 @@
     "SensorFieldMapper"
    ],
    "view": "MNE Analyze: the field layer on the helmet and the head"
+  },
+  {
+   "python": "mne.viz.LayeredMesh",
+   "out_of_scope": "the PyVista mesh of the Python Brain for streaming; MNE-CPP's brain views (BrainSceneView) stream source estimates with their own renderer"
+  },
+  {
+   "python": "mne.viz.clear_3d_figure",
+   "out_of_scope": "selects or drives the matplotlib, PyVista or Qt backend of the Python figures; MNE-CPP's views have their own Qt and SDL backends"
   },
   {
    "python": "mne.viz.compare_fiff",
@@ -6168,6 +6269,11 @@
    "note": "no 2-D snapshot of electrode positions"
   },
   {
+   "python": "mne.volume_label_adjacency",
+   "area": "statistics",
+   "note": "no adjacency of volume labels"
+  },
+  {
    "python": "mne.what",
    "area": "io",
    "commands": [
@@ -6343,6 +6449,10 @@
    "note": "no montage conversion to scanner RAS"
   },
   {
+   "python": "mne_bids.deface_mri",
+   "note": "no defacing of MRIs"
+  },
+  {
    "python": "mne_bids.events_file_to_annotation_kwargs",
    "api": [
     "BIDSEvent::read_tsv"
@@ -6406,8 +6516,22 @@
    "differences": "channels.tsv is written with the status of the channels; no update of an existing file"
   },
   {
+   "python": "mne_bids.open_lock",
+   "out_of_scope": "file lock helper of the Python package for parallel writes"
+  },
+  {
    "python": "mne_bids.print_dir_tree",
    "note": "no directory tree printing"
+  },
+  {
+   "python": "mne_bids.read_epochs_bids",
+   "note": "no epochs read from BIDS"
+  },
+  {
+   "python": "mne_bids.read_participants",
+   "api": [
+    "BIDSDataset::participants"
+   ]
   },
   {
    "python": "mne_bids.read_raw_bids",

@@ -2,17 +2,17 @@
 
 > **Do not hand-edit.** This is rendered from the qualitative parity data in `doc/api_registry.json` (`classes` + `parity`). To change a verdict, edit the registry and rerun `python3 scripts/parity/gap_analysis.py`.
 
-- MNE-Python reference: **1.11.0** (pinned 1.11.x)
+- MNE-Python reference: **1.13.2** (pinned 1.13.x)
 - Source of truth: `doc/api_registry.json`
 
 ## Summary
 
-- **Total public MNE-Python APIs inventoried:** 443
+- **Total public MNE-Python APIs inventoried:** 455
 - Implemented: **194**, of which **115** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **93**
-- Missing: **148**
+- Missing: **160**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **55.3%** of 435 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **53.8%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -20,17 +20,17 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| I/O & Readers | 17 | 7 | 2 | 40 | 0 | 59 |
-| Core Data Containers | 40 | 25 | 14 | 4 | 3 | 61 |
-| Preprocessing & Artifacts | 16 | 8 | 9 | 17 | 1 | 43 |
-| Channels & Montages | 15 | 8 | 10 | 16 | 1 | 42 |
+| I/O & Readers | 17 | 7 | 2 | 42 | 0 | 61 |
+| Core Data Containers | 40 | 25 | 14 | 7 | 3 | 64 |
+| Preprocessing & Artifacts | 16 | 8 | 9 | 19 | 1 | 45 |
+| Channels & Montages | 15 | 8 | 10 | 17 | 1 | 43 |
 | Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
 | Covariance & Whitening | 6 | 2 | 1 | 0 | 0 | 7 |
 | Forward Modelling | 25 | 17 | 9 | 1 | 0 | 35 |
 | Inverse & Source Estimation | 31 | 19 | 13 | 16 | 0 | 60 |
 | Source Space & Morphing | 15 | 6 | 4 | 8 | 0 | 27 |
 | Time-Frequency | 2 | 2 | 22 | 17 | 0 | 41 |
-| Decoding & Machine Learning | 4 | 0 | 4 | 14 | 2 | 24 |
+| Decoding & Machine Learning | 4 | 0 | 4 | 18 | 2 | 28 |
 | Statistics | 11 | 11 | 0 | 6 | 0 | 17 |
 | Simulation | 0 | 0 | 3 | 7 | 0 | 10 |
 | Visualisation | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -58,6 +58,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_evokeds_mff` | missing | — | EGI-MFF evoked reader not ported |
 | `mne.io.read_raw_ant` | missing | — | ANT Neuro reader not ported |
 | `mne.io.read_raw_artemis123` | missing | — | Artemis123 reader not ported |
+| `mne.io.read_raw_bci2k` | missing | — | BCI2000 .dat reader not ported |
 | `mne.io.read_raw_boxy` | missing | — | BOXY fNIRS reader not ported |
 | `mne.io.read_raw_bti` | missing | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | Neuroscan CNT reader not ported |
@@ -69,6 +70,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_raw_fil` | missing | — | FIL OPM reader not ported |
 | `mne.io.read_raw_gdf` | missing | — | GDF reader not ported |
 | `mne.io.read_raw_hitachi` | missing | — | Hitachi fNIRS reader not ported |
+| `mne.io.read_raw_mef` | missing | — | MEF3 reader not ported |
 | `mne.io.read_raw_nedf` | missing | — | NEDF reader not ported |
 | `mne.io.read_raw_neuralynx` | missing | — | Neuralynx reader not ported |
 | `mne.io.read_raw_nicolet` | missing | — | Nicolet reader not ported |
@@ -104,8 +106,11 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.vertex_to_mni` | partial | TransformSet::headToMni | head points only; no vertex/surface-RAS input |
 | `mne.write_label` | partial | writeLabel | tool-private writer; Label has no write |
 | `mne.BiHemiLabel` | missing | — | Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170) |
+| `mne.HEDAnnotations` | missing | — | no HED tags on annotations |
+| `mne.label_adjacency` | missing | — | no adjacency of cortical labels |
 | `mne.random_parcellation` | missing | — | random parcellation not ported |
 | `mne.read_lta` | missing | — | FreeSurfer LTA transform reader not ported |
+| `mne.volume_label_adjacency` | missing | — | no adjacency of volume labels |
 | `mne.write_labels_to_annot` | missing | — | no .annot writer |
 
 ### Preprocessing & Artifacts
@@ -121,6 +126,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.ica_find_eog_events` | partial | detectEog | needs an Info EOG channel; no ICA-source input |
 | `mne.preprocessing.maxwell_filter` | partial | SSS/tSSS (mne) | no movement compensation |
 | `mne.preprocessing.regress_artifact` | partial | mne::EOGRegression::fitApply | matrix input; no betas input or output |
+| `mne.preprocessing.GradientRemover` | missing | — | no removal of fMRI gradient artifacts |
 | `mne.preprocessing.annotate_break` | missing | — | break annotation not ported |
 | `mne.preprocessing.annotate_movement` | missing | AnnotateMovementParams | movement annotation not ported |
 | `mne.preprocessing.annotate_nan` | missing | — | NaN annotation not ported |
@@ -138,6 +144,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.read_ica` | missing | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | raw realignment not ported |
+| `mne.preprocessing.remove_fmri_gradient_artifact` | missing | — | no removal of fMRI gradient artifacts |
 
 ### Channels & Montages
 
@@ -149,7 +156,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.channels.find_ch_adjacency` | partial | mne::Adjacency::fromChannelPositions | distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates |
 | `mne.channels.generate_2d_layout` | partial | mne::LayoutMaker::make_layout | projects 3-D points; no direct 2-D input |
 | `mne.channels.make_dig_montage` | partial | mne::make_dig_montage | EEG electrodes and the three fiducials; no hpi or hsp arguments |
-| `mne.channels.make_standard_montage` | partial | mne::make_standard_montage | standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled |
+| `mne.channels.make_standard_montage` | partial | mne::make_standard_montage | colin27_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (fsaverage_*, spherical_*, biosemi, easycap, GSN-HydroCel, ...) are not bundled |
 | `mne.channels.read_custom_montage` | partial | mne::ASAElectrodeReader::read_elc | .elc only (as head_size=None, Nz/LPA/RPA stay electrodes); no .sfp/.loc/.bvef |
 | `mne.channels.read_vectorview_selection` | partial | mne::ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
 | `mne.read_vectorview_selection` | partial | ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
@@ -162,6 +169,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.channels.make_grid_layout` | missing | — |  |
 | `mne.channels.read_ch_adjacency` | missing | — | no reader for FieldTrip neighbour templates |
 | `mne.channels.read_dig_curry` | missing | — | Curry dig reader not ported |
+| `mne.channels.read_meg_canonical_info` | missing | — | no canonical MEG sensor sets for interpolation across systems |
 | `mne.channels.unify_bad_channels` | missing | — |  |
 | `mne.equalize_channels` | missing | — |  |
 | `mne.find_layout` | missing | — |  |
@@ -317,6 +325,10 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.decoding.cross_val_multiscore` | missing | — | cross-validation helper |
 | `mne.decoding.get_coef` | missing | — | coefficient extraction helper |
 | `mne.decoding.get_spatial_filter_from_estimator` | missing | — | sklearn helper not ported |
+| `mne.decoding.read_csp` | missing | — | decoders are not saved or read |
+| `mne.decoding.read_spoc` | missing | — | decoders are not saved or read |
+| `mne.decoding.read_ssd` | missing | — | decoders are not saved or read |
+| `mne.decoding.read_xdawn_transformer` | missing | — | decoders are not saved or read |
 
 ### Statistics
 

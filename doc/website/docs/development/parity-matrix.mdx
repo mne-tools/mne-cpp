@@ -16,37 +16,37 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 ## Summary
 
-- Reference: MNE-Python **1.11.0**, mne-bids **0.17.0**, mne-connectivity **0.9.0**.
-- APIs: **1155**; at parity **223**, partial **265**, missing **425**, out of scope **242**.
-- Machine-rendered share at parity: **24.4 %** of 913 in-scope APIs (out of scope excluded).
+- Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
+- APIs: **1190**; at parity **223**, partial **267**, missing **450**, out of scope **250**.
+- Machine-rendered share at parity: **23.7 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Data I/O | Data | 8 | 12 | 30 | 3 | 53 | 16.0 % |
-| Info, channels and montages | Data | 20 | 18 | 13 | 4 | 55 | 39.2 % |
-| Preprocessing | Preprocessing | 81 | 22 | 37 | 10 | 150 | 57.9 % |
-| Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 63 | 14 | 139 | 16.0 % |
+| Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
+| Info, channels and montages | Data | 20 | 18 | 14 | 4 | 56 | 38.5 % |
+| Preprocessing | Preprocessing | 81 | 22 | 42 | 10 | 155 | 55.9 % |
+| Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 67 | 14 | 143 | 15.5 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
-| Statistics | Statistics | 15 | 0 | 10 | 0 | 25 | 60.0 % |
-| Anatomy, coregistration and forward | Source imaging | 31 | 39 | 22 | 12 | 104 | 33.7 % |
+| Statistics | Statistics | 15 | 0 | 16 | 0 | 31 | 48.4 % |
+| Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
 | Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
-| Decoding | Decoding | 0 | 8 | 14 | 2 | 24 | 0.0 % |
+| Decoding | Decoding | 0 | 8 | 18 | 2 | 28 | 0.0 % |
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
-| Visualisation | Views | 5 | 35 | 69 | 34 | 143 | 4.6 % |
+| Visualisation | Views | 5 | 35 | 69 | 36 | 145 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
-| BIDS | Data and Batch | 2 | 6 | 26 | 0 | 34 | 5.9 % |
-| Datasets |  | 0 | 1 | 0 | 74 | 75 | 0.0 % |
-| Python utilities |  | 0 | 0 | 0 | 74 | 74 | — |
+| BIDS | Data and Batch | 2 | 7 | 29 | 1 | 39 | 5.3 % |
+| Datasets |  | 0 | 1 | 0 | 77 | 78 | 0.0 % |
+| Python utilities |  | 0 | 0 | 0 | 76 | 76 | — |
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 221 | 251 | 378 | 242 | 1092 | 26.0 % |
-| mne-bids | 2 | 6 | 26 | 0 | 34 | 5.9 % |
+| mne | 221 | 252 | 400 | 249 | 1122 | 25.3 % |
+| mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
 ## Largest gaps
@@ -54,19 +54,19 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Area | Missing | Partial |
 |---|---:|---:|
 | Visualisation | 69 | 35 |
-| Events, epochs and evoked | 63 | 42 |
+| Events, epochs and evoked | 67 | 42 |
+| Preprocessing | 42 | 22 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
-| Preprocessing | 37 | 22 |
-| Data I/O | 30 | 12 |
-| BIDS | 26 | 6 |
-| Anatomy, coregistration and forward | 22 | 39 |
+| Data I/O | 32 | 12 |
+| BIDS | 29 | 7 |
+| Anatomy, coregistration and forward | 22 | 40 |
 
 ## Data I/O
 
 Readers of the recording formats, FIFF measurement info and exports.
 
-8 at parity, 12 partial, 30 missing, 3 out of scope.
+8 at parity, 12 partial, 32 missing, 3 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -95,6 +95,7 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.export.export_evokeds_mff` | missing | — | — | EGI-MFF evoked export not ported |
 | `mne.io.read_raw_ant` | missing | — | — | ANT Neuro reader not ported |
 | `mne.io.read_raw_artemis123` | missing | — | — | Artemis123 reader not ported |
+| `mne.io.read_raw_bci2k` | missing | — | — | BCI2000 .dat reader not ported |
 | `mne.io.read_raw_boxy` | missing | — | — | BOXY fNIRS reader not ported |
 | `mne.io.read_raw_bti` | missing | — | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | — | Neuroscan CNT reader not ported |
@@ -106,6 +107,7 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_fil` | missing | — | — | FIL OPM reader not ported |
 | `mne.io.read_raw_gdf` | missing | — | — | GDF reader not ported |
 | `mne.io.read_raw_hitachi` | missing | — | — | Hitachi fNIRS reader not ported |
+| `mne.io.read_raw_mef` | missing | — | — | MEF3 reader not ported (BIDS lists the extension) |
 | `mne.io.read_raw_nedf` | missing | — | — | NEDF reader not ported |
 | `mne.io.read_raw_neuralynx` | missing | — | — | Neuralynx reader not ported |
 | `mne.io.read_raw_nicolet` | missing | — | — | Nicolet reader not ported |
@@ -131,7 +133,7 @@ Out of scope:
 
 Measurement info, channel picks and types, montages, digitization and layouts.
 
-20 at parity, 18 partial, 13 missing, 4 out of scope.
+20 at parity, 18 partial, 14 missing, 4 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -166,7 +168,7 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.channels.generate_2d_layout` | partial | `LayoutMaker::make_layout` | — | differs: projects 3-D points; no direct 2-D input |
 | `mne.channels.make_dig_montage` | partial | `make_dig_montage()` | `test_channels_standard_montage` | differs: EEG electrodes and the three fiducials; no hpi or hsp arguments |
 | `mne.channels.make_eeg_layout` | partial | `cli:mne_make_eeg_layout`; `LayoutMaker::make_layout` | — |  |
-| `mne.channels.make_standard_montage` | partial | `mne_digitize:digitize.montage`; `make_standard_montage()` | `test_channels_standard_montage` | differs: standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled |
+| `mne.channels.make_standard_montage` | partial | `mne_digitize:digitize.montage`; `make_standard_montage()` | `test_channels_standard_montage` | differs: colin27_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (fsaverage_*, spherical_*, biosemi, easycap, GSN-HydroCel, ...) are not bundled |
 | `mne.channels.read_custom_montage` | partial | `ASAElectrodeReader::read_elc` | — | differs: .elc only (as head_size=None, Nz/LPA/RPA stay electrodes); no .sfp/.loc/.bvef |
 | `mne.channels.read_layout` | partial | `Layout` | — | differs: reads .lout and .lay layouts |
 | `mne.channels.transform_to_head` | partial | `DigPointSet::transform_to_head` | `test_core_transform` | differs: Fiducials must be present (no sphere-projected fallback). |
@@ -182,6 +184,7 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.channels.make_grid_layout` | missing | — | — |  |
 | `mne.channels.read_ch_adjacency` | missing | — | — | no reader for FieldTrip neighbour templates |
 | `mne.channels.read_dig_curry` | missing | — | — | Curry dig reader not ported |
+| `mne.channels.read_meg_canonical_info` | missing | — | — | no canonical MEG sensor sets for interpolation across systems |
 | `mne.channels.unify_bad_channels` | missing | — | — |  |
 | `mne.equalize_channels` | missing | — | — |  |
 | `mne.find_layout` | missing | — | — |  |
@@ -195,7 +198,7 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-81 at parity, 22 partial, 37 missing, 10 out of scope.
+81 at parity, 22 partial, 42 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -307,8 +310,11 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.chpi.extract_chpi_locs_kit` | missing | — | — | KIT head localisation is not read |
 | `mne.chpi.get_active_chpi` | missing | — | — | no count of active coils over time |
 | `mne.chpi.refit_hpi` | missing | — | — | no refit of the digitized HPI coils |
+| `mne.io.Raw.get_annotation_spans` | missing | — | — | no conversion of annotation spans to the time of the recording |
 | `mne.io.Raw.get_montage` | missing | — | — | no montage from a recording's digitization |
 | `mne.io.Raw.interpolate_to` | missing | — | — | no interpolation to another montage |
+| `mne.io.Raw.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
+| `mne.preprocessing.GradientRemover` | missing | — | — | no removal of fMRI gradient artifacts |
 | `mne.preprocessing.ICA.find_bads_ref` | missing | — | — | no reference-channel ICA criterion |
 | `mne.preprocessing.ICA.save` | missing | — | — | no writer of ICA solutions |
 | `mne.preprocessing.apply_pca_obs` | missing | — | — | PCA-OBS cardiac removal not ported |
@@ -319,6 +325,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.equalize_bads` | missing | — | — |  |
 | `mne.preprocessing.eyetracking.Calibration` | missing | — | — | eye-tracking processing is not ported |
 | `mne.preprocessing.eyetracking.convert_units` | missing | — | — | eye-tracking processing is not ported |
+| `mne.preprocessing.eyetracking.find_blinks` | missing | — | — | eye-tracking processing is not ported |
 | `mne.preprocessing.eyetracking.get_screen_visual_angle` | missing | — | — | eye-tracking processing is not ported |
 | `mne.preprocessing.eyetracking.interpolate_blinks` | missing | — | — | eye-tracking processing is not ported |
 | `mne.preprocessing.eyetracking.read_eyelink_calibration` | missing | — | — | eye-tracking processing is not ported |
@@ -339,6 +346,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.read_ica` | missing | — | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | — | raw realignment not ported |
+| `mne.preprocessing.remove_fmri_gradient_artifact` | missing | — | — | no removal of fMRI gradient artifacts |
 
 Out of scope:
 
@@ -352,7 +360,7 @@ Out of scope:
 
 Events, annotations, epochs, averaging and evoked responses.
 
-20 at parity, 42 partial, 63 missing, 14 out of scope.
+20 at parity, 42 partial, 67 missing, 14 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -437,10 +445,12 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Epochs.interpolate_bads` | missing | — | — | no interpolation of bad channels |
 | `mne.Epochs.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.Epochs.pick_types` | missing | — | — | use pick_channels with InfoBase::pick_types; deprecated in MNE-Python |
+| `mne.Epochs.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
 | `mne.Epochs.rename_channels` | missing | — | — | no renaming on epochs |
 | `mne.Epochs.reorder_channels` | missing | — | — | no channel reordering |
 | `mne.Epochs.resample` | missing | — | — | no resampling of epochs |
-| `mne.Epochs.reset_drop_log_selection` | missing | — | — | no drop log selection |
+| `mne.Epochs.reset_drop_log_selection` | missing | — | — | no drop log selection; deprecated in MNE-Python |
+| `mne.Epochs.reset_index` | missing | — | — | no drop log selection (reset_drop_log_selection, renamed in MNE-Python 1.13) |
 | `mne.Epochs.save` | missing | — | — | no writer of -epo.fif files |
 | `mne.Epochs.savgol_filter` | missing | — | — | no Savitzky-Golay filter |
 | `mne.Epochs.set_annotations` | missing | — | — | epochs have no annotations |
@@ -463,6 +473,7 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.interpolate_bads` | missing | — | — | no interpolation of bad channels (EvokedSet drops them) |
 | `mne.Evoked.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.Evoked.pick_types` | missing | — | — | no picks by type on evoked; deprecated in MNE-Python |
+| `mne.Evoked.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
 | `mne.Evoked.rename_channels` | missing | — | — | no renaming |
 | `mne.Evoked.reorder_channels` | missing | — | — | no channel reordering |
 | `mne.Evoked.resample` | missing | — | — | no resampling of evoked data |
@@ -471,6 +482,7 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.set_meas_date` | missing | — | — | no change of dates |
 | `mne.Evoked.set_montage` | missing | — | — | no montage on evoked data |
 | `mne.Evoked.shift_time` | missing | — | — | no time shift |
+| `mne.HEDAnnotations` | missing | — | — | no HED tags on annotations |
 | `mne.epochs.EpochsFIF` | missing | — | — | no reader of -epo.fif files |
 | `mne.epochs.average_movements` | missing | — | — | no movement-compensated averaging |
 | `mne.epochs.bootstrap` | missing | — | — | no bootstrap of epochs |
@@ -638,7 +650,7 @@ mne-connectivity: spectral, envelope and effective connectivity.
 
 Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 
-15 at parity, 0 partial, 10 missing, 0 out of scope.
+15 at parity, 0 partial, 16 missing, 0 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -657,22 +669,28 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 | `mne.stats.spatio_temporal_cluster_test` | parity | `ClusterPermutationTest` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.ttest_1samp_no_p` | parity | `ClusterPermutationTest`, `TTest` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.ttest_ind_no_p` | parity | `ClusterPermutationTest` | `test_stats_cluster_permutation_test` |  |
+| `mne.label_adjacency` | missing | — | — | no adjacency of cortical labels |
 | `mne.spatial_dist_adjacency` | missing | — | — | no distance-based source adjacency |
 | `mne.spatial_inter_hemi_adjacency` | missing | — | — | no inter-hemisphere adjacency |
 | `mne.spatio_temporal_dist_adjacency` | missing | — | — | no distance-based source adjacency |
 | `mne.stats.bootstrap_confidence_interval` | missing | — | — | bootstrap CI not ported |
+| `mne.stats.erp.compute_area` | missing | — | — | the ERP area and latency measures are not ported |
+| `mne.stats.erp.compute_frac_area_latency` | missing | — | — | the ERP area and latency measures are not ported |
+| `mne.stats.erp.compute_frac_peak_latency` | missing | — | — | the ERP area and latency measures are not ported |
+| `mne.stats.erp.compute_peak` | missing | — | — | the ERP area and latency measures are not ported |
 | `mne.stats.erp.compute_sme` | missing | — | — | no standardised measurement error |
 | `mne.stats.f_mway_rm` | missing | — | — | RM-ANOVA not ported |
 | `mne.stats.f_threshold_mway_rm` | missing | — | — | RM-ANOVA threshold not ported |
 | `mne.stats.linear_regression` | missing | — | — | channel-wise regression not ported |
 | `mne.stats.linear_regression_raw` | missing | — | — | raw linear regression (rERP) not ported |
 | `mne.stats.summarize_clusters_stc` | missing | — | — | cluster summary stc not ported |
+| `mne.volume_label_adjacency` | missing | — | — | no adjacency of volume labels |
 
 ## Anatomy, coregistration and forward
 
 Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forward solution.
 
-31 at parity, 39 partial, 22 missing, 12 out of scope.
+31 at parity, 40 partial, 22 missing, 12 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -716,7 +734,6 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.convert_forward_solution` | partial | `Forward` | `test_fwd_python` | differs: fixed/free orientation |
 | `mne.coreg.Coregistration` | partial | `mne_analyze:analyze.coreg.fit_fiducials`, `mne_analyze:analyze.coreg.fit_icp`, `mne_analyze:analyze.coreg.omit`, `mne_analyze:analyze.coreg.reset`; `Coregistration`, `HeadToMriFit` | `test_fwd_head_to_mri_fit`, `scenario:mne-analyze/cookbook-walkthrough` | differs: no MRI scaling (scale_mri); fits rotation and translation |
 | `mne.coreg.coregister_fiducials` | partial | `mne_analyze:analyze.coreg.fit_fiducials`; `HeadToMriFit` | — |  |
-| `mne.coreg.fit_matched_points` | partial | `fitMatchedPoints()` | — | differs: rigid fit; no scaling |
 | `mne.decimate_surface` | partial | `BEMSurface::makeScalpSurfaces` | — | differs: BEMSurface input only; vertex (not triangle) target |
 | `mne.dig_mri_distances` | partial | `mne_analyze:analyze.coreg.status`; `HeadToMriFit` | — | differs: the distances of the coregistration's points to the scalp, without the info/trans/subject wrapper |
 | `mne.forward.compute_orient_prior` | partial | `Forward::compute_orient_prior` | `test_mne_forward_ops` | differs: a Cartesian forward with loose &lt; 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises) |
@@ -725,6 +742,7 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.get_volume_labels_from_aseg` | partial | `AtlasLookup::load` | — | differs: loads aseg; no listing of present labels |
 | `mne.grade_to_vertices` | partial | `SourceSpace::gradeToVertices` | `test_fwd_source_space_ops_python` | differs: Integer grade; grade=None and vertex lists need no computation. |
 | `mne.gui.coregistration` | partial | `mne_analyze:analyze.coreg.fiducials`, `mne_analyze:analyze.coreg.fit_icp`, `mne_analyze:analyze.coreg.nudge`, `mne_analyze:analyze.coreg.save`; view: MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits) | — | differs: no MRI scaling |
+| `mne.gui.dipolefit` | partial | `mne_analyze:analyze.dipoles.fit`, `mne_analyze:analyze.dipoles.select`, `mne_analyze:analyze.dipoles.inspect`, `mne_analyze:analyze.dipoles.save`; view: MNE Analyze: the Dipoles step (fit, list, sources on the brain) | — | differs: fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit |
 | `mne.head_to_mni` | partial | `TransformSet::headToMni` | `test_fiff_core_python` | differs: head points only; MNI transform from talairach.xfm |
 | `mne.head_to_mri` | partial | `Transform::apply_inverse_trans` | `test_core_transform` | differs: kind='mri' only; kind='ras' and unscale are not ported. |
 | `mne.make_field_map` | partial | `mne_analyze:analyze.view.field`; `FieldMap::computeMegMapping`, `FieldMap::computeEegMapping` | `test_field_map` | differs: mapping matrices; no evoked/trans/subject wrapper |
@@ -740,6 +758,7 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.transform_surface_to` | partial | `BEMSurfaceSet::transform` | — |  |
 | `mne.transforms.apply_trans` | partial | `Transform::apply_trans` | — |  |
 | `mne.transforms.combine_transforms` | partial | `Transform::combine` | — |  |
+| `mne.transforms.fit_matched_points` | partial | `fitMatchedPoints()` | — | differs: rigid fit; no scaling |
 | `mne.transforms.read_ras_mni_t` | partial | `read_mni_transform()` | — |  |
 | `mne.vertex_to_mni` | partial | `TransformSet::headToMni` | — | differs: head points only; no vertex/surface-RAS input |
 | `mne.write_bem_surfaces` | partial | `BEMSurfaceSet::write` | — |  |
@@ -916,7 +935,7 @@ Out of scope:
 
 Spatial filters, estimators and encoding models.
 
-0 at parity, 8 partial, 14 missing, 2 out of scope.
+0 at parity, 8 partial, 18 missing, 2 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -942,6 +961,10 @@ Spatial filters, estimators and encoding models.
 | `mne.decoding.cross_val_multiscore` | missing | — | — | cross-validation helper |
 | `mne.decoding.get_coef` | missing | — | — | coefficient extraction helper |
 | `mne.decoding.get_spatial_filter_from_estimator` | missing | — | — | sklearn helper not ported |
+| `mne.decoding.read_csp` | missing | — | — | decoders are not saved or read |
+| `mne.decoding.read_spoc` | missing | — | — | decoders are not saved or read |
+| `mne.decoding.read_ssd` | missing | — | — | decoders are not saved or read |
+| `mne.decoding.read_xdawn_transformer` | missing | — | — | decoders are not saved or read |
 
 Out of scope:
 
@@ -980,7 +1003,7 @@ Simulated source estimates, evoked and raw data.
 
 Figures of MNE-Python and the MNE-CPP view that shows the same.
 
-5 at parity, 35 partial, 69 missing, 34 out of scope.
+5 at parity, 35 partial, 69 missing, 36 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -1097,7 +1120,8 @@ Figures of MNE-Python and the MNE-CPP view that shows the same.
 Out of scope:
 
 - matplotlib layout helper of the Python figures, not an analysis: `mne.viz.ClickableImage`, `mne.viz.add_background_image`, `mne.viz.adjust_axes`, `mne.viz.centers_to_edges`, `mne.viz.circular_layout`, `mne.viz.concatenate_images`, `mne.viz.iter_topography`
-- selects or drives the matplotlib, PyVista or Qt backend of the Python figures; MNE-CPP's views have their own Qt and SDL backends: `mne.viz.Figure3D`, `mne.viz.close_3d_figure`, `mne.viz.close_all_3d_figures`, `mne.viz.create_3d_figure`, `mne.viz.get_3d_backend`, `mne.viz.get_brain_class`, `mne.viz.get_browser_backend`, `mne.viz.set_3d_backend`, `mne.viz.set_3d_options`, `mne.viz.set_browser_backend`, `mne.viz.use_3d_backend`, `mne.viz.use_browser_backend`
+- selects or drives the matplotlib, PyVista or Qt backend of the Python figures; MNE-CPP's views have their own Qt and SDL backends: `mne.viz.Figure3D`, `mne.viz.clear_3d_figure`, `mne.viz.close_3d_figure`, `mne.viz.close_all_3d_figures`, `mne.viz.create_3d_figure`, `mne.viz.get_3d_backend`, `mne.viz.get_brain_class`, `mne.viz.get_browser_backend`, `mne.viz.set_3d_backend`, `mne.viz.set_3d_options`, `mne.viz.set_browser_backend`, `mne.viz.use_3d_backend`, `mne.viz.use_browser_backend`
+- the PyVista mesh of the Python Brain for streaming; MNE-CPP's brain views (BrainSceneView) stream source estimates with their own renderer: `mne.viz.LayeredMesh`
 - title of a PyVista figure: `mne.viz.set_3d_title`
 - event bus that links matplotlib and PyVista figures; MNE-CPP's views share state through the session and its commands: `mne.viz.ui_events.ChannelsSelect`, `mne.viz.ui_events.ColormapRange`, `mne.viz.ui_events.Contours`, `mne.viz.ui_events.FigureClosing`, `mne.viz.ui_events.PlaybackSpeed`, `mne.viz.ui_events.TimeChange`, `mne.viz.ui_events.UIEvent`, `mne.viz.ui_events.VertexSelect`, `mne.viz.ui_events.disable_ui_events`, `mne.viz.ui_events.link`, `mne.viz.ui_events.publish`, `mne.viz.ui_events.subscribe`, `mne.viz.ui_events.unlink`, `mne.viz.ui_events.unsubscribe`
 
@@ -1143,7 +1167,7 @@ Out of scope:
 
 mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 
-2 at parity, 6 partial, 26 missing, 0 out of scope.
+2 at parity, 7 partial, 29 missing, 1 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -1154,6 +1178,7 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.get_entity_vals` | partial | `BIDSDataset` | — | no listing of the entity values of a dataset |
 | `mne_bids.make_dataset_description` | partial | `BIDSDatasetDescription::write` | — |  |
 | `mne_bids.mark_channels` | partial | `BIDSChannel::write_tsv` | — | differs: channels.tsv is written with the status of the channels; no update of an existing file |
+| `mne_bids.read_participants` | partial | `BIDSDataset::participants` | — |  |
 | `mne_bids.write_raw_bids` | partial | `mne_digitize:digitize.save_bids`, `cli:mne_mna_bids_converter`; `BIDSRawData::write` | `test_acq_fiff_head_digitization` | differs: writes the raw data with channels, electrodes, events and coordinate system sidecars; the oracle compares the digitization sidecars |
 | `mne_bids.anonymize_dataset` | missing | — | — | no anonymization of a BIDS dataset |
 | `mne_bids.convert_montage_to_mri` | missing | — | — | no montage conversion to MRI coordinates |
@@ -1164,6 +1189,8 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.copyfiles.copyfile_edf` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
 | `mne_bids.copyfiles.copyfile_eeglab` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
 | `mne_bids.copyfiles.copyfile_kit` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
+| `mne_bids.copyfiles.copyfile_mef` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
+| `mne_bids.deface_mri` | missing | — | — | no defacing of MRIs |
 | `mne_bids.get_anat_landmarks` | missing | — | — | no anatomical landmarks of a T1 in BIDS |
 | `mne_bids.get_anonymization_daysback` | missing | — | — | no BIDS anonymization |
 | `mne_bids.get_bids_path_from_fname` | missing | — | — | no BIDSPath from a file name |
@@ -1173,6 +1200,7 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.inspect_dataset` | missing | — | — | no interactive inspection of a BIDS dataset |
 | `mne_bids.make_report` | missing | — | — | no BIDS dataset report |
 | `mne_bids.print_dir_tree` | missing | — | — | no directory tree printing |
+| `mne_bids.read_epochs_bids` | missing | — | — | no epochs read from BIDS |
 | `mne_bids.search_folder_for_text` | missing | — | — | no text search in a dataset |
 | `mne_bids.stats.count_events` | missing | — | — | no event counts over a dataset |
 | `mne_bids.template_to_head` | missing | — | — | no template montage to head conversion |
@@ -1182,11 +1210,15 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.write_meg_calibration` | missing | — | — | no writer of the MEG fine calibration into BIDS |
 | `mne_bids.write_meg_crosstalk` | missing | — | — | no writer of the MEG cross-talk into BIDS |
 
+Out of scope:
+
+- file lock helper of the Python package for parallel writes: `mne_bids.open_lock`
+
 ## Datasets
 
 Fetchers of the example datasets of the Python tutorials.
 
-0 at parity, 1 partial, 0 missing, 74 out of scope.
+0 at parity, 1 partial, 0 missing, 77 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -1194,16 +1226,16 @@ Fetchers of the example datasets of the Python tutorials.
 
 Out of scope:
 
-- downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data): `mne.datasets.brainstorm.bst_auditory.data_path`, `mne.datasets.brainstorm.bst_auditory.description`, `mne.datasets.brainstorm.bst_auditory.get_version`, `mne.datasets.brainstorm.bst_phantom_ctf.data_path`, `mne.datasets.brainstorm.bst_phantom_ctf.description`, `mne.datasets.brainstorm.bst_phantom_ctf.get_version`, `mne.datasets.brainstorm.bst_phantom_elekta.data_path`, `mne.datasets.brainstorm.bst_phantom_elekta.description`, `mne.datasets.brainstorm.bst_phantom_elekta.get_version`, `mne.datasets.brainstorm.bst_raw.data_path`, `mne.datasets.brainstorm.bst_raw.description`, `mne.datasets.brainstorm.bst_raw.get_version`, `mne.datasets.brainstorm.bst_raw.requires_bstraw_data`, `mne.datasets.brainstorm.bst_resting.data_path`, `mne.datasets.brainstorm.bst_resting.description`, `mne.datasets.brainstorm.bst_resting.get_version`, `mne.datasets.default_path`, `mne.datasets.eegbci.data_path`, `mne.datasets.eegbci.load_data`, `mne.datasets.eegbci.standardize`, `mne.datasets.epilepsy_ecog.data_path`, `mne.datasets.epilepsy_ecog.get_version`, `mne.datasets.erp_core.data_path`, `mne.datasets.erp_core.get_version`, `mne.datasets.eyelink.data_path`, `mne.datasets.eyelink.get_version`, `mne.datasets.fetch_aparc_sub_parcellation`, `mne.datasets.fetch_dataset`, `mne.datasets.fetch_fsaverage`, `mne.datasets.fetch_hcp_mmp_parcellation`, `mne.datasets.fetch_infant_template`, `mne.datasets.fetch_phantom`, `mne.datasets.fieldtrip_cmc.data_path`, `mne.datasets.fieldtrip_cmc.get_version`, `mne.datasets.fnirs_motor.data_path`, `mne.datasets.fnirs_motor.get_version`, `mne.datasets.has_dataset`, `mne.datasets.hf_sef.data_path`, `mne.datasets.kiloword.data_path`, `mne.datasets.kiloword.get_version`, `mne.datasets.limo.data_path`, `mne.datasets.limo.load_data`, `mne.datasets.misc.data_path`, `mne.datasets.mtrf.data_path`, `mne.datasets.mtrf.get_version`, `mne.datasets.multimodal.data_path`, `mne.datasets.multimodal.get_version`, `mne.datasets.opm.data_path`, `mne.datasets.opm.get_version`, `mne.datasets.phantom_4dbti.data_path`, `mne.datasets.phantom_4dbti.get_version`, `mne.datasets.phantom_kernel.data_path`, `mne.datasets.phantom_kernel.get_version`, `mne.datasets.phantom_kit.data_path`, `mne.datasets.phantom_kit.get_version`, `mne.datasets.refmeg_noise.data_path`, `mne.datasets.refmeg_noise.get_version`, `mne.datasets.sample.get_version`, `mne.datasets.sleep_physionet.age.fetch_data`, `mne.datasets.sleep_physionet.temazepam.fetch_data`, `mne.datasets.somato.data_path`, `mne.datasets.somato.get_version`, `mne.datasets.spm_face.data_path`, `mne.datasets.spm_face.get_version`, `mne.datasets.spm_face.requires_spm_data`, `mne.datasets.ssvep.data_path`, `mne.datasets.ssvep.get_version`, `mne.datasets.testing.data_path`, `mne.datasets.testing.get_version`, `mne.datasets.testing.requires_testing_data`, `mne.datasets.ucl_opm_auditory.data_path`, `mne.datasets.ucl_opm_auditory.get_version`, `mne.datasets.visual_92_categories.data_path`, `mne.datasets.visual_92_categories.get_version`
+- downloads and caches the example data of the Python tutorials; MNE-CPP reads local data (scripts/data, resources/data): `mne.datasets.brainstorm.bst_auditory.data_path`, `mne.datasets.brainstorm.bst_auditory.description`, `mne.datasets.brainstorm.bst_auditory.get_version`, `mne.datasets.brainstorm.bst_phantom_ctf.data_path`, `mne.datasets.brainstorm.bst_phantom_ctf.description`, `mne.datasets.brainstorm.bst_phantom_ctf.get_version`, `mne.datasets.brainstorm.bst_phantom_elekta.data_path`, `mne.datasets.brainstorm.bst_phantom_elekta.description`, `mne.datasets.brainstorm.bst_phantom_elekta.get_version`, `mne.datasets.brainstorm.bst_raw.data_path`, `mne.datasets.brainstorm.bst_raw.description`, `mne.datasets.brainstorm.bst_raw.get_version`, `mne.datasets.brainstorm.bst_raw.requires_bstraw_data`, `mne.datasets.brainstorm.bst_resting.data_path`, `mne.datasets.brainstorm.bst_resting.description`, `mne.datasets.brainstorm.bst_resting.get_version`, `mne.datasets.default_path`, `mne.datasets.eegbci.data_path`, `mne.datasets.eegbci.load_data`, `mne.datasets.eegbci.standardize`, `mne.datasets.epilepsy_ecog.data_path`, `mne.datasets.epilepsy_ecog.get_version`, `mne.datasets.erp_core.data_path`, `mne.datasets.erp_core.fetch_file`, `mne.datasets.erp_core.get_version`, `mne.datasets.eyelink.data_path`, `mne.datasets.eyelink.get_version`, `mne.datasets.fetch_aparc_sub_parcellation`, `mne.datasets.fetch_dataset`, `mne.datasets.fetch_fsaverage`, `mne.datasets.fetch_hcp_mmp_parcellation`, `mne.datasets.fetch_infant_template`, `mne.datasets.fetch_phantom`, `mne.datasets.fieldtrip_cmc.data_path`, `mne.datasets.fieldtrip_cmc.get_version`, `mne.datasets.fnirs_motor.data_path`, `mne.datasets.fnirs_motor.get_version`, `mne.datasets.has_dataset`, `mne.datasets.hf_sef.data_path`, `mne.datasets.kiloword.data_path`, `mne.datasets.kiloword.get_version`, `mne.datasets.limo.data_path`, `mne.datasets.limo.load_data`, `mne.datasets.lite_data.data_path`, `mne.datasets.lite_data.get_version`, `mne.datasets.misc.data_path`, `mne.datasets.mtrf.data_path`, `mne.datasets.mtrf.get_version`, `mne.datasets.multimodal.data_path`, `mne.datasets.multimodal.get_version`, `mne.datasets.opm.data_path`, `mne.datasets.opm.get_version`, `mne.datasets.phantom_4dbti.data_path`, `mne.datasets.phantom_4dbti.get_version`, `mne.datasets.phantom_kernel.data_path`, `mne.datasets.phantom_kernel.get_version`, `mne.datasets.phantom_kit.data_path`, `mne.datasets.phantom_kit.get_version`, `mne.datasets.refmeg_noise.data_path`, `mne.datasets.refmeg_noise.get_version`, `mne.datasets.sample.get_version`, `mne.datasets.sleep_physionet.age.fetch_data`, `mne.datasets.sleep_physionet.temazepam.fetch_data`, `mne.datasets.somato.data_path`, `mne.datasets.somato.get_version`, `mne.datasets.spm_face.data_path`, `mne.datasets.spm_face.get_version`, `mne.datasets.spm_face.requires_spm_data`, `mne.datasets.ssvep.data_path`, `mne.datasets.ssvep.get_version`, `mne.datasets.testing.data_path`, `mne.datasets.testing.get_version`, `mne.datasets.testing.requires_testing_data`, `mne.datasets.ucl_opm_auditory.data_path`, `mne.datasets.ucl_opm_auditory.get_version`, `mne.datasets.visual_92_categories.data_path`, `mne.datasets.visual_92_categories.get_version`
 
 ## Python utilities
 
 Configuration, logging, CUDA and helpers of the Python code base.
 
-0 at parity, 0 partial, 0 missing, 74 out of scope.
+0 at parity, 0 partial, 0 missing, 76 out of scope.
 
 Out of scope:
 
 - CUDA through CuPy for Python; MNE-CPP computes on the CPU with Eigen and renders on its own GPU backends: `mne.cuda.get_cuda_memory`, `mne.cuda.init_cuda`, `mne.cuda.set_cuda_device`
 - configuration, logging, caching and documentation helpers of the Python package: `mne.get_config`, `mne.get_config_path`, `mne.open_docs`, `mne.open_report`, `mne.set_cache_dir`, `mne.set_config`, `mne.set_log_file`, `mne.set_log_level`, `mne.set_memmap_min_size`, `mne.sys_info`, `mne.use_log_level`, `mne.verbose`
-- utilities of MNE-Python's own code base (logging, decorators, numpy and file helpers): `mne.utils.ArgvSetter`, `mne.utils.Bunch`, `mne.utils.BunchConst`, `mne.utils.BunchConstNamed`, `mne.utils.ClosingStringIO`, `mne.utils.ExtendedTimeMixin`, `mne.utils.GetEpochsMixin`, `mne.utils.ProgressBar`, `mne.utils.SizeMixin`, `mne.utils.TimeMixin`, `mne.utils.array_split_idx`, `mne.utils.assert_and_remove_boundary_annot`, `mne.utils.assert_dig_allclose`, `mne.utils.assert_meg_snr`, `mne.utils.assert_object_equal`, `mne.utils.assert_snr`, `mne.utils.assert_stcs_equal`, `mne.utils.buggy_mkl_svd`, `mne.utils.catch_logging`, `mne.utils.check_fname`, `mne.utils.check_random_state`, `mne.utils.check_version`, `mne.utils.compute_corr`, `mne.utils.copy_doc`, `mne.utils.copy_function_doc_to_method_doc`, `mne.utils.create_slices`, `mne.utils.deprecated`, `mne.utils.deprecated_alias`, `mne.utils.eigh`, `mne.utils.fill_doc`, `mne.utils.filter_out_warnings`, `mne.utils.get_subjects_dir`, `mne.utils.has_freesurfer`, `mne.utils.has_mne_c`, `mne.utils.hashfunc`, `mne.utils.legacy`, `mne.utils.linkcode_resolve`, `mne.utils.object_diff`, `mne.utils.object_hash`, `mne.utils.object_size`, `mne.utils.pformat`, `mne.utils.pinv`, `mne.utils.pinvh`, `mne.utils.random_permutation`, `mne.utils.repr_html`, `mne.utils.requires_freesurfer`, `mne.utils.requires_good_network`, `mne.utils.requires_mne`, `mne.utils.requires_mne_mark`, `mne.utils.requires_openmeeg_mark`, `mne.utils.run_command_if_main`, `mne.utils.run_subprocess`, `mne.utils.running_subprocess`, `mne.utils.sizeof_fmt`, `mne.utils.split_list`, `mne.utils.sqrtm_sym`, `mne.utils.sum_squared`, `mne.utils.warn`, `mne.utils.wrapped_stdout`
+- utilities of MNE-Python's own code base (logging, decorators, numpy and file helpers): `mne.utils.ArgvSetter`, `mne.utils.Bunch`, `mne.utils.BunchConst`, `mne.utils.BunchConstNamed`, `mne.utils.ClosingStringIO`, `mne.utils.ExtendedTimeMixin`, `mne.utils.GetEpochsMixin`, `mne.utils.NamedInt`, `mne.utils.ProgressBar`, `mne.utils.SizeMixin`, `mne.utils.TimeMixin`, `mne.utils.array_split_idx`, `mne.utils.assert_and_remove_boundary_annot`, `mne.utils.assert_dig_allclose`, `mne.utils.assert_meg_snr`, `mne.utils.assert_object_equal`, `mne.utils.assert_snr`, `mne.utils.assert_stcs_equal`, `mne.utils.buggy_mkl_svd`, `mne.utils.catch_logging`, `mne.utils.check_fname`, `mne.utils.check_random_state`, `mne.utils.check_version`, `mne.utils.compute_corr`, `mne.utils.copy_doc`, `mne.utils.copy_function_doc_to_method_doc`, `mne.utils.copytree_rw`, `mne.utils.create_slices`, `mne.utils.deprecated`, `mne.utils.deprecated_alias`, `mne.utils.eigh`, `mne.utils.fill_doc`, `mne.utils.filter_out_warnings`, `mne.utils.get_subjects_dir`, `mne.utils.has_freesurfer`, `mne.utils.has_mne_c`, `mne.utils.hashfunc`, `mne.utils.legacy`, `mne.utils.linkcode_resolve`, `mne.utils.object_diff`, `mne.utils.object_hash`, `mne.utils.object_size`, `mne.utils.pformat`, `mne.utils.pinv`, `mne.utils.pinvh`, `mne.utils.random_permutation`, `mne.utils.repr_html`, `mne.utils.requires_freesurfer`, `mne.utils.requires_good_network`, `mne.utils.requires_mne`, `mne.utils.requires_mne_mark`, `mne.utils.requires_openmeeg_mark`, `mne.utils.run_command_if_main`, `mne.utils.run_subprocess`, `mne.utils.running_subprocess`, `mne.utils.sizeof_fmt`, `mne.utils.split_list`, `mne.utils.sqrtm_sym`, `mne.utils.sum_squared`, `mne.utils.warn`, `mne.utils.wrapped_stdout`

@@ -28,7 +28,7 @@ Usage::
 
     # in the pinned reference environment (scripts/parity/reference.py)
     python3 scripts/parity/parity_inventory.py \\
-        --source mne-bids=<mne-bids-0.17.0 source tree> \\
+        --source mne-bids=<mne-bids-0.21.0 source tree> \\
         --source mne-connectivity=<mne_connectivity-0.9.0 sdist>
 """
 

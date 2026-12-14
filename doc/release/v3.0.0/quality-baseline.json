@@ -1128,15 +1128,15 @@
       "qt_new_unparented": 0
     },
     "G6_parity": {
-      "reference": "1.11.0",
+      "reference": "1.13.2",
       "unpinned_ci_packages": [],
       "lock_file": "scripts/parity/reference_lock.json",
       "lock_mismatch": [],
-      "inventoried_apis": 443,
+      "inventoried_apis": 455,
       "by_status": {
         "implemented": 194,
         "partial": 93,
-        "missing": 148,
+        "missing": 160,
         "not-applicable": 8
       },
       "claims": 395,
@@ -1154,16 +1154,16 @@
       },
       "equivalence_without_static_evidence": [],
       "parity_matrix": {
-        "apis": 1155,
-        "in_scope": 913,
+        "apis": 1190,
+        "in_scope": 940,
         "by_status": {
           "parity": 223,
-          "partial": 265,
-          "missing": 425,
-          "out-of-scope": 242
+          "partial": 267,
+          "missing": 450,
+          "out-of-scope": 250
         },
-        "parity_share": 24.4,
-        "parity_share_floor": 24.4
+        "parity_share": 23.7,
+        "parity_share_floor": 23.7
       }
     },
     "G13_less_qt": {

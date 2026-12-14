@@ -2,24 +2,24 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_parity_baseline.py",
   "reference_environment": {
-    "registry_mne_python_ref": "1.11.0",
-    "registry_mne_python_pinned": "1.11",
+    "registry_mne_python_ref": "1.13.2",
+    "registry_mne_python_pinned": "1.13",
     "ci_python_versions": [
-      "3.10"
+      "3.13"
     ],
     "ci_pip_packages": [
       "bids-validator-deno==3.0.2",
       "brainflow==5.23.0",
       "clang-tidy==22.1.8",
       "fastcov==1.17",
-      "mne-bids==0.17.0",
-      "mne==1.11.0",
-      "nibabel==5.4.2",
-      "numpy==2.2.6",
+      "mne-bids==0.21.0",
+      "mne==1.13.2",
+      "nibabel==5.5.0",
+      "numpy==2.5.5",
       "pip==26.2.1",
       "pylsl==1.18.6",
-      "scikit-learn==1.7.2",
-      "scipy==1.15.3"
+      "scikit-learn==1.10.0",
+      "scipy==1.18.1"
     ],
     "ci_unpinned_packages": [],
     "lock_file": "scripts/parity/reference_lock.json",
@@ -171,19 +171,19 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **24.4 %",
+      "text": "parity: **23.7 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 24.4%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 23.7%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "MNE-Python APIs at parity, ratchet floor 24.4%",
+      "text": "MNE-Python APIs at parity, ratchet floor 23.7%",
       "status": "generated-with-denominator"
     },
     {
@@ -213,7 +213,7 @@
     {
       "path": "doc/dev-notes/gap-analysis.md",
       "line": 17,
-      "text": "parity: **55.3%",
+      "text": "parity: **53.8%",
       "status": "generated-with-denominator"
     },
     {

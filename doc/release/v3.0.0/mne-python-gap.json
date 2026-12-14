@@ -1,17 +1,17 @@
 {
   "meta": {
     "generated_by": "scripts/parity/gap_analysis.py",
-    "mne_python_ref": "1.11.0",
-    "mne_python_pinned": "1.11",
+    "mne_python_ref": "1.13.2",
+    "mne_python_pinned": "1.13",
     "registry": "doc/api_registry.json",
     "note": "Machine-rendered from doc/api_registry.json ('classes' + 'parity'). Do not hand-edit; edit the registry and rerun scripts/parity/gap_analysis.py."
   },
   "summary": {
-    "total": 443,
+    "total": 455,
     "by_status": {
       "implemented": 194,
       "partial": 93,
-      "missing": 148,
+      "missing": 160,
       "not-applicable": 8
     },
     "equivalent": 115,
@@ -19,21 +19,21 @@
       "io": {
         "implemented": 17,
         "partial": 2,
-        "missing": 40,
+        "missing": 42,
         "not-applicable": 0,
         "equivalent": 7
       },
       "core": {
         "implemented": 40,
         "partial": 14,
-        "missing": 4,
+        "missing": 7,
         "not-applicable": 3,
         "equivalent": 25
       },
       "preprocessing": {
         "implemented": 16,
         "partial": 9,
-        "missing": 17,
+        "missing": 19,
         "not-applicable": 1,
         "equivalent": 8
       },
@@ -46,7 +46,7 @@
       "channels": {
         "implemented": 15,
         "partial": 10,
-        "missing": 16,
+        "missing": 17,
         "not-applicable": 1,
         "equivalent": 8
       },
@@ -101,7 +101,7 @@
       "decoding": {
         "implemented": 4,
         "partial": 4,
-        "missing": 14,
+        "missing": 18,
         "not-applicable": 2
       },
       "stats": {
@@ -130,8 +130,8 @@
         "not-applicable": 0
       }
     },
-    "denominator_excludes_not_applicable": 435,
-    "parity_percent": 55.3
+    "denominator_excludes_not_applicable": 447,
+    "parity_percent": 53.8
   },
   "apis": [
     {
@@ -531,6 +531,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.io.read_raw_bci2k",
+      "name": "read_raw_bci2k",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "BCI2000 .dat reader not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
       "python": "mne.io.read_raw_boxy",
       "name": "read_raw_boxy",
       "submodule": "io",
@@ -659,6 +671,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Hitachi fNIRS reader not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.io.read_raw_mef",
+      "name": "read_raw_mef",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "MEF3 reader not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -1503,6 +1527,30 @@
       "equivalence": ""
     },
     {
+      "python": "mne.HEDAnnotations",
+      "name": "HEDAnnotations",
+      "submodule": "(top-level)",
+      "kind": "class",
+      "domain": "core",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no HED tags on annotations",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.label_adjacency",
+      "name": "label_adjacency",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "core",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no adjacency of cortical labels",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
       "python": "mne.random_parcellation",
       "name": "random_parcellation",
       "submodule": "(top-level)",
@@ -1523,6 +1571,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "FreeSurfer LTA transform reader not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.volume_label_adjacency",
+      "name": "volume_label_adjacency",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "core",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no adjacency of volume labels",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -1875,6 +1935,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.preprocessing.GradientRemover",
+      "name": "GradientRemover",
+      "submodule": "preprocessing",
+      "kind": "class",
+      "domain": "preprocessing",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no removal of fMRI gradient artifacts",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
       "python": "mne.preprocessing.annotate_break",
       "name": "annotate_break",
       "submodule": "preprocessing",
@@ -2075,6 +2147,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "raw realignment not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+      "name": "remove_fmri_gradient_artifact",
+      "submodule": "preprocessing",
+      "kind": "function",
+      "domain": "preprocessing",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no removal of fMRI gradient artifacts",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2350,7 +2434,7 @@
       "domain": "channels",
       "status": "partial",
       "mne_cpp": "mne::make_standard_montage",
-      "note": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled",
+      "note": "colin27_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (fsaverage_*, spherical_*, biosemi, easycap, GSN-HydroCel, ...) are not bundled",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2495,6 +2579,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Curry dig reader not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.channels.read_meg_canonical_info",
+      "name": "read_meg_canonical_info",
+      "submodule": "channels",
+      "kind": "function",
+      "domain": "channels",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no canonical MEG sensor sets for interpolation across systems",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -5087,6 +5183,54 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "sklearn helper not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.decoding.read_csp",
+      "name": "read_csp",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "decoders are not saved or read",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.decoding.read_spoc",
+      "name": "read_spoc",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "decoders are not saved or read",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.decoding.read_ssd",
+      "name": "read_ssd",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "decoders are not saved or read",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.decoding.read_xdawn_transformer",
+      "name": "read_xdawn_transformer",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "decoders are not saved or read",
       "evidence": "parity-record",
       "equivalence": ""
     },

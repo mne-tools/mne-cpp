@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "generated_by": "scripts/parity/extract_mne_python_api.py",
-  "mne_python": "1.11.0",
-  "mne_python_pinned": "1.11",
+  "mne_python": "1.13.2",
+  "mne_python_pinned": "1.13",
   "namespaces": [
     "mne",
     "mne.io",
@@ -30,12 +30,12 @@
     "mne.utils"
   ],
   "summary": {
-    "total": 456,
-    "in_scope": 443,
+    "total": 468,
+    "in_scope": 455,
     "excluded": 13,
     "deprecated": 4,
-    "classes": 71,
-    "functions": 385
+    "classes": 73,
+    "functions": 395
   },
   "apis": [
     {
@@ -63,7 +63,7 @@
       "kind": "class",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(info, data, events, event_id=None, tmin=-0.2, tmax=0.5, baseline=(None, 0), raw=None, picks=None, reject=None, flat=None, decim=1, reject_tmin=None, reject_tmax=None, detrend=None, proj=True, on_missing='raise', preload_at_end=False, selection=None, drop_log=None, filename=None, metadata=None, event_repeated='error', *, raw_sfreq=None, annotations=None, verbose=None)",
+      "signature": "(info: mne._fiff.meas_info.Info, data: numpy.ndarray | None, events: numpy.ndarray, event_id: int | list[int] | dict | str | list[str] | None = None, tmin: float = -0.2, tmax: float = 0.5, baseline: tuple[float | None, float | None] | None = (None, 0), raw: 'BaseRaw | list | None' = None, picks: str | numpy.ndarray | slice | None = None, reject: dict | None = None, flat: dict | None = None, decim: int = 1, reject_tmin: float | None = None, reject_tmax: float | None = None, detrend: int | None = None, proj: Union[bool, Literal['delayed']] = True, on_missing: Literal['raise', 'warn', 'ignore'] = 'raise', preload_at_end: bool = False, selection: collections.abc.Iterable | None = None, drop_log: tuple | None = None, filename: pathlib._local.Path | str | None = None, metadata: 'DataFrame | list | None' = None, event_repeated: str = 'error', *, on_outside: Literal['warn', 'raise', 'ignore'] = 'warn', raw_sfreq: float | None = None, annotations: mne.annotations.Annotations | None = None, verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -113,7 +113,7 @@
       "kind": "class",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(raw, events=None, event_id=None, tmin=-0.2, tmax=0.5, baseline=(None, 0), picks=None, preload=False, reject=None, flat=None, proj=True, decim=1, reject_tmin=None, reject_tmax=None, detrend=None, on_missing='raise', reject_by_annotation=True, metadata=None, event_repeated='error', verbose=None)",
+      "signature": "(raw: 'BaseRaw', events: numpy.ndarray | None = None, event_id: int | list[int] | dict | str | list[str] | None = None, tmin: float = -0.2, tmax: float = 0.5, baseline: tuple[float | None, float | None] | None = (None, 0), picks: str | numpy.ndarray | slice | None = None, preload: bool = False, reject: dict | None = None, flat: dict | None = None, proj: Union[bool, Literal['delayed']] = True, decim: int = 1, reject_tmin: float | None = None, reject_tmax: float | None = None, detrend: int | None = None, on_missing: Literal['raise', 'warn', 'ignore'] = 'raise', reject_by_annotation: bool = True, metadata: 'DataFrame | None' = None, event_repeated: str = 'error', *, on_outside: Literal['warn', 'raise', 'ignore'] = 'warn', verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -123,7 +123,7 @@
       "kind": "class",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(data, info, events=None, tmin=0.0, event_id=None, reject=None, flat=None, reject_tmin=None, reject_tmax=None, baseline=None, proj=True, on_missing='raise', metadata=None, selection=None, *, drop_log=None, raw_sfreq=None, verbose=None)",
+      "signature": "(data: numpy.ndarray, info: mne._fiff.meas_info.Info, events: numpy.ndarray | None = None, tmin: float = 0.0, event_id: int | list[int] | dict | str | list[str] | None = None, reject: dict | None = None, flat: dict | None = None, reject_tmin: float | None = None, reject_tmax: float | None = None, baseline: tuple[float | None, float | None] | None = None, proj: Union[bool, Literal['delayed']] = True, on_missing: Literal['raise', 'warn', 'ignore'] = 'raise', metadata: 'DataFrame | None' = None, selection: collections.abc.Iterable | None = None, *, on_outside: Literal['warn', 'raise', 'ignore'] = 'warn', drop_log: tuple | None = None, raw_sfreq: float | None = None, verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -133,7 +133,7 @@
       "kind": "class",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(fname, condition=None, proj=True, kind='average', allow_maxshield=False, *, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str | None, condition: int | str | None = None, proj: bool = True, kind: str = 'average', allow_maxshield: bool | str = False, *, verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -143,7 +143,7 @@
       "kind": "class",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(data, info, tmin=0.0, comment='', nave=1, kind='average', baseline=None, *, verbose=None)",
+      "signature": "(data: numpy.ndarray, info: mne._fiff.meas_info.Info, tmin: float = 0.0, comment: str | None = '', nave: int = 1, kind: str = 'average', baseline: tuple[float | None, float | None] | None = None, *, verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -154,6 +154,16 @@
       "submodule": "(top-level)",
       "domain": "forward",
       "signature": "",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.HEDAnnotations",
+      "kind": "class",
+      "submodule": "(top-level)",
+      "domain": "core",
+      "signature": "(onset, duration, description, hed_string, hed_version='8.3.0', orig_time=None, ch_names=None, *, extras=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -799,6 +809,16 @@
       "exclusion_reason": null
     },
     {
+      "python": "mne.channels.read_meg_canonical_info",
+      "kind": "function",
+      "submodule": "channels",
+      "domain": "channels",
+      "signature": "(system, *, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
       "python": "mne.channels.read_polhemus_fastscan",
       "kind": "function",
       "submodule": "channels",
@@ -853,7 +873,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(all_evoked, weights)",
+      "signature": "(all_evoked: list[mne.evoked.Evoked], weights: Union[list[float], Literal['equal', 'nave']]) -> mne.evoked.Evoked",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -863,7 +883,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "cov",
-      "signature": "(epochs, keep_sample_mean=True, tmin=None, tmax=None, projs=None, *, on_few_samples='warn', method='empirical', method_params=None, cv=3, scalings=None, n_jobs=None, return_estimators=False, on_mismatch='raise', rank=None, verbose=None)",
+      "signature": "(inst=None, keep_sample_mean=True, tmin=None, tmax=None, projs=None, *, epochs=None, on_few_samples='warn', method='empirical', method_params=None, cv=3, scalings=None, n_jobs=None, return_estimators=False, on_mismatch='raise', rank=None, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -933,7 +953,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(epochs_list, add_offset=True, *, on_mismatch='raise', verbose=None)",
+      "signature": "(epochs_list: list, add_offset: bool = True, *, on_mismatch: Literal['raise', 'warn', 'ignore'] = 'raise', verbose: bool | str | int | None = None) -> mne.epochs.EpochsArray",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -953,7 +973,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(raws, preload=None, events_list=None, *, on_mismatch='raise', verbose=None)",
+      "signature": "(raws: list, preload: bool | str | None = None, events_list: list | None = None, *, on_mismatch: Literal['raise', 'warn', 'ignore'] = 'raise', verbose: bool | str | int | None = None) -> 'BaseRaw | tuple'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1063,7 +1083,7 @@
       "kind": "class",
       "submodule": "decoding",
       "domain": "decoding",
-      "signature": "(base_estimator, scoring=None, n_jobs=None, *, position=0, allow_2d=False, verbose=None)",
+      "signature": "(base_estimator, scoring=None, n_jobs=None, *, position=0, allow_2d=False, axis=-1, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1133,7 +1153,7 @@
       "kind": "class",
       "submodule": "decoding",
       "domain": "decoding",
-      "signature": "(base_estimator, scoring=None, n_jobs=None, *, position=0, allow_2d=False, verbose=None)",
+      "signature": "(base_estimator, scoring=None, n_jobs=None, *, position=0, allow_2d=False, axis=-1, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1259,6 +1279,46 @@
       "exclusion_reason": null
     },
     {
+      "python": "mne.decoding.read_csp",
+      "kind": "function",
+      "submodule": "decoding",
+      "domain": "decoding",
+      "signature": "(fname, *, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.decoding.read_spoc",
+      "kind": "function",
+      "submodule": "decoding",
+      "domain": "decoding",
+      "signature": "(fname, *, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.decoding.read_ssd",
+      "kind": "function",
+      "submodule": "decoding",
+      "domain": "decoding",
+      "signature": "(fname, *, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.decoding.read_xdawn_transformer",
+      "kind": "function",
+      "submodule": "decoding",
+      "domain": "decoding",
+      "signature": "(fname, *, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
       "python": "mne.dig_mri_distances",
       "kind": "function",
       "submodule": "(top-level)",
@@ -1323,7 +1383,7 @@
       "kind": "function",
       "submodule": "export",
       "domain": "io",
-      "signature": "(fname, raw, fmt='auto', physical_range='auto', add_ch_type=False, *, overwrite=False, verbose=None)",
+      "signature": "(fname, raw, fmt='auto', *, physical_range='auto', digital_range='auto', add_ch_type=False, overwrite=False, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1463,7 +1523,7 @@
       "kind": "function",
       "submodule": "forward",
       "domain": "forward",
-      "signature": "(evoked, trans='auto', subject=None, subjects_dir=None, ch_type=None, mode='fast', meg_surf='helmet', origin=None, n_jobs=None, *, upsampling=1, head_source=('bem', 'head'), verbose=None)",
+      "signature": "(evoked, trans='auto', subject=None, subjects_dir=None, ch_type=None, *, mode='fast', meg_surf='helmet', origin='auto', n_jobs=None, upsampling=1, head_source=('bem', 'head'), verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1693,7 +1753,7 @@
       "kind": "function",
       "submodule": "inverse_sparse",
       "domain": "inverse",
-      "signature": "(evoked, forward, noise_cov, alpha='sure', loose='auto', depth=0.8, maxit=3000, tol=0.0001, active_set_size=10, debias=True, time_pca=True, weights=None, weights_min=0.0, solver='auto', n_mxne_iter=1, return_residual=False, return_as_dipoles=False, dgap_freq=10, rank=None, pick_ori=None, sure_alpha_grid='auto', random_state=None, verbose=None)",
+      "signature": "(evoked, forward, noise_cov, alpha='sure', loose='auto', depth=0.8, maxit=3000, tol=0.0001, active_set_size=10, debias=True, time_pca=True, weights=None, weights_min=0.0, solver='auto', n_mxne_iter=1, return_residual=False, return_as_dipoles=False, dgap_freq=10, rank=None, pick_ori=None, sure_alpha_grid='auto', verbose=None, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1713,7 +1773,7 @@
       "kind": "class",
       "submodule": "io",
       "domain": "io",
-      "signature": "(info, preload=False, first_samps=(0,), last_samps=None, filenames=None, raw_extras=(None,), orig_format='double', dtype=<class 'numpy.float64'>, buffer_size_sec=1.0, orig_units=None, *, verbose=None)",
+      "signature": "(info: mne._fiff.meas_info.Info, preload: bool | str | numpy.ndarray = False, first_samps: collections.abc.Sequence | numpy.ndarray = (0,), last_samps: collections.abc.Sequence | numpy.ndarray | None = None, filenames: tuple | list | None = None, raw_extras: list | tuple | None = (None,), orig_format: str = 'double', dtype: numpy.dtype | type | None = <class 'numpy.float64'>, buffer_size_sec: float = 1.0, orig_units: dict | None = None, *, verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1723,7 +1783,7 @@
       "kind": "class",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, allow_maxshield=False, preload=False, on_split_missing='raise', verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str | typing.IO | None, allow_maxshield: bool | str = False, preload: bool | str = False, on_split_missing: str = 'raise', verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1733,7 +1793,7 @@
       "kind": "class",
       "submodule": "io",
       "domain": "io",
-      "signature": "(data, info, first_samp=0, copy='auto', verbose=None)",
+      "signature": "(data: numpy.ndarray, info: mne._fiff.meas_info.Info, first_samp: int = 0, copy: Optional[Literal['data', 'info', 'both', 'auto']] = 'auto', verbose: bool | str | int | None = None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1753,7 +1813,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(raws, preload=None, events_list=None, *, on_mismatch='raise', verbose=None)",
+      "signature": "(raws: list, preload: bool | str | None = None, events_list: list | None = None, *, on_mismatch: Literal['raise', 'warn', 'ignore'] = 'raise', verbose: bool | str | int | None = None) -> 'BaseRaw | tuple'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1773,7 +1833,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(insts, copy=True)",
+      "signature": "(insts: list, copy: bool = True) -> list",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1783,7 +1843,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, events=None, event_id=None, eog=(), *, uint16_codec=None, montage_units='auto', verbose=None) -> 'EpochsEEGLAB'",
+      "signature": "(input_fname: pathlib._local.Path | str, events: pathlib._local.Path | str | numpy.ndarray | None = None, event_id: int | list[int] | dict | None = None, eog: Union[list, tuple, Literal['auto']] = (), *, uint16_codec: str | None = None, montage_units: str = 'auto', verbose: bool | str | int | None = None) -> 'EpochsEEGLAB'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1793,7 +1853,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, info, data_name='data', trialinfo_column=0) -> mne.epochs.EpochsArray",
+      "signature": "(fname: pathlib._local.Path | str, info: mne._fiff.meas_info.Info | None, data_name: str = 'data', trialinfo_column: int = 0) -> mne.epochs.EpochsArray",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1803,7 +1863,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, events, event_id=None, mrk=None, elp=None, hsp=None, allow_unknown_format=False, standardize_names=False, verbose=None) -> mne.io.kit.kit.EpochsKIT",
+      "signature": "(input_fname: pathlib._local.Path | str, events: numpy.ndarray | pathlib._local.Path | str, event_id: int | list[int] | dict | str | list[str] | None = None, mrk: pathlib._local.Path | str | numpy.ndarray | list | None = None, elp: pathlib._local.Path | str | numpy.ndarray | None = None, hsp: pathlib._local.Path | str | numpy.ndarray | None = None, allow_unknown_format: bool = False, standardize_names: bool = False, verbose: bool | str | int | None = None) -> mne.io.kit.kit.EpochsKIT",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1813,7 +1873,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str, verbose: bool | str | int | None = None) -> mne.evoked.Evoked",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1823,7 +1883,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, info, comment=None, data_name='data')",
+      "signature": "(fname: pathlib._local.Path | str, info: mne._fiff.meas_info.Info | None, comment: str | None = None, data_name: str = 'data') -> 'EvokedArray'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1833,7 +1893,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, condition=None, channel_naming='E%d', baseline=None, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str, condition: int | str | list[int] | list[str] | None = None, channel_naming: str = 'E%d', baseline: tuple[float | None, float | None] | None = None, verbose: bool | str | int | None = None) -> 'EvokedArray | list[EvokedArray]'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1863,7 +1923,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, *, preload=False, verbose=None, **kwargs) -> mne.io.base.BaseRaw",
+      "signature": "(fname: pathlib._local.Path | str, *, preload: bool | str = False, verbose: bool | str | int | None = None, **kwargs) -> mne.io.base.BaseRaw",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1873,7 +1933,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, eog=None, misc='BIP\\\\d+', bipolars=None, impedance_annotation='impedance', *, encoding: 'str' = 'latin-1', preload=False, verbose=None) -> 'RawANT'",
+      "signature": "(fname: pathlib._local.Path | str, eog: str | None = None, misc: str | None = 'BIP\\\\d+', bipolars: list[str] | tuple[str, ...] | None = None, impedance_annotation: str = 'impedance', *, encoding: str = 'latin-1', preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.ant.ant.RawANT",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1883,7 +1943,17 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, preload=False, verbose=None, pos_fname=None, add_head_trans=True) -> 'RawArtemis123'",
+      "signature": "(input_fname: pathlib._local.Path | str, preload: bool | str = False, verbose: bool | str | int | None = None, pos_fname: pathlib._local.Path | str | None = None, add_head_trans: bool = True) -> 'RawArtemis123'",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.io.read_raw_bci2k",
+      "kind": "function",
+      "submodule": "io",
+      "domain": "io",
+      "signature": "(input_fname: pathlib._local.Path | str, preload: bool = False, verbose: bool | str | int | None = None) -> 'RawBCI2k'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1893,7 +1963,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=None, misc=None, stim_channel='auto', exclude=(), infer_types=False, include=None, preload=False, units=None, encoding='utf8', exclude_after_unique=False, *, verbose=None) -> mne.io.edf.edf.RawBDF",
+      "signature": "(input_fname: pathlib._local.Path | str | typing.IO, eog: list | tuple | None = None, misc: list | tuple | None = None, stim_channel: Union[Literal['auto'], str, list, int] = 'auto', exclude: list[str] | str | tuple[str, ...] = (), infer_types: bool = False, include: list[str] | str | None = None, preload: bool | str = False, units: dict | str | None = None, encoding: str = 'utf8', exclude_after_unique: bool = False, *, verbose: bool | str | int | None = None) -> mne.io.edf.edf.RawBDF",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1903,7 +1973,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, verbose=None) -> 'RawBOXY'",
+      "signature": "(fname: pathlib._local.Path | str, preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawBOXY'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1913,7 +1983,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(vhdr_fname, eog=('HEOGL', 'HEOGR', 'VEOGb'), misc='auto', scale=1.0, ignore_marker_types=False, preload=False, verbose=None) -> mne.io.brainvision.brainvision.RawBrainVision",
+      "signature": "(vhdr_fname: pathlib._local.Path | str, eog: list | tuple = ('HEOGL', 'HEOGR', 'VEOGb'), misc: Union[list, tuple, Literal['auto']] = 'auto', scale: float = 1.0, ignore_marker_types: bool = False, overrides: dict | None = None, preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.brainvision.brainvision.RawBrainVision",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1923,7 +1993,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(pdf_fname, config_fname='config', head_shape_fname='hs_file', rotation_x=0.0, translation=(0.0, 0.02, 0.11), convert=True, rename_channels=True, sort_by_ch_name=True, ecg_ch='E31', eog_ch=('E63', 'E64'), preload=False, verbose=None) -> mne.io.bti.bti.RawBTi",
+      "signature": "(pdf_fname: pathlib._local.Path | str, config_fname: pathlib._local.Path | str = 'config', head_shape_fname: pathlib._local.Path | str | None = 'hs_file', rotation_x: float = 0.0, translation: numpy.ndarray | tuple | list = (0.0, 0.02, 0.11), convert: bool = True, rename_channels: bool = True, sort_by_ch_name: bool = True, ecg_ch: str | None = 'E31', eog_ch: tuple[str, ...] | None = ('E63', 'E64'), preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.bti.bti.RawBTi",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1933,7 +2003,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=(), misc=(), ecg=(), emg=(), data_format='auto', date_format='mm/dd/yy', *, header='auto', preload=False, verbose=None) -> 'RawCNT'",
+      "signature": "(input_fname: pathlib._local.Path | str, eog: Union[list, tuple, Literal['auto', 'header']] = (), misc: list | tuple = (), ecg: Union[list, tuple, Literal['auto']] = (), emg: list | tuple = (), *, data_format: Literal['auto', 'int16', 'int32'] = 'auto', date_format: Literal['mm/dd/yy', 'dd/mm/yy'] = 'mm/dd/yy', recompute_n_samples: bool | None = None, header: Literal['auto', 'new', 'old'] = 'auto', preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawCNT'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1943,7 +2013,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(directory, system_clock='truncate', preload=False, clean_names=False, verbose=None) -> 'RawCTF'",
+      "signature": "(directory: pathlib._local.Path | str, system_clock: str = 'truncate', preload: bool | str = False, clean_names: bool = False, verbose: bool | str | int | None = None) -> 'RawCTF'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1953,7 +2023,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, on_bad_hpi_match='warn', verbose=None) -> 'RawCurry'",
+      "signature": "(fname: pathlib._local.Path | str, preload: bool | str = False, on_bad_hpi_match: str = 'warn', verbose: bool | str | int | None = None) -> 'RawCurry'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1963,7 +2033,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=None, misc=None, stim_channel='auto', exclude=(), infer_types=False, include=None, preload=False, units=None, encoding='utf8', exclude_after_unique=False, *, verbose=None) -> mne.io.edf.edf.RawEDF",
+      "signature": "(input_fname: pathlib._local.Path | str | typing.IO, eog: list | tuple | None = None, misc: list | tuple | None = None, stim_channel: Union[Literal['auto'], str, list, int] = 'auto', exclude: list[str] | str | tuple[str, ...] = (), infer_types: bool = False, include: list[str] | str | None = None, preload: bool | str = False, units: dict | str | None = None, encoding: str = 'utf8', exclude_after_unique: bool = False, *, verbose: bool | str | int | None = None) -> mne.io.edf.edf.RawEDF",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1973,7 +2043,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=(), preload=False, uint16_codec=None, montage_units='auto', verbose=None) -> 'RawEEGLAB'",
+      "signature": "(input_fname: pathlib._local.Path | str, eog: Union[list, tuple, Literal['auto']] = (), preload: bool | str = False, uint16_codec: str | None = None, montage_units: str = 'auto', verbose: bool | str | int | None = None) -> 'RawEEGLAB'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1983,7 +2053,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=None, misc=None, include=None, exclude=None, preload=False, channel_naming='E%d', *, events_as_annotations=True, verbose=None) -> 'RawEGI'",
+      "signature": "(input_fname: pathlib._local.Path | str, eog: list | tuple | None = None, misc: list | tuple | None = None, include: list | None = None, exclude: list | None = None, preload: bool | str = False, channel_naming: str = 'E%d', *, events_as_annotations: bool = True, event_key: str | None = None, verbose: bool | str | int | None = None) -> 'RawEGI'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -1993,7 +2063,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, verbose=None) -> 'RawEximia'",
+      "signature": "(fname: pathlib._local.Path | str, preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawEximia'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2003,7 +2073,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, *, create_annotations=True, apply_offsets=False, find_overlaps=False, overlap_threshold=0.05, verbose=None) -> 'RawEyelink'",
+      "signature": "(fname: pathlib._local.Path | str, *, create_annotations: bool | list = True, apply_offsets: bool = False, find_overlaps: bool = False, overlap_threshold: float = 0.05, verbose: bool | str | int | None = None) -> 'RawEyelink'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2013,7 +2083,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, info, data_name='data') -> mne.io.array._array.RawArray",
+      "signature": "(fname: pathlib._local.Path | str, info: mne._fiff.meas_info.Info | None, data_name: str = 'data') -> mne.io.array._array.RawArray",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2023,7 +2093,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, allow_maxshield=False, preload=False, on_split_missing='raise', verbose=None) -> mne.io.fiff.raw.Raw",
+      "signature": "(fname: pathlib._local.Path | str | typing.IO, allow_maxshield: bool | str = False, preload: bool | str = False, on_split_missing: str = 'raise', verbose: bool | str | int | None = None) -> mne.io.fiff.raw.Raw",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2033,7 +2103,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(binfile, precision='single', preload=False, *, verbose=None) -> 'RawFIL'",
+      "signature": "(binfile: pathlib._local.Path | str, precision: str = 'single', preload: bool | str = False, *, verbose: bool | str | int | None = None) -> 'RawFIL'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2043,7 +2113,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, eog=None, misc=None, stim_channel='auto', exclude=(), include=None, preload=False, verbose=None) -> mne.io.edf.edf.RawGDF",
+      "signature": "(input_fname: pathlib._local.Path | str | typing.IO, eog: list | tuple | None = None, misc: list | tuple | None = None, stim_channel: Union[Literal['auto'], str, list, int] = 'auto', exclude: list[str] | str | tuple[str, ...] = (), include: list[str] | str | None = None, preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.edf.edf.RawGDF",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2053,7 +2123,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, verbose=None) -> 'RawHitachi'",
+      "signature": "(fname: list | str, preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawHitachi'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2063,7 +2133,17 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, mrk=None, elp=None, hsp=None, stim='>', slope='-', stimthresh=1, preload=False, stim_code='binary', allow_unknown_format=False, standardize_names=False, *, bad_coils=(), verbose=None) -> mne.io.kit.kit.RawKIT",
+      "signature": "(input_fname: pathlib._local.Path | str, mrk: pathlib._local.Path | str | numpy.ndarray | list | None = None, elp: pathlib._local.Path | str | numpy.ndarray | None = None, hsp: pathlib._local.Path | str | numpy.ndarray | None = None, stim: Union[list[int], Literal['<', '>'], NoneType] = '>', slope: Literal['+', '-'] = '-', stimthresh: float | None = 1, preload: bool | str = False, stim_code: Literal['binary', 'channel'] = 'binary', allow_unknown_format: bool = False, standardize_names: bool = False, *, bad_coils: numpy.ndarray | tuple | None = (), verbose: bool | str | int | None = None) -> mne.io.kit.kit.RawKIT",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.io.read_raw_mef",
+      "kind": "function",
+      "submodule": "io",
+      "domain": "io",
+      "signature": "(fname: pathlib._local.Path | str, *, password: str | bytes | None = '', preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.mef.mef.RawMEF",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2073,7 +2153,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(filename, preload=False, verbose=None) -> mne.io.nedf.nedf.RawNedf",
+      "signature": "(filename: pathlib._local.Path | str, preload: bool | str = False, verbose: bool | str | int | None = None) -> mne.io.nedf.nedf.RawNedf",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2083,7 +2163,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, *, preload=False, exclude_fname_patterns=None, verbose=None) -> 'RawNeuralynx'",
+      "signature": "(fname: pathlib._local.Path | str, *, preload: bool | str = False, exclude_fname_patterns: list[str] | None = None, verbose: bool | str | int | None = None) -> 'RawNeuralynx'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2093,7 +2173,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, ch_type, eog=(), ecg=(), emg=(), misc=(), preload=False, verbose=None) -> 'RawNicolet'",
+      "signature": "(input_fname: pathlib._local.Path | str, ch_type: str, eog: Union[list, tuple, Literal['auto']] = (), ecg: Union[list, tuple, Literal['auto']] = (), emg: Union[list, tuple, Literal['auto']] = (), misc: list | tuple = (), preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawNicolet'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2103,7 +2183,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, *, encoding='utf-8', verbose=None) -> 'RawNihon'",
+      "signature": "(fname: pathlib._local.Path | str, preload: bool = False, *, encoding: str = 'utf-8', verbose: bool | str | int | None = None) -> 'RawNihon'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2113,7 +2193,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, saturated='annotate', *, preload=False, encoding='latin-1', verbose=None) -> 'RawNIRX'",
+      "signature": "(fname: pathlib._local.Path | str, saturated: str = 'annotate', *, preload: bool | str = False, encoding: str = 'latin-1', verbose: bool | str | int | None = None) -> 'RawNIRX'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2123,7 +2203,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(input_fname, stim_channel=True, eog=None, misc=None, preload=False, *, verbose=None) -> 'RawNSX'",
+      "signature": "(input_fname: pathlib._local.Path | str, stim_channel: Union[str, int, list, Literal['auto'], bool] = True, eog: list | tuple | None = None, misc: list | tuple | None = None, preload: bool | str = False, *, verbose: bool | str | int | None = None) -> 'RawNSX'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2133,7 +2213,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, preload=False, verbose=None) -> 'RawPersyst'",
+      "signature": "(fname: pathlib._local.Path | str, preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawPersyst'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2143,7 +2223,7 @@
       "kind": "function",
       "submodule": "io",
       "domain": "io",
-      "signature": "(fname, optode_frame='unknown', *, sfreq=None, preload=False, verbose=None) -> 'RawSNIRF'",
+      "signature": "(fname: pathlib._local.Path | str, optode_frame: str = 'unknown', *, sfreq: float | None = None, preload: bool | str = False, verbose: bool | str | int | None = None) -> 'RawSNIRF'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2174,6 +2254,16 @@
       "submodule": "io",
       "domain": "io",
       "signature": "(fname, info, *, data_type=None, reset_range=True, overwrite=False, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
+      "python": "mne.label_adjacency",
+      "kind": "function",
+      "submodule": "(top-level)",
+      "domain": "core",
+      "signature": "(labels, src)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2233,7 +2323,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "forward",
-      "signature": "(evoked, trans='auto', subject=None, subjects_dir=None, ch_type=None, mode='fast', meg_surf='helmet', origin=None, n_jobs=None, *, upsampling=1, head_source=('bem', 'head'), verbose=None)",
+      "signature": "(evoked, trans='auto', subject=None, subjects_dir=None, ch_type=None, *, mode='fast', meg_surf='helmet', origin='auto', n_jobs=None, upsampling=1, head_source=('bem', 'head'), verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2243,7 +2333,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(raw, duration=1.0, preload=False, reject_by_annotation=True, proj=True, overlap=0.0, id=1, verbose=None)",
+      "signature": "(raw: 'BaseRaw', duration: float = 1.0, preload: bool = False, reject_by_annotation: bool = True, proj: Union[bool, Literal['delayed']] = True, overlap: float = 0.0, id: int = 1, verbose: bool | str | int | None = None) -> mne.epochs.BaseEpochs",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2293,7 +2383,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(insts, copy=True)",
+      "signature": "(insts: list, copy: bool = True) -> list",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2649,11 +2739,21 @@
       "exclusion_reason": null
     },
     {
+      "python": "mne.preprocessing.GradientRemover",
+      "kind": "class",
+      "submodule": "preprocessing",
+      "domain": "preprocessing",
+      "signature": "(eeg_data, tr_events, window=(4, 4), tr_tol=0)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
       "python": "mne.preprocessing.ICA",
       "kind": "class",
       "submodule": "preprocessing",
       "domain": "preprocessing",
-      "signature": "(n_components=None, *, noise_cov=None, random_state=None, method='fastica', fit_params=None, max_iter='auto', allow_ref_meg=False, verbose=None)",
+      "signature": "(n_components=None, *, noise_cov=None, rng=None, random_state=None, method='fastica', fit_params=None, max_iter='auto', allow_ref_meg=False, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2663,7 +2763,7 @@
       "kind": "class",
       "submodule": "preprocessing",
       "domain": "preprocessing",
-      "signature": "(n_components=2, signal_cov=None, correct_overlap='auto', reg=None)",
+      "signature": "(n_components=2, signal_cov=None, correct_overlap='auto', reg=None, *, rank='full')",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -2943,7 +3043,7 @@
       "kind": "function",
       "submodule": "preprocessing",
       "domain": "preprocessing",
-      "signature": "(data, weights=None, l_rate=None, block=None, w_change=1e-12, anneal_deg=60.0, anneal_step=0.9, extended=True, n_subgauss=1, kurt_size=6000, ext_blocks=1, max_iter=200, random_state=None, blowup=10000.0, blowup_fac=0.5, n_small_angle=20, use_bias=True, verbose=None, return_n_iter=False)",
+      "signature": "(data, weights=None, l_rate=None, block=None, w_change=1e-12, anneal_deg=60.0, anneal_step=0.9, extended=True, n_subgauss=1, kurt_size=6000, ext_blocks=1, max_iter=200, blowup=10000.0, blowup_fac=0.5, n_small_angle=20, use_bias=True, verbose=None, return_n_iter=False, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3059,6 +3159,16 @@
       "exclusion_reason": null
     },
     {
+      "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+      "kind": "function",
+      "submodule": "preprocessing",
+      "domain": "preprocessing",
+      "signature": "(raw, tr_events, *, window=(4, 4), tr_tol=0, picks=None, method='AAS', copy=True, verbose=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
       "python": "mne.preprocessing.write_fine_calibration",
       "kind": "function",
       "submodule": "preprocessing",
@@ -3073,7 +3183,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(subject, n_parcel, hemi, subjects_dir=None, surface='white', random_state=None)",
+      "signature": "(subject, n_parcel, hemi, subjects_dir=None, surface='white', *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3083,7 +3193,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(fname, sfreq='auto', uint16_codec=None, encoding='utf8', ignore_marker_types=False) -> mne.annotations.Annotations",
+      "signature": "(fname, sfreq='auto', uint16_codec=None, encoding='utf8', ignore_marker_types=False, data_format='auto') -> mne.annotations.Annotations",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3133,7 +3243,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "epochs",
-      "signature": "(fname, proj=True, preload=True, verbose=None) -> 'EpochsFIF'",
+      "signature": "(fname: pathlib._local.Path | str | typing.IO, proj: Union[bool, Literal['delayed']] = True, preload: bool = True, verbose: bool | str | int | None = None) -> 'EpochsFIF'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3143,7 +3253,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(input_fname, events=None, event_id=None, eog=(), *, uint16_codec=None, montage_units='auto', verbose=None) -> 'EpochsEEGLAB'",
+      "signature": "(input_fname: pathlib._local.Path | str, events: pathlib._local.Path | str | numpy.ndarray | None = None, event_id: int | list[int] | dict | None = None, eog: Union[list, tuple, Literal['auto']] = (), *, uint16_codec: str | None = None, montage_units: str = 'auto', verbose: bool | str | int | None = None) -> 'EpochsEEGLAB'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3153,7 +3263,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(fname, info, data_name='data', trialinfo_column=0) -> mne.epochs.EpochsArray",
+      "signature": "(fname: pathlib._local.Path | str, info: mne._fiff.meas_info.Info | None, data_name: str = 'data', trialinfo_column: int = 0) -> mne.epochs.EpochsArray",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3163,7 +3273,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(input_fname, events, event_id=None, mrk=None, elp=None, hsp=None, allow_unknown_format=False, standardize_names=False, verbose=None) -> mne.io.kit.kit.EpochsKIT",
+      "signature": "(input_fname: pathlib._local.Path | str, events: numpy.ndarray | pathlib._local.Path | str, event_id: int | list[int] | dict | str | list[str] | None = None, mrk: pathlib._local.Path | str | numpy.ndarray | list | None = None, elp: pathlib._local.Path | str | numpy.ndarray | None = None, hsp: pathlib._local.Path | str | numpy.ndarray | None = None, allow_unknown_format: bool = False, standardize_names: bool = False, verbose: bool | str | int | None = None) -> mne.io.kit.kit.EpochsKIT",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3183,7 +3293,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(fname, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str, verbose: bool | str | int | None = None) -> mne.evoked.Evoked",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3193,7 +3303,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(fname, info, comment=None, data_name='data')",
+      "signature": "(fname: pathlib._local.Path | str, info: mne._fiff.meas_info.Info | None, comment: str | None = None, data_name: str = 'data') -> 'EvokedArray'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3203,7 +3313,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(fname, condition=None, baseline=None, kind='average', proj=True, allow_maxshield=False, verbose=None) -> 'list[Evoked] | Evoked'",
+      "signature": "(fname: pathlib._local.Path | str, condition: int | str | list[int] | list[str] | None = None, baseline: tuple[float | None, float | None] | None = None, kind: str = 'average', proj: bool = True, allow_maxshield: bool | str = False, verbose: bool | str | int | None = None) -> list[mne.evoked.Evoked] | mne.evoked.Evoked",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3213,7 +3323,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "io",
-      "signature": "(fname, condition=None, channel_naming='E%d', baseline=None, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str, condition: int | str | list[int] | list[str] | None = None, channel_naming: str = 'E%d', baseline: tuple[float | None, float | None] | None = None, verbose: bool | str | int | None = None) -> 'EvokedArray | list[EvokedArray]'",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3253,7 +3363,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(subject, parc='aparc', hemi='both', surf_name='white', annot_fname=None, regexp=None, subjects_dir=None, sort=True, verbose=None)",
+      "signature": "(subject, parc='aparc', hemi='both', surf_name='white', *, annot_fname=None, regexp=None, subjects_dir=None, sort=True, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3403,7 +3513,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "channels",
-      "signature": "(subject_to, pattern=None, overwrite=False, subject_from=None, scale=None, subjects_dir=None)",
+      "signature": "(subject_to, pattern=None, overwrite=False, subject_from=None, *, scale=None, subjects_dir=None, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3413,7 +3523,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "channels",
-      "signature": "(subject_from, subject_to, scale, overwrite=False, subjects_dir=None, skip_fiducials=False, labels=True, annot=False, *, on_defects='raise', verbose=None)",
+      "signature": "(subject_from, subject_to, scale, overwrite=False, subjects_dir=None, skip_fiducials=False, labels=True, annot=False, *, on_defects='raise', mri_fiducials=None, verbose=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3553,7 +3663,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(raw, head_pos=None, interp='cos2', n_jobs=None, random_state=None, verbose=None)",
+      "signature": "(raw, head_pos=None, interp='cos2', n_jobs=None, verbose=None, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3563,7 +3673,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(raw, head_pos=None, interp='cos2', n_jobs=None, random_state=None, verbose=None)",
+      "signature": "(raw, head_pos=None, interp='cos2', n_jobs=None, verbose=None, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3573,7 +3683,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(inst, cov, iir_filter=None, random_state=None, verbose=None)",
+      "signature": "(inst, cov, iir_filter=None, verbose=None, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3583,7 +3693,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(src, label, random_state=None, location='random', subject=None, subjects_dir=None, surf='sphere')",
+      "signature": "(src, label, location='random', subject=None, subjects_dir=None, surf='sphere', *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3593,7 +3703,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(fwd, stc, info, cov=None, nave=30, iir_filter=None, random_state=None, use_cps=True, verbose=None)",
+      "signature": "(fwd, stc, info, cov=None, nave=30, iir_filter=None, use_cps=True, verbose=None, *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3613,7 +3723,7 @@
       "kind": "function",
       "submodule": "simulation",
       "domain": "simulation",
-      "signature": "(src, n_dipoles, times, data_fun=<function <lambda>>, labels=None, random_state=None, location='random', subject=None, subjects_dir=None, surf='sphere')",
+      "signature": "(src, n_dipoles, times, data_fun=<function <lambda>>, labels=None, location='random', subject=None, subjects_dir=None, surf='sphere', *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3803,7 +3913,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(arr, ci=0.95, n_bootstraps=2000, stat_fun='mean', random_state=None)",
+      "signature": "(arr, ci=0.95, n_bootstraps=2000, stat_fun='mean', *, rng=None, random_state=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3833,7 +3943,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(*args)",
+      "signature": "(*args, sigma=0.0, method='relative')",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3883,7 +3993,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, seed=None, max_step=1, exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None)",
+      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, max_step=1, exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None, *, rng=None, seed=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3893,7 +4003,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, seed=None, max_step=1, exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None)",
+      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, max_step=1, exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None, *, rng=None, seed=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3903,7 +4013,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(X, n_permutations=10000, tail=0, n_jobs=None, seed=None, verbose=None)",
+      "signature": "(X, n_permutations=10000, tail=0, n_jobs=None, verbose=None, *, rng=None, seed=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3913,7 +4023,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, seed=None, max_step=1, spatial_exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None)",
+      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, max_step=1, spatial_exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None, *, rng=None, seed=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -3923,7 +4033,7 @@
       "kind": "function",
       "submodule": "stats",
       "domain": "stats",
-      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, seed=None, max_step=1, spatial_exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None)",
+      "signature": "(X, threshold=None, n_permutations=1024, tail=0, stat_fun=None, adjacency=None, n_jobs=None, max_step=1, spatial_exclude=None, step_down_p=0, t_power=1, out_type='indices', check_disjoint=False, buffer_size=1000, verbose=None, *, rng=None, seed=None)",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
@@ -4449,6 +4559,16 @@
       "exclusion_reason": null
     },
     {
+      "python": "mne.volume_label_adjacency",
+      "kind": "function",
+      "submodule": "(top-level)",
+      "domain": "core",
+      "signature": "(src, subject, subjects_dir, *, aseg='auto', labels=None)",
+      "deprecated": false,
+      "excluded": false,
+      "exclusion_reason": null
+    },
+    {
       "python": "mne.what",
       "kind": "function",
       "submodule": "(top-level)",
@@ -4513,7 +4633,7 @@
       "kind": "function",
       "submodule": "(top-level)",
       "domain": "core",
-      "signature": "(fname, evoked, *, on_mismatch='raise', overwrite=False, verbose=None)",
+      "signature": "(fname: pathlib._local.Path | str, evoked: mne.evoked.Evoked | list[mne.evoked.Evoked], *, on_mismatch: Literal['raise', 'warn', 'ignore'] = 'raise', overwrite: bool = False, verbose: bool | str | int | None = None) -> None",
       "deprecated": false,
       "excluded": false,
       "exclusion_reason": null
