@@ -277,7 +277,7 @@ public:
      * @param[in] raw_info    The measurement info of @p data.
      * @param[in] data        The recording, one row per channel of @p raw_info.
      * @param[in] ch_name     The ECG channel; empty for the first good ECG channel, else the magnetometers' mean.
-     * @param[in] threshold   The limit; negative for "auto" (ctps: the Kuiper statistic of p = 1e-20; correlation: 3 or 0.9).
+     * @param[in] threshold   The limit; negative for "auto" (ctps: CTPS_AUTO_THRESHOLD; correlation: 3 or 0.9).
      * @param[in] score_method "ctps" or "correlation" (method).
      * @param[in] l_freq      High-pass edge in Hz.
      * @param[in] h_freq      Low-pass edge in Hz.
@@ -298,12 +298,11 @@ public:
 
     //=========================================================================================================
     /**
-     * @param[in] sfreq          The sampling frequency in Hz.
-     * @param[in] pk_threshold   The -log10 of the p-value the Kuiper statistic is chosen for (20: p = 1e-20).
-     * @return The "auto" threshold of find_bads_ecg's ctps, as ICA._get_ctps_threshold().
+     * The "auto" threshold of find_bads_ecg's ctps: the largest normalized Kuiper index across time, 0.3 whatever the
+     * sampling frequency and the number of heart beats, as mne.preprocessing.ICA.find_bads_ecg since MNE-Python 1.13.
      * @since 3.0.0
      */
-    static double ctps_threshold(double sfreq, double pk_threshold = 20.0);
+    static constexpr double CTPS_AUTO_THRESHOLD = 0.3;
 
     //=========================================================================================================
     // Results of the fit

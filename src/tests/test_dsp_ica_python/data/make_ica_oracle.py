@@ -24,7 +24,7 @@ sources
     ica.get_sources(raw) every STRIDE-th sample;
 eog, ecg_correlation, ecg_ctps
     ica.find_bads_eog(raw), ica.find_bads_ecg(raw, method="correlation", threshold="auto") and
-    ica.find_bads_ecg(raw) (method "ctps"): the indices and scores, the ctps threshold; ica.labels_;
+    ica.find_bads_ecg(raw) (method "ctps"): the indices and scores, the ctps threshold it reports; ica.labels_;
 eog_largest, ecg_largest
     of the first EOG and ECG component the five channels of the largest absolute weight of ica.get_components()
     per channel type (where the component lands);
@@ -41,6 +41,7 @@ resources/data/MNE-sample-data: python make_ica_oracle.py
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -114,11 +115,14 @@ def fit_one(raw: mne.io.Raw, filt_raw: mne.io.Raw, method: str, fit_params: dict
 
     eog_idx, eog_scores = ica.find_bads_eog(raw)
     ecg_idx, ecg_scores = ica.find_bads_ecg(raw, method="correlation", threshold="auto")
-    ctps_idx, ctps_scores = ica.find_bads_ecg(raw)
+    # The "auto" threshold of ctps is the one find_bads_ecg reports (a fixed 0.3 since MNE-Python 1.13, #14279)
+    with mne.utils.catch_logging(verbose=True) as log:
+        ctps_idx, ctps_scores = ica.find_bads_ecg(raw, verbose=True)
+    ctps_threshold = float(re.search(r"Using threshold: ([0-9.]+) for CTPS", log.getvalue()).group(1))
     result["eog"] = {"indices": [int(i) for i in eog_idx], "scores": values(eog_scores)}
     result["ecg_correlation"] = {"indices": [int(i) for i in ecg_idx], "scores": values(ecg_scores)}
     result["ecg_ctps"] = {"indices": [int(i) for i in ctps_idx], "scores": values(ctps_scores),
-                          "threshold": num(ica._get_ctps_threshold())}
+                          "threshold": num(ctps_threshold)}
     result["score_sources"] = values(ica.score_sources(raw, target="EOG 061"))
     result["labels"] = {key: [int(i) for i in value] for key, value in ica.labels_.items()}
     if eog_idx:

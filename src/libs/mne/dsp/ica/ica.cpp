@@ -1010,7 +1010,7 @@ Expected<ICABads> ICA::find_bads_ecg(const Info& raw_info, const MatrixXd& data,
     if (score_method != "ctps") {
         return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("ICA.find_bads_ecg: unknown method '{}' (ctps or correlation)", score_method)));
     }
-    const double limit = threshold >= 0.0 ? threshold : ctps_threshold(raw_info.sfreq);
+    const double limit = threshold >= 0.0 ? threshold : CTPS_AUTO_THRESHOLD;
     const MatrixXd ecgRow = *ecg;
     ECGEventParams detect;
     detect.dFilterLow = l_freq;
@@ -1055,27 +1055,6 @@ Expected<ICABads> ICA::find_bads_ecg(const Info& raw_info, const MatrixXd& data,
     labels["ecg"] = bads.indices;
     labels["ecg/" + (ch_name.empty() ? std::string("ECG-MAG") : ch_name)] = bads.indices;
     return bads;
-}
-
-//=============================================================================================================
-
-double ICA::ctps_threshold(double sfreq, double pk_threshold)
-{
-    // mne.preprocessing.ICA._get_ctps_threshold
-    const double c = std::sqrt(sfreq) + 0.155 + 0.24 / std::sqrt(sfreq);
-    const double target = std::pow(10.0, -pk_threshold);
-    double best = 0.01;
-    double bestDistance = std::numeric_limits<double>::infinity();
-    for (int k = 1; k < 100; ++k) {
-        const double vs = k / 100.0;
-        const double x = vs * c;
-        const double pks = 2.0 * (4.0 * x * x - 1.0) * std::exp(-2.0 * x * x);
-        if (std::abs(pks - target) < bestDistance) {
-            bestDistance = std::abs(pks - target);
-            best = vs;
-        }
-    }
-    return best;
 }
 
 //=============================================================================================================

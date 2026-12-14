@@ -89,7 +89,7 @@
         "src/tests/test_dsp_ica_python/data/make_ica_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_dsp_ica_python/data/ica_oracle.json": "70312ce38e727c88adb991b5c7debc4a48a3ce19b26a3bcc69e0c5b9996a81c4"
+        "src/tests/test_dsp_ica_python/data/ica_oracle.json": "837557bfd478638bf86b785c7e109bdb9c78289b4a5e27c17f9cde57c0ebe7c5"
       }
     },
     "test_dsp_maxwell_python": {

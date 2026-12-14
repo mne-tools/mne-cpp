@@ -272,7 +272,7 @@ public:
         MNE_VERIFY(!ICA::fit(m_info, broken, {}).has_value());
         const ICA unfitted;
         MNE_VERIFY(!unfitted.get_sources(m_info, m_data).has_value());
-        MNE_COMPARE(ICA::ctps_threshold(m_info.sfreq), m_oracle["fits"][0]["ecg_ctps"]["threshold"].to_double());
+        MNE_COMPARE(ICA::CTPS_AUTO_THRESHOLD, m_oracle["fits"][0]["ecg_ctps"]["threshold"].to_double());
     }
 
 private:
