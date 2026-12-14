@@ -1,34 +1,35 @@
 {
   "$comment": "The pinned ONNX Runtime source of MNE-CPP (D47, D52, T20.1). The Toolchain workflow (toolchain.yml, toolchain onnxruntime) builds the archives onnxruntime_<token>_<platform> from Microsoft's source repository (upstream) at upstream.commit, never from Microsoft's binaries; the mirror is a fallback with the same commit for when upstream is unreachable (13 Dec 2026: upstream is online again, so the build uses it), and fails unless the checked-out commit, every submodule (recursively) and the SHA-256 of cmake/deps.txt (ONNX Runtime's FetchContent dependencies, each with its own SHA-1 in that file) equal this pin. The archives are uploaded to the toolchain release only once review.status is \"approved\". After the first upload, copy the lines of its SHA256SUMS asset into scripts/ci/toolchain_checksums.sha256, which download_toolchain.sh/.bat enforce. To move to a new release: set version, tag, commit (also mirror.commit, and sync the mirror), submodules and deps_txt_sha256 (scripts/ci/onnxruntime_build.py pin-check prints the values found upstream), review the diff between the two commits, record the review and run the workflow.",
   "component": "onnxruntime",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "upstream": {
     "repository": "https://github.com/microsoft/onnxruntime",
-    "tag": "v1.31.0",
-    "commit": "402979ac1bef89dcd55add41eaa7277c407599eb"
+    "tag": "v1.32.0",
+    "commit": "fab30a46491a40f5e4c968b80e8a59acbbb91b53"
   },
   "mirror": {
     "repository": "https://github.com/chdinh/onnxruntime",
-    "commit": "402979ac1bef89dcd55add41eaa7277c407599eb"
+    "commit": "fab30a46491a40f5e4c968b80e8a59acbbb91b53"
   },
   "source": {
     "submodules": {
       "cmake/external/emsdk": "c0bb220cb6e6f4e0fabb6f6db9efd53390ef5e56",
-      "cmake/external/libprotobuf-mutator": "7a2ed51a6b682a83e345ff49fc4cfd7ca47550db",
-      "cmake/external/onnx": "2bb50465112feca9003e1ed654d77f01ff1415ca"
+      "cmake/external/libprotobuf-mutator": "4373c81cd7d50a65f7fbd8dc3779c0c3b1dc9d72",
+      "cmake/external/onnx": "e1ac8e74b620bbdc7ba07f0440806bd93f651a28"
     },
-    "deps_txt_sha256": "ff3ae70274f3f4e1c8dec41acde16fffa2b904965e390795f771100b20646c2c"
+    "deps_txt_sha256": "233aefddef359b7ad8f74e2a8df9542a8871ff9f70c00be65d254ec110d1eaf0"
   },
   "review": {
     "status": "pending",
     "prepared": {
-      "by": "Copilot coding agent for T20.1",
-      "date": "2026-12-10",
+      "by": "Copilot (update round before 3.0)",
+      "date": "2026-12-14",
       "checked": [
-        "The tag v1.31.0 of microsoft/onnxruntime is the lightweight tag of commit 402979ac1bef89dcd55add41eaa7277c407599eb (git ls-remote), the commit of the GIT_COMMIT_ID in Microsoft's 1.31.0 release archives.",
-        "The commit has three gitlinks (GitHub tree API, recursive): cmake/external/emsdk, cmake/external/libprotobuf-mutator and cmake/external/onnx at the SHAs above; none of them has submodules of its own.",
-        "cmake/deps.txt lists the FetchContent dependencies with a SHA-1 each; its SHA-256 is recorded above, so a changed dependency list fails the build.",
-        "Native builds of 1.31.0 enable telemetry by default (1DS backend, tools/ci_build/build.py: use_telemetry); the build options pass --no_telemetry."
+        "The tag v1.32.0 of microsoft/onnxruntime is commit fab30a46491a40f5e4c968b80e8a59acbbb91b53 (git ls-remote, scripts/ci/onnxruntime_build.py pin-check --upstream).",
+        "The commit has three gitlinks (GitHub tree API, recursive): cmake/external/emsdk (unchanged), cmake/external/libprotobuf-mutator and cmake/external/onnx at the SHAs above.",
+        "cmake/deps.txt against 1.31.0: dlpack, Eigen (now the 5.0.1 release, as MNE-CPP), ONNX 1.22.0 -> 1.23.2 (opset 28), Dawn, cpp_client_telemetry 3.10.279.1 -> 3.10.309.1 moved; vulkan_headers removed. All from GitHub archives with a SHA-1 each; its SHA-256 is recorded above.",
+        "Telemetry stays off: the build options pass --no_telemetry.",
+        "The mirror chdinh/onnxruntime shares the commit through the fork network; its tag v1.32.0 is not created (the token cannot write refs there), so the fallback fetches the commit by SHA."
       ]
     },
     "reviewed": {
