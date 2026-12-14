@@ -11,6 +11,7 @@ set(SOURCES
   channel_interpolation.cpp
   eeg_reference.cpp
   peak_finder.cpp
+  projection_reconstruction.cpp
   rank_one_update.cpp
   raw_editing.cpp
   raw_processing.cpp
@@ -61,6 +62,7 @@ set(HEADERS
   channel_interpolation.h
   eeg_reference.h
   peak_finder.h
+  projection_reconstruction.h
   rank_one_update.h
   raw_editing.h
   raw_processing.h

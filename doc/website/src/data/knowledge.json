@@ -750,6 +750,7 @@
       "url": "/docs/examples/viz/ex_dsp_maxwell/",
       "library": "viz",
       "libraries": [
+        "fwd",
         "viz",
         "dsp",
         "io",

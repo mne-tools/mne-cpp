@@ -306,7 +306,7 @@ ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && 
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 254"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 295"
 moving[2].rotation = moving[0].rotation * Eigen::Quaterniond(Eigen::AngleAxisd(10.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()));
 AnnotateMovementParams limits;
 limits.rotation_velocity_limit = 5.0; // degrees per s

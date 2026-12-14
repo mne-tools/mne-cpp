@@ -769,6 +769,9 @@
       "test_dsp_gradient_remover": {
         "qt_free": true
       },
+      "test_dsp_reconstruct_proj": {
+        "qt_free": true
+      },
       "test_fwd_label_adjacency": {
         "qt_free": true
       },

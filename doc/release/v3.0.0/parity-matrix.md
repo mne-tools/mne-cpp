@@ -3,8 +3,8 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **240**, partial **266**, missing **434**, out of scope **250**.
-- Machine-rendered share at parity: **25.5 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **243**, partial **266**, missing **431**, out of scope **250**.
+- Machine-rendered share at parity: **25.9 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -12,8 +12,8 @@
 |---|---|---:|---:|---:|---:|---:|---:|
 | Data I/O | Data | 9 | 12 | 31 | 3 | 55 | 17.3 % |
 | Info, channels and montages | Data | 21 | 18 | 13 | 4 | 56 | 40.4 % |
-| Preprocessing | Preprocessing | 85 | 22 | 38 | 10 | 155 | 58.6 % |
-| Events, epochs and evoked | Epochs and Evoked | 22 | 42 | 65 | 14 | 143 | 17.1 % |
+| Preprocessing | Preprocessing | 86 | 22 | 37 | 10 | 155 | 59.3 % |
+| Events, epochs and evoked | Epochs and Evoked | 24 | 42 | 63 | 14 | 143 | 18.6 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
@@ -31,7 +31,7 @@
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 235 | 252 | 386 | 249 | 1122 | 26.9 % |
+| mne | 238 | 252 | 383 | 249 | 1122 | 27.3 % |
 | mne-bids | 5 | 6 | 27 | 1 | 39 | 13.2 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -40,10 +40,10 @@
 | Area | Missing | Partial |
 |---|---:|---:|
 | Visualisation | 69 | 35 |
-| Events, epochs and evoked | 65 | 42 |
+| Events, epochs and evoked | 63 | 42 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
-| Preprocessing | 38 | 22 |
+| Preprocessing | 37 | 22 |
 | Data I/O | 31 | 12 |
 | BIDS | 27 | 6 |
 | Anatomy, coregistration and forward | 22 | 40 |
@@ -184,7 +184,7 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-85 at parity, 22 partial, 38 missing, 10 out of scope.
+86 at parity, 22 partial, 37 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -224,6 +224,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.pick` | parity | `mne_browse:browse.selection`; `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.pick_channels` | parity | `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` | deprecated in MNE-Python |
 | `mne.io.Raw.pick_types` | parity | `InfoBase::pick`, `pick_raw()` | `test_dsp_preprocessing_python` | pick_types(meg='grad', eog=True) is InfoBase::pick({"grad", "eog"}, true); deprecated in MNE-Python |
+| `mne.io.Raw.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | on the data read without projectors and Raw::info. mne.io.Raw.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of the same data and info |
 | `mne.io.Raw.rename_channels` | parity | `cli:mne_rename_channels`; `Info::rename_channels` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.reorder_channels` | parity | `reorder_channels()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.resample` | parity | `mne_analyze:analyze.preprocess.resample`; `resample_raw()`, `Resample`, `UniversalBrainPreprocessor` | `test_dsp_filter_python`, `test_dsp_universal_brain_python` | the stimulus channels and the events resampled with the data; annotations are not part of the recording in memory |
@@ -302,7 +303,6 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.chpi.refit_hpi` | missing | — | — | no refit of the digitized HPI coils |
 | `mne.io.Raw.get_montage` | missing | — | — | no montage from a recording's digitization |
 | `mne.io.Raw.interpolate_to` | missing | — | — | no interpolation to another montage |
-| `mne.io.Raw.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
 | `mne.preprocessing.ICA.find_bads_ref` | missing | — | — | no reference-channel ICA criterion |
 | `mne.preprocessing.ICA.save` | missing | — | — | no writer of ICA solutions |
 | `mne.preprocessing.apply_pca_obs` | missing | — | — | PCA-OBS cardiac removal not ported |
@@ -346,13 +346,14 @@ Out of scope:
 
 Events, annotations, epochs, averaging and evoked responses.
 
-22 at parity, 42 partial, 65 missing, 14 out of scope.
+24 at parity, 42 partial, 63 missing, 14 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Annotations` | parity | `mne_browse:browse.annotations.add`, `mne_browse:browse.annotations.list`; `Annotations`, `BadSpan` | `test_browse_core` |  |
 | `mne.Epochs` | parity | `mne_browse:browse.average.parameters`, `mne_analyze:analyze.evoked.average`; `Epochs`, `EpochParameters`, `EpochGroup` | `test_epochs`, `test_browse_core` |  |
 | `mne.Epochs.average` | parity | `mne_browse:browse.average`, `mne_analyze:analyze.evoked.average`; `Epochs::average` | `test_browse_core`, `test_analyze_core`, `test_stats_covariance_estimation` |  |
+| `mne.Epochs.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | one mapping for all epochs. mne.Epochs.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of every epoch |
 | `mne.Epochs.reset_drop_log_selection` | parity | `Epochs::resetIndex` | `test_core_epochs_drop_log` | legacy name of reset_index in MNE-Python 1.13; one function in MNE-CPP (no alias, D28); deprecated in MNE-Python |
 | `mne.Epochs.reset_index` | parity | `Epochs::resetIndex` | `test_core_epochs_drop_log` | Epochs::readEpochs keeps the selection and the drop log of mne.Epochs (IGNORED, NO_DATA, TOO_SHORT, USER, the channels over their limit) |
 | `mne.Evoked` | parity | `mne_browse:browse.average.show`, `mne_analyze:analyze.view.condition`; `Evoked` | `test_fiff_io_evoked_info` |  |
@@ -360,6 +361,7 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.crop` | parity | `Evoked::crop` | `test_fiff_io_evoked_info` |  |
 | `mne.Evoked.get_data` | parity | `mne_browse:browse.average.list`; `Evoked` | `test_browse_core` |  |
 | `mne.Evoked.pick_channels` | parity | `Evoked::pick_channels` | `test_compute_raw_inverse`, `test_inv_cov_python` | deprecated in MNE-Python |
+| `mne.Evoked.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | geometry-based (accurate, fast, origin auto or given) and through a forward solution (rank estimated, info or per type); with a forward solution the field covariance is formed in float64 (MNE-Python 1.13.2: float32) and a rank dict counts only the types reconstructed (MNE-Python 1.13.2 adds all types of the dict) |
 | `mne.combine_evoked` | parity | `Evoked::combine` | `test_fiff_io_evoked_info` | weights="nave", "equal" or explicit weights; nave rounded to an integer as written to FIFF. |
 | `mne.concatenate_epochs` | parity | `Epochs::concatenateEpochs` | `test_epochs` |  |
 | `mne.concatenate_events` | parity | `Events::concatenate` | `test_fiff_core_python` |  |
@@ -433,7 +435,6 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Epochs.interpolate_bads` | missing | — | — | no interpolation of bad channels |
 | `mne.Epochs.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.Epochs.pick_types` | missing | — | — | use pick_channels with InfoBase::pick_types; deprecated in MNE-Python |
-| `mne.Epochs.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
 | `mne.Epochs.rename_channels` | missing | — | — | no renaming on epochs |
 | `mne.Epochs.reorder_channels` | missing | — | — | no channel reordering |
 | `mne.Epochs.resample` | missing | — | — | no resampling of epochs |
@@ -459,7 +460,6 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.interpolate_bads` | missing | — | — | no interpolation of bad channels (EvokedSet drops them) |
 | `mne.Evoked.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.Evoked.pick_types` | missing | — | — | no picks by type on evoked; deprecated in MNE-Python |
-| `mne.Evoked.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |
 | `mne.Evoked.rename_channels` | missing | — | — | no renaming |
 | `mne.Evoked.reorder_channels` | missing | — | — | no channel reordering |
 | `mne.Evoked.resample` | missing | — | — | no resampling of evoked data |

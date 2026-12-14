@@ -75,6 +75,20 @@ classDiagram
 
 ## Used in examples
 
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 179"
+MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
+const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
+ok &= expect(basis.has_value(), basis ? std::format("SSS basis: {} internal and {} external moments, condition {:.0f}, origin ({:.1f}, {:.1f}, {:.1f}) mm", basis->n_use_in, basis->S_decomp.cols() - basis->n_use_in, basis->condition, 1e3 * basis->origin.x(), 1e3 * basis->origin.y(), 1e3 * basis->origin.z()) : std::string(basis.error().what()));
+if (!basis) {
+    return EXIT_FAILURE;
+}
+const std::vector<int>& meg = basis->meg_picks;
+````
+
 ### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
@@ -86,20 +100,6 @@ const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
 // The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
 ok &= expect(touching && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("transversetemporal-lh")) == 1 && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("lateraloccipital-lh")) == 0,
              std::format("label_adjacency: {} aparc labels, superior temporal touches transverse temporal, not lateral occipital", aparc.size()));
-````
-
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
-
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
-
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 178"
-MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
-const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
-ok &= expect(basis.has_value(), basis ? std::format("SSS basis: {} internal and {} external moments, condition {:.0f}, origin ({:.1f}, {:.1f}, {:.1f}) mm", basis->n_use_in, basis->S_decomp.cols() - basis->n_use_in, basis->condition, 1e3 * basis->origin.x(), 1e3 * basis->origin.y(), 1e3 * basis->origin.z()) : std::string(basis.error().what()));
-if (!basis) {
-    return EXIT_FAILURE;
-}
-const std::vector<int>& meg = basis->meg_picks;
 ````
 
 ### [ex_core_api](../../examples/viz/ex_core_api.mdx)

@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 712 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 718 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -548,6 +548,12 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_trans_chain** `[fn]` in [mne](/docs/api/core/) — Takes every transform of the chain stored in a FIFF file, such as a `-trans.fif` file or a `COR.fif` MRI set (MNE-C mne_collect_transforms), into a transform set.
 - **read_xfm** `[fn]` in [mne](/docs/api/core/) — Reads the linear transform of a FreeSurfer/MNI .xfm file as it is stored, in double precision, as MNE-Python's _read_fs_xfm does.
 - **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — Applies SSP projectors and reconstructs the projected signal in sensor space, as mne.io.Raw.reconstruct_proj, mne.Epochs.reconstruct_proj and mne.Evoked.reconstruct_proj (geometry-based, forward=None; the overloads with a [`Forward`](/docs/api/fwd/forward) use a forward solution instead): `projs`, or all projectors of `info` when there are none, are applied to the data and marked active; then the good MEG channels and the good EEG channels each are mapped onto themselves through the field of a sphere about `origin` (`FieldMap::computeSensorMapping()`), which restores the part of the field that the projectors removed but a spherical head can produce.
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of evoked data, as mne.Evoked.reconstruct_proj.
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of every epoch with one mapping, as mne.Epochs.reconstruct_proj.
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` through a forward solution rather than the field of a sphere, as reconstruct_proj(forward=forward, rank=rank) of MNE-Python: for the good MEG and the good EEG channels each, the field covariance L Lᵀ of their rows L of `forward` (`FieldMap::computeFieldCovarianceMapping()`), inverted through `rank` singular values.
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of evoked data through a forward solution, as mne.Evoked.reconstruct_proj(forward=...).
+- **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of every epoch through a forward solution, as mne.Epochs.reconstruct_proj(forward=...).
 - **RecordingOutputState** `[enum]` in [mne](/docs/api/core/) — What a [`RecordingOutput`](/docs/api/engine/recording-output) does now.
 - **ref** `[fn]` in [mne](/docs/api/core/)
 - **ref** `[fn]` in [mne](/docs/api/core/)

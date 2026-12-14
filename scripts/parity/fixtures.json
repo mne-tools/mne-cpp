@@ -157,6 +157,14 @@
         "src/tests/test_dsp_preprocessing_python/data/preprocessing_oracle.json": "d45b3750a54145399a25d37d920735dc8dc21e2e8328ee52b6b6ad312d15a60b"
       }
     },
+    "test_dsp_reconstruct_proj": {
+      "generators": [
+        "src/tests/test_dsp_reconstruct_proj/data/make_reconstruct_proj_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_reconstruct_proj/data/reconstruct_proj_oracle.json": "ba3bd2683d12619ead12b9d9fb0d8eec93ab1ccedc2af9f50bd9610d1d756b71"
+      }
+    },
     "test_dsp_universal_brain_python": {
       "generators": [
         "src/tests/test_dsp_universal_brain_python/data/make_ubm_preprocessing_oracle.py"

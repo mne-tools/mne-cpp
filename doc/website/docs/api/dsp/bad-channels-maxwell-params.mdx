@@ -42,7 +42,7 @@ const Expected<BadChannelsMaxwell> bads = BadChannelsMaxwell::find(recording, un
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 219"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 260"
 Info unmarked = info;
 unmarked.bads.clear();              // search all MEG channels, as the MNE-Python tutorial
 BadChannelsMaxwellParams badParams; // 40 Hz low-pass, 5 s chunks, z-score limit 7

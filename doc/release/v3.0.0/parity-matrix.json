@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 240,
+   "parity": 243,
    "partial": 266,
-   "missing": 434,
+   "missing": 431,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.5,
+  "parity_share": 25.9,
   "by_area": {
    "io": {
     "parity": 9,
@@ -153,22 +153,22 @@
     "parity_share": 40.4
    },
    "preprocessing": {
-    "parity": 85,
+    "parity": 86,
     "partial": 22,
-    "missing": 38,
+    "missing": 37,
     "out-of-scope": 10,
     "total": 155,
     "in_scope": 145,
-    "parity_share": 58.6
+    "parity_share": 59.3
    },
    "epochs": {
-    "parity": 22,
+    "parity": 24,
     "partial": 42,
-    "missing": 65,
+    "missing": 63,
     "out-of-scope": 14,
     "total": 143,
     "in_scope": 129,
-    "parity_share": 17.1
+    "parity_share": 18.6
    },
    "covariance": {
     "parity": 8,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 235,
+    "parity": 238,
     "partial": 252,
-    "missing": 386,
+    "missing": 383,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 26.9
+    "parity_share": 27.3
    },
    "mne-bids": {
     "parity": 5,
@@ -3707,6 +3707,34 @@
    "deprecated": true
   },
   {
+   "python": "mne.io.Raw.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_reconstruct_proj",
+     "generators": [
+      "src/tests/test_dsp_reconstruct_proj/data/make_reconstruct_proj_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_reconstruct_proj/data/reconstruct_proj_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "on the data read without projectors and Raw::info. mne.io.Raw.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of the same data and info",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.rename_channels",
    "package": "mne",
    "kind": "method",
@@ -5716,21 +5744,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.io.Raw.reconstruct_proj",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no reconstruction of the signal the SSP projectors remove",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.preprocessing.ICA.find_bads_ref",
    "package": "mne",
    "kind": "method",
@@ -6456,6 +6469,34 @@
    "deprecated": false
   },
   {
+   "python": "mne.Epochs.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "epochs",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_reconstruct_proj",
+     "generators": [
+      "src/tests/test_dsp_reconstruct_proj/data/make_reconstruct_proj_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_reconstruct_proj/data/reconstruct_proj_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "one mapping for all epochs. mne.Epochs.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of every epoch",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.Epochs.reset_drop_log_selection",
    "package": "mne",
    "kind": "method",
@@ -6657,6 +6698,34 @@
    "view": "",
    "reason": "",
    "deprecated": true
+  },
+  {
+   "python": "mne.Evoked.reconstruct_proj",
+   "package": "mne",
+   "kind": "method",
+   "area": "epochs",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_reconstruct_proj",
+     "generators": [
+      "src/tests/test_dsp_reconstruct_proj/data/make_reconstruct_proj_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_reconstruct_proj/data/reconstruct_proj_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "geometry-based (accurate, fast, origin auto or given) and through a forward solution (rank estimated, info or per type); with a forward solution the field covariance is formed in float64 (MNE-Python 1.13.2: float32) and a rank dict counts only the types reconstructed (MNE-Python 1.13.2 adds all types of the dict)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
   },
   {
    "python": "mne.combine_evoked",
@@ -8036,21 +8105,6 @@
    "deprecated": true
   },
   {
-   "python": "mne.Epochs.reconstruct_proj",
-   "package": "mne",
-   "kind": "method",
-   "area": "epochs",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no reconstruction of the signal the SSP projectors remove",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.Epochs.rename_channels",
    "package": "mne",
    "kind": "method",
@@ -8424,21 +8478,6 @@
    "view": "",
    "reason": "",
    "deprecated": true
-  },
-  {
-   "python": "mne.Evoked.reconstruct_proj",
-   "package": "mne",
-   "kind": "method",
-   "area": "epochs",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no reconstruction of the signal the SSP projectors remove",
-   "view": "",
-   "reason": "",
-   "deprecated": false
   },
   {
    "python": "mne.Evoked.rename_channels",

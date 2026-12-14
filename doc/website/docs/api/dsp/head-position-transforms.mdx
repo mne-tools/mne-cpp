@@ -52,7 +52,7 @@ const HeadPositionTransforms transforms = head_pos_to_trans_rot_t(moving);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 256"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 297"
 limits.rotation_velocity_limit = 5.0; // degrees per s
 const Expected<Annotations> movement = annotate_movement(moving, info.sfreq, raw.first_samp, recording.cols(), devHead, Eigen::MatrixX3d(), limits);
 const Expected<Eigen::Matrix4d> average = compute_average_dev_head_t(moving, info.sfreq, raw.first_samp, recording.cols());

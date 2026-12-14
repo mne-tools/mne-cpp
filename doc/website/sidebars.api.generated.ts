@@ -282,6 +282,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/find-blinks-params',
         'api/dsp/gradient-remover',
         'api/dsp/gradient-template-window',
+        'api/dsp/reconstruction-rank',
         'api/dsp/trigger-edge'
       ],
     },

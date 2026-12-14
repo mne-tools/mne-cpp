@@ -13,8 +13,8 @@
  * position and head shape (the expansion origin). A field made of internal multipole moments and one of external
  * moments check that SSS keeps the first and removes the second; find_bad_channels_maxwell finds the noisy
  * MEG 2443 of the sample data; movement compensation at the recorded head position equals SSS; annotate_movement
- * marks a fast head turn. Exits non-zero on
- * any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and after SSS and the bad-channel scores are written
+ * marks a fast head turn; reconstruct_proj restores much of the internal field that the SSP projectors remove. Exits
+ * non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and after SSS and the bad-channel scores are written
  * there as figures.
  */
 
@@ -25,6 +25,7 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
+#include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 
@@ -210,6 +211,46 @@ int main(int argc, char* argv[])
     const double keptNoise = megOut.col(1).norm() / megIn.col(1).norm();
     ok &= expect(meg.size() == 306 && keptBrain < 1e-6 && keptNoise < 1e-6,
                  std::format("SSS keeps the internal field (error {:.3g}) and removes the external one (residual {:.3g})", keptBrain, keptNoise));
+
+    //! [reconstruct_proj_usage]
+    Info projected = info;                                                                 // the three PCA projectors of the empty room and the EEG reference
+    MatrixXd field = data.leftCols(1);                                                     // the internal field
+    const Expected<std::vector<std::string>> rebuilt = reconstruct_proj(projected, field); // projected, then mapped back through a spherical head
+    //! [reconstruct_proj_usage]
+    Info active = info;
+    Projection::activate_projs(active.projs);
+    const MatrixXd projectorOnly = ssp_projector(active) * data.leftCols(1);
+    double projectedError = 0.0;
+    double rebuiltError = 0.0;
+    for (int k = 0; k < std::ssize(meg); ++k) {
+        projectedError += std::pow(projectorOnly(meg[k], 0) - brain(k), 2);
+        rebuiltError += std::pow(field(meg[k], 0) - brain(k), 2);
+    }
+    projectedError = std::sqrt(projectedError) / brain.norm();
+    rebuiltError = std::sqrt(rebuiltError) / brain.norm();
+    ok &= expect(rebuilt && rebuilt->size() == meg.size() - 1 + 59 && rebuiltError < projectedError,
+                 std::format("reconstruct_proj of the internal field: {} channels, error {:.3g} after the projectors, {:.3g} after the reconstruction", rebuilt ? rebuilt->size() : 0, projectedError, rebuiltError));
+
+    //! [reconstruct_proj_forward_usage]
+    Forward internalModel;                                      // a gain matrix: the field of the internal moments up to order 3 (15)
+    internalModel.sol.data = basis->S_decomp_full.leftCols(15); // one row per MEG channel
+    for (const int channel : meg) {
+        internalModel.sol.row_names.push_back(info.ch_names[channel]);
+    }
+    std::vector<Projection> pca(info.projs.begin(), info.projs.begin() + 3); // the empty-room projectors, which leave the EEG alone
+    ReconstructionRank rank;
+    rank.ranks["meg"] = 15; // the dimension of that field; the Gram matrix of more moments is too ill-conditioned
+    Info projectedByForward = info;
+    MatrixXd fieldByForward = data.leftCols(1);
+    const Expected<std::vector<std::string>> rebuiltByForward = reconstruct_proj(projectedByForward, fieldByForward, internalModel, pca, rank);
+    //! [reconstruct_proj_forward_usage]
+    double forwardError = 0.0;
+    for (int k = 0; k < std::ssize(meg); ++k) {
+        forwardError += std::pow(fieldByForward(meg[k], 0) - brain(k), 2);
+    }
+    forwardError = std::sqrt(forwardError) / brain.norm();
+    ok &= expect(rebuiltByForward && rebuiltByForward->size() == meg.size() - 1 && forwardError < rebuiltError,
+                 std::format("reconstruct_proj through the internal moments up to order 3 as forward solution: {} MEG channels, error {:.3g}", rebuiltByForward ? rebuiltByForward->size() : 0, forwardError));
 
     // The recording itself: the noisy channel of the sample data
     MatrixXd recording;

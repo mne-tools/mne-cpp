@@ -18484,6 +18484,28 @@
       "notes": "The TRs before and after a TR averaged into its template (window of GradientRemover)."
     },
     {
+      "name": "ReconstructionRank",
+      "module": "dsp",
+      "header": "dsp/projection_reconstruction.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_reconstruct_proj",
+      "example": "ex_dsp_maxwell",
+      "example_snippet": [
+        "ex_dsp_maxwell/main.cpp#reconstruct_proj_forward_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 99,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "notes": "The rank of the field covariance of reconstruct_proj() through a forward solution (rank=None, \"info\" or a dict)."
+    },
+    {
       "name": "RandomState",
       "module": "math",
       "header": "math/random_state.h",
@@ -22324,6 +22346,7 @@
       },
       "ex_dsp_maxwell": {
         "title": "Maxwell filtering (SSS) and movement compensation",
+        "library": "viz",
         "tasks": [
           "preprocessing"
         ],

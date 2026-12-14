@@ -163,6 +163,60 @@ public:
                                                               const StringList& chNames,
                                                               float intrad = 0.06f,
                                                               float miss = 1e-3f);
+
+    /**
+     * The mapping from the sensors @p coilsFrom to the sensors @p coilsTo through the field of a sphere about
+     * @p origin, as the geometry-based _map_meg_or_eeg_channels of MNE-Python: the lead-field dot products of the
+     * sensors (integration radius 0.06 m, for EEG 0.7 of it) projected by @p projOp, whitened by the ad hoc noise
+     * (gradiometers 5e-13 T/m, magnetometers 20e-15 T, EEG 1e-6 V) and inverted, for MEG truncated where the
+     * singular values left out sum to less than 1e-4 of all, for EEG regularised by 0.1 of the mean singular value
+     * (Tikhonov); then the cross dot products of the two sets. With @p averageReference the columns of the EEG
+     * mapping are centred, as the data of an average reference are.
+     *
+     * @param[in] coilsFrom          The sensors the data are measured by (coils or electrodes), all of one kind.
+     * @param[in] coilsTo            The sensors the data are mapped to, in the frame of @p coilsFrom.
+     * @param[in] origin             The origin of the sphere in that frame (m).
+     * @param[in] projOp             The SSP operator of the data of @p coilsFrom (nfrom x nfrom); empty for none.
+     * @param[in] isMeg              Whether the sensors are MEG coils, else EEG electrodes.
+     * @param[in] averageReference   Whether the data carry an average EEG reference (EEG only).
+     * @param[in] nCoeff             The terms of the Legendre series: 100 for mode "accurate", 50 for "fast".
+     *
+     * @return The mapping (nto x nfrom), or an empty matrix if there are no sensors, the operator does not fit or
+     *         @p nCoeff is not in 2 ... 100.
+     *
+     * @since 3.0.0
+     */
+    static Eigen::MatrixXd computeSensorMapping(const SensorCoilSet& coilsFrom,
+                                                const SensorCoilSet& coilsTo,
+                                                const Eigen::Vector3d& origin,
+                                                const Eigen::MatrixXd& projOp,
+                                                bool isMeg,
+                                                bool averageReference,
+                                                int nCoeff = 100);
+
+    /**
+     * The mapping of sensors onto themselves through a field covariance, as the forward-based
+     * _map_meg_or_eeg_channels of MNE-Python: @p fieldCovariance (the gain matrix times its transpose) projected by
+     * @p projOp, whitened by @p noiseStds and inverted through its @p rank largest singular values, then multiplied
+     * by @p fieldCovariance. With @p averageReference the columns are centred, as the data of an average EEG
+     * reference are.
+     *
+     * @param[in] fieldCovariance    The field covariance of the sensors (n x n), L Lᵀ of their gain matrix L.
+     * @param[in] noiseStds          The ad hoc noise of every sensor (gradiometers 5e-13 T/m, magnetometers 20e-15 T,
+     *                               EEG 1e-6 V).
+     * @param[in] projOp             The SSP operator of the data (n x n); empty for none.
+     * @param[in] rank               The singular values kept, 1 ... n.
+     * @param[in] averageReference   Whether the data carry an average EEG reference.
+     *
+     * @return The mapping (n x n), or an empty matrix if the sizes do not fit or the rank is out of range.
+     *
+     * @since 3.0.0
+     */
+    static Eigen::MatrixXd computeFieldCovarianceMapping(const Eigen::MatrixXd& fieldCovariance,
+                                                         const Eigen::VectorXd& noiseStds,
+                                                         const Eigen::MatrixXd& projOp,
+                                                         int rank,
+                                                         bool averageReference);
 };
 
 //=============================================================================================================

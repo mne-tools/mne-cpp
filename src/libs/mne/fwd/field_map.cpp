@@ -59,7 +59,7 @@ using namespace mne;
 namespace
 {
 
-constexpr int kNCoeff = 100;                                 // Legendre polynomial terms
+constexpr int kMaxCoeff = 100;                               // Legendre polynomial terms of the accurate series
 constexpr double kMegConst = 4e-14 * std::numbers::pi;       // mu_0^2 / (4*pi)
 constexpr double kEegConst = 1.0 / (4.0 * std::numbers::pi); // 1 / (4*pi)
 constexpr double kEegIntradScale = 0.7;                      // EEG integration radius scale
@@ -107,15 +107,15 @@ void computeLegendreVal(double x, int ncoeff, double* p)
 
 //=============================================================================================================
 
-// MEG Legendre series sums (four components, n = 1..kNCoeff-1).
-void compSumsMeg(double beta, double ctheta, double sums[4])
+// MEG Legendre series sums (four components, n = 1..nCoeff-1).
+void compSumsMeg(double beta, double ctheta, int nCoeff, double sums[4])
 {
-    double p[kNCoeff], pd[kNCoeff], pdd[kNCoeff];
-    computeLegendreDer(ctheta, kNCoeff, p, pd, pdd);
+    double p[kMaxCoeff], pd[kMaxCoeff], pdd[kMaxCoeff];
+    computeLegendreDer(ctheta, nCoeff, p, pd, pdd);
 
     sums[0] = sums[1] = sums[2] = sums[3] = 0.0;
     double betan = beta; // accumulates beta^(n+1)
-    for (int n = 1; n < kNCoeff; ++n) {
+    for (int n = 1; n < nCoeff; ++n) {
         betan *= beta; // beta^(n+1)
         double dn = static_cast<double>(n);
         double multn = dn / (2.0 * dn + 1.0); // n / (2n+1)
@@ -130,15 +130,15 @@ void compSumsMeg(double beta, double ctheta, double sums[4])
 
 //=============================================================================================================
 
-// EEG Legendre series sum (n = 1..kNCoeff-1).
-double compSumEeg(double beta, double ctheta)
+// EEG Legendre series sum (n = 1..nCoeff-1).
+double compSumEeg(double beta, double ctheta, int nCoeff)
 {
-    double p[kNCoeff];
-    computeLegendreVal(ctheta, kNCoeff, p);
+    double p[kMaxCoeff];
+    computeLegendreVal(ctheta, nCoeff, p);
 
     double sum = 0.0;
     double betan = 1.0;
-    for (int n = 1; n < kNCoeff; ++n) {
+    for (int n = 1; n < nCoeff; ++n) {
         betan *= beta; // beta^n
         double dn = static_cast<double>(n);
         double factor = 2.0 * dn + 1.0;
@@ -152,7 +152,8 @@ double compSumEeg(double beta, double ctheta)
 // MEG sphere dot product for two integration points.
 double sphereDotMeg(double intrad,
                     const Vector3d& rr1, double lr1, const Vector3d& cosmag1,
-                    const Vector3d& rr2, double lr2, const Vector3d& cosmag2)
+                    const Vector3d& rr2, double lr2, const Vector3d& cosmag2,
+                    int nCoeff = kMaxCoeff)
 {
     if (lr1 == 0.0 || lr2 == 0.0)
         return 0.0;
@@ -161,7 +162,7 @@ double sphereDotMeg(double intrad,
     double ct = std::clamp(rr1.dot(rr2), -1.0, 1.0);
 
     double sums[4];
-    compSumsMeg(beta, ct, sums);
+    compSumsMeg(beta, ct, nCoeff, sums);
 
     double n1c1 = cosmag1.dot(rr1);
     double n1c2 = cosmag1.dot(rr2);
@@ -183,7 +184,8 @@ double sphereDotMeg(double intrad,
 // EEG sphere dot product for two integration points.
 double sphereDotEeg(double intrad,
                     const Vector3d& rr1, double lr1,
-                    const Vector3d& rr2, double lr2)
+                    const Vector3d& rr2, double lr2,
+                    int nCoeff = kMaxCoeff)
 {
     if (lr1 == 0.0 || lr2 == 0.0)
         return 0.0;
@@ -191,7 +193,7 @@ double sphereDotEeg(double intrad,
     double beta = (intrad * intrad) / (lr1 * lr2);
     double ct = std::clamp(rr1.dot(rr2), -1.0, 1.0);
 
-    double sum = compSumEeg(beta, ct);
+    double sum = compSumEeg(beta, ct, nCoeff);
     return kEegConst * sum / (lr1 * lr2);
 }
 
@@ -239,33 +241,66 @@ CoilData extractCoilData(const SensorCoil* coil, const Vector3d& r0)
 
 //=============================================================================================================
 
-// Compute sensor self-dot-product matrix (nchan x nchan, symmetric).
-MatrixXd doSelfDots(double intrad, const SensorCoilSet& coils, const Vector3d& r0, bool isMeg)
+// The lead-field dot product of two coils, the sum over their integration points.
+double coilDot(double intrad, const CoilData& c1, const CoilData& c2, bool isMeg, int nCoeff)
 {
-    const int nc = coils.ncoil();
-    std::vector<CoilData> cdata(nc);
-    for (int i = 0; i < nc; ++i) {
+    double dot = 0.0;
+    for (int i = 0; i < c1.np(); ++i) {
+        for (int j = 0; j < c2.np(); ++j) {
+            double ww = c1.w(i) * c2.w(j);
+            if (isMeg) {
+                dot += ww * sphereDotMeg(intrad, c1.rmag.row(i).transpose(), c1.rlen(i), c1.cosmag.row(i).transpose(), c2.rmag.row(j).transpose(), c2.rlen(j), c2.cosmag.row(j).transpose(), nCoeff);
+            } else {
+                dot += ww * sphereDotEeg(intrad, c1.rmag.row(i).transpose(), c1.rlen(i), c2.rmag.row(j).transpose(), c2.rlen(j), nCoeff);
+            }
+        }
+    }
+    return dot;
+}
+
+//=============================================================================================================
+
+std::vector<CoilData> extractCoilSetData(const SensorCoilSet& coils, const Vector3d& r0)
+{
+    std::vector<CoilData> cdata(coils.ncoil());
+    for (int i = 0; i < coils.ncoil(); ++i) {
         cdata[i] = extractCoilData(coils.coils[i].get(), r0);
     }
+    return cdata;
+}
+
+//=============================================================================================================
+
+// Compute sensor self-dot-product matrix (nchan x nchan, symmetric).
+MatrixXd doSelfDots(double intrad, const SensorCoilSet& coils, const Vector3d& r0, bool isMeg, int nCoeff = kMaxCoeff)
+{
+    const int nc = coils.ncoil();
+    const std::vector<CoilData> cdata = extractCoilSetData(coils, r0);
 
     MatrixXd products = MatrixXd::Zero(nc, nc);
     for (int ci1 = 0; ci1 < nc; ++ci1) {
         for (int ci2 = 0; ci2 <= ci1; ++ci2) {
-            double dot = 0.0;
-            const CoilData& c1 = cdata[ci1];
-            const CoilData& c2 = cdata[ci2];
-            for (int i = 0; i < c1.np(); ++i) {
-                for (int j = 0; j < c2.np(); ++j) {
-                    double ww = c1.w(i) * c2.w(j);
-                    if (isMeg) {
-                        dot += ww * sphereDotMeg(intrad, c1.rmag.row(i).transpose(), c1.rlen(i), c1.cosmag.row(i).transpose(), c2.rmag.row(j).transpose(), c2.rlen(j), c2.cosmag.row(j).transpose());
-                    } else {
-                        dot += ww * sphereDotEeg(intrad, c1.rmag.row(i).transpose(), c1.rlen(i), c2.rmag.row(j).transpose(), c2.rlen(j));
-                    }
-                }
-            }
+            const double dot = coilDot(intrad, cdata[ci1], cdata[ci2], isMeg, nCoeff);
             products(ci1, ci2) = dot;
             products(ci2, ci1) = dot;
+        }
+    }
+    return products;
+}
+
+//=============================================================================================================
+
+// Compute the dot products from the sensors @p coilsFrom to the sensors @p coilsTo (nto x nfrom), as the transposed
+// _do_cross_dots of MNE-Python.
+MatrixXd doCrossDots(double intrad, const SensorCoilSet& coilsFrom, const SensorCoilSet& coilsTo, const Vector3d& r0, bool isMeg, int nCoeff)
+{
+    const std::vector<CoilData> from = extractCoilSetData(coilsFrom, r0);
+    const std::vector<CoilData> to = extractCoilSetData(coilsTo, r0);
+
+    MatrixXd products(to.size(), from.size());
+    for (Index ct = 0; ct < products.rows(); ++ct) {
+        for (Index cf = 0; cf < products.cols(); ++cf) {
+            products(ct, cf) = coilDot(intrad, from[cf], to[ct], isMeg, nCoeff);
         }
     }
     return products;
@@ -333,20 +368,30 @@ VectorXd adHocEegStds(int ncoil)
 
 //=============================================================================================================
 
-// Compute mapping matrix via whitened SVD pseudo-inverse.
-// Returns float for GPU-friendly rendering; all internal math is double.
-std::unique_ptr<MatrixXf> computeMappingMatrix(const MatrixXd& selfDots,
-                                               const MatrixXd& surfaceDots,
-                                               const VectorXd& noiseStds,
-                                               double miss,
-                                               const MatrixXd& projOp = MatrixXd(),
-                                               bool applyAvgRef = false)
+// How the whitened dot products are inverted, as the pinv_method of MNE-Python's _compute_mapping_matrix.
+enum class PseudoInverse
+{
+    Tsvd,     // truncated: the components that explain at least 1 - miss of the sum of the singular values
+    Tikhonov, // regularised by miss times the mean singular value on the diagonal, as _reg_pinv(x, reg=miss, rank=None)
+    Rank      // the largest miss singular values, as _reg_pinv(x, reg=0, rank=miss)
+};
+
+//=============================================================================================================
+
+// Compute mapping matrix via whitened SVD pseudo-inverse in double precision; empty on failure.
+MatrixXd mappingMatrix(const MatrixXd& selfDots,
+                       const MatrixXd& surfaceDots,
+                       const VectorXd& noiseStds,
+                       double miss,
+                       const MatrixXd& projOp,
+                       bool applyAvgRef,
+                       PseudoInverse method)
 {
     if (selfDots.rows() == 0 || surfaceDots.rows() == 0) {
-        return nullptr;
+        return MatrixXd();
     }
 
-    const int nchan = selfDots.rows();
+    const Index nchan = selfDots.rows();
 
     // Apply SSP projector to self-dots
     MatrixXd projDots;
@@ -359,7 +404,7 @@ std::unique_ptr<MatrixXf> computeMappingMatrix(const MatrixXd& selfDots,
 
     // Build whitener
     VectorXd whitener(nchan);
-    for (int i = 0; i < nchan; ++i) {
+    for (Index i = 0; i < nchan; ++i) {
         whitener(i) = (noiseStds(i) > 0.0) ? (1.0 / noiseStds(i)) : 0.0;
     }
 
@@ -367,31 +412,41 @@ std::unique_ptr<MatrixXf> computeMappingMatrix(const MatrixXd& selfDots,
     MatrixXd whitenedDots = whitener.asDiagonal() * projDots * whitener.asDiagonal();
 
     // SVD pseudo-inverse with eigenvalue truncation
-    JacobiSVD<MatrixXd> svd(whitenedDots, ComputeFullU | ComputeFullV);
+    JacobiSVD<MatrixXd, ComputeFullU | ComputeFullV> svd(whitenedDots);
     VectorXd s = svd.singularValues();
     if (s.size() == 0 || s(0) <= 0.0) {
-        return nullptr;
+        return MatrixXd();
     }
 
-    // Eigenvalue truncation: keep components explaining >= (1-miss) of total variance
-    VectorXd varexp(s.size());
-    varexp(0) = s(0);
-    for (int i = 1; i < s.size(); ++i) {
-        varexp(i) = varexp(i - 1) + s(i);
-    }
-    double totalVar = varexp(s.size() - 1);
-
-    int n = s.size(); // keep all by default
-    for (int i = 0; i < s.size(); ++i) {
-        if (varexp(i) / totalVar >= (1.0 - miss)) {
-            n = i + 1;
-            break;
+    Index n = s.size(); // keep all by default
+    if (method == PseudoInverse::Rank) {
+        n = std::clamp<Index>(static_cast<Index>(miss), 0, s.size());
+    } else if (method == PseudoInverse::Tsvd) {
+        // Eigenvalue truncation: keep components explaining >= (1-miss) of total variance
+        VectorXd varexp(s.size());
+        varexp(0) = s(0);
+        for (Index i = 1; i < s.size(); ++i) {
+            varexp(i) = varexp(i - 1) + s(i);
         }
+        double totalVar = varexp(s.size() - 1);
+        for (Index i = 0; i < s.size(); ++i) {
+            if (varexp(i) / totalVar >= (1.0 - miss)) {
+                n = i + 1;
+                break;
+            }
+        }
+    } else {
+        // The rank before the regularisation (singular values above 1e-15 of the largest), then the singular values
+        // of the loaded matrix
+        n = (s.array() > 1e-15 * s(0)).count();
+        const double loading = miss * s.mean();
+        svd = JacobiSVD<MatrixXd, ComputeFullU | ComputeFullV>(MatrixXd(whitenedDots + loading * MatrixXd::Identity(nchan, nchan)));
+        s = svd.singularValues();
     }
 
     // Truncated pseudo-inverse
     VectorXd sinv = VectorXd::Zero(s.size());
-    for (int i = 0; i < n; ++i) {
+    for (Index i = 0; i < n; ++i) {
         sinv(i) = (s(i) > 0.0) ? (1.0 / s(i)) : 0.0;
     }
     MatrixXd inv = svd.matrixV() * sinv.asDiagonal() * svd.matrixU().transpose();
@@ -415,10 +470,25 @@ std::unique_ptr<MatrixXf> computeMappingMatrix(const MatrixXd& selfDots,
         VectorXd colMeans = mapping.colwise().mean();
         mapping.rowwise() -= colMeans.transpose();
     }
+    return mapping;
+}
 
-    // Convert to float
-    MatrixXf mappingF = mapping.cast<float>();
-    return std::make_unique<MatrixXf>(std::move(mappingF));
+//=============================================================================================================
+
+// Compute mapping matrix via whitened SVD pseudo-inverse.
+// Returns float for GPU-friendly rendering; all internal math is double.
+std::unique_ptr<MatrixXf> computeMappingMatrix(const MatrixXd& selfDots,
+                                               const MatrixXd& surfaceDots,
+                                               const VectorXd& noiseStds,
+                                               double miss,
+                                               const MatrixXd& projOp = MatrixXd(),
+                                               bool applyAvgRef = false)
+{
+    const MatrixXd mapping = mappingMatrix(selfDots, surfaceDots, noiseStds, miss, projOp, applyAvgRef, PseudoInverse::Tsvd);
+    if (mapping.size() == 0) {
+        return nullptr;
+    }
+    return std::make_unique<MatrixXf>(mapping.cast<float>());
 }
 
 } // anonymous namespace
@@ -543,4 +613,44 @@ std::unique_ptr<MatrixXf> FieldMap::computeEegMapping(
 
     return computeMappingMatrix(selfDots, surfaceDots, stds,
                                 static_cast<double>(miss), projOp, hasAvgRef);
+}
+
+//=============================================================================================================
+
+MatrixXd FieldMap::computeSensorMapping(const SensorCoilSet& coilsFrom,
+                                        const SensorCoilSet& coilsTo,
+                                        const Vector3d& origin,
+                                        const MatrixXd& projOp,
+                                        bool isMeg,
+                                        bool averageReference,
+                                        int nCoeff)
+{
+    const int nfrom = coilsFrom.ncoil();
+    if (nfrom <= 0 || coilsTo.ncoil() <= 0 || nCoeff < 2 || nCoeff > kMaxCoeff || (projOp.size() > 0 && (projOp.rows() != nfrom || projOp.cols() != nfrom))) {
+        return MatrixXd();
+    }
+
+    constexpr double intrad = 0.06;
+    const double radius = isMeg ? intrad : intrad * kEegIntradScale;
+    const MatrixXd selfDots = doSelfDots(radius, coilsFrom, origin, isMeg, nCoeff);
+    const MatrixXd crossDots = doCrossDots(radius, coilsFrom, coilsTo, origin, isMeg, nCoeff);
+    const VectorXd stds = isMeg ? adHocMegStds(coilsFrom) : adHocEegStds(nfrom);
+
+    return isMeg ? mappingMatrix(selfDots, crossDots, stds, 1e-4, projOp, false, PseudoInverse::Tsvd)
+                 : mappingMatrix(selfDots, crossDots, stds, 1e-1, projOp, averageReference, PseudoInverse::Tikhonov);
+}
+
+//=============================================================================================================
+
+MatrixXd FieldMap::computeFieldCovarianceMapping(const MatrixXd& fieldCovariance,
+                                                 const VectorXd& noiseStds,
+                                                 const MatrixXd& projOp,
+                                                 int rank,
+                                                 bool averageReference)
+{
+    const Index n = fieldCovariance.rows();
+    if (n == 0 || fieldCovariance.cols() != n || noiseStds.size() != n || rank < 1 || rank > n || (projOp.size() > 0 && (projOp.rows() != n || projOp.cols() != n))) {
+        return MatrixXd();
+    }
+    return mappingMatrix(fieldCovariance, fieldCovariance, noiseStds, static_cast<double>(rank), projOp, averageReference, PseudoInverse::Rank);
 }

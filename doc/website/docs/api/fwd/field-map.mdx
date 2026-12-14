@@ -164,6 +164,70 @@ Compute EEG electrode-to-surface mapping matrix with SSP projection and average 
 
 ---
 
+### computeSensorMapping(coilsFrom, coilsTo, origin, projOp, isMeg, averageReference, nCoeff)
+
+The mapping from the sensors `coilsFrom` to the sensors `coilsTo` through the field of a sphere about `origin`, as the geometry-based _map_meg_or_eeg_channels of MNE-Python: the lead-field dot products of the sensors (integration radius 0.06 m, for EEG 0.7 of it) projected by `projOp`, whitened by the ad hoc noise (gradiometers 5e-13 T/m, magnetometers 20e-15 T, EEG 1e-6 V) and inverted, for MEG truncated where the singular values left out sum to less than 1e-4 of all, for EEG regularised by 0.1 of the mean singular value (Tikhonov); then the cross dot products of the two sets.
+
+With `averageReference` the columns of the EEG mapping are centred, as the data of an average reference are.
+
+**Parameters:**
+
+- **coilsFrom** : *const [SensorCoilSet](/docs/api/fwd/sensor-coil-set) &*
+  The sensors the data are measured by (coils or electrodes), all of one kind.
+
+- **coilsTo** : *const [SensorCoilSet](/docs/api/fwd/sensor-coil-set) &*
+  The sensors the data are mapped to, in the frame of `coilsFrom`.
+
+- **origin** : *const Eigen::Vector3d &*
+  The origin of the sphere in that frame (m).
+
+- **projOp** : *const Eigen::MatrixXd &*
+  The SSP operator of the data of `coilsFrom` (nfrom x nfrom); empty for none.
+
+- **isMeg** : *bool*
+  Whether the sensors are MEG coils, else EEG electrodes.
+
+- **averageReference** : *bool*
+  Whether the data carry an average EEG reference (EEG only).
+
+- **nCoeff** : *int*
+  The terms of the Legendre series: 100 for mode "accurate", 50 for "fast".
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The mapping (nto x nfrom), or an empty matrix if there are no sensors, the operator does not fit or `nCoeff` is not in 2 ... 100.
+
+---
+
+### computeFieldCovarianceMapping(fieldCovariance, noiseStds, projOp, rank, averageReference)
+
+The mapping of sensors onto themselves through a field covariance, as the forward-based _map_meg_or_eeg_channels of MNE-Python: `fieldCovariance` (the gain matrix times its transpose) projected by `projOp`, whitened by `noiseStds` and inverted through its `rank` largest singular values, then multiplied by `fieldCovariance`.
+
+With `averageReference` the columns are centred, as the data of an average EEG reference are.
+
+**Parameters:**
+
+- **fieldCovariance** : *const Eigen::MatrixXd &*
+  The field covariance of the sensors (n x n), L Lᵀ of their gain matrix L.
+
+- **noiseStds** : *const Eigen::VectorXd &*
+  The ad hoc noise of every sensor (gradiometers 5e-13 T/m, magnetometers 20e-15 T, EEG 1e-6 V).
+
+- **projOp** : *const Eigen::MatrixXd &*
+  The SSP operator of the data (n x n); empty for none.
+
+- **rank** : *int*
+  The singular values kept, 1 ... n.
+
+- **averageReference** : *bool*
+  Whether the data carry an average EEG reference.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The mapping (n x n), or an empty matrix if the sizes do not fit or the rank is out of range.
+
+---
+
 ## Example
 
 - Start here: [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx) — Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.

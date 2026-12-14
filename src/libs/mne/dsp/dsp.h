@@ -26,6 +26,7 @@
 #include "dsp_global.h"
 #include "eeg_reference.h"
 #include "peak_finder.h"
+#include "projection_reconstruction.h"
 #include "rank_one_update.h"
 #include "raw_editing.h"
 #include "raw_processing.h"

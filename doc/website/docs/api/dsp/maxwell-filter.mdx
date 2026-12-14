@@ -112,7 +112,7 @@ Applies tSSS: in constant-overlap-add windows of `st_duration` samples (Hann, ha
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 178"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 179"
 MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
 const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
 ok &= expect(basis.has_value(), basis ? std::format("SSS basis: {} internal and {} external moments, condition {:.0f}, origin ({:.1f}, {:.1f}, {:.1f}) mm", basis->n_use_in, basis->S_decomp.cols() - basis->n_use_in, basis->condition, 1e3 * basis->origin.x(), 1e3 * basis->origin.y(), 1e3 * basis->origin.z()) : std::string(basis.error().what()));

@@ -728,7 +728,14 @@
   },
   {
    "python": "mne.Epochs.reconstruct_proj",
-   "note": "no reconstruction of the signal the SSP projectors remove"
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    "test_dsp_reconstruct_proj"
+   ],
+   "note": "one mapping for all epochs. mne.Epochs.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of every epoch"
   },
   {
    "python": "mne.Epochs.rename_channels",
@@ -1075,7 +1082,14 @@
   },
   {
    "python": "mne.Evoked.reconstruct_proj",
-   "note": "no reconstruction of the signal the SSP projectors remove"
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    "test_dsp_reconstruct_proj"
+   ],
+   "note": "geometry-based (accurate, fast, origin auto or given) and through a forward solution (rank estimated, info or per type); with a forward solution the field covariance is formed in float64 (MNE-Python 1.13.2: float32) and a rank dict counts only the types reconstructed (MNE-Python 1.13.2 adds all types of the dict)"
   },
   {
    "python": "mne.Evoked.rename_channels",
@@ -3410,7 +3424,14 @@
   },
   {
    "python": "mne.io.Raw.reconstruct_proj",
-   "note": "no reconstruction of the signal the SSP projectors remove"
+   "api": [
+    "reconstruct_proj()",
+    "ReconstructionRank"
+   ],
+   "oracles": [
+    "test_dsp_reconstruct_proj"
+   ],
+   "note": "on the data read without projectors and Raw::info. mne.io.Raw.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of the same data and info"
   },
   {
    "python": "mne.io.Raw.rename_channels",

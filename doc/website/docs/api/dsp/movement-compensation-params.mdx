@@ -47,7 +47,7 @@ const auto posBack = MovementCompensation::read_head_pos(posPath);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 230"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 271"
 const Eigen::Matrix4d devHead = info.dev_head_t.trans.cast<double>();
 headPos[0].rotation = Eigen::Quaterniond(Eigen::Matrix3d(devHead.topLeftCorner<3, 3>()));
 headPos[0].translation = devHead.topRightCorner<3, 1>();

@@ -1,0 +1,70 @@
+---
+id: reconstruction-rank
+title: "mne::ReconstructionRank"
+sidebar_label: ReconstructionRank
+sidebar_position: 99
+---
+
+# ReconstructionRank
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/projection_reconstruction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/projection_reconstruction.h)
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/projection_reconstruction.h>`
+
+```cpp
+struct mne::ReconstructionRank
+```
+
+The rank of the field covariance through which `reconstruct_proj()` with a forward solution inverts, as the rank of mne.[Evoked](/docs/api/core/evoked).reconstruct_proj(forward=...): by default estimated for every channel type (MEG, or magnetometers and gradiometers when only one of them is there, and EEG) from the singular values of its projected and scaled field covariance (rank=None); with `from_info` the channels of the type less the projectors that apply to them (rank="info"); `ranks` sets the rank of a type ("meg", "mag", "grad", "eeg"), the others as before (a dict).
+
+rank="full" does not exist: the covariance has lost rank by the projection.
+
+```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
+Forward internalModel;                                      // a gain matrix: the field of the internal moments up to order 3 (15)
+internalModel.sol.data = basis->S_decomp_full.leftCols(15); // one row per MEG channel
+for (const int channel : meg) {
+    internalModel.sol.row_names.push_back(info.ch_names[channel]);
+}
+std::vector<Projection> pca(info.projs.begin(), info.projs.begin() + 3); // the empty-room projectors, which leave the EEG alone
+ReconstructionRank rank;
+rank.ranks["meg"] = 15; // the dimension of that field; the Gram matrix of more moments is too ill-conditioned
+Info projectedByForward = info;
+MatrixXd fieldByForward = data.leftCols(1);
+const Expected<std::vector<std::string>> rebuiltByForward = reconstruct_proj(projectedByForward, fieldByForward, internalModel, pca, rank);
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
+- Build target: `ex_dsp_maxwell` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 240"
+std::vector<Projection> pca(info.projs.begin(), info.projs.begin() + 3); // the empty-room projectors, which leave the EEG alone
+ReconstructionRank rank;
+rank.ranks["meg"] = 15; // the dimension of that field; the Gram matrix of more moments is too ill-conditioned
+Info projectedByForward = info;
+MatrixXd fieldByForward = data.leftCols(1);
+const Expected<std::vector<std::string>> rebuiltByForward = reconstruct_proj(projectedByForward, fieldByForward, internalModel, pca, rank);
+double forwardError = 0.0;
+for (int k = 0; k < std::ssize(meg); ++k) {
+    forwardError += std::pow(fieldByForward(meg[k], 0) - brain(k), 2);
+}
+forwardError = std::sqrt(forwardError) / brain.norm();
+ok &= expect(rebuiltByForward && rebuiltByForward->size() == meg.size() - 1 && forwardError < rebuiltError,
+             std::format("reconstruct_proj through the internal moments up to order 3 as forward solution: {} MEG channels, error {:.3g}", rebuiltByForward ? rebuiltByForward->size() : 0, forwardError));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

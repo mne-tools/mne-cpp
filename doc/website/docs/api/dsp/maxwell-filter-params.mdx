@@ -39,7 +39,7 @@ const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, p
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 307"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 348"
 const Expected<MatrixXd> sss = maxwell_filter(marked, recording, MaxwellFilterParams());
 ok &= expect(sss.has_value(), "maxwell_filter of the recording");
 if (!sss) {
