@@ -112,7 +112,8 @@ class RepositoryTests(unittest.TestCase):
     def test_every_claim_has_an_evidence_level(self) -> None:
         report = audit.build_report()
         self.assertEqual(sum(report["summary"]["by_evidence"].values()), report["summary"]["claims"])
-        self.assertEqual(report["reference_environment"]["registry_mne_python_ref"], "1.11.0")
+        lock = json.loads((_SCRIPT_PATH.parents[1] / "parity" / "reference_lock.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["reference_environment"]["registry_mne_python_ref"], lock["packages"]["mne"])
 
     def test_parity_label_is_exactly_the_static_cross_validation(self) -> None:
         """``ctest -L parity`` runs the offline MNE-Python comparisons and nothing else."""
