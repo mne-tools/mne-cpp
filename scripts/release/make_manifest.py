@@ -60,6 +60,7 @@ import io
 import json
 import os
 import platform as host_platform
+import re
 import shutil
 import stat
 import sys
@@ -171,6 +172,24 @@ def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
     return plan
 
 
+# Third-party libraries a library of MNE-CPP loads at run time, which the runtime must hold next to it: the pinned SDL3
+# of mne_viz_sdl (SDL_VERSION, D65). Patterns of the file names on Linux, macOS and Windows.
+BUNDLED_LIBRARIES = {
+    "mne_viz_sdl": ("SDL3", re.compile(r"^(libSDL3\.so\.0(\.\d+)*|libSDL3\.0\.dylib|SDL3\.dll)$")),
+}
+
+
+def missing_bundled_libraries(plan: dict[str, list[str]]) -> list[str]:
+    """The third-party libraries (BUNDLED_LIBRARIES) the runtime lacks for the MNE-CPP libraries it holds."""
+    names = [Path(f).name for f in plan.get("runtime", [])]
+    missing = []
+    for library, (third_party, pattern) in BUNDLED_LIBRARIES.items():
+        holds = any(re.match(rf"^(lib)?{library}\.(so|dylib|dll)", name) for name in names)
+        if holds and not any(pattern.match(name) for name in names):
+            missing.append(f"{third_party} (for {library})")
+    return missing
+
+
 def _executables(stage: Path, files: list[str], platform: str) -> list[str]:
     names = []
     for relative in files:
@@ -263,6 +282,9 @@ def build(args: argparse.Namespace) -> int:
     plan = {cid: files for cid, files in plan.items() if files}
     if not plan:
         print(f"make_manifest: {stage} holds nothing to package", file=sys.stderr)
+        return 1
+    if missing := missing_bundled_libraries(plan):
+        print(f"make_manifest: the runtime of {stage} lacks {', '.join(missing)}", file=sys.stderr)
         return 1
 
     manifest = {"schema": SCHEMA, "channel": args.channel, "serial": args.serial if args.serial is not None else int(time.time()),

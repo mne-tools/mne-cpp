@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import importlib.util
 import io
 import json
@@ -121,6 +122,20 @@ class MakeManifestTest(unittest.TestCase):
             macos = make.plan_components(_stage(root, "macos"), "macos")
             self.assertEqual(macos["mne_scan"], ["bin/mne_scan.app"])
             self.assertIn("lib/libmne_static.a", macos["sdk"])
+
+    def test_the_runtime_bundles_sdl3_with_the_sdl_backend(self) -> None:
+        # D65: wherever mne_viz_sdl ships, the pinned SDL3 ships next to it in the runtime
+        for libraries, missing in ((["lib/libmne_viz_sdl.so", "lib/libSDL3.so.0"], []), (["lib/libmne_viz_sdl.dylib", "lib/libSDL3.0.dylib"], []),
+                                   (["bin/mne_viz_sdl.dll", "bin/SDL3.dll"], []), (["lib/libmne_viz_sdl.so"], ["SDL3 (for mne_viz_sdl)"]),
+                                   (["bin/mne_viz_sdl.dll", "bin/SDL2.dll"], ["SDL3 (for mne_viz_sdl)"]), (["lib/libmne_base.so"], [])):
+            self.assertEqual(make.missing_bundled_libraries({"runtime": libraries}), missing, libraries)
+        with tempfile.TemporaryDirectory() as scratch:
+            stage = _stage(Path(scratch), "linux")
+            (stage / "lib" / "libmne_viz_sdl.so").write_text("library")
+            with redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
+                code = make.main(["build", "--stage", str(stage), "--out", str(Path(scratch) / "repo"), "--version", "3.0.0", "--channel", "nightly"])
+            self.assertEqual(code, 1)
+            self.assertIn("lacks SDL3 (for mne_viz_sdl)", errors.getvalue())
 
     def test_build_sign_validate_and_merge(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:

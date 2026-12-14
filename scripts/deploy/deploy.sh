@@ -200,6 +200,14 @@ if [[ ${LinkOption} == "dynamic" ]]; then
     QT_FRAMEWORKS=$(echo "${QT_FRAMEWORKS}" | tr ' ' '\n' | sort -u | grep -v '^$')
     echo "  Required Qt frameworks: $(echo ${QT_FRAMEWORKS} | tr '\n' ' ')"
 
+    # The pinned SDL3 (SDL_VERSION, D65) goes wherever mne_viz_sdl goes: mne_viz_sdl copied it into lib/ when it was
+    # built, and the bundles get it with the other dylibs below
+    if [ -z "${MockText}" ] && [ -f "${BasePath}/out/${BuildName}/lib/libmne_viz_sdl.dylib" ] && \
+       [ ! -f "${BasePath}/out/${BuildName}/lib/libSDL3.0.dylib" ]; then
+        echo "ERROR: lib/libmne_viz_sdl.dylib is deployed without the SDL3 it needs (lib/libSDL3.0.dylib)."
+        exit ${EXIT_FAIL}
+    fi
+
     # ---------------------------------------------------------------
     # Complete .app bundles: copy MNE-CPP dylibs + missing Qt frameworks
     # into each .app bundle's Contents/Frameworks/.
@@ -625,6 +633,14 @@ if [ -L "${OutFolder}/resources" ]; then
 fi
 
 if [[ ${LinkOption} == "dynamic" ]]; then
+
+    # The pinned SDL3 (SDL_VERSION, D65) goes wherever mne_viz_sdl goes: mne_viz_sdl copied it into lib/ when it was
+    # built, under its soname
+    if [ -z "${MockText}" ] && [ -f "${BasePath}/out/${BuildName}/lib/libmne_viz_sdl.so" ] && \
+       [ ! -f "${BasePath}/out/${BuildName}/lib/libSDL3.so.0" ]; then
+        echo "ERROR: lib/libmne_viz_sdl.so is deployed without the SDL3 it needs (lib/libSDL3.so.0)."
+        exit ${EXIT_FAIL}
+    fi
 
     if [[ ${MartinosOption} == "true"  ]]; then
         if [[ -z "${Qt_ROOT_FOLDER}" ]]; then

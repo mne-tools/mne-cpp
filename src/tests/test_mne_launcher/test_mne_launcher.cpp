@@ -403,9 +403,11 @@ void TestMneLauncher::installsTheBuildsToolsFromAGeneratedManifest()
     const std::filesystem::path stagedLibraries = stage / "lib";
 #endif
     std::filesystem::create_directories(stagedLibraries);
+    // The libraries of MNE-CPP and the pinned SDL3 that mne_viz_sdl ships with (D65), as a release stages them
     for (const auto& entry : std::filesystem::directory_iterator(libraries, ec)) {
         const std::string name = utf8_from_path(entry.path().filename());
-        if (entry.is_regular_file(ec) && name.find("mne_") != std::string::npos &&
+        const bool shipped = name.find("mne_") != std::string::npos || name.starts_with("libSDL3.") || name.starts_with("SDL3.");
+        if (entry.is_regular_file(ec) && shipped &&
             (name.ends_with(".dll") || name.ends_with(".dylib") || name.find(".so") != std::string::npos)) {
             std::filesystem::copy_file(entry.path(), stagedLibraries / entry.path().filename());
         }

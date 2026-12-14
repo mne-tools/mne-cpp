@@ -145,6 +145,28 @@
     },
     {
       "type": "library",
+      "bom-ref": "sdl3",
+      "name": "SDL3",
+      "version": "3.4.22",
+      "supplier": {
+        "name": "SDL project (Sam Lantinga)"
+      },
+      "licenses": [
+        {
+          "expression": "Zlib"
+        }
+      ],
+      "description": "Windows, input, the GPU API (Metal, Direct3D 12, Vulkan), file dialogs and the tray icon of the SDL3 backend of mne_viz.",
+      "purl": "pkg:github/libsdl-org/sdl@release-3.4.22",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.libsdl.org"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "dlpack",
       "name": "DLPack",
       "version": "1.3",
@@ -195,6 +217,7 @@
         "eigen",
         "zlib",
         "onnxruntime",
+        "sdl3",
         "dlpack",
         "source-fonts"
       ]

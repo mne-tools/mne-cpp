@@ -68,6 +68,13 @@ jobs:
         GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
       run: |
         call scripts\ci\download_toolchain.bat --kind onnxruntime --version "%ONNXRUNTIME_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\onnxruntime"
+    # The pinned SDL3 of the SDL backend (D65), packaged next to mne_viz_sdl
+    - name: Download SDL3
+      shell: cmd
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        call scripts\ci\download_toolchain.bat --kind sdl --version "%SDL_VERSION%" --linkage dynamic --output-dir "%RUNNER_TEMP%\sdl"
     - name: Configure and compile MNE-CPP
       run: |
         $vsInstallPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -75,7 +82,7 @@ jobs:
         $vcvarsPath = Join-Path $vsInstallPath 'VC\Auxiliary\Build\vcvars64.bat'
         cmd.exe /c "call `"$vcvarsPath`" && set > %temp%\vcvars.txt"
         Get-Content "$env:temp\vcvars.txt" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
-        ./scripts/build/build_project.bat -- -DUSE_ONNXRUNTIME=ON
+        ./scripts/build/build_project.bat -- -DUSE_ONNXRUNTIME=ON -DBUILD_VIZ_SDL=ON "-DSDL3_DIR=$env:SDL3_DIR"
     - name: Deploy binaries (Windows)
       run: |
         echo "Qt environment:"
@@ -177,6 +184,13 @@ jobs:
         GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
       run: |
         call scripts\ci\download_toolchain.bat --kind onnxruntime --version "%ONNXRUNTIME_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\onnxruntime"
+    # The pinned SDL3 of the SDL backend (D65), packaged next to mne_viz_sdl
+    - name: Download SDL3
+      shell: cmd
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        call scripts\ci\download_toolchain.bat --kind sdl --version "%SDL_VERSION%" --linkage static --output-dir "%RUNNER_TEMP%\sdl"
     - name: Cache static Qt binaries
       id: cache-qt-static
       uses: actions/cache@v6
@@ -217,7 +231,7 @@ jobs:
         cmd.exe /c "call `"$vcvarsPath`" && set > %temp%\vcvars.txt"
         Get-Content "$env:temp\vcvars.txt" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
         $env:CMAKE_PREFIX_PATH = "$env:GITHUB_WORKSPACE\Qt6_static"
-        ./scripts/build/build_project.bat static -- -DUSE_ONNXRUNTIME=ON
+        ./scripts/build/build_project.bat static -- -DUSE_ONNXRUNTIME=ON -DBUILD_VIZ_SDL=ON "-DSDL3_DIR=$env:SDL3_DIR"
     - name: Deploy binaries (Windows)
       run: |
         ./scripts/deploy/deploy.bat static pack

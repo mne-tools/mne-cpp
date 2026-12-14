@@ -76,9 +76,19 @@ jobs:
           --kind onnxruntime \
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+    # The pinned SDL3 of the SDL backend (D65), packaged next to mne_viz_sdl
+    - name: Download SDL3
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind sdl \
+          --version "$SDL_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/sdl"
     - name: Configure and compile MNE-CPP
       run: |
-        ./scripts/build/build_project.sh -- -DUSE_ONNXRUNTIME=ON
+        ./scripts/build/build_project.sh -- -DUSE_ONNXRUNTIME=ON -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR"
     - name: Free up disk space before packaging
       run: |
         echo "Disk usage before cleanup:" && df -h
@@ -230,6 +240,16 @@ jobs:
           --kind onnxruntime \
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+    # The pinned SDL3 of the SDL backend (D65), packaged next to mne_viz_sdl
+    - name: Download SDL3
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind sdl \
+          --version "$SDL_VERSION" \
+          --linkage static \
+          --output-dir "$RUNNER_TEMP/sdl"
     - name: Cache static Qt binaries
       id: cache-qt-static
       uses: actions/cache@v6
@@ -262,7 +282,7 @@ jobs:
     - name: Configure and compile MNE-CPP (static)
       run: |
         export CMAKE_PREFIX_PATH=$GITHUB_WORKSPACE/Qt6_static
-        ./scripts/build/build_project.sh static -- -DUSE_ONNXRUNTIME=ON
+        ./scripts/build/build_project.sh static -- -DUSE_ONNXRUNTIME=ON -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR"
     - name: Deploy binaries (MacOS)
       run: |
         ./scripts/deploy/deploy.sh static pack

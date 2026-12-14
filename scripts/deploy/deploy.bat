@@ -66,6 +66,12 @@ call :doPrintConfiguration
 
 IF "%LINK_OPTION%"=="dynamic" (
 
+    REM The pinned SDL3 (SDL_VERSION, D65) goes wherever mne_viz_sdl goes: mne_viz_sdl copied it into bin\ when it was built
+    IF NOT DEFINED MOCK_TEXT IF EXIST "%OUT_DIR_NAME%\bin\mne_viz_sdl.dll" IF NOT EXIST "%OUT_DIR_NAME%\bin\SDL3.dll" (
+        ECHO ERROR: bin\mne_viz_sdl.dll is deployed without the SDL3 it needs ^(bin\SDL3.dll^).
+        EXIT /B 1
+    )
+
     ECHO Checking for windeployqt...
     where windeployqt
     IF ERRORLEVEL 1 (
