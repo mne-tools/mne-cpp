@@ -389,6 +389,7 @@ public:
     void showsTheTaskBlocksOfFNIRSAndFUS();
     void showsTheSourceEstimateOnTheCortex();
     void digitizesTheHeadInItsStep();
+    void keepsTheResultsOfAFinishedRun();
     void cleanupTestCase();
 
 private:
@@ -1629,6 +1630,50 @@ void TestScanWindow::showsTheSourceEstimateOnTheCortex()
 
 //=============================================================================================================
 
+void TestScanWindow::keepsTheResultsOfAFinishedRun()
+{
+    if (!m_window) {
+        MNE_SKIP("no window");
+    }
+    const std::filesystem::path raw = here() / ".." / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(raw)) {
+        MNE_SKIP("mne-cpp-test-data is missing");
+    }
+    // An agent replays a short recording to its end, as the workflow scenarios do, and the window learns that it ended
+    static_cast<void>(m_window->link().call_now("scan.stop"));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 30s));
+    const std::filesystem::path setup = here() / ".." / "resources" / "mne_scan" / "setups" / "mna_scan_auditory.mna";
+    const std::string uri = "fiff://" + std::filesystem::absolute(raw).lexically_normal().generic_string() + "?realtime=0";
+    const CommandOutcome loaded = m_window->link().call_now("setup.load", JSONObject{{"file", mne::utf8_from_path(setup)}, {"uri", uri}});
+    MNE_VERIFY2(loaded.has_value(), loaded ? "" : loaded.error().message.c_str());
+    MNE_VERIFY(m_window->link().call_now("scan.start").has_value());
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->link().call_now("scan.status")->to_object()["state"].to_string() == "stopped"; }, 120s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() == "stopped"; }, 30s));
+    const JSONObject run = m_window->link().call_now("scan.status")->to_object()["run"].to_object();
+    MNE_VERIFY(run["samples"].to_integer(0) > 0);
+    const JSONObject averages = m_window->link().call_now("observe.result", JSONObject{{"node", "average"}, {"name", "evoked"}})->to_object();
+    MNE_VERIFY(averages.contains("summary"));
+    const std::int64_t last = m_window->link().call_now("observe.events", JSONObject{{"after", 0}, {"limit", 1}})->to_object()["last"].to_integer(0);
+
+    // Going to the Check and Record steps shows them; it does not start the setup again, which would replace them
+    for (const std::string step : {"record", "check", "record"}) {
+        m_window->trigger("step." + step);
+        MNE_COMPARE(m_window->step(), step);
+        pump(*m_window, []() { return false; }, 1000ms);
+    }
+    const JSONObject status = m_window->link().call_now("scan.status")->to_object();
+    MNE_COMPARE(status["state"].to_std_string(), std::string("stopped"));
+    MNE_VERIFY2(status["run"].to_object() == run, JSONDocument(status["run"].to_object()).to_json(JSONDocument::Compact).c_str());
+    const JSONArray events = m_window->link().call_now("observe.events", JSONObject{{"after", last}, {"kind", "session"}})->to_object()["events"].to_array();
+    for (const JSONValue& event : events) {
+        MNE_VERIFY2(!event["text"].to_string().starts_with("Acquisition started") && !event["text"].to_string().starts_with("Setup "), event["text"].to_std_string().c_str());
+    }
+    const JSONObject kept = m_window->link().call_now("observe.result", JSONObject{{"node", "average"}, {"name", "evoked"}})->to_object();
+    MNE_VERIFY2(kept == averages, JSONDocument(kept).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+}
+
+//=============================================================================================================
+
 void TestScanWindow::cleanupTestCase()
 {
     if (m_window) {
@@ -1643,4 +1688,4 @@ void TestScanWindow::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep))
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun))

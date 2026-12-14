@@ -70,6 +70,16 @@
       ]
     },
     {
+      "id": "kept",
+      "goal": "Make sure the replay that ended is still the one shown: going to the Record step does not start the setup again",
+      "command": "scan.status",
+      "budget_s": 30,
+      "expect": [
+        {"kind": "value", "pointer": "/state", "equals": "stopped"},
+        {"kind": "value", "pointer": "/run/samples", "min": 166800}
+      ]
+    },
+    {
       "id": "averages",
       "goal": "Look at the averaged responses to the left-ear tones and where they peak",
       "command": "observe.result",
