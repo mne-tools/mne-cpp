@@ -1133,6 +1133,38 @@ Log messages that named the old functions name the new ones (`set_eeg_reference:
 - The parity matrix covers the 36 new APIs of the reference (1190); with the same 223 at parity the share is 23.7 % of
   940 in scope, and the ratchet floors are re-based to the new reference.
 
+### The new APIs of MNE-Python 1.12/1.13 and MNE-BIDS 0.18-0.21
+
+19 of the 27 new APIs in scope are at parity, each with an oracle test of MNE-Python 1.13.2 (mne-bids 0.21.0). The
+parity share rises from 23.7 % to 25.9 % of 940 (243 at parity), the gap analysis from 53.8 % to 55.1 %, and the
+ratchet floors with them.
+
+- **ERP measures** (`stats/erp_measures.h`): `compute_erp_peak`, `compute_erp_area`,
+  `compute_erp_fractional_peak_latency` and `compute_erp_fractional_area_latency` (`mne.stats.erp`).
+- **Preprocessing:** `find_blinks` of eye-tracking pupil data (`mne.preprocessing.eyetracking.find_blinks`);
+  `GradientRemover` and `remove_fmri_gradient_artifact` (average artifact subtraction of the fMRI gradient artifact);
+  `reconstruct_proj` (`dsp/projection_reconstruction.h`) of raw data, epochs and evoked data, through the field of a
+  sphere (`FieldMap::computeSensorMapping`) or the field covariance of a forward solution
+  (`FieldMap::computeFieldCovarianceMapping`, `ReconstructionRank`).
+- **Raw and epochs:** `read_raw_fif` reads the annotations of the file into `Raw::annotations` and MNE Browse shows
+  them; `Raw::get_annotation_spans`; `Epochs::selection`, the drop log, `Epochs::artifactChannels` and
+  `Epochs::resetIndex` (`mne.Epochs.reset_index`).
+- **Anatomy and channels:** `label_adjacency` and `volume_label_adjacency` (the source spaces reader now reads the
+  volume grid and its MRI); `read_meg_canonical_info` of the canonical MEG sensor sets.
+- **io and BIDS:** `BCI2000Reader` and `read_raw_bci2k` (`read_raw` opens `.dat`); `read_participants` of
+  `participants.tsv` with typed values; `deface_mri`; `copyfile_mef`.
+- MNE-CPP computes what MNE-Python 1.13.2 intends where it errs, and the oracle tests document each case:
+  `compute_frac_peak_latency` takes the first sample of the window above the fraction instead of the onset of the
+  peak's deflection; `read_raw_bci2k` returns raw A/D values as volts (no `SourceChGain`/`SourceChOffset`) and
+  ignores `ChannelNames`; `GradientRemover` reads a negative TR onset from the end of the data;
+  `Raw.reconstruct_proj` and `Epochs.reconstruct_proj` raise `AttributeError`; `reconstruct_proj(forward=...)`
+  forms the field covariance in float32 (a few percent off at the estimated rank) and adds the ranks of all channel
+  types of a rank dict, also of those it does not reconstruct.
+- Still open: `read_csp`, `read_spoc`, `read_ssd` and `read_xdawn_transformer` (no HDF5 reader),
+  `HEDAnnotations` (no HED schema), `read_raw_mef` (no MEF3 reader), `mne_bids.read_epochs_bids` (no `-epo.fif`
+  and EEGLAB epochs readers) and the interactive parts of `mne.gui.dipolefit` (partial: MNE Analyze's Dipoles
+  step).
+
 ### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
 
 - Qt 6.12.1, built by the Toolchain workflow with only qtbase and qtshadertools (D64); ONNX Runtime 1.32.0 built
