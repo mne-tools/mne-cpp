@@ -126,22 +126,22 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 236,
+   "parity": 237,
    "partial": 267,
-   "missing": 437,
+   "missing": 436,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.1,
+  "parity_share": 25.2,
   "by_area": {
    "io": {
-    "parity": 8,
+    "parity": 9,
     "partial": 12,
-    "missing": 32,
+    "missing": 31,
     "out-of-scope": 3,
     "total": 55,
     "in_scope": 52,
-    "parity_share": 15.4
+    "parity_share": 17.3
    },
    "info": {
     "parity": 21,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 234,
+    "parity": 235,
     "partial": 252,
-    "missing": 387,
+    "missing": 386,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 26.8
+    "parity_share": 26.9
    },
    "mne-bids": {
     "parity": 2,
@@ -388,6 +388,36 @@
    ],
    "differences": "",
    "note": "the FIFFB_MEAS_INFO block through FIFFStream::read_meas_info",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.io.read_raw_bci2k",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_raw_bci2k()",
+    "BCI2000Reader"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_bci2000",
+     "generators": [
+      "src/tests/test_io_bci2000/data/make_bci2000_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_bci2000/data/bci2000_oracle.json",
+      "src/tests/test_io_bci2000/data/bci2k_short.dat",
+      "src/tests/test_io_bci2000/data/bci2k_synthetic.dat"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the EEG in volts with the file's SourceChGain and SourceChOffset and the names of ChannelNames; MNE-Python 1.13.2 returns the A/D values as volts and names the channels EEG1, EEG2, ... (reported upstream)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -871,21 +901,6 @@
    "oracles": [],
    "differences": "",
    "note": "Artemis123 reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.read_raw_bci2k",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "BCI2000 .dat reader not ported",
    "view": "",
    "reason": "",
    "deprecated": false

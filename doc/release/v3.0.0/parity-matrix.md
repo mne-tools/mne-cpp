@@ -3,14 +3,14 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **236**, partial **267**, missing **437**, out of scope **250**.
-- Machine-rendered share at parity: **25.1 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **237**, partial **267**, missing **436**, out of scope **250**.
+- Machine-rendered share at parity: **25.2 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
+| Data I/O | Data | 9 | 12 | 31 | 3 | 55 | 17.3 % |
 | Info, channels and montages | Data | 21 | 18 | 13 | 4 | 56 | 40.4 % |
 | Preprocessing | Preprocessing | 85 | 22 | 38 | 10 | 155 | 58.6 % |
 | Events, epochs and evoked | Epochs and Evoked | 22 | 42 | 65 | 14 | 143 | 17.1 % |
@@ -31,7 +31,7 @@
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 234 | 252 | 387 | 249 | 1122 | 26.8 % |
+| mne | 235 | 252 | 386 | 249 | 1122 | 26.9 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -44,7 +44,7 @@
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
 | Preprocessing | 38 | 22 |
-| Data I/O | 32 | 12 |
+| Data I/O | 31 | 12 |
 | BIDS | 29 | 7 |
 | Anatomy, coregistration and forward | 22 | 40 |
 
@@ -52,12 +52,13 @@
 
 Readers of the recording formats, FIFF measurement info and exports.
 
-8 at parity, 12 partial, 32 missing, 3 out of scope.
+9 at parity, 12 partial, 31 missing, 3 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.io.Raw` | parity | `mne_browse:browse.open`; `Raw` | `test_fiff_raw_formats_python` |  |
 | `mne.io.read_info` | parity | `read_info()` | `test_io_read_raw` | the FIFFB_MEAS_INFO block through FIFFStream::read_meas_info |
+| `mne.io.read_raw_bci2k` | parity | `read_raw_bci2k()`, `BCI2000Reader` | `test_io_bci2000` | the EEG in volts with the file's SourceChGain and SourceChOffset and the names of ChannelNames; MNE-Python 1.13.2 returns the A/D values as volts and names the channels EEG1, EEG2, ... (reported upstream) |
 | `mne.io.read_raw_bdf` | parity | `mne_browse:browse.open`; `read_raw_bdf()`, `EDFReader` | `test_io_read_raw` | 24-bit BDF samples |
 | `mne.io.read_raw_brainvision` | parity | `mne_browse:browse.open`; `read_raw_brainvision()`, `BrainVisionReader` | `test_io_read_raw` |  |
 | `mne.io.read_raw_ctf` | parity | `cli:mne_ctf2fiff` | `test_tool_conversion_extended` |  |
@@ -81,7 +82,6 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.export.export_evokeds_mff` | missing | — | — | EGI-MFF evoked export not ported |
 | `mne.io.read_raw_ant` | missing | — | — | ANT Neuro reader not ported |
 | `mne.io.read_raw_artemis123` | missing | — | — | Artemis123 reader not ported |
-| `mne.io.read_raw_bci2k` | missing | — | — | BCI2000 .dat reader not ported |
 | `mne.io.read_raw_boxy` | missing | — | — | BOXY fNIRS reader not ported |
 | `mne.io.read_raw_bti` | missing | — | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | — | Neuroscan CNT reader not ported |

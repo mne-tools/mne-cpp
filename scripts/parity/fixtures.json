@@ -343,6 +343,16 @@
         "src/tests/test_inv_source_placement/data/placement_oracle.json": "93dafcaedb958108849097eb1d7d938463d1cd30ab9033c231af2c2ebe20f070"
       }
     },
+    "test_io_bci2000": {
+      "generators": [
+        "src/tests/test_io_bci2000/data/make_bci2000_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_bci2000/data/bci2000_oracle.json": "54e7cafdb261f7a373c67bf6a53124282dc388637e0eb87b411cebc92a4e3463",
+        "src/tests/test_io_bci2000/data/bci2k_short.dat": "375189400e3cf07e79c2186810ddd2ba8c1ce7bd35c0e6f7c9c08246ed8af634",
+        "src/tests/test_io_bci2000/data/bci2k_synthetic.dat": "f1d1b9422162cc0b0e0ea647436e8654b2dbc387d4cac81dbc4ecd8ef3876f4d"
+      }
+    },
     "test_ml_inference_backends": {
       "generators": [
         "src/tests/test_ml_inference_backends/data/make_linear.py"

@@ -772,6 +772,9 @@
       "test_fwd_label_adjacency": {
         "qt_free": true
       },
+      "test_io_bci2000": {
+        "qt_free": true
+      },
       "test_launcher_background": {
         "qt_free": true
       },

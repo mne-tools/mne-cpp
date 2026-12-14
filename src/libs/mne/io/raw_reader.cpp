@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "raw_reader.h"
+#include "bci2000/bci2000_reader.h"
 #include "brainvision/brainvision_reader.h"
 #include "edf/edf_reader.h"
 #include "fiff/fiff_raw_io.h"
@@ -170,5 +171,8 @@ mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
     if (mne::iequals(extension, ".vhdr") || mne::iequals(extension, ".ahdr")) {
         return mne::read_raw_brainvision(path);
     }
-    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr)", mne::utf8_from_path(path));
+    if (mne::iequals(extension, ".dat")) {
+        return mne::read_raw_bci2k(path);
+    }
+    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat)", mne::utf8_from_path(path));
 }

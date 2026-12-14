@@ -1,0 +1,180 @@
+---
+id: bci2000-reader
+title: "mne::BCI2000Reader"
+sidebar_label: BCI2000Reader
+sidebar_position: 60
+---
+
+# BCI2000Reader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bci2000/bci2000_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bci2000/bci2000_reader.h)
+
+:::info[Python equivalent]
+`mne.io.read_raw_bci2k` in MNE-Python.
+:::
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/bci2000/bci2000_reader.h>`
+
+```cpp
+class mne::BCI2000Reader
+```
+
+Reads BCI2000 .dat recordings through the [`RawReader`](/docs/api/io/raw-reader) interface: the EEG channels in volts, (value - SourceChOffset) x SourceChGain with the gain's unit (microvolts unless the parameter names another), named by the ChannelNames parameter (EEG1, EEG2, ... without it), and the StimulusCode state as the stimulus channel STI 014.
+
+mne.io.read_raw_bci2k of MNE-Python 1.13.2 returns the A/D values as volts and names the channels EEG1, EEG2, ... also when the file names them; MNE-CPP applies the gain and offset of the file and its channel names.
+
+Reads BCI2000 .dat recordings.
+
+```cpp title="src/examples/ex_read_raw/main.cpp"
+const Expected<Raw> bci = read_raw(bci2000File); // read_raw_bci2k() for .dat: EEG in volts and STI 014
+MatrixXd bciData;
+MatrixXd bciTimes;
+const bool bciRead = bci && bci->read_raw_segment(bciData, bciTimes, bci->first_samp, bci->last_samp);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawReader <|-- BCI2000Reader
+    click RawReader href "../../io/raw-reader/"
+```
+
+---
+
+## Public Methods
+
+### BCI2000Reader()
+
+---
+
+### ~BCI2000Reader()
+
+---
+
+### open(path)
+
+Open and parse the file header.
+
+Must be called before reading data.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Path to the primary data file.
+
+**Returns:**
+
+- *bool* — True if the file was opened and parsed successfully.
+
+---
+
+### info()
+
+**Returns:**
+
+- *[Info](/docs/api/core/info)* — Measurement metadata populated from the native format header.
+
+---
+
+### read_raw_segment(first, last)
+
+Read a segment of raw data.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXf* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *long* — Number of samples per channel in the whole recording.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *float* — Sampling frequency in Hz.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — Number of measurement channels (rows returned by read_raw_segment).
+
+---
+
+### format_name()
+
+**Returns:**
+
+- *std::string_view* — Human-readable format name (e.g. "EDF", "BrainVision").
+
+---
+
+### supports_extension(extension)
+
+**Parameters:**
+
+- **extension** : *std::string_view*
+  File extension including the dot (e.g. ".edf", ".vhdr"), in any letter case.
+
+**Returns:**
+
+- *bool* — True if this reader supports the extension.
+
+---
+
+### states()
+
+**Returns:**
+
+- *const std::vector&lt; [BCI2000State](/docs/api/io/bci2000-state) &gt; &* — The states of the state vector, in the order of the header.
+
+---
+
+### read_state(name, first, last)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A state of the header, e.g. "StimulusCode".
+
+- **first** : *long*
+  First sample (0-based, inclusive).
+
+- **last** : *long*
+  Last sample (0-based, exclusive).
+
+**Returns:**
+
+- *std::vector&lt; std::int64_t &gt;* — The value of the state at every sample; empty for an unknown state or an invalid range.
+
+---
+
+## Example
+
+- Start here: [ex_read_raw](../../examples/io/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.
+- Full source: [`src/examples/ex_read_raw/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_read_raw/main.cpp)
+- Build target: `ex_read_raw` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

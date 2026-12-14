@@ -9,19 +9,19 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 199,
+      "implemented": 200,
       "partial": 93,
-      "missing": 155,
+      "missing": 154,
       "not-applicable": 8
     },
-    "equivalent": 120,
+    "equivalent": 121,
     "by_domain": {
       "io": {
-        "implemented": 17,
+        "implemented": 18,
         "partial": 2,
-        "missing": 42,
+        "missing": 41,
         "not-applicable": 0,
-        "equivalent": 7
+        "equivalent": 8
       },
       "core": {
         "implemented": 42,
@@ -131,7 +131,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 54.9
+    "parity_percent": 55.1
   },
   "apis": [
     {
@@ -215,6 +215,18 @@
       "status": "implemented",
       "mne_cpp": "read_info",
       "note": "the FIFFB_MEAS_INFO block through FIFFStream::read_meas_info",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.io.read_raw_bci2k",
+      "name": "read_raw_bci2k",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "implemented",
+      "mne_cpp": "read_raw_bci2k, BCI2000Reader",
+      "note": "EEG scaled to volts by the gain and offset of the file (MNE-Python 1.13.2 does not scale)",
       "evidence": "parity-record",
       "equivalence": "equivalent"
     },
@@ -527,18 +539,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Artemis123 reader not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.io.read_raw_bci2k",
-      "name": "read_raw_bci2k",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "BCI2000 .dat reader not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },

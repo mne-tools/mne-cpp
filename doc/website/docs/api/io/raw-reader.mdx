@@ -32,6 +32,8 @@ const MatrixXf edfHead = edf->read_raw_segment(0, 201);
 
 ```mermaid
 classDiagram
+    RawReader <|-- BCI2000Reader
+    click BCI2000Reader href "../../io/bci2000-reader/"
     RawReader <|-- BrainVisionReader
     click BrainVisionReader href "../../io/brain-vision-reader/"
     RawReader <|-- EDFReader

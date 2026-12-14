@@ -3597,7 +3597,14 @@
   },
   {
    "python": "mne.io.read_raw_bci2k",
-   "note": "BCI2000 .dat reader not ported"
+   "api": [
+    "read_raw_bci2k()",
+    "BCI2000Reader"
+   ],
+   "oracles": [
+    "test_io_bci2000"
+   ],
+   "note": "the EEG in volts with the file's SourceChGain and SourceChOffset and the names of ChannelNames; MNE-Python 1.13.2 returns the A/D values as volts and names the channels EEG1, EEG2, ... (reported upstream)"
   },
   {
    "python": "mne.io.read_raw_bdf",

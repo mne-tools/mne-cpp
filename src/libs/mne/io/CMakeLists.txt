@@ -28,6 +28,7 @@ set(SOURCES
     edf/edf_reader.cpp
     dicom/dicom_file.cpp
     raw_reader.cpp
+    bci2000/bci2000_reader.cpp
     brainvision/brainvision_reader.cpp
     bids/bids_path.cpp
     bids/bids_tsv_file.cpp
@@ -69,6 +70,7 @@ set(HEADERS
     raw_reader.h
     edf/edf_reader.h
     dicom/dicom_file.h
+    bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h
     bids/bids_const.h
     bids/bids_event.h

@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **199**, of which **120** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Implemented: **200**, of which **121** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **93**
-- Missing: **155**
+- Missing: **154**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **54.9%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **55.1%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -20,7 +20,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| I/O & Readers | 17 | 7 | 2 | 42 | 0 | 61 |
+| I/O & Readers | 18 | 8 | 2 | 41 | 0 | 61 |
 | Core Data Containers | 42 | 27 | 14 | 5 | 3 | 64 |
 | Preprocessing & Artifacts | 18 | 10 | 9 | 17 | 1 | 45 |
 | Channels & Montages | 16 | 9 | 10 | 16 | 1 | 43 |
@@ -58,7 +58,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_evokeds_mff` | missing | — | EGI-MFF evoked reader not ported |
 | `mne.io.read_raw_ant` | missing | — | ANT Neuro reader not ported |
 | `mne.io.read_raw_artemis123` | missing | — | Artemis123 reader not ported |
-| `mne.io.read_raw_bci2k` | missing | — | BCI2000 .dat reader not ported |
 | `mne.io.read_raw_boxy` | missing | — | BOXY fNIRS reader not ported |
 | `mne.io.read_raw_bti` | missing | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | Neuroscan CNT reader not ported |
@@ -353,5 +352,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-199 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+200 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

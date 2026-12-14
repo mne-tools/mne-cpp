@@ -15821,6 +15821,46 @@
       "sidebar_position": 57
     },
     {
+      "name": "BCI2000Reader",
+      "module": "io",
+      "header": "io/bci2000/bci2000_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.io.read_raw_bci2k",
+      "sklearn": null,
+      "test": "test_io_bci2000",
+      "example": "ex_read_raw",
+      "example_snippet": [
+        "ex_read_raw/main.cpp#bci2000_reader_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 60,
+      "guide": null,
+      "python_equiv": "mne.io.read_raw_bci2k",
+      "python_url": null,
+      "notes": "BCI2000 .dat recordings through the RawReader interface: EEG in volts with the gain and offset of the file, the StimulusCode state as STI 014."
+    },
+    {
+      "name": "BCI2000State",
+      "module": "io",
+      "header": "io/bci2000/bci2000_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_io_bci2000",
+      "example_exempt": true,
+      "example_exempt_reason": "A state of the BCI2000 state vector (name, bits, byte and bit position), listed by BCI2000Reader::states(); a plain struct.",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 61,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "KSpaceReconstruction",
       "module": "mri",
       "header": "mri/kspace_reconstruction.h",
@@ -19634,9 +19674,11 @@
       },
       {
         "python": "mne.io.read_raw_bci2k",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "BCI2000 .dat reader not ported"
+        "status": "implemented",
+        "mne_cpp": "read_raw_bci2k, BCI2000Reader",
+        "note": "EEG scaled to volts by the gain and offset of the file (MNE-Python 1.13.2 does not scale)",
+        "test": "test_io_bci2000",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.io.read_raw_bdf",

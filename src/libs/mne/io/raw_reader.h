@@ -223,6 +223,7 @@ private:
  * | .edf              | read_raw_edf()           |
  * | .bdf              | read_raw_bdf()           |
  * | .vhdr, .ahdr      | read_raw_brainvision()   |
+ * | .dat              | read_raw_bci2k()         |
  *
  * @param[in] path   The raw data file (for BrainVision its header file).
  *

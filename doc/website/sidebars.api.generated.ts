@@ -98,7 +98,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/dicom-image',
         'api/io/dicom-write-options',
         'api/io/bids-dataset',
-        'api/io/bids-recording'
+        'api/io/bids-recording',
+        'api/io/bci2000-reader',
+        'api/io/bci2000-state'
       ],
     },
     {
