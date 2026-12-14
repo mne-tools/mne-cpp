@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 238,
+   "parity": 239,
    "partial": 266,
-   "missing": 436,
+   "missing": 435,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.3,
+  "parity_share": 25.4,
   "by_area": {
    "io": {
     "parity": 9,
@@ -270,13 +270,13 @@
     "parity_share": 0.0
    },
    "bids": {
-    "parity": 3,
+    "parity": 4,
     "partial": 6,
-    "missing": 29,
+    "missing": 28,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 7.9
+    "parity_share": 10.5
    },
    "datasets": {
     "parity": 0,
@@ -308,13 +308,13 @@
     "parity_share": 26.9
    },
    "mne-bids": {
-    "parity": 3,
+    "parity": 4,
     "partial": 6,
-    "missing": 29,
+    "missing": 28,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 7.9
+    "parity_share": 10.5
    },
    "mne-connectivity": {
     "parity": 0,
@@ -19866,6 +19866,33 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.deface_mri",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "deface_mri()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_mri_deface",
+     "generators": [
+      "src/tests/test_mri_deface/data/make_deface_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_mri_deface/data/deface_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "returns the defaced voxels of an MRIVolume (MNE-BIDS returns a nibabel image)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.read_participants",
    "package": "mne-bids",
    "kind": "function",
@@ -20179,21 +20206,6 @@
    "oracles": [],
    "differences": "",
    "note": "copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne_bids.deface_mri",
-   "package": "mne-bids",
-   "kind": "function",
-   "area": "bids",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no defacing of MRIs",
    "view": "",
    "reason": "",
    "deprecated": false

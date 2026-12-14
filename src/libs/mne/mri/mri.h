@@ -24,6 +24,7 @@
 #include "freesurfer_cor_reader.h"
 #include "kspace_reconstruction.h"
 #include "mgh_reader.h"
+#include "mri_deface.h"
 #include "mri_global.h"
 #include "mri_slicer.h"
 #include "mri_types.h"

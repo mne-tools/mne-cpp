@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 710 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 711 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -145,6 +145,8 @@ stop, picks, mode, average, strict): the first sample of the window with the lar
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
 - **decode_bits** `[fn]` in [mne](/docs/api/core/) — Extracts the `StreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
 - **decode_part** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through a [`StreamReader`](/docs/api/acq/stream-reader).
+- **deface_mri** `[fn]` in [mne](/docs/api/core/) — Blacks out the voxels in front of a nearly vertical plane through the nasion, as mne_bids.deface_mri(image,
+landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nasion moved by `offset` mm along the anterior axis, the voxels in front of the plane tilted by `theta` degrees from the vertical are set to zero, so that a surface made of the MRI has no face.
 - **default_stim_channel** `[fn]` in [mne](/docs/api/core/)
 - **default_update_repository** `[fn]` in [mne](/docs/api/core/)
 - **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/core/)

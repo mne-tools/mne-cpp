@@ -459,6 +459,14 @@
         "src/tests/test_mne_watershed_bem/data/ws_outer_skull_surface": "8846cb25b473279becdb495fbb0f2c266d5fa207a12fcce88ac5b55a79f519c7"
       }
     },
+    "test_mri_deface": {
+      "generators": [
+        "src/tests/test_mri_deface/data/make_deface_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mri_deface/data/deface_oracle.json": "00f37e1cb9b3c41d1de8f297108b7c949e9bb028ef06c96d0095875d30bd59a2"
+      }
+    },
     "test_scan2x_references": {
       "generators": [],
       "fixtures": {

@@ -7,6 +7,7 @@ project(mne_mri LANGUAGES CXX)
 
 set(SOURCES
     mri_volume.cpp
+    mri_deface.cpp
     mgh_reader.cpp
     nifti_reader.cpp
     freesurfer_cor_reader.cpp
@@ -23,6 +24,7 @@ set(HEADERS
     mri_global.h
     mri_types.h
     mri_volume.h
+    mri_deface.h
     mgh_reader.h
     nifti_reader.h
     freesurfer_cor_reader.h

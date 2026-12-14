@@ -6533,7 +6533,13 @@
   },
   {
    "python": "mne_bids.deface_mri",
-   "note": "no defacing of MRIs"
+   "api": [
+    "deface_mri()"
+   ],
+   "oracles": [
+    "test_mri_deface"
+   ],
+   "note": "returns the defaced voxels of an MRIVolume (MNE-BIDS returns a nibabel image)"
   },
   {
    "python": "mne_bids.events_file_to_annotation_kwargs",
