@@ -179,41 +179,35 @@ export default function Home(): React.JSX.Element {
                     <div className="container">
                         <Heading as="h2" id="what-mne-cpp-is" className={clsx(styles.sectionTitle, 'text--center')}>What MNE-CPP is</Heading>
                         <p className={styles.statementBody}>
-                            MNE-CPP implements the MEG and EEG analysis of <Link to="https://mne.tools">MNE</Link> in
-                            C++. It is meant for two settings that a Python environment serves less well: processing
-                            during an acquisition, with a latency bound per data block, and standalone applications
-                            that run without Python, on a desktop, in a web browser or on embedded hardware.
-                        </p>
-                        <p className={styles.statementBody}>
-                            Results are checked against MNE-Python. Wherever a computation has an MNE-Python
-                            counterpart, the test suite compares the two on the MNE sample data, both the values and
-                            where the results land: the dSPM estimate of the auditory response, for example, peaks on
-                            the same cortical vertex, on the left superior temporal gyrus, in both. A
-                            generated <Link to="/docs/development/parity-matrix">parity matrix</Link> tracks the 913
-                            public MNE-Python functions in scope; 223 of them (24 %) are reproduced and tested today,
-                            preprocessing more than half.
+                            MNE-CPP is an open-source C++ framework for MEG and EEG, including sEEG and ECoG, from the
+                            sensors to the cortex, offline and in real time. It runs as a desktop application, headless on a server, embedded in other
+                            software and devices, and in the web browser.
                         </p>
                         <ul className={styles.statementBody}>
-                            <li><strong>Acquisition</strong> from MEG and EEG systems (MEGIN, BabyMEG, BrainAmp, eego,
-                                g.USBamp, TMSi, Natus, FieldTrip buffer, LSL, BrainFlow), with averaging, noise covariance, head position
-                                and source estimates computed during the recording.</li>
-                            <li><strong>Source imaging</strong> from the subject's MRI to the cortex: source spaces and
-                                BEM, head-to-MRI coregistration, forward model, noise covariance, MNE, dSPM, sLORETA and
-                                eLORETA, beamformers, dipole fitting, morphing to a template brain.</li>
+                            <li><strong>Real-time acquisition</strong> from MEGIN, BabyMEG, BrainAmp, eego, g.USBamp,
+                                TMSi, Natus, FieldTrip buffer, LSL and BrainFlow. Averages, noise covariance, head
+                                position and source estimates update while the recording runs.</li>
                             <li><strong>Preprocessing</strong>: filtering, Maxwell filtering, SSP, ICA, bad-channel
                                 detection.</li>
-                            <li>Six applications and a launcher on one application frame, 80+ command-line tools and 23 libraries.
-                                Every action of an application is a command that scripts and AI agents can call
-                                (MCP).</li>
+                            <li><strong>Source imaging</strong> from the subject's MRI to the cortex: source spaces and
+                                BEM, head-to-MRI coregistration, forward model, MNE, dSPM, sLORETA and eLORETA,
+                                beamformers, dipole fitting, morphing to a template brain.</li>
+                            <li><strong>Applications and tools</strong>: six applications and a launcher on one
+                                application frame, 80+ command-line tools and 23 libraries. Every action of an
+                                application is a command that scripts and AI agents can call (MCP).</li>
                         </ul>
                         <p className={styles.statementBody}>
-                            Where it is going: models trained on large collections of brain recordings now map neural
-                            activity to representations of perception and language. MNE-CPP is being extended to run
-                            such brain foundation models natively, through ONNX Runtime, next to the biophysical source
-                            models and during an acquisition, so that an experiment can adapt to the activity it
-                            measures, and so that decoding results can be compared with established methods on the
-                            same data. The models are validated against their reference implementations like every
-                            other method.
+                            <strong>Validated.</strong> Methods are checked on public data against a closed-form
+                            solution or against MNE-Python, in their values and in where their results land: the dSPM
+                            estimate of the auditory response peaks on the same vertex of the left superior temporal
+                            gyrus. The <Link to="/docs/development/parity-matrix">parity matrix</Link> shows the
+                            coverage.
+                        </p>
+                        <p className={styles.statementBody}>
+                            <strong>Next: brain foundation models.</strong> MNE-CPP runs them natively through ONNX
+                            Runtime, next to the biophysical source models and inside the acquisition loop, so that an
+                            experiment can respond to the activity it measures and decoding and established methods meet
+                            on the same data.
                         </p>
                         <p className={clsx(styles.statementBody, 'text--center')}>
                             Contributions of data formats, devices, methods and validation data are welcome.

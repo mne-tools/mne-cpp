@@ -14,38 +14,26 @@
 
 -----------------
 
-MNE-CPP is an open-source C++ framework for MEG and EEG, including intracranial recordings (sEEG and ECoG): acquisition,
-preprocessing, source imaging and visualization, as libraries, applications and command-line tools that run on Linux,
-macOS, Windows and in the browser. Documentation: [mne-cpp.github.io](https://mne-cpp.github.io/).
+MNE-CPP is an open-source C++ framework for MEG and EEG, including sEEG and ECoG, from the sensors to the cortex, offline
+and in real time. It runs as a desktop application, headless on a server, embedded in other software and devices, and in
+the web browser. Documentation: [mne-cpp.github.io](https://mne-cpp.github.io/).
 
-Scope and validation
---------------------
-
-MNE-CPP implements the MEG and EEG analysis of [MNE](https://mne.tools) in C++. It is meant for two settings that a
-Python environment serves less well: processing during an acquisition, with a latency bound per data block, and
-standalone applications that run without Python, on a desktop, in a web browser or on embedded hardware.
-
-Results are checked against MNE-Python. Wherever a computation has an MNE-Python counterpart, the test suite compares
-the two on the MNE sample data, both the values and where the results land: the dSPM estimate of the auditory response,
-for example, peaks on the same cortical vertex, on the left superior temporal gyrus, in both. A generated
-[parity matrix](https://mne-cpp.github.io/docs/development/parity-matrix) tracks the 913 public MNE-Python functions in
-scope; 223 of them (24 %) are reproduced and tested today, preprocessing more than half.
-
-What it covers today:
-
-- **Acquisition** from MEG and EEG systems (MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, FieldTrip buffer, LSL,
-  BrainFlow), with averaging, noise covariance, head position and source estimates computed during the recording.
-- **Source imaging** from the subject's MRI to the cortex: source spaces and BEM, head-to-MRI coregistration, forward
-  model, noise covariance, MNE, dSPM, sLORETA and eLORETA, beamformers, dipole fitting, morphing to a template brain.
+- **Real-time acquisition** from MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, FieldTrip buffer, LSL and
+  BrainFlow. Averages, noise covariance, head position and source estimates update while the recording runs.
 - **Preprocessing**: filtering, Maxwell filtering, SSP, ICA, bad-channel detection.
-- Six applications and a launcher on one application frame, 80+ command-line tools and 23 libraries. Every action of
-  an application is a command that scripts and AI agents can call (MCP).
+- **Source imaging** from the subject's MRI to the cortex: source spaces and BEM, head-to-MRI coregistration, forward
+  model, MNE, dSPM, sLORETA and eLORETA, beamformers, dipole fitting, morphing to a template brain.
+- **Applications and tools**: six applications and a launcher on one application frame, 80+ command-line tools and 23
+  libraries. Every action of an application is a command that scripts and AI agents can call (MCP).
 
-Where it is going: models trained on large collections of brain recordings now map neural activity to representations
-of perception and language. MNE-CPP is being extended to run such brain foundation models natively, through ONNX
-Runtime, next to the biophysical source models and during an acquisition, so that an experiment can adapt to the
-activity it measures, and so that decoding results can be compared with established methods on the same data. The
-models are validated against their reference implementations like every other method.
+**Validated.** Methods are checked on public data against a closed-form solution or against MNE-Python, in their
+values and in where their results land: the dSPM estimate of the auditory response peaks on the same vertex of the left
+superior temporal gyrus. The [parity matrix](https://mne-cpp.github.io/docs/development/parity-matrix) shows the
+coverage.
+
+**Next: brain foundation models.** MNE-CPP runs them natively through ONNX Runtime, next to the biophysical source
+models and inside the acquisition loop, so that an experiment can respond to the activity it measures and decoding and
+established methods meet on the same data.
 
 Contributions of data formats, devices, methods and validation data are welcome: see [CONTRIBUTING](CONTRIBUTING.md).
 
