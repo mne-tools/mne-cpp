@@ -59,7 +59,9 @@ void ensure_application()
         static int argc = 1;
         static char name[] = "test_viz_backend_conformance";
         static char* argv[] = {name, nullptr};
-        static QGuiApplication application(argc, argv);
+        // Never destroyed: a static QGuiApplication goes after Qt's thread storage at exit, and its destructor
+        // crashed in QFontCache (macOS)
+        [[maybe_unused]] static auto* application = new QGuiApplication(argc, argv);
     }
     // The qsb shaders are resources of mne_viz_qt, registered when the library is loaded. Off macOS the test draws
     // nothing with it, so it uses one of its classes here: otherwise the linker (MSVC, or --as-needed on Linux) drops
