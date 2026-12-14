@@ -423,8 +423,8 @@ embedded targets, 3.0 adds:
 - **A size check in CI** of a minimal static acquisition program,
   `test_acq_minimal_program`: it registers `fiff://` and `brainamp://`, records
   `synthetic://` to FIFF, replays the file, reads a simulated BrainAmp, and checks
-  that `DeviceRegistry` lists exactly the schemes it registered. The `StaticBuild`
-  job builds and tests the Qt-free tree statically and fails when the stripped
+  that `DeviceRegistry` lists exactly the schemes it registered. The static build of
+  the CI job Qt-free Linux builds and tests the Qt-free tree statically and fails when the stripped
   program grows beyond its ceiling in `scripts/quality/static_size_policy.json` plus
   headroom (`check_static_size.py`); it was 679 KiB on macOS (arm64) when the check
   was introduced.

@@ -103,10 +103,11 @@ anchors and images fail it) and the version routing.
 `--skip-site` stops before the Node.js build. It needs Doxygen 1.16.1 and the
 screenshots (`cmake --build <build_dir> --target doc-shots`).
 
-In CI, [`_reusable-docs.yml`](../../.github/workflows/_reusable-docs.yml) runs
-the `DocShots` job ([`_reusable-doc-shots.yml`](../../.github/workflows/_reusable-doc-shots.yml)),
-then the same script, on pull requests, `staging` and `main`. It uploads the
+In CI, [`_reusable-browser-docs.yml`](../../.github/workflows/_reusable-browser-docs.yml)
+renders the screenshots in its `NativeBuild` job, then runs the same script in its
+`Site` job, on pull requests, `staging` and release tags. It uploads the
 screenshots (`doc-screenshots`), the built site (`website-<channel>`) and the
-Doxygen warning log. The `Website` jobs of `staging` and `main` only deploy
-that checked build. For a local site build without screenshots set
+Doxygen warning log. The `Website` jobs of the CI pipeline of `staging`
+(`_reusable-ci.yml`) and of the tag release (`main.yml`) only deploy that checked
+build. For a local site build without screenshots set
 `MNECPP_ALLOW_MISSING_SCREENSHOTS=1`.

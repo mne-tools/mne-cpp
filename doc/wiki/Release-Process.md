@@ -4,30 +4,38 @@ Branch model: **feature → `staging` → `main`**. Releases are cut from `main`
 via an annotated `vX.Y.Z` tag, which triggers
 [`main.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml)
 to build platform binaries, installers, the SDK, the WASM bundle, and a
-GitHub Release.
+GitHub Release. `main.yml` runs on tags only: `main` is only ever
+fast-forwarded to a commit whose Staging CI and Release Candidate passed, so
+nothing is tested again there.
 
 ## Pre-release checklist
 
 1. All tasks in `doc/dev-notes/vX.Y.Z-requirements.md` are DONE or
    explicitly deferred.
-2. `staging.yml` is green on the latest `staging` commit (all 22 jobs).
-3. Versioned files are bumped to `X.Y.Z` in one commit:
+2. `staging.yml` is green on the latest `staging` commit (the push run of the CI pipeline), and the last
+   nightly passed.
+3. The onboarding results are pinned: download the `onboarding-linux`, `onboarding-macos` and
+   `onboarding-windows` artifacts of a nightly Staging run and record them for G8 with
+   `python3 scripts/release/evidence_bundle.py pin-onboarding <dir> --run <run URL>`.
+4. Versioned files are bumped to `X.Y.Z` in one commit:
    - [`src/CMakeLists.txt`](https://github.com/mne-tools/mne-cpp/blob/main/src/CMakeLists.txt) — `MNE_CPP_VERSION_MAJOR/MINOR/PATCH`
    - [`doc/Doxyfile`](https://github.com/mne-tools/mne-cpp/blob/main/doc/Doxyfile) and `doc/Doxyfile.internal` — `PROJECT_NUMBER`
    - [`CITATION.cff`](https://github.com/mne-tools/mne-cpp/blob/main/CITATION.cff) — `version:` and `date-released:`
    - [`README.md`](https://github.com/mne-tools/mne-cpp/blob/main/README.md) — version badge
    - [`CHANGELOG.md`](https://github.com/mne-tools/mne-cpp/blob/main/CHANGELOG.md) — new section with highlights
    - [`doc/website/docusaurus.config.ts`](https://github.com/mne-tools/mne-cpp/blob/main/doc/website/docusaurus.config.ts) — site version
-4. Doxygen passes with **zero warnings** for new/changed code.
-5. Website builds without broken links.
+5. Doxygen passes with **zero warnings** for new/changed code.
+6. Website builds without broken links.
 
 ## Cut the release
 
 1. Run **Release Candidate** (`release-candidate.yml`, *Run workflow* on
    `staging`). It is GO only when the Staging run of that commit is green,
    `scripts/release/preflight.py` passes, every dashboard criterion is met
-   (`generate_quality_report.py --gates`), the signing credentials are set and
-   the evidence bundle verifies. Approve the `release` environment; the bundle
+   (`generate_quality_report.py --gates`), the signing credentials are set, the
+   SDK packages (consumption matrix, vcpkg, conda) build and are consumed and
+   the evidence bundle verifies. To check the signing chains beforehand, run
+   **Signing Check** (`signing-check.yml`). Approve the `release` environment; the bundle
    stays attached to the run for 90 days.
 2. Release exactly the approved commit `<SHA>`; `main.yml` refuses a tag whose
    commit has no successful candidate run:
@@ -53,7 +61,9 @@ the release notes in place, and the website deploy replaces the site.
 | A platform/installer job failed | *Re-run failed jobs* on the tag's `main.yml` run, then re-run `ReleaseEvidence` and `VerifyRelease`. |
 | An asset is missing or corrupt on the release page | Re-run the job that uploads it; `VerifyRelease` fails until `SHA256SUMS` and the asset agree. |
 | Website deploy failed | Re-run the `Website` job; nothing else depends on it. |
-| `dev_build` is broken or deleted | Run `staging.yml` manually; it recreates the pre-release from the last commit whose builds all compiled. |
+| `dev_build` is broken or deleted | Run `staging.yml` manually; it recreates the pre-release once every Build & Test configuration compiled. |
+| A published release must be checked again | Run **Release** (`main.yml`) manually with the task `verify` and the tag. |
+| The wiki is out of date | Run **Release** (`main.yml`) manually with the task `wiki`. |
 | A wrong commit was tagged | Do not move the tag. Fix forward with `vX.Y.(Z+1)`; deleting a published tag needs the maintainers' explicit approval because downstream mirrors and Zenodo have already archived it. |
 
 Recovery never needs credentials on a local machine: signing, notarization
@@ -63,18 +73,18 @@ and uploads run only in CI from repository secrets.
 
 | Workflow file | Output |
 |---------------|--------|
-| [`main.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml) | Orchestrator — calls the workflows below and creates the GitHub Release |
-| [`release-linux.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/release-linux.yml) | Linux dynamic + static `.tar.gz` |
-| [`release-macos.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/release-macos.yml) | macOS dynamic + static `.tar.gz` |
-| [`release-windows.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/release-windows.yml) | Windows dynamic + static `.zip` |
-| [`release-installer.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/release-installer.yml) | QtIFW cross-platform installers |
-| [`release-sdk.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/release-sdk.yml) | `mnecpp-X.Y.Z-sdk-<plat>.tar.gz` (CMake `find_package`) |
+| [`main.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml) | Orchestrator — creates the GitHub Release, calls the workflows below, builds the WebAssembly pages and the stable website (`_reusable-browser-docs.yml`), deploys the website and API docs, syncs the wiki, publishes checksums and verifies the release |
+| [`_reusable-release-linux.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-linux.yml) | Linux dynamic + static `.tar.gz` |
+| [`_reusable-release-macos.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-macos.yml) | macOS dynamic + static `.tar.gz` |
+| [`_reusable-release-windows.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-windows.yml) | Windows dynamic + static `.zip` |
+| [`_reusable-release-installer.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-installer.yml) | QtIFW cross-platform installers |
+| [`_reusable-release-sdk.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-sdk.yml) | `mnecpp-X.Y.Z-sdk-<plat>.tar.gz` (CMake `find_package`) |
 
 ## Code signing
 
 Tagged releases are signed or they fail, unless a platform is opted out below.
-The macOS `staging` and `main` builds are signed and notarized too; their
-Windows builds stay unsigned. `release-evidence.json` and the release notes record the status of
+The macOS `staging` builds (`dev_build`) are signed and notarized too; the
+Windows dev builds stay unsigned. `release-evidence.json` and the release notes record the status of
 every artifact, and `SHA256SUMS` covers all of them.
 
 **Windows (Authenticode via [SignPath Foundation](https://signpath.org)).**

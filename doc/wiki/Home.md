@@ -90,8 +90,7 @@ Full publication list: https://mne-cpp.github.io/docs/cite
 - [Roadmap](Roadmap) — current release plans (v2.2.0 to v2.3.0).
 - CI dashboards: [Staging](https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml)
   · [Release](https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml)
-  · [CodeQL](https://github.com/mne-tools/mne-cpp/actions/workflows/codeql.yml)
-  · [Coverity](https://github.com/mne-tools/mne-cpp/actions/workflows/coverity.yml)
+  · [Static Analysis](https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml) (CodeQL, Coverity)
 - Coverage: [![codecov](https://codecov.io/gh/mne-tools/mne-cpp/branch/main/graph/badge.svg)](https://codecov.io/gh/mne-tools/mne-cpp)
 
 ---
@@ -111,7 +110,8 @@ Full publication list: https://mne-cpp.github.io/docs/cite
 
 *This wiki is generated from
 [`doc/wiki/`](https://github.com/mne-tools/mne-cpp/tree/main/doc/wiki) in the
-main repo and auto-deployed by the
-[`wiki.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/wiki.yml)
-workflow on every push to `main`. Edit those files via pull request; direct
-edits to the wiki UI will be overwritten.*
+main repo and deployed by the `Wiki` job of the
+[`main.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml)
+release workflow on every release tag (or on its dispatch with the task `wiki`).
+Edit those files via pull request; direct edits to the wiki UI will be
+overwritten.*

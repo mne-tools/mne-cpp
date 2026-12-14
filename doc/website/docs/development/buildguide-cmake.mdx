@@ -61,7 +61,7 @@ These scripts download the MNE-CPP-maintained prerelease dependency bundles into
 That keeps local development aligned with the dependency artifacts used in CI and release workflows. Qt downloads from the public `qt_binaries` prerelease tag. Eigen downloads from the public `eigen_artifacts` prerelease tag. No bundled Eigen copy is shipped in the repository.
 
 :::info What onboarding CI verifies
-The commands above run unchanged on clean Ubuntu, macOS and Windows runners every week and whenever the init scripts, dependency versions or this page change. The alternatives below (a Qt Online Installer Qt, the `build_project` scripts, direct CMake calls, Qt Creator, static linkage) are not run by onboarding CI; only the existence of the scripts they call is checked.
+The commands above run unchanged on clean Ubuntu, macOS and Windows runners in every nightly run of `staging` (when it moved), and the CI pipeline checks on every push that this page and the commands CI runs agree. The alternatives below (a Qt Online Installer Qt, the `build_project` scripts, direct CMake calls, Qt Creator, static linkage) are not run by onboarding CI; only the existence of the scripts they call is checked.
 :::
 
 ### CMake
@@ -81,7 +81,8 @@ MNE-CPP requires a compiler with **C++23 support**, including `<print>`. The fol
 Qt 6 is the only dependency you need to install manually if you choose not to use the init scripts above. **Qt 5 is no longer supported.**
 
 1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer).
-2. Install **Qt 6.10 or higher** to a path without spaces. During installation, select:
+2. Install **Qt 6.12** (CI builds and tests with this one version, `QT_VERSION` in `src/3rdparty/external_deps.env`;
+   other Qt 6 releases may work) to a path without spaces. During installation, select:
    - The compiler target for your platform (e.g., `MSVC 2022 64-bit`, `Desktop gcc 64-bit`, or `macOS`)
    - **Qt Shader Tools** (required)
 

@@ -94,9 +94,10 @@ Notes on the supported combinations:
 - **Qt** is needed only for `viz_qt`; a consumer of the other components needs no Qt, also against an SDK built
   with Qt.
 
-The workflow **SDK Packages** (`.github/workflows/sdk-packages.yml`, run manually and on release tags) builds each
-supported combination on Linux, macOS and Windows with `scripts/ci/sdk_consumption.sh` and runs the consumer
-against it; the per-push **Qt-free SDK** job covers Release shared builds and every profile.
+The SDK packages jobs (`.github/workflows/_reusable-sdk-packages.yml`), which gate every Release Candidate and run on
+dispatch of the Release workflow (task `sdk-packages`), build each supported combination on Linux, macOS and Windows
+with `scripts/ci/sdk_consumption.sh` and run the consumer against it; the Qt-free SDK step of the per-push CI job
+**Qt-free Linux** covers Release shared builds and every profile.
 
 ## vcpkg
 
@@ -149,7 +150,7 @@ SHA512 into the port and its sha256 into the recipe. What remains for the public
 
 - **vcpkg** (`microsoft/vcpkg`): copy the port to `ports/mne-cpp` without the `MNE_CPP_SOURCE_DIR` branch, run
   `vcpkg format-manifest` and `vcpkg x-add-version mne-cpp`, and open the pull request; vcpkg's CI then builds the
-  port on all its triplets, including the ones the SDK Packages workflow does not build (`x64-windows-static`,
+  port on all its triplets, including the ones the SDK packages jobs do not build (`x64-windows-static`,
   `arm64-windows`, `x64-linux-dynamic`).
 - **conda-forge** (`conda-forge/staged-recipes`): copy the recipe to `recipes/mne-cpp` with the url source only, lint
   it with `conda-smithy recipe-lint`, and open the pull request; once merged, conda-forge creates the

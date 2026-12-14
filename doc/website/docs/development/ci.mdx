@@ -7,7 +7,7 @@ sidebar_label: Continuous Integration
 
 Every change to MNE-CPP is automatically built, tested, and — for releases — packaged across **Windows, Linux, and macOS** before it reaches users. The CI system runs on [GitHub Actions](https://docs.github.com/en/actions) and is organized around the [Main – Staging – Feature branch model](ci-releasecycle.mdx).
 
-Pull requests cannot be merged until all platform jobs pass. Development builds are published from `staging` on pushes that touch the build or packaging, and nightly; stable release binaries are created when a version tag (`v*`) is pushed on `main`.
+Pull requests cannot be merged until the CI pipeline passes. Development builds are published from `staging` nightly (when it moved) and on manual dispatch; stable release binaries are created when a version tag (`v*`) is pushed on `main`.
 
 ## Guides
 
@@ -20,12 +20,12 @@ Pull requests cannot be merged until all platform jobs pass. Development builds 
 
 | Branch / Event | Workflow | What Happens |
 |----------------|----------|--------------|
-| Pull request → `staging` or `main` | `pull-request.yml` | Build + tests on all platforms (max Qt), min Qt on Linux, WebAssembly build |
-| Push to `staging` | `staging.yml` | Tests with coverage checks (min + max Qt, all platforms), quality and docs gates, WebAssembly build |
-| Push touching the build, nightly, manual | `staging.yml` | Also dev release binaries, dev website + Doxygen |
-| Push to `main` | `main.yml` | Tests, stable website + Doxygen deployment |
-| Tag `v*` on `main` | `main.yml` | Full stable release: platform binaries, installers, WebAssembly |
-| Push to `wasm` | `wasmtest.yml` | WebAssembly build deployed to GitHub Pages |
-| Timer (every 2 days) | `coverity.yml` | Coverity static code analysis |
+| Pull request → `staging` or `main` | `pull-request.yml` | The CI pipeline: Quality, Build & Test (Linux, macOS, Windows), Qt-free Linux, Sanitizers, Browser & Docs |
+| Push to `staging` | `staging.yml` | The CI pipeline with coverage gates; dev website deployment |
+| Nightly (when `staging` moved), manual | `staging.yml` | Also AcqSoak, Benchmarks, SDL shaders, onboarding and the dev release (binaries, installers, SDK, WebAssembly, Doxygen) |
+| Manual on `staging` | `release-candidate.yml` | GO/NO-GO of a release, SDK packages, evidence bundle, approval |
+| Tag `v*` on `main` | `main.yml` | Full stable release: platform binaries, installers, SDK, WebAssembly, stable website and API docs, wiki |
+| Weekly, manual | `static-analysis.yml` | CodeQL and Coverity static code analysis |
+| Manual | `toolchain.yml`, `signing-check.yml` | Prebuilt Qt/Eigen/ONNX Runtime and parity fixtures; signing chain checks |
 
 Contributors should follow the [contribution workflow](contr-guide.mdx) to ensure their changes pass all CI checks before requesting a review.

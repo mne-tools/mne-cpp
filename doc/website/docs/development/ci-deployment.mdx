@@ -14,9 +14,11 @@ All MNE-CPP libraries are built to the `mne-cpp/lib` folder. All applications, t
 ## Dependency Solving
 The MNE-CPP libraries depend on [Eigen](https://eigen.tuxfamily.org/) and zlib; [Qt](https://www.qt.io/) is needed only by the Qt backend `mne_viz_qt` and the applications, and [ONNX Runtime](https://onnxruntime.ai/) only by the optional `mne_ml_onnx`. Qt and Eigen are downloaded automatically by the repository init scripts (`./init.sh` / `.\init.bat`) into `src/3rdparty/`; neither is bundled in the repository. For Qt runtime deployment we use Qt-specific deployment tools (`windeployqt`, `linuxdeployqt`, `macdeployqt`).
 
+The Qt they download is built by the Toolchain workflow ([toolchain.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/toolchain.yml), toolchain `qt`) from qtbase and qtshadertools only, dynamic and static, for Linux, macOS and Windows: Core, Gui, GuiPrivate, Widgets and Test with the platform plugins, the shader compiler `qsb` and the deployment tools `windeployqt` and `macdeployqt`, which are part of qtbase.
+
 ### Windows
 
-The `WinDynamic` workflow in [release-windows.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-windows.yml) excludes examples and tests. MNE-CPP libraries are copied to both `mne-cpp/lib` and `mne-cpp/out/Release`.
+The `WinDynamic` job of [_reusable-release-windows.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-release-windows.yml) excludes examples and tests. MNE-CPP libraries are copied to both `mne-cpp/lib` and `mne-cpp/out/Release`.
 
 Dependency resolution uses `windeployqt` (maintained by Qt), called from [deploy.bat](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/deploy/deploy.bat) with `dynamic` as the first argument. It runs against every `.dll` and `.exe` at the top level of `out/Release/bin`, not in the plugin subfolders, which would otherwise get their own copies of the Qt DLLs. Of the libraries only `mne_viz_qt` links Qt, so `mne_viz_qt` and the applications determine the Qt modules that are deployed.
 
@@ -24,13 +26,13 @@ Afterward, Qt and system libraries reside in `mne-cpp/out/Release/bin`. The test
 
 ### ONNX Runtime from its pinned source
 
-ONNX Runtime, the primary inference backend (D47), is built in our CI from source, not taken from Microsoft's binaries. [onnxruntime_pin.json](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/onnxruntime_pin.json) pins Microsoft's source repository [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) to the commit of a release tag (the mirror [chdinh/onnxruntime](https://github.com/chdinh/onnxruntime) holds the same commit as a fallback for when upstream is unreachable, the workflow's `source_repository`), with the commits of its submodules, the SHA-256 of `cmake/deps.txt` (the downloaded dependencies, each with a SHA-1 of its own), the build options per platform and the record of the security review. [buildonnxruntimeartifacts.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/buildonnxruntimeartifacts.yml) runs [onnxruntime_build.py](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/onnxruntime_build.py) on Linux x64, macOS arm64, Windows x64 and WebAssembly: it fails unless the checked-out source equals the pin, builds the CPU provider everywhere and Core ML on macOS with telemetry off, packages `onnxruntime_<version>_<platform>` archives in the layout of Microsoft's, runs `test_ml_inference_backends` against each desktop archive and writes `SHA256SUMS`. The archives go to the `onnxruntime_artifacts` release only once the pin records an approved review.
+ONNX Runtime, the primary inference backend (D47), is built in our CI from source, not taken from Microsoft's binaries. [onnxruntime_pin.json](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/onnxruntime_pin.json) pins Microsoft's source repository [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) to the commit of a release tag (the mirror [chdinh/onnxruntime](https://github.com/chdinh/onnxruntime) holds the same commit as a fallback for when upstream is unreachable, the workflow's `source_repository`), with the commits of its submodules, the SHA-256 of `cmake/deps.txt` (the downloaded dependencies, each with a SHA-1 of its own), the build options per platform and the record of the security review. The Toolchain workflow ([toolchain.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/toolchain.yml), toolchain `onnxruntime`) runs [onnxruntime_build.py](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/onnxruntime_build.py) on Linux x64, macOS arm64, Windows x64 and WebAssembly: it fails unless the checked-out source equals the pin, builds the CPU provider everywhere and Core ML on macOS with telemetry off, packages `onnxruntime_<version>_<platform>` archives in the layout of Microsoft's, runs `test_ml_inference_backends` against each desktop archive and writes `SHA256SUMS`. The archives go to the `onnxruntime_artifacts` release only once the pin records an approved review.
 
-`download_toolchain.sh` and `.bat` verify every archive that has a line in [toolchain_checksums.sha256](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/toolchain_checksums.sha256) and refuse it on a mismatch. To move to a new ONNX Runtime release: sync the mirror, update the pin (`python3 scripts/ci/onnxruntime_build.py pin-check --upstream` checks the tag), review the upstream diff and record the review, run the workflow, then copy its `SHA256SUMS` into `toolchain_checksums.sha256` and bump `ONNXRUNTIME_VERSION` in `src/3rdparty/external_deps.env`.
+`download_toolchain.sh` and `.bat` verify every archive that has a line in [toolchain_checksums.sha256](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/ci/toolchain_checksums.sha256) and refuse it on a mismatch. To move to a new ONNX Runtime release: sync the mirror, update the pin (`python3 scripts/ci/onnxruntime_build.py pin-check --upstream` checks the tag), review the upstream diff and record the review, run the Toolchain workflow with `onnxruntime`, then copy its `SHA256SUMS` into `toolchain_checksums.sha256` and bump `ONNXRUNTIME_VERSION` in `src/3rdparty/external_deps.env`.
 
 ### Linux
 
-The `LinuxDynamic` workflow in [release-linux.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-linux.yml) excludes examples and tests. CMake configures the `RPATH` to link against libraries in `mne-cpp/lib`.
+The `LinuxDynamic` job of [_reusable-release-linux.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-release-linux.yml) excludes examples and tests. CMake configures the `RPATH` to link against libraries in `mne-cpp/lib`.
 
 Dependency resolution uses [linuxdeployqt](https://github.com/probonopd/linuxdeployqt), called from the deployment script under `scripts/deploy/`.
 
@@ -38,7 +40,7 @@ The test data folder is deleted, and the folders `out/Release/apps`, `out/Releas
 
 ### macOS
 
-The `MacOSDynamic` workflow in [release-macos.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-macos.yml) excludes examples and tests. All applications are built as `.app` bundles.
+The `MacOSDynamic` job of [_reusable-release-macos.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-release-macos.yml) excludes examples and tests. All applications are built as `.app` bundles.
 
 Dependency resolution uses `macdeployqt` (maintained by Qt). MNE-CPP libraries are manually copied to each app's `Contents/Frameworks` folder, and resources and plugin folders are copied to the corresponding `.app` directories.
 
@@ -46,15 +48,15 @@ Before packaging, the `resources` symlink is replaced by a copy of the resources
 
 ### WebAssembly
 
-The browser builds have no runtime to deploy: each application is a static page (D51). The one CI job
-[_reusable-wasm.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-wasm.yml) builds
+The browser builds have no runtime to deploy: each application is a static page (D51). The one CI job, `WebAssembly`
+of [_reusable-browser-docs.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-browser-docs.yml), builds
 them with Emscripten, without Qt ([scripts/wasm/wasm.sh](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/wasm/wasm.sh)),
 loads every page in headless Chromium and uploads `out/wasm/bin` (the applications and `index.html`) and the page of
 `ex_viz_sdl` as the artifact `wasm-build`. CMake writes each page (`mne_add_browser_page()`): `<program>.html`,
 `.js`, `.wasm`, the preloaded resources `.data`, the web app manifest, the icon and `coi-serviceworker.js`, which
 isolates the page for the threads on static hosts. `staging.yml` publishes the artifact as the nightly build
 (`mne-cpp-dev-wasm.tar.gz` of the `dev_build` release and the folder `dev/` of [mne-cpp/wasm](https://github.com/mne-cpp/wasm)),
-`main.yml` as `mne-cpp-<version>-wasm.tar.gz` of the release and the top of the same repository, served at
+the tag release of `main.yml` as `mne-cpp-<version>-wasm.tar.gz` of the release and the top of the same repository, served at
 `https://mne-cpp.github.io/wasm/`.
 
 ## Static Builds

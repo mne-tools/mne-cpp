@@ -46,8 +46,8 @@ Not signed with the MNE-CPP certificate:
 ### Provenance
 
 Every signed file is built by the GitHub Actions workflows
-[`release-windows.yml`](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-windows.yml)
-and [`release-installer.yml`](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-installer.yml)
+[`_reusable-release-windows.yml`](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-release-windows.yml)
+and [`_reusable-release-installer.yml`](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-release-installer.yml)
 from a release tag of [mne-tools/mne-cpp](https://github.com/mne-tools/mne-cpp). The workflow
 uploads the unsigned file as a build artifact, and SignPath fetches it from that workflow run,
 so the signature ties the binary to the public source and build scripts of the tagged commit.

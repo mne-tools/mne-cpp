@@ -5,8 +5,10 @@ sidebar_label: Testing via CI
 
 # Testing via CI
 
-The WebAssembly build is one CI job, [_reusable-wasm.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-wasm.yml),
-that pull requests, `staging`, the releases and the `wasm` branch of a fork call. It needs no Qt:
+The WebAssembly build is one CI job, `WebAssembly` of
+[_reusable-browser-docs.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-browser-docs.yml)
+(the group Browser & Docs of the CI pipeline), which every pull request, every push to `staging` and the tag release
+run. It needs no Qt:
 
 1. Installs **Emscripten 6.0.12** (`EMSCRIPTEN_VERSION` of `src/3rdparty/external_deps.env`) and downloads Eigen.
 2. Builds with `./scripts/wasm/wasm.sh --werror`: the libraries, the examples and the pages of the applications.
@@ -14,64 +16,24 @@ that pull requests, `staging`, the releases and the `wasm` branch of a fork call
 4. Loads every page in headless Chromium with `scripts/wasm/smoke_test.py` (Playwright): each must draw its first
    frame without a console error, and each application opens `sample_audvis_trunc_raw.fif` of mne-cpp-test-data
    through its file picker. The screenshots are uploaded as the artifact `wasm-screenshots`.
-5. Uploads the pages as the artifact `wasm-build`, which `staging.yml` (nightly, `wasm/dev`), `main.yml` (releases)
-   and `wasmtest.yml` (forks) deploy.
+5. On `staging` and for releases, uploads the pages as the artifact `wasm-build`, which `staging.yml` (nightly,
+   `wasm/dev`) and `main.yml` (releases) deploy.
 
-The rest of this page sets up a fork to deploy its own build to GitHub Pages.
+## Try the pages of a fork
 
-## Prerequisites
-
-### Set Up the `gh-pages` Branch
-
-If your fork does not already have a `gh-pages` branch, create one:
+A fork runs the same job on every push to its `staging` branch, and on any branch with
+*Actions → Pull Request → Run workflow*. To try the pages of a `staging` run, download its `wasm-build` artifact,
+unpack it and serve `bin/` from a static web server, as for a local build:
 
 ```bash
-git checkout --orphan gh-pages
-git rm -rf .
-touch README.md
-git add README.md
-git commit -m 'initial gh-pages commit'
-git push origin gh-pages
+python3 -m http.server --directory bin 8000
+# http://localhost:8000/index.html
 ```
 
-Then enable GitHub Pages in your fork: **Settings > Pages > Source > Deploy from a branch** and select `gh-pages`.
-
-### Create a Personal Access Token
-
-Create a [personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token) with **repo** scope.
-
-### Add the Repository Secret
-
-In your fork go to **Settings > Secrets and variables > Actions** and create a new secret named `GIT_CREDENTIALS_WASM_TEST` with the value:
-
-```
-https://<your-github-username>:<your-token>@github.com/
-```
-
-## Trigger the Workflow
-
-The `wasmtest.yml` workflow is triggered by pushes to the `wasm` branch. Create this branch (or use an existing one) and push:
-
-```bash
-git checkout -b wasm
-# make your changes
-git push origin wasm
-```
-
-This starts the WebAssembly build above and then pushes its pages to the `gh-pages` and `main` branches of your fork.
-
-## View the Result
-
-Once the workflow completes, visit:
-
-```
-https://<your-github-username>.github.io/mne-cpp/index.html
-```
-
-It may take a few minutes (or a browser refresh) for GitHub Pages to update.
+The pages use threads and therefore need a cross-origin isolated page; see the
+[WebAssembly Build Guide](wasm-buildguide.mdx) for local builds and hosting.
 
 ## References
 
 - [GitHub Actions documentation](https://docs.github.com/en/actions)
-- [GitHub Pages documentation](https://docs.github.com/en/pages)
 - [WebAssembly Build Guide](wasm-buildguide.mdx)

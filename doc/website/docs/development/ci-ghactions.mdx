@@ -9,83 +9,84 @@ MNE-CPP uses [GitHub Actions](https://docs.github.com/en/actions) for all contin
 
 ## Workflow Overview
 
-MNE-CPP's CI is organized around the [Main – Staging – Feature branch model](ci-releasecycle.mdx). The following table summarizes every CI workflow:
+MNE-CPP's CI is organized around the [Main – Staging – Feature branch model](ci-releasecycle.mdx) and kept simple
+(D64): eight workflows, one CI pipeline for every pull request and every push to `staging`, the long checks and the
+dev builds nightly, and the release on tags only.
 
-| Event type | Workflow Name | Workflow Script | Effect |
-| ---------- | ------------- | --------------- | ------ |
-| Pull Requests → `staging` or `main` | `PullRequest` | [pull-request.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/pull-request.yml) | Build and tests on all platforms (maximum Qt), plus minimum Qt on Linux (on all platforms for PRs into `main`), and the WebAssembly build. PR cannot be merged until all jobs pass. |
-| Pushes to `staging`, nightly | `Staging` | [staging.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/staging.yml) | On push: tests with code coverage threshold/regression checks on all platforms with minimum and maximum Qt, quality and documentation gates, and the WebAssembly build. On pushes that touch the build or packaging, nightly and on manual dispatch: also dev release binaries and dev website + Doxygen deployment. |
-| Pushes to `main` | `Main` | [main.yml](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml) | Builds, tests, stable website + Doxygen deployment. |
-| Tag `v*` on `main` | `Main` (release jobs) | [main.yml](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/main.yml) | Full stable release: platform binaries (Linux, macOS, Windows), installers, WebAssembly, Codecov upload. |
-| Pushes to the `wasm` branch | `WasmTest` | [wasmtest.yml](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/wasmtest.yml) | Runs the WebAssembly build (`_reusable-wasm.yml`) and deploys its pages to the repository's `gh-pages` branch. |
-| Manual dispatch, tag `v*` | `SDK Packages` | [sdk-packages.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/sdk-packages.yml) | The [C++ SDK](../sdk.mdx) as downstream projects get it, on Linux, macOS and Windows: the Debug/Release and static/shared consumption matrix (`scripts/ci/sdk_consumption.sh`), `vcpkg install mne-cpp[full]` with the overlay port and the conda-forge recipe built with rattler-build, each followed by the consumer build. Not on every push: each job builds the libraries from scratch. |
-| Timer runs out | `Coverity` | [coverity.yml](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/coverity.yml) | Triggers every two days to run [Coverity](https://scan.coverity.com/projects/mne-tools-mne-cpp) static code analysis tools. |
-| Pushes to the `generateqt` branch | `BuildQtBinaries` | [buildqtbinaries.yml](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/buildqtbinaries.yml) | Triggers builds of all needed Qt versions and makes them accessible as [artifacts via the Github Actions interface](https://help.github.com/en/actions/configuring-and-managing-workflows/persisting-workflow-data-using-artifacts). |
+| Workflow | Script | Triggers | Effect |
+| -------- | ------ | -------- | ------ |
+| `Staging` | [staging.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/staging.yml) | push to `staging`, nightly, manual | The CI pipeline on every push and deploys the dev website. Nightly (when `staging` moved) and on manual dispatch also AcqSoak, Benchmarks, SDLShaders, Onboarding, WorkflowAgent and the `dev_build` pre-release. |
+| `Pull Request` | [pull-request.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/pull-request.yml) | pull request → `staging` or `main`, manual | The CI pipeline without coverage collection, with the figure review. A PR cannot be merged until it passes. |
+| `Release` | [main.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/main.yml) | tag `v*`, manual | The stable release of a commit that passed the Release Candidate; dispatch tasks `wiki`, `verify` and `sdk-packages`. |
+| `Release Candidate` | [release-candidate.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-candidate.yml) | manual on `staging` | GO/NO-GO of the current staging commit (G1–G9), the SDK packages, the evidence bundle and the approval. |
+| `Static Analysis` | [static-analysis.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/static-analysis.yml) | weekly, manual | CodeQL on a full build and [Coverity Scan](https://scan.coverity.com/projects/mne-tools-mne-cpp) of `staging` (skipped with a notice where `COVERITY_TOKEN` is not configured). |
+| `Dependency Guard` | [dependency-guard.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/dependency-guard.yml) | `pull_request_target` | Fails a pull request of an outside contributor that changes dependencies or CI until a maintainer adds the `dependency-approved` label. |
+| `Toolchain` | [toolchain.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/toolchain.yml) | manual (`qt`, `eigen`, `onnxruntime`, `parity-fixtures`) | Builds the prebuilt dependencies CI and `init.sh` download: Qt (only qtbase and qtshadertools, dynamic and static, three OSes), Eigen, ONNX Runtime from its pinned source; or regenerates the MNE-Python parity fixtures. |
+| `Signing Check` | [signing-check.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/signing-check.yml) | manual | The macOS signing chain on the dev build with dummy credentials (and, on request, with the real Apple credentials) and SignPath test signing of the Windows dev packages. Nothing is published. |
 
-### Reusable Workflows
+### The CI pipeline
 
-Common build and test logic is extracted into reusable workflows to avoid duplication:
+[_reusable-ci.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-ci.yml) runs five groups on every pull request and every push to `staging`:
 
-| Workflow | Script | Purpose |
-|----------|--------|---------|
-| Reusable Build | [_reusable-build.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-build.yml) | Cross-platform build parameterized by Qt version |
-| Reusable Tests | [_reusable-tests.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-tests.yml) | Test execution with configurable code coverage (Codecov upload, threshold check, or plain) |
-| Reusable Qt-free SDK | [_reusable-qt-free.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-qt-free.yml) | Builds, tests and installs the libraries with Qt hidden from CMake on Linux, macOS and Windows, and builds a consumer project against the install tree alone (`scripts/ci/qt_free_sdk.sh`) |
+| Group | Script | What it checks |
+|-------|--------|----------------|
+| Quality | (in `_reusable-ci.yml`) | The static gates, no build: API registry, formatting, the tests of `scripts/quality`, test inventory, workflow scenarios, launcher manifest, onboarding commands, gap analysis and parity matrix, dependency architecture, class and function names, reachability, maintainability, Qt usage and module ceilings, headers, backend structure, SDL shader digest, example figures, dead code, SOUP and traceability, actionlint, SPDX headers, parity fixtures and the committed quality reports. |
+| Build & Test | [_reusable-tests.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-tests.yml) | Linux, macOS and Windows with the one pinned Qt (`QT_VERSION` of `src/3rdparty/external_deps.env`) and, on macOS and Windows, the SDL backend. Every test through CTest, an SDK consumer, the duplicate-symbol and inventory checks. Linux also compiles every public and access header on its own (`MNE_HEADER_CHECK`), measures the access header cost, runs the clang-tidy ratchet and, on `staging`, collects coverage, uploads it to Codecov and enforces the floor and the regression tolerance of `scripts/quality/coverage_policy.json`. |
+| Qt-free Linux | [_reusable-qt-free.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-qt-free.yml) | Without Qt, one step each: the embedded build without exceptions and RTTI, the Qt-free SDK (build, tests, install, consumer, SDK profiles), the static build with the size ratchet of the minimal acquisition program, the real-time standard (Clang's function effect analysis and RealtimeSanitizer) and AcqBench, which fails a pull request that makes `mne_acq` more than 20 % slower than its base. |
+| Sanitizers | [_reusable-sanitizers.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-sanitizers.yml) | `mne_acq` and the thread pool under ThreadSanitizer and Address/UndefinedBehaviorSanitizer, five repetitions each. |
+| Browser & Docs | [_reusable-browser-docs.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-browser-docs.yml) | The WebAssembly build with a Playwright smoke test of every page; one native build for the documentation screenshots, the example figures (G11, expected anatomy) and the replay of the workflow scenarios; the website through `doc/check-docs.sh`; on pull requests the figure review. |
 
-These are called by the main pipeline workflows using `workflow_call`.
+On `staging` the dev website is deployed to `mne-cpp.github.io/dev/` once Quality and Browser & Docs pass.
+
+### Reusable workflows
+
+Everything except the eight workflows above is a `_reusable-*.yml` called with `workflow_call` (they do not appear in
+the Actions sidebar): the five groups of the CI pipeline, `_reusable-acq-soak.yml` and `_reusable-sdl-shaders.yml`
+(nightly), `_reusable-workflow-agent.yml`, the release builds `_reusable-release-linux.yml`, `-macos`, `-windows`,
+`-installer` and `-sdk`, `_reusable-release-evidence.yml`, `_reusable-release-verify.yml` and
+`_reusable-sdk-packages.yml`.
 
 ## How the Pull Request Workflow Works
 
-When a contributor opens or updates a pull request targeting `staging` (or `main`), `pull-request.yml` runs:
-
-1. The static **quality gates**.
-2. **Builds and tests** with the **maximum** supported Qt version on Linux, macOS, and Windows, and with the **minimum** supported Qt version on Linux, via the reusable test workflow (without coverage uploads).
-3. **Builds, tests and installs the libraries without Qt** and builds a consumer project against that SDK, on Linux, macOS, and Windows.
-4. **Builds the documentation** to verify it compiles without errors.
-5. **Builds WebAssembly** without Qt and loads every page in headless Chromium (without deploying it).
-
-The PR cannot be merged until all matrix jobs pass. This ensures that every change is validated on Linux, macOS, and Windows before it reaches the `staging` branch.
+When a contributor opens or updates a pull request targeting `staging` (or `main`), `pull-request.yml` runs the CI
+pipeline: Quality, Build & Test (without coverage collection), Qt-free Linux (AcqBench against the base of the pull
+request), Sanitizers and Browser & Docs (with the figure review of the gallery). A fork runs the same workflow with
+*Actions → Pull Request → Run workflow* on its branch, without opening a pull request.
 
 ## How the Staging Workflow Works
 
-`staging.yml` is the active development pipeline. Every push to `staging` runs:
+Every push to `staging` runs the CI pipeline with coverage and deploys the dev website.
 
-- The static **quality gates**
-- Tests with **code coverage** on all platforms — enforcing a minimum threshold (50%) and detecting coverage regressions — plus tests against the minimum Qt version on all platforms
-- The libraries **without Qt**: build, tests, install and a consumer project
-- The **documentation gate** (API docs, screenshots, website build)
-- The **WebAssembly build** (the dev deployment waits for the release run)
+GitHub-hosted runners are shared by every repository in the `mne-tools` organization, so the long checks and the
+dev builds run nightly, and only when `staging` moved since the last nightly, or on manual dispatch
+(**Actions → Staging → Run workflow**). Such a run executes the CI pipeline and:
 
-GitHub-hosted runners are shared by every repository in the `mne-tools` organization, so the release part of the pipeline runs only where it can be affected: nightly when `staging` has changed since the last nightly, on manual dispatch (**Actions → Staging → Run workflow**), and after a push that changed the build or packaging since the last dev build (a `CMakeLists.txt` or `cmake/` outside the tests, `scripts/build/`, `scripts/ci/`, `scripts/deploy/`, or the staging and release workflows). Such a push starts the release as a separate run, which later pushes do not cancel. Once every test configuration compiles (failing tests do not block it), it:
+- **AcqSoak** (G10, G16): `synthetic://`, `fiff://` and `lsl://` soaked for ten minutes each and the engine latency budget
+- **Benchmarks**: the acquisition suite measured on a runner, as an artifact
+- **SDLShaders**: the SDL shaders regenerated bit for bit with the pinned tools
+- **Onboarding** (G8): a clean runner of each OS follows the documented setup; the reports are pinned for the release
+  with `scripts/release/evidence_bundle.py pin-onboarding`
+- **WorkflowAgent** (T23.3): skipped with a notice until the GitHub Copilot runner exists (GitHub Models is retired)
+- Once every Build & Test configuration compiled (failing tests do not block it): the **`dev_build`** pre-release with
+  the Linux, macOS and Windows binaries (`_reusable-release-*.yml`), the SDK archives, the installers, the Doxygen qch
+  and the WebAssembly pages, deployed to `mne-cpp.github.io/doxygen-api/dev/` and `mne-cpp/wasm`, then checksums and
+  signing evidence
 
-- Creates or updates the **`dev_build`** pre-release on GitHub with the latest development binaries
-- Invokes the platform-specific release workflows (`release-linux.yml`, `release-macos.yml`, `release-windows.yml`, `release-installer.yml`) to produce development binaries tagged as `dev_build`
-- Builds the **SDK archives** (`release-sdk.yml`) for Linux, macOS and Windows, one per SDK profile (`core`, `acquisition`, `neuro`, `signal`, `full`), unpacks each on a fresh runner and builds and runs `scripts/ci/sdk_consumer` with the profile's components against it with only the unpacked SDK on the prefix path; release tags run the same workflow
-- Deploys the **dev** version of the documentation website to `/dev/` and Doxygen API docs to `/dev/`
+A failing nightly opens a "Nightly staging build failed" issue, which closes automatically when a later nightly passes.
 
-A failing nightly opens a "Nightly staging build failed" issue, which closes automatically when a later nightly passes. **CodeQL** security analysis, on a full build, runs weekly, on `main` and on manual dispatch (`codeql.yml`).
+## How the Release Workflows Work
 
-## How the Main / Release Workflow Works
+**Release Candidate** (`release-candidate.yml`, run on `staging`) is the GO/NO-GO of a release: the Staging CI of the
+commit passed, the release invariants hold, every measured criterion is met, the signing credentials are set, the SDK
+packages (the consumption matrix, vcpkg and conda) build and are consumed, and the evidence bundle verifies. The
+approval of the `release` environment records who released which commit.
 
-`main.yml` handles two scenarios:
-
-### Pushes to `main` (no tag)
-
-On every push to `main`, the workflow:
-- Builds with minimum and maximum Qt versions
-- Runs tests (with Codecov upload)
-- Deploys the **stable** website and Doxygen API documentation (preserving the dev subdirectory)
-
-### Tagged releases (`v*`)
-
-When a version tag is pushed (e.g., `v2.0.0`), the workflow additionally:
-- Creates a GitHub Release from the tag
-- Invokes platform-specific release workflows to build and upload binaries for Linux, macOS, and Windows
-- Builds and uploads platform installers (`.run`, `.dmg`, `.exe`)
-- Builds and deploys WebAssembly applications
-- Uploads the Doxygen `.qch` file as a release asset
-
-Each platform job follows the same high-level pattern: install Qt, configure CMake, build, deploy (bundle Qt libraries), package into an archive, and upload to the GitHub release.
+**Release** (`main.yml`) runs on a `v*` tag of a commit with a successful Release Candidate run. It creates the GitHub
+Release from the `CHANGELOG.md` section, builds and uploads the platform binaries (dynamic and static), the SDK
+archives, the installers, the WebAssembly pages and the Doxygen qch, deploys the stable website and API docs, syncs
+`doc/wiki/` to the GitHub wiki, publishes checksums and signing evidence and verifies the published release on clean
+runners. Nothing is tested again: main is only fast-forwarded to a commit that passed. Its dispatch runs one task:
+`wiki` (sync the wiki), `verify` (verify a published release again) or `sdk-packages`.
 
 ## Workflow File Structure
 
@@ -129,8 +130,8 @@ Some workflows require GitHub repository secrets (configured in **Settings → S
 | `GITHUB_TOKEN` | All release workflows | Automatically provided; used to upload release assets |
 | `GH_PAT` | Release workflows | Personal access token for cross-repo operations (optional fallback) |
 | `GIT_CREDENTIALS` | Website + Doxygen deploy | Authentication for pushing to `gh-pages` branches |
-| `CODECOV_TOKEN` | Main workflow | Token for uploading coverage to Codecov |
-| `COVERITY_TOKEN` | `coverity.yml` | Authentication token for Coverity Scan |
+| `CODECOV_TOKEN` | `staging.yml` (Build & Test) | Token for uploading coverage to Codecov |
+| `COVERITY_TOKEN` | `static-analysis.yml` | Authentication token for Coverity Scan; without it the Coverity job is skipped with a notice |
 
 A fork runs the same pipelines without these secrets. Its Codecov upload authenticates with GitHub's OIDC token instead of `CODECOV_TOKEN` (the repository must be activated on codecov.io), and the steps that push to repositories of the `mne-cpp` organisation (dev website, WebAssembly) are skipped, because a fork has no token for them.
 

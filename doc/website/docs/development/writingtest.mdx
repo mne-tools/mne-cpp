@@ -220,10 +220,9 @@ too large (`--max-input-tokens`, 7000), waits for rate limits up to `--max-wait`
 run* steps when the model stops answering or `--max-requests` is spent. A network proxy that answers in place of the
 endpoint is reported as such.
 
-The `WorkflowAgent` job (`_reusable-workflow-agent.yml`, `permissions: models: read`) runs it with the workflow's
-`GITHUB_TOKEN`: nightly on `staging` when it moved (1 run per scenario), in the Release Candidate workflow and on
-manual dispatch (2 runs). It uploads the `workflow-agent` artifact, writes the summary to the job summary, and a
-separate job with `issues: write` files the stuck points of nightly and release runs.
+The `WorkflowAgent` job (`_reusable-workflow-agent.yml`) runs nightly on `staging` when it moved and in the Release
+Candidate workflow. GitHub Models is retired, so until the agent runs on the GitHub Copilot runner the job only says so
+with a notice and passes; run `run_agent.py` locally against another OpenAI-compatible endpoint meanwhile.
 
 Per release, `scripts/workflows/compare_agent_report.py` compares a report with the baseline of the previous release
 (the newest `doc/release/v<version>/agent-baseline.json`; `run_agent.py` adds the comparison to its report) and

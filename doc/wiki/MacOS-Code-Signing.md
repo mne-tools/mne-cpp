@@ -5,10 +5,10 @@
 | Mode | When | Credentials | Apple contacted | Result |
 |---|---|---|---|---|
 | **A — Development** | pull requests, forks | none | no | apps ad-hoc signed (required on Apple silicon), labelled development builds |
-| **B — Pipeline test** | [`macos-signing-test.yml`](../../.github/workflows/macos-signing-test.yml) (manual, or on changes to the signing code) | [`macos-signing-dummy.env`](../../scripts/release/fixtures/macos-signing-dummy.env) + ephemeral self-signed identity | no | `MOCK — NOT SIGNED OR NOTARIZED`; cannot publish |
-| **C — Production** | release tags `v*`, and `main` (`latest`) and `staging` (`dev_build`) in mne-tools/mne-cpp | the `APPLE_*` secrets | yes | Developer ID signed, notarized, stapled, verified, then published |
+| **B — Pipeline test** | [`signing-check.yml`](../../.github/workflows/signing-check.yml) (Signing Check, manual) | [`macos-signing-dummy.env`](../../scripts/release/fixtures/macos-signing-dummy.env) + ephemeral self-signed identity | no | `MOCK — NOT SIGNED OR NOTARIZED`; cannot publish |
+| **C — Production** | release tags `v*` and `staging` (`dev_build`) in mne-tools/mne-cpp | the `APPLE_*` secrets | yes | Developer ID signed, notarized, stapled, verified, then published |
 
-Production (`release-macos.yml`, `release-installer.yml`):
+Production (`_reusable-release-macos.yml`, `_reusable-release-installer.yml`):
 
 1. `macos_signing.py check-credentials --mode production` rejects missing, malformed or
    `TEST_ONLY` values before anything is built into a release.
@@ -47,5 +47,5 @@ release verification then requires the release notes to record it.
       `APPLE_INSTALLER_CERT_PASSWORD` (only for a flat `.pkg`) and `APPLE_KEYCHAIN_PASSWORD` unset.
 - [ ] Repository variable `MACOS_SIGNING` deleted.
 - [ ] Workflow permissions stay read-only by default; secrets are never passed to
-      pull-request workflows, and `macos-signing-test.yml` reads no secret.
+      pull-request workflows, and the mock job of `signing-check.yml` reads no secret.
 - [ ] Environment `release` keeps its required reviewer; it gates the Release Candidate approval.

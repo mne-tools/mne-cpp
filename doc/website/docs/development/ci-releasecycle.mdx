@@ -36,21 +36,22 @@ staging ───●───●───●───●───●───●
 
 The `main` branch always reflects a **production-ready** state. It is updated only by merging from `staging` once the code is considered stable.
 
-- **Pushes to `main`** trigger builds, tests, and deploy the **stable** version of the website and Doxygen API documentation.
-- **Tagged releases** (`v*`) on `main` trigger the full release pipeline: platform binaries (Linux, macOS, Windows), installers, WebAssembly builds, and documentation uploads.
+- `main` is only fast-forwarded to a commit whose Staging CI and Release Candidate passed, so a push to `main` runs nothing.
+- **Tagged releases** (`v*`) on `main` trigger the full release pipeline: platform binaries (Linux, macOS, Windows), installers, WebAssembly builds, documentation uploads and the deployment of the **stable** website and Doxygen API documentation.
 - Direct commits to `main` are not allowed; all changes flow through `staging` first.
 
 ### `staging` — Integration / Development Branch
 
 The `staging` branch is the active development integration branch. Feature branches are merged here via pull requests.
 
-- Every push to `staging` triggers:
-  - Cross-platform tests with **code coverage** — threshold checks (≥ 50%) and regression detection — plus tests against the minimum supported Qt version on all platforms
-  - The **WebAssembly** build
-- Pushes that touch the build or packaging, nightly runs (when `staging` has changed) and manual runs also produce:
+- Every push to `staging` runs the [CI pipeline](ci-ghactions.mdx): the quality gates, cross-platform builds and tests
+  with **code coverage** — the floor and regression detection of `scripts/quality/coverage_policy.json` — the Qt-free
+  checks, the sanitizers and the browser and documentation builds, and deploys the **dev** website (at `/dev/`)
+- Nightly runs (when `staging` has changed) and manual runs also run the soak, benchmark, shader and onboarding checks
+  and produce:
   - A rolling **dev pre-release** (`dev_build`) with binaries for all platforms
-  - Deployment of the **dev** version of the website (at `/dev/`) and Doxygen API docs (at `/dev/`)
-- CodeQL security analysis runs weekly
+  - Deployment of the dev Doxygen API docs (at `/dev/`) and the dev WebAssembly pages
+- CodeQL and Coverity static analysis run weekly
 
 ### Feature Branches
 
@@ -79,8 +80,8 @@ The website and Doxygen API docs are deployed in two versions simultaneously:
 
 | Version | URL | Updated by |
 |---------|-----|-----------|
-| **Stable** | `mne-cpp.github.io` / `mne-cpp.github.io/doxygen-api` | Pushes to `main` |
-| **Dev** | `mne-cpp.github.io/dev/` / `mne-cpp.github.io/doxygen-api/dev/` | Nightly builds of `staging` |
+| **Stable** | `mne-cpp.github.io` / `mne-cpp.github.io/doxygen-api` | Release tags `v*` |
+| **Dev** | `mne-cpp.github.io/dev/` / `mne-cpp.github.io/doxygen-api/dev/` | Pushes to `staging` (website), nightly builds of `staging` (API docs) |
 
 Both versions are served from the same repository and branch (`gh-pages`), using subdirectory isolation — stable at the root, dev under `/dev/`. A version dropdown in the website header lets users switch between stable and dev documentation.
 
@@ -154,6 +155,7 @@ The tag triggers the release jobs in [main.yml](https://github.com/mne-tools/mne
 - Packages the output into `.zip` (Windows) or `.tar.gz` (Linux/macOS) archives and uploads them as release assets
 - Builds platform installers (`.run`, `.dmg`, `.exe`) via the installer workflow
 - Builds and deploys WebAssembly applications
+- Deploys the stable website and Doxygen API documentation and syncs the GitHub wiki from `doc/wiki/`
 
 ### 8. Post-Release
 

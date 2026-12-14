@@ -1094,6 +1094,33 @@ names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_sc
 
 Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
 
+### CI: eight workflows, one pipeline (D64)
+
+GitHub Actions is down from 24 workflows in the sidebar to eight: Staging, Pull Request, Release, Release Candidate,
+Static Analysis, Dependency Guard, Toolchain and Signing Check; everything else is a `_reusable-*.yml`. Every pull
+request and every push to `staging` runs one pipeline (`_reusable-ci.yml`) of five groups: Quality (all static gates,
+now with the Qt usage ceilings on staging too and the SDL shader digest), Build & Test (Linux, macOS and Windows with
+the one pinned Qt 6.12 and, on macOS and Windows, the SDL backend; Linux with the header check, the access header cost,
+clang-tidy and on staging the coverage floor and regression gate), Qt-free Linux (the embedded build, the Qt-free SDK,
+the static build with its size ratchet, the real-time standard and AcqBench in one job), Sanitizers and Browser & Docs
+(WebAssembly with the Playwright smoke test, and one native build for the screenshots, the example figures and the
+workflow scenarios, then the website). The minimum-Qt matrix (`QT_MIN_VERSION`, TestsMinQt, BuildMinQt) is gone; the
+Qt-free SDK runs on Linux only (macOS and Windows build the same libraries in Build & Test).
+
+Nightly, when `staging` moved, and on manual dispatch, Staging also runs AcqSoak, Benchmarks, the bit-for-bit SDL shader
+check, onboarding (G8, was `onboarding.yml`) and the workflow agent (skipped with a notice: GitHub Models is retired),
+and rebuilds `dev_build` once every Build & Test configuration compiled; a push no longer hands a release to a second
+run. Release (`main.yml`) runs on tags only and also deploys the stable website and API docs and syncs the wiki (was
+`wiki.yml`); its dispatch syncs the wiki, re-verifies a release or builds the SDK packages, which the Release Candidate
+now gates on (was `sdk-packages.yml`). The release builds are `_reusable-release-{linux,macos,windows,installer,sdk}.yml`.
+Toolchain (dispatch only) replaces BuildQtBinaries, BuildEigenArtifacts, BuildOnnxRuntimeArtifacts and Parity Fixtures;
+its Qt is qtbase and qtshadertools only (the deployment tools are part of qtbase), without the Installer Framework Qt.
+Static Analysis runs CodeQL and Coverity weekly; Coverity is skipped with a notice where `COVERITY_TOKEN` is missing
+(the scheduled runs of forks failed with "Username/Password Authentication Failed"). Signing Check replaces the macOS
+signing pipeline test and the SignPath test signing. Screenshot Regression (superseded by the doc shots, the example
+figures and `test_tool_screenshot_regression`) and WasmTest (superseded by the SDL WebAssembly build) are deleted, and
+Pull Request no longer runs on pushes to `feature/**` (forks dispatch it).
+
 ### Documentation
 
 Every library has a module page, as Qt has per module: purpose, imported target and component, access header,

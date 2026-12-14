@@ -1,7 +1,7 @@
 # Figure review checklist
 
 When a pull request changes the figures of the examples gallery, the `FigureReview` job of the Pull Request
-pipeline (`.github/workflows/_reusable-example-figures.yml`, T19.7) compares them with the figures of the base
+pipeline (`.github/workflows/_reusable-browser-docs.yml`, T19.7) compares them with the figures of the base
 branch (`scripts/doxy2mdx/figure_review.py`) and uploads the `figure-review` artifact: `index.html` with every
 changed figure as before | after | difference (changed pixels in red), the new and removed figures, and the diffs
 of the placement records (`NN_<name>.placement.json`, T19.4). The job summary lists the same and links the
