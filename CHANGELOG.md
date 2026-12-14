@@ -1094,6 +1094,21 @@ names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_sc
 
 Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
 
+### SDL3 pinned, CI configurations by what they build, Qt vs SDL3 benchmark (D65)
+
+- External dependencies stay few and small: each needs a reason, is pinned, built from source where shipped, confined
+  to one target and trimmed to what is used (D65).
+- SDL3 3.4.22 is pinned (`SDL_VERSION`) and built by the Toolchain workflow (`toolchain sdl`) with only what
+  `mne_viz_sdl` calls: video, GPU, the software renderer, the file dialog and the tray; audio, camera, joystick,
+  haptic, HIDAPI, power, sensor and OpenGL are off. Release packages and the launcher runtime ship it;
+  WebAssembly keeps Emscripten's SDL3 port. `./init.sh --with-sdl` downloads it.
+- CI jobs are named by what they build: UI build (Qt backend), UI build (SDL backend), No UI, WebAssembly (SDL
+  backend) and Docs build (formerly Build & Test, Qt-free Linux, WebAssembly and NativeBuild). The new UI build (SDL
+  backend) builds every application without Qt on Linux, macOS and Windows.
+- `test_viz_backend_conformance --bench` (`run_benchmarks.py --suites viz`) draws the same 2-D and 3-D scenes through
+  Qt and SDL3; SDL3 becomes the default backend once it is at least as fast in every scene (median and p95, D65).
+  Qt stays the default until then.
+
 ### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
 
 - Qt 6.12.1, built by the Toolchain workflow with only qtbase and qtshadertools (D64); ONNX Runtime 1.32.0 built
