@@ -353,6 +353,21 @@
         "src/tests/test_io_bci2000/data/bci2k_synthetic.dat": "f1d1b9422162cc0b0e0ea647436e8654b2dbc387d4cac81dbc4ecd8ef3876f4d"
       }
     },
+    "test_io_bids_copyfile_mef": {
+      "generators": [
+        "src/tests/test_io_bids_copyfile_mef/data/make_copyfile_mef_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_bids_copyfile_mef/data/copyfile_mef_oracle.json": "cbf51634dc753d2968a17aaf0508f0e24fbd62855cb70293200520489e0e7406",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tdat": "c3ee8af9c925cc885f39d8809687040a3cf2904212aa93f978a7f7c2bfc55356",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tidx": "b0e72d490866a355006906e7afd8ec355746ea49ed1f729e6d8e2c7dfb2ab316",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tmet": "6d3a354eaa9131be9bd610d28b16c865fb0fe40d61900dbd9409c497f97c2820",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3.rdat": "a94e7bcfcbed3c846d491d4f47c948e53a23908d480248b3ffe9e126e83ea865",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tdat": "f434dddc51aa131fefb469331582a31f745d124fce7167bb8714fd9f2b800e9b",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tidx": "fd82e302471197cf62dec6a3138a26d9fdd8b6f64014b2f0237451ff45040d3b",
+        "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tmet": "e7196c6a23db7a136acb922ff5e1a87eaa311e90e6d676b609b376f9833b9989"
+      }
+    },
     "test_io_bids_participants": {
       "generators": [
         "src/tests/test_io_bids_participants/data/make_participants_oracle.py"

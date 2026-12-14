@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# copyfile_mef against mne_bids.copyfiles.copyfile_mef of MNE-BIDS 0.21.0 (data/copyfile_mef_oracle.json)
+cmake_minimum_required(VERSION 3.14)
+project(test_io_bids_copyfile_mef LANGUAGES CXX)
+
+enable_testing()
+mne_add_test(${PROJECT_NAME}
+    LABELS unit parity
+    TIMEOUT 60)
+if(MNE_TEST_SKIPPED)
+    return()
+endif()
+
+add_executable(${PROJECT_NAME} test_io_bids_copyfile_mef.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_io mne_base)
+target_compile_definitions(${PROJECT_NAME} PRIVATE COPYFILE_MEF_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  WIN32_EXECUTABLE FALSE
+  MACOSX_BUNDLE FALSE
+)
+
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()

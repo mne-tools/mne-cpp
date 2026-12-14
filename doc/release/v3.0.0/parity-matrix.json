@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 239,
+   "parity": 240,
    "partial": 266,
-   "missing": 435,
+   "missing": 434,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.4,
+  "parity_share": 25.5,
   "by_area": {
    "io": {
     "parity": 9,
@@ -270,13 +270,13 @@
     "parity_share": 0.0
    },
    "bids": {
-    "parity": 4,
+    "parity": 5,
     "partial": 6,
-    "missing": 28,
+    "missing": 27,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 10.5
+    "parity_share": 13.2
    },
    "datasets": {
     "parity": 0,
@@ -308,13 +308,13 @@
     "parity_share": 26.9
    },
    "mne-bids": {
-    "parity": 4,
+    "parity": 5,
     "partial": 6,
-    "missing": 28,
+    "missing": 27,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 10.5
+    "parity_share": 13.2
    },
    "mne-connectivity": {
     "parity": 0,
@@ -19866,6 +19866,40 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.copyfiles.copyfile_mef",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "copyfile_mef()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_bids_copyfile_mef",
+     "generators": [
+      "src/tests/test_io_bids_copyfile_mef/data/make_copyfile_mef_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_bids_copyfile_mef/data/copyfile_mef_oracle.json",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tdat",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tidx",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3-000000.segd/C3-000000.tmet",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C3.timd/C3.rdat",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tdat",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tidx",
+      "src/tests/test_io_bids_copyfile_mef/data/ieeg.mefd/C4.timd/C4-000000.segd/C4-000000.tmet"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "a MEF3 session is a directory that is copied as it is (no internal links to rename); MNE-CPP does not read MEF3",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.deface_mri",
    "package": "mne-bids",
    "kind": "function",
@@ -20182,21 +20216,6 @@
   },
   {
    "python": "mne_bids.copyfiles.copyfile_kit",
-   "package": "mne-bids",
-   "kind": "function",
-   "area": "bids",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne_bids.copyfiles.copyfile_mef",
    "package": "mne-bids",
    "kind": "function",
    "area": "bids",

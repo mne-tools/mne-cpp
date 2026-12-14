@@ -17,8 +17,8 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **239**, partial **266**, missing **435**, out of scope **250**.
-- Machine-rendered share at parity: **25.4 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **240**, partial **266**, missing **434**, out of scope **250**.
+- Machine-rendered share at parity: **25.5 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -39,14 +39,14 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
 | Visualisation | Views | 5 | 35 | 69 | 36 | 145 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
-| BIDS | Data and Batch | 4 | 6 | 28 | 1 | 39 | 10.5 % |
+| BIDS | Data and Batch | 5 | 6 | 27 | 1 | 39 | 13.2 % |
 | Datasets |  | 0 | 1 | 0 | 77 | 78 | 0.0 % |
 | Python utilities |  | 0 | 0 | 0 | 76 | 76 | — |
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
 | mne | 235 | 252 | 386 | 249 | 1122 | 26.9 % |
-| mne-bids | 4 | 6 | 28 | 1 | 39 | 10.5 % |
+| mne-bids | 5 | 6 | 27 | 1 | 39 | 13.2 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
 ## Largest gaps
@@ -59,7 +59,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Time-frequency | 40 | 25 |
 | Preprocessing | 38 | 22 |
 | Data I/O | 31 | 12 |
-| BIDS | 28 | 6 |
+| BIDS | 27 | 6 |
 | Anatomy, coregistration and forward | 22 | 40 |
 
 ## Data I/O
@@ -1167,11 +1167,12 @@ Out of scope:
 
 mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 
-4 at parity, 6 partial, 28 missing, 1 out of scope.
+5 at parity, 6 partial, 27 missing, 1 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne_bids.BIDSPath` | parity | `mne_digitize:digitize.save_bids`; `BIDSPath` | `test_bids` |  |
+| `mne_bids.copyfiles.copyfile_mef` | parity | `copyfile_mef()` | `test_io_bids_copyfile_mef` | a MEF3 session is a directory that is copied as it is (no internal links to rename); MNE-CPP does not read MEF3 |
 | `mne_bids.deface_mri` | parity | `deface_mri()` | `test_mri_deface` | returns the defaced voxels of an MRIVolume (MNE-BIDS returns a nibabel image) |
 | `mne_bids.read_participants` | parity | `read_participants()`, `BIDSDataset::participants` | `test_io_bids_participants` |  |
 | `mne_bids.read_raw_bids` | parity | `BIDSRawData`, `BIDSRecording` | `test_bids` |  |
@@ -1190,7 +1191,6 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.copyfiles.copyfile_edf` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
 | `mne_bids.copyfiles.copyfile_eeglab` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
 | `mne_bids.copyfiles.copyfile_kit` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
-| `mne_bids.copyfiles.copyfile_mef` | missing | — | — | copying vendor files into BIDS with their internal links renamed is not ported; MNE-CPP writes BIDS from FIFF |
 | `mne_bids.get_anat_landmarks` | missing | — | — | no anatomical landmarks of a T1 in BIDS |
 | `mne_bids.get_anonymization_daysback` | missing | — | — | no BIDS anonymization |
 | `mne_bids.get_bids_path_from_fname` | missing | — | — | no BIDSPath from a file name |

@@ -1,0 +1,77 @@
+{
+ "mne_version": "1.13.2",
+ "mne_bids_version": "0.21.0",
+ "session": "ieeg.mefd",
+ "root_mode": "0o775",
+ "copy": [
+  {
+   "path": "C3.timd",
+   "directory": true,
+   "mode": "0o770"
+  },
+  {
+   "path": "C3.timd/C3-000000.segd",
+   "directory": true,
+   "mode": "0o770"
+  },
+  {
+   "path": "C3.timd/C3-000000.segd/C3-000000.tdat",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "c3ee8af9c925cc885f39d8809687040a3cf2904212aa93f978a7f7c2bfc55356"
+  },
+  {
+   "path": "C3.timd/C3-000000.segd/C3-000000.tidx",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "b0e72d490866a355006906e7afd8ec355746ea49ed1f729e6d8e2c7dfb2ab316"
+  },
+  {
+   "path": "C3.timd/C3-000000.segd/C3-000000.tmet",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "6d3a354eaa9131be9bd610d28b16c865fb0fe40d61900dbd9409c497f97c2820"
+  },
+  {
+   "path": "C3.timd/C3.rdat",
+   "directory": false,
+   "mode": "0o660",
+   "size": 7,
+   "sha256": "a94e7bcfcbed3c846d491d4f47c948e53a23908d480248b3ffe9e126e83ea865"
+  },
+  {
+   "path": "C4.timd",
+   "directory": true,
+   "mode": "0o770"
+  },
+  {
+   "path": "C4.timd/C4-000000.segd",
+   "directory": true,
+   "mode": "0o770"
+  },
+  {
+   "path": "C4.timd/C4-000000.segd/C4-000000.tdat",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "f434dddc51aa131fefb469331582a31f745d124fce7167bb8714fd9f2b800e9b"
+  },
+  {
+   "path": "C4.timd/C4-000000.segd/C4-000000.tidx",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "fd82e302471197cf62dec6a3138a26d9fdd8b6f64014b2f0237451ff45040d3b"
+  },
+  {
+   "path": "C4.timd/C4-000000.segd/C4-000000.tmet",
+   "directory": false,
+   "mode": "0o660",
+   "size": 64,
+   "sha256": "e7196c6a23db7a136acb922ff5e1a87eaa311e90e6d676b609b376f9833b9989"
+  }
+ ]
+}

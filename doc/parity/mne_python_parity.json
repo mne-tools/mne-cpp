@@ -6532,6 +6532,16 @@
    "note": "no montage conversion to scanner RAS"
   },
   {
+   "python": "mne_bids.copyfiles.copyfile_mef",
+   "api": [
+    "copyfile_mef()"
+   ],
+   "oracles": [
+    "test_io_bids_copyfile_mef"
+   ],
+   "note": "a MEF3 session is a directory that is copied as it is (no internal links to rename); MNE-CPP does not read MEF3"
+  },
+  {
    "python": "mne_bids.deface_mri",
    "api": [
     "deface_mri()"
