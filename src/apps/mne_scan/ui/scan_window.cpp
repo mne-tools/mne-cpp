@@ -911,9 +911,7 @@ void ScanWindow::go_to_step(const std::string& step)
     } else if (step == "digitize") {
         enter_digitize();
     } else if (step == "check") {
-        if (m_serviceState == "ready" || m_serviceState == "stopped") {
-            call("scan.start", {});
-        }
+        start_unstarted_setup();
         if (main_stream() == nullptr) {
             update_chrome();
             return;
@@ -922,9 +920,7 @@ void ScanWindow::go_to_step(const std::string& step)
         add_view("spectrum", "raw", DockSide::Right);
         m_layoutApplied = true;
     } else if (step == "record") {
-        if (m_serviceState == "ready" || m_serviceState == "stopped") {
-            call("scan.start", {});
-        }
+        start_unstarted_setup();
         // The layout follows the streams: wait for the display rings of the setup while it runs
         const auto displays = std::ranges::count_if(m_setup["graph"]["nodes"].to_array(), [](const JSONValue& node) { return node["op_type"].to_string() == "display_output"; });
         const bool waiting = (m_serviceState == "running" || m_serviceState == "ready") && std::cmp_less(m_streams.size(), displays);
@@ -945,6 +941,22 @@ void ScanWindow::go_to_step(const std::string& step)
     enter_layout();
     update_inspector();
     update_chrome();
+}
+
+//=============================================================================================================
+
+void ScanWindow::start_unstarted_setup()
+{
+    if (m_serviceState != "ready") {
+        return;
+    }
+    // A finished run keeps its results until the person or an agent starts the next one: the service's own state
+    // decides, not the last one it pushed (up to a second old), which may not have seen the run end yet
+    call("scan.status", {}, [this](const JSONValue& status) {
+        if (status["state"].to_string() == "ready") {
+            call("scan.start", {});
+        }
+    });
 }
 
 //=============================================================================================================

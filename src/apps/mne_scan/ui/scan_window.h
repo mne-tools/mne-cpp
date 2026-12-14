@@ -298,6 +298,7 @@ private:
     void on_command(const std::string& command);
     bool run_service_command(const std::string& id);
     void go_to_step(const std::string& step);
+    void start_unstarted_setup();
     void enter_layout();
     void load_setup(const std::string& file, const std::string& uri = {}, const std::string& next_step = "record");
     void replay_sample_data();
