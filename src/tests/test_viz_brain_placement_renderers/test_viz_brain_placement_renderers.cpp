@@ -595,7 +595,7 @@ int main()
             for (const ConformanceRenderer& renderer : renderers) {
                 renderer.reset();
                 const std::unique_ptr<Producer> producer = scene.make();
-                const GPUFrame frame = producer->frame(renderer.target(kWidth, kHeight));
+                const GPUFrame frame = producer->frame(renderer.target(kWidth, kHeight, 1.0));
                 const std::vector<std::string> missing = renderer.missing_shaders(frame, producer->resources());
                 for (const std::string& problem : missing) {
                     std::fprintf(stderr, "  %s: %s\n", renderer.name.c_str(), problem.c_str());

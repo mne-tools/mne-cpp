@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 48,
+      "sample-data": 49,
       "test-data": 130
     },
     "gui": 3,
@@ -14032,13 +14032,17 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_viz_backend_conformance"
+        "test_viz_backend_conformance",
+        "test_viz_backend_conformance_bench"
       ],
       "labels": [
-        "integration"
+        "integration",
+        "requires-data"
       ],
-      "timeout": 300,
-      "requirements": [],
+      "timeout": 900,
+      "requirements": [
+        "sample-data"
+      ],
       "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,

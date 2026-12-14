@@ -21,12 +21,14 @@
 //=============================================================================================================
 
 #include <mne/viz/gpu/gpu_frame.h>
+#include <mne/viz/figures/font_source.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -34,8 +36,11 @@
 struct ConformanceRenderer
 {
     std::string name;                                                                                                  /**< E.g. "sdl metal/msl" or "qrhi metal". */
-    std::function<mne::viz::GPUFrameTarget(int width, int height)> target;                                             /**< The target frames are built for. */
+    std::string backend;                                                                                               /**< "sdl" or "qt". */
+    std::function<mne::viz::GPUFrameTarget(int width, int height, double ratio)> target;                               /**< The target frames are built for, in pixels. */
     std::function<mne::viz::Image(const mne::viz::GPUFrame&, const mne::viz::GPUResources&)> render;                   /**< Draws and reads back a frame. */
+    std::function<bool(const mne::viz::GPUFrame&, const mne::viz::GPUResources&)> draw;                                /**< Draws a frame and waits for the GPU, without reading it back. */
+    std::function<void(std::shared_ptr<const mne::viz::FontSource>)> set_fonts;                                        /**< The fonts of text a renderer rasterizes itself, as a host gives them. */
     std::function<std::vector<std::string>(const mne::viz::GPUFrame&, const mne::viz::GPUResources&)> missing_shaders; /**< Shaders it cannot draw. */
     std::function<void()> reset;                                                                                       /**< Forgets the resources of the last producer: renderers keep GPU objects by handle. */
 };

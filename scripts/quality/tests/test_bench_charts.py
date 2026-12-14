@@ -51,6 +51,21 @@ class TestRenderCharts(unittest.TestCase):
         widths = [float(r.get("width")) for r in bars]
         self.assertAlmostEqual(widths[1] / widths[0], 4.0, places=3)
 
+    def test_a_high_value_is_a_line_beyond_the_bar_and_in_the_table(self):
+        chart = {"id": "viz", "title": "Qt vs SDL3", "unit": "ms", "higher_is_better": False, "command": "run_benchmarks.py --suites viz",
+                 "series": [{"label": "Qt (QRhi)", "points": [{"x": "3-D", "y": 2.0, "high": 8.0}]},
+                            {"label": "SDL3 (SDL GPU)", "points": [{"x": "3-D", "y": 1.0, "high": 4.0}]}]}
+        results = {**RESULTS, "charts": [chart]}
+        root = ET.fromstring(charts.render(results)["viz.svg"])
+        texts = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
+        self.assertIn("2.00 (8.00)", texts)
+        # The axis reaches the highest p95; the line of the Qt bar ends at 8 of 10
+        bars = [r for r in root.iter("{http://www.w3.org/2000/svg}rect") if r.find("{http://www.w3.org/2000/svg}title") is not None]
+        lines = [line for line in root.iter("{http://www.w3.org/2000/svg}line") if line.get("stroke") == "#333"]
+        start = float(bars[0].get("x"))
+        self.assertAlmostEqual((float(lines[0].get("x2")) - start) / (float(bars[0].get("width")) / 0.2), 0.8, places=3)
+        self.assertIn("| 3-D | 2.00 ms (p95 8.00) | 1.00 ms (p95 4.00) |", charts.render_page(results, "# Performance"))
+
     def test_a_loss_is_shown_on_the_chart_and_the_page(self):
         results = {**RESULTS, "charts": [{**RESULTS["charts"][0], "notes": ["Lost samples on this machine: 4 ch."]}]}
         svg = charts.render(results)["forward.svg"]

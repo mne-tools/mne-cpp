@@ -11,7 +11,8 @@
  *           (Metal, Direct3D 12, Vulkan where a device exists) and QRhi offscreen draw the conformance scenes, and
  *           their images agree within the tolerances of the scenes; the SDL and QRhi shaders bind the same resources.
  *
- * MNE_CONFORMANCE_IMAGES=<directory> writes every image as PNG, for looking at a difference.
+ * MNE_CONFORMANCE_IMAGES=<directory> writes every image as PNG, for looking at a difference. With --bench it runs the
+ * Qt vs SDL3 benchmark instead (backend_bench.h, D65).
  */
 
 //=============================================================================================================
@@ -19,6 +20,7 @@
 //=============================================================================================================
 
 #include "../common/backend_conformance.h"
+#include "backend_bench.h"
 #include "conformance_renderers.h"
 #include <mne/base/raster_image.h>
 #include <mne/viz/gpu/software_renderer.h>
@@ -32,6 +34,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -95,8 +98,11 @@ bool within(const Image& image, const Image& reference, const Tolerance& toleran
 // MAIN
 //=============================================================================================================
 
-int main()
+int main(int argc, char* argv[])
 {
+    if (argc > 1 && std::string_view(argv[1]) == "--bench") {
+        return run_backend_bench(argc, argv);
+    }
     std::vector<std::string> skipped;
     std::vector<ConformanceRenderer> renderers = sdl_renderers(skipped);
     for (ConformanceRenderer& renderer : qt_renderers(skipped)) {
@@ -141,7 +147,7 @@ int main()
         for (const ConformanceRenderer& renderer : renderers) {
             renderer.reset();
             const auto scene = spec.make();
-            const mne::viz::GPUFrame frame = scene->frame(renderer.target(backend_conformance::kWidth, backend_conformance::kHeight));
+            const mne::viz::GPUFrame frame = scene->frame(renderer.target(backend_conformance::kWidth, backend_conformance::kHeight, 1.0));
             const std::vector<std::string> missing = renderer.missing_shaders(frame, scene->resources());
             for (const std::string& problem : missing) {
                 std::fprintf(stderr, "  %s: %s\n", renderer.name.c_str(), problem.c_str());

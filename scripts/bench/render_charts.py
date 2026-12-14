@@ -83,13 +83,15 @@ def svg(chart: dict[str, Any], height: float, body: list[str]) -> str:
 
 
 def bar_chart(chart: dict[str, Any], environment: dict[str, str]) -> str:
-    """Horizontal grouped bars: one group per category, one bar per series."""
+    """Horizontal grouped bars: one group per category, one bar per series; a point's "high" (e.g. the p95 of a
+    median) is a line beyond its bar."""
     series = chart["series"]
     categories = list(dict.fromkeys(p["x"] for s in series for p in s["points"]))
     values = {(s["label"], p["x"]): p["y"] for s in series for p in s["points"]}
+    highs = {(s["label"], p["x"]): p["high"] for s in series for p in s["points"] if "high" in p}
     plot_left = max(150, 14 + 7 * max(len(str(c)) for c in categories))
-    plot_width = WIDTH - plot_left - 90
-    maximum = nice_ceiling(max(values.values()))
+    plot_width = WIDTH - plot_left - (130 if highs else 90)
+    maximum = nice_ceiling(max([*values.values(), *highs.values()]))
     top = 56 + (22 if len(series) > 1 else 0)
     group = BAR_HEIGHT * len(series) + 12
     body = []
@@ -112,8 +114,19 @@ def bar_chart(chart: dict[str, Any], environment: dict[str, str]) -> str:
             body.append(f'<rect x="{plot_left}" y="{y + 3}" width="{width:.1f}" height="{BAR_HEIGHT - 6}" '
                         f'fill="{PALETTE[row % len(PALETTE)]}"><title>{escape(item["label"])}: '
                         f'{format_value(value)} {escape(chart["unit"])}</title></rect>')
-            body.append(f'<text x="{plot_left + width + 5:.1f}" y="{y + BAR_HEIGHT / 2:.0f}" font-size="11" '
-                        f'dominant-baseline="middle" {FONT}>{format_value(value)}</text>')
+            label = format_value(value)
+            end = plot_left + width
+            high = highs.get((item["label"], category))
+            if high is not None:
+                end = plot_left + plot_width * high / maximum
+                middle = y + BAR_HEIGHT / 2
+                body.append(f'<line x1="{plot_left + width:.1f}" y1="{middle:.1f}" x2="{end:.1f}" y2="{middle:.1f}" '
+                            f'stroke="#333" stroke-width="1.5"/>')
+                body.append(f'<line x1="{end:.1f}" y1="{middle - 5:.1f}" x2="{end:.1f}" y2="{middle + 5:.1f}" '
+                            f'stroke="#333" stroke-width="1.5"/>')
+                label = f"{format_value(value)} ({format_value(high)})"
+            body.append(f'<text x="{end + 5:.1f}" y="{y + BAR_HEIGHT / 2:.0f}" font-size="11" '
+                        f'dominant-baseline="middle" {FONT}>{label}</text>')
     bottom = top + len(categories) * group
     body.append(f'<line x1="{plot_left}" y1="{top - 4}" x2="{plot_left}" y2="{bottom}" stroke="#999"/>')
     for tick in range(6):
@@ -166,9 +179,12 @@ def render_page(results: dict[str, Any], intro: str, image_base: str = "/bench")
         labels = [s["label"] for s in chart["series"]]
         categories = list(dict.fromkeys(p["x"] for s in chart["series"] for p in s["points"]))
         values = {(s["label"], p["x"]): p["y"] for s in chart["series"] for p in s["points"]}
+        highs = {(s["label"], p["x"]): p["high"] for s in chart["series"] for p in s["points"] if "high" in p}
         lines += ["| | " + " | ".join(mdx(label) for label in labels) + " |", "|---|" + "---:|" * len(labels)]
         for category in categories:
-            cells = [format_value(values[(label, category)]) + f" {chart['unit']}" if (label, category) in values else "–"
+            cells = [format_value(values[(label, category)]) + f" {chart['unit']}"
+                     + (f" (p95 {format_value(highs[(label, category)])})" if (label, category) in highs else "")
+                     if (label, category) in values else "–"
                      for label in labels]
             lines.append(f"| {mdx(category)} | " + " | ".join(mdx(cell) for cell in cells) + " |")
         for note in chart.get("notes", []):

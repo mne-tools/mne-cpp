@@ -41,20 +41,31 @@ std::vector<ConformanceRenderer> sdl_renderers(std::vector<std::string>& skipped
             skipped.push_back("sdl " + driver + ": " + (*renderer)->error());
             continue;
         }
+        auto fonts = std::make_shared<std::shared_ptr<const mne::viz::FontSource>>();
         ConformanceRenderer entry;
         entry.name = "sdl " + (*renderer)->backend_name();
-        entry.target = [](int width, int height) {
-            return SDLOffscreenRenderer::frame_target(width, height, 1.0);
+        entry.backend = "sdl";
+        entry.target = [](int width, int height, double ratio) {
+            return SDLOffscreenRenderer::frame_target(width, height, ratio);
         };
         entry.render = [renderer](const mne::viz::GPUFrame& frame, const mne::viz::GPUResources& resources) {
             return (*renderer)->render(frame, resources) ? (*renderer)->download() : mne::viz::Image{};
         };
+        // render() submits and waits for the fence of the frame
+        entry.draw = [renderer](const mne::viz::GPUFrame& frame, const mne::viz::GPUResources& resources) {
+            return (*renderer)->render(frame, resources);
+        };
+        entry.set_fonts = [renderer, fonts](std::shared_ptr<const mne::viz::FontSource> source) {
+            *fonts = source;
+            (*renderer)->set_fonts(std::move(source));
+        };
         entry.missing_shaders = [](const mne::viz::GPUFrame& frame, const mne::viz::GPUResources& resources) {
             return SDLOffscreenRenderer::missing_shaders(frame, resources);
         };
-        entry.reset = [renderer, driver]() {
+        entry.reset = [renderer, driver, fonts]() {
             renderer->reset();
             *renderer = std::make_unique<SDLOffscreenRenderer>(driver);
+            (*renderer)->set_fonts(*fonts);
         };
         renderers.push_back(std::move(entry));
     }

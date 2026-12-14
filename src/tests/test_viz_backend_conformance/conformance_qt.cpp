@@ -18,6 +18,7 @@
 #include "conformance_renderers.h"
 #include "../common/spirv_reflection.h"
 #include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
+#include <mne/viz/backends/qt/services/qttheme.h>
 #include <mne/viz/backends/sdl/renderer/sdl_gpu_shaders.h>
 
 #include <rhi/qrhi.h>
@@ -92,7 +93,7 @@ public:
     RhiTarget(const RhiTarget&) = delete;
     RhiTarget& operator=(const RhiTarget&) = delete;
 
-    GPUFrameTarget target(int width, int height)
+    GPUFrameTarget target(int width, int height, double ratio)
     {
         const QSize size(width, height);
         if (!m_color || m_color->pixelSize() != size) {
@@ -109,29 +110,44 @@ public:
             m_target->setRenderPassDescriptor(m_pass.get());
             m_target->create();
         }
-        return RhiFrameRenderer::frameTarget(m_rhi.get(), m_target.get(), 1.0);
+        return RhiFrameRenderer::frameTarget(m_rhi.get(), m_target.get(), ratio);
+    }
+
+    /** Draws a frame; an offscreen frame of QRhi ends when the GPU finished it. With @p image it is read back too. */
+    bool draw(const GPUFrame& frame, const GPUResources& resources, Image* image = nullptr)
+    {
+        if (!m_target) {
+            return false;
+        }
+        QRhiCommandBuffer* cb = nullptr;
+        if (m_rhi->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) {
+            return false;
+        }
+        m_renderer.render(m_rhi.get(), m_target.get(), cb, frame, resources);
+        QRhiReadbackResult result;
+        if (image != nullptr) {
+            QRhiResourceUpdateBatch* batch = m_rhi->nextResourceUpdateBatch();
+            batch->readBackTexture(QRhiReadbackDescription(m_color.get()), &result);
+            cb->resourceUpdate(batch);
+        }
+        if (m_rhi->endOffscreenFrame() != QRhi::FrameOpSuccess) {
+            return false;
+        }
+        if (image == nullptr) {
+            return true;
+        }
+        *image = Image::transparent(result.pixelSize.width(), result.pixelSize.height());
+        if (static_cast<std::size_t>(result.data.size()) == image->rgba.size()) {
+            std::memcpy(image->rgba.data(), result.data.constData(), image->rgba.size());
+        }
+        return true;
     }
 
     Image render(const GPUFrame& frame, const GPUResources& resources)
     {
-        if (!m_target) {
+        Image image;
+        if (!draw(frame, resources, &image)) {
             return {};
-        }
-        QRhiCommandBuffer* cb = nullptr;
-        if (m_rhi->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) {
-            return {};
-        }
-        m_renderer.render(m_rhi.get(), m_target.get(), cb, frame, resources);
-        QRhiReadbackResult result;
-        QRhiResourceUpdateBatch* batch = m_rhi->nextResourceUpdateBatch();
-        batch->readBackTexture(QRhiReadbackDescription(m_color.get()), &result);
-        cb->resourceUpdate(batch);
-        if (m_rhi->endOffscreenFrame() != QRhi::FrameOpSuccess) {
-            return {};
-        }
-        Image image = Image::transparent(result.pixelSize.width(), result.pixelSize.height());
-        if (static_cast<std::size_t>(result.data.size()) == image.rgba.size()) {
-            std::memcpy(image.rgba.data(), result.data.constData(), image.rgba.size());
         }
         return image;
     }
@@ -236,11 +252,20 @@ std::vector<ConformanceRenderer> qt_renderers(std::vector<std::string>& skipped)
     auto target = std::make_shared<RhiTarget>(std::move(rhi));
     ConformanceRenderer entry;
     entry.name = "qrhi metal";
-    entry.target = [target](int width, int height) {
-        return target->target(width, height);
+    entry.backend = "qt";
+    entry.target = [target](int width, int height, double ratio) {
+        return target->target(width, height, ratio);
     };
     entry.render = [target](const GPUFrame& frame, const GPUResources& resources) {
         return target->render(frame, resources);
+    };
+    entry.draw = [target](const GPUFrame& frame, const GPUResources& resources) {
+        return target->draw(frame, resources);
+    };
+    // RhiFrameRenderer rasterizes the text of figure textures with Qt's fonts: as the Qt host, the bundled families
+    // of the themes (Source Sans 3, Source Code Pro) are registered with Qt, so they resolve as in the SDL renderer
+    entry.set_fonts = [](const std::shared_ptr<const mne::viz::FontSource>&) {
+        mne::viz::qt::register_bundled_fonts();
     };
     entry.missing_shaders = [target](const GPUFrame& frame, const GPUResources& resources) {
         return target->missing_shaders(frame, resources);

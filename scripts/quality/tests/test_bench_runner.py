@@ -48,6 +48,49 @@ class TestAcqCharts(unittest.TestCase):
         self.assertEqual(paced["notes"], ["Lost samples on this machine: 4 ch × 62.5 MHz int16."])
 
 
+def viz_row(scene: str, backend: str, median: float, p95: float) -> dict:
+    return {"scene": scene, "kind": "3d" if scene in ("brain_estimate", "mri_slices", "multimodal") else "2d",
+            "renderer": "qrhi metal" if backend == "qt" else "sdl metal/msl", "backend": backend, "frames": 300,
+            "median_ms": median, "p95_ms": p95, "cpu_ms_per_frame": median / 2, "gpu_ms": None, "png": None}
+
+
+class TestVizCharts(unittest.TestCase):
+    """The Qt vs SDL3 benchmark (D65): charts and the switch criterion."""
+
+    def measured(self, sdl_slower_in: str | None = None) -> dict:
+        rows = []
+        for scene in bench.VIZ_SCENES:
+            rows.append(viz_row(scene, "qt", 4.0, 6.0))
+            rows.append(viz_row(scene, "sdl", 5.0 if scene == sdl_slower_in else 3.0, 6.5 if scene == sdl_slower_in else 6.0))
+        return {"frames": 300, "warmup": 30, "width": 1280, "height": 800, "ratio": 2.0, "results": rows}
+
+    def test_frame_and_cpu_charts_per_scene_and_backend(self):
+        frame, cpu = bench.viz_charts(self.measured())
+        self.assertEqual(frame["id"], "viz_qt_vs_sdl3")
+        self.assertEqual([s["label"] for s in frame["series"]], ["Qt (QRhi)", "SDL3 (SDL GPU)"])
+        self.assertEqual([p["x"] for p in frame["series"][0]["points"]], list(bench.VIZ_SCENES.values()))
+        self.assertEqual(frame["series"][0]["points"][0], {"x": "2-D plot widgets", "y": 4.0, "high": 6.0})
+        self.assertEqual(cpu["series"][1]["points"][0], {"x": "2-D plot widgets", "y": 1.5})
+        self.assertIn("1280 x 800 at 2x", frame["subtitle"])
+
+    def test_the_switch_criterion_needs_median_and_p95_in_every_scene(self):
+        self.assertTrue(bench.switch_criterion(self.measured()["results"])["met"])
+        slower = bench.switch_criterion(self.measured("multimodal")["results"])
+        self.assertFalse(slower["met"])
+        self.assertEqual(slower["sdl_slower"], ["multimodal"])
+        self.assertIn("SDL3 is slower in 3-D multimodal scene", slower["summary"])
+        # A p95 above Qt's alone fails it as well
+        rows = self.measured()["results"]
+        rows[-1] = viz_row("multimodal", "sdl", 3.0, 6.01)
+        self.assertEqual(bench.switch_criterion(rows)["sdl_slower"], ["multimodal"])
+
+    def test_a_scene_measured_with_one_backend_only_fails_the_criterion(self):
+        rows = [r for r in self.measured()["results"] if not (r["scene"] == "trace_view" and r["backend"] == "qt")]
+        criterion = bench.switch_criterion(rows)
+        self.assertFalse(criterion["met"])
+        self.assertEqual(criterion["missing"], ["trace_view"])
+
+
 class TestMerge(unittest.TestCase):
     def test_kept_charts_keep_their_commit_and_date(self):
         previous = {"environment": {"commit": "old", "date": "2026-11-23"},

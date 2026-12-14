@@ -14,7 +14,8 @@
 # Nightly (only when `staging` moved since the last nightly) and on manual
 # dispatch, the same pipeline runs together with the long checks and the dev
 # builds:
-#   • AcqSoak (G10 soak, G16 engine latency budget), Benchmarks, SDLShaders
+#   • AcqSoak (G10 soak, G16 engine latency budget), Benchmarks (acq; viz: Qt
+#     vs SDL3, D65), SDLShaders
 #     (bit for bit with the pinned tools), Onboarding (G8: a clean runner
 #     follows the documented setup), WorkflowAgent (T23.3)
 #   • the rolling "dev_build" pre-release: Linux, macOS, Windows, SDK archives,
@@ -128,16 +129,35 @@ jobs:
 
   # ── Performance page numbers, measured on a CI runner ───────────────────
   # The website's numbers come from a quiet developer machine; this job
-  # measures the acquisition suite so drifts show up, and keeps the results
-  # and charts as an artifact. Shared runners vary by tens of percent, so
-  # nothing is gated here; AcqBench (No UI) gates regressions per push.
+  # measures them on runners so drifts show up, and keeps the results and
+  # charts as an artifact. Shared runners vary by tens of percent, so nothing
+  # is gated here; AcqBench (No UI) gates regressions per push.
+  #   acq (linux): the acquisition suite.
+  #   viz (macos, Metal): Qt vs SDL3 (D65) - the same 2-D and 3-D scenes through
+  #     the QRhi and the SDL GPU renderer, the "Qt vs SDL3" charts, the last
+  #     frame of every scene and backend, the backend conformance test (feature
+  #     parity) and whether the switch criterion of D65 holds. The Windows
+  #     runners draw on WARP, a software adapter, so their GPU numbers would say
+  #     nothing about the two backends; the reference is Apple silicon (Metal).
   Benchmarks:
+    name: Benchmarks (${{ matrix.suite }})
     needs: Nightly
     if: needs.Nightly.outputs.run == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
     permissions:
       contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: acq
+            runner: ubuntu-24.04
+            timeout: 30
+          - suite: viz
+            runner: macos-26
+            timeout: 120
 
     steps:
     - name: Clone repository
@@ -145,6 +165,7 @@ jobs:
 
     # <print> needs libstdc++ 14; the runner defaults to GCC 13.
     - name: Use GCC 14
+      if: runner.os == 'Linux'
       run: |
         echo "CC=gcc-14" >> "$GITHUB_ENV"
         echo "CXX=g++-14" >> "$GITHUB_ENV"
@@ -164,21 +185,86 @@ jobs:
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
     - name: Build mne_acq_bench
+      if: matrix.suite == 'acq'
       run: |
         cmake -S scripts/ci/acq_bench -B build-bench -DCMAKE_BUILD_TYPE=Release -DACQ_ROOT="$GITHUB_WORKSPACE"
         cmake --build build-bench -j "$(nproc)"
 
-    - name: Measure and render
+    - name: Measure and render (acq)
+      if: matrix.suite == 'acq'
       run: |
         python3 scripts/bench/run_benchmarks.py --build build-bench --suites acq --repeats 3 --python none \
           --out bench/results.json
         python3 scripts/bench/render_charts.py bench/results.json bench
 
+    # Both backends in one build: the pinned Qt and the pinned SDL3
+    - name: Download Qt and SDL3 (viz)
+      if: matrix.suite == 'viz'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh --kind qt --version "$QT_VERSION" --linkage dynamic --output-dir "$RUNNER_TEMP/qt"
+        ./scripts/ci/download_toolchain.sh --kind sdl --version "$SDL_VERSION" --linkage dynamic --output-dir "$RUNNER_TEMP/sdl"
+
+    - name: Set up Python (viz)
+      if: matrix.suite == 'viz'
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+
+    - name: Clone mne-cpp test data (viz)
+      if: matrix.suite == 'viz'
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    # The same cross-OS cache entry as the CI pipeline; MNE Analyze's sample scenes need the subject and the recordings
+    - name: Cache MNE sample data (viz)
+      if: matrix.suite == 'viz'
+      id: cache-mne-data
+      uses: actions/cache@v6
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data (viz)
+      if: matrix.suite == 'viz' && steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: |
+        python3 -m pip install mne==1.11.0
+        python3 -c "import mne; mne.datasets.sample.data_path('mne_data')"
+
+    - name: Build the benchmark (viz)
+      if: matrix.suite == 'viz'
+      run: |
+        ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DUSE_ONNXRUNTIME=OFF -DMNE_BUILD_QT=ON \
+              -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR" 2>&1 | tee configure.log
+        python3 scripts/ci/sdl_build.py configure-check configure.log
+        cmake --build build -j "$(sysctl -n hw.logicalcpu)" --target test_viz_backend_conformance
+
+    # Feature parity first: the conformance test draws its scenes with both backends and compares them
+    - name: Backend conformance (viz)
+      if: matrix.suite == 'viz'
+      env:
+        QT_QPA_PLATFORM: offscreen
+        MNE_CONFORMANCE_IMAGES: ${{ github.workspace }}/bench/conformance
+      run: ctest --test-dir build -R '^test_viz_backend_conformance$' --output-on-failure --no-tests=error
+
+    - name: Measure and render (viz)
+      if: matrix.suite == 'viz'
+      env:
+        MNE_DATA: ${{ github.workspace }}/mne_data
+      run: |
+        python3 scripts/bench/run_benchmarks.py --build build --suites viz --python none \
+          --out bench/results.json --png-dir bench/frames
+        python3 scripts/bench/render_charts.py bench/results.json bench
+        python3 -c "import json, sys; c = json.load(open('bench/results.json'))['charts'][0]['criterion']; print(c['summary'])" \
+          >> "$GITHUB_STEP_SUMMARY"
+
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: benchmarks
+        name: benchmarks-${{ matrix.suite }}
         path: bench
         if-no-files-found: ignore
 

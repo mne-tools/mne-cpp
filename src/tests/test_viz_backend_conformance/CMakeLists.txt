@@ -30,6 +30,14 @@ else()
     list(APPEND SOURCES conformance_qt_none.cpp)
 endif()
 
+# --bench runs the Qt vs SDL3 benchmark (D65) on the scenes of MNE Analyze, the trace view and the plot widgets
+if(TARGET mne_analyze_app)
+    list(APPEND SOURCES backend_bench.h backend_bench.cpp)
+    list(APPEND LIBS mne_analyze_app)
+else()
+    list(APPEND SOURCES backend_bench.h backend_bench_none.cpp)
+endif()
+
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${LIBS})
 
@@ -48,3 +56,16 @@ mne_add_test(${PROJECT_NAME}
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
+
+# The benchmark on a few small frames, so that it keeps working; it skips itself without a GPU renderer
+mne_add_test(${PROJECT_NAME}_bench
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> --bench --frames 3 --warmup 1 --width 320 --height 200 --ratio 1
+            --out ${CMAKE_CURRENT_BINARY_DIR}/backend_bench.json
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen
+    LABELS integration
+    TIMEOUT 900
+    REQUIRES_TARGETS mne_analyze_app
+    REQUIRES_DATA
+        MNE-sample-data/MEG/sample/sample_audvis_raw.fif
+        MNE-sample-data/MEG/sample/sample_audvis-ave.fif
+        MNE-sample-data/subjects/sample/mri/T1.mgz)

@@ -31,7 +31,7 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 |---|---:|
 | freesurfer | 4 |
 | python | 17 |
-| sample-data | 48 |
+| sample-data | 49 |
 | test-data | 130 |
 | GUI (`QTEST_MAIN`) | 3 |
 | Contains `QSKIP` | 108 |

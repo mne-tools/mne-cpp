@@ -24,10 +24,18 @@ inverse    mne_inverse_operator vs mne.minimum_norm.make_inverse_operator from t
            sample noise covariance, loose 0.2, depth weighting; same timed span
 startup    wall time and peak memory of a command-line tool's start (--version), against
            ``python -c "import mne"``
+viz        Qt vs SDL3 (D65): test_viz_backend_conformance --bench draws the same 2-D scenes (plot widgets, the raw
+           trace view, the evoked channel view, the panels of MNE Analyze's frame) and 3-D scenes (the brain with the
+           sample dSPM, MRI slices, the multimodal scene of MNE Analyze) through the QRhi and the SDL GPU renderer,
+           offscreen at the same size (no swap chain, so no vertical sync), a fixed number of frames after a warm-up;
+           median and p95 frame time and CPU time per frame per scene and backend, and whether the switch criterion
+           of D65 holds (SDL3 at most Qt's median and p95 in every scene). Needs a build with mne_viz_qt and
+           mne_viz_sdl and a GPU (Metal on Apple silicon); --png-dir keeps the last frame of each scene and backend
 
     python3 scripts/bench/run_benchmarks.py --build build/developer-dynamic --out results.json
     python3 scripts/bench/run_benchmarks.py --suites acq,startup --quick
     python3 scripts/bench/run_benchmarks.py --suites inverse --merge   # refresh one suite of results.json
+    python3 scripts/bench/run_benchmarks.py --suites viz --python none --out viz.json --png-dir viz-frames
 
 MNE-Python runs with the interpreter given by --python (default: the first python3 on PATH that imports mne).
 Times are the median of --repeats runs; the spread is kept in the results.
@@ -293,7 +301,85 @@ def suite_startup(build: Path, args: argparse.Namespace) -> list[dict[str, Any]]
              "subtitle": "maximum resident set size", "command": reproduce, "series": series_memory}]
 
 
-SUITES = {"acq": suite_acq, "forward": suite_forward, "inverse": suite_inverse, "startup": suite_startup}
+VIZ_SCENES = {
+    "plot_widgets": "2-D plot widgets",
+    "trace_view": "2-D raw trace view",
+    "evoked_channels": "2-D evoked channel view",
+    "application_frame": "2-D application frame",
+    "brain_estimate": "3-D brain with dSPM",
+    "mri_slices": "3-D MRI slices",
+    "multimodal": "3-D multimodal scene",
+}
+
+
+def suite_viz(build: Path, args: argparse.Namespace) -> list[dict[str, Any]]:
+    bench = binary(build, "test_viz_backend_conformance")
+    frames, warmup = (60, 10) if args.quick else (args.viz_frames, args.viz_warmup)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "viz.json"
+        command = [str(bench), "--bench", "--out", str(out), "--frames", str(frames), "--warmup", str(warmup)]
+        if SAMPLE.is_dir():
+            command += ["--data", str(SAMPLE)]
+        if args.png_dir:
+            command += ["--png-dir", str(args.png_dir)]
+        result = run(command, env=tool_env(build))
+        print(result.stdout, end="")
+        if result.returncode != 0 or not out.is_file():
+            raise RuntimeError(f"test_viz_backend_conformance --bench failed: {result.stdout[-800:]}{result.stderr[-800:]}")
+        measured_scenes = json.loads(out.read_text(encoding="utf-8"))
+    return viz_charts(measured_scenes)
+
+
+def viz_charts(measured: dict[str, Any]) -> list[dict[str, Any]]:
+    """The "Qt vs SDL3" charts of test_viz_backend_conformance --bench: frame times with their p95, CPU per frame."""
+    rows = measured["results"]
+    labels = {"qt": "Qt (QRhi)", "sdl": "SDL3 (SDL GPU)"}
+    backends = [b for b in ("qt", "sdl") if any(r["backend"] == b for r in rows)]
+    scenes = [s for s in VIZ_SCENES if any(r["scene"] == s for r in rows)]
+    by = {(r["scene"], r["backend"]): r for r in rows}
+    renderers = sorted({r["renderer"] for r in rows})
+    size = f"{measured['width']} x {measured['height']} at {measured['ratio']:g}x"
+    reproduce = "python3 scripts/bench/run_benchmarks.py --suites viz --python none"
+    subtitle = (f"{measured['frames']} frames after {measured['warmup']} of warm-up, {size}, offscreen (no vsync); "
+                f"{', '.join(renderers)}")
+
+    def series(key: str, high: str | None = None) -> list[dict[str, Any]]:
+        return [{"label": labels[b], "points": [{"x": VIZ_SCENES[s], "y": by[(s, b)][key],
+                                                 **({"high": by[(s, b)][high]} if high else {})}
+                                                for s in scenes if (s, b) in by]} for b in backends]
+
+    criterion = switch_criterion(rows)
+    frame_chart = {"id": "viz_qt_vs_sdl3", "title": "Qt vs SDL3: frame time", "unit": "ms", "higher_is_better": False,
+                   "subtitle": subtitle + "; bar: median, line: p95", "command": reproduce,
+                   "series": series("median_ms", "p95_ms"), "criterion": criterion,
+                   "notes": [criterion["summary"]]}
+    cpu_chart = {"id": "viz_qt_vs_sdl3_cpu", "title": "Qt vs SDL3: CPU time per frame", "unit": "ms",
+                 "higher_is_better": False, "subtitle": subtitle + "; process CPU time (user and system)",
+                 "command": reproduce, "series": series("cpu_ms_per_frame")}
+    return [frame_chart, cpu_chart]
+
+
+def switch_criterion(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """D65: SDL3 becomes the default backend when its median and p95 frame times are at most Qt's in every scene."""
+    by = {(r["scene"], r["backend"]): r for r in rows}
+    scenes = [s for s in VIZ_SCENES if (s, "qt") in by and (s, "sdl") in by]
+    missing = [s for s in VIZ_SCENES if s not in scenes]
+    slower = [s for s in scenes if by[(s, "sdl")]["median_ms"] > by[(s, "qt")]["median_ms"]
+              or by[(s, "sdl")]["p95_ms"] > by[(s, "qt")]["p95_ms"]]
+    met = not missing and not slower
+    if met:
+        summary = f"D65 switch criterion met: SDL3 is at most Qt's median and p95 in all {len(scenes)} scenes."
+    else:
+        parts = []
+        if slower:
+            parts.append(f"SDL3 is slower in {', '.join(VIZ_SCENES[s] for s in slower)}")
+        if missing:
+            parts.append(f"not measured with both: {', '.join(VIZ_SCENES[s] for s in missing)}")
+        summary = "D65 switch criterion not met: " + "; ".join(parts) + "."
+    return {"met": met, "scenes": scenes, "sdl_slower": slower, "missing": missing, "summary": summary}
+
+
+SUITES = {"acq": suite_acq, "forward": suite_forward, "inverse": suite_inverse, "startup": suite_startup, "viz": suite_viz}
 
 
 def find_python() -> str | None:
@@ -326,6 +412,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "doc" / "website" / "static" / "bench" / "results.json")
     parser.add_argument("--merge", action="store_true",
                         help="replace only the charts of --suites in --out; the others keep their commit and date")
+    parser.add_argument("--viz-frames", type=int, default=300, help="viz: timed frames per scene and backend")
+    parser.add_argument("--viz-warmup", type=int, default=30, help="viz: frames drawn before the timed ones")
+    parser.add_argument("--png-dir", type=Path, help="viz: keep the last frame of each scene and backend as PNG here")
     args = parser.parse_args(argv)
     args.python = None if args.python == "none" else (args.python or find_python())
 
