@@ -31,6 +31,7 @@
 #include <mne/fs/label.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -227,6 +228,36 @@ Expected<SourceSpaceHemisphere> read_source_space(FIFFStream& stream, const std:
             }
         }
         p_Hemisphere.dist_limit = *t_pTag2->to_float(); //ToDo Check if this is realy always a float and not a matrix
+    }
+
+    //
+    // The voxel grid of a volume source space and the MRI it was made from (src_mri_t, shape, vox_mri_t, mri_width,
+    // mri_height, mri_depth of MNE-Python); the interpolator into the MRI is not read
+    //
+    if (Expected<mne::Transform> grid = read_trans(stream, p_Tree, FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS)) {
+        p_Hemisphere.voxel_surf_RAS_t = *grid;
+    }
+    if (t_pTag1 = p_Tree->find_tag(stream, FIFF_MNE_SOURCE_SPACE_VOXEL_DIMS); t_pTag1 && t_pTag1->size() >= 12) {
+        for (int c = 0; c < 3; ++c) {
+            p_Hemisphere.vol_dims[c] = t_pTag1->to_int()[c];
+        }
+    }
+    if (const std::vector<std::shared_ptr<FIFFDirNode>> mris = p_Tree->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE); !mris.empty()) {
+        if (t_pTag1 = mris[0]->find_tag(stream, FIFF_MNE_FILE_NAME); t_pTag1) {
+            p_Hemisphere.MRI_volume = t_pTag1->to_string();
+        }
+        if (Expected<mne::Transform> mri = read_trans(stream, mris[0], FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS)) {
+            p_Hemisphere.MRI_voxel_surf_RAS_t = *mri;
+        }
+        if (Expected<mne::Transform> ras = read_trans(stream, mris[0], FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS)) {
+            p_Hemisphere.MRI_surf_RAS_RAS_t = *ras;
+        }
+        const int kinds[3] = {FIFF_MRI_WIDTH, FIFF_MRI_HEIGHT, FIFF_MRI_DEPTH};
+        for (int c = 0; c < 3; ++c) {
+            if (t_pTag1 = mris[0]->find_tag(stream, kinds[c]); t_pTag1) {
+                p_Hemisphere.MRI_vol_dims[c] = *t_pTag1->to_int();
+            }
+        }
     }
 
     return p_Hemisphere;

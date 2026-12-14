@@ -17290,6 +17290,32 @@
       "example_exempt_reason": "The points of a HeadToMriFit with their distances; test_fwd_head_to_mri_fit compares them with MNE-Python and the Alignment step of mne_analyze shows them on the scalp."
     },
     {
+      "name": "VolumeLabelAdjacency",
+      "module": "fwd",
+      "header": "fwd/source_space/label_adjacency.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.volume_label_adjacency",
+      "sklearn": null,
+      "test": "test_fwd_label_adjacency",
+      "example": "ex_bem_source_spaces",
+      "example_snippet": [
+        "ex_bem_source_spaces/main.cpp#volume_label_adjacency_usage",
+        "ex_bem_source_spaces/main.cpp#label_adjacency_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 290,
+      "guide": null,
+      "python_equiv": "mne.volume_label_adjacency",
+      "python_url": null,
+      "notes": "Adjacency of the volume labels of an atlas, their names and sources (volume_label_adjacency()); label_adjacency() gives that of cortical labels."
+    },
+    {
       "name": "JobPlan",
       "module": "viz",
       "header": "viz/app/application_job.h",
@@ -19807,9 +19833,11 @@
       },
       {
         "python": "mne.label_adjacency",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no adjacency of cortical labels"
+        "status": "implemented",
+        "mne_cpp": "label_adjacency",
+        "note": "cortical labels on a surface source space",
+        "test": "test_fwd_label_adjacency",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.label_sign_flip",
@@ -21275,9 +21303,11 @@
       },
       {
         "python": "mne.volume_label_adjacency",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no adjacency of volume labels"
+        "status": "implemented",
+        "mne_cpp": "volume_label_adjacency, VolumeLabelAdjacency",
+        "note": "volume labels of a FreeSurfer atlas",
+        "test": "test_fwd_label_adjacency",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.what",

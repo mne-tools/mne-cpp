@@ -81,6 +81,7 @@ add_subdirectory(test_engine_launcher)
 add_subdirectory(test_fwd_anatomy_setup)
 # The coregistration of the sample digitization with the scalp against MNE-Python's mne.coreg.Coregistration
 add_subdirectory(test_fwd_head_to_mri_fit)
+add_subdirectory(test_fwd_label_adjacency)
 # The forward solution of the sample subject (MEG and EEG, mindist 5 mm) against mne.make_forward_solution
 add_subdirectory(test_fwd_sample_forward)
 # Label time courses and the morph to fsaverage of the sample dSPM against mne.extract_label_time_course and mne.compute_source_morph

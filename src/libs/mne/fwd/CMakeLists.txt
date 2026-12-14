@@ -29,6 +29,7 @@ set(SOURCES
     source_space/source_space_hemisphere.cpp
     source_space/source_space_setup.cpp
     source_space/source_spaces.cpp
+    source_space/label_adjacency.cpp
     surface/coregistration.cpp
     surface/head_to_mri_fit.cpp
     surface/morph_map.cpp
@@ -62,6 +63,7 @@ set(HEADERS
     source_space/source_patch.h
     source_space/source_space.h
     source_space/source_space_hemisphere.h
+    source_space/label_adjacency.h
     source_space/source_space_setup.h
     source_space/source_spaces.h
     surface/coregistration.h

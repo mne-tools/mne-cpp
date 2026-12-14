@@ -188,7 +188,7 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 543"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 578"
 const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
 MorphMap::write(mapFile, {&smallToLarge});
 const auto reread = MorphMap::read(mapFile, "small", "large", 0);

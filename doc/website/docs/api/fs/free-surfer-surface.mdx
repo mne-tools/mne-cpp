@@ -394,21 +394,19 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 532"
-// Morph map between the registered spheres of two subjects: every vertex of "large" is a
-// barycentric blend of the three corners of the "small" triangle it falls into.
-const std::string subjectsDir = MNE_MORPH_SUBJECTS_DIR;
-FreeSurferSurface smallSphere;
-FreeSurferSurface largeSphere;
-FreeSurferSurface::read(path_from_utf8(subjectsDir + "/small/surf/lh.sphere.reg"), smallSphere, false);
-FreeSurferSurface::read(path_from_utf8(subjectsDir + "/large/surf/lh.sphere.reg"), largeSphere, false);
-MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
-smallToLarge.from_subj = "small";
-smallToLarge.to_subj = "large";
-smallToLarge.hemi = 0;
-const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
-MorphMap::write(mapFile, {&smallToLarge});
-const auto reread = MorphMap::read(mapFile, "small", "large", 0);
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 335"
+    FreeSurferAnnotation annotation;
+    FreeSurferSurface surface;
+    if (FreeSurferAnnotation::read(path_from_utf8(data + (hemi == 0 ? "/subjects/sample/label/lh.aparc.annot" : "/subjects/sample/label/rh.aparc.annot")), annotation) && FreeSurferSurface::read("sample", hemi, "white", path_from_utf8(data + "/subjects"), surface, false)) {
+        annotation.toLabels(surface, aparc, aparcColors);
+    }
+}
+const auto aparcIndex = [&aparc](std::string_view name) {
+    return static_cast<int>(std::distance(aparc.begin(), std::ranges::find(aparc, std::string(name), &Label::name)));
+};
+// Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
+const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
+// The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
 ````
 
 ### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)

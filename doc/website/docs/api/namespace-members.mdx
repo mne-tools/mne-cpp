@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 703 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 705 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -321,6 +321,7 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **KMeansEmptyAction** `[enum]` in [mne](/docs/api/core/) — Action to take when a K-Means cluster becomes empty.
 - **KMeansStart** `[enum]` in [mne](/docs/api/core/) — Initialization strategy for K-Means clustering.
 - **kProductTile** `[var]` in [mne](/docs/api/core/) — Side of the tiles `add_tiled_product()` multiplies; Eigen packs a tile's two operands on the stack (32 kB each).
+- **label_adjacency** `[fn]` in [mne](/docs/api/core/) — The adjacency of cortical labels as mne.label_adjacency(labels, src): the labels' vertices used by the source space of their hemisphere, adjacent along the triangles of the decimated surface (use_tris) of the sources.
 - **latin1_to_utf8** `[fn]` in [mne](/docs/api/core/)
 - **launcher_architecture** `[fn]` in [mne](/docs/api/core/)
 - **launcher_channel_name** `[fn]` in [mne](/docs/api/core/)
@@ -692,6 +693,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **verify_archive_signature** `[fn]` in [mne](/docs/api/core/)
 - **verify_manifest_signature** `[fn]` in [mne](/docs/api/core/) — Checks the detached signature of a manifest.
 - **version_within_pin** `[fn]` in [mne](/docs/api/core/)
+- **volume_label_adjacency** `[fn]` in [mne](/docs/api/core/) — The adjacency of the volume labels of a FreeSurfer atlas as mne.volume_label_adjacency(src, subject, subjects_dir,
+aseg, labels): every source of the volume source space belongs to the label of the atlas voxel nearest to it, and labels are adjacent where their sources are face neighbours in the grid.
 - **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
 - **write_agent_consent** `[fn]` in [mne](/docs/api/core/) — Sets the switch in the person's settings.

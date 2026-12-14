@@ -90,6 +90,77 @@ Check whether a parcellation volume has been loaded.
 
 ---
 
+### label_id_at_voxel(voxel)
+
+The label id (value) of a voxel.
+
+**Parameters:**
+
+- **voxel** : *const Eigen::Vector3i &*
+  Voxel indices (x, y, z) of the volume.
+
+**Returns:**
+
+- *std::optional&lt; int &gt;* — The id, or none outside the volume or before `load()`.
+
+---
+
+### dimensions()
+
+**Returns:**
+
+- *Eigen::Vector3i* — The voxels of the volume along x, y and z.
+
+---
+
+### voxel_to_surface_ras()
+
+**Returns:**
+
+- *Eigen::Matrix4d* — The voxel to surface RAS (MRI) transform in mm (FreeSurfer's tkregister vox2ras), the vox_mri_t of MNE-Python in mm.
+
+---
+
+### label_ids()
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — The distinct label ids of the volume in increasing order.
+
+---
+
+## Static Methods
+
+### label_name(id)
+
+The name of a label id in FreeSurferColorLUT (aseg, aparc, aparc+aseg and wmparc labels).
+
+**Parameters:**
+
+- **id** : *int*
+  The label id.
+
+**Returns:**
+
+- *std::string* — The name; empty for an id the table does not know.
+
+---
+
+### label_id(name)
+
+The label id of a name in FreeSurferColorLUT, the inverse of `label_name()`.
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  The label name.
+
+**Returns:**
+
+- *std::optional&lt; int &gt;* — The id, or none for a name the table does not know.
+
+---
+
 ## Example
 
 - Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.

@@ -186,7 +186,7 @@ std::unique_ptr<MRIVolume> phantomVolume()
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 332"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 367"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
 const auto white = SourceSpace::load_surface(path_from_utf8(data + "/subjects/sample/surf/lh.white"), path_from_utf8(data + "/subjects/sample/surf/lh.curv"));
 const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file

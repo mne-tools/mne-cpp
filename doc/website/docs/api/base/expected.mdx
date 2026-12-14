@@ -75,6 +75,19 @@ classDiagram
 
 ## Used in examples
 
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 343"
+};
+// Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
+const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
+// The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
+ok &= expect(touching && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("transversetemporal-lh")) == 1 && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("lateraloccipital-lh")) == 0,
+             std::format("label_adjacency: {} aparc labels, superior temporal touches transverse temporal, not lateral occipital", aparc.size()));
+````
+
 ### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
@@ -102,28 +115,7 @@ ok &= expect(montage && montage->ch_names == std::vector<std::string>{"Fz", "Cz"
              "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");
 ````
 
-### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
-
-Coregistration workflow: fit digitizer points to the head surface with ICP.
-
-````cpp title="src/examples/ex_coreg/main.cpp, line 339"
-const std::filesystem::path subjectsDir = subjectDir.parent_path();
-const std::string subject = utf8_from_path(subjectDir.filename());
-const std::filesystem::path fiducialsFile = find_mri_fiducials(subjectsDir, subject);
-const Expected<Eigen::MatrixX3d> scalp = read_scalp_vertices(find_head_surface(subjectsDir, subject, true));
-const Expected<Eigen::Matrix3d> mriFiducials = fiducialsFile.empty() ? estimate_mri_fiducials(subjectsDir, subject) : read_mri_fiducials(fiducialsFile);
-if (scalp && mriFiducials) {
-    if (Expected<HeadToMriFit> fit = HeadToMriFit::create(*scalp, dig, *mriFiducials)) {
-        HeadToMriWeights weights;
-        weights.nasion = 2.0;
-        fit->fitFiducials();
-        fit->fitIcp(20, weights);
-        fit->omitHeadShapePoints(0.005);
-        const int iterations = fit->fitIcp(20, weights);
-        const Eigen::VectorXd distances = fit->distances() * 1000.0;
-````
-
-Also used in [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx).
+Also used in [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx).
 
 ## Authors of this file
 

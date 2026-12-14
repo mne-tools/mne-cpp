@@ -45,8 +45,10 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -101,6 +103,55 @@ public:
      */
     bool is_loaded() const;
 
+    //=========================================================================================================
+    /**
+     * @brief The label id (value) of a voxel.
+     * @param[in] voxel  Voxel indices (x, y, z) of the volume.
+     * @return The id, or none outside the volume or before load().
+     * @since 3.0.0
+     */
+    std::optional<int> label_id_at_voxel(const Eigen::Vector3i& voxel) const;
+
+    //=========================================================================================================
+    /**
+     * @return The voxels of the volume along x, y and z.
+     * @since 3.0.0
+     */
+    Eigen::Vector3i dimensions() const;
+
+    //=========================================================================================================
+    /**
+     * @return The voxel to surface RAS (MRI) transform in mm (FreeSurfer's tkregister vox2ras), the vox_mri_t of
+     *         MNE-Python in mm.
+     * @since 3.0.0
+     */
+    Eigen::Matrix4d voxel_to_surface_ras() const;
+
+    //=========================================================================================================
+    /**
+     * @return The distinct label ids of the volume in increasing order.
+     * @since 3.0.0
+     */
+    std::vector<int> label_ids() const;
+
+    //=========================================================================================================
+    /**
+     * @brief The name of a label id in FreeSurferColorLUT (aseg, aparc, aparc+aseg and wmparc labels).
+     * @param[in] id  The label id.
+     * @return The name; empty for an id the table does not know.
+     * @since 3.0.0
+     */
+    static std::string label_name(int id);
+
+    //=========================================================================================================
+    /**
+     * @brief The label id of a name in FreeSurferColorLUT, the inverse of label_name().
+     * @param[in] name  The label name.
+     * @return The id, or none for a name the table does not know.
+     * @since 3.0.0
+     */
+    static std::optional<int> label_id(std::string_view name);
+
 private:
     //=========================================================================================================
     /**
@@ -110,12 +161,13 @@ private:
      */
     Eigen::Vector3i ras_to_voxel(const Eigen::Vector3f& ras) const;
 
-    std::vector<int> m_voxelData;                            /**< Labels of the first frame, x fastest. */
-    int m_dimX = 0;                                          /**< Volume dimension X. */
-    int m_dimY = 0;                                          /**< Volume dimension Y. */
-    int m_dimZ = 0;                                          /**< Volume dimension Z. */
-    Eigen::Matrix4f m_ras2vox = Eigen::Matrix4f::Identity(); /**< RAS-to-voxel affine (inverse of vox2ras). */
-    bool m_loaded = false;                                   /**< Whether a volume was loaded. */
+    std::vector<int> m_voxelData;                                   /**< Labels of the first frame, x fastest. */
+    int m_dimX = 0;                                                 /**< Volume dimension X. */
+    int m_dimY = 0;                                                 /**< Volume dimension Y. */
+    int m_dimZ = 0;                                                 /**< Volume dimension Z. */
+    Eigen::Matrix4f m_ras2vox = Eigen::Matrix4f::Identity();        /**< RAS-to-voxel affine (inverse of vox2ras). */
+    Eigen::Matrix4d m_vox2surfaceRas = Eigen::Matrix4d::Identity(); /**< Voxel to surface RAS in mm (tkregister). */
+    bool m_loaded = false;                                          /**< Whether a volume was loaded. */
 };
 
 } // namespace mne

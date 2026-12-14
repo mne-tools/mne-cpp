@@ -328,6 +328,41 @@ int main(int argc, char* argv[])
     ok &= expect(src.size() == 2 && lh.np == 155407 && lh.nuse == 4098 && lh.nuse_tri == 8192 && lh.coord_frame == FIFFV_COORD_MRI && vertno[0].size() >= 3 && vertno[0][0] == VertexIndex(14) && vertno[0][1] == VertexIndex(54) && vertno[0][2] == VertexIndex(59) && src[1].np == 156866 && vertno[1].size() == 4098 && lh.pinfo.size() == 4098,
                  "SourceSpaces/SourceSpaceHemisphere: oct-6 source space with patches like mne.read_source_spaces");
 
+    // The aparc labels of sample, as mne.read_labels_from_annot reads them
+    std::vector<Label> aparc;
+    std::vector<RowVector4i> aparcColors;
+    for (int hemi = 0; hemi < 2; ++hemi) {
+        FreeSurferAnnotation annotation;
+        FreeSurferSurface surface;
+        if (FreeSurferAnnotation::read(path_from_utf8(data + (hemi == 0 ? "/subjects/sample/label/lh.aparc.annot" : "/subjects/sample/label/rh.aparc.annot")), annotation) && FreeSurferSurface::read("sample", hemi, "white", path_from_utf8(data + "/subjects"), surface, false)) {
+            annotation.toLabels(surface, aparc, aparcColors);
+        }
+    }
+    const auto aparcIndex = [&aparc](std::string_view name) {
+        return static_cast<int>(std::distance(aparc.begin(), std::ranges::find(aparc, std::string(name), &Label::name)));
+    };
+    //! [label_adjacency_usage]
+    // Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
+    const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
+    //! [label_adjacency_usage]
+    // The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
+    ok &= expect(touching && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("transversetemporal-lh")) == 1 && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("lateraloccipital-lh")) == 0,
+                 std::format("label_adjacency: {} aparc labels, superior temporal touches transverse temporal, not lateral occipital", aparc.size()));
+
+    // The volume source space and the atlas are in the MNE sample data, next to the test data
+    const std::filesystem::path sampleSubjects = path_from_utf8(data).parent_path() / "MNE-sample-data" / "subjects" / "sample";
+    if (std::filesystem::exists(sampleSubjects / "bem" / "volume-7mm-src.fif") && std::filesystem::exists(sampleSubjects / "mri" / "aparc+aseg.mgz")) {
+        //! [volume_label_adjacency_usage]
+        // Which subcortical regions touch, in the 7 mm volume source space and aparc+aseg (mne.volume_label_adjacency)
+        const Expected<SourceSpaces> volume = SourceSpaces::read(sampleSubjects / "bem" / "volume-7mm-src.fif");
+        const Expected<VolumeLabelAdjacency> regions = volume ? volume_label_adjacency(*volume, sampleSubjects / "mri" / "aparc+aseg.mgz", {"Left-Hippocampus", "Left-Amygdala", "Right-Hippocampus"})
+                                                              : Expected<VolumeLabelAdjacency>(std::unexpected(volume.error()));
+        //! [volume_label_adjacency_usage]
+        // The left hippocampus touches the left amygdala, not the right hippocampus
+        ok &= expect(regions && regions->adjacency.coeff(0, 1) == 1 && regions->adjacency.coeff(0, 2) == 0 && !regions->vertices[0].empty(),
+                     "volume_label_adjacency: Left-Hippocampus touches Left-Amygdala, not Right-Hippocampus");
+    }
+
     //! [mne_source_space_load_surface]
     // A FreeSurfer surface with its curvature and the volume geometry from the file footer
     const auto white = SourceSpace::load_surface(path_from_utf8(data + "/subjects/sample/surf/lh.white"), path_from_utf8(data + "/subjects/sample/surf/lh.curv"));

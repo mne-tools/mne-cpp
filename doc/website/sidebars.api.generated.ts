@@ -141,7 +141,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/bem-model',
         'api/fwd/head-to-mri-fit',
         'api/fwd/head-to-mri-weights',
-        'api/fwd/head-point'
+        'api/fwd/head-point',
+        'api/fwd/volume-label-adjacency'
       ],
     },
     {

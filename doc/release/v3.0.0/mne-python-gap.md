@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **196**, of which **117** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Implemented: **198**, of which **119** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **93**
-- Missing: **158**
+- Missing: **156**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **54.3%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **54.7%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -21,7 +21,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | I/O & Readers | 17 | 7 | 2 | 42 | 0 | 61 |
-| Core Data Containers | 40 | 25 | 14 | 7 | 3 | 64 |
+| Core Data Containers | 42 | 27 | 14 | 5 | 3 | 64 |
 | Preprocessing & Artifacts | 18 | 10 | 9 | 17 | 1 | 45 |
 | Channels & Montages | 15 | 8 | 10 | 17 | 1 | 43 |
 | Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
@@ -107,10 +107,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.write_label` | partial | writeLabel | tool-private writer; Label has no write |
 | `mne.BiHemiLabel` | missing | — | Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170) |
 | `mne.HEDAnnotations` | missing | — | no HED tags on annotations |
-| `mne.label_adjacency` | missing | — | no adjacency of cortical labels |
 | `mne.random_parcellation` | missing | — | random parcellation not ported |
 | `mne.read_lta` | missing | — | FreeSurfer LTA transform reader not ported |
-| `mne.volume_label_adjacency` | missing | — | no adjacency of volume labels |
 | `mne.write_labels_to_annot` | missing | — | no .annot writer |
 
 ### Preprocessing & Artifacts
@@ -356,5 +354,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-196 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+198 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

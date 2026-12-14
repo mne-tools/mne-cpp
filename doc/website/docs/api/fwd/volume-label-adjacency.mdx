@@ -1,0 +1,68 @@
+---
+id: volume-label-adjacency
+title: "mne::VolumeLabelAdjacency"
+sidebar_label: VolumeLabelAdjacency
+sidebar_position: 290
+---
+
+# VolumeLabelAdjacency
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/source_space/label_adjacency.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/source_space/label_adjacency.h)
+
+:::info[Python equivalent]
+`mne.volume_label_adjacency` in MNE-Python.
+:::
+
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/source_space/label_adjacency.h>`
+
+```cpp
+struct mne::VolumeLabelAdjacency
+```
+
+The adjacency of the volume labels of an atlas and their names (the result of `mne.volume_label_adjacency`).
+
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
+// Which subcortical regions touch, in the 7 mm volume source space and aparc+aseg (mne.volume_label_adjacency)
+const Expected<SourceSpaces> volume = SourceSpaces::read(sampleSubjects / "bem" / "volume-7mm-src.fif");
+const Expected<VolumeLabelAdjacency> regions = volume ? volume_label_adjacency(*volume, sampleSubjects / "mri" / "aparc+aseg.mgz", {"Left-Hippocampus", "Left-Amygdala", "Right-Hippocampus"})
+                                                      : Expected<VolumeLabelAdjacency>(std::unexpected(volume.error()));
+```
+
+`label_adjacency()` gives the adjacency of cortical labels:
+
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
+// Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
+const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
+```
+
+---
+
+## Example
+
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 356"
+    // Which subcortical regions touch, in the 7 mm volume source space and aparc+aseg (mne.volume_label_adjacency)
+    const Expected<SourceSpaces> volume = SourceSpaces::read(sampleSubjects / "bem" / "volume-7mm-src.fif");
+    const Expected<VolumeLabelAdjacency> regions = volume ? volume_label_adjacency(*volume, sampleSubjects / "mri" / "aparc+aseg.mgz", {"Left-Hippocampus", "Left-Amygdala", "Right-Hippocampus"})
+                                                          : Expected<VolumeLabelAdjacency>(std::unexpected(volume.error()));
+    // The left hippocampus touches the left amygdala, not the right hippocampus
+    ok &= expect(regions && regions->adjacency.coeff(0, 1) == 1 && regions->adjacency.coeff(0, 2) == 0 && !regions->vertices[0].empty(),
+                 "volume_label_adjacency: Left-Hippocampus touches Left-Amygdala, not Right-Hippocampus");
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

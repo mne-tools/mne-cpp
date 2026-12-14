@@ -309,6 +309,25 @@ Reads an annotation of a file.
 
 ## Used in examples
 
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 335"
+    FreeSurferAnnotation annotation;
+    FreeSurferSurface surface;
+    if (FreeSurferAnnotation::read(path_from_utf8(data + (hemi == 0 ? "/subjects/sample/label/lh.aparc.annot" : "/subjects/sample/label/rh.aparc.annot")), annotation) && FreeSurferSurface::read("sample", hemi, "white", path_from_utf8(data + "/subjects"), surface, false)) {
+        annotation.toLabels(surface, aparc, aparcColors);
+    }
+}
+const auto aparcIndex = [&aparc](std::string_view name) {
+    return static_cast<int>(std::distance(aparc.begin(), std::ranges::find(aparc, std::string(name), &Label::name)));
+};
+// Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
+const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
+// The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
+````
+
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
@@ -351,27 +370,7 @@ parser.add_option({{"coilType"}, "The coil <type> (for sensor level usage only),
 parser.add_option({{"chType"}, "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg"});
 ````
 
-### [ex_fs](../../examples/viz/ex_fs.mdx)
-
-FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
-
-````cpp title="src/examples/ex_fs/main.cpp, line 253"
-FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
-FreeSurferColorTable& colors = aparc.getColortable();
-std::vector<Label> regions;
-std::vector<RowVector4i> regionColors;
-aparc.toLabels(white, regions, regionColors);
-int precentral = -1;
-for (int i = 0; i < std::ssize(regions); ++i) {
-    if (regions[i].name == "precentral-lh") {
-        precentral = i;
-    }
-}
-// nibabel.freesurfer.read_annot: 36 table entries; mne.read_labels_from_annot: 34 labels, precentral-lh 9505 vertices
-ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentral >= 0 && regions[precentral].vertices.size() == 9505,
-````
-
-Also used in [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_fs](../../examples/viz/ex_fs.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

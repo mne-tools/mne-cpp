@@ -45,6 +45,7 @@
 #include "compute/sensor_coil.h"
 #include "compute/sensor_coil_set.h"
 
+#include "source_space/label_adjacency.h"
 #include "source_space/nearest_source.h"
 #include "source_space/source_patch.h"
 #include "source_space/source_space.h"

@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 233,
+   "parity": 235,
    "partial": 267,
-   "missing": 440,
+   "missing": 438,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 24.8,
+  "parity_share": 25.0,
   "by_area": {
    "io": {
     "parity": 8,
@@ -198,13 +198,13 @@
     "parity_share": 0.0
    },
    "statistics": {
-    "parity": 19,
+    "parity": 21,
     "partial": 0,
-    "missing": 12,
+    "missing": 10,
     "out-of-scope": 0,
     "total": 31,
     "in_scope": 31,
-    "parity_share": 61.3
+    "parity_share": 67.7
    },
    "anatomy": {
     "parity": 31,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 231,
+    "parity": 233,
     "partial": 252,
-    "missing": 390,
+    "missing": 388,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 26.5
+    "parity_share": 26.7
    },
    "mne-bids": {
     "parity": 2,
@@ -10996,6 +10996,33 @@
    "deprecated": false
   },
   {
+   "python": "mne.label_adjacency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "label_adjacency()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_fwd_label_adjacency",
+     "generators": [
+      "src/tests/test_fwd_label_adjacency/data/make_label_adjacency_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_fwd_label_adjacency/data/label_adjacency_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.spatial_src_adjacency",
    "package": "mne",
    "kind": "function",
@@ -11459,16 +11486,29 @@
    "deprecated": false
   },
   {
-   "python": "mne.label_adjacency",
+   "python": "mne.volume_label_adjacency",
    "package": "mne",
    "kind": "function",
    "area": "statistics",
-   "status": "missing",
+   "status": "parity",
    "commands": [],
-   "api": [],
-   "oracles": [],
+   "api": [
+    "volume_label_adjacency()",
+    "VolumeLabelAdjacency"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_fwd_label_adjacency",
+     "generators": [
+      "src/tests/test_fwd_label_adjacency/data/make_label_adjacency_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_fwd_label_adjacency/data/label_adjacency_oracle.json"
+     ]
+    }
+   ],
    "differences": "",
-   "note": "no adjacency of cortical labels",
+   "note": "returns every label of the atlas FreeSurferColorLUT knows, also those without a source, as MNE-Python 1.13.2 does (its docstring says only those with a source); label names as in MNE-Python's LUT (Left-Thalamus-Proper for id 10)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -11619,21 +11659,6 @@
    "oracles": [],
    "differences": "",
    "note": "cluster summary stc not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.volume_label_adjacency",
-   "package": "mne",
-   "kind": "function",
-   "area": "statistics",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no adjacency of volume labels",
    "view": "",
    "reason": "",
    "deprecated": false

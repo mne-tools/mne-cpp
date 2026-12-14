@@ -83,7 +83,7 @@ nearest_sources_on_surface(white->rr.cast<double>(), white->itris, sources, near
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 342"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 377"
 // The points of an oct-6 source space: a subdivided octahedron, as mne.setup_source_space(spacing="oct6") maps
 // onto ?h.sphere; and the nearest source of every vertex of lh.white along the surface (the patches)
 const Expected<SourceSpacing> oct6 = SourceSpacing::parse("oct6");

@@ -3781,7 +3781,12 @@
   {
    "python": "mne.label_adjacency",
    "area": "statistics",
-   "note": "no adjacency of cortical labels"
+   "api": [
+    "label_adjacency()"
+   ],
+   "oracles": [
+    "test_fwd_label_adjacency"
+   ]
   },
   {
    "python": "mne.label_sign_flip",
@@ -6331,7 +6336,13 @@
   {
    "python": "mne.volume_label_adjacency",
    "area": "statistics",
-   "note": "no adjacency of volume labels"
+   "api": [
+    "volume_label_adjacency()"
+   ],
+   "oracles": [
+    "test_fwd_label_adjacency"
+   ],
+   "note": "returns every label of the atlas FreeSurferColorLUT knows, also those without a source, as MNE-Python 1.13.2 does (its docstring says only those with a source); label names as in MNE-Python's LUT (Left-Thalamus-Proper for id 10)"
   },
   {
    "python": "mne.what",

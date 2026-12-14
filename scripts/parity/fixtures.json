@@ -245,6 +245,14 @@
         "src/tests/test_fwd_head_to_mri_fit/data/coreg_oracle.json": "debfba2fd43c16317a51ad49ef1f027b7e486b157ddd8cb74911f049e8e5579e"
       }
     },
+    "test_fwd_label_adjacency": {
+      "generators": [
+        "src/tests/test_fwd_label_adjacency/data/make_label_adjacency_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_fwd_label_adjacency/data/label_adjacency_oracle.json": "86cce3a2e47f6e713d0e863643bfb8fd75d176fea139f5063378dd91f554ed79"
+      }
+    },
     "test_fwd_python": {
       "generators": [
         "src/tests/test_fwd_python/make_ctf_fwd_fixture.py"

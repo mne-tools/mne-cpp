@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <memory>
 
 //=============================================================================================================
@@ -161,6 +162,15 @@ SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpaceHemisphere& p_MNEH
     this->nearest = p_MNEHemisphere.nearest;
     this->neighbor_tri = p_MNEHemisphere.neighbor_tri;
     this->neighbor_vert = p_MNEHemisphere.neighbor_vert;
+    // The voxel grid of a volume source space and the MRI it was made from
+    this->voxel_surf_RAS_t = p_MNEHemisphere.voxel_surf_RAS_t;
+    std::copy(std::begin(p_MNEHemisphere.vol_dims), std::end(p_MNEHemisphere.vol_dims), std::begin(this->vol_dims));
+    std::copy(std::begin(p_MNEHemisphere.voxel_size), std::end(p_MNEHemisphere.voxel_size), std::begin(this->voxel_size));
+    this->interpolator = p_MNEHemisphere.interpolator;
+    this->MRI_volume = p_MNEHemisphere.MRI_volume;
+    this->MRI_voxel_surf_RAS_t = p_MNEHemisphere.MRI_voxel_surf_RAS_t;
+    this->MRI_surf_RAS_RAS_t = p_MNEHemisphere.MRI_surf_RAS_RAS_t;
+    std::copy(std::begin(p_MNEHemisphere.MRI_vol_dims), std::end(p_MNEHemisphere.MRI_vol_dims), std::begin(this->MRI_vol_dims));
 }
 
 //=============================================================================================================
@@ -187,6 +197,15 @@ SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpace& space)
     this->nearest = space.nearest;
     this->neighbor_tri = space.neighbor_tri;
     this->neighbor_vert = space.neighbor_vert;
+    // The voxel grid of a volume source space and the MRI it was made from
+    this->voxel_surf_RAS_t = space.voxel_surf_RAS_t;
+    std::copy(std::begin(space.vol_dims), std::end(space.vol_dims), std::begin(this->vol_dims));
+    std::copy(std::begin(space.voxel_size), std::end(space.voxel_size), std::begin(this->voxel_size));
+    this->interpolator = space.interpolator;
+    this->MRI_volume = space.MRI_volume;
+    this->MRI_voxel_surf_RAS_t = space.MRI_voxel_surf_RAS_t;
+    this->MRI_surf_RAS_RAS_t = space.MRI_surf_RAS_RAS_t;
+    std::copy(std::begin(space.MRI_vol_dims), std::end(space.MRI_vol_dims), std::begin(this->MRI_vol_dims));
 }
 
 //=============================================================================================================
@@ -230,6 +249,15 @@ SourceSpaceHemisphere& SourceSpaceHemisphere::operator=(SourceSpaceHemisphere&& 
         this->use_tri_nn = std::move(other.use_tri_nn);
         this->use_tri_area = std::move(other.use_tri_area);
         this->cluster_info = std::move(other.cluster_info);
+        // The voxel grid of a volume source space and the MRI it was made from
+        this->voxel_surf_RAS_t = std::move(other.voxel_surf_RAS_t);
+        std::copy(std::begin(other.vol_dims), std::end(other.vol_dims), std::begin(this->vol_dims));
+        std::copy(std::begin(other.voxel_size), std::end(other.voxel_size), std::begin(this->voxel_size));
+        this->interpolator = std::move(other.interpolator);
+        this->MRI_volume = std::move(other.MRI_volume);
+        this->MRI_voxel_surf_RAS_t = std::move(other.MRI_voxel_surf_RAS_t);
+        this->MRI_surf_RAS_RAS_t = std::move(other.MRI_surf_RAS_RAS_t);
+        std::copy(std::begin(other.MRI_vol_dims), std::end(other.MRI_vol_dims), std::begin(this->MRI_vol_dims));
     }
     return *this;
 }
@@ -273,6 +301,15 @@ SourceSpaceHemisphere& SourceSpaceHemisphere::operator=(const SourceSpaceHemisph
         this->use_tri_nn = other.use_tri_nn;
         this->use_tri_area = other.use_tri_area;
         this->cluster_info = other.cluster_info;
+        // The voxel grid of a volume source space and the MRI it was made from
+        this->voxel_surf_RAS_t = other.voxel_surf_RAS_t;
+        std::copy(std::begin(other.vol_dims), std::end(other.vol_dims), std::begin(this->vol_dims));
+        std::copy(std::begin(other.voxel_size), std::end(other.voxel_size), std::begin(this->voxel_size));
+        this->interpolator = other.interpolator;
+        this->MRI_volume = other.MRI_volume;
+        this->MRI_voxel_surf_RAS_t = other.MRI_voxel_surf_RAS_t;
+        this->MRI_surf_RAS_RAS_t = other.MRI_surf_RAS_RAS_t;
+        std::copy(std::begin(other.MRI_vol_dims), std::end(other.MRI_vol_dims), std::begin(this->MRI_vol_dims));
     }
     return *this;
 }

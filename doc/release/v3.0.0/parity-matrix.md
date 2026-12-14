@@ -3,8 +3,8 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **233**, partial **267**, missing **440**, out of scope **250**.
-- Machine-rendered share at parity: **24.8 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **235**, partial **267**, missing **438**, out of scope **250**.
+- Machine-rendered share at parity: **25.0 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -17,7 +17,7 @@
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
-| Statistics | Statistics | 19 | 0 | 12 | 0 | 31 | 61.3 % |
+| Statistics | Statistics | 21 | 0 | 10 | 0 | 31 | 67.7 % |
 | Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
 | Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
@@ -31,7 +31,7 @@
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 231 | 252 | 390 | 249 | 1122 | 26.5 % |
+| mne | 233 | 252 | 388 | 249 | 1122 | 26.7 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -636,10 +636,11 @@ mne-connectivity: spectral, envelope and effective connectivity.
 
 Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 
-19 at parity, 0 partial, 12 missing, 0 out of scope.
+21 at parity, 0 partial, 10 missing, 0 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
+| `mne.label_adjacency` | parity | `label_adjacency()` | `test_fwd_label_adjacency` |  |
 | `mne.spatial_src_adjacency` | parity | `Adjacency::fromSourceSpace` | `test_stats_cluster_permutation_test` |  |
 | `mne.spatial_tris_adjacency` | parity | `Adjacency` | `test_stats_cluster_permutation_test` |  |
 | `mne.spatio_temporal_src_adjacency` | parity | `Adjacency::fromSourceSpaceTemporal` | `test_stats_cluster_permutation_test` |  |
@@ -659,7 +660,7 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 | `mne.stats.spatio_temporal_cluster_test` | parity | `ClusterPermutationTest` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.ttest_1samp_no_p` | parity | `ClusterPermutationTest`, `TTest` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.ttest_ind_no_p` | parity | `ClusterPermutationTest` | `test_stats_cluster_permutation_test` |  |
-| `mne.label_adjacency` | missing | — | — | no adjacency of cortical labels |
+| `mne.volume_label_adjacency` | parity | `volume_label_adjacency()`, `VolumeLabelAdjacency` | `test_fwd_label_adjacency` | returns every label of the atlas FreeSurferColorLUT knows, also those without a source, as MNE-Python 1.13.2 does (its docstring says only those with a source); label names as in MNE-Python's LUT (Left-Thalamus-Proper for id 10) |
 | `mne.spatial_dist_adjacency` | missing | — | — | no distance-based source adjacency |
 | `mne.spatial_inter_hemi_adjacency` | missing | — | — | no inter-hemisphere adjacency |
 | `mne.spatio_temporal_dist_adjacency` | missing | — | — | no distance-based source adjacency |
@@ -670,7 +671,6 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 | `mne.stats.linear_regression` | missing | — | — | channel-wise regression not ported |
 | `mne.stats.linear_regression_raw` | missing | — | — | raw linear regression (rERP) not ported |
 | `mne.stats.summarize_clusters_stc` | missing | — | — | cluster summary stc not ported |
-| `mne.volume_label_adjacency` | missing | — | — | no adjacency of volume labels |
 
 ## Anatomy, coregistration and forward
 
