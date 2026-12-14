@@ -2020,7 +2020,7 @@
    "oracles": [
     "test_channels_standard_montage"
    ],
-   "differences": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled"
+   "differences": "colin27_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (fsaverage_*, spherical_*, biosemi, easycap, GSN-HydroCel, ...) are not bundled"
   },
   {
    "python": "mne.channels.read_ch_adjacency",

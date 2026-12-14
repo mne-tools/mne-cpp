@@ -94,7 +94,7 @@ Expected<DigitizationMontage> montage_of_file(const std::filesystem::path& file)
 
 DigitizeSession::DigitizeSession()
 {
-    if (Expected<DigitizationMontage> montage = standard_digitization_montage("standard_1020")) {
+    if (Expected<DigitizationMontage> montage = standard_digitization_montage("colin27_1020")) {
         m_digitization.set_montage(std::move(*montage));
     }
 }

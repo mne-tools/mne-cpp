@@ -202,7 +202,7 @@ Expected<DigPointSet> mne::template_head_points(const DigitizationMontage& monta
     if (!montage.fiducials) {
         return fail(ErrorCode::InvalidArgument, "the montage {} has no positions to make a head of", montage.name);
     }
-    Expected<DigitizationMontage> all = standard_digitization_montage("standard_1005");
+    Expected<DigitizationMontage> all = standard_digitization_montage("colin27_1005");
     if (!all) {
         return std::unexpected(all.error());
     }

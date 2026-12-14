@@ -15,7 +15,7 @@ MNE-Python and MNE-BIDS make of it:
   coord_frame="head"), whose order and idents a HeadDigitization's dig() follows;
 - "labels": the head positions in millimetres of the points the scenario checks, by the label MNE-CPP gives them;
 - "ras_to_neuromag": mne.transforms.get_ras_to_neuromag_trans on five fiducial triplets drawn from a seed;
-- "standard_1020": mne.channels.make_standard_montage("standard_1020") moved into its head frame by
+- "colin27_1020": mne.channels.make_standard_montage("colin27_1020") moved into its head frame by
   mne.channels.montage.transform_to_head: the electrodes and the fiducials LPA, nasion, RPA;
 - "bids_eeg": what mne_bids.write_raw_bids writes for an EEG recording with this digitization (BrainVision, subject
   01, session 01): the rows of *_space-CapTrak_electrodes.tsv as text and *_space-CapTrak_coordsystem.json; the
@@ -105,9 +105,9 @@ for _ in range(5):
                   "trans": [floats(row) for row in get_ras_to_neuromag_trans(nasion, lpa, rpa)]})
 oracle["ras_to_neuromag"] = cases
 
-standard = transform_to_head(mne.channels.make_standard_montage("standard_1020"))
+standard = transform_to_head(mne.channels.make_standard_montage("colin27_1020"))
 standard_pos = standard.get_positions()
-oracle["standard_1020"] = {
+oracle["colin27_1020"] = {
     "ch_names": list(standard.ch_names),
     "head": [floats(standard_pos["ch_pos"][name]) for name in standard.ch_names],
     "fiducials": [floats(standard_pos["lpa"]), floats(standard_pos["nasion"]), floats(standard_pos["rpa"])],

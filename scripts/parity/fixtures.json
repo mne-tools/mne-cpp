@@ -6,7 +6,7 @@
         "src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json": "b0fa7918f6911a1c7afd6f07730c20e82c9c3b6949a2d62bac04644700efd666"
+        "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json": "d64a7445eb73d78300dfbd43d468057b80170d9b071f57630f550402222e0f5e"
       }
     },
     "test_analyze_core": {

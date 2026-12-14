@@ -52,7 +52,7 @@ namespace mne
  * mne.channels.montage.transform_to_head: the electrodes with the idents of mne.channels.make_dig_montage and the
  * fiducials LPA, Nz and RPA of the template.
  *
- * @param[in] kind   "standard_1020", "standard_1010" or "standard_1005".
+ * @param[in] kind   "colin27_1020", "colin27_1010" or "colin27_1005".
  *
  * @return The montage, or NotFound for another kind.
  *
@@ -77,10 +77,10 @@ namespace mne
 //=============================================================================================================
 /**
  * A head for the simulated stylus when no digitization is given: the fiducials and electrodes of a montage with
- * positions, HPI coils on the places of AF7, AF8, CP5 and CP6 of standard_1005 and head shape points on every eighth
- * other electrode of standard_1005 above the preauricular points, all in the montage's head frame.
+ * positions, HPI coils on the places of AF7, AF8, CP5 and CP6 of colin27_1005 and head shape points on every eighth
+ * other electrode of colin27_1005 above the preauricular points, all in the montage's head frame.
  *
- * @param[in] montage   A montage with positions and fiducials, e.g. standard_1020.
+ * @param[in] montage   A montage with positions and fiducials, e.g. colin27_1020.
  *
  * @return The points in head coordinates, or InvalidArgument (the montage has no positions).
  *

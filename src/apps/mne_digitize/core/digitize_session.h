@@ -88,7 +88,7 @@ public:
     /** Called after a change of the digitization with the id of the command that made it, a label for "Undo <label>" and the states before and after. */
     using History = std::function<void(const std::string& command, const std::string& label, const HeadDigitization& before, const HeadDigitization& after)>;
 
-    /** A session with the montage standard_1020, four HPI coils, no digitizer and no head surface yet (ensure_surface()). */
+    /** A session with the montage colin27_1020, four HPI coils, no digitizer and no head surface yet (ensure_surface()). */
     DigitizeSession();
     ~DigitizeSession();
 
@@ -150,7 +150,7 @@ public:
     /**
      * Sets a standard montage or the electrodes of a FIFF digitization (edit()).
      *
-     * @param[in] montage   "standard_1020", "standard_1010", "standard_1005" or "none"; ignored with a file.
+     * @param[in] montage   "colin27_1020", "colin27_1010", "colin27_1005" or "none"; ignored with a file.
      * @param[in] file      A FIFF file whose EEG electrodes are the montage; empty for a standard one.
      *
      * @return Nothing, or why not.

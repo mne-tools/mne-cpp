@@ -2,7 +2,7 @@
   "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
   "figures": {
     "layout": {
-      "why": "Both the montage seen from above and the layout put each of the 94 electrodes of standard_1020 (MNE-Python's montage) where its name says: odd numbers left, even right, z on the midline, Fp/AF/F in front, P/PO/O at the back.",
+      "why": "Both the montage seen from above and the layout put each of the 94 electrodes of colin27_1020 (MNE-Python's montage) where its name says: odd numbers left, even right, z on the midline, Fp/AF/F in front, P/PO/O at the back.",
       "expect": [
         {
           "points": "electrode",

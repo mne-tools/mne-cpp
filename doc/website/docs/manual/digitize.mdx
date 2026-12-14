@@ -56,8 +56,8 @@ stylus and, once the fiducials are taken, how far the stylus is from where the p
    the head frame as `mne.transforms.get_ras_to_neuromag_trans` does: x from the LPA through the RPA, the origin where
    the nasion projects onto that line, y to the nasion, z up.
 2. **HPI coils**: four by default (**HPI coils** in the inspector, `digitize.hpi_coils`).
-3. **EEG electrodes** of the montage, in its order: MNE-Python's `standard_1020` (94 electrodes), `standard_1005`,
-   MNE-CPP's `standard_1010` (73), none, or the EEG electrodes of a FIFF file's digitization (`digitize.montage file=`,
+3. **EEG electrodes** of the montage, in its order: MNE-Python's `colin27_1020` (94 electrodes), `colin27_1005`,
+   MNE-CPP's `colin27_1010` (73), none, or the EEG electrodes of a FIFF file's digitization (`digitize.montage file=`,
    named `EEG000` ... as `mne.channels.read_dig_fif` names them). An electrode that is not on the head is skipped.
 4. **Head shape**: points on the scalp, the forehead and the nose, as many as you like.
 

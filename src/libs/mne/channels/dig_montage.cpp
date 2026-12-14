@@ -277,13 +277,13 @@ std::optional<Vector3d> recordPosition(const XmlRecord& record, const std::array
     return r;
 }
 
-// MNE-Python's standard_1005.elc and standard_1020.elc, embedded by CMake from data/
-constexpr std::string_view standard1005Elc =
-#include "standard_1005_elc.inc"
+// MNE-Python's colin27_1005.elc and colin27_1020.elc, embedded by CMake from data/
+constexpr std::string_view colin27Elc1005 =
+#include "colin27_1005_elc.inc"
     ;
 
-constexpr std::string_view standard1020Elc =
-#include "standard_1020_elc.inc"
+constexpr std::string_view colin27Elc1020 =
+#include "colin27_1020_elc.inc"
     ;
 
 constexpr auto names1010 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz", "C4", "T8", "P7", "P3", "Pz", "P4", "P8", "O1", "O2",
@@ -317,15 +317,15 @@ void useMniFiducials(Montage& montage)
     montage.rpa = Vector3d(0.08436284959316254, -0.02850276418030262, -0.041277434676885605);
 }
 
-const Montage& standard1005Table()
+const Montage& colin27Table1005()
 {
-    static const Montage table = elcTable(standard1005Elc, "standard_1005");
+    static const Montage table = elcTable(colin27Elc1005, "colin27_1005");
     return table;
 }
 
-const Montage& standard1020Table()
+const Montage& colin27Table1020()
 {
-    static const Montage table = elcTable(standard1020Elc, "standard_1020");
+    static const Montage table = elcTable(colin27Elc1020, "colin27_1020");
     return table;
 }
 
@@ -368,7 +368,7 @@ std::vector<Vector3d> mne::electrode_positions(const DigMontage& montage)
 
 Expected<DigMontage> mne::make_standard_montage(std::string_view kind)
 {
-    Montage montage = standard1005Table();
+    Montage montage = colin27Table1005();
     const auto find = [&montage](std::string_view name) -> std::optional<Vector3d> {
         const auto it = std::ranges::find(montage.chNames, name);
         if (it == montage.chNames.end())
@@ -386,16 +386,16 @@ Expected<DigMontage> mne::make_standard_montage(std::string_view kind)
         }
         return picked;
     };
-    if (kind == "standard_1010") {
+    if (kind == "colin27_1010") {
         Montage picked = pick(names1010);
         useMniFiducials(picked);
         return makeDigMontage(std::move(picked));
     }
-    if (kind == "standard_1020")
-        montage = standard1020Table();
-    else if (kind != "standard_1005")
-        return fail(ErrorCode::NotFound, "unknown standard montage {} (use standard_1020, standard_1010 or standard_1005)", kind);
-    // mne's standard_1005 and standard_1020 montages: every electrode of the table but its fiducials, which give way to
+    if (kind == "colin27_1020")
+        montage = colin27Table1020();
+    else if (kind != "colin27_1005")
+        return fail(ErrorCode::NotFound, "unknown standard montage {} (use colin27_1020, colin27_1010 or colin27_1005)", kind);
+    // mne's colin27_1005 and colin27_1020 montages: every electrode of the table but its fiducials, which give way to
     // those of fsaverage
     montage.takeFiducial("Nz", montage.nasion);
     montage.takeFiducial("LPA", montage.lpa);

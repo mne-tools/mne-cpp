@@ -102,15 +102,16 @@ struct DigMontage
 /**
  * Makes a standard EEG montage of MNE-Python's positions, as mne.channels.make_standard_montage does.
  *
- * The positions are those of mne.channels.make_standard_montage("standard_1005") and ("standard_1020"), in metres
+ * The positions are those of mne.channels.make_standard_montage("colin27_1005") and ("colin27_1020") (named
+ * standard_1005 and standard_1020 before MNE-Python 1.13), in metres
  * in the MNI (fsaverage MRI) frame, with the fiducials of fsaverage (mne.coreg.get_mni_fiducials) as the cardinal
- * points, as MNE-Python takes them instead of the Nz, LPA and RPA of its tables: "standard_1005" and
- * "standard_1020" (94 electrodes, the 10-10 positions with the 10-20 names T3, T5, T4, T6, M1, M2, A1, A2 and
- * O9, O10) hold every other electrode of MNE-Python's table in its order. "standard_1010" (73 positions of
- * standard_1005, Nz included as an electrode), which MNE-Python does not have, holds the electrodes of the 10-10
+ * points, as MNE-Python takes them instead of the Nz, LPA and RPA of its tables: "colin27_1005" and
+ * "colin27_1020" (94 electrodes, the 10-10 positions with the 10-20 names T3, T5, T4, T6, M1, M2, A1, A2 and
+ * O9, O10) hold every other electrode of MNE-Python's table in its order. "colin27_1010" (73 positions of
+ * colin27_1005, Nz included as an electrode), which MNE-Python does not have, holds the electrodes of the 10-10
  * system in its order.
  *
- * @param[in] kind   "standard_1020", "standard_1010" or "standard_1005".
+ * @param[in] kind   "colin27_1020", "colin27_1010" or "colin27_1005".
  *
  * @return The montage, or NotFound for an unknown kind.
  *

@@ -512,9 +512,9 @@ void DigitizeWindow::read_forms()
     m_actionsForm->set_label("connect", connected ? "Disconnect" : "Connect digitizer");
     // A montage read from a file is a choice of its own while it is used
     const std::string source = m_session.montage_source();
-    std::vector<SettingChoice> montages = {SettingChoice{"standard_1020", "10-20 (94 electrodes)"},
-                                           SettingChoice{"standard_1010", "10-10 (73 electrodes)"},
-                                           SettingChoice{"standard_1005", "10-05 (343 electrodes)"},
+    std::vector<SettingChoice> montages = {SettingChoice{"colin27_1020", "10-20 (94 electrodes)"},
+                                           SettingChoice{"colin27_1010", "10-10 (73 electrodes)"},
+                                           SettingChoice{"colin27_1005", "10-05 (343 electrodes)"},
                                            SettingChoice{"none", "No EEG"}};
     const bool fromFile = !source.starts_with("standard_") && source != "none";
     if (fromFile) {

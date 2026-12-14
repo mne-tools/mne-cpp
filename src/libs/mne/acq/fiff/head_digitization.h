@@ -163,7 +163,7 @@ struct ACQIOSHARED_EXPORT DigitizationElectrode
  */
 struct ACQIOSHARED_EXPORT DigitizationMontage
 {
-    std::string name;                                        /**< E.g. "standard_1020"; empty for none. */
+    std::string name;                                        /**< E.g. "colin27_1020"; empty for none. */
     std::vector<DigitizationElectrode> electrodes;           /**< The electrodes in the order they are taken. */
     std::optional<std::array<Eigen::Vector3d, 3>> fiducials; /**< LPA, nasion, RPA of the template, head frame, m. */
 };
@@ -248,7 +248,7 @@ struct ACQIOSHARED_EXPORT DigitizationVerification
  *
  * @code
  * mne::HeadDigitization digitization;
- * digitization.set_montage(montage);                       // e.g. from mne::make_standard_montage("standard_1020")
+ * digitization.set_montage(montage);                       // e.g. from mne::make_standard_montage("colin27_1020")
  * while (digitization.next_target().phase != mne::DigitizationPhase::HeadShape) {
  *     digitization.take(sample);                           // a StylusSample when the stylus button is pressed
  * }

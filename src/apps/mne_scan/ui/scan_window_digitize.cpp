@@ -275,7 +275,7 @@ void ScanWindow::on_digitize_action(const std::string& key)
         call("digitize.connect", params, [this, head = std::string(params["head"].to_string())](const JSONValue&) {
             // The electrodes of that recording are the montage; none when it has none
             if (head.empty()) {
-                run_digitize("digitize.montage", JSONObject{{"montage", "standard_1020"}});
+                run_digitize("digitize.montage", JSONObject{{"montage", "colin27_1020"}});
                 return;
             }
             m_link.call("digitize.montage", JSONObject{{"file", head}}, [this](const CommandOutcome& outcome) {

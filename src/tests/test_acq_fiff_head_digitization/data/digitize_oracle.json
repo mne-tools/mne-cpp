@@ -1,6 +1,6 @@
 {
- "mne_python": "1.11.0",
- "mne_bids": "0.17.0",
+ "mne_python": "1.13.2",
+ "mne_bids": "0.21.0",
  "sample": {
   "file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
   "coord_frame": "head",
@@ -2414,7 +2414,7 @@
    ]
   }
  ],
- "standard_1020": {
+ "colin27_1020": {
   "ch_names": [
    "Fp1",
    "Fpz",
@@ -3005,7 +3005,7 @@
   "electrodes_file": "sub-01_ses-01_space-CapTrak_electrodes.tsv",
   "coordsystem_file": "sub-01_ses-01_space-CapTrak_coordsystem.json",
   "electrodes_tsv": [
-   "\ufeffname\tx\ty\tz",
+   "name\tx\ty\tz",
    "EEG001\t-0.037370093166828156\t0.10568010807037354\t0.07333874702453613",
    "EEG002\t-0.014912822283804417\t0.11079782247543335\t0.07650087028741837",
    "EEG003\t0.012125890702009201\t0.10959282517433167\t0.07736051082611084",

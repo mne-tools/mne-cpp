@@ -308,16 +308,16 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
                                  "file's digitization (named EEG000 ... as mne.channels.read_dig_fif names them). Electrodes taken stay if the montage has them.");
     montage.params = object_schema(JSONObject{{"montage",
                                                JSONObject{{"type", "string"},
-                                                          {"enum", JSONArray{"standard_1020", "standard_1010", "standard_1005", "none"}},
-                                                          {"default", "standard_1020"},
+                                                          {"enum", JSONArray{"colin27_1020", "colin27_1010", "colin27_1005", "none"}},
+                                                          {"default", "colin27_1020"},
                                                           {"description", "A standard montage."}}},
                                               {"file", string_property("A FIFF file whose EEG electrodes are the montage; wins over montage.")}});
     montage.result = JSONObject{{"type", "object"}, {"description", "{\"status\"}"}};
     montage.ui_hints = JSONObject{{"file_filters", JSONArray{JSONObject{{"name", "FIFF files"}, {"pattern", "fif"}}}}};
-    montage.examples = {JSONObject{{"montage", "standard_1010"}}, JSONObject{{"file", "sample_audvis_raw.fif"}}};
+    montage.examples = {JSONObject{{"montage", "colin27_1010"}}, JSONObject{{"file", "sample_audvis_raw.fif"}}};
     montage.handler = [s](const JSONObject& params) -> CommandOutcome {
         return edited(*s, s->set_montage(params["montage"].to_std_string(), path_from_utf8(params["file"].to_std_string())),
-                      "Use standard_1020, standard_1010, standard_1005 or none, or a FIFF file with EEG electrodes in head coordinates.");
+                      "Use colin27_1020, colin27_1010, colin27_1005 or none, or a FIFF file with EEG electrodes in head coordinates.");
     };
     entries.push_back(std::move(montage));
 

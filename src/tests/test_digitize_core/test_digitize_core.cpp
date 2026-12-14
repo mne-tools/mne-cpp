@@ -117,9 +117,9 @@ public:
 
     void standardMontageEqualsMnePython()
     {
-        const Expected<DigitizationMontage> montage = standard_digitization_montage("standard_1020");
+        const Expected<DigitizationMontage> montage = standard_digitization_montage("colin27_1020");
         MNE_VERIFY(montage.has_value());
-        const JSONObject want = m_oracle["standard_1020"].to_object();
+        const JSONObject want = m_oracle["colin27_1020"].to_object();
         const std::vector<std::string> names = want["ch_names"].to_array().to_string_list();
         MNE_COMPARE(montage->electrodes.size(), names.size());
         double worst = 0.0;
@@ -131,10 +131,10 @@ public:
         for (std::size_t f = 0; f < 3; ++f) {
             worst = std::max(worst, (montage->fiducials->at(f) - vector_of(want["fiducials"].to_array().at(f))).norm());
         }
-        std::printf("standard_1020 in its head frame: largest difference from MNE-Python %.3g m\n", worst);
+        std::printf("colin27_1020 in its head frame: largest difference from MNE-Python %.3g m\n", worst);
         MNE_VERIFY(worst < 1e-6);
         MNE_VERIFY(!standard_digitization_montage("standard_9999").has_value());
-        MNE_VERIFY(standard_digitization_montage("standard_1005")->electrodes.size() > 300);
+        MNE_VERIFY(standard_digitization_montage("colin27_1005")->electrodes.size() > 300);
     }
 
     //=========================================================================================================
@@ -162,7 +162,7 @@ public:
     {
         // Without a file the simulated stylus touches a head made of the montage: no check finds anything on it
         DigitizeSession session;
-        MNE_COMPARE(session.montage_source(), std::string("standard_1020"));
+        MNE_COMPARE(session.montage_source(), std::string("colin27_1020"));
         MNE_VERIFY(session.connect_simulated({}, 3).has_value());
         MNE_COMPARE(session.device(), std::string("simulated"));
         MNE_VERIFY(session.stylus().has_value());
@@ -200,9 +200,9 @@ public:
         MNE_VERIFY(fsaverage->is_template);
         MNE_VERIFY(fsaverage->vertices.rows() > 1000);
         // The fiducials of fsaverage in their own head frame lie on the axes, as get_ras_to_neuromag_trans puts them,
-        // and are those of the montage standard_1020: the two share the frame
+        // and are those of the montage colin27_1020: the two share the frame
         MNE_VERIFY(std::abs(fsaverage->fiducials[0].y()) < 1e-9 && std::abs(fsaverage->fiducials[1].x()) < 1e-9);
-        const Expected<DigitizationMontage> montage = standard_digitization_montage("standard_1020");
+        const Expected<DigitizationMontage> montage = standard_digitization_montage("colin27_1020");
         for (std::size_t f = 0; f < 3; ++f) {
             MNE_VERIFY((montage->fiducials->at(f) - fsaverage->fiducials.at(f)).norm() < 1e-3);
         }
