@@ -3232,6 +3232,20 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Browse, MNE Analyze and MNE Anonymize in the browser, without Qt (D51; N11)
+
+- The browser builds use plain Emscripten with the SDL backend of `mne_viz`: the software renderer draws into the
+  canvas, the SDL host runs from the browser's event loop, files come through the browser's file picker and go back as
+  downloads; threads with the COI service worker. MNE Browse, MNE Analyze, MNE Anonymize and `ex_viz_sdl` are each a
+  PWA page (`mne_add_browser_page()`): MNE Browse reads the sample raw as MNE-Python does and writes it back equal; MNE
+  Anonymize's output is byte-identical to the desktop's; MNE Analyze opens a picked sample-data folder and its dSPM
+  peaks at lh vertex 70819 on the superior temporal gyrus, as MNE-Python. First frame in about 1 s; `.wasm` 3.6 to
+  10.6 MB (1.4 to 3.7 MB compressed).
+- One CI job builds them and smoke-tests every page in headless Chromium (`scripts/wasm/smoke_test.py`).
+- Qt for WebAssembly is removed: its binaries, the `qtLoad` post-build step and the QRhi WebGL tests.
+- Raw files written in WebAssembly keep the subject, HPI, digitizer points and the device to head transform (a 2.x
+  WebAssembly workaround in `fiff_stream.cpp` dropped them).
+
 ### Preprocessing at parity with MNE-Python (T24.4; N11)
 
 - Maxwell filtering and tSSS (equal to `mne.preprocessing.maxwell_filter` to 1e-8, with MNE-Python's re-orthonormalised
