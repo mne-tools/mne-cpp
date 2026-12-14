@@ -3232,6 +3232,31 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### Preprocessing at parity with MNE-Python (T24.4; N11)
+
+- Maxwell filtering and tSSS (equal to `mne.preprocessing.maxwell_filter` to 1e-8, with MNE-Python's re-orthonormalised
+  head transform), `find_bad_channels_maxwell` (MEG 2443 found bad on the sample data, as MNE-Python), fine
+  calibration files, head position and movement (`compute_average_dev_head_t`, `annotate_movement`).
+- Filtering as MNE-Python: FIR band-pass, band-stop and notch (`firwin`, the same lengths and transition bands), IIR
+  Butterworth (band-pass and band-stop with n sections, it gave 2n), resampling (FFT with `npad`, polyphase,
+  `resample_raw`), `detrend`, `savgol_filter`, `apply_hilbert`.
+- ICA as `mne.preprocessing.ICA` (fastica, infomax: sources, components, explained variance, the EOG and ECG
+  components found as MNE-Python finds them, apply); SSP projectors (equal up to sign); EEG `interpolate_bads`
+  (MNE-Python's weights to 1e-9); `create_ecg_epochs`, `create_eog_epochs`; raw editing (`Info::pick`,
+  `rename_channels`, `set_channel_types`); `annotate_nan`, `annotate_break`, `annotate_muscle_zscore` (with `ch_type`).
+- MNE Analyze: `analyze.preprocess.filter`, `.resample`, `.maxwell`, `.ssp`, `.ica`, `.interpolate_bads` as jobs that
+  write a file beside the input and can be undone.
+- The parity matrix: preprocessing 15.7 % -> 57.9 % (81 of 140), overall 17.3 % -> 24.4 % (223 of 913); the floors are
+  raised.
+
+**Breaking:** `find_bad_channels_lof` works on the channel time courses of one channel type with threshold 1.5 and
+`fix_stim_artifact` applies MNE-Python's (1 - Hann) taper, both as MNE-Python, and return `Expected`
+(`bMegOnly`/`bEegOnly` removed; `baseline`, `first_samp` and `picks` added).
+
+| Ratchet | Before | Now |
+|---|---|---|
+| access header `mne_math` | 16 headers | 17 (`RandomState`) |
+
 ### MNE-CPP in the menu bar; one family of icons (D63; N11)
 
 - MNE Launcher appears as **MNE-CPP**: an app bundle with the brain of the MNE-CPP logo and the logo's blue-teal
