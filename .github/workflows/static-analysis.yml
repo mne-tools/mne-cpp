@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2019-2026 MNE-CPP Authors
+#   Gabriel Motta <gabrielbenmotta@gmail.com>
+#   Lorenz Esch <lorenz.esch@tu-ilmenau.de>
+#   Andrey Parfenov <a1994ndrey@gmail.com>
+#   Johannes Behrens <behrens@neoscan-solutions.com>
+#   Juan GPC <jgarciaprieto@mgh.harvard.edu>
+#   Eric Larson <larson.eric.d@gmail.com>
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Static analysis of the whole tree, weekly and on manual dispatch: the shared
+# mne-tools runner pool cannot absorb an analysis per push.
+#
+# CodeQL   a real build, so moc/uic output and template instantiations are
+#          seen; the results go to the repository's code scanning alerts.
+# Coverity the staging branch, uploaded to Coverity Scan
+#          (scripts/test/coverity_scan.sh). Needs the COVERITY_TOKEN secret of
+#          the mne-tools/mne-cpp project; without it (forks) the job says so
+#          and passes.
+# ---------------------------------------------------------------------------
+name: Static Analysis
+
+on:
+  schedule:
+    - cron: '28 2 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  CodeQL:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14 (Linux)
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Install Python 3.10
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.10'
+
+    - name: Install OpenGL development libraries
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        # libxkbcommon-dev: the dynamic Qt toolchain is built with -xcb, so
+        # Qt6::GuiPrivate declares a third-party dependency on XKB::XKB.
+        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Download Qt toolchain
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind qt \
+          --version "$QT_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/qt"
+
+    - name: Download Eigen package
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v4
+      with:
+        languages: cpp
+        build-mode: manual
+        # No TRAP caching: each cache entry is ~3.7 GB, and two of them would
+        # evict the ccache and sample-data entries from the repository's 10 GB
+        # Actions cache. The build is a full compile every run anyway.
+        trap-caching: false
+
+    - name: Configure and compile MNE-CPP
+      run: |
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+        cmake --build build --parallel "$(nproc)"
+
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v4
+      with:
+        category: "/language:cpp"
+
+  Coverity:
+    runs-on: ubuntu-24.04
+    env:
+      COVERITY_SCAN_REF: staging
+
+    steps:
+    # The token belongs to the Coverity Scan project mne-tools/mne-cpp; a fork has none, and the scan would fail
+    # with "Username/Password Authentication Failed" (scheduled runs of chdinh/mne-cpp up to 14 Dec 2026)
+    - name: Coverity token configured
+      id: token
+      env:
+        COVTOKEN: ${{ secrets.COVERITY_TOKEN }}
+      run: |
+        if [ -n "$COVTOKEN" ]; then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::COVERITY_TOKEN is not configured in $GITHUB_REPOSITORY, so no Coverity scan runs."
+          echo "Skipped: COVERITY_TOKEN is not configured in $GITHUB_REPOSITORY." >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Clone staging branch
+      if: steps.token.outputs.available == 'true'
+      uses: actions/checkout@v5
+      with:
+        ref: ${{ env.COVERITY_SCAN_REF }}
+        fetch-depth: 0
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14 (Linux)
+      if: steps.token.outputs.available == 'true'
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Install Python 3.10
+      if: steps.token.outputs.available == 'true'
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.10'
+        architecture: 'x64'
+
+    - name: Install system dependencies
+      if: steps.token.outputs.available == 'true'
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        # libgl1-mesa-dev: Qt6's Gui module is only found with it; libxkbcommon-dev: the dynamic Qt toolchain is
+        # built with -xcb, so Qt6::GuiPrivate declares a dependency on XKB::XKB
+        sudo apt-get install -q -y build-essential ninja-build libgl1-mesa-dev libvulkan-dev libxkbcommon-dev
+
+    - name: Load external dependency versions
+      if: steps.token.outputs.available == 'true'
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Download Qt toolchain
+      if: steps.token.outputs.available == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind qt \
+          --version "$QT_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/qt"
+
+    - name: Download Eigen package
+      if: steps.token.outputs.available == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Coverity scan
+      if: steps.token.outputs.available == 'true'
+      env:
+        COVTOKEN: ${{ secrets.COVERITY_TOKEN }}
+      run: ./scripts/test/coverity_scan.sh "$COVTOKEN"

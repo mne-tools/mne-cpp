@@ -63,7 +63,11 @@ declare -a COVERITY_SCAN_BUILD_COMMAND=(
     cmake
     --build "${COVERITY_SCAN_BUILD_PATH}"
 )
-COVERITY_SCAN_TOKEN=$1
+COVERITY_SCAN_TOKEN=${1:-}
+if [ -z "${COVERITY_SCAN_TOKEN}" ]; then
+    echo "error: no Coverity Scan token (usage: $0 <token>); Coverity answers \"Username/Password Authentication Failed\" without one" >&2
+    exit 2
+fi
 
 echo -e "Build commands: "
 printf '    %q ' "${COVERITY_SCAN_CONFIGURE_COMMAND[@]}"
