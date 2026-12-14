@@ -28,9 +28,10 @@ subject_mni
 Windows: 0 s, 2 s before the first left tone after 20 s, 2 s before the first right checkerboard after 120 s, and the
 last 8 s of the recording.
 
-The reference needs Python >= 3.12, universal-brain 0.1.1 and neuralset 0.5.0, which requires mne >= 1.13; this is not
-the pinned MNE-Python environment of scripts/parity/reference_lock.json, so the versions are checked against PINS
-here. load_processor reads only the release's config.json from the Hugging Face Hub, no weights (CC-BY-NC-4.0, D53).
+The reference needs Python >= 3.12, universal-brain 0.1.1 and neuralset 0.5.0, which requires mne >= 1.13; it has the
+mne, numpy, scipy and scikit-learn of scripts/parity/reference_lock.json but is an environment of its own
+(scripts/ml/ubm_lock.json), so the versions are checked against PINS here. load_processor reads only the release's
+config.json from the Hugging Face Hub, no weights (CC-BY-NC-4.0, D53).
 Run from this directory with the MNE sample data in resources/data/MNE-sample-data:
 
     python3.13 -m venv ~/.mnecpp-agent/ubmenv

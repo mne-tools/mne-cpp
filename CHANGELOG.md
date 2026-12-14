@@ -1109,6 +1109,30 @@ Log messages that named the old functions name the new ones (`set_eeg_reference:
   Qt and SDL3; SDL3 becomes the default backend once it is at least as fast in every scene (median and p95, D65).
   Qt stays the default until then.
 
+### Update round before 3.0: MNE-Python 1.13.2 as the reference
+
+- The MNE-Python reference of every oracle is mne 1.13.2 with mne-bids 0.21.0, numpy 2.5.5, scipy 1.18.1,
+  scikit-learn 1.10.0 and nibabel 5.5.0 on Python 3.13 (from mne 1.11.0, mne-bids 0.17.0, numpy 2.2.6, scipy 1.15.3,
+  scikit-learn 1.7.2 and nibabel 5.4.2 on Python 3.10, which is end of life; `scripts/parity/reference_lock.json`).
+  Every fixture and oracle was regenerated, and every changed value traced to its cause (D45).
+- **Breaking:** the standard montages are `colin27_1005`, `colin27_1020` and MNE-CPP's `colin27_1010`, as MNE-Python
+  1.13 renamed `standard_1005` and `standard_1020` (`make_standard_montage()`, `digitize.montage` of MNE Digitize and
+  MNE Scan). The positions are unchanged.
+- MNE-CPP follows three fixes of MNE-Python: `FineCalibration::write` writes the bare channel number (`113`) as
+  MaxFilter reads it; Maxwell filtering with fine calibration normalizes the coil axes (the calibrated basis moves by
+  3e-5, tSSS by 4e-4 per channel; the bad channels found are the same); `ICA.find_bads_ecg` with ctps takes the fixed
+  threshold 0.3 (`ICA::CTPS_AUTO_THRESHOLD`; `ICA::ctps_threshold()` is gone), so the infomax fits of the sample
+  data mark 9 heart-beat components instead of 10 and 11.
+- MNE-Python 1.13 maps fields with the Legendre series itself instead of a table, as MNE-CPP does: MNE Analyze's MEG
+  field now agrees 70 to 110 times better (1.4e-6 of the largest value on the helmet). Dipole fits move by up to
+  0.1 mm with SciPy's new COBYLA (same vertex and label); the EEG sphere forward of MNE-Python moves by 3e-4 with
+  its looser Berg fit (MNE-CPP fits as MNE-C).
+- MNE-Python 1.13.2 has a regression in the cross-validated log-likelihood of the `diagonal_fixed` covariance (its
+  estimator loses `assume_centered` when scikit-learn clones it); the covariance oracle records the corrected value,
+  which MNE-CPP computes.
+- The parity matrix covers the 36 new APIs of the reference (1190); with the same 223 at parity the share is 23.7 % of
+  940 in scope, and the ratchet floors are re-based to the new reference.
+
 ### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
 
 - Qt 6.12.1, built by the Toolchain workflow with only qtbase and qtshadertools (D64); ONNX Runtime 1.32.0 built
