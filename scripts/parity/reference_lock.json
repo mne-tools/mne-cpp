@@ -1,11 +1,11 @@
 {
   "$comment": "MNE-Python reference environment for parity fixtures. CI installs exactly these versions (_reusable-tests.yml); fixture generators call reference.require_reference(). To move the reference, follow the procedure in scripts/parity/reference.py.",
-  "python": "3.10",
+  "python": "3.13",
   "packages": {
-    "mne": "1.11.0",
-    "numpy": "2.2.6",
-    "scipy": "1.15.3",
-    "scikit-learn": "1.7.2",
-    "nibabel": "5.4.2"
+    "mne": "1.13.2",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "nibabel": "5.5.0"
   }
 }

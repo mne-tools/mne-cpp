@@ -72,10 +72,11 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
 
+    # The Python of the MNE-Python reference (scripts/parity/reference_lock.json): the gap analysis imports it
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.13'
 
     - name: Validate API registry
       run: python3 scripts/validate_api_registry.py --repo-root "$GITHUB_WORKSPACE"
@@ -114,7 +115,7 @@ jobs:
     # Gate G6: the rendered gap analysis must reflect the parity records it is generated from.
     - name: Check gap analysis is current
       run: |
-        python3 -m pip install --quiet mne==1.11.0 numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 nibabel==5.4.2
+        python3 -m pip install --quiet mne==1.13.2 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 nibabel==5.5.0
         python3 scripts/parity/gap_analysis.py --check
 
     # T24.1 (D58): every API of the pinned MNE-Python, mne-bids and mne-connectivity is classified in the parity

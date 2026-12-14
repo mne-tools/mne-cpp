@@ -67,10 +67,10 @@ jobs:
     - name: Clone mne-cpp test data
       run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
 
-    - name: Install Python 3.10
+    - name: Install Python 3.13
       uses: actions/setup-python@v7
       with:
-        python-version: '3.10'
+        python-version: '3.13'
         architecture: ${{ matrix.os == 'macos-26' && 'arm64' || 'x64' }}
 
     - name: Load external dependency versions
@@ -113,7 +113,7 @@ jobs:
       if: steps.cache-mne-data.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        pip install mne==1.11.0
+        pip install mne==1.13.2
         python -c "import mne; mne.datasets.sample.data_path('mne_data')"
 
     # Tests that name MNE-sample-data files in REQUIRES_DATA read them from resources/data

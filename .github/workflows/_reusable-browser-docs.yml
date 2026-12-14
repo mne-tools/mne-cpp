@@ -190,7 +190,7 @@ jobs:
     - name: Download MNE sample data
       if: steps.cache-mne-data.outputs.cache-hit != 'true'
       run: |
-        pip install mne==1.11.0
+        pip install mne==1.13.2
         ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
         python -c "import mne; mne.datasets.sample.data_path()"
 

@@ -229,7 +229,7 @@ jobs:
     - name: Download MNE sample data (viz)
       if: matrix.suite == 'viz' && steps.cache-mne-data.outputs.cache-hit != 'true'
       run: |
-        python3 -m pip install mne==1.11.0
+        python3 -m pip install mne==1.13.2
         python3 -c "import mne; mne.datasets.sample.data_path('mne_data')"
 
     - name: Build the benchmark (viz)
