@@ -63,6 +63,21 @@ void Raw::clear()
     source.reset();
     proj = MatrixXd();
     comp.clear();
+    annotations.clear();
+}
+
+//=============================================================================================================
+
+std::pair<VectorXd, VectorXd> Raw::get_annotation_spans() const
+{
+    const double firstTime = static_cast<double>(first_samp) / static_cast<double>(info.sfreq);
+    VectorXd onsets(static_cast<Eigen::Index>(annotations.size()));
+    VectorXd ends(onsets.size());
+    for (std::size_t k = 0; k < annotations.size(); ++k) {
+        onsets(static_cast<Eigen::Index>(k)) = annotations[k].onset - firstTime;
+        ends(static_cast<Eigen::Index>(k)) = onsets(static_cast<Eigen::Index>(k)) + annotations[k].duration;
+    }
+    return {onsets, ends};
 }
 
 //=============================================================================================================

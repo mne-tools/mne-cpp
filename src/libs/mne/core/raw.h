@@ -31,6 +31,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "annotations.h"
 #include "core_global.h"
 #include "info.h"
 #include <mne/base/string_utils.h>
@@ -49,6 +50,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -224,6 +226,18 @@ public:
      */
     [[nodiscard]] mne::Expected<void> apply_gradient_compensation(int grade);
 
+    //=========================================================================================================
+    /**
+     * The spans of the annotations from the first sample, as mne.io.Raw.get_annotation_spans: the onsets of
+     * @ref annotations count in acquisition time, which includes first_samp / sfreq, while the times of the data
+     * (read_raw_segment_times(), an annotation's place in the recording) start at zero at the first sample.
+     *
+     * @return The onsets and the ends of the annotations in s from the first sample.
+     *
+     * @since 3.0.0
+     */
+    std::pair<Eigen::VectorXd, Eigen::VectorXd> get_annotation_spans() const;
+
 public:
     Info info;                         /**< Measurement information. */
     std::int32_t first_samp = -1;      /**< First sample number. */
@@ -232,6 +246,7 @@ public:
     Eigen::MatrixXd proj;              /**< SSP operator to apply to the data. */
     Compensation comp;                 /**< Compensator. */
     std::unique_ptr<RawSource> source; /**< Where read_raw_segment() reads the data from; set by the reader of the file. */
+    Annotations annotations;           /**< As mne.io.Raw.annotations: onsets in s of acquisition time (the first sample at first_samp / sfreq), cropped to the data; set by the reader of the file. @since 3.0.0 */
 };
 } // NAMESPACE
 

@@ -55,6 +55,18 @@
         "src/tests/test_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
       }
     },
+    "test_core_annotation_spans": {
+      "generators": [
+        "src/tests/test_core_annotation_spans/data/make_spans_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_core_annotation_spans/data/spans_anonymous_raw.fif": "2805a49cdd851f40be74ad8fd6e1f0d04648417e6ccda71cd114f82b632acbe2",
+        "src/tests/test_core_annotation_spans/data/spans_meas_date_raw.fif": "c187c3c6702b64166b211e4d481772f36b662b6fefa0bcce53b0c9338e7cb243",
+        "src/tests/test_core_annotation_spans/data/spans_no_orig_time_raw.fif": "c187c3c6702b64166b211e4d481772f36b662b6fefa0bcce53b0c9338e7cb243",
+        "src/tests/test_core_annotation_spans/data/spans_oracle.json": "9f50bb52b74c734ee7b36a323256accee16face57668b57b78aca1ad85532143",
+        "src/tests/test_core_annotation_spans/data/spans_shifted_raw.fif": "c187c3c6702b64166b211e4d481772f36b662b6fefa0bcce53b0c9338e7cb243"
+      }
+    },
     "test_core_dig_point_python": {
       "generators": [],
       "fixtures": {

@@ -26,6 +26,7 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,6 +51,41 @@ using namespace Eigen;
 
 namespace
 {
+
+//=============================================================================================================
+/**
+ * The annotations of a raw FIFF file as mne.io.read_raw_fif sets them (Raw.set_annotations): onsets in acquisition
+ * time (the first sample at first_samp / sfreq), moved from the time origin of the annotations to the measurement
+ * date and cropped to the data; a file without a measurement date stores them in acquisition time already.
+ */
+mne::Annotations annotations_of_raw(FIFFStream& stream, const Raw& raw)
+{
+    mne::Annotations stored;
+    fiff_int_t origTime[2] = {-1, 0};
+    if (!stream.read_annotations(stream.dirtree(), stored, origTime) || stored.empty()) {
+        return {};
+    }
+    const double sfreq = static_cast<double>(raw.info.sfreq);
+    const double firstTime = static_cast<double>(raw.first_samp) / sfreq;
+    const double end = static_cast<double>(raw.last_samp - raw.first_samp) / sfreq + 1.0 / sfreq;
+    // mne's DATE_NONE marks a recording without measurement date
+    const bool measDate = !(raw.info.meas_date[0] == 0 && raw.info.meas_date[1] == 2147483647);
+    double shift = 0.0;
+    if (measDate && origTime[0] != -1) {
+        shift = static_cast<double>(raw.info.meas_date[0] - origTime[0]) + 1e-6 * static_cast<double>(raw.info.meas_date[1] - origTime[1]);
+    } else if (measDate) {
+        // Without their own time origin the onsets count from the first sample
+        shift = -firstTime;
+    }
+    mne::Annotations moved;
+    for (mne::Annotation annotation : stored) {
+        annotation.onset -= shift;
+        moved.push_back(std::move(annotation));
+    }
+    return moved.crop(firstTime, firstTime + end);
+}
+
+//=============================================================================================================
 
 mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_maxshield)
 {
@@ -170,6 +206,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_max
         data.cals[k] = static_cast<double>(info.chs[k].range) * info.chs[k].cal;
     }
     info.filename = name;
+    data.annotations = annotations_of_raw(*stream, data);
     source->file = std::move(stream);
     source->file->close();
     data.source = std::move(source);

@@ -1,0 +1,229 @@
+{
+ "mne_version": "1.13.2",
+ "files": {
+  "meas_date": {
+   "file": "spans_meas_date_raw.fif",
+   "first_samp": 51026,
+   "sfreq": 600.614990234375,
+   "meas_date": "2002-12-03T19:01:10.720100+00:00",
+   "annotations": [
+    {
+     "onset": 84.956255,
+     "duration": 0.249998,
+     "description": "BAD_before",
+     "ch_names": []
+    },
+    {
+     "onset": 85.206253,
+     "duration": 0.09999847412109375,
+     "description": "blink",
+     "ch_names": []
+    },
+    {
+     "onset": 85.556252,
+     "duration": 0.0,
+     "description": "stimulus/left",
+     "ch_names": []
+    },
+    {
+     "onset": 85.956253,
+     "duration": 0.3000030517578125,
+     "description": "BAD_EEG",
+     "ch_names": [
+      "EEG 001"
+     ]
+    },
+    {
+     "onset": 86.756256,
+     "duration": 0.2012786865234375,
+     "description": "BAD_after",
+     "ch_names": []
+    }
+   ],
+   "spans": {
+    "tmin": [
+     4.4483417127594294e-07,
+     0.24999844483417633,
+     0.5999974448341732,
+     0.9999984448341763,
+     1.800001444834166
+    ],
+    "tmax": [
+     0.24999844483417127,
+     0.3499969189552701,
+     0.5999974448341732,
+     1.3000014965919888,
+     2.0012801313576034
+    ]
+   }
+  },
+  "no_orig_time": {
+   "file": "spans_no_orig_time_raw.fif",
+   "first_samp": 51026,
+   "sfreq": 600.614990234375,
+   "meas_date": "2002-12-03T19:01:10.720100+00:00",
+   "annotations": [
+    {
+     "onset": 84.956255,
+     "duration": 0.249998,
+     "description": "BAD_before",
+     "ch_names": []
+    },
+    {
+     "onset": 85.206253,
+     "duration": 0.09999847412109375,
+     "description": "blink",
+     "ch_names": []
+    },
+    {
+     "onset": 85.556252,
+     "duration": 0.0,
+     "description": "stimulus/left",
+     "ch_names": []
+    },
+    {
+     "onset": 85.956253,
+     "duration": 0.3000030517578125,
+     "description": "BAD_EEG",
+     "ch_names": [
+      "EEG 001"
+     ]
+    },
+    {
+     "onset": 86.756256,
+     "duration": 0.2012786865234375,
+     "description": "BAD_after",
+     "ch_names": []
+    }
+   ],
+   "spans": {
+    "tmin": [
+     4.4483417127594294e-07,
+     0.24999844483417633,
+     0.5999974448341732,
+     0.9999984448341763,
+     1.800001444834166
+    ],
+    "tmax": [
+     0.24999844483417127,
+     0.3499969189552701,
+     0.5999974448341732,
+     1.3000014965919888,
+     2.0012801313576034
+    ]
+   }
+  },
+  "shifted": {
+   "file": "spans_shifted_raw.fif",
+   "first_samp": 51026,
+   "sfreq": 600.614990234375,
+   "meas_date": "2002-12-03T19:01:10.720100+00:00",
+   "annotations": [
+    {
+     "onset": 84.956255,
+     "duration": 0.249998,
+     "description": "BAD_before",
+     "ch_names": []
+    },
+    {
+     "onset": 85.206253,
+     "duration": 0.09999847412109375,
+     "description": "blink",
+     "ch_names": []
+    },
+    {
+     "onset": 85.556252,
+     "duration": 0.0,
+     "description": "stimulus/left",
+     "ch_names": []
+    },
+    {
+     "onset": 85.956253,
+     "duration": 0.3000030517578125,
+     "description": "BAD_EEG",
+     "ch_names": [
+      "EEG 001"
+     ]
+    },
+    {
+     "onset": 86.756256,
+     "duration": 0.2012786865234375,
+     "description": "BAD_after",
+     "ch_names": []
+    }
+   ],
+   "spans": {
+    "tmin": [
+     4.4483417127594294e-07,
+     0.24999844483417633,
+     0.5999974448341732,
+     0.9999984448341763,
+     1.800001444834166
+    ],
+    "tmax": [
+     0.24999844483417127,
+     0.3499969189552701,
+     0.5999974448341732,
+     1.3000014965919888,
+     2.0012801313576034
+    ]
+   }
+  },
+  "anonymous": {
+   "file": "spans_anonymous_raw.fif",
+   "first_samp": 51026,
+   "sfreq": 600.614990234375,
+   "meas_date": null,
+   "annotations": [
+    {
+     "onset": 84.95625455516583,
+     "duration": 0.249998,
+     "description": "BAD_before",
+     "ch_names": []
+    },
+    {
+     "onset": 85.20625255516583,
+     "duration": 0.09999847412109375,
+     "description": "blink",
+     "ch_names": []
+    },
+    {
+     "onset": 85.55625155516583,
+     "duration": 0.0,
+     "description": "stimulus/left",
+     "ch_names": []
+    },
+    {
+     "onset": 85.95625255516583,
+     "duration": 0.3000030517578125,
+     "description": "BAD_EEG",
+     "ch_names": [
+      "EEG 001"
+     ]
+    },
+    {
+     "onset": 86.75625655516583,
+     "duration": 0.2012786865234375,
+     "description": "BAD_after",
+     "ch_names": []
+    }
+   ],
+   "spans": {
+    "tmin": [
+     0.0,
+     0.24999800000000505,
+     0.5999970000000019,
+     0.999998000000005,
+     1.8000020000000063
+    ],
+    "tmax": [
+     0.249998,
+     0.3499964741210988,
+     0.5999970000000019,
+     1.3000010517578175,
+     2.001280686523444
+    ]
+   }
+  }
+ }
+}

@@ -226,6 +226,16 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 ---
 
+### get_annotation_spans()
+
+The spans of the annotations from the first sample, as mne.io.Raw.get_annotation_spans: the onsets of `annotations` count in acquisition time, which includes first_samp / sfreq, while the times of the data (`read_raw_segment_times()`, an annotation's place in the recording) start at zero at the first sample.
+
+**Returns:**
+
+- *std::pair&lt; Eigen::VectorXd, Eigen::VectorXd &gt;* — The onsets and the ends of the annotations in s from the first sample.
+
+---
+
 ## Example
 
 - Start here: [ex_read_raw](../../examples/io/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.

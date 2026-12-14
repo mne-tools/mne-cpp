@@ -100,8 +100,10 @@ switches it off and on.
 `browse.events.find` finds the events of a stimulus channel as `mne.find_events` with its defaults (the onset of
 every step up, at least two samples). Events are added, edited and removed (`browse.events.add`,
 `browse.events.edit`, `browse.events.remove`), saved and loaded as `-eve.fif` or as the text format `.eve` of
-`mne_browse_raw` (`browse.events.save`, `browse.events.load`). A drag over the traces adds an annotation; annotations
-whose description starts with `BAD` drop the epochs that overlap them, as `reject_by_annotation` does in MNE-Python.
+`mne_browse_raw` (`browse.events.save`, `browse.events.load`). The annotations a FIFF file holds are shown when it is
+opened, placed from the first sample as `mne.io.Raw.get_annotation_spans` places them. A drag over the traces adds an
+annotation; annotations whose description starts with `BAD` drop the epochs that overlap them, as
+`reject_by_annotation` does in MNE-Python.
 
 ### SSP
 

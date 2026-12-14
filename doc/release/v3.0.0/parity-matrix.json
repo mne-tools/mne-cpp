@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 230,
+   "parity": 231,
    "partial": 267,
-   "missing": 443,
+   "missing": 442,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 24.5,
+  "parity_share": 24.6,
   "by_area": {
    "io": {
     "parity": 8,
@@ -153,13 +153,13 @@
     "parity_share": 38.5
    },
    "preprocessing": {
-    "parity": 84,
+    "parity": 85,
     "partial": 22,
-    "missing": 39,
+    "missing": 38,
     "out-of-scope": 10,
     "total": 155,
     "in_scope": 145,
-    "parity_share": 57.9
+    "parity_share": 58.6
    },
    "epochs": {
     "parity": 20,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 228,
+    "parity": 229,
     "partial": 252,
-    "missing": 393,
+    "missing": 392,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 26.1
+    "parity_share": 26.2
    },
    "mne-bids": {
     "parity": 2,
@@ -3396,6 +3396,37 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.Raw.get_annotation_spans",
+   "package": "mne",
+   "kind": "method",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Raw::get_annotation_spans"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_core_annotation_spans",
+     "generators": [
+      "src/tests/test_core_annotation_spans/data/make_spans_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_core_annotation_spans/data/spans_anonymous_raw.fif",
+      "src/tests/test_core_annotation_spans/data/spans_meas_date_raw.fif",
+      "src/tests/test_core_annotation_spans/data/spans_no_orig_time_raw.fif",
+      "src/tests/test_core_annotation_spans/data/spans_oracle.json",
+      "src/tests/test_core_annotation_spans/data/spans_shifted_raw.fif"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "read_raw_fif reads the annotations of the file into Raw::annotations as mne.io.read_raw_fif sets them; MNE Browse shows them",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.Raw.get_channel_types",
    "package": "mne",
    "kind": "method",
@@ -5623,21 +5654,6 @@
    "oracles": [],
    "differences": "",
    "note": "no refit of the digitized HPI coils",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.Raw.get_annotation_spans",
-   "package": "mne",
-   "kind": "method",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no conversion of annotation spans to the time of the recording",
    "view": "",
    "reason": "",
    "deprecated": false

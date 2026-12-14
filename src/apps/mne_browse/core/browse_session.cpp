@@ -148,6 +148,13 @@ Expected<void> BrowseSession::open(const std::filesystem::path& path)
     m_view = BrowseView{};
     m_view.scales = browse_default_scales();
     m_view.duration = std::min(m_view.duration, samples() / sfreq());
+    // The annotations of the file, placed from the first sample as mne.io.Raw.get_annotation_spans does
+    const auto [onsets, ends] = m_raw->get_annotation_spans();
+    for (std::size_t k = 0; k < m_raw->annotations.size(); ++k) {
+        Annotation annotation = m_raw->annotations[k];
+        annotation.onset = onsets(static_cast<Eigen::Index>(k));
+        m_annotations.push_back(std::move(annotation));
+    }
     bool eventsRead = false;
     if (const std::filesystem::path eventFile = event_file_of(path); std::filesystem::exists(eventFile)) {
         if (Expected<MatrixXi> events = read_events(eventFile)) {

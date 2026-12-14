@@ -3239,7 +3239,13 @@
   },
   {
    "python": "mne.io.Raw.get_annotation_spans",
-   "note": "no conversion of annotation spans to the time of the recording"
+   "api": [
+    "Raw::get_annotation_spans"
+   ],
+   "oracles": [
+    "test_core_annotation_spans"
+   ],
+   "note": "read_raw_fif reads the annotations of the file into Raw::annotations as mne.io.read_raw_fif sets them; MNE Browse shows them"
   },
   {
    "python": "mne.io.Raw.get_channel_types",

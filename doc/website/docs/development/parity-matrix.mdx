@@ -17,8 +17,8 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **230**, partial **267**, missing **443**, out of scope **250**.
-- Machine-rendered share at parity: **24.5 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **231**, partial **267**, missing **442**, out of scope **250**.
+- Machine-rendered share at parity: **24.6 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -26,7 +26,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 |---|---|---:|---:|---:|---:|---:|---:|
 | Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
 | Info, channels and montages | Data | 20 | 18 | 14 | 4 | 56 | 38.5 % |
-| Preprocessing | Preprocessing | 84 | 22 | 39 | 10 | 155 | 57.9 % |
+| Preprocessing | Preprocessing | 85 | 22 | 38 | 10 | 155 | 58.6 % |
 | Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 67 | 14 | 143 | 15.5 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 228 | 252 | 393 | 249 | 1122 | 26.1 % |
+| mne | 229 | 252 | 392 | 249 | 1122 | 26.2 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -57,7 +57,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Events, epochs and evoked | 67 | 42 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
-| Preprocessing | 39 | 22 |
+| Preprocessing | 38 | 22 |
 | Data I/O | 32 | 12 |
 | BIDS | 29 | 7 |
 | Anatomy, coregistration and forward | 22 | 40 |
@@ -198,7 +198,7 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-84 at parity, 22 partial, 39 missing, 10 out of scope.
+85 at parity, 22 partial, 38 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -230,6 +230,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.del_proj` | parity | `mne_browse:browse.proj.remove`; `del_proj()`, `Projection` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.drop_channels` | parity | `drop_channels()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.filter` | parity | `mne_browse:browse.filter`, `mne_analyze:analyze.preprocess.filter`, `cli:mne_process_raw`; `RawFilter`, `FIRFilter`, `filter_raw()`, `iir_filter_data()` | `test_browse_core`, `test_dsp_universal_brain_python`, `test_dsp_filter_python` |  |
+| `mne.io.Raw.get_annotation_spans` | parity | `Raw::get_annotation_spans` | `test_core_annotation_spans` | read_raw_fif reads the annotations of the file into Raw::annotations as mne.io.read_raw_fif sets them; MNE Browse shows them |
 | `mne.io.Raw.get_channel_types` | parity | `InfoBase::channel_type` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.get_data` | parity | `mne_browse:browse.data`; `Raw::read_raw_segment` | `test_fiff_raw_formats_python`, `test_io_read_raw` |  |
 | `mne.io.Raw.load_bad_channels` | parity | `mne_browse:browse.bads.load`, `cli:mne_mark_bad_channels`; `load_bad_channels()` | `test_dsp_preprocessing_python` |  |
@@ -313,7 +314,6 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.chpi.extract_chpi_locs_kit` | missing | — | — | KIT head localisation is not read |
 | `mne.chpi.get_active_chpi` | missing | — | — | no count of active coils over time |
 | `mne.chpi.refit_hpi` | missing | — | — | no refit of the digitized HPI coils |
-| `mne.io.Raw.get_annotation_spans` | missing | — | — | no conversion of annotation spans to the time of the recording |
 | `mne.io.Raw.get_montage` | missing | — | — | no montage from a recording's digitization |
 | `mne.io.Raw.interpolate_to` | missing | — | — | no interpolation to another montage |
 | `mne.io.Raw.reconstruct_proj` | missing | — | — | no reconstruction of the signal the SSP projectors remove |

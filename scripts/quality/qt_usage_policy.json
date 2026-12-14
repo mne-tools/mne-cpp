@@ -703,6 +703,9 @@
       "test_core_annotation_event_utils": {
         "qt_free": true
       },
+      "test_core_annotation_spans": {
+        "qt_free": true
+      },
       "test_core_annotations": {
         "qt_free": true
       },
