@@ -5,149 +5,96 @@ sidebar_label: Build Guide
 
 # WebAssembly Build Guide
 
-This guide shows you how to build MNE-CPP for WebAssembly (Wasm). MNE-CPP uses **multi-threaded** Wasm by default and provides a build script that handles Emscripten setup, CMake configuration, and compilation.
+This guide builds MNE-CPP for the browser. The build uses [Emscripten](https://emscripten.org/) only, without Qt
+(decision D51): the libraries, the examples and the applications on the SDL backend of `mne_viz`, each application a
+page of its own. See [WebAssembly](wasm.mdx) for what runs in the browser and how.
 
 ## Prerequisites
 
-### Qt 6 for WebAssembly
+- **Emscripten SDK.** The build script uses the SDK of the environment (`EMSDK`, as `emsdk_env.sh` sets it) or of
+  `--emsdk-dir`; without either it clones the SDK into `build/emsdk`. CI uses the version `EMSCRIPTEN_VERSION` of
+  `src/3rdparty/external_deps.env` (**6.0.12**).
+- **Eigen** in `src/3rdparty/eigen`, as `./init.sh` downloads it.
+- **CMake** 3.15 or newer and, optionally, **Ninja** (`sudo apt-get install ninja-build`, `brew install ninja`).
 
-You need a Qt 6 installation that includes the **WebAssembly (multi-threaded)** target. Install it via the [Qt Online Installer](https://www.qt.io/download-qt-installer) — select both a desktop target (e.g. `Desktop gcc 64-bit` on Linux or `macOS` on Mac) and the `WebAssembly (multi-threaded)` target. CI currently uses **Qt 6.12.0**.
+SDL3 is Emscripten's port (`-sUSE_SDL=3`): the script builds it into Emscripten's cache once (`embuilder build
+sdl3-mt`). No Qt is needed.
 
-A desktop (host) Qt is required alongside the Wasm Qt because Qt's cross-compilation needs a host toolchain to build code generators and other tools.
+## Build with the Script
 
-### Emscripten SDK
-
-The build script can automatically download and set up the Emscripten SDK for you. If you prefer to install it manually, see [emscripten.org](https://emscripten.org/docs/getting_started/downloads.html). CI currently uses **emsdk 6.0.12**. Qt only accepts the Emscripten version its Wasm binaries were built with, so with a Qt from the Online Installer pass that version instead (Qt 6.12: `--emsdk 5.0.5`).
-
-### System Dependencies
-
-On **Linux**, install the following packages:
-
-```bash
-sudo apt-get install build-essential libgl1-mesa-dev ninja-build
-```
-
-On **macOS**, install Ninja:
+From the repository root:
 
 ```bash
-brew install ninja
-```
-
-### CMake
-
-[CMake](https://cmake.org/download/) **3.15 or higher** is required.
-
-## Build with the Provided Script
-
-MNE-CPP provides a Wasm build script at `scripts/wasm/wasm.sh`. From the repository root:
-
-```bash
-# Set Qt6_DIR to the folder containing wasm_multithread/ and your host Qt (gcc_64/ or macos/)
-export Qt6_DIR=$HOME/Qt/6.12.0
-
 ./scripts/wasm/wasm.sh
 ```
 
-The script will:
-1. Clone and activate the Emscripten SDK (version 6.0.12 by default)
-2. Auto-detect the host Qt path from `Qt6_DIR`
-3. Run `qt-cmake` with `-DWASM=ON`
-4. Build MNE-CPP for WebAssembly
+The script activates Emscripten, configures with `emcmake cmake -DWASM=ON -DMNE_BUILD_QT=OFF
+-DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=OFF` into `build/wasm` and builds. The output lies in `out/wasm`:
 
-Build output is placed in `out/wasm/`.
+| Folder | Content |
+|---|---|
+| `out/wasm/bin` | `index.html` and the pages of the applications: `mne_browse.html`, `mne_analyze.html`, `mne_anonymize_gui.html`, each with its `.js`, `.wasm`, `.data`, `.webmanifest` and icon |
+| `out/wasm/examples` | `ex_viz_sdl.html` and the console examples (compiled only) |
 
 ### Script Options
 
 | Option | Description |
 |--------|-------------|
-| `--emsdk <version>`, `-e` | Set the Emscripten version (default: 6.0.12) |
-| `--qt <path>`, `-q` | Set the Qt installation path manually |
-| `--qt-host <path>` | Set the host Qt path for cross-compilation |
-| `--no-log` | Skip writing `build_info.txt` |
+| `--emsdk <version>`, `-e` | The Emscripten version to install and activate (default: `EMSCRIPTEN_VERSION`) |
+| `--emsdk-dir <dir>` | An emsdk checkout to use |
+| `--jobs <n>`, `-j` | Parallel jobs |
+| `--function-names` | Keep the names of the functions for stack traces in the browser's console |
+| `--werror` | Treat compiler warnings in MNE-CPP sources as errors (as CI does) |
+| `--no-log` | Skip writing `out/wasm/build_info.txt` |
 | `--help`, `-h` | Show help |
-
-Example with explicit paths:
-
-```bash
-./scripts/wasm/wasm.sh --emsdk 6.0.12 --qt $HOME/Qt/6.12.0 --qt-host $HOME/Qt/6.12.0/gcc_64
-```
 
 ## Build Manually
 
-If you prefer to run the steps yourself:
-
 ```bash
-# 1. Set up Emscripten
-git clone https://github.com/emscripten-core/emsdk.git
-cd emsdk
-./emsdk install 6.0.12
-./emsdk activate 6.0.12
-source ./emsdk_env.sh
-cd ..
-
-# 2. Configure and build
-$HOME/Qt/6.12.0/wasm_multithread/bin/qt-cmake \
-  -DQT_HOST_PATH=$HOME/Qt/6.12.0/gcc_64 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DWASM=ON \
-  -S src \
-  -B build/wasm
-
-cmake --build build/wasm --parallel $(nproc)
+source /path/to/emsdk/emsdk_env.sh
+emcmake cmake -G Ninja -S src -B build/wasm -DCMAKE_BUILD_TYPE=Release -DWASM=ON -DMNE_BUILD_QT=OFF \
+  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=OFF \
+  -DEigen3_DIR=$PWD/src/3rdparty/eigen/share/eigen3/cmake -DBINARY_OUTPUT_DIRECTORY=$PWD/out/wasm
+cmake --build build/wasm --target mne_browse
 ```
 
-Adjust `QT_HOST_PATH` to `gcc_64` (Linux) or `macos` (macOS) as appropriate.
+`WASM=ON` sets the options of the browser builds (threads, exceptions, memory, static libraries, `BUILD_VIZ_SDL`) and
+refuses a configuration without Emscripten's toolchain. Eigen's package lies outside Emscripten's sysroot, so its
+folder is given.
 
 ## Run an Application
 
-Navigate to the build output directory and start a local web server:
+Serve `out/wasm/bin` from any static web server and open a page on `localhost` (or over HTTPS):
 
 ```bash
-cd out/wasm/apps
-python3 -m http.server
+python3 -m http.server --directory out/wasm/bin 8000
+# http://localhost:8000/index.html
 ```
 
-Open a Chromium-based browser or Firefox and visit:
+The pages use threads and therefore need a cross-origin isolated page. On a server without the
+`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers, the COI service
+worker of each page (`coi-serviceworker.js`) adds them and reloads the page once; a secure context (HTTPS or
+`localhost`) is needed for that.
 
-```
-http://localhost:8000/mne_analyze.html
-```
+Arguments reach the program through the address: `mne_browse.html?arg=--size&arg=1200x800`; the page adds `--dark`
+when the system uses a dark appearance.
 
-:::caution Cross-Origin Headers
-Multi-threaded Wasm requires the server to send the `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers. Without these headers, `SharedArrayBuffer` is unavailable and the application will **hang silently** in Chrome and Safari (Edge is more permissive).
+## Smoke Test
 
-**Automatic fix (recommended):** Run the post-build script to inject a [COI service worker](https://github.com/nickvdp/coi-serviceworker) that adds these headers client-side — this works on any static host including GitHub Pages:
+`scripts/wasm/smoke_test.py` loads every page in headless Chromium ([Playwright](https://playwright.dev/python/)),
+waits for its first frame, takes a screenshot and fails on any console error; with `--open` it opens a file through
+an application's file picker:
 
 ```bash
-./scripts/wasm/wasm_postbuild.sh out/wasm/apps
+pip install playwright && python3 -m playwright install chromium
+python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots build/wasm-shots \
+  --open resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif \
+  --command mne_browse=browse.open --command mne_analyze=analyze.file.open --command mne_anonymize_gui=anonymize.open
+python3 scripts/wasm/smoke_test.py out/wasm/examples --query arg=--browser --scale 2
 ```
-
-The `wasm.sh` build script runs this automatically. If you build manually with CMake, run the command above after `cmake --build`.
-
-**Alternative for local testing:** Use a server that sends COOP/COEP headers, e.g.:
-
-```bash
-npx coi-serviceworker-server out/wasm/apps
-```
-
-See the [Qt for WebAssembly documentation](https://doc.qt.io/qt-6/wasm.html) for details.
-:::
-
-## Live Demo
-
-Live Wasm builds are available at:
-
-- Stable: [https://mne-cpp.github.io/wasm/mne_analyze.html](https://mne-cpp.github.io/wasm/mne_analyze.html)
-- Nightly: [https://mne-cpp.github.io/wasm/dev/mne_analyze.html](https://mne-cpp.github.io/wasm/dev/mne_analyze.html)
-
-## Notes
-
-- Chromium-based browsers and Firefox provide the best compatibility.
-- Qt3D / QOpenGLWidget is not supported in WebAssembly builds (`-DNO_OPENGL` is implied by `-DWASM=ON`).
-- The Wasm build always uses **static linking** (`BUILD_SHARED_LIBS=OFF`).
 
 ## References
 
-- [Qt for WebAssembly](https://doc.qt.io/qt-6/wasm.html)
 - [Emscripten documentation](https://emscripten.org/docs/)
-- [Qt for WebAssembly wiki](https://wiki.qt.io/Qt_for_WebAssembly)
+- [SDL3 and Emscripten](https://wiki.libsdl.org/SDL3/README-emscripten)
+- [Cross-origin isolation](https://web.dev/articles/coop-coep)

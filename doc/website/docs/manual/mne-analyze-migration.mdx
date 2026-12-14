@@ -28,7 +28,7 @@ lists the MNE-C programs each step replaces.
 |---|---|
 | `mne_analyze` (Qt Widgets, plugins in `bin/mne_analyze_plugins/`) | `mne_analyze`: the window in Qt (`--backend qt`, the default) or SDL3 (`--backend sdl`) |
 | `mne_inspect` | `mne_analyze`: the **Multimodal** tile and the file inspector; [`mne_inspect`](inspect.mdx) 3.0 is the read-only quick viewer on the same core |
-| `mne_inspect` in the browser (Qt for WebAssembly) | The browser build of MNE Analyze without Qt (D51) follows in a later package |
+| `mne_inspect` in the browser (Qt for WebAssembly) | `mne_analyze.html`: MNE Analyze in the browser without Qt, on the SDL backend (D51) |
 | — | `mne_analyze --headless --control`: the commands without a window, for scripts and agents through `mne_mcp` |
 | Plugins, modes **Clinical**/**Research**, the **Appearance** menu | Steps of the cookbook, rail, inspector, command palette (`Ctrl+K`), the layout button that hides and shows tiles and side panels; **Light** and **Dark** (`view.theme`) |
 | Settings and layout in `QSettings` | Sessions (`app.save`, `app.open`) with the subject, files, estimate and view; MNA projects (`analyze.project.write`) |
@@ -125,7 +125,7 @@ the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
 | Video overlay | A `.png` camera frame in the **Multimodal** tile | done |
 | Pick dock | The inspector's **Pick** section: vertex, aparc label, MRI surface RAS, scanner RAS, T1 voxel, value | done |
 | **File › Import/Export MNA project** | `analyze.file.open` and `analyze.project.write` (`.mna` references the files, `.mnx` embeds them) | done |
-| Online (WebAssembly) | The browser build of MNE Analyze without Qt (D51) follows in a later package | open |
+| Online (WebAssembly) | `mne_analyze.html`: MNE Analyze without Qt in the browser, but for the FreeSurfer reconstruction (D51) | done |
 
 ## From MNE Align
 

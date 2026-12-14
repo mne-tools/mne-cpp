@@ -5,7 +5,19 @@ sidebar_label: Testing via CI
 
 # Testing via CI
 
-MNE-CPP provides a GitHub Actions workflow (`wasmtest.yml`) that builds the project for WebAssembly and deploys the result to your fork's `gh-pages` branch. This page explains how to set it up.
+The WebAssembly build is one CI job, [_reusable-wasm.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/_reusable-wasm.yml),
+that pull requests, `staging`, the releases and the `wasm` branch of a fork call. It needs no Qt:
+
+1. Installs **Emscripten 6.0.12** (`EMSCRIPTEN_VERSION` of `src/3rdparty/external_deps.env`) and downloads Eigen.
+2. Builds with `./scripts/wasm/wasm.sh --werror`: the libraries, the examples and the pages of the applications.
+3. Writes the sizes of the `.wasm`, `.js` and `.data` files of every page to the job summary.
+4. Loads every page in headless Chromium with `scripts/wasm/smoke_test.py` (Playwright): each must draw its first
+   frame without a console error, and each application opens `sample_audvis_trunc_raw.fif` of mne-cpp-test-data
+   through its file picker. The screenshots are uploaded as the artifact `wasm-screenshots`.
+5. Uploads the pages as the artifact `wasm-build`, which `staging.yml` (nightly, `wasm/dev`), `main.yml` (releases)
+   and `wasmtest.yml` (forks) deploy.
+
+The rest of this page sets up a fork to deploy its own build to GitHub Pages.
 
 ## Prerequisites
 
@@ -46,24 +58,14 @@ git checkout -b wasm
 git push origin wasm
 ```
 
-This will start a GitHub Actions run that:
-
-1. Sets up **Emscripten 6.0.12** and downloads pre-built **Qt 6.12.0** static Wasm binaries (or triggers a build of those binaries if they don't yet exist).
-2. Downloads host Qt binaries (Linux) needed for cross-compilation.
-3. Builds MNE-CPP for WebAssembly using `./scripts/wasm/wasm.sh --emsdk 6.0.12`.
-4. Injects a **COI service worker** (`coi-serviceworker.js`) into every HTML file to provide the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers required for `SharedArrayBuffer` on GitHub Pages.
-5. Pushes the resulting Wasm artifacts to both the `gh-pages` and `main` branches of your fork.
-
-:::note Build Times
-Building Qt and MNE-CPP for WebAssembly takes significant time on CI runners. Pre-built Qt binaries are cached to speed up subsequent builds.
-:::
+This starts the WebAssembly build above and then pushes its pages to the `gh-pages` and `main` branches of your fork.
 
 ## View the Result
 
 Once the workflow completes, visit:
 
 ```
-https://<your-github-username>.github.io/mne-cpp/mne_analyze.html
+https://<your-github-username>.github.io/mne-cpp/index.html
 ```
 
 It may take a few minutes (or a browser refresh) for GitHub Pages to update.

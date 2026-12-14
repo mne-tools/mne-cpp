@@ -29,7 +29,7 @@ Key characteristics:
 | **Sandboxed** | Operates inside the browser's security sandbox with no direct access to the host file system, network, or hardware. |
 | **No installation** | The application is loaded on demand; the user does not install or update anything. |
 
-MNE-CPP's Wasm build is produced with the [Emscripten](https://emscripten.org/) toolchain and Qt's WebAssembly target. It supports **multi-threaded** execution on Chromium-based browsers and Firefox.
+MNE-CPP's Wasm build is produced with the [Emscripten](https://emscripten.org/) toolchain, without Qt: the applications draw through the SDL backend of `mne_viz` into the page's canvas. It runs **multi-threaded** in current Chrome, Edge, Firefox and Safari.
 
 ---
 
@@ -65,28 +65,34 @@ The following MNE-CPP applications are currently available as WebAssembly builds
   <span>[Full documentation](analyze.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_analyze.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_analyze.html)**</span>
 </div>
 
-The browser build of the 2.x MNE Analyze, a Qt for WebAssembly build, is retired with the 2.x application. MNE
-Analyze 3.0 runs in the browser without Qt, on the SDL backend of `mne_viz` (decision D51); its build follows in a
-later package of the makeover and replaces the former MNE Inspect online as well.
+MNE Analyze 3.0 runs in the browser without Qt, on the SDL backend of `mne_viz` (decision D51): the cookbook from the
+subject to the source estimate, the inspector of every file and the brain view, drawn by the software renderer of
+`mne_viz`. Open files with *Open file* or a subject's folder with *Open a subject*; *Open sample data* asks for the
+folder `MNE-sample-data` (with `subjects/sample` and `MEG/sample`, see the [limits](#limits)) and shows the dSPM of
+the left auditory response, the same peak as on the desktop and in MNE-Python. The FreeSurfer reconstruction
+(`recon-all`, the watershed BEM) needs FreeSurfer's programs and stays on the desktop.
 
 ### MNE Browse {#browse}
 
-The browser build of the 2.x MNE Browse, a Qt for WebAssembly build, is retired with the 2.x application. MNE Browse
-3.0 ([documentation](browse-raw.mdx)) runs in the browser without Qt, on the SDL backend of `mne_viz` (decision D51);
-its build follows in a later package of the makeover.
+<div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem'}}>
+  <span>[Full documentation](browse-raw.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_browse.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_browse.html)**</span>
+</div>
+
+MNE Browse 3.0 runs in the browser in full, without Qt (decision D51): open a raw FIFF, EDF, BDF or BrainVision file
+through the file picker, mark bad channels, filter, find events, apply SSP, average and compute the noise covariance;
+what it writes comes back as a download.
 
 ### MNE Anonymize {#anonymize}
 
 <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem'}}>
-  <span>[Full documentation](anonymize.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_anonymize.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_anonymize.html)**</span>
+  <span>[Full documentation](anonymize.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html)**</span>
 </div>
 
 MNE Anonymize removes or substitutes Protected Health Information (PHI) and Personally Identifiable Information (PII) from FIFF files, following the HIPAA Safe Harbor approach. Handled fields include measurement dates, subject demographics, experimenter name, HIS IDs, project metadata, and hardware MAC addresses. The output file is completely rewritten — hidden or unlinked FIFF tags are never carried over.
 
-The browser build of the 2.x window is retired with it. MNE Anonymize 3.0 runs in the browser without Qt, on the SDL
-backend of `mne_viz` (decision D51): its anonymization works on the bytes of the files you pick, through a file
-service of the browser, so it will load, anonymize and download FIFF files with no data leaving the local machine.
-Its build follows with the browser builds of the other applications. See the [full documentation](anonymize.mdx).
+MNE Anonymize 3.0 runs in the browser in full, without Qt (decision D51): pick the FIFF files, review what changes and
+write them; each anonymized file comes back as a download, and no data leave your computer. See the
+[full documentation](anonymize.mdx).
 
 ---
 
@@ -117,23 +123,24 @@ flowchart LR
 
 1. **One-time download.** When you navigate to the Wasm URL, the browser downloads the static `.html`, `.js`, and `.wasm` files from GitHub Pages (or any other static host). This is the application code — analogous to downloading an installer, but ephemeral.
 2. **Local execution.** The browser's Wasm runtime compiles the binary to native machine code and executes it within its security sandbox. All computation — signal processing, filtering, averaging — happens on the user's CPU.
-3. **File I/O through the virtual file system.** When a user selects a file, the browser reads it into an in-memory virtual file system that the Wasm application can access. Saving/exporting works via the browser's download mechanism.
+3. **File I/O through the virtual file system.** When a user selects a file or a folder, the browser reads it into an in-memory virtual file system that the Wasm application can access. What the application writes comes back through the browser's save dialog or as a download.
 4. **No server-side data processing.** GitHub Pages (or any static host) serves files and nothing else — there is no server-side logic, no database, and no data collection endpoint.
 
 ### Browser Requirements
 
 | Requirement | Details |
 |---|---|
-| **Browser** | Chromium-based (Chrome, Edge, Brave, etc.) or Firefox. Safari has limited multi-threading support. |
-| **HTTP headers** | Multi-threaded Wasm requires `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. These are set by the hosting configuration. |
+| **Browser** | A current Chrome, Edge, Firefox or Safari. |
+| **HTTP headers** | Multi-threaded Wasm requires `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. On static hosts such as GitHub Pages a service worker of each page adds them (it reloads the page once), which needs HTTPS or `localhost`. |
 | **Hardware** | Any modern desktop or laptop. More RAM is beneficial for large datasets. |
 
-### Current Limitations
+### Current Limitations {#limits}
 
-- **3D visualization.** The 3-D brain scene, drawn by the QRhi renderer of `mne_viz_qt`, provides 3D rendering in the browser via WebGL. Some advanced 3D features may behave differently across browsers.
-- **Static linking only.** The Wasm build uses `BUILD_SHARED_LIBS=OFF` — all libraries are linked statically into the final binary.
-- **Initial load time.** The Wasm binary and supporting JavaScript can be several tens of megabytes. First load requires a reasonably fast connection; subsequent loads benefit from browser caching.
-- **File size.** Very large FIFF files may approach browser memory limits, particularly on 32-bit browser processes.
+- **Memory.** The files you open are read into the page's memory, at most 4 GB for everything: open the files and folders an analysis needs rather than a whole data set. For the MNE sample data in MNE Analyze, a folder `MNE-sample-data` with `subjects/sample/surf`, `subjects/sample/label`, `subjects/sample/mri/T1.mgz` and `MEG/sample/sample_audvis-ave.fif`, `sample_audvis-meg-oct-6-meg-inv.fif` and `sample_audvis_raw-trans.fif` (about 125 MB) suffices.
+- **No programs.** A browser cannot start programs: FreeSurfer's reconstruction and Python stay on the desktop.
+- **One window.** Undocked tiles stay in the page; maximise a tile instead.
+- **Drawing** is done by the software renderer of `mne_viz`; a WebGPU renderer follows once measured necessary.
+- **Initial load time.** The pages download 5 to 11 MB of WebAssembly (2 to 4 MB compressed) once; later loads come from the browser's cache.
 
 ---
 
@@ -142,7 +149,7 @@ flowchart LR
 If you want to build MNE-CPP for WebAssembly yourself — for development, testing, or self-hosting — see the developer documentation:
 
 - **[WebAssembly Overview](/docs/development/wasm)** — Architecture and limitations
-- **[Build Guide](/docs/development/wasm-buildguide)** — Step-by-step build instructions using Emscripten and Qt
+- **[Build Guide](/docs/development/wasm-buildguide)** — Step-by-step build instructions using Emscripten
 - **[Testing via CI](/docs/development/wasm-testing)** — Automated builds and deployment to GitHub Pages
 
 ---
