@@ -5930,6 +5930,116 @@
       "python_url": null
     },
     {
+      "name": "ErpWindow",
+      "module": "stats",
+      "header": "stats/erp_measures.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_stats_erp_measures",
+      "example": "ex_stats",
+      "example_snippet": [
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 17,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "notes": "Window, channels and channel average of the ERP measures (start, stop, picks, average of mne.stats.erp)."
+    },
+    {
+      "name": "ErpPeak",
+      "module": "stats",
+      "header": "stats/erp_measures.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.stats.erp.compute_peak",
+      "sklearn": null,
+      "test": "test_stats_erp_measures",
+      "example": "ex_stats",
+      "example_snippet": [
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 18,
+      "guide": null,
+      "python_equiv": "mne.stats.erp.compute_peak",
+      "python_url": null,
+      "notes": "Peak latency and amplitude per channel, a row of compute_erp_peak()."
+    },
+    {
+      "name": "ErpArea",
+      "module": "stats",
+      "header": "stats/erp_measures.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.stats.erp.compute_area",
+      "sklearn": null,
+      "test": "test_stats_erp_measures",
+      "example": "ex_stats",
+      "example_snippet": [
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 19,
+      "guide": null,
+      "python_equiv": "mne.stats.erp.compute_area",
+      "python_url": null,
+      "notes": "Area under the curve per channel, a row of compute_erp_area()."
+    },
+    {
+      "name": "ErpFractionalPeak",
+      "module": "stats",
+      "header": "stats/erp_measures.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.stats.erp.compute_frac_peak_latency",
+      "sklearn": null,
+      "test": "test_stats_erp_measures",
+      "example": "ex_stats",
+      "example_snippet": [
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 20,
+      "guide": null,
+      "python_equiv": "mne.stats.erp.compute_frac_peak_latency",
+      "python_url": null,
+      "notes": "Fractional peak onset and offset per channel, a row of compute_erp_fractional_peak_latency()."
+    },
+    {
+      "name": "ErpFractionalArea",
+      "module": "stats",
+      "header": "stats/erp_measures.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.stats.erp.compute_frac_area_latency",
+      "sklearn": null,
+      "test": "test_stats_erp_measures",
+      "example": "ex_stats",
+      "example_snippet": [
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 21,
+      "guide": null,
+      "python_equiv": "mne.stats.erp.compute_frac_area_latency",
+      "python_url": null,
+      "notes": "Fractional area latency per channel, a row of compute_erp_fractional_area_latency()."
+    },
+    {
       "name": "DigitizedPointSet",
       "module": "acq",
       "header": "acq/devices/polhemus/digitized_point_set.h",

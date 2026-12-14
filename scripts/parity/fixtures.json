@@ -465,6 +465,14 @@
         "src/tests/test_stats_covariance_estimation/data/covariance_oracle.json": "944ecd89b49aab19155f0213fa7d655e527addb58128fd80eb2763bffcf710d2"
       }
     },
+    "test_stats_erp_measures": {
+      "generators": [
+        "src/tests/test_stats_erp_measures/data/make_erp_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_stats_erp_measures/data/erp_oracle.json": "e817448732b7b34aed5d51bec344efc93d31081e1686d5667e7da6bd9fdfb679"
+      }
+    },
     "test_tool_conversion_extended": {
       "generators": [
         "src/tests/test_tool_conversion_extended/data/make_conversion_fixtures.py"

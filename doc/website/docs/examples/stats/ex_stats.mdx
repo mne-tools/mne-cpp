@@ -12,11 +12,11 @@ Statistics library on small literal data sets with known answers.
 
 <ExampleFacts name="ex_stats" />
 
-**Libraries:** [Statistics](../../api/stats/index.mdx), [Visualization](../../api/viz/index.mdx)
+**Libraries:** [Statistics](../../api/stats/index.mdx), [Visualization](../../api/viz/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
-The expected numbers come from scipy 1.16 (t- and F-tests), scikit-learn (Ledoit-Wolf, OAS) and MNE-Python 1.11 (FDR, Bonferroni) on the same arrays, or from closed forms. The example exits non-zero if any value disagrees.
+The expected numbers come from scipy 1.16 (t- and F-tests), scikit-learn (Ledoit-Wolf, OAS) and MNE-Python 1.11 (FDR, Bonferroni) on the same arrays, or from closed forms (the ERP peak, area and fractional latencies). The example exits non-zero if any value disagrees.
 
 ## Results
 
@@ -49,6 +49,11 @@ The documented classes this example uses most:
 - [Adjacency](../../api/stats/adjacency.mdx)
 - [ClusterPermutationTest](../../api/stats/cluster-permutation-test.mdx)
 - [CovarianceEstimator](../../api/stats/covariance-estimator.mdx)
+- [ErpArea](../../api/stats/erp-area.mdx)
+- [ErpFractionalArea](../../api/stats/erp-fractional-area.mdx)
+- [ErpFractionalPeak](../../api/stats/erp-fractional-peak.mdx)
+- [ErpPeak](../../api/stats/erp-peak.mdx)
+- [ErpWindow](../../api/stats/erp-window.mdx)
 - [FTest](../../api/stats/f-test.mdx)
 - [FactorAnalysisCovariance](../../api/stats/factor-analysis-covariance.mdx)
 - [MultipleComparisonCorrection](../../api/stats/multiple-comparison-correction.mdx)
@@ -73,13 +78,14 @@ The documented classes this example uses most:
  *
  * The expected numbers come from scipy 1.16 (t- and F-tests), scikit-learn
  * (Ledoit-Wolf, OAS) and MNE-Python 1.11 (FDR, Bonferroni) on the same arrays,
- * or from closed forms. The example exits non-zero if any value disagrees.
+ * or from closed forms (the ERP peak, area and fractional latencies). The example exits non-zero if any value disagrees.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/core/core.h>
 #include <mne/stats/stats.h>
 #include <mne/viz/viz.h>
 
@@ -290,6 +296,30 @@ int main()
     // The observed statistic counts as one permutation, so p >= 1 / (500 + 1) as in MNE-Python
     ok &= expect(clusterOk && clusterP >= 1.0 / 501.0 && clusterP < 0.05,
                  std::format("channels 2-4 form one negative cluster, 1/501 <= p {:g} < 0.05", clusterP));
+
+    //! [erp_measures_usage]
+    // One channel at 100 Hz from 0 to 0.1 s: a positive deflection peaking at 30 ms and a negative one at 80 ms
+    Evoked erp;
+    erp.info.sfreq = 100.0;
+    erp.info.ch_names = {"Cz"};
+    erp.first = 0;
+    erp.last = 10;
+    erp.data.resize(1, 11);
+    erp.data << 0, 1, 2, 3, 2, 1, 0, -1, -2, -1, 0;
+    ErpWindow early;
+    early.stop = 0.06; // 0 to 60 ms
+    const ErpPeak n1 = compute_erp_peak(erp, {}, ErpPeakMode::Negative).value().front();
+    const ErpArea p1Area = compute_erp_area(erp, early, ErpAreaMode::Positive).value().front();
+    const ErpFractionalPeak p1Half = compute_erp_fractional_peak_latency(erp, 0.5, early).value().front();
+    const ErpFractionalArea p1Median = compute_erp_fractional_area_latency(erp, 0.5, {}, ErpAreaMode::Integral).value().front();
+    //! [erp_measures_usage]
+    // Closed forms of the trapezoids: the positive lobe has the area 0.09, the signed area is 0.05 and its half,
+    // 0.025, is passed at 30 ms (running area 0.005, 0.02, 0.045)
+    ok &= expect(std::fabs(n1.latency - 0.08) < 1e-12 && n1.amplitude == -2.0, std::format("negative peak {} at {} s = -2 at 0.08 s", n1.amplitude, n1.latency));
+    ok &= expect(std::fabs(p1Area.area - 0.09) < 1e-12, std::format("area of the positive lobe {:g} = 0.09", p1Area.area));
+    ok &= expect(std::fabs(p1Half.onset - 0.02) < 1e-12 && std::fabs(p1Half.offset - 0.05) < 1e-12,
+                 std::format("half of the peak reached at {} s and left at {} s = 0.02 and 0.05", p1Half.onset, p1Half.offset));
+    ok &= expect(std::fabs(p1Median.latency - 0.03) < 1e-12, std::format("half of the signed area reached at {} s = 0.03", p1Median.latency));
 
     //! [stats_cluster_map_figure]
     // A (channel x time) map: 16 channels on a line, 40 samples, 12 subjects; condition B carries a planted effect

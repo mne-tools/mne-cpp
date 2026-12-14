@@ -2088,7 +2088,8 @@
       "library": "stats",
       "libraries": [
         "stats",
-        "viz"
+        "viz",
+        "core"
       ],
       "tasks": [
         "statistics-ml"

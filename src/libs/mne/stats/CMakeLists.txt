@@ -13,6 +13,7 @@ set(SOURCES
     cluster_permutation_test.cpp
     covariance_estimator.cpp
     covariance_estimation.cpp
+    erp_measures.cpp
 )
 
 set(HEADERS
@@ -26,6 +27,7 @@ set(HEADERS
     cluster_permutation_test.h
     covariance_estimator.h
     covariance_estimation.h
+    erp_measures.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

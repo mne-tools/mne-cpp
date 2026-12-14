@@ -1442,6 +1442,9 @@
       "test_stats_covariance_estimator": {
         "qt_free": true
       },
+      "test_stats_erp_measures": {
+        "qt_free": true
+      },
       "test_surface_checks": {
         "qt_free": true
       },

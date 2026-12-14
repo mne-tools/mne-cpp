@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 223,
+   "parity": 227,
    "partial": 267,
-   "missing": 450,
+   "missing": 446,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 23.7,
+  "parity_share": 24.1,
   "by_area": {
    "io": {
     "parity": 8,
@@ -198,13 +198,13 @@
     "parity_share": 0.0
    },
    "statistics": {
-    "parity": 15,
+    "parity": 19,
     "partial": 0,
-    "missing": 16,
+    "missing": 12,
     "out-of-scope": 0,
     "total": 31,
     "in_scope": 31,
-    "parity_share": 48.4
+    "parity_share": 61.3
    },
    "anatomy": {
     "parity": 31,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 221,
+    "parity": 225,
     "partial": 252,
-    "missing": 400,
+    "missing": 396,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 25.3
+    "parity_share": 25.8
    },
    "mne-bids": {
     "parity": 2,
@@ -11058,6 +11058,118 @@
    "deprecated": false
   },
   {
+   "python": "mne.stats.erp.compute_area",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_erp_area()",
+    "ErpArea"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_stats_erp_measures",
+     "generators": [
+      "src/tests/test_stats_erp_measures/data/make_erp_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_stats_erp_measures/data/erp_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_area_latency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_erp_fractional_area_latency()",
+    "ErpFractionalArea"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_stats_erp_measures",
+     "generators": [
+      "src/tests/test_stats_erp_measures/data/make_erp_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_stats_erp_measures/data/erp_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_frac_peak_latency",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_erp_fractional_peak_latency()",
+    "ErpFractionalPeak"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_stats_erp_measures",
+     "generators": [
+      "src/tests/test_stats_erp_measures/data/make_erp_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_stats_erp_measures/data/erp_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "the onset is that of the deflection of the peak (searched back from the peak, Luck 2014); MNE-Python 1.13.2 takes the first sample of the window at or above the fraction, an earlier deflection in 88 channel rows of the oracle (reported upstream)",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.stats.erp.compute_peak",
+   "package": "mne",
+   "kind": "function",
+   "area": "statistics",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "compute_erp_peak()",
+    "ErpPeak"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_stats_erp_measures",
+     "generators": [
+      "src/tests/test_stats_erp_measures/data/make_erp_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_stats_erp_measures/data/erp_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.stats.f_oneway",
    "package": "mne",
    "kind": "function",
@@ -11339,66 +11451,6 @@
    "oracles": [],
    "differences": "",
    "note": "bootstrap CI not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.stats.erp.compute_area",
-   "package": "mne",
-   "kind": "function",
-   "area": "statistics",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the ERP area and latency measures are not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.stats.erp.compute_frac_area_latency",
-   "package": "mne",
-   "kind": "function",
-   "area": "statistics",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the ERP area and latency measures are not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.stats.erp.compute_frac_peak_latency",
-   "package": "mne",
-   "kind": "function",
-   "area": "statistics",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the ERP area and latency measures are not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.stats.erp.compute_peak",
-   "package": "mne",
-   "kind": "function",
-   "area": "statistics",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the ERP area and latency measures are not ported",
    "view": "",
    "reason": "",
    "deprecated": false

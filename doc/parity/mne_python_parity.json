@@ -5188,19 +5188,40 @@
   },
   {
    "python": "mne.stats.erp.compute_area",
-   "note": "the ERP area and latency measures are not ported"
+   "api": [
+    "compute_erp_area()"
+   ],
+   "oracles": [
+    "test_stats_erp_measures"
+   ]
   },
   {
    "python": "mne.stats.erp.compute_frac_area_latency",
-   "note": "the ERP area and latency measures are not ported"
+   "api": [
+    "compute_erp_fractional_area_latency()"
+   ],
+   "oracles": [
+    "test_stats_erp_measures"
+   ]
   },
   {
    "python": "mne.stats.erp.compute_frac_peak_latency",
-   "note": "the ERP area and latency measures are not ported"
+   "api": [
+    "compute_erp_fractional_peak_latency()"
+   ],
+   "oracles": [
+    "test_stats_erp_measures"
+   ],
+   "note": "the onset is that of the deflection of the peak (searched back from the peak, Luck 2014); MNE-Python 1.13.2 takes the first sample of the window at or above the fraction, an earlier deflection in 88 channel rows of the oracle (reported upstream)"
   },
   {
    "python": "mne.stats.erp.compute_peak",
-   "note": "the ERP area and latency measures are not ported"
+   "api": [
+    "compute_erp_peak()"
+   ],
+   "oracles": [
+    "test_stats_erp_measures"
+   ]
   },
   {
    "python": "mne.stats.erp.compute_sme",

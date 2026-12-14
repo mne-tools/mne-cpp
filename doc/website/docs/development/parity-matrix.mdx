@@ -17,8 +17,8 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **223**, partial **267**, missing **450**, out of scope **250**.
-- Machine-rendered share at parity: **23.7 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **227**, partial **267**, missing **446**, out of scope **250**.
+- Machine-rendered share at parity: **24.1 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -31,7 +31,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
-| Statistics | Statistics | 15 | 0 | 16 | 0 | 31 | 48.4 % |
+| Statistics | Statistics | 19 | 0 | 12 | 0 | 31 | 61.3 % |
 | Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
 | Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 221 | 252 | 400 | 249 | 1122 | 25.3 % |
+| mne | 225 | 252 | 396 | 249 | 1122 | 25.8 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -650,7 +650,7 @@ mne-connectivity: spectral, envelope and effective connectivity.
 
 Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 
-15 at parity, 0 partial, 16 missing, 0 out of scope.
+19 at parity, 0 partial, 12 missing, 0 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -660,6 +660,10 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 | `mne.spatio_temporal_tris_adjacency` | parity | `Adjacency` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.bonferroni_correction` | parity | `MultipleComparisonCorrection::bonferroni`, `MultipleComparisonCorrection` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.combine_adjacency` | parity | `Adjacency::combine`, `Adjacency` | `test_stats_cluster_permutation_test` | integer dimensions via Adjacency::chain |
+| `mne.stats.erp.compute_area` | parity | `compute_erp_area()`, `ErpArea` | `test_stats_erp_measures` |  |
+| `mne.stats.erp.compute_frac_area_latency` | parity | `compute_erp_fractional_area_latency()`, `ErpFractionalArea` | `test_stats_erp_measures` |  |
+| `mne.stats.erp.compute_frac_peak_latency` | parity | `compute_erp_fractional_peak_latency()`, `ErpFractionalPeak` | `test_stats_erp_measures` | the onset is that of the deflection of the peak (searched back from the peak, Luck 2014); MNE-Python 1.13.2 takes the first sample of the window at or above the fraction, an earlier deflection in 88 channel rows of the oracle (reported upstream) |
+| `mne.stats.erp.compute_peak` | parity | `compute_erp_peak()`, `ErpPeak` | `test_stats_erp_measures` |  |
 | `mne.stats.f_oneway` | parity | `ClusterPermutationTest`, `FTest` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.fdr_correction` | parity | `MultipleComparisonCorrection::fdr`, `MultipleComparisonCorrection` | `test_stats_cluster_permutation_test` |  |
 | `mne.stats.permutation_cluster_1samp_test` | parity | `ClusterPermutationTest::oneSamplePermutationTest` | `test_stats_cluster_permutation_test` |  |
@@ -674,10 +678,6 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 | `mne.spatial_inter_hemi_adjacency` | missing | — | — | no inter-hemisphere adjacency |
 | `mne.spatio_temporal_dist_adjacency` | missing | — | — | no distance-based source adjacency |
 | `mne.stats.bootstrap_confidence_interval` | missing | — | — | bootstrap CI not ported |
-| `mne.stats.erp.compute_area` | missing | — | — | the ERP area and latency measures are not ported |
-| `mne.stats.erp.compute_frac_area_latency` | missing | — | — | the ERP area and latency measures are not ported |
-| `mne.stats.erp.compute_frac_peak_latency` | missing | — | — | the ERP area and latency measures are not ported |
-| `mne.stats.erp.compute_peak` | missing | — | — | the ERP area and latency measures are not ported |
 | `mne.stats.erp.compute_sme` | missing | — | — | no standardised measurement error |
 | `mne.stats.f_mway_rm` | missing | — | — | RM-ANOVA not ported |
 | `mne.stats.f_threshold_mway_rm` | missing | — | — | RM-ANOVA threshold not ported |

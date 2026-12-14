@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 695 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 701 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -99,6 +99,12 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **compute_bridged_electrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
 - **compute_electrical_distance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
+- **compute_erp_area** `[fn]` in [mne](/docs/api/core/) — The area under the curve of an evoked response per channel, as mne.stats.erp.compute_area(evoked, start, stop,
+picks, mode, average): the trapezoidal integral over the samples of the window of the rectified, clipped or unchanged signal.
+- **compute_erp_fractional_area_latency** `[fn]` in [mne](/docs/api/core/) — The latency at which an evoked response reaches a fraction of its area, as mne.stats.erp.compute_frac_area_latency(evoked, frac, start, stop, picks, mode, average): the first sample at which the running trapezoidal area divided by the area of the window is at least `fraction` (NaN for a channel without area, with a warning).
+- **compute_erp_fractional_peak_latency** `[fn]` in [mne](/docs/api/core/) — The latencies at which an evoked response reaches and leaves a fraction of its peak, as mne.stats.erp.compute_frac_peak_latency(evoked, frac, start, stop, picks, mode, average, strict).
+- **compute_erp_peak** `[fn]` in [mne](/docs/api/core/) — The peak amplitude and latency of an evoked response per channel, as mne.stats.erp.compute_peak(evoked, start,
+stop, picks, mode, average, strict): the first sample of the window with the largest absolute, negative or positive value.
 - **compute_filtered_average** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
 - **compute_lof_scores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
 - **compute_maxwell_basis** `[fn]` in [mne](/docs/api/core/) — The SSS basis of mne.preprocessing.compute_maxwell_basis(info, origin, int_order, ext_order, calibration, ...).
@@ -184,6 +190,8 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **EngineErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing a message.
 - **EngineExpected** `[type]` in [mne](/docs/api/core/) — A value or the [`EngineError`](/docs/api/engine/engine-error) why there is none (control path).
 - **epochs_covariance** `[fn]` in [mne](/docs/api/core/)
+- **ErpAreaMode** `[enum]` in [mne](/docs/api/core/) — What an area measure integrates (mode of mne.stats.erp.compute_area).
+- **ErpPeakMode** `[enum]` in [mne](/docs/api/core/) — Which deflection a peak measure looks for (mode of mne.stats.erp.compute_peak).
 - **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
 - **estimate_covariance** `[fn]` in [mne](/docs/api/core/) — Estimates the noise covariance of samples by each method of `estimation`, as mne.compute_covariance(epochs, method, method_params, cv, scalings, rank, return_estimators=True) does with the samples of the epochs.
 - **estimate_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Estimates the MRI fiducials of a subject through fsaverage, as mne.coreg.get_mni_fiducials: the fiducials of fsaverage (MNI305) mapped by the inverse of the subject's MRI to MNI transform (mri/transforms/talairach.xfm and the scanner RAS of mri/orig.mgz, else mri/T1.mgz).

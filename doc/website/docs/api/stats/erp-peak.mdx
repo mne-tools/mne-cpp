@@ -1,0 +1,75 @@
+---
+id: erp-peak
+title: "mne::ErpPeak"
+sidebar_label: ErpPeak
+sidebar_position: 18
+---
+
+# ErpPeak
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/erp_measures.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/erp_measures.h)
+
+:::info[Python equivalent]
+`mne.stats.erp.compute_peak` in MNE-Python.
+:::
+
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/erp_measures.h>`
+
+```cpp
+struct mne::ErpPeak
+```
+
+The peak of a channel (a row of the data frame of mne.stats.erp.compute_peak).
+
+```cpp title="src/examples/ex_stats/main.cpp"
+// One channel at 100 Hz from 0 to 0.1 s: a positive deflection peaking at 30 ms and a negative one at 80 ms
+Evoked erp;
+erp.info.sfreq = 100.0;
+erp.info.ch_names = {"Cz"};
+erp.first = 0;
+erp.last = 10;
+erp.data.resize(1, 11);
+erp.data << 0, 1, 2, 3, 2, 1, 0, -1, -2, -1, 0;
+ErpWindow early;
+early.stop = 0.06; // 0 to 60 ms
+const ErpPeak n1 = compute_erp_peak(erp, {}, ErpPeakMode::Negative).value().front();
+const ErpArea p1Area = compute_erp_area(erp, early, ErpAreaMode::Positive).value().front();
+const ErpFractionalPeak p1Half = compute_erp_fractional_peak_latency(erp, 0.5, early).value().front();
+const ErpFractionalArea p1Median = compute_erp_fractional_area_latency(erp, 0.5, {}, ErpAreaMode::Integral).value().front();
+```
+
+---
+
+## Example
+
+- Start here: [ex_stats](../../examples/stats/ex_stats.mdx) — Statistics library on small literal data sets with known answers.
+- Full source: [`src/examples/ex_stats/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_stats/main.cpp)
+- Build target: `ex_stats` (runs under CTest)
+
+## Used in examples
+
+### [ex_stats](../../examples/stats/ex_stats.mdx)
+
+Statistics library on small literal data sets with known answers.
+
+````cpp title="src/examples/ex_stats/main.cpp, line 241"
+erp.data << 0, 1, 2, 3, 2, 1, 0, -1, -2, -1, 0;
+ErpWindow early;
+early.stop = 0.06; // 0 to 60 ms
+const ErpPeak n1 = compute_erp_peak(erp, {}, ErpPeakMode::Negative).value().front();
+const ErpArea p1Area = compute_erp_area(erp, early, ErpAreaMode::Positive).value().front();
+const ErpFractionalPeak p1Half = compute_erp_fractional_peak_latency(erp, 0.5, early).value().front();
+const ErpFractionalArea p1Median = compute_erp_fractional_area_latency(erp, 0.5, {}, ErpAreaMode::Integral).value().front();
+// Closed forms of the trapezoids: the positive lobe has the area 0.09, the signed area is 0.05 and its half,
+// 0.025, is passed at 30 ms (running area 0.005, 0.02, 0.045)
+ok &= expect(std::fabs(n1.latency - 0.08) < 1e-12 && n1.amplitude == -2.0, std::format("negative peak {} at {} s = -2 at 0.08 s", n1.amplitude, n1.latency));
+ok &= expect(std::fabs(p1Area.area - 0.09) < 1e-12, std::format("area of the positive lobe {:g} = 0.09", p1Area.area));
+ok &= expect(std::fabs(p1Half.onset - 0.02) < 1e-12 && std::fabs(p1Half.offset - 0.05) < 1e-12,
+             std::format("half of the peak reached at {} s and left at {} s = 0.02 and 0.05", p1Half.onset, p1Half.offset));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

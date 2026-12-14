@@ -380,7 +380,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/stats/covariance-estimation',
         'api/stats/covariance-method-params',
         'api/stats/covariance-rank',
-        'api/stats/covariance-estimate'
+        'api/stats/covariance-estimate',
+        'api/stats/erp-window',
+        'api/stats/erp-peak',
+        'api/stats/erp-area',
+        'api/stats/erp-fractional-peak',
+        'api/stats/erp-fractional-area'
       ],
     },
     {
