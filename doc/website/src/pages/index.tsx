@@ -16,19 +16,49 @@ import styles from './index.module.css';
 const applications = [
     {
         title: 'MNE Scan',
-        description: 'Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents.',
+        description: 'Acquisition and online processing of MEG, EEG and fNIRS: averaging, covariance, head position and source estimates during the recording.',
         link: '/docs/manual/scan',
         icon: 'img/icon_mne_scan_256x256.png',
     },
     {
         title: 'MNE Analyze',
-        description: 'Visualization, filtering, averaging, co-registration, and source localization.',
+        description: 'Source analysis along the MNE cookbook, from the MRI to dSPM, sLORETA and eLORETA on the cortex, each step equal to MNE-Python.',
         link: '/docs/manual/analyze',
         icon: 'img/icon_mne-analyze_256x256.png',
     },
     {
+        title: 'MNE Browse',
+        description: 'Raw data: bad channels, filtering, events and annotations, SSP, averaging and the noise covariance.',
+        link: '/docs/manual/browse-raw',
+        icon: 'img/icon_mne-browse_256x256.png',
+    },
+    {
+        title: 'MNE Inspect',
+        description: 'A quick read-only viewer for every file MNE reads, each in the view that suits it.',
+        link: '/docs/manual/inspect',
+        icon: 'img/icon_mne_inspect_256x256.png',
+    },
+    {
+        title: 'MNE Anonymize',
+        description: 'Removing personal information from FIFF files, in a window, on the command line and by agents.',
+        link: '/docs/manual/anonymize',
+        icon: 'img/icon_mne_anonymize_256x256.png',
+    },
+    {
+        title: 'MNE Digitize',
+        description: 'Digitizing fiducials, HPI coils, EEG electrodes and the head shape before a measurement.',
+        link: '/docs/manual/digitize',
+        icon: 'img/icon_mne_digitize_256x256.png',
+    },
+    {
+        title: 'MNE-CPP',
+        description: 'The launcher: installs, updates and starts the applications, tools and runtimes from the menu bar.',
+        link: '/docs/manual/launcher',
+        icon: 'img/icon_mne_launcher_256x256.png',
+    },
+    {
         title: 'C++ Library',
-        description: '23 cross-platform libraries on Eigen and standard C++; Qt only in the Qt backend of the visualization. Build your own neuroscience applications.',
+        description: '23 cross-platform libraries on Eigen and standard C++; Qt only in the Qt backend of the visualization.',
         link: '/docs/api',
         icon: 'img/icon_mne-lib_256x256.png',
     },
@@ -131,7 +161,7 @@ export default function Home(): React.JSX.Element {
                     <div className="container">
                         <div className="row">
                             {applications.map((app, idx) => (
-                                <div key={idx} className="col col--4">
+                                <div key={idx} className="col col--3">
                                     <Link to={app.link} className={styles.appCard}>
                                         <img src={app.icon} alt="" className={styles.appIcon} width={72} height={72} />
                                         <Heading as="h3" className={styles.appTitle}>{app.title}</Heading>
@@ -144,35 +174,55 @@ export default function Home(): React.JSX.Element {
                     </div>
                 </section>
 
-                {/* Why MNE-CPP */}
-                <section className={styles.statement} aria-labelledby="why-mne-cpp">
-                    <div className="container text--center">
-                        <Heading as="h2" id="why-mne-cpp" className={styles.sectionTitle}>Why MNE-CPP</Heading>
-                        <p className={styles.statementLead}>
-                            Understanding the language of the brain is one of the great scientific challenges of our
-                            time. Advances in artificial intelligence are opening new avenues to investigate how neural
-                            activity gives rise to perception, cognition and intention.
-                        </p>
-                        <p className={styles.statementClaim}>
-                            We believe that the knowledge we gain about the brain and the computational methods that
-                            enable its discovery should be openly accessible to everyone.
+                {/* What MNE-CPP is */}
+                <section className={styles.statement} aria-labelledby="what-mne-cpp-is">
+                    <div className="container">
+                        <Heading as="h2" id="what-mne-cpp-is" className={clsx(styles.sectionTitle, 'text--center')}>What MNE-CPP is</Heading>
+                        <p className={styles.statementBody}>
+                            MNE-CPP implements the MEG and EEG analysis of <Link to="https://mne.tools">MNE</Link> in
+                            C++. It is meant for two settings that a Python environment serves less well: processing
+                            during an acquisition, with a latency bound per data block, and standalone applications
+                            that run without Python, on a desktop, in a web browser or on embedded hardware.
                         </p>
                         <p className={styles.statementBody}>
-                            Our mission is to build an open computational foundation that brings together biophysical
-                            modelling, signal processing and artificial intelligence to understand, decode and interact
-                            with the brain in real time.
+                            Results are checked against MNE-Python. Wherever a computation has an MNE-Python
+                            counterpart, the test suite compares the two on the MNE sample data, both the values and
+                            where the results land: the dSPM estimate of the auditory response, for example, peaks on
+                            the same cortical vertex, on the left superior temporal gyrus, in both. A
+                            generated <Link to="/docs/development/parity-matrix">parity matrix</Link> tracks the 913
+                            public MNE-Python functions in scope; 223 of them (24 %) are reproduced and tested today,
+                            preprocessing more than half.
                         </p>
+                        <ul className={styles.statementBody}>
+                            <li><strong>Acquisition</strong> from MEG and EEG systems (MEGIN, BabyMEG, BrainAmp, eego,
+                                g.USBamp, TMSi, Natus, FieldTrip buffer, LSL, BrainFlow), with averaging, noise covariance, head position
+                                and source estimates computed during the recording.</li>
+                            <li><strong>Source imaging</strong> from the subject's MRI to the cortex: source spaces and
+                                BEM, head-to-MRI coregistration, forward model, noise covariance, MNE, dSPM, sLORETA and
+                                eLORETA, beamformers, dipole fitting, morphing to a template brain.</li>
+                            <li><strong>Preprocessing</strong>: filtering, Maxwell filtering, SSP, ICA, bad-channel
+                                detection.</li>
+                            <li>Six applications and a launcher on one application frame, 80+ command-line tools and 23 libraries.
+                                Every action of an application is a command that scripts and AI agents can call
+                                (MCP).</li>
+                        </ul>
                         <p className={styles.statementBody}>
-                            From investigating the principles of neural computation to developing adaptive experimental
-                            paradigms, brain–computer interfaces and closed-loop neurotechnology, we want to advance our
-                            understanding of the brain and contribute to restoring lost human abilities.
+                            Where it is going: models trained on large collections of brain recordings now map neural
+                            activity to representations of perception and language. MNE-CPP is being extended to run
+                            such brain foundation models natively, through ONNX Runtime, next to the biophysical source
+                            models and during an acquisition, so that an experiment can adapt to the activity it
+                            measures, and so that decoding results can be compared with established methods on the
+                            same data. The models are validated against their reference implementations like every
+                            other method.
                         </p>
-                        <p className={styles.statementBody}>
-                            Bring your scientific questions, ideas, models and code. Let's build it together.
+                        <p className={clsx(styles.statementBody, 'text--center')}>
+                            Contributions of data formats, devices, methods and validation data are welcome.
                         </p>
-                        <Link className="button button--primary button--lg" to="/docs/development/contribute">
-                            Contribute
-                        </Link>
+                        <div className="text--center">
+                            <Link className="button button--primary button--lg" to="/docs/development/contribute">
+                                Contribute
+                            </Link>
+                        </div>
                     </div>
                 </section>
 

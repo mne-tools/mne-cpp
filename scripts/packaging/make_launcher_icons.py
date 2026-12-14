@@ -27,7 +27,8 @@ without the wordmark and without the crosses beside it. This script extracts the
 ``resources/design/logos/MNE-CPP_Brain.svg`` and renders, with ``rsvg-convert`` for exact colours:
 
 * ``icon_mne_launcher_<n>x<n>.png`` and ``icon_mne_launcher.ico``: the brain on a white square (the frame reads RGB
-  PNGs only, and the window draws it as a rounded square like the other applications' icons),
+  PNGs only, and the window draws it as a rounded square like the other applications' icons), and the website's
+  ``icon_mne_launcher_256x256.png``,
 * ``mne_launcher.iconset`` and ``mne_launcher.icns``: the macOS icon, the brain on the white rounded body
   (scripts/packaging/make_macos_app_icon.py),
 * ``icon_mne_launcher_menubar_mask_44x44.png``: the coverage of the monochrome menu-bar icon of macOS (a template
@@ -123,7 +124,7 @@ ICONS = [
     LetterIcon("mne_browse", "Br", (91, 186, 71), "src/apps/mne_browse/Resources/Images/ApplicationIcons", "icon_browse", "mne_browse",
                (("doc/website/static/img/icon_mne-browse_256x256.png", 256),)),
     LetterIcon("mne_anonymize", "Az", (94, 53, 177), "src/apps/mne_anonymize/app/resources/images/appIcons", "icon_mne_anonymize", "mne_anonymize",
-               (("resources/mne_anonymize/images/mne_anonymize_logo_128.png", 128),)),
+               (("resources/mne_anonymize/images/mne_anonymize_logo_128.png", 128), ("doc/website/static/img/icon_mne_anonymize_256x256.png", 256))),
     LetterIcon("mne_digitize", "Dg", (0, 122, 116), "src/apps/mne_digitize/app/resources/images/appIcons", "icon_mne_digitize", "mne_digitize",
                (("resources/mne_digitize/images/mne_digitize_logo_128.png", 128), ("doc/website/static/img/icon_mne_digitize_256x256.png", 256))),
     LetterIcon("mne_inspect", "In", (219, 170, 0), "src/apps/mne_inspect/resources/images/appIcons", "icon_mne_inspect", "mne_inspect",
@@ -397,6 +398,7 @@ def main() -> int:
         square = on_white(brain)
         for size in APP_SIZES:
             square.resize((size, size), Image.LANCZOS).convert("RGB").save(APP_ICONS / f"icon_mne_launcher_{size}x{size}.png")
+        square.resize((256, 256), Image.LANCZOS).convert("RGB").save(WEBSITE / "icon_mne_launcher_256x256.png")
         square.save(APP_ICONS / "icon_mne_launcher.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
         make_macos_app_icon.write_icon(make_macos_app_icon.plated_icon(render(brain_svg(elements, margin=10.0), CANVAS, work, "mark"), 0.86), APP_ICONS,
                                        "mne_launcher")

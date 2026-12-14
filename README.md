@@ -14,20 +14,40 @@
 
 -----------------
 
-MNE-CPP is an open-source, cross-platform C++ framework for real-time and offline processing of functional brain imaging data: non-invasive MEG and EEG as well as invasive intracranial recordings (sEEG and ECoG). It provides modular libraries and ready-to-use applications — from data browsing and 3D visualization to real-time acquisition and source localization. For documentation please visit [mne-cpp.github.io](https://mne-cpp.github.io/).
+MNE-CPP is an open-source C++ framework for MEG and EEG, including intracranial recordings (sEEG and ECoG): acquisition,
+preprocessing, source imaging and visualization, as libraries, applications and command-line tools that run on Linux,
+macOS, Windows and in the browser. Documentation: [mne-cpp.github.io](https://mne-cpp.github.io/).
 
-Why MNE-CPP
------------
+Scope and validation
+--------------------
 
-Understanding the language of the brain is one of the great scientific challenges of our time. Advances in artificial intelligence are opening new avenues to investigate how neural activity gives rise to perception, cognition and intention.
+MNE-CPP implements the MEG and EEG analysis of [MNE](https://mne.tools) in C++. It is meant for two settings that a
+Python environment serves less well: processing during an acquisition, with a latency bound per data block, and
+standalone applications that run without Python, on a desktop, in a web browser or on embedded hardware.
 
-We believe that the knowledge we gain about the brain and the computational methods that enable its discovery should be openly accessible to everyone.
+Results are checked against MNE-Python. Wherever a computation has an MNE-Python counterpart, the test suite compares
+the two on the MNE sample data, both the values and where the results land: the dSPM estimate of the auditory response,
+for example, peaks on the same cortical vertex, on the left superior temporal gyrus, in both. A generated
+[parity matrix](https://mne-cpp.github.io/docs/development/parity-matrix) tracks the 913 public MNE-Python functions in
+scope; 223 of them (24 %) are reproduced and tested today, preprocessing more than half.
 
-Our mission is to build an open computational foundation that brings together biophysical modelling, signal processing and artificial intelligence to understand, decode and interact with the brain in real time.
+What it covers today:
 
-From investigating the principles of neural computation to developing adaptive experimental paradigms, brain–computer interfaces and closed-loop neurotechnology, we want to advance our understanding of the brain and contribute to restoring lost human abilities.
+- **Acquisition** from MEG and EEG systems (MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, FieldTrip buffer, LSL,
+  BrainFlow), with averaging, noise covariance, head position and source estimates computed during the recording.
+- **Source imaging** from the subject's MRI to the cortex: source spaces and BEM, head-to-MRI coregistration, forward
+  model, noise covariance, MNE, dSPM, sLORETA and eLORETA, beamformers, dipole fitting, morphing to a template brain.
+- **Preprocessing**: filtering, Maxwell filtering, SSP, ICA, bad-channel detection.
+- Six applications and a launcher on one application frame, 80+ command-line tools and 23 libraries. Every action of
+  an application is a command that scripts and AI agents can call (MCP).
 
-Bring your scientific questions, ideas, models and code. [Let's build it together.](CONTRIBUTING.md)
+Where it is going: models trained on large collections of brain recordings now map neural activity to representations
+of perception and language. MNE-CPP is being extended to run such brain foundation models natively, through ONNX
+Runtime, next to the biophysical source models and during an acquisition, so that an experiment can adapt to the
+activity it measures, and so that decoding results can be compared with established methods on the same data. The
+models are validated against their reference implementations like every other method.
+
+Contributions of data formats, devices, methods and validation data are welcome: see [CONTRIBUTING](CONTRIBUTING.md).
 
 Try it now
 ----------
@@ -36,7 +56,9 @@ No install required — runs entirely in your browser via WebAssembly. **Your da
 
 | | Application | Description | Release | Nightly |
 |---|---|---|---|---|
-| <a href="https://mne-cpp.github.io/wasm/mne_browse.html"><img src="/src/apps/mne_browse/Resources/Images/ApplicationIcons/icon_browse_64x64.png" width="32" height="32" alt="MNE Browse"></a> | **MNE Browse** | Browse raw MEG/EEG data with filtering, events, averaging, ICA | [**Open**](https://mne-cpp.github.io/wasm/mne_browse.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
+| <a href="https://mne-cpp.github.io/wasm/mne_browse.html"><img src="src/apps/mne_browse/Resources/Images/ApplicationIcons/icon_browse_64x64.png" width="32" height="32" alt="MNE Browse"></a> | **MNE Browse** | Raw data: bad channels, filtering, events, SSP, averaging, covariance | [**Open**](https://mne-cpp.github.io/wasm/mne_browse.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
+| <a href="https://mne-cpp.github.io/wasm/mne_analyze.html"><img src="src/apps/mne_analyze/app/resources/images/appIcons/icon_mne-analyze_64x64.png" width="32" height="32" alt="MNE Analyze"></a> | **MNE Analyze** | Source analysis along the MNE cookbook, from the MRI to dSPM on the cortex | [**Open**](https://mne-cpp.github.io/wasm/mne_analyze.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
+| <a href="https://mne-cpp.github.io/wasm/mne_anonymize_gui.html"><img src="src/apps/mne_anonymize/app/resources/images/appIcons/icon_mne_anonymize_64x64.png" width="32" height="32" alt="MNE Anonymize"></a> | **MNE Anonymize** | Removing personal information from FIFF files | [**Open**](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
 
 Applications
 ------------
