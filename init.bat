@@ -21,6 +21,7 @@ set "QT_RELEASE_TAG="
 set "EIGEN_RELEASE_TAG="
 set "DEPS_ONLY=0"
 set "FORCE=0"
+set "WITH_SDL=0"
 set "QT_DIR_EXPLICIT=0"
 set "NO_OPENGL_VALUE=ON"
 set "EXTRA_MODE=0"
@@ -111,6 +112,11 @@ if /I "%~1"=="--eigen-release-tag" (
     shift
     goto parse_args
 )
+if /I "%~1"=="--with-sdl" (
+    set "WITH_SDL=1"
+    shift
+    goto parse_args
+)
 if /I "%~1"=="--deps-only" (
     set "DEPS_ONLY=1"
     shift
@@ -155,11 +161,17 @@ if errorlevel 1 exit /b 1
 
 set "FORCE_ARG="
 if "%FORCE%"=="1" set "FORCE_ARG=--force"
+set "SDL_ARG="
+set "SDL_CMAKE_ARG="
+if "%WITH_SDL%"=="1" (
+    set "SDL_ARG=--sdl"
+    set "SDL_CMAKE_ARG=-DBUILD_VIZ_SDL=ON"
+)
 
 if /I "%QT_SOURCE%"=="artifact" (
-    call "%REPO_ROOT%\src\3rdparty\init.bat" --qt-version "%QT_VERSION%" --eigen-version "%EIGEN_VERSION%" --linkage "%LINKAGE%" --qt-dir "%QT_DIR%" --eigen-dir "%EIGEN_DIR%" --repository "%REPOSITORY%" --qt-release-tag "%QT_RELEASE_TAG%" --eigen-release-tag "%EIGEN_RELEASE_TAG%" %FORCE_ARG%
+    call "%REPO_ROOT%\src\3rdparty\init.bat" --qt-version "%QT_VERSION%" --eigen-version "%EIGEN_VERSION%" --linkage "%LINKAGE%" --qt-dir "%QT_DIR%" --eigen-dir "%EIGEN_DIR%" --repository "%REPOSITORY%" --qt-release-tag "%QT_RELEASE_TAG%" --eigen-release-tag "%EIGEN_RELEASE_TAG%" %FORCE_ARG% %SDL_ARG%
 ) else (
-    call "%REPO_ROOT%\src\3rdparty\init.bat" --qt-version "%QT_VERSION%" --eigen-version "%EIGEN_VERSION%" --linkage "%LINKAGE%" --qt-dir "%QT_DIR%" --skip-qt --eigen-dir "%EIGEN_DIR%" --repository "%REPOSITORY%" --qt-release-tag "%QT_RELEASE_TAG%" --eigen-release-tag "%EIGEN_RELEASE_TAG%" %FORCE_ARG%
+    call "%REPO_ROOT%\src\3rdparty\init.bat" --qt-version "%QT_VERSION%" --eigen-version "%EIGEN_VERSION%" --linkage "%LINKAGE%" --qt-dir "%QT_DIR%" --skip-qt --eigen-dir "%EIGEN_DIR%" --repository "%REPOSITORY%" --qt-release-tag "%QT_RELEASE_TAG%" --eigen-release-tag "%EIGEN_RELEASE_TAG%" %FORCE_ARG% %SDL_ARG%
 )
 if errorlevel 1 exit /b 1
 
@@ -183,7 +195,7 @@ rem caller's environment cannot silently redirect the configure to a different Q
 set "QT6_DIR_ARG="
 if exist "%QT_DIR%\lib\cmake\Qt6\Qt6Config.cmake" set "QT6_DIR_ARG=-DQt6_DIR=%QT_DIR%\lib\cmake\Qt6"
 
-cmake -B "%BUILD_DIR%" -S "%REPO_ROOT%" -DCMAKE_BUILD_TYPE=%BUILD_TYPE% "-DCMAKE_PREFIX_PATH=%CMAKE_PREFIX_VALUE%" %QT6_DIR_ARG% %STATIC_ARG% %EXTRA_CMAKE_ARGS%
+cmake -B "%BUILD_DIR%" -S "%REPO_ROOT%" -DCMAKE_BUILD_TYPE=%BUILD_TYPE% "-DCMAKE_PREFIX_PATH=%CMAKE_PREFIX_VALUE%" %QT6_DIR_ARG% %STATIC_ARG% %SDL_CMAKE_ARG% %EXTRA_CMAKE_ARGS%
 if errorlevel 1 exit /b 1
 
 echo.
@@ -221,6 +233,7 @@ echo                                     system: require compatible local Qt
 echo                                     artifact: always download/use the MNE-CPP Qt artifact
 echo   --eigen-dir ^<path^>            Use an existing Eigen package instead of downloading one
 echo   --with-opengl                   Configure with QOpenGLWidget support instead of the default QRhi-only path
+echo   --with-sdl                      Download the pinned SDL3 ^(SDL_VERSION^) into src\3rdparty\sdl and build the SDL backend
 echo   --repository ^<owner/repo^>     Repository hosting the prerelease assets ^(default: mne-tools/mne-cpp^)
 echo   --qt-release-tag ^<tag^>        Override the Qt prerelease tag
 echo   --eigen-release-tag ^<tag^>     Override the Eigen prerelease tag

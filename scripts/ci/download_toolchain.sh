@@ -8,7 +8,7 @@ set -euo pipefail
 usage()
 {
     cat <<'EOF'
-Usage: ./scripts/ci/download_toolchain.sh --kind <qt|ifw|eigen|onnxruntime> --version <version> --output-dir <dir> [--linkage <dynamic|static>] [--platform <platform>] [--release-tag <tag>] [--repository <owner/repo>]
+Usage: ./scripts/ci/download_toolchain.sh --kind <qt|ifw|eigen|onnxruntime|sdl> --version <version> --output-dir <dir> [--linkage <dynamic|static>] [--platform <platform>] [--release-tag <tag>] [--repository <owner/repo>]
 EOF
 }
 
@@ -230,6 +230,29 @@ case "${KIND}" in
                 ;;
         esac
         ;;
+    sdl)
+        # SDL3 of mne_viz_sdl, built from its pinned tag (scripts/ci/sdl_pin.json) with only the subsystems
+        # mne_viz_sdl uses by the Toolchain workflow (toolchain sdl, D65): sdl3_<ver>_<linkage>_<platform>.<ext>
+        if [[ -z "${RELEASE_TAG}" ]]; then
+            RELEASE_TAG="${SDL_TOOLCHAIN_RELEASE_TAG:-sdl_artifacts}"
+        fi
+        if [[ -z "${LINKAGE}" ]]; then
+            echo "--linkage is required when --kind=sdl" >&2
+            exit 1
+        fi
+        case "${PLATFORM}" in
+            macos)
+                if [[ "$(uname -m)" != "arm64" ]]; then
+                    echo "The SDL3 archive exists for Apple silicon (arm64) only" >&2
+                    exit 1
+                fi
+                ASSET_NAME="sdl3_${VERSION_TOKEN}_${LINKAGE}_macos_arm64.${ARCHIVE_EXTENSION}"
+                ;;
+            *)
+                ASSET_NAME="sdl3_${VERSION_TOKEN}_${LINKAGE}_${PLATFORM}.${ARCHIVE_EXTENSION}"
+                ;;
+        esac
+        ;;
     *)
         echo "Unsupported toolchain kind: ${KIND}" >&2
         exit 1
@@ -289,6 +312,15 @@ elif [[ "${KIND}" == "onnxruntime" ]]; then
     fi
     persist_env "ONNXRUNTIME_ROOT_DIR" "${OUTPUT_DIR}"
     echo "ONNX Runtime ready at ${OUTPUT_DIR}"
+elif [[ "${KIND}" == "sdl" ]]; then
+    # Configure with -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR"; mne_viz_sdl copies a shared SDL3 next to itself
+    if [[ ! -f "${OUTPUT_DIR}/lib/cmake/SDL3/SDL3Config.cmake" ]]; then
+        echo "ERROR: ${ASSET_NAME} has no lib/cmake/SDL3/SDL3Config.cmake" >&2
+        exit 1
+    fi
+    persist_env "SDL3_ROOT_DIR" "${OUTPUT_DIR}"
+    persist_env "SDL3_DIR" "${OUTPUT_DIR}/lib/cmake/SDL3"
+    echo "SDL3 ready at ${OUTPUT_DIR}"
 else
     EIGEN_ROOT_DIR="${OUTPUT_DIR}"
     EIGEN3_CONFIG_DIR="${EIGEN_ROOT_DIR}/share/eigen3/cmake"

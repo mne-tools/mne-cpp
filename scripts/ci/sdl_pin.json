@@ -1,0 +1,188 @@
+{
+  "_comment": "SDL3 of mne_viz_sdl (D65): built from the tag below by scripts/ci/sdl_build.py in the Toolchain workflow (toolchain sdl), dynamic and static, for linux, macos_arm64 and windows, and uploaded to the sdl_artifacts release. The version is SDL_VERSION of src/3rdparty/external_deps.env. Only the subsystems mne_viz_sdl calls are built (see 'subsystems'); the WebAssembly builds use Emscripten's SDL3 port of EMSCRIPTEN_VERSION instead. The shader tools of scripts/viz/shader_tools.json pin their own SDL, a build tool that is not linked into MNE-CPP.",
+  "version": "3.4.22",
+  "repository": "https://github.com/libsdl-org/SDL.git",
+  "tag": "release-3.4.22",
+  "commit": "4efb4a0d95e8187a77f2574d197e6843e483c5bf",
+  "subsystems": {
+    "used": {
+      "Video": "windows, displays, events, keyboard, mouse, pointer shapes, text input, clipboard, drag and drop (SDL_CreateWindow, SDL_PollEvent, SDL_CreateSystemCursor, SDL_StartTextInput, SDL_SetClipboardText, SDL_EVENT_DROP_FILE, SDL_GetDisplays)",
+      "GPU": "SDLGPURenderer and SDLOffscreenRenderer: Metal, Direct3D 12, Vulkan (SDL_CreateGPUDevice, SDL_ClaimWindowForGPUDevice, SDL_DrawGPUIndexedPrimitives, SDL_DownloadFromGPUTexture)",
+      "Render": "only the software renderer: SDLHost shows CPU frames in a window without a GPU device, e.g. on the dummy driver (SDL_CreateRenderer, SDL_SOFTWARE_RENDERER, SDL_UpdateTexture)",
+      "Dialog": "the native file dialogs of the host services (SDL_ShowFileDialogWithProperties)",
+      "Tray": "the tray icon of programs without a window (SDL_CreateTray, SDL_CreateTrayMenu, SDL_InsertTrayEntryAt)"
+    },
+    "not_used": [
+      "Audio",
+      "Camera",
+      "Joystick",
+      "Haptic",
+      "Hidapi",
+      "Power",
+      "Sensor"
+    ]
+  },
+  "cmake": {
+    "common": {
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+      "CMAKE_INSTALL_LIBDIR": "lib",
+      "SDL_INSTALL_CMAKEDIR_ROOT": "lib/cmake/SDL3",
+      "SDL_VENDOR_INFO": "MNE-CPP",
+      "SDL_AUDIO": "OFF",
+      "SDL_CAMERA": "OFF",
+      "SDL_JOYSTICK": "OFF",
+      "SDL_HAPTIC": "OFF",
+      "SDL_HIDAPI": "OFF",
+      "SDL_POWER": "OFF",
+      "SDL_SENSOR": "OFF",
+      "SDL_VIDEO": "ON",
+      "SDL_GPU": "ON",
+      "SDL_RENDER": "ON",
+      "SDL_DIALOG": "ON",
+      "SDL_TRAY": "ON",
+      "SDL_DUMMYVIDEO": "ON",
+      "SDL_OFFSCREEN": "ON",
+      "SDL_OPENGL": "OFF",
+      "SDL_OPENGLES": "OFF",
+      "SDL_RENDER_D3D": "OFF",
+      "SDL_RENDER_D3D11": "OFF",
+      "SDL_RENDER_D3D12": "OFF",
+      "SDL_RENDER_METAL": "OFF",
+      "SDL_RENDER_GPU": "OFF",
+      "SDL_RENDER_VULKAN": "OFF",
+      "SDL_OPENVR": "OFF",
+      "SDL_TEST_LIBRARY": "OFF",
+      "SDL_TESTS": "OFF",
+      "SDL_EXAMPLES": "OFF",
+      "SDL_INSTALL_DOCS": "OFF"
+    },
+    "platforms": {
+      "linux": {
+        "SDL_X11": "ON",
+        "SDL_WAYLAND": "ON",
+        "SDL_VULKAN": "ON",
+        "SDL_DBUS": "ON",
+        "SDL_IBUS": "ON",
+        "SDL_KMSDRM": "OFF",
+        "SDL_LIBUDEV": "OFF",
+        "SDL_LIBURING": "OFF",
+        "SDL_PIPEWIRE": "OFF",
+        "SDL_FRIBIDI": "OFF",
+        "SDL_LIBTHAI": "OFF"
+      },
+      "macos_arm64": {
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.4",
+        "SDL_COCOA": "ON",
+        "SDL_METAL": "ON",
+        "SDL_VULKAN": "OFF"
+      },
+      "windows": {
+        "SDL_DIRECTX": "ON",
+        "SDL_VULKAN": "ON",
+        "SDL_XINPUT": "OFF"
+      }
+    },
+    "linkage": {
+      "dynamic": {
+        "SDL_SHARED": "ON",
+        "SDL_STATIC": "OFF"
+      },
+      "static": {
+        "SDL_SHARED": "OFF",
+        "SDL_STATIC": "ON"
+      }
+    }
+  },
+  "_config_comment": "sdl_build.py reads SDL_build_config.h after the configure step: every 'defined' name must be defined there and no 'undefined' one, per platform on top of 'common'. So a subsystem that is off stays off and every driver mne_viz_sdl needs is there.",
+  "config": {
+    "common": {
+      "defined": [
+        "SDL_AUDIO_DISABLED",
+        "SDL_CAMERA_DISABLED",
+        "SDL_JOYSTICK_DISABLED",
+        "SDL_HAPTIC_DISABLED",
+        "SDL_HIDAPI_DISABLED",
+        "SDL_POWER_DISABLED",
+        "SDL_SENSOR_DISABLED",
+        "SDL_VIDEO_DRIVER_DUMMY",
+        "SDL_VIDEO_DRIVER_OFFSCREEN"
+      ],
+      "undefined": [
+        "SDL_VIDEO_DISABLED",
+        "SDL_GPU_DISABLED",
+        "SDL_RENDER_DISABLED",
+        "SDL_DIALOG_DISABLED",
+        "SDL_VIDEO_OPENGL",
+        "SDL_VIDEO_RENDER_OGL",
+        "SDL_VIDEO_RENDER_OGL_ES2",
+        "SDL_VIDEO_RENDER_D3D",
+        "SDL_VIDEO_RENDER_D3D11",
+        "SDL_VIDEO_RENDER_D3D12",
+        "SDL_VIDEO_RENDER_GPU",
+        "SDL_VIDEO_RENDER_METAL",
+        "SDL_VIDEO_RENDER_VULKAN"
+      ]
+    },
+    "linux": {
+      "defined": [
+        "SDL_VIDEO_DRIVER_X11",
+        "SDL_VIDEO_DRIVER_WAYLAND",
+        "SDL_VIDEO_VULKAN",
+        "SDL_GPU_VULKAN"
+      ],
+      "undefined": [
+        "SDL_VIDEO_DRIVER_KMSDRM"
+      ]
+    },
+    "macos_arm64": {
+      "defined": [
+        "SDL_VIDEO_DRIVER_COCOA",
+        "SDL_VIDEO_METAL",
+        "SDL_GPU_METAL"
+      ],
+      "undefined": [
+        "SDL_VIDEO_VULKAN",
+        "SDL_GPU_VULKAN"
+      ]
+    },
+    "windows": {
+      "defined": [
+        "SDL_VIDEO_DRIVER_WINDOWS",
+        "SDL_GPU_D3D12",
+        "SDL_VIDEO_VULKAN",
+        "SDL_GPU_VULKAN"
+      ],
+      "undefined": []
+    }
+  },
+  "linux_packages": [
+    "libx11-dev",
+    "libxext-dev",
+    "libxrandr-dev",
+    "libxcursor-dev",
+    "libxfixes-dev",
+    "libxi-dev",
+    "libxss-dev",
+    "libxtst-dev",
+    "libxkbcommon-dev",
+    "libwayland-dev",
+    "wayland-protocols",
+    "libegl-dev",
+    "libdecor-0-dev",
+    "libdbus-1-dev",
+    "libibus-1.0-dev"
+  ],
+  "platforms": {
+    "linux": {
+      "asset": "sdl3_{token}_{linkage}_linux.tar.gz"
+    },
+    "macos_arm64": {
+      "asset": "sdl3_{token}_{linkage}_macos_arm64.tar.gz"
+    },
+    "windows": {
+      "asset": "sdl3_{token}_{linkage}_windows.zip"
+    }
+  }
+}

@@ -18,6 +18,7 @@ Options:
   --onnxruntime-version <ver>   ONNX Runtime version to download (default: none; set to enable)
   --onnxruntime-dir <path>      Target directory for the ONNX Runtime package
   --onnxruntime-release-tag <t> Override the ONNX Runtime prerelease tag
+  --sdl                         Download the pinned SDL3 (SDL_VERSION) of mne_viz_sdl into src/3rdparty/sdl/<linkage>
   --skip-qt                     Skip Qt download and keep using the provided/local Qt prefix
   --repository <owner/repo>     Repository hosting the prerelease assets (default: mne-tools/mne-cpp)
   --qt-release-tag <tag>        Override the Qt prerelease tag
@@ -42,6 +43,8 @@ fi
 # into (via --onnxruntime / --onnxruntime-version); the empty ONNXRUNTIME_VERSION
 # below remains the "ONNX disabled locally" flag so sourcing never auto-enables it.
 ONNXRUNTIME_DEFAULT_VERSION="${ONNXRUNTIME_VERSION:-1.31.0}"
+: "${SDL_VERSION:?SDL_VERSION must be set in external_deps.env}"
+WITH_SDL=0
 
 : "${QT_VERSION:?QT_VERSION must be set in external_deps.env}"
 EIGEN_VERSION="${EIGEN_VERSION:-5.0.1}"
@@ -97,6 +100,10 @@ while [[ $# -gt 0 ]]; do
         --onnxruntime-release-tag)
             ONNXRUNTIME_RELEASE_TAG="$2"
             shift 2
+            ;;
+        --sdl)
+            WITH_SDL=1
+            shift
             ;;
         --skip-qt)
             SKIP_QT=1
@@ -280,6 +287,17 @@ if [[ -n "${ONNXRUNTIME_VERSION}" ]]; then
     fi
 fi
 
+if [[ ${WITH_SDL} -eq 1 ]]; then
+    SDL_DIR="${SCRIPT_DIR}/sdl/${LINKAGE}"
+    if [[ ${FORCE} -eq 0 && -f "${SDL_DIR}/lib/cmake/SDL3/SDL3Config.cmake" ]] &&
+       grep -q "\"version\": \"${SDL_VERSION}\"" "${SDL_DIR}/BUILD_INFO.json" 2>/dev/null; then
+        echo "SDL3 ${SDL_VERSION} already present at ${SDL_DIR}"
+    else
+        "${REPO_ROOT}/scripts/ci/download_toolchain.sh" --kind sdl --version "${SDL_VERSION}" --linkage "${LINKAGE}" \
+            --output-dir "${SDL_DIR}" --repository "${REPOSITORY}"
+    fi
+fi
+
 echo ""
 echo "Dependency setup complete."
 if [[ ${SKIP_QT} -eq 1 ]]; then
@@ -290,6 +308,9 @@ fi
 echo "  Eigen: ${EIGEN_DIR}"
 if [[ -n "${ONNXRUNTIME_VERSION}" ]]; then
     echo "  ONNX Runtime: ${ONNXRUNTIME_DIR}"
+fi
+if [[ ${WITH_SDL} -eq 1 ]]; then
+    echo "  SDL3:  ${SDL_DIR}"
 fi
 
 echo "  CMake prefix hint: ${QT_DIR};${EIGEN_DIR}"

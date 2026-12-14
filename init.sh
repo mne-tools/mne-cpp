@@ -22,6 +22,7 @@ Options:
                                 `artifact`: always download/use the MNE-CPP Qt artifact
   --eigen-dir <path>            Use an existing Eigen package instead of downloading one
   --with-opengl                 Configure with QOpenGLWidget support instead of the default QRhi-only path
+  --with-sdl                    Download the pinned SDL3 (SDL_VERSION) into src/3rdparty/sdl and build the SDL backend
   --repository <owner/repo>     Repository hosting the prerelease assets (default: mne-tools/mne-cpp)
   --qt-release-tag <tag>        Override the Qt prerelease tag
   --eigen-release-tag <tag>     Override the Eigen prerelease tag
@@ -47,6 +48,7 @@ QT_RELEASE_TAG=""
 EIGEN_RELEASE_TAG=""
 DEPS_ONLY=0
 FORCE=0
+WITH_SDL=0
 QT_DIR_EXPLICIT=0
 NO_OPENGL_VALUE="ON"
 EXTRA_CMAKE_ARGS=()
@@ -101,6 +103,10 @@ while [[ $# -gt 0 ]]; do
         --eigen-release-tag)
             EIGEN_RELEASE_TAG="$2"
             shift 2
+            ;;
+        --with-sdl)
+            WITH_SDL=1
+            shift
             ;;
         --deps-only)
             DEPS_ONLY=1
@@ -361,6 +367,10 @@ if [[ ${FORCE} -eq 1 ]]; then
     external_args+=(--force)
 fi
 
+if [[ ${WITH_SDL} -eq 1 ]]; then
+    external_args+=(--sdl)
+fi
+
 "${REPO_ROOT}/src/3rdparty/init.sh" "${external_args[@]}"
 
 if [[ ${DEPS_ONLY} -eq 1 ]]; then
@@ -389,6 +399,11 @@ fi
 
 if [[ "${LINKAGE}" == "static" ]]; then
     cmake_args+=(-DBUILD_SHARED_LIBS=OFF)
+fi
+
+# mne_viz_sdl finds the SDL3 of src/3rdparty/sdl/<linkage> on its own (D65)
+if [[ ${WITH_SDL} -eq 1 ]]; then
+    cmake_args+=(-DBUILD_VIZ_SDL=ON)
 fi
 
 if (( ${#EXTRA_CMAKE_ARGS[@]} > 0 )); then

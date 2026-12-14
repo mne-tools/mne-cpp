@@ -35,6 +35,8 @@ emit EIGEN_VERSION        "${EIGEN_VERSION}"
 emit ONNXRUNTIME_VERSION  "${ONNXRUNTIME_VERSION}"
 emit ONNXRUNTIME_VERSION_TOKEN "${ONNXRUNTIME_VERSION//./}"
 emit EIGEN_VERSION_TOKEN  "${EIGEN_VERSION//./}"
+emit SDL_VERSION          "${SDL_VERSION}"
+emit SDL_VERSION_TOKEN    "${SDL_VERSION//./}"
 # The project version, from its single source in src/CMakeLists.txt
 emit MNE_CPP_VERSION      "$(sed -nE 's/^set\(MNE_CPP_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)/\2/p' \
                              "${SCRIPT_DIR}/../../src/CMakeLists.txt" | paste -sd. -)"

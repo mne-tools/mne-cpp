@@ -105,6 +105,20 @@ if /I "%KIND%"=="qt" (
         )
     )
     set "ASSET_NAME=onnxruntime_%VERSION_TOKEN%_windows.zip"
+) else if /I "%KIND%"=="sdl" (
+    rem SDL3 of mne_viz_sdl from its pinned tag (scripts\ci\sdl_pin.json), built by the Toolchain workflow (D65)
+    if not defined RELEASE_TAG (
+        if defined SDL_TOOLCHAIN_RELEASE_TAG (
+            set "RELEASE_TAG=%SDL_TOOLCHAIN_RELEASE_TAG%"
+        ) else (
+            set "RELEASE_TAG=sdl_artifacts"
+        )
+    )
+    if not defined LINKAGE (
+        echo --linkage is required when --kind=sdl 1>&2
+        exit /b 1
+    )
+    set "ASSET_NAME=sdl3_%VERSION_TOKEN%_%LINKAGE%_windows.zip"
 ) else (
     echo Unsupported toolchain kind: %KIND% 1>&2
     exit /b 1
@@ -149,6 +163,15 @@ if /I "%KIND%"=="qt" (
 ) else if /I "%KIND%"=="onnxruntime" (
     call :persist_env ONNXRUNTIME_ROOT_DIR "%OUTPUT_DIR%"
     echo ONNX Runtime ready at %OUTPUT_DIR%
+) else if /I "%KIND%"=="sdl" (
+    if not exist "%OUTPUT_DIR%\lib\cmake\SDL3\SDL3Config.cmake" (
+        echo ERROR: %ASSET_NAME% has no lib\cmake\SDL3\SDL3Config.cmake 1>&2
+        goto fail
+    )
+    call :persist_env SDL3_ROOT_DIR "%OUTPUT_DIR%"
+    call :persist_env SDL3_DIR "%OUTPUT_DIR%\lib\cmake\SDL3"
+    if /I "%LINKAGE%"=="dynamic" call :append_path "%OUTPUT_DIR%\bin"
+    echo SDL3 ready at %OUTPUT_DIR%
 ) else (
     set "EIGEN_CONFIG_DIR=%OUTPUT_DIR%\share\eigen3\cmake"
     if defined CMAKE_PREFIX_PATH (
@@ -242,7 +265,7 @@ call :usage
 exit /b 1
 
 :usage
-echo Usage: scripts\ci\download_toolchain.bat --kind ^<qt^|ifw^|eigen^|onnxruntime^> --version ^<version^> --output-dir ^<dir^> [--linkage ^<dynamic^|static^>] [--release-tag ^<tag^>] [--repository ^<owner/repo^>]
+echo Usage: scripts\ci\download_toolchain.bat --kind ^<qt^|ifw^|eigen^|onnxruntime^|sdl^> --version ^<version^> --output-dir ^<dir^> [--linkage ^<dynamic^|static^>] [--release-tag ^<tag^>] [--repository ^<owner/repo^>]
 exit /b 0
 
 :fail

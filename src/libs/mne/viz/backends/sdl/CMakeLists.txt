@@ -16,11 +16,19 @@ if(EMSCRIPTEN)
     set_target_properties(SDL3::SDL3 PROPERTIES INTERFACE_COMPILE_OPTIONS "-sUSE_SDL=3" INTERFACE_LINK_LIBRARIES "-sUSE_SDL=3")
   endif()
 else()
-  find_package(SDL3 CONFIG QUIET)
+  # The pinned SDL3 (SDL_VERSION of src/3rdparty/external_deps.env, D65) as scripts/ci/download_toolchain.sh/.bat
+  # --kind sdl unpack it: SDL3_DIR names it in CI, src/3rdparty/sdl/<linkage> is where init.sh --with-sdl puts it
+  if(BUILD_SHARED_LIBS)
+    set(_sdl_linkage dynamic)
+  else()
+    set(_sdl_linkage static)
+  endif()
+  find_package(SDL3 CONFIG QUIET HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../3rdparty/sdl/${_sdl_linkage}")
   if(NOT SDL3_FOUND)
     message(WARNING "mne_viz_sdl: SDL3 not found, the SDL backend is skipped (set SDL3_DIR or CMAKE_PREFIX_PATH)")
     return()
   endif()
+  message(STATUS "mne_viz_sdl: SDL3 ${SDL3_VERSION} from ${SDL3_DIR}")
 endif()
 
 # The backend is a host (SDLHost: windows, input, run loop), a GPUFrame renderer (SDLGPURenderer on the SDL3 GPU API,
@@ -89,6 +97,32 @@ endif()
 
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()
+
+# A shared SDL3 goes next to mne_viz_sdl, as ONNX Runtime next to mne_ml_onnx: the programs of the build tree and the
+# release packages (scripts/deploy, which ship lib/ and bin/) load the SDL3 they were built with, under its soname
+if(TARGET SDL3::SDL3-shared)
+  get_target_property(_sdl_library SDL3::SDL3-shared IMPORTED_LOCATION_RELEASE)
+  get_target_property(_sdl_soname SDL3::SDL3-shared IMPORTED_SONAME_RELEASE)
+  if(NOT _sdl_library)
+    get_target_property(_sdl_library SDL3::SDL3-shared IMPORTED_LOCATION)
+    get_target_property(_sdl_soname SDL3::SDL3-shared IMPORTED_SONAME)
+  endif()
+  if(_sdl_library)
+    if(_sdl_soname)
+      get_filename_component(_sdl_name "${_sdl_soname}" NAME)
+    else()
+      get_filename_component(_sdl_name "${_sdl_library}" NAME)
+    endif()
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_sdl_library}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${_sdl_name}"
+      COMMENT "Copying SDL3: ${_sdl_library}")
+    if(WIN32)
+      install(FILES "${_sdl_library}" DESTINATION bin RENAME "${_sdl_name}" COMPONENT ${PROJECT_NAME})
+    else()
+      install(FILES "${_sdl_library}" DESTINATION lib RENAME "${_sdl_name}" COMPONENT ${PROJECT_NAME})
+    endif()
+  endif()
 endif()
 
 # Exported as MNE-CPP::viz_sdl; MNE-CPPConfig.cmake looks for SDL3 when a static mne_viz_sdl is requested

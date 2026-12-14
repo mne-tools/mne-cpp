@@ -54,7 +54,10 @@ Rules
                   ``src/libs/mne/viz/backends/sdl`` no source under ``src`` includes
                   ``<SDL3/...>`` and no ``CMakeLists.txt`` or ``*.cmake`` calls
                   ``find_package(SDL3)`` or links ``SDL3::SDL3``; applications, examples
-                  and SDK consumers link ``mne_viz_sdl`` only. ``TOOLKITS`` lists the
+                  and SDK consumers link ``mne_viz_sdl`` only. The installed (public) headers
+                  of the backend itself include no ``<SDL3/...>`` and name no SDL type or
+                  function outside comments (``SDL_...``), so SDL3 stays a private dependency
+                  of ``mne_viz_sdl`` (D65). ``TOOLKITS`` lists the
                   exceptions (the backend's white-box test); one whose directory exists but
                   no longer uses the toolkit fails. The other way round, nothing on the SDL
                   side mentions Qt (``TOOLKIT_FREE_ZONES``): the sources of
@@ -124,6 +127,7 @@ class Toolkit:
     include_prefix: str
     cmake_patterns: tuple[re.Pattern[str], ...]
     exceptions: dict[str, str]  # repository-relative directory -> reason
+    name_pattern: re.Pattern[str] | None = None  # a type or function of the toolkit, banned in the public headers
 
 
 TOOLKITS = (
@@ -136,6 +140,7 @@ TOOLKITS = (
         exceptions={
             "src/tests/test_viz_sdl": "the white-box test of mne_viz_sdl pushes SDL events into SDLHost",
         },
+        name_pattern=re.compile(r"\bSDL_\w+"),
     ),
 )
 
@@ -632,6 +637,40 @@ def _within(location: str, directory: str) -> bool:
     return location == directory or location.startswith(directory.rstrip("/") + "/")
 
 
+_CPP_COMMENT_RE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', re.DOTALL)
+
+
+def strip_cpp_comments(text: str) -> str:
+    """``text`` without C++ comments (newlines kept, so line numbers stay); string literals stay."""
+    def blank(match: re.Match[str]) -> str:
+        token = match.group(0)
+        return token if token.startswith('"') else re.sub(r"[^\n]", " ", token)
+    return _CPP_COMMENT_RE.sub(blank, text)
+
+
+def scan_toolkit_public_headers(repo_root: Path, toolkit: Toolkit) -> list[Finding]:
+    """The installed headers of the toolkit's backend that include the toolkit or name one of its types."""
+    cmake = repo_root / toolkit.backend / "CMakeLists.txt"
+    if not cmake.is_file():
+        return []
+    findings: list[Finding] = []
+    for header in installed_headers(strip_cmake_comments(cmake.read_text(encoding="utf-8"))):
+        path = repo_root / toolkit.backend / header
+        if not path.is_file():
+            continue
+        location = path.relative_to(repo_root).as_posix()
+        code = strip_cpp_comments(path.read_text(encoding="utf-8", errors="replace"))
+        hits = [(code.count("\n", 0, m.start()) + 1, f"includes <{m.group(2)}>")
+                for m in _INCLUDE_RE.finditer(code) if m.group(2).startswith(toolkit.include_prefix)]
+        if toolkit.name_pattern is not None:
+            hits += [(code.count("\n", 0, m.start()) + 1, f"names {m.group(0)}") for m in toolkit.name_pattern.finditer(code)]
+        for line, what in sorted(hits):
+            findings.append(Finding(
+                TOOLKIT_RULE, toolkit.name, f"{location}:{line}",
+                f"{what} in a public header of {toolkit.library}; keep {toolkit.name} private to its sources"))
+    return findings
+
+
 def scan_toolkits(repo_root: Path, toolkits: tuple[Toolkit, ...] = TOOLKITS) -> tuple[list[Finding], list[str]]:
     """Findings of the rule ``toolkit`` (library = toolkit) and the problems of its exception lists."""
     findings: list[Finding] = []
@@ -647,6 +686,7 @@ def scan_toolkits(repo_root: Path, toolkits: tuple[Toolkit, ...] = TOOLKITS) -> 
                   if Path(name).suffix in SOURCE_EXTENSIONS or name == "CMakeLists.txt" or name.endswith(".cmake")]
     files.sort()
     for toolkit in toolkits:
+        findings += scan_toolkit_public_headers(repo_root, toolkit)
         used_exceptions: set[str] = set()
         for path in files:
             location = path.relative_to(repo_root).as_posix()

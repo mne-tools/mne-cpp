@@ -45,6 +45,7 @@ set "SKIP_QT=0"
 set "ONNXRUNTIME_VERSION="
 set "ONNXRUNTIME_DIR="
 set "ONNXRUNTIME_RELEASE_TAG="
+set "WITH_SDL=0"
 
 :parse_args
 if "%~1"=="" goto after_parse
@@ -99,6 +100,11 @@ if /I "%~1"=="--onnxruntime-dir" (
 if /I "%~1"=="--onnxruntime-release-tag" (
     set "ONNXRUNTIME_RELEASE_TAG=%~2"
     shift
+    shift
+    goto parse_args
+)
+if /I "%~1"=="--sdl" (
+    set "WITH_SDL=1"
     shift
     goto parse_args
 )
@@ -204,6 +210,19 @@ if errorlevel 1 (
 )
 
 :after_onnxruntime
+rem The pinned SDL3 of mne_viz_sdl (D65); mne_viz_sdl finds src\3rdparty\sdl\<linkage> on its own
+if not "%WITH_SDL%"=="1" goto after_sdl
+set "SDL_DIR=%SCRIPT_DIR%\sdl\%LINKAGE%"
+if not "%FORCE%"=="1" if exist "%SDL_DIR%\lib\cmake\SDL3\SDL3Config.cmake" (
+    findstr /C:"\"version\": \"%SDL_VERSION%\"" "%SDL_DIR%\BUILD_INFO.json" >nul 2>&1 && (
+        echo SDL3 %SDL_VERSION% already present at %SDL_DIR%
+        goto after_sdl
+    )
+)
+call "%REPO_ROOT%\scripts\ci\download_toolchain.bat" --kind sdl --version "%SDL_VERSION%" --linkage "%LINKAGE%" --output-dir "%SDL_DIR%" --repository "%REPOSITORY%"
+if errorlevel 1 exit /b 1
+
+:after_sdl
 echo.
 echo Dependency setup complete.
 if "%SKIP_QT%"=="1" (
@@ -220,6 +239,9 @@ if exist "%EIGEN_DIR%\share\eigen3\cmake\Eigen3Config.cmake" (
 )
 if defined ONNXRUNTIME_VERSION (
     echo   ONNX Runtime: %ONNXRUNTIME_DIR%
+)
+if "%WITH_SDL%"=="1" (
+    echo   SDL3:  %SDL_DIR%
 )
 
 exit /b 0
@@ -247,6 +269,7 @@ echo   --onnxruntime                 Enable ONNX Runtime using the central defau
 echo   --onnxruntime-version ^<ver^>   ONNX Runtime version to download ^(default: none^)
 echo   --onnxruntime-dir ^<path^>      Target directory for the ONNX Runtime package
 echo   --onnxruntime-release-tag ^<t^> Override the ONNX Runtime prerelease tag
+echo   --sdl                           Download the pinned SDL3 ^(SDL_VERSION^) of mne_viz_sdl into src\3rdparty\sdl\^<linkage^>
 echo   --skip-qt                       Skip Qt download and keep using the provided/local Qt prefix
 echo   --repository ^<owner/repo^>     Repository hosting the prerelease assets ^(default: mne-tools/mne-cpp^)
 echo   --qt-release-tag ^<tag^>        Override the Qt prerelease tag

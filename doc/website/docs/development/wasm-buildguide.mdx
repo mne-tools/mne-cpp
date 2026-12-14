@@ -17,8 +17,9 @@ page of its own. See [WebAssembly](wasm.mdx) for what runs in the browser and ho
 - **Eigen** in `src/3rdparty/eigen`, as `./init.sh` downloads it.
 - **CMake** 3.15 or newer and, optionally, **Ninja** (`sudo apt-get install ninja-build`, `brew install ninja`).
 
-SDL3 is Emscripten's port (`-sUSE_SDL=3`): the script builds it into Emscripten's cache once (`embuilder build
-sdl3-mt`). No Qt is needed.
+SDL3 is Emscripten's port (`-sUSE_SDL=3`), pinned through `EMSCRIPTEN_VERSION`: the script builds it into Emscripten's
+cache once (`embuilder build sdl3-mt`). The native builds use the SDL3 of `SDL_VERSION` instead, which the Toolchain
+workflow builds (D65). No Qt is needed.
 
 ## Build with the Script
 

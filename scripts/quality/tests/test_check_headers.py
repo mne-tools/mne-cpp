@@ -471,6 +471,29 @@ class TestToolkits(HeaderTestCase):
         self.assertIn("src/libs/mne/viz/backends/qt/cmake/extra.cmake:1: uses find_package( SDL3", output)
         self.assertIn("toolkit       3  SDL3 3", output)
 
+    def test_a_public_header_of_the_backend_names_no_sdl_type(self) -> None:
+        self.source("src/libs/mne/viz/backends/sdl/CMakeLists.txt",
+                    "set(HEADERS\n  host/sdl_host.h\n)\nset(PRIVATE_HEADERS\n  services/sdl_services.h\n)\n"
+                    "foreach(_header ${HEADERS})\n"
+                    "  install(FILES \"${CMAKE_CURRENT_SOURCE_DIR}/${_header}\" DESTINATION include/mne)\n"
+                    "endforeach()\n")
+        self.source("src/libs/mne/viz/backends/sdl/host/sdl_host.h",
+                    "#pragma once\n// Shows a dialog (SDL_ShowFileDialogWithProperties)\nclass SDLHost {};\n")
+        self.source("src/libs/mne/viz/backends/sdl/services/sdl_services.h",
+                    "#include <SDL3/SDL.h>\nSDL_Cursor* cursor();\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+        self.source("src/libs/mne/viz/backends/sdl/host/sdl_host.h",
+                    "#pragma once\n#include <SDL3/SDL_video.h>\nstruct SDL_Window;\n/* SDL_Window */\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("src/libs/mne/viz/backends/sdl/host/sdl_host.h:2: includes <SDL3/SDL_video.h> in a public "
+                      "header of mne_viz_sdl", output)
+        self.assertIn("src/libs/mne/viz/backends/sdl/host/sdl_host.h:3: names SDL_Window in a public header", output)
+        self.assertNotIn("sdl_host.h:4", output)
+        self.assertNotIn("sdl_services.h", output)
+
     def test_the_white_box_test_of_the_backend_is_an_exception(self) -> None:
         self.source("src/tests/test_viz_sdl/test_viz_sdl.cpp", "#include <SDL3/SDL.h>\n")
         self.source("src/tests/test_viz_sdl/CMakeLists.txt", "target_link_libraries(test_viz_sdl PRIVATE SDL3::SDL3)\n")

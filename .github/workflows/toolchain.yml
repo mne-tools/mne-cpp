@@ -22,6 +22,16 @@
 #                  mne_ml. The archives and SHA256SUMS are workflow artifacts on every run and go to the
 #                  onnxruntime_artifacts release only once the pin records an approved review; their checksums then
 #                  belong in scripts/ci/toolchain_checksums.sha256, which download_toolchain.sh/.bat enforce.
+# sdl              SDL3 SDL_VERSION (src/3rdparty/external_deps.env) from the libsdl-org/SDL tag whose commit
+#                  scripts/ci/sdl_pin.json records (D65), dynamic and static, for Linux (x64: X11, Wayland, dummy and
+#                  offscreen video, Vulkan), macOS (arm64: Cocoa, Metal) and Windows (x64, MSVC: Direct3D 12, Vulkan).
+#                  scripts/ci/sdl_build.py builds only the subsystems mne_viz_sdl calls (video, GPU, the software
+#                  renderer, dialogs, tray; no audio, camera, joystick, haptic, HIDAPI, power, sensor, OpenGL or other
+#                  render drivers) and fails unless SDL_build_config.h says so; each archive then builds and runs
+#                  test_viz_sdl against itself. sdl3_<token>_<linkage>_<platform>.<ext> and SHA256SUMS are workflow
+#                  artifacts on every run and go to the sdl_artifacts release only in mne-tools/mne-cpp; their
+#                  checksums then belong in scripts/ci/toolchain_checksums.sha256. WebAssembly uses Emscripten's SDL3
+#                  port, pinned through EMSCRIPTEN_VERSION.
 # parity-fixtures  Regenerates, from the MNE sample dataset, the MNE-Python reference values that live in
 #                  mne-cpp-test-data (Result/parity/...) in the pinned environment of
 #                  scripts/parity/reference_lock.json and uploads them as the parity-fixtures artifact. Committing
@@ -40,6 +50,7 @@ on:
           - qt
           - eigen
           - onnxruntime
+          - sdl
           - parity-fixtures
       source_repository:
         description: "onnxruntime: repository to fetch the pinned commit from (empty - upstream microsoft/onnxruntime; e.g. https://github.com/chdinh/onnxruntime when upstream is unreachable)"
@@ -490,6 +501,173 @@ jobs:
       run: |
         bash ./scripts/ci/ensure_toolchain_release.sh onnxruntime_artifacts
         gh release upload onnxruntime_artifacts archives/onnxruntime_* archives/SHA256SUMS --clobber
+
+  SDL:
+    name: SDL3 (${{ matrix.platform }}, ${{ matrix.linkage }})
+    if: inputs.toolchain == 'sdl'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, macos_arm64, windows]
+        linkage: [dynamic, static]
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+          - platform: macos_arm64
+            runner: macos-26
+          - platform: windows
+            runner: windows-2025-vs2026
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Check the pin
+      shell: bash
+      run: python scripts/ci/sdl_build.py pin-check --upstream
+
+    # The headers of the X11 and Wayland video drivers, of D-Bus (file dialogs through the desktop portal) and IBus
+    # (input methods); SDL loads the libraries at run time
+    - name: Install the development packages (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        # shellcheck disable=SC2046
+        sudo apt-get install -q ninja-build $(jq -r '.linux_packages | join(" ")' scripts/ci/sdl_pin.json)
+
+    - name: Install ninja (macOS)
+      if: runner.os == 'macOS'
+      run: brew list ninja >/dev/null 2>&1 || brew install ninja
+
+    - name: Check out the pinned source
+      shell: bash
+      run: python scripts/ci/sdl_build.py checkout "${RUNNER_TEMP}/sdl"
+
+    - name: Build SDL3
+      shell: bash
+      run: |
+        python scripts/ci/sdl_build.py build "${{ matrix.platform }}" "${{ matrix.linkage }}" \
+          "${RUNNER_TEMP}/sdl" "${RUNNER_TEMP}/sdl-stage" --build-dir "${RUNNER_TEMP}/sdl-build"
+
+    - name: Package
+      shell: bash
+      run: |
+        python scripts/ci/sdl_build.py package "${{ matrix.platform }}" "${{ matrix.linkage }}" \
+          "${RUNNER_TEMP}/sdl-stage" "${GITHUB_WORKSPACE}/archives"
+
+    - name: Download Eigen package (Linux|MacOS)
+      if: runner.os != 'Windows'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Download Eigen package (Windows)
+      if: runner.os == 'Windows'
+      shell: cmd
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen"
+
+    # The archive as every CI job gets it: extracted, mne_viz_sdl and test_viz_sdl built against it (static with a
+    # static MNE-CPP) and the test run on SDL's dummy video driver
+    - name: Run test_viz_sdl against the archive
+      shell: bash
+      env:
+        SDL_VIDEODRIVER: dummy
+      run: |
+        # <print> needs libstdc++ 14; the runner defaults to GCC 13
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          export CC=gcc-14 CXX=g++-14
+        fi
+        archive="$(ls "${GITHUB_WORKSPACE}"/archives/sdl3_*)"
+        python -c "import shutil, sys; shutil.unpack_archive(sys.argv[1], sys.argv[2])" "${archive}" "${RUNNER_TEMP}/sdl-check"
+        shared=ON
+        if [[ "${{ matrix.linkage }}" == "static" ]]; then
+          shared=OFF
+        fi
+        cmake -S . -B build/sdl-check -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DBUILD_EXAMPLES=OFF \
+          -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=OFF -DBUILD_SHARED_LIBS="${shared}" \
+          -DBUILD_VIZ_SDL=ON -DSDL3_DIR="${RUNNER_TEMP}/sdl-check/lib/cmake/SDL3" \
+          -DBINARY_OUTPUT_DIRECTORY="${GITHUB_WORKSPACE}/build/sdl-check/out" 2>&1 | tee sdl-configure.log
+        python scripts/ci/sdl_build.py configure-check sdl-configure.log
+        cmake --build build/sdl-check --config Release --parallel --target test_viz_sdl
+        ctest --test-dir build/sdl-check -C Release -R '^test_viz_sdl$' --output-on-failure --no-tests=error
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: sdl-${{ matrix.platform }}-${{ matrix.linkage }}
+        path: archives/sdl3_*
+        if-no-files-found: error
+
+  SDLPublish:
+    name: SDL3 (publish)
+    needs: SDL
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+
+    - name: Load external dependency versions
+      run: ./scripts/ci/load_external_deps.sh
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: sdl-*
+        path: archives
+        merge-multiple: true
+
+    - name: Write SHA256SUMS of every archive
+      run: |
+        python3 scripts/ci/sdl_build.py checksums archives
+        {
+          echo "### SDL3 ${SDL_VERSION} archives"
+          echo
+          echo "Record these lines in scripts/ci/toolchain_checksums.sha256 once they are published:"
+          echo
+          echo '```'
+          cat archives/SHA256SUMS
+          echo '```'
+        } >> "${GITHUB_STEP_SUMMARY}"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: sdl-archives
+        path: |
+          archives/sdl3_*
+          archives/SHA256SUMS
+        if-no-files-found: error
+
+    # Published only from mne-tools/mne-cpp, as ONNX Runtime; forks keep the archives as the artifact above
+    - name: Upload to the toolchain release
+      if: github.repository == 'mne-tools/mne-cpp'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: SDL3 Artifacts
+        TOOLCHAIN_RELEASE_NOTES: SDL3 built from its pinned tag (scripts/ci/sdl_pin.json) with only the subsystems mne_viz_sdl uses, dynamic and static, for CI, local development and the release packages; SHA256SUMS lists the archives.
+      run: |
+        bash ./scripts/ci/ensure_toolchain_release.sh sdl_artifacts
+        gh release upload sdl_artifacts archives/sdl3_* archives/SHA256SUMS --clobber
 
   ParityFixtures:
     name: Parity fixtures

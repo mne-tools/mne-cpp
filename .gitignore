@@ -69,6 +69,7 @@ compile_commands.json
 /src/3rdparty/eigen-*/
 /src/3rdparty/eigen-*-install/
 /src/3rdparty/onnxruntime
+/src/3rdparty/sdl
 
 # Generated docu Docker files
 /_site
