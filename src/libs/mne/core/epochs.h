@@ -125,13 +125,14 @@ struct CORESHARED_EXPORT EpochData
         return bUserReject || (respectAutoReject && bReject);
     }
 
-    Eigen::MatrixXd data;          /**< Epoch data (n_channels × n_times_per_epoch). */
-    std::int32_t event = -1;       /**< The event code; -1 if the epoch is not locked to an event. */
-    std::int32_t eventSample = -1; /**< The sample index of the triggering event; -1 if there is none. */
-    double tmin = -1.0;            /**< Time of the first sample relative to the event, in seconds. */
-    double tmax = -1.0;            /**< Time of the last sample relative to the event, in seconds. */
-    bool bReject = false;          /**< Whether this epoch is to be rejected. */
-    bool bUserReject = false;      /**< Whether this epoch was manually excluded by the user. */
+    Eigen::MatrixXd data;                   /**< Epoch data (n_channels × n_times_per_epoch). */
+    std::int32_t event = -1;                /**< The event code; -1 if the epoch is not locked to an event. */
+    std::int32_t eventSample = -1;          /**< The sample index of the triggering event; -1 if there is none. */
+    double tmin = -1.0;                     /**< Time of the first sample relative to the event, in seconds. */
+    double tmax = -1.0;                     /**< Time of the last sample relative to the event, in seconds. */
+    bool bReject = false;                   /**< Whether this epoch is to be rejected. */
+    bool bUserReject = false;               /**< Whether this epoch was manually excluded by the user. */
+    std::vector<std::string> rejectReasons; /**< Why it is to be rejected: the channels over their peak-to-peak limit, as an entry of mne.Epochs.drop_log. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -164,7 +165,9 @@ public:
      * @param[in] lExcludeChs    List of channel names to exclude.
      * @param[in] picks          Which channels to pick.
      *
-     * @return List of epochs with rejection flags set; empty if no matching events are found.
+     * @return List of epochs with rejection flags and reasons set, their selection (rows of @p events) and the drop
+     *         log of every event (IGNORED for another event id, NO_DATA for a window that begins before the data,
+     *         TOO_SHORT for one that ends after it); no epochs if no event matches.
      */
     static Epochs readEpochs(const Raw& raw,
                              const Eigen::MatrixXi& events,
@@ -203,9 +206,19 @@ public:
 
     //=========================================================================================================
     /**
-     * Drop/Remove all epochs tagged as rejected
+     * Drop/Remove all epochs tagged as rejected; their reasons go to drop_log ("USER" for those the user excluded),
+     * as mne.Epochs.drop_bad and drop do.
      */
     void dropRejected();
+
+    //=========================================================================================================
+    /**
+     * Resets the index of the epochs as mne.Epochs.reset_index: selection becomes 0, 1, ... and drop_log one empty
+     * entry per epoch, for epochs whose original events no longer matter (e.g. after selecting some of them).
+     *
+     * @since 3.0.0
+     */
+    void resetIndex();
 
     //=========================================================================================================
     /**
@@ -230,6 +243,26 @@ public:
                                  const Info& pInfo,
                                  const std::map<std::string, double>& mapReject,
                                  const StringList& lExcludeChs = {});
+
+    //=========================================================================================================
+    /**
+     * The channels whose peak-to-peak range exceeds their limit, as the reasons of an entry of mne.Epochs.drop_log:
+     * by channel type in the order of @p mapReject, in channel order within a type; bad and excluded channels are
+     * not checked.
+     *
+     * @param[in] data           The epoch (the channels of @p pInfo x times).
+     * @param[in] pInfo          The measurement info.
+     * @param[in] mapReject      Peak-to-peak limits by channel type ("grad", "mag", "eeg", "eog").
+     * @param[in] lExcludeChs    Channels not to check.
+     *
+     * @return The offending channels; empty for a good epoch.
+     *
+     * @since 3.0.0
+     */
+    static StringList artifactChannels(const Eigen::MatrixXd& data,
+                                       const Info& pInfo,
+                                       const std::map<std::string, double>& mapReject,
+                                       const StringList& lExcludeChs = {});
 
     //=========================================================================================================
     /**
@@ -413,6 +446,9 @@ public:
      * @return List of data matrices (n_channels × n_times).
      */
     static std::vector<Eigen::MatrixXd> toMatrixList(const std::vector<EpochData>& epochs);
+
+    std::vector<int> selection;                     /**< As mne.Epochs.selection: the row of each epoch in the events it was cut from. @since 3.0.0 */
+    std::vector<std::vector<std::string>> drop_log; /**< As mne.Epochs.drop_log: per event, why it gave no epoch (empty for an epoch; IGNORED, NO_DATA, TOO_SHORT, USER or channels). @since 3.0.0 */
 };
 
 } // namespace mne

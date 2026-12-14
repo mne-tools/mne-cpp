@@ -724,6 +724,9 @@
       "test_core_epoch_extraction": {
         "qt_free": true
       },
+      "test_core_epochs_drop_log": {
+        "qt_free": true
+      },
       "test_core_evoked_python": {
         "qt_free": true
       },

@@ -17,8 +17,8 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **231**, partial **267**, missing **442**, out of scope **250**.
-- Machine-rendered share at parity: **24.6 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **233**, partial **267**, missing **440**, out of scope **250**.
+- Machine-rendered share at parity: **24.8 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -27,7 +27,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
 | Info, channels and montages | Data | 20 | 18 | 14 | 4 | 56 | 38.5 % |
 | Preprocessing | Preprocessing | 85 | 22 | 38 | 10 | 155 | 58.6 % |
-| Events, epochs and evoked | Epochs and Evoked | 20 | 42 | 67 | 14 | 143 | 15.5 % |
+| Events, epochs and evoked | Epochs and Evoked | 22 | 42 | 65 | 14 | 143 | 17.1 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 229 | 252 | 392 | 249 | 1122 | 26.2 % |
+| mne | 231 | 252 | 390 | 249 | 1122 | 26.5 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -54,7 +54,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Area | Missing | Partial |
 |---|---:|---:|
 | Visualisation | 69 | 35 |
-| Events, epochs and evoked | 67 | 42 |
+| Events, epochs and evoked | 65 | 42 |
 | Source imaging | 40 | 33 |
 | Time-frequency | 40 | 25 |
 | Preprocessing | 38 | 22 |
@@ -360,13 +360,15 @@ Out of scope:
 
 Events, annotations, epochs, averaging and evoked responses.
 
-20 at parity, 42 partial, 67 missing, 14 out of scope.
+22 at parity, 42 partial, 65 missing, 14 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Annotations` | parity | `mne_browse:browse.annotations.add`, `mne_browse:browse.annotations.list`; `Annotations`, `BadSpan` | `test_browse_core` |  |
 | `mne.Epochs` | parity | `mne_browse:browse.average.parameters`, `mne_analyze:analyze.evoked.average`; `Epochs`, `EpochParameters`, `EpochGroup` | `test_epochs`, `test_browse_core` |  |
 | `mne.Epochs.average` | parity | `mne_browse:browse.average`, `mne_analyze:analyze.evoked.average`; `Epochs::average` | `test_browse_core`, `test_analyze_core`, `test_stats_covariance_estimation` |  |
+| `mne.Epochs.reset_drop_log_selection` | parity | `Epochs::resetIndex` | `test_core_epochs_drop_log` | legacy name of reset_index in MNE-Python 1.13; one function in MNE-CPP (no alias, D28); deprecated in MNE-Python |
+| `mne.Epochs.reset_index` | parity | `Epochs::resetIndex` | `test_core_epochs_drop_log` | Epochs::readEpochs keeps the selection and the drop log of mne.Epochs (IGNORED, NO_DATA, TOO_SHORT, USER, the channels over their limit) |
 | `mne.Evoked` | parity | `mne_browse:browse.average.show`, `mne_analyze:analyze.view.condition`; `Evoked` | `test_fiff_io_evoked_info` |  |
 | `mne.Evoked.apply_baseline` | parity | `cli:mne_change_baselines`; `Evoked::applyBaselineCorrection` | `test_tool_preproc_helpers` |  |
 | `mne.Evoked.crop` | parity | `Evoked::crop` | `test_fiff_io_evoked_info` |  |
@@ -449,8 +451,6 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Epochs.rename_channels` | missing | — | — | no renaming on epochs |
 | `mne.Epochs.reorder_channels` | missing | — | — | no channel reordering |
 | `mne.Epochs.resample` | missing | — | — | no resampling of epochs |
-| `mne.Epochs.reset_drop_log_selection` | missing | — | — | no drop log selection; deprecated in MNE-Python |
-| `mne.Epochs.reset_index` | missing | — | — | no drop log selection (reset_drop_log_selection, renamed in MNE-Python 1.13) |
 | `mne.Epochs.save` | missing | — | — | no writer of -epo.fif files |
 | `mne.Epochs.savgol_filter` | missing | — | — | no Savitzky-Golay filter |
 | `mne.Epochs.set_annotations` | missing | — | — | epochs have no annotations |

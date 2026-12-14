@@ -744,11 +744,23 @@
   },
   {
    "python": "mne.Epochs.reset_drop_log_selection",
-   "note": "no drop log selection"
+   "api": [
+    "Epochs::resetIndex"
+   ],
+   "oracles": [
+    "test_core_epochs_drop_log"
+   ],
+   "note": "legacy name of reset_index in MNE-Python 1.13; one function in MNE-CPP (no alias, D28)"
   },
   {
    "python": "mne.Epochs.reset_index",
-   "note": "no drop log selection (reset_drop_log_selection, renamed in MNE-Python 1.13)"
+   "api": [
+    "Epochs::resetIndex"
+   ],
+   "oracles": [
+    "test_core_epochs_drop_log"
+   ],
+   "note": "Epochs::readEpochs keeps the selection and the drop log of mne.Epochs (IGNORED, NO_DATA, TOO_SHORT, USER, the channels over their limit)"
   },
   {
    "python": "mne.Epochs.save",

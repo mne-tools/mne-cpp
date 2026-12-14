@@ -44,6 +44,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -292,23 +293,22 @@ Epochs Epochs::readEpochs(const Raw& raw,
                           const RowVectorXi& picks)
 {
     Epochs data;
+    data.drop_log.assign(static_cast<std::size_t>(events.rows()), {});
 
-    // Select the desired events
-    std::int32_t count = 0;
-    std::int32_t p;
-    MatrixXi selected = MatrixXi::Zero(1, events.rows());
-    for (p = 0; p < events.rows(); ++p) {
-        if (events(p, 1) == 0 && events(p, 2) == event) {
-            selected(0, count) = p;
-            ++count;
+    // Select the desired events; as mne.Epochs, the others are ignored
+    std::vector<std::int32_t> selected;
+    for (std::int32_t p = 0; p < events.rows(); ++p) {
+        if (events(p, 2) == event) {
+            selected.push_back(p);
+        } else {
+            data.drop_log[static_cast<std::size_t>(p)] = {"IGNORED"};
         }
     }
-    selected.conservativeResize(1, count);
-    if (count > 0) {
-        Log::info("[Epochs::readEpochs] {} matching events found", count);
+    if (!selected.empty()) {
+        Log::info("[Epochs::readEpochs] {} matching events found", selected.size());
     } else {
         Log::warning("[Epochs::readEpochs] No desired events found.");
-        return Epochs();
+        return data;
     }
 
     // If picks are empty, pick all
@@ -320,54 +320,47 @@ Epochs Epochs::readEpochs(const Raw& raw,
         }
     }
 
-    std::int32_t event_samp, from, to;
     std::int32_t dropCount = 0;
     MatrixXd timesDummy;
-    MatrixXd times;
 
-    std::unique_ptr<EpochData> epoch(nullptr);
-
-    for (p = 0; p < count; ++p) {
-        // Read a data segment
-        event_samp = events(selected(p), 0);
-        // Like mne.Epochs: both ends rounded to the nearest sample
-        from = event_samp + static_cast<std::int32_t>(std::lround(tmin * raw.info.sfreq));
-        to = event_samp + static_cast<std::int32_t>(std::lround(tmax * raw.info.sfreq));
-
-        epoch.reset(new EpochData());
-
-        if (raw.read_raw_segment(epoch->data, timesDummy, from, to, picksNew)) {
-            if (p == 0) {
-                times.resize(1, to - from + 1);
-                for (std::int32_t i = 0; i < times.cols(); ++i)
-                    times(0, i) = static_cast<float>(from - event_samp + i) / raw.info.sfreq;
-            }
-
-            epoch->event = event;
-            epoch->eventSample = event_samp;
-            epoch->tmin = tmin;
-            epoch->tmax = tmax;
-
-            epoch->bReject = checkForArtifact(epoch->data,
-                                              raw.info,
-                                              mapReject,
-                                              lExcludeChs);
-
-            if (epoch->bReject) {
-                dropCount++;
-            }
-
-            //Check if data block has the same size as the previous one
-            if (!data.empty()) {
-                if (epoch->data.size() == data.back()->data.size()) {
-                    data.push_back(std::shared_ptr<EpochData>(epoch.release())); //List takes ownwership of the pointer - no delete need
-                }
-            } else {
-                data.push_back(std::shared_ptr<EpochData>(epoch.release())); //List takes ownwership of the pointer - no delete need
-            }
-        } else {
-            Log::warning("[Epochs::readEpochs] Can't read the event data segments.");
+    for (const std::int32_t p : selected) {
+        std::vector<std::string>& log = data.drop_log[static_cast<std::size_t>(p)];
+        // Read a data segment; like mne.Epochs: both ends rounded to the nearest sample
+        const std::int32_t event_samp = events(p, 0);
+        const std::int32_t from = event_samp + static_cast<std::int32_t>(std::lround(tmin * raw.info.sfreq));
+        const std::int32_t to = event_samp + static_cast<std::int32_t>(std::lround(tmax * raw.info.sfreq));
+        // A window that begins before the data has no data, one that ends after it is too short
+        if (from < raw.first_samp) {
+            log = {"NO_DATA"};
+            continue;
         }
+        if (to > raw.last_samp) {
+            log = {"TOO_SHORT"};
+            continue;
+        }
+
+        auto epoch = std::make_shared<EpochData>();
+        if (!raw.read_raw_segment(epoch->data, timesDummy, from, to, picksNew)) {
+            Log::warning("[Epochs::readEpochs] Can't read the event data segments.");
+            log = {"NO_DATA"};
+            continue;
+        }
+        if (!data.empty() && epoch->data.size() != data.back()->data.size()) {
+            log = {"TOO_SHORT"};
+            continue;
+        }
+        epoch->event = event;
+        epoch->eventSample = event_samp;
+        epoch->tmin = tmin;
+        epoch->tmax = tmax;
+        epoch->rejectReasons = artifactChannels(epoch->data, raw.info, mapReject, lExcludeChs);
+        epoch->bReject = !epoch->rejectReasons.empty();
+        if (epoch->bReject) {
+            Log::info("[Epochs::readEpochs] Reject trial because of channel {}", epoch->rejectReasons.front());
+            dropCount++;
+        }
+        data.push_back(std::move(epoch));
+        data.selection.push_back(p);
     }
 
     Log::info("[Epochs::readEpochs] Read a total of {} epochs of type {} and marked {} for rejection.", data.size(), event, dropCount);
@@ -453,7 +446,33 @@ void Epochs::applyBaselineCorrection(const std::pair<float, float>& baseline)
 
 void Epochs::dropRejected()
 {
-    std::erase_if(*this, [](const std::shared_ptr<EpochData>& epoch) { return epoch->isRejected(); });
+    const bool indexed = selection.size() == size();
+    std::vector<std::shared_ptr<EpochData>> keptEpochs;
+    std::vector<int> keptSelection;
+    for (std::size_t k = 0; k < size(); ++k) {
+        const std::shared_ptr<EpochData>& epoch = (*this)[k];
+        if (!epoch->isRejected()) {
+            keptEpochs.push_back(epoch);
+            if (indexed) {
+                keptSelection.push_back(selection[k]);
+            }
+        } else if (indexed && selection[k] >= 0 && static_cast<std::size_t>(selection[k]) < drop_log.size()) {
+            drop_log[static_cast<std::size_t>(selection[k])] = epoch->bUserReject ? std::vector<std::string>{"USER"} : epoch->rejectReasons;
+        }
+    }
+    static_cast<std::vector<std::shared_ptr<EpochData>>&>(*this) = std::move(keptEpochs);
+    if (indexed) {
+        selection = std::move(keptSelection);
+    }
+}
+
+//=============================================================================================================
+
+void Epochs::resetIndex()
+{
+    selection.resize(size());
+    std::iota(selection.begin(), selection.end(), 0);
+    drop_log.assign(size(), {});
 }
 
 //=============================================================================================================
@@ -472,55 +491,59 @@ bool Epochs::checkForArtifact(const MatrixXd& data,
                               const std::map<std::string, double>& mapReject,
                               const StringList& lExcludeChs)
 {
-    bool bReject = false;
+    return !artifactChannels(data, pInfo, mapReject, lExcludeChs).empty();
+}
 
-    //Prepare concurrent data handling
-    std::vector<ArtifactRejectionData> lchData;
+//=============================================================================================================
+
+StringList Epochs::artifactChannels(const MatrixXd& data,
+                                    const Info& pInfo,
+                                    const std::map<std::string, double>& mapReject,
+                                    const StringList& lExcludeChs)
+{
+    StringList offending;
     if (mapReject.empty()) {
-        return bReject;
+        return offending;
     }
-
-    for (int i = 0; i < std::ssize(pInfo.chs); ++i) {
-        const ChannelInfo& ch = pInfo.chs.at(i);
-        const char* key = nullptr;
+    const auto type_of = [](const ChannelInfo& ch) -> const char* {
         if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
-            key = "mag";
-        } else if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T_M) {
-            key = "grad";
-        } else if (ch.kind == FIFFV_EEG_CH) {
-            key = "eeg";
-        } else if (ch.kind == FIFFV_EOG_CH) {
-            key = "eog";
+            return "mag";
         }
-        // Like mne.Epochs(reject=...): only channel types with a limit are checked
-        const auto limit = key ? mapReject.find(key) : mapReject.end();
-        if (limit == mapReject.end() || mne::has_channel(lExcludeChs, ch.ch_name) || mne::has_channel(pInfo.bads, ch.ch_name) || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG2) {
-            continue;
+        if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T_M) {
+            return "grad";
         }
-        ArtifactRejectionData tempData;
-        tempData.data = data.row(i);
-        tempData.dThreshold = limit->second;
-        tempData.sChName = ch.ch_name;
-        lchData.push_back(tempData);
+        if (ch.kind == FIFFV_EEG_CH) {
+            return "eeg";
+        }
+        if (ch.kind == FIFFV_EOG_CH) {
+            return "eog";
+        }
+        return nullptr;
+    };
+    // As mne.Epochs(reject=...) reports them: by channel type in the order of the limits, then in channel order
+    int checked = 0;
+    for (const auto& [type, limit] : mapReject) {
+        for (int i = 0; i < std::ssize(pInfo.chs) && i < data.rows(); ++i) {
+            const ChannelInfo& ch = pInfo.chs.at(static_cast<std::size_t>(i));
+            const char* key = type_of(ch);
+            if (key == nullptr || type != key || mne::has_channel(lExcludeChs, ch.ch_name) || mne::has_channel(pInfo.bads, ch.ch_name) || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG2) {
+                continue;
+            }
+            ++checked;
+            ArtifactRejectionData channel;
+            channel.data = data.row(i);
+            channel.dThreshold = limit;
+            channel.sChName = ch.ch_name;
+            checkChThreshold(channel);
+            if (channel.bRejected) {
+                offending.push_back(ch.ch_name);
+            }
+        }
     }
-
-    if (lchData.empty()) {
+    if (checked == 0) {
         Log::warning("[Epochs::checkForArtifact] No channels found to scan for artifacts. Do not reject. Returning.");
-
-        return bReject;
     }
-
-
-    for (ArtifactRejectionData& channel : lchData) {
-        checkChThreshold(channel);
-        if (channel.bRejected) {
-            bReject = true;
-            Log::info("[Epochs::checkForArtifact] Reject trial because of channel {}", channel.sChName);
-            break;
-        }
-    }
-
-    return bReject;
+    return offending;
 }
 
 //=============================================================================================================

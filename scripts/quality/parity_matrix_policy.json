@@ -1,12 +1,12 @@
 {
   "$comment": "Ratchet of the parity matrix (T24.1, D58; scripts/parity/parity_matrix.py --check in the Quality job): the share of the in-scope MNE-Python APIs at parity (a command or library API and an oracle test that compares it with MNE-Python), overall and per area, may not fall below its floor. A floor may only rise: when the measured share is more than slack_points above it, the check fails until the floor is raised to the measured value. Areas without in-scope APIs (utilities) have no floor.",
   "slack_points": 1.0,
-  "parity_share_floor": 23.7,
+  "parity_share_floor": 24.8,
   "area_floors": {
     "io": 15.4,
     "info": 38.5,
     "preprocessing": 57.9,
-    "epochs": 15.5,
+    "epochs": 17.1,
     "covariance": 50.0,
     "time_frequency": 3.0,
     "connectivity": 0.0,

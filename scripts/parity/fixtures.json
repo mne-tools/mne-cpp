@@ -80,6 +80,14 @@
         "src/tests/test_core_dig_point_python/data/test_hsp.txt": "e89251039f0e4bca921eb655d2b1365ecc79937b0dd2a0c27c28735c5e75f177"
       }
     },
+    "test_core_epochs_drop_log": {
+      "generators": [
+        "src/tests/test_core_epochs_drop_log/data/make_drop_log_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_core_epochs_drop_log/data/drop_log_oracle.json": "98ddec3aeca7b42347ecfa57917a9f6a619b66f363cd1c748e230b4dbe47beb1"
+      }
+    },
     "test_core_evoked_python": {
       "generators": [
         "src/tests/test_core_evoked_python/make_old_style_evoked_fixture.py"

@@ -112,7 +112,15 @@ Applies baseline correction to the evoked data.
 
 ### dropRejected()
 
-Drop/Remove all epochs tagged as rejected.
+Drop/Remove all epochs tagged as rejected; their reasons go to drop_log ("USER" for those the user excluded), as mne.Epochs.drop_bad and drop do.
+
+---
+
+### resetIndex()
+
+Resets the index of the epochs as mne.Epochs.reset_index: selection becomes 0, 1, ... and drop_log one empty entry per epoch, for epochs whose original events no longer matter (e.g.
+
+after selecting some of them).
 
 ---
 
@@ -161,7 +169,7 @@ Read the epochs from a raw file based on provided events.
 
 **Returns:**
 
-- *[Epochs](/docs/api/core/epochs)* — List of epochs with rejection flags set; empty if no matching events are found.
+- *[Epochs](/docs/api/core/epochs)* — List of epochs with rejection flags and reasons set, their selection (rows of `events`) and the drop log of every event (IGNORED for another event id, NO_DATA for a window that begins before the data, TOO_SHORT for one that ends after it); no epochs if no event matches.
 
 ---
 
@@ -186,6 +194,30 @@ Checks the given matrix for artifacts beyond a threshold value.
 **Returns:**
 
 - *bool* — Whether a threshold artifact was detected.
+
+---
+
+### artifactChannels(data, pInfo, mapReject, lExcludeChs)
+
+The channels whose peak-to-peak range exceeds their limit, as the reasons of an entry of `mne.Epochs.drop_log`: by channel type in the order of `mapReject`, in channel order within a type; bad and excluded channels are not checked.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  The epoch (the channels of `pInfo` x times).
+
+- **pInfo** : *const [Info](/docs/api/core/info) &*
+  The measurement info.
+
+- **mapReject** : *const std::map&lt; std::string, double &gt; &*
+  Peak-to-peak limits by channel type ("grad", "mag", "eeg", "eog").
+
+- **lExcludeChs** : *const StringList &*
+  Channels not to check.
+
+**Returns:**
+
+- *StringList* — The offending channels; empty for a good epoch.
 
 ---
 
