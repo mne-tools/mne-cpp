@@ -143,10 +143,12 @@ def command_checkout(args: argparse.Namespace) -> int:
     source.mkdir(parents=True, exist_ok=True)
     commit = pin["upstream"]["commit"]
     run(["git", "init", "--quiet"], cwd=source)
+    # The files exactly as committed: Git for Windows converts line endings by default, which changes cmake/deps.txt
+    run(["git", "config", "core.autocrlf", "false"], cwd=source)
     run(["git", "remote", "add", "origin", args.repository or pin["upstream"]["repository"]], cwd=source)
     run(["git", "fetch", "--depth", "1", "origin", commit], cwd=source)
     run(["git", "checkout", "--quiet", "--detach", "FETCH_HEAD"], cwd=source)
-    run(["git", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=source)
+    run(["git", "-c", "core.autocrlf=false", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=source)
     record = verify_source(pin, source)
     print(json.dumps(record, indent=2, sort_keys=True))
     if args.record:

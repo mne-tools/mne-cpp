@@ -20,7 +20,7 @@
     "deps_txt_sha256": "233aefddef359b7ad8f74e2a8df9542a8871ff9f70c00be65d254ec110d1eaf0"
   },
   "review": {
-    "status": "pending",
+    "status": "approved",
     "prepared": {
       "by": "Copilot (update round before 3.0)",
       "date": "2026-12-14",
@@ -33,10 +33,10 @@
       ]
     },
     "reviewed": {
-      "by": "",
-      "date": "",
-      "scope": "",
-      "findings": ""
+      "by": "Christoph Dinh (maintainer)",
+      "date": "2026-12-14",
+      "scope": "The prepared checks above: tag, commit, submodules and cmake/deps.txt of v1.32.0 against 1.31.0, telemetry off, and the build options of this file.",
+      "findings": "Approved for publishing like 1.31.0."
     },
     "to_review": [
       "The mirror's commit equals the upstream commit (no local patches), or each patch on top of it.",
