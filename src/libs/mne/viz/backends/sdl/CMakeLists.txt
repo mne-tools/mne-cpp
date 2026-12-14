@@ -80,9 +80,11 @@ endif()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_VIZ_SDL_LIBRARY)
 
-# The page's side of the browser host services, a JavaScript library linked into every program with mne_viz_sdl
+# The page's side of the browser host services, a JavaScript library linked into every program with mne_viz_sdl. A
+# link flag among the link libraries, not a link option: a static library that links mne_viz_sdl privately passes its
+# link libraries on to the program ($<LINK_ONLY>), its link options not
 if(EMSCRIPTEN)
-  target_link_options(${PROJECT_NAME} INTERFACE "--js-library=${CMAKE_CURRENT_SOURCE_DIR}/services/sdl_browser_services.js")
+  target_link_libraries(${PROJECT_NAME} INTERFACE "--js-library=${CMAKE_CURRENT_SOURCE_DIR}/services/sdl_browser_services.js")
 endif()
 
 if(NOT BUILD_SHARED_LIBS)
