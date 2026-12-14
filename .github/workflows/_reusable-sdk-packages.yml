@@ -54,7 +54,7 @@ jobs:
           - {os: windows-2025-vs2026, sdk: Release, linkage: static, consumers: 'Release'}
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     # <print> needs libstdc++ 14; the runner defaults to GCC 13.
     - name: Use GCC 14 (Linux)
@@ -64,7 +64,7 @@ jobs:
         echo "CXX=g++-14" >> "$GITHUB_ENV"
 
     - name: Install Python 3.10
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.10'
 
@@ -114,7 +114,7 @@ jobs:
             triplet: x64-windows
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Use GCC 14 (Linux)
       if: runner.os == 'Linux'
@@ -123,7 +123,7 @@ jobs:
         echo "CXX=g++-14" >> "$GITHUB_ENV"
 
     - name: Install Python 3.10
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.10'
 
@@ -179,7 +179,7 @@ jobs:
         os: [ubuntu-24.04, macos-26, windows-2025-vs2026]
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install rattler-build and the conda-forge pinning
       shell: bash

@@ -78,7 +78,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         # The release notes link the figure review of the release pull request the tagged commit contains
         fetch-depth: 0
@@ -144,7 +144,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install Doxygen 1.16.1 and Graphviz
       run: |
@@ -328,7 +328,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         submodules: recursive
 
@@ -388,7 +388,7 @@ jobs:
 
     steps:
     - name: Checkout source
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Sync doc/wiki/ to wiki repo
       env:

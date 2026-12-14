@@ -58,7 +58,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install dependencies
       run: |
@@ -152,7 +152,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     # <print> needs libstdc++ 14; the runner defaults to GCC 13.
     - name: Use GCC 14 (Linux)
@@ -171,14 +171,14 @@ jobs:
       run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
 
     - name: Install Python 3.11
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
 
     # The same cross-OS cache entry as the test jobs (_reusable-tests.yml); it holds fsaverage
     - name: Cache MNE sample data
       id: cache-mne-data
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: mne_data/MNE-sample-data
         key: mne-sample-data-v4
@@ -238,7 +238,7 @@ jobs:
         } >> "$GITHUB_ENV"
 
     - name: Restore ccache
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/ccache
         key: ccache-v2-ubuntu-24.04-covfalse-${{ github.run_id }}
@@ -368,18 +368,18 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         # The contributor list counts the whole history
         fetch-depth: 0
 
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
 
     - name: Setup Node.js
-      uses: actions/setup-node@v5
+      uses: actions/setup-node@v7
       with:
         node-version: '22'
         cache: 'npm'
@@ -444,7 +444,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Download the figures of this run
       uses: actions/download-artifact@v8

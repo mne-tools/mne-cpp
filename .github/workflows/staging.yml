@@ -141,7 +141,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     # <print> needs libstdc++ 14; the runner defaults to GCC 13.
     - name: Use GCC 14
@@ -210,7 +210,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         persist-credentials: false
 
@@ -222,7 +222,7 @@ jobs:
 
     # Only drives and times the documented steps; none of them needs Python
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
 
@@ -277,7 +277,7 @@ jobs:
         fi
 
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Update dev_build tag and release
       timeout-minutes: 5
@@ -343,7 +343,7 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install Doxygen 1.16.1 and Graphviz
       run: |

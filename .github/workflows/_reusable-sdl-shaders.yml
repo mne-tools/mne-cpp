@@ -28,14 +28,14 @@ jobs:
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install build tools
       run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang
 
     - name: Restore the shader tools
       id: tools
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.cache/mne-cpp/shader-tools
         key: sdl-shader-tools-${{ runner.os }}-${{ hashFiles('scripts/viz/shader_tools.json', 'scripts/viz/build_shader_tools.sh') }}
