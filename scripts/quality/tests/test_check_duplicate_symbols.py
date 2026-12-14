@@ -198,10 +198,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("scripts/quality/check_duplicate_symbols.py", text)
 
     def test_quality_jobs_check_class_names(self):
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            text = (_WORKFLOW.parent / name).read_text(encoding="utf-8")
-            with self.subTest(workflow=name):
-                self.assertIn("python3 scripts/quality/check_duplicate_symbols.py --classes", text)
+        # The Quality job of the CI pipeline that pull requests and staging run
+        text = (_WORKFLOW.parent / "_reusable-ci.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/quality/check_duplicate_symbols.py --classes", text)
 
 
 if __name__ == "__main__":

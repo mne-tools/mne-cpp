@@ -6,15 +6,14 @@
 # Pull Request Pipeline
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Triggered on pull requests targeting `staging` or `main`, on pushes to
-# `feature/**` branches of forks (so a fork runs it without opening a pull
-# request), and manually on any branch.
+# Triggered on pull requests targeting `staging` or `main`, and manually on any
+# branch (a fork runs it there without opening a pull request).
 #
-# This is the FEATURE BRANCH pipeline:
-#   • Runs the full test suite on all platforms with the maximum supported Qt
-#     (without coverage — that's done on staging)
-#   • Runs it with the minimum supported Qt on Linux
-#   • No deployments, no releases
+# Runs the CI pipeline of staging (_reusable-ci.yml, D64) - Quality,
+# Build & Test, Qt-free Linux, Sanitizers, Browser & Docs - without coverage
+# collection (staging collects and gates it), with AcqBench against the base
+# of the pull request and the figure review of the gallery. No deployments,
+# no releases.
 #
 # Branch model:  Feature → Staging → Main
 # ═══════════════════════════════════════════════════════════════════════════
@@ -25,12 +24,9 @@ on:
     branches:
       - staging
       - main
-  push:
-    branches:
-      - 'feature/**'
   workflow_dispatch:
 
-# Cancel superseded runs of the same branch; a push and its pull request share the group.
+# Cancel superseded runs of the same branch.
 concurrency:
   group: pr-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -39,211 +35,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-
-  # No separate min/max Qt build-only jobs: the test jobs compile the same tree
-  # with the same warnings-as-errors flags. The runner pool is shared by the
-  # whole mne-tools organization (and only 5 macOS jobs run at once), so
-  # duplicate builds delay every repository's CI.
-
-  # ── Tests (no coverage collection) ──────────────────────────────────────
-  Tests:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-tests.yml
+  CI:
+    uses: ./.github/workflows/_reusable-ci.yml
     with:
-      with_code_coverage: false
-      upload_codecov: false
-
-  # Min-Qt on Linux; release PRs into main test it on all three OSes.
-  TestsMinQt:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-tests.yml
-    with:
-      qt_version: min
-      os_json: ${{ github.base_ref == 'main' && '["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]' || '["ubuntu-24.04"]' }}
-
-  # ── mne_acq under ThreadSanitizer and Address/UB sanitizers (Linux) ─────
-  Sanitizers:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-sanitizers.yml
-
-  # ── Real-time standard: function effect analysis and RealtimeSanitizer ──
-  Realtime:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-realtime.yml
-
-  # ── The libraries without Qt: build, test, install, consume ─────────────
-  QtFreeSDK:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-qt-free.yml
-
-  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
-  SDLShaders:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-sdl-shaders.yml
-
-  # ── Static libraries, dead-code elimination, size of the minimal program ─
-  StaticBuild:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-static.yml
-
-  # ── mne_acq performance against the base commit (Linux) ──────────────────
-  AcqBench:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-acq-bench.yml
-    with:
-      base_sha: ${{ github.event.pull_request.base.sha || github.event.before }}
-
-  # ── Quality gates (static, no build) ────────────────────────────────────
-  Quality:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-
-    - name: Validate API registry
-      run: python3 scripts/validate_api_registry.py --repo-root "$GITHUB_WORKSPACE"
-
-    # The tree was reformatted once with the pinned clang-format, so
-    # every C/C++ file under src/ (minus src/3rdparty) must stay formatted.
-    - name: Check C/C++ formatting
-      run: |
-        python3 -m pip install --quiet clang-format==21.1.8
-        python3 scripts/quality/check_format.py --all
-
-    # Gate G1: a test that is built but not registered runs nowhere and is
-    # counted nowhere. This catches that statically, before a build exists.
-    - name: Validate test inventory
-      run: |
-        # jsonschema for the workflow scenarios (validate_workflow_scenarios.py) and their tests
-        python3 -m pip install --quiet jsonschema==4.26.0
-        python3 -m unittest discover -s scripts/quality/tests
-        python3 scripts/quality/validate_test_inventory.py
-
-    # TASK 23 (D56): every workflow scenario is valid and refers to oracle values that exist.
-    - name: Validate workflow scenarios
-      run: python3 scripts/quality/validate_workflow_scenarios.py
-
-    # T28.1 (D63): the JSON Schema of MNE Launcher's manifest is valid, and a manifest make_manifest.py builds and signs
-    # passes it, its signature and its archives.
-    - name: Validate the launcher manifest
-      run: python3 scripts/release/validate_launcher_manifest.py --self-test
-
-    # Onboarding CI runs the commands the build guide shows, so both must change together.
-    - name: Check documented onboarding commands
-      run: python3 scripts/onboarding/extract_setup_commands.py --check
-
-    # Gate G6: the rendered gap analysis must reflect the parity records it is generated from.
-    - name: Check gap analysis is current
-      run: |
-        python3 -m pip install --quiet mne==1.11.0 numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 nibabel==5.4.2
-        python3 scripts/parity/gap_analysis.py --check
-
-    # T24.1 (D58): every API of the pinned MNE-Python, mne-bids and mne-connectivity is classified in the parity
-    # matrix, every mapping names a command, class and oracle test that exist, and the share at parity does not
-    # fall below the ratchet of scripts/quality/parity_matrix_policy.json.
-    - name: Check the parity matrix
-      run: python3 scripts/parity/parity_matrix.py --check
-
-    # Gate G5: layering violations and dependency cycles are cheap to prevent
-    # and expensive to unpick once they have been built on.
-    - name: Audit dependency architecture
-      run: python3 scripts/quality/audit_dependencies.py --check
-
-    # D30: class names are unique across the SDK and carry no library abbreviation; the listed
-    # prefix offenders may only become fewer (class_name_policy.json, T13.8).
-    - name: Check class names
-      run: python3 scripts/quality/check_duplicate_symbols.py --classes
-
-    # D19: every free function of the public API is in snake case, as in base (T13.6).
-    - name: Check free function names
-      run: python3 scripts/quality/check_free_functions.py
-
-    # D31: every library class is reached from a tool, an application or an example; the listed
-    # unreached classes may only become fewer (reachability_policy.json, T13.10).
-    - name: Check that library classes are reached
-      run: python3 scripts/quality/audit_reachability.py --check
-
-    # Gate G5: retired debt (NULL, typedef struct, console I/O) stays at zero; the rest may only shrink.
-    - name: Check maintainability ceilings
-      run: python3 scripts/quality/audit_maintainability.py --ceilings
-
-    # Gate G13: no library may use more Qt than its ceiling; Qt-free libraries stay Qt-free.
-    - name: Check Qt usage ceilings
-      run: python3 scripts/quality/audit_qt_usage.py --ceilings
-
-    # Every target of mne_viz_qt and the applications stays within its Qt module allowlist (qt_usage_policy.json).
-    - name: Check Qt module allowlists
-      run: python3 scripts/quality/audit_qt_modules.py --check
-
-    # T11.1: access headers complete; no access-header, cross-style or relative includes above their ceilings.
-    # SDL3 only through mne_viz_sdl: no <SDL3/...> include, find_package(SDL3) or SDL3::SDL3 outside the backend.
-    - name: Check access headers, include style and toolkit use
-      run: python3 scripts/quality/check_headers.py
-
-    # D44: each backend of mne_viz is a host, a GPUFrame renderer and host services; the legacy files of viz_qt
-    # (the Qt-only 3-D stack, the QWidget forms and views) may only become fewer (backend_structure_policy.json).
-    - name: Check the parts of the mne_viz backends
-      run: python3 scripts/quality/check_backend_structure.py
-
-    # G11: the examples without a figure may only become fewer (example_figures_policy.json).
-    - name: Check the examples without a figure
-      run: python3 scripts/quality/audit_example_figures.py --check
-
-    # TASK 12: TODO/FIXME/HACK markers and commented-out code per area may only fall (dead_code_policy.json).
-    - name: Check TODO and commented-out code ceilings
-      run: python3 scripts/quality/check_dead_code.py --ceilings
-
-    # IEC 62304: every third-party target is in the SOUP catalog; SOUP, SBOM and traceability pages are current.
-    - name: Check SOUP inventory and traceability
-      run: |
-        python3 scripts/compliance/generate_soup.py --check
-        python3 scripts/compliance/traceability.py --check
-
-    - name: Lint GitHub workflows
-      run: |
-        tarball="$RUNNER_TEMP/actionlint.tar.gz"
-        curl -fsSL -o "$tarball" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-        echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tarball" | sha256sum -c -
-        tar -xzf "$tarball" -C "$RUNNER_TEMP" actionlint
-        "$RUNNER_TEMP/actionlint"
-
-    - name: Validate SPDX license headers
-      run: python3 -m scripts.license_headers.validate
-
-    - name: Check parity fixtures match their manifest
-      run: python3 scripts/parity/check_fixtures.py --check
-
-    - name: Check committed quality reports are current
-      run: python3 scripts/quality/generate_quality_report.py --check
-
-    - name: Generate quality dashboard
-      run: python3 scripts/quality/generate_quality_report.py --out-dir "$RUNNER_TEMP/quality"
-
-    - name: Upload quality dashboard
-      uses: actions/upload-artifact@v7
-      with:
-        name: quality-dashboard
-        path: ${{ runner.temp }}/quality
-        retention-days: 30
-
-  # ── Documentation gate: API docs, screenshots, site build ────────
-  Docs:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-docs.yml
-    with:
-      channel: stable
+      website_channel: stable
+      bench_base_sha: ${{ github.event.pull_request.base.sha }}
     secrets: inherit
-
-  # ── WebAssembly build (Linux only, no deployment) ───────────────────────
-  WasmBuild:
-    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
-    uses: ./.github/workflows/_reusable-wasm.yml
-    secrets: inherit
-

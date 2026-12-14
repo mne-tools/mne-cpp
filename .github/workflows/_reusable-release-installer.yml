@@ -182,7 +182,7 @@ jobs:
     # -----------------------------------------------------------------
     # Code Signing & Notarization (doc/wiki/MacOS-Code-Signing.md)
     # The payload comes from the release's dynamic archive, whose apps and tools
-    # release-macos.yml already signed, notarized and stapled; this job checks that
+    # _reusable-release-macos.yml already signed, notarized and stapled; this job checks that
     # and then signs, notarizes and staples the installer itself.
     # -----------------------------------------------------------------
     - name: Check Apple signing credentials

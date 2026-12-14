@@ -4,7 +4,7 @@
 
 # ---------------------------------------------------------------------------
 # Reusable workflow: mne_acq under sanitizers
-# Called by pull-request.yml, staging.yml and main.yml.
+# Called by _reusable-ci.yml (group "Sanitizers").
 # Builds mne_acq and its tests, and the thread pool test of mne_base, with
 # ThreadSanitizer, and with Address- plus
 # UndefinedBehaviorSanitizer (they cannot be combined), and runs each test
@@ -45,7 +45,7 @@ jobs:
 
     - name: Load external dependency versions
       shell: bash
-      run: ./scripts/ci/load_external_deps.sh max
+      run: ./scripts/ci/load_external_deps.sh
 
     - name: Download Qt toolchain
       env:
@@ -53,7 +53,7 @@ jobs:
       run: |
         ./scripts/ci/download_toolchain.sh \
           --kind qt \
-          --version "$QT_BUILD_VERSION" \
+          --version "$QT_VERSION" \
           --linkage dynamic \
           --output-dir "$RUNNER_TEMP/qt"
 

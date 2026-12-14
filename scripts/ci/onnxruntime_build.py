@@ -4,7 +4,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 """Build ONNX Runtime from its pinned source (scripts/ci/onnxruntime_pin.json) into MNE-CPP's archives.
 
-Used by .github/workflows/buildonnxruntimeartifacts.yml; runs the same locally. Subcommands:
+Used by .github/workflows/toolchain.yml (toolchain onnxruntime); runs the same locally. Subcommands:
 
   pin-check                       validate the pin file; with --upstream, print what upstream has at the tag
   checkout <dir>                  fetch upstream (microsoft/onnxruntime; --repository: the mirror or another copy)

@@ -273,13 +273,13 @@ class Workflows(unittest.TestCase):
         self.assertLessEqual(used, set(NAMES))
 
     def test_release_jobs_check_credentials_and_gate_the_upload(self):
-        macos = self.text("release-macos.yml")
+        macos = self.text("_reusable-release-macos.yml")
         dynamic = macos[:macos.index("MacOSStatic:")]
         order = ["check-credentials --mode production", "macos-codesign-setup", "deploy.sh dynamic pack",
                  "require-production-evidence", "gh release upload"]
         self.assertEqual(order, sorted(order, key=dynamic.index))
         self.assertIn("mode: production", dynamic)
-        installer = self.text("release-installer.yml")
+        installer = self.text("_reusable-release-installer.yml")
         mac = installer[installer.index("MacOSInstaller:"):installer.index("WindowsInstaller:")]
         order = ["check-credentials --mode production", "Installer payload is signed", "binarycreator --offline-only \\",
                  "Codesign installer app", "Notarize and staple installer app", "Create DMG",
@@ -289,15 +289,19 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("APPLE_INSTALLER_CERT_BASE64 }}\n        certificate", mac)
 
     def test_pipeline_test_is_mock_only_and_cannot_publish(self):
-        text = self.text("macos-signing-test.yml")
-        mock, production = text.split("  ProductionSigning:")
+        text = self.text("signing-check.yml")
+        mock, production = text.split("  MacOSProductionSigning:")
+        mock = mock[mock.index("  MacOSMockSigning:"):]
         self.assertNotRegex(mock, r"secrets\.APPLE_")
         self.assertIn("mode: mock", mock)
         self.assertNotIn("mode: production", mock)
-        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.production", production)
+        self.assertIn("if: inputs.macos_production", production)
         self.assertNotIn("gh release upload", text)
         self.assertIn("contents: read", text)
         self.assertNotIn("tags:", text)
+        # Dispatch only: no push or tag triggers the signing chains
+        triggers = text[text.index("\non:\n"):text.index("\npermissions:")]
+        self.assertNotIn("push:", triggers)
 
 
 if __name__ == "__main__":

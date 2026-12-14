@@ -2,41 +2,43 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-name: macOS Signing Pipeline Test
+# ---------------------------------------------------------------------------
+# Signing Check: the signing chains of a release exercised on the current dev_build, before a release tag.
+# Manual dispatch only; nothing is published.
+#
+# MacOSMockSigning        Mode B of doc/wiki/MacOS-Code-Signing.md: the release signing chain of
+#                         _reusable-release-macos.yml and _reusable-release-installer.yml with the dummy values of
+#                         scripts/release/fixtures/macos-signing-dummy.env and an ephemeral self-signed identity.
+#                         Apple is never contacted, no repository secret is read: every result is MOCK - NOT SIGNED
+#                         OR NOTARIZED. The negative steps prove that production mode rejects the dummies.
+# MacOSProductionSigning  With macos_production: signs and notarizes the dev build with the real APPLE_* secrets;
+#                         the result is only a workflow artifact.
+# WindowsTestSigning      Signs the dev_build Windows packages with SignPath's untrusted test certificate
+#                         (signing policy test-signing) to check the SignPath chain.
+# ---------------------------------------------------------------------------
+name: Signing Check
 
-# Mode B of doc/wiki/MacOS-Code-Signing.md: runs the release signing chain of
-# release-macos.yml and release-installer.yml on the current dev_build with the
-# dummy values of scripts/release/fixtures/macos-signing-dummy.env and an
-# ephemeral self-signed identity. Apple is never contacted, no repository
-# secret is read, nothing is published: every result is MOCK — NOT SIGNED OR
-# NOTARIZED. The negative job proves that production mode rejects the dummies.
-# Dispatching with production=true additionally signs and notarizes the dev
-# build with the real APPLE_* secrets; the result is only a workflow artifact.
 on:
   workflow_dispatch:
     inputs:
-      production:
-        description: Also sign and notarize the dev build with the real Apple credentials
+      macos_production:
+        description: Also sign and notarize the macOS dev build with the real Apple credentials
         type: boolean
         default: false
-  push:
-    branches: [staging]
-    paths:
-    - .github/workflows/macos-signing-test.yml
-    - .github/actions/macos-codesign-setup/**
-    - scripts/deploy/macos_release_signing.sh
-    - scripts/release/macos_signing.py
-    - scripts/release/fixtures/macos-signing-dummy.env
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: macos-signing-test
-  cancel-in-progress: true
+  group: signing-check
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-  MockSigning:
+  MacOSMockSigning:
     runs-on: macos-26
     env:
       MACOS_NOTARY_EVIDENCE: ${{ github.workspace }}/mock-notarization.json
@@ -146,8 +148,8 @@ jobs:
       if: always() && env.KEYCHAIN_PATH != ''
       run: security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
 
-  ProductionSigning:
-    if: github.event_name == 'workflow_dispatch' && inputs.production
+  MacOSProductionSigning:
+    if: inputs.macos_production
     runs-on: macos-26
     env:
       MACOS_NOTARY_EVIDENCE: ${{ github.workspace }}/notarization.json
@@ -212,3 +214,33 @@ jobs:
     - name: Cleanup keychain
       if: always() && env.KEYCHAIN_PATH != ''
       run: security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
+
+  WindowsTestSigning:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - asset: mne-cpp-dev-windows-dynamic-x86_64.zip
+          configuration: windows-archive
+        - asset: mne-cpp-dev-windows-installer-x86_64.exe
+          configuration: windows-installer
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Download dev_build package
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release download dev_build -p "${{ matrix.asset }}"
+
+    - name: Test-sign the package
+      uses: ./.github/actions/signpath-sign
+      with:
+        file: ${{ matrix.asset }}
+        artifact-configuration-slug: ${{ matrix.configuration }}
+        signing-policy-slug: test-signing
+        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}

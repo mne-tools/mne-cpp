@@ -106,19 +106,17 @@ class TestStrictConfig(unittest.TestCase):
                 self.assertNotIn("MNECPP_ALLOW_MISSING_SCREENSHOTS", workflow.read_text(encoding="utf-8"))
 
     def test_site_builds_wait_for_generated_screenshots(self) -> None:
-        """The docs gate builds the site from the screenshots of the DocShots job."""
-        docs = (_WORKFLOWS / "_reusable-docs.yml").read_text(encoding="utf-8")
-        self.assertIn("uses: ./.github/workflows/_reusable-doc-shots.yml", docs)
-        body = docs[docs.index("\n  Docs:\n"):]
-        self.assertRegex(body[:200], r"needs: \[DocShots, ExampleFigures\]")
+        """The docs gate builds the site from the screenshots and figures of the NativeBuild job."""
+        docs = (_WORKFLOWS / "_reusable-browser-docs.yml").read_text(encoding="utf-8")
+        native = docs[docs.index("\n  NativeBuild:\n"):docs.index("\n  Site:\n")]
+        body = docs[docs.index("\n  Site:\n"):docs.index("\n  # T19.7")]
+        self.assertRegex(body[:200], r"needs: NativeBuild\b")
         self.assertLess(body.index("name: doc-screenshots"), body.index("doc/check-docs.sh"))
         # G11: the gallery comes from the examples run in the same workflow, never from the repository
-        self.assertIn("uses: ./.github/workflows/_reusable-example-figures.yml", docs)
         self.assertLess(body.index("name: example-figures"), body.index("--example-figures"))
-        figures = (_WORKFLOWS / "_reusable-example-figures.yml").read_text(encoding="utf-8")
-        self.assertLess(figures.index("run_examples.py --check"), figures.index("name: example-figures"))
-        shots = (_WORKFLOWS / "_reusable-doc-shots.yml").read_text(encoding="utf-8")
-        self.assertLess(shots.index("--target doc-shots"), shots.index("validate_screenshots.py"))
+        self.assertLess(native.index("run_examples.py --check"), native.index("name: example-figures"))
+        self.assertLess(native.index("--target doc-shots"), native.index("validate_screenshots.py"))
+        self.assertLess(native.index("validate_screenshots.py"), native.index("name: doc-screenshots"))
         script = (_REPO_ROOT / "doc" / "check-docs.sh").read_text(encoding="utf-8")
         script = script[script.index("set -euo pipefail"):]
         order = ["build-api-docs.sh --check", "run_examples.py --check",
@@ -128,11 +126,11 @@ class TestStrictConfig(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("bash") and shutil.which("sed"), "needs bash and sed")
     def test_example_figures_job_builds_every_example_target(self) -> None:
-        """The ExampleFigures job picks every ex_* target from `cmake --build --target help`, upper case included."""
+        """The NativeBuild job picks every ex_* target from `cmake --build --target help`, upper case included."""
         import re
         import subprocess
 
-        figures = (_WORKFLOWS / "_reusable-example-figures.yml").read_text(encoding="utf-8")
+        figures = (_WORKFLOWS / "_reusable-browser-docs.yml").read_text(encoding="utf-8")
         command = re.search(r"\| (sed -n '[^']*')", figures)
         self.assertIsNotNone(command)
         listing = "The following are some of the valid targets for this Makefile:\n... all\n... ex_plot_source_estimate\n" \
@@ -177,20 +175,23 @@ class TestStrictConfig(unittest.TestCase):
 
     def test_deployment_waits_for_the_docs_gate(self) -> None:
         """A failing documentation gate blocks deployment; the deployed site is the checked build."""
-        for workflow, channel in (("staging.yml", "dev"), ("main.yml", "stable")):
+        # The dev site is deployed by the CI pipeline of staging, the stable site by the tag release
+        for workflow, channel in (("_reusable-ci.yml", "dev"), ("main.yml", "stable")):
             with self.subTest(workflow=workflow):
                 text = (_WORKFLOWS / workflow).read_text(encoding="utf-8")
                 body = text[text.index("\n  Website:\n"):]
-                self.assertRegex(body[:300], r"needs: \[.*\bDocs\b.*\]")
+                self.assertRegex(body[:300], r"needs: \[.*\bBrowserDocs\b.*\]")
                 self.assertIn(f"name: website-{channel}", body)
                 self.assertNotIn("npm run build", body[:body.index("\n  # ", 1) if "\n  # " in body[1:] else None])
 
     def test_dev_website_deploys_on_every_green_docs_gate(self) -> None:
         """The dev site follows staging: a push that only changes sources or docs still deploys it."""
-        text = (_WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
-        job = text[text.index("\n  Website:\n"):text.index("\n  # ── WebAssembly")]
+        text = (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
+        job = text[text.index("\n  Website:\n"):]
         self.assertNotIn("CreateDevRelease", job)
         self.assertRegex(job, r"concurrency:\s*\n\s+group: website-dev")
+        staging = (_WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
+        self.assertRegex(staging, r"uses: ./.github/workflows/_reusable-ci.yml\n(?:    .*\n)*?      deploy_website: true\n")
 
     def test_no_node20_actions(self) -> None:
         """GitHub deprecated Node.js 20 actions; these majors still declare it."""
@@ -334,11 +335,15 @@ class TestVersionRouting(unittest.TestCase):
         self.assertNotRegex(config.replace(f"'{declared}'", ""), r"\b\d+\.\d+\.\d+\b(?!-)")
 
     def test_workflows_check_the_channel_they_deploy(self) -> None:
-        for workflow, channel in (("staging.yml", "dev"), ("main.yml", "stable"), ("pull-request.yml", "stable")):
+        for workflow, channel in (("staging.yml", "dev"), ("pull-request.yml", "stable")):
             with self.subTest(workflow=workflow):
                 text = (_WORKFLOWS / workflow).read_text(encoding="utf-8")
-                self.assertRegex(text, rf"uses: ./.github/workflows/_reusable-docs.yml\n    with:\n      channel: {channel}\n")
-        docs = (_WORKFLOWS / "_reusable-docs.yml").read_text(encoding="utf-8")
+                self.assertRegex(text, rf"uses: ./.github/workflows/_reusable-ci.yml\n(?:    .*\n)*?      website_channel: {channel}\n")
+        self.assertRegex((_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8"),
+                         r"uses: ./.github/workflows/_reusable-browser-docs.yml\n    with:\n      channel: \$\{\{ inputs.website_channel \}\}\n")
+        self.assertRegex((_WORKFLOWS / "main.yml").read_text(encoding="utf-8"),
+                         r"uses: ./.github/workflows/_reusable-browser-docs.yml\n    with:\n      channel: stable\n")
+        docs = (_WORKFLOWS / "_reusable-browser-docs.yml").read_text(encoding="utf-8")
         self.assertIn('doc/check-docs.sh --channel "${{ inputs.channel }}"', docs)
         script = (_REPO_ROOT / "doc" / "check-docs.sh").read_text(encoding="utf-8")
         self.assertIn('check_website_build.py doc/website/build --channel "$CHANNEL"', script)

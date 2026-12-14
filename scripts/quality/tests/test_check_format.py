@@ -74,10 +74,10 @@ class ConfigTests(unittest.TestCase):
             self.assertRegex(style, rf"(?m)^{re.escape(option)}\b", option)
 
     def test_ci_pins_version_and_checks_all_files(self) -> None:
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            text = (_WORKFLOWS / name).read_text(encoding="utf-8")
-            self.assertIn(f"clang-format=={fmt.CLANG_FORMAT_VERSION}", text, name)
-            self.assertIn("scripts/quality/check_format.py --all", text, name)
+        # The Quality job of the CI pipeline that pull requests and staging run
+        text = (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
+        self.assertIn(f"clang-format=={fmt.CLANG_FORMAT_VERSION}", text)
+        self.assertIn("scripts/quality/check_format.py --all", text)
 
     def test_blame_ignores_reformat(self) -> None:
         revs = (_REPO_ROOT / ".git-blame-ignore-revs").read_text(encoding="utf-8")

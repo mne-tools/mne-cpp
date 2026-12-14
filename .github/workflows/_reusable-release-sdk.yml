@@ -18,7 +18,6 @@ name: Release SDK
 
 on:
   workflow_call:
-  workflow_dispatch:
 
 concurrency:
   group: release-sdk-${{ github.ref }}
@@ -45,7 +44,7 @@ jobs:
       run: |
         sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
         sudo apt-get update -q
-        # The dynamic Qt is built with -xcb, so Qt6::GuiPrivate needs xkbcommon (as in release-linux.yml)
+        # The dynamic Qt is built with -xcb, so Qt6::GuiPrivate needs xkbcommon (as in _reusable-release-linux.yml)
         sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
 
     - name: Install Python 3.10

@@ -23,14 +23,29 @@ import check_format  # noqa: E402
 import check_tidy  # noqa: E402
 import generate_quality_report  # noqa: E402
 
-# Gate commands every PR, staging and main run must execute (G1-G6 static checks)
+# Gate commands the Quality job of the CI pipeline runs on every pull request and push to staging (G1-G6 static checks)
 GATE_COMMANDS = [
     "validate_api_registry.py", "check_format.py --all", "unittest discover -s scripts/quality/tests",
     "validate_test_inventory.py", "extract_setup_commands.py --check", "gap_analysis.py --check",
     "audit_dependencies.py --check", "audit_maintainability.py --ceilings", "scripts.license_headers.validate",
     "check_fixtures.py --check", "generate_quality_report.py --check", "actionlint",
     "check_duplicate_symbols.py --classes", "check_free_functions.py", "audit_reachability.py --check",
+    "audit_qt_usage.py --ceilings", "audit_qt_modules.py --check", "generate_sdl_shaders.py --check",
 ]
+
+# The top-level workflows (D64); everything else is a _reusable-*.yml called by them
+TOP_LEVEL_WORKFLOWS = {
+    "staging.yml": "Staging", "pull-request.yml": "Pull Request", "main.yml": "Release",
+    "release-candidate.yml": "Release Candidate", "static-analysis.yml": "Static Analysis",
+    "dependency-guard.yml": "Dependency Guard", "toolchain.yml": "Toolchain", "signing-check.yml": "Signing Check",
+}
+
+
+def _job(text: str, name: str) -> str:
+    """The body of the top-level job ``name`` of a workflow."""
+    start = text.index(f"\n  {name}:\n")
+    following = re.search(r"\n  [A-Za-z][\w-]*:\n", text[start + 1:])
+    return text[start:start + 1 + following.start()] if following else text[start:]
 
 
 def _workflow_texts() -> dict[str, str]:
@@ -121,6 +136,18 @@ class WorkflowContracts(unittest.TestCase):
         for removed in ("QtSvg.framework", "libqsvg.dylib", "libqsvg.so", '! -name "libQt6Svg*"'):
             self.assertIn(removed, shell)
 
+    def test_toolchain_builds_only_the_qt_mne_cpp_uses(self) -> None:
+        # qtbase (Core, Gui, GuiPrivate, Widgets, Test, the platform plugins, macdeployqt and windeployqt) and
+        # qtshadertools (qsb for qt_add_shaders); audit_qt_modules.py --check keeps the requested modules to that set
+        text = (WORKFLOWS / "toolchain.yml").read_text(encoding="utf-8")
+        self.assertEqual(text.count("--module-subset=qtbase,qtshadertools"), 2)  # Linux and macOS
+        self.assertIn("'-submodules', 'qtbase,qtshadertools'", text)  # Windows
+        for dropped in ("qttools", "qtmultimedia", "qtserialport", "qt5compat", "qtdeclarative", "qttranslations",
+                        "installer-framework", "QIF_"):
+            self.assertNotIn(dropped, text)
+        triggers = text[text.index("\non:\n"):text.index("\nconcurrency:")]
+        self.assertEqual(re.findall(r"^  ([a-z_]+):", triggers, re.MULTILINE), ["workflow_dispatch"])
+
     def test_coverage_floor_is_the_release_minimum(self) -> None:
         policy = json.loads((REPO_ROOT / "scripts" / "quality" / "coverage_policy.json").read_text(encoding="utf-8"))
         # The floor is the release minimum, or until the release reaches it the pinned combined coverage
@@ -130,62 +157,111 @@ class WorkflowContracts(unittest.TestCase):
         target = min(generate_quality_report.THRESHOLDS["coverage_line_combined"], math.floor(pinned * 10) / 10)
         self.assertGreaterEqual(policy["line_floor_percent"], target)
 
-    def test_every_gate_runs_on_pull_requests_staging_and_main(self) -> None:
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            text = (WORKFLOWS / name).read_text(encoding="utf-8")
+    def test_the_eight_top_level_workflows(self) -> None:
+        top_level = {p.name for p in WORKFLOWS.glob("*.yml") if not p.name.startswith("_reusable-")}
+        self.assertEqual(top_level, set(TOP_LEVEL_WORKFLOWS))
+        for name, title in TOP_LEVEL_WORKFLOWS.items():
             with self.subTest(workflow=name):
-                self.assertEqual([c for c in GATE_COMMANDS if c not in text], [])
+                self.assertIn(f"\nname: {title}\n", (WORKFLOWS / name).read_text(encoding="utf-8"))
+        # A reusable workflow is only called: nothing triggers it on its own, so it stays out of the Actions sidebar
+        for path in WORKFLOWS.glob("_reusable-*.yml"):
+            with self.subTest(workflow=path.name):
+                text = path.read_text(encoding="utf-8")
+                triggers = text[text.index("\non:\n"):]
+                triggers = triggers[:re.search(r"\n[a-z]", triggers[1:]).start() + 1]
+                self.assertEqual(re.findall(r"^  ([a-z_]+):", triggers, re.MULTILINE), ["workflow_call"])
 
-    def test_sanitizers_run_on_pull_requests_staging_and_main(self) -> None:
+    def test_pull_requests_and_staging_run_the_ci_pipeline(self) -> None:
+        # D64: one pipeline of five groups, the same for every pull request and every push to staging
+        pipeline = (WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
+        for group in ("_reusable-tests.yml", "_reusable-qt-free.yml", "_reusable-sanitizers.yml",
+                      "_reusable-browser-docs.yml"):
+            self.assertIn(f"uses: ./.github/workflows/{group}", pipeline)
+        self.assertIn("\n  Quality:\n", pipeline)
+        self.assertNotIn("continue-on-error", pipeline)
+        for name in ("pull-request.yml", "staging.yml"):
+            with self.subTest(workflow=name):
+                text = (WORKFLOWS / name).read_text(encoding="utf-8")
+                self.assertIn("uses: ./.github/workflows/_reusable-ci.yml", text)
+        # Pushes to staging always run it; nightly and manual runs only when staging moved
+        ci = _job((WORKFLOWS / "staging.yml").read_text(encoding="utf-8"), "CI")
+        self.assertIn("github.event_name == 'push' || needs.Nightly.outputs.run == 'true'", ci)
+
+    def test_every_gate_runs_in_the_quality_job(self) -> None:
+        quality = _job((WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8"), "Quality")
+        self.assertEqual([c for c in GATE_COMMANDS if c not in quality], [])
+
+    def test_sanitizers_run_in_the_ci_pipeline(self) -> None:
         sanitizers = (WORKFLOWS / "_reusable-sanitizers.yml").read_text(encoding="utf-8")
         for flag in ("thread", "address,undefined"):
             self.assertIn(flag, sanitizers)
         self.assertIn("scripts/ci/sanitizers", sanitizers)
         self.assertNotIn("continue-on-error", sanitizers)
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            with self.subTest(workflow=name):
-                self.assertIn("uses: ./.github/workflows/_reusable-sanitizers.yml",
-                              (WORKFLOWS / name).read_text(encoding="utf-8"))
 
-    def test_realtime_sanitizer_runs_on_pull_requests_staging_and_main(self) -> None:
-        # T14.2: the function effect analysis fails the build and RealtimeSanitizer the real-time tests
-        job = (WORKFLOWS / "_reusable-realtime.yml").read_text(encoding="utf-8")
-        for flag in ("-fsanitize=realtime", "-Werror=function-effects", "halt_on_error=true", "test_engine_executor"):
-            self.assertIn(flag, job)
-        self.assertNotIn("continue-on-error", job)
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            with self.subTest(workflow=name):
-                self.assertIn("uses: ./.github/workflows/_reusable-realtime.yml",
-                              (WORKFLOWS / name).read_text(encoding="utf-8"))
-
-    def test_qt_free_sdk_runs_on_pull_requests_staging_and_main(self) -> None:
+    def test_qt_free_linux_runs_every_qt_free_check(self) -> None:
         job = (WORKFLOWS / "_reusable-qt-free.yml").read_text(encoding="utf-8")
-        self.assertIn("scripts/ci/qt_free_sdk.sh", job)
+        # The Qt-free SDK, the embedded build (D21), the static build (G15) and AcqBench, without Qt
+        for check in ("scripts/ci/qt_free_sdk.sh", "scripts/ci/embedded", "-DBUILD_SHARED_LIBS=OFF",
+                      "check_static_size.py --binary", "scripts/ci/acq_bench/compare.py"):
+            self.assertIn(check, job)
         self.assertNotIn("--kind qt", job)
         self.assertNotIn("continue-on-error", job)
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            with self.subTest(workflow=name):
-                self.assertIn("uses: ./.github/workflows/_reusable-qt-free.yml",
-                              (WORKFLOWS / name).read_text(encoding="utf-8"))
+        # T14.2: the function effect analysis fails the build and RealtimeSanitizer the real-time tests
+        for flag in ("-fsanitize=realtime", "-Werror=function-effects", "halt_on_error=true", "test_engine_executor",
+                     "-DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON"):
+            self.assertIn(flag, job)
+        # Each check reports even when an earlier one failed
+        steps = re.split(r"\n    - name: ", job)[1:]
+        checks = [s for s in steps if s.startswith(("Build, test, install", "Static build", "Real-time", "AcqBench"))]
+        self.assertEqual(len(checks), 4)
+        for step in checks:
+            self.assertIn("if: ${{ !cancelled() }}", step)
 
-    def test_feature_branches_run_the_pull_request_checks_on_push(self) -> None:
+    def test_build_and_test_uses_one_qt_and_sdl(self) -> None:
+        text = (WORKFLOWS / "_reusable-tests.yml").read_text(encoding="utf-8")
+        self.assertIn('os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]', text)
+        self.assertNotRegex(text, r"QT_MIN_VERSION|qt_version|QT_BUILD_VERSION")
+        self.assertEqual(text.count("-DBUILD_VIZ_SDL=ON"), 2)  # macOS and Windows
+        # The header check and the access header cost moved here with the minimum-Qt job
+        self.assertIn("-DMNE_HEADER_CHECK=ON", text)
+        self.assertIn("measure_access_headers.py -p build --check", text)
+        env = (REPO_ROOT / "src" / "3rdparty" / "external_deps.env").read_text(encoding="utf-8")
+        self.assertNotIn("QT_MIN_VERSION", env)
+
+    def test_releases_start_only_once_everything_compiled(self) -> None:
+        text = (WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
+        release = _job(text, "CreateDevRelease")
+        self.assertIn("needs: [Nightly, CI]", release)
+        self.assertLess(release.index('contains("Build & Test / ")'), release.index("gh release create dev_build"))
+        self.assertIn('"$(wc -l < compiled.tsv)" -ne 3', release)
+        # No push hands a release to another run any more
+        self.assertNotIn("release_only", text)
+        self.assertNotIn("gh workflow run", text)
+
+    def test_pull_requests_run_on_pull_request_events_and_dispatch_only(self) -> None:
         text = (WORKFLOWS / "pull-request.yml").read_text(encoding="utf-8")
-        self.assertRegex(text, r"\n  push:\n    branches:\n      - 'feature/\*\*'\n")
-        self.assertIn("\n  workflow_dispatch:\n", text)
-        # Pushes run only in forks: upstream branches get their checks from the pull request.
-        jobs = re.findall(r"\n  ([A-Za-z]+):\n((?:    .*\n|\n)*)", text.split("\njobs:\n", 1)[1])
-        self.assertTrue(jobs)
-        for name, body in jobs:
-            with self.subTest(job=name):
-                self.assertIn("if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}", body)
-        # A push and the pull request of the same branch share one group, so they never both run.
+        triggers = text[text.index("\non:\n"):text.index("\nconcurrency:")]
+        self.assertNotIn("push:", triggers)
+        self.assertIn("\n  workflow_dispatch:\n", triggers)
         self.assertIn("group: pr-${{ github.event.pull_request.head.repo.full_name || github.repository }}"
                       "-${{ github.head_ref || github.ref_name }}", text)
+
+    def test_release_runs_on_tags_only(self) -> None:
+        text = (WORKFLOWS / "main.yml").read_text(encoding="utf-8")
+        triggers = text[text.index("\non:\n"):text.index("\nconcurrency:")]
+        self.assertRegex(triggers, r"\n  push:\n    tags:\n      - 'v\*'\n  workflow_dispatch:\n")
+        self.assertNotIn("branches:", triggers)
+        self.assertNotIn("_reusable-tests.yml", text)
 
     def test_release_requires_the_release_candidate(self) -> None:
         candidate = (WORKFLOWS / "release-candidate.yml").read_text(encoding="utf-8")
         for step in ("staging.yml --commit", "preflight.py", "--gates", "evidence_bundle.py verify"):
             self.assertIn(step, candidate)
+        # A nightly that found staging unchanged skips every job and ends green: it is no evidence
+        self.assertIn('select(.event != "schedule")', candidate)
+        # The SDK packages are a gate of the approval
+        self.assertIn("needs: [Gates, SDKPackages]", candidate)
+        self.assertIn("uses: ./.github/workflows/_reusable-sdk-packages.yml", candidate)
         self.assertNotRegex(candidate, r"continue-on-error|inputs:\s*\n\s+skip")
         self.assertIn("release-candidate.yml --commit", (WORKFLOWS / "main.yml").read_text(encoding="utf-8"))
 
@@ -215,13 +291,16 @@ class WorkflowContracts(unittest.TestCase):
         self.assertIsNotNone(packages)
         self.assertIn("libegl1", packages.group(1))
         self.assertIn(f"sudo apt install {packages.group(1).strip()}", download)
-        self.assertIn("workflow_dispatch:", verify)
+        # A published release is verified again with the dispatch of the Release workflow (task verify)
+        self.assertIn("inputs.task == 'verify'", (WORKFLOWS / "main.yml").read_text(encoding="utf-8"))
 
     def test_unsigned_platform_is_one_explicit_switch(self) -> None:
         # G7: a platform ships unsigned only when the owner sets <OS>_SIGNING=unavailable, never on a missing secret
         for os_name, step, files in (
-                ("MACOS", "Import Apple Developer ID certificate", ("release-macos.yml", "release-installer.yml")),
-                ("WINDOWS", "Authenticode-sign the [a-z]+", ("release-windows.yml", "release-installer.yml"))):
+                ("MACOS", "Import Apple Developer ID certificate",
+                 ("_reusable-release-macos.yml", "_reusable-release-installer.yml")),
+                ("WINDOWS", "Authenticode-sign the [a-z]+",
+                 ("_reusable-release-windows.yml", "_reusable-release-installer.yml"))):
             switch = f"vars.{os_name}_SIGNING"
             for name in files:
                 text = (WORKFLOWS / name).read_text(encoding="utf-8")

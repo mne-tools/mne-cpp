@@ -229,7 +229,7 @@ class ManualTest(unittest.TestCase):
 
     def test_every_application_is_documented_and_checked(self):
         sidebar = (REPO_ROOT / "doc/website/sidebars.ts").read_text(encoding="utf-8")
-        workflow = (REPO_ROOT / ".github/workflows/_reusable-workflow-scenarios.yml").read_text(encoding="utf-8")
+        workflow = (REPO_ROOT / ".github/workflows/_reusable-browser-docs.yml").read_text(encoding="utf-8")
         check = workflow[workflow.index("scripts/doc/command_reference.py --check"):]
         check = check[:check.index("\n        #")]
         for program, app in ref.APPLICATIONS.items():

@@ -16,23 +16,16 @@
 # The port and the recipe build this checkout (MNE_CPP_SOURCE_DIR): before a release the tag they name does not
 # exist yet, and scripts/packaging/update_package_hashes.py writes its hashes once it does.
 #
-# Each job builds the libraries from scratch (vcpkg twice, Release and Debug), so this workflow runs on manual
-# dispatch and on release tags, not on every push to staging.
+# Each job builds the libraries from scratch (vcpkg twice, Release and Debug), so this runs before a release: the
+# Release Candidate gates on it, and the Release workflow runs it on dispatch (task sdk-packages).
 # ---------------------------------------------------------------------------
-name: SDK Packages
+name: Reusable SDK Packages
 
 on:
-  workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: sdk-packages-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'

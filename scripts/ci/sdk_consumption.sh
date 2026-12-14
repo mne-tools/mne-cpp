@@ -6,7 +6,7 @@
 # One entry of the SDK consumption matrix (T5.4): builds the Qt-free libraries in one configuration (Release or
 # Debug) and linkage (shared or static), installs the SDK profile full and builds and runs scripts/ci/sdk_consumer
 # against it in each consumer configuration given. The SDK guide (doc/website/docs/sdk.mdx) lists which
-# combinations are supported; .github/workflows/sdk-packages.yml runs them on Linux, macOS and Windows.
+# combinations are supported; .github/workflows/_reusable-sdk-packages.yml runs them on Linux, macOS and Windows.
 #
 # Usage: scripts/ci/sdk_consumption.sh <work dir> <Release|Debug> <shared|static> <consumer config>... [-- cmake args]
 #   e.g. scripts/ci/sdk_consumption.sh build/consumption-static Release static Release

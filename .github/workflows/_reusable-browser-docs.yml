@@ -1,0 +1,509 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: the browser build and the documentation (group "Browser & Docs" of _reusable-ci.yml; the tag
+# release of main.yml calls it for the stable site and the published WebAssembly pages).
+#
+# WebAssembly (D51): MNE-CPP for the browser without Qt, the libraries, the examples and the applications on the
+#   SDL backend of mne_viz, each application a page of its own (PWA). Headless Chromium loads every page, waits for
+#   its first frame, opens a FIFF file through each application's file picker and fails on any console error; the
+#   screenshots are uploaded. With upload_wasm the pages are the `wasm-build` artifact the callers publish.
+# NativeBuild: one native Linux build of the applications, the examples, mne_mcp and mne_doc_shots, then
+#   - the documentation screenshots: every entry of doc/website/screenshots/manifest.json rendered from the real
+#     applications and validated (G4), uploaded as `doc-screenshots`;
+#   - the figures of the examples gallery (G11, T8.1): the examples run with the MNE sample data and
+#     mne-cpp-test-data; run_examples.py --check checks the G11 rules (exit 0, figures that decode, are at least
+#     400 x 300, not of one colour and captioned, at least one per example not listed in
+#     example_figures_policy.json), where every spatial figure places its data against the expected anatomy of its
+#     example (expected_anatomy.json, T19.4) and fails on placement warnings the example does not expect (T19.6);
+#     the figures, placement records and console output are uploaded as `example-figures`; the command registry
+#     an example exports is validated (T15.1);
+#   - the workflow scenarios (TASK 23, T23.2, D56): checked against the applications' command registries, their
+#     reference commands replayed headless through mne_mcp with every expectation checked (values against the
+#     MNE-Python oracles, placement, UI state, undo and redo, errors, budgets); the report with the screenshots
+#     is the `workflow-scenarios` artifact.
+#   Each part runs even when another failed, so a run reports all of them.
+# Site: doc/check-docs.sh - the script developers run locally - with the screenshots and figures of NativeBuild
+#   (gates G3/G4/G11: API docs, snippets, gallery, quality page, screenshots, site build, version routing); the
+#   built site is the `website-<channel>` artifact the callers deploy.
+# FigureReview (pull requests, T19.7): the figures before and after, the before | after | difference images as
+#   the `figure-review` artifact, and a failure until the figure review checklist
+#   (doc/dev-notes/figure-review-checklist.md) is ticked in the pull request description when a figure or
+#   placement record changed.
+# Nothing of it is committed.
+# ---------------------------------------------------------------------------
+name: Reusable Browser & Docs
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        description: "Website channel to build: dev (staging) or stable (releases, pull requests)"
+        required: true
+        type: string
+      upload_wasm:
+        description: "Upload the WebAssembly pages as the wasm-build artifact"
+        required: false
+        default: false
+        type: boolean
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  WebAssembly:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Install dependencies
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -qq
+        sudo apt-get install -qq ninja-build
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Setup Emscripten
+      run: |
+        git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+        "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+
+    - name: Download Eigen package
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Build WASM
+      run: ./scripts/wasm/wasm.sh --emsdk-dir "$RUNNER_TEMP/emsdk" --emsdk "$EMSCRIPTEN_VERSION" --werror
+
+    - name: Sizes of the pages
+      run: |
+        {
+          echo "### WebAssembly pages"
+          echo
+          echo "| Page | .wasm | .js | .data |"
+          echo "|---|---:|---:|---:|"
+          for page in out/wasm/bin/*.html out/wasm/examples/*.html; do
+            name="${page%.html}"
+            [ -f "${name}.wasm" ] || continue
+            data="-"
+            if [ -f "${name}.data" ]; then
+              data="$(du -h "${name}.data" | cut -f1)"
+            fi
+            echo "| $(basename "${name}") | $(du -h "${name}.wasm" | cut -f1) | $(du -h "${name}.js" | cut -f1) | ${data} |"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    # The truncated raw file of the sample data, opened in every application through its file picker
+    - name: Clone the sample data
+      run: |
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/mne-tools/mne-cpp-test-data.git \
+          resources/data/mne-cpp-test-data
+        git -C resources/data/mne-cpp-test-data sparse-checkout set MEG/sample
+
+    - name: Install Playwright
+      run: |
+        python3 -m pip install --quiet playwright==1.66.0
+        python3 -m playwright install --with-deps chromium
+
+    - name: Smoke test the pages in headless Chromium
+      run: |
+        python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots screenshots/bin \
+          --open resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif \
+          --command mne_browse=browse.open --command mne_analyze=analyze.file.open \
+          --command mne_anonymize_gui=anonymize.open
+        python3 scripts/wasm/smoke_test.py out/wasm/examples --screenshots screenshots/examples --query arg=--browser
+
+    - name: Upload the screenshots
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: wasm-screenshots
+        path: screenshots
+        retention-days: 7
+
+    # The pages: the applications in bin/, the canvas example in examples/ (the console examples only compile here)
+    - name: Upload WASM build
+      if: inputs.upload_wasm
+      uses: actions/upload-artifact@v7
+      with:
+        name: wasm-build
+        path: |
+          out/wasm/build_info.txt
+          out/wasm/bin
+          out/wasm/examples/ex_viz_sdl.*
+          out/wasm/examples/coi-serviceworker.js
+          out/wasm/examples/mne-cpp-logo.svg
+        retention-days: 1
+
+  NativeBuild:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14 (Linux)
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Install system dependencies
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev ccache
+
+    # The MNE Scan shots and the scenarios replay MNE-sample-data and the cHPI recording of mne-cpp-test-data
+    - name: Clone mne-cpp test data
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    - name: Install Python 3.11
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.11'
+
+    # The same cross-OS cache entry as the test jobs (_reusable-tests.yml); it holds fsaverage
+    - name: Cache MNE sample data
+      id: cache-mne-data
+      uses: actions/cache@v5
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: |
+        pip install mne==1.11.0
+        ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
+        python -c "import mne; mne.datasets.sample.data_path()"
+
+    - name: Link the MNE sample data
+      run: ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Download Qt toolchain
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind qt \
+          --version "$QT_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/qt"
+
+    - name: Download Eigen package
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Download ONNX Runtime
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind onnxruntime \
+          --version "$ONNXRUNTIME_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+
+    # Read-only: the Linux build of Build & Test of pull requests uses the same flags; staging keeps it warm.
+    - name: Set up ccache
+      run: |
+        {
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_COMPILERCHECK=content"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        } >> "$GITHUB_ENV"
+
+    - name: Restore ccache
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-v2-ubuntu-24.04-covfalse-${{ github.run_id }}
+        restore-keys: |
+          ccache-v2-ubuntu-24.04-covfalse-
+          ccache-v2-ubuntu-24.04-
+
+    # Only what the screenshots, the examples and the scenarios run: mne_doc_shots (with the app cores and mne_scan
+    # for its service), every ex_* example, the applications of the scenarios, the gateway that starts them and
+    # mne_scan (its command reference)
+    - name: Build the applications, the examples and mne_doc_shots
+      id: build
+      run: |
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON \
+          -DMNE_PRECOMPILED_HEADERS=ON -DBUILD_TESTS=OFF
+        targets=$(cmake --build build --target help | sed -n 's/^\.\.\. \(ex_[A-Za-z0-9_]*\).*/\1/p' | sort -u)
+        # shellcheck disable=SC2086
+        cmake --build build --parallel "$(nproc)" --target mne_doc_shots $targets \
+          mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_scan mne_launcher_gui mne_mcp mne_raw_to_bids
+
+    - name: Generate the documentation screenshots
+      id: shots
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      env:
+        QT_QPA_PLATFORM: offscreen
+        MNE_DOC_SHOTS_HAVE_SAMPLE_DATA: '1'
+      run: |
+        rm -rf doc/website/static/img/manual/auto
+        cmake --build build --target doc-shots
+        # Gate G4: every manifest shot exists, decodes, has its declared size and is neither blank nor transparent;
+        # every guide image has a producer.
+        python3 scripts/quality/validate_screenshots.py
+
+    - name: Upload screenshots
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: doc-screenshots
+        path: doc/website/static/img/manual/auto
+        if-no-files-found: error
+        retention-days: 30
+
+    # Gate G11, the expected anatomy (T19.4) and the placement warnings (T19.6) on every example; the figures go to the
+    # website, not into the repository. T15.1: the command registry, exported by an example that fills it from every
+    # source, validated like the API registry.
+    - name: Run the examples
+      id: figures
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        python3 scripts/doxy2mdx/run_examples.py --check --out "$RUNNER_TEMP/example-figures"
+        ./out/Release/examples/ex_engine_live --registry-json "$RUNNER_TEMP/command_registry.json"
+        python3 scripts/validate_command_registry.py "$RUNNER_TEMP/command_registry.json"
+
+    - name: Upload example figures
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: example-figures
+        path: ${{ runner.temp }}/example-figures
+        if-no-files-found: error
+        # The figure reviews of the release pull requests (staging into main) compare with the last release's figures
+        retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 30 }}
+
+    - name: Check the scenarios against the command registries
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      env:
+        QT_QPA_PLATFORM: offscreen
+        MNE_CPP_UPDATE_CHECK: '0'
+      run: |
+        python3 -m pip install --quiet jsonschema==4.26.0
+        for app in mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_launcher_gui; do
+          ./out/Release/bin/"$app" --registry-json > "$RUNNER_TEMP/$app.json"
+          python3 scripts/validate_command_registry.py "$RUNNER_TEMP/$app.json"
+        done
+        ./out/Release/bin/mne_scan --headless --registry-json "$RUNNER_TEMP/mne_scan.json"
+        python3 scripts/validate_command_registry.py "$RUNNER_TEMP/mne_scan.json"
+        # The scenarios drive MNE Scan's service with its window drawn offscreen (--window): its registry with ui.*
+        ./out/Release/bin/mne_scan --headless --window --registry-json "$RUNNER_TEMP/mne_scan_window.json"
+        python3 scripts/validate_command_registry.py "$RUNNER_TEMP/mne_scan_window.json"
+        python3 scripts/quality/validate_workflow_scenarios.py \
+          --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" \
+          --registry mne_inspect="$RUNNER_TEMP/mne_inspect.json" \
+          --registry mne_browse="$RUNNER_TEMP/mne_browse.json" \
+          --registry mne_anonymize="$RUNNER_TEMP/mne_anonymize_gui.json" \
+          --registry mne_digitize="$RUNNER_TEMP/mne_digitize.json" \
+          --registry mne_launcher="$RUNNER_TEMP/mne_launcher_gui.json" \
+          --registry mne_scan="$RUNNER_TEMP/mne_scan_window.json"
+        # The command references of the applications in the manual are generated from their registries
+        python3 scripts/doc/command_reference.py --check \
+          --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" \
+          --registry mne_inspect="$RUNNER_TEMP/mne_inspect.json" \
+          --registry mne_browse="$RUNNER_TEMP/mne_browse.json" \
+          --registry mne_anonymize_gui="$RUNNER_TEMP/mne_anonymize_gui.json" \
+          --registry mne_digitize="$RUNNER_TEMP/mne_digitize.json" \
+          --registry mne_scan="$RUNNER_TEMP/mne_scan.json"
+        # The commands the parity matrix (T24.1) names must be commands of the applications as built
+        python3 scripts/parity/parity_matrix.py --check-commands \
+          --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" \
+          --registry mne_inspect="$RUNNER_TEMP/mne_inspect.json" \
+          --registry mne_browse="$RUNNER_TEMP/mne_browse.json" \
+          --registry mne_anonymize="$RUNNER_TEMP/mne_anonymize_gui.json" \
+          --registry mne_digitize="$RUNNER_TEMP/mne_digitize.json"
+
+    - name: Replay the scenarios
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      env:
+        QT_QPA_PLATFORM: offscreen
+        MNE_CPP_UPDATE_CHECK: '0'
+      run: python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out "$RUNNER_TEMP/workflow-scenarios" --timeout 900
+
+    - name: Upload the scenario report and screenshots
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: workflow-scenarios
+        path: ${{ runner.temp }}/workflow-scenarios
+        if-no-files-found: warn
+        retention-days: 30
+
+  Site:
+    runs-on: ubuntu-24.04
+    needs: NativeBuild
+    # The screenshots and figures exist when their steps passed, even if a scenario failed
+    if: ${{ !cancelled() }}
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+      with:
+        # The contributor list counts the whole history
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.11'
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+        cache: 'npm'
+        cache-dependency-path: doc/website/package-lock.json
+
+    # Pinned: the warning gate compares Doxygen's exact texts.
+    - name: Install Doxygen 1.16.1 and Graphviz
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -qq
+        sudo apt-get install -qq graphviz
+        wget -q https://github.com/doxygen/doxygen/releases/download/Release_1_16_1/doxygen-1.16.1.linux.bin.tar.gz
+        tar xzf doxygen-1.16.1.linux.bin.tar.gz
+        sudo install -m 755 doxygen-1.16.1/bin/doxygen /usr/local/bin/doxygen
+
+    - name: Generate contributor data
+      run: python3 scripts/generate_contributors.py
+
+    - name: Download documentation screenshots
+      uses: actions/download-artifact@v8
+      with:
+        name: doc-screenshots
+        path: ${{ runner.temp }}/doc-screenshots
+
+    - name: Download example figures
+      uses: actions/download-artifact@v8
+      with:
+        name: example-figures
+        path: ${{ runner.temp }}/example-figures
+
+    # Gates G3/G4/G11: API docs, snippets, gallery, quality page, screenshots, site build, version routing.
+    - name: Documentation gate
+      run: |
+        doc/check-docs.sh --channel "${{ inputs.channel }}" --screenshots "$RUNNER_TEMP/doc-screenshots" \
+          --example-figures "$RUNNER_TEMP/example-figures"
+
+    - name: Upload Doxygen warning log
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: doxygen-warnings-${{ inputs.channel }}
+        path: doc/xml_out/doxygen-warnings.log
+        if-no-files-found: ignore
+        retention-days: 30
+
+    - name: Upload website
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: website-${{ inputs.channel }}
+        path: doc/website/build
+        if-no-files-found: ignore
+        retention-days: 7
+
+  # T19.7: the figures of a pull request before and after, and the review checklist ticked before merging. A job of
+  # its own, so that a missing tick does not hold up the website build. No permissions block: the callers grant
+  # actions and pull-requests read (the default token of pull requests, also of forks).
+  FigureReview:
+    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+    needs: NativeBuild
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Download the figures of this run
+      uses: actions/download-artifact@v8
+      with:
+        name: example-figures
+        path: ${{ runner.temp }}/figures-after
+
+    # The newest example-figures artifact of the base branch whose NativeBuild job succeeded; main is only released
+    # by tags, so a pull request into main compares with the figures of the latest release
+    - name: Download the figures of the base branch
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/figures-before"
+        branch="$BASE_REF"
+        if [ "$BASE_REF" = main ]; then
+          branch=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || echo main)
+        fi
+        if run=$(python3 scripts/doxy2mdx/figure_review.py baseline --repo "$GITHUB_REPOSITORY" --branch "$branch"); then
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name example-figures --dir "$RUNNER_TEMP/figures-before"
+          echo "Baseline: the figures of $branch in [run $run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "::warning::No figures of $branch to compare with (none, or expired): every figure counts as new"
+        fi
+
+    - name: Compare the figures
+      run: |
+        python3 scripts/doxy2mdx/figure_review.py compare "$RUNNER_TEMP/figures-before" "$RUNNER_TEMP/figures-after" \
+          --out "$RUNNER_TEMP/figure-review"
+
+    - name: Upload the figure review
+      id: upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: figure-review
+        path: ${{ runner.temp }}/figure-review
+        if-no-files-found: error
+        # The release notes link the review of the release pull request (figure_review.py release-notes)
+        retention-days: 90
+
+    - name: Publish the review
+      env:
+        ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+      run: |
+        {
+          cat "$RUNNER_TEMP/figure-review/summary.md"
+          echo "Before | after | difference images: [figure-review]($ARTIFACT_URL) (open index.html)."
+          if python3 -c "import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))['needs_review'] else 1)" "$RUNNER_TEMP/figure-review/review.json"; then
+            echo
+            cat doc/dev-notes/figure-review-checklist.md
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    # The description as it is now, not as the event recorded it: ticking the box and re-running this job is enough
+    - name: Figure review checklist ticked
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/pr-body.md"
+        python3 scripts/doxy2mdx/figure_review.py check "$RUNNER_TEMP/figure-review/review.json" --pr-body "$RUNNER_TEMP/pr-body.md"

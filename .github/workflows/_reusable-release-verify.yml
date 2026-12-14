@@ -6,7 +6,9 @@ name: Release Verification
 
 # Download a published release on clean runners and check it:
 # every required asset present and matching SHA256SUMS, signing status as
-# required, and the platform's dynamic build unpacks and starts.
+# required, and the platform's dynamic build unpacks and starts. Called by the
+# tag release of main.yml and by its dispatch (task verify), which verifies a
+# published release again with the current checks.
 
 on:
   workflow_call:
@@ -30,29 +32,6 @@ on:
       unsigned_windows:
         description: Windows ships without Authenticode (WINDOWS_SIGNING=unavailable)
         required: false
-        type: boolean
-        default: false
-  # Re-verifies a published release with the current checks
-  workflow_dispatch:
-    inputs:
-      tag:
-        required: true
-        type: string
-      prefix:
-        description: Asset name prefix; default mne-cpp-<tag without v>
-        required: false
-        type: string
-        default: ''
-      require_signed:
-        required: true
-        type: boolean
-        default: true
-      unsigned_macos:
-        description: macOS ships without a Developer ID (MACOS_SIGNING=unavailable)
-        type: boolean
-        default: false
-      unsigned_windows:
-        description: Windows ships without Authenticode (WINDOWS_SIGNING=unavailable)
         type: boolean
         default: false
 

@@ -140,9 +140,9 @@ colour and captioned; every example outside
 only names the example in its `## Results` section (`<ExampleResults>`); the
 generator lists the figures, captions and console output of the run in
 `doc/website/src/data/example-results.json` (git-ignored), from which the page
-and the explorer thumbnail are drawn. In CI the `ExampleFigures` job
-(`_reusable-example-figures.yml`) runs the examples and uploads them as
-`example-figures`; the docs job passes them to `doc/check-docs.sh
+and the explorer thumbnail are drawn. In CI the `NativeBuild` job
+(`_reusable-browser-docs.yml`) runs the examples and uploads them as
+`example-figures`; the `Site` job passes them to `doc/check-docs.sh
 --example-figures`, which fails on an example that has to publish a figure and
 has none. `scripts/quality/audit_example_figures.py --check` keeps the list of
 examples without a figure from growing.
@@ -170,9 +170,9 @@ images, `index.html`, `summary.md` and `review.json`:
 python3 scripts/doxy2mdx/figure_review.py compare BEFORE AFTER --out REVIEW
 ```
 
-On a pull request the `FigureReview` job of `_reusable-example-figures.yml`
-compares with the newest `example-figures` artifact of the base branch
-(`figure_review.py baseline`), uploads the review as `figure-review`, and fails
+On a pull request the `FigureReview` job of `_reusable-browser-docs.yml`
+compares with the newest `example-figures` artifact of the base branch, for a
+pull request into `main` of the latest release (`figure_review.py baseline`), uploads the review as `figure-review`, and fails
 until the box of the [figure review checklist](../../doc/dev-notes/figure-review-checklist.md)
 is ticked in the pull request description (`figure_review.py check`). The release
 notes link the review of the release pull request (`figure_review.py release-notes`

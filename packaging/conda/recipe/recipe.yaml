@@ -5,8 +5,8 @@
 # conda-forge recipe (rattler-build, recipe format v1) of the MNE-CPP C++ SDK: the Qt-free libraries of the SDK
 # profile full (scripts/packaging/sdk_profiles.json), built from the release tag, whose sha256
 # scripts/packaging/update_package_hashes.py writes. With MNE_CPP_SOURCE_DIR set, rattler-build builds that checkout
-# instead (the SDK Packages workflow tests the recipe this way before a release; the recipe submitted to conda-forge
-# has the url source only).
+# instead (the SDK packages jobs of the Release Candidate, _reusable-sdk-packages.yml, test the recipe this way before
+# a release; the recipe submitted to conda-forge has the url source only).
 schema_version: 1
 
 context:

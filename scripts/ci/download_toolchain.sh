@@ -206,7 +206,7 @@ case "${KIND}" in
         ;;
     onnxruntime)
         # Built from the pinned upstream source (scripts/ci/onnxruntime_pin.json) by the
-        # buildonnxruntimeartifacts.yml workflow and hosted on mne-tools/mne-cpp
+        # Toolchain workflow (toolchain.yml) and hosted on mne-tools/mne-cpp
         # releases (same as Qt/Eigen): onnxruntime_<ver>_<platform>[_<arch>].<ext>
         if [[ -z "${RELEASE_TAG}" ]]; then
             RELEASE_TAG="${ONNXRUNTIME_TOOLCHAIN_RELEASE_TAG:-onnxruntime_artifacts}"

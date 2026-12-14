@@ -4,7 +4,7 @@
 
 # ---------------------------------------------------------------------------
 # Reusable workflow: G10 acquisition soak
-# Called by staging.yml.
+# Called nightly by staging.yml.
 # Builds mne_acq_bench without Qt (with the FIFF bridge and the in-tree LSL)
 # and runs synthetic://, fiff:// (a looped replay of the sample data) and
 # lsl:// (fed by an in-process outlet over loopback) for ten minutes each at
@@ -57,7 +57,7 @@ jobs:
 
     - name: Load external dependency versions
       shell: bash
-      run: ./scripts/ci/load_external_deps.sh max
+      run: ./scripts/ci/load_external_deps.sh
 
     - name: Download Eigen
       env:

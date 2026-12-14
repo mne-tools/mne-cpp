@@ -3,27 +3,35 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Main Branch Pipeline
+# Release Pipeline
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Triggered on pushes to `main` and version tags (v*).
+# Runs on version tags (v*) only: main is fast-forwarded to a commit whose
+# Staging CI passed and whose Release Candidate was approved
+# (release-candidate.yml), so nothing is tested again here (D64).
 #
-# ┌────────────────────┬────────────────────────────────────────────────────┐
-# │ Trigger            │ What runs                                         │
-# ├────────────────────┼────────────────────────────────────────────────────┤
-# │ Push to main       │ Tests + Codecov, build matrix (min/max Qt),       │
-# │                    │ deploy production website + Doxygen API docs      │
-# ├────────────────────┼────────────────────────────────────────────────────┤
-# │ Tag v* on main     │ GitHub Release, platform binaries (Linux/macOS/   │
-# │                    │ Windows, dynamic+static), cross-platform          │
-# │                    │ installers, WebAssembly build, release Doxygen    │
-# │                    │ qch upload. Non-release jobs are SKIPPED to       │
-# │                    │ avoid duplicate runs and release-creation races.  │
-# └────────────────────┴────────────────────────────────────────────────────┘
+# ┌──────────────────────┬──────────────────────────────────────────────────┐
+# │ Trigger              │ What runs                                        │
+# ├──────────────────────┼──────────────────────────────────────────────────┤
+# │ Tag v*               │ GitHub Release (only for a commit that passed    │
+# │                      │ the Release Candidate), platform binaries        │
+# │                      │ (Linux/macOS/Windows, dynamic+static), SDK       │
+# │                      │ archives, installers, WebAssembly, Doxygen qch,  │
+# │                      │ the stable website and API docs, the wiki,       │
+# │                      │ checksums and signing evidence, verification of  │
+# │                      │ the published release on clean runners.          │
+# ├──────────────────────┼──────────────────────────────────────────────────┤
+# │ Dispatch, task wiki  │ Sync doc/wiki/ to the GitHub wiki.               │
+# │ Dispatch, task       │ Verify a published release again (tag) with the  │
+# │ verify               │ current checks.                                  │
+# │ Dispatch, task       │ The SDK packages (consumption matrix, vcpkg,     │
+# │ sdk-packages         │ conda) of the dispatched branch.                 │
+# └──────────────────────┴──────────────────────────────────────────────────┘
 #
-# To cut a release:
-#   git tag v2.0.1 -a -m "Release v2.0.1"
-#   git push origin v2.0.1
+# To cut a release, follow doc/wiki/Release-Process.md (Release Candidate,
+# approval, fast-forward of main, then the tag):
+#   git tag v3.0.1 -a -m "Release v3.0.1"
+#   git push origin v3.0.1
 #
 # Branch model:  Feature → Staging → Main
 # ═══════════════════════════════════════════════════════════════════════════
@@ -31,335 +39,41 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "wiki: sync doc/wiki/ to the GitHub wiki; verify: verify a published release; sdk-packages: build and consume the SDK packages"
+        required: true
+        type: choice
+        options:
+          - wiki
+          - verify
+          - sdk-packages
+      tag:
+        description: "Release tag to verify (task verify)"
+        required: false
+        type: string
+        default: ''
+      require_signed:
+        description: "Require signed assets (task verify)"
+        required: false
+        type: boolean
+        default: true
 
-# Cancel superseded runs on the same branch/tag
 concurrency:
-  group: main-${{ github.ref }}
-  cancel-in-progress: true
+  group: release-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Jobs that run ONLY on branch pushes to main (skipped on tag pushes to
-# avoid duplicate runs when both main push and tag push trigger together)
-# ═══════════════════════════════════════════════════════════════════════════
 jobs:
-
-  # ── Build compatibility matrix (min + max Qt) ───────────────────────────
-  BuildMinQt:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-build.yml
-    with:
-      qt_version: min
-
-  BuildMaxQt:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-build.yml
-    with:
-      qt_version: max
-
-  # ── Tests with Codecov coverage ──────────────────────────────────────────
-  Tests:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-tests.yml
-    with:
-      with_code_coverage: true
-      upload_codecov: true
-      enforce_coverage_gate: true
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-  TestsMinQt:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-tests.yml
-    with:
-      qt_version: min
-
-  # ── mne_acq under ThreadSanitizer and Address/UB sanitizers (Linux) ─────
-  Sanitizers:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-sanitizers.yml
-
-  # ── Real-time standard: function effect analysis and RealtimeSanitizer ──
-  Realtime:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-realtime.yml
-
-  # ── The libraries without Qt: build, test, install, consume ─────────────
-  QtFreeSDK:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-qt-free.yml
-
-  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
-  SDLShaders:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-sdl-shaders.yml
-
-  # ── Doxygen API documentation (production) ───────────────────────────────
-  Doxygen:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Install Doxygen 1.16.1 and Graphviz
-      run: |
-        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
-        sudo apt-get update -qq
-        sudo apt-get install -qq qttools5-dev-tools graphviz
-        wget -q https://github.com/doxygen/doxygen/releases/download/Release_1_16_1/doxygen-1.16.1.linux.bin.tar.gz
-        tar xzf doxygen-1.16.1.linux.bin.tar.gz
-        sudo install -m 755 doxygen-1.16.1/bin/doxygen /usr/local/bin/doxygen
-
-    - name: Run Doxygen
-      run: |
-        cd doc/doxygen
-        doxygen mne-cpp_doxyfile
-
-    - name: Deploy Doxygen to GitHub Pages (production)
-      # Forks have no token for the mne-cpp organisation's repositories
-      if: github.repository == 'mne-tools/mne-cpp'
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        cd doc/doxygen
-        git config --global user.email christoph.dinh@mne-cpp.org
-        git config --global user.name chdinh
-        # Deploy to the root (stable) of doxygen-api
-        git clone -b gh-pages "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/doxygen-api" gh-pages
-        cd gh-pages
-        # Preserve /dev directory if it exists (staging docs)
-        if [ -d "dev" ]; then
-          cp -r dev /tmp/doxygen-dev-backup
-        fi
-        # Remove everything except .git
-        find . -maxdepth 1 ! -name '.git' ! -name '.' -exec rm -rf {} +
-        # Copy new docs
-        touch .nojekyll
-        cp -r ../html/. .
-        # Restore /dev directory
-        if [ -d "/tmp/doxygen-dev-backup" ]; then
-          cp -r /tmp/doxygen-dev-backup dev
-        fi
-        git add .
-        git commit -m 'Update stable API docs' --allow-empty
-        git push origin gh-pages
-
-  # ── Quality gates (static, no build) ────────────────────────────────────
-  Quality:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-
-    - name: Validate API registry
-      run: python3 scripts/validate_api_registry.py --repo-root "$GITHUB_WORKSPACE"
-
-    # The tree was reformatted once with the pinned clang-format, so
-    # every C/C++ file under src/ (minus src/3rdparty) must stay formatted.
-    - name: Check C/C++ formatting
-      run: |
-        python3 -m pip install --quiet clang-format==21.1.8
-        python3 scripts/quality/check_format.py --all
-
-    # Gate G1: a test that is built but not registered runs nowhere and is
-    # counted nowhere. This catches that statically, before a build exists.
-    - name: Validate test inventory
-      run: |
-        # jsonschema for the workflow scenarios (validate_workflow_scenarios.py) and their tests
-        python3 -m pip install --quiet jsonschema==4.26.0
-        python3 -m unittest discover -s scripts/quality/tests
-        python3 scripts/quality/validate_test_inventory.py
-
-    # TASK 23 (D56): every workflow scenario is valid and refers to oracle values that exist.
-    - name: Validate workflow scenarios
-      run: python3 scripts/quality/validate_workflow_scenarios.py
-
-    # T28.1 (D63): the JSON Schema of MNE Launcher's manifest is valid, and a manifest make_manifest.py builds and signs
-    # passes it, its signature and its archives.
-    - name: Validate the launcher manifest
-      run: python3 scripts/release/validate_launcher_manifest.py --self-test
-
-    # Onboarding CI runs the commands the build guide shows, so both must change together.
-    - name: Check documented onboarding commands
-      run: python3 scripts/onboarding/extract_setup_commands.py --check
-
-    # Gate G6: the rendered gap analysis must reflect the parity records it is generated from.
-    - name: Check gap analysis is current
-      run: |
-        python3 -m pip install --quiet mne==1.11.0 numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 nibabel==5.4.2
-        python3 scripts/parity/gap_analysis.py --check
-
-    # T24.1 (D58): every API of the pinned MNE-Python, mne-bids and mne-connectivity is classified in the parity
-    # matrix, every mapping names a command, class and oracle test that exist, and the share at parity does not
-    # fall below the ratchet of scripts/quality/parity_matrix_policy.json.
-    - name: Check the parity matrix
-      run: python3 scripts/parity/parity_matrix.py --check
-
-    # Gate G5: layering violations and dependency cycles are cheap to prevent
-    # and expensive to unpick once they have been built on.
-    - name: Audit dependency architecture
-      run: python3 scripts/quality/audit_dependencies.py --check
-
-    # D30: class names are unique across the SDK and carry no library abbreviation; the listed
-    # prefix offenders may only become fewer (class_name_policy.json, T13.8).
-    - name: Check class names
-      run: python3 scripts/quality/check_duplicate_symbols.py --classes
-
-    # D19: every free function of the public API is in snake case, as in base (T13.6).
-    - name: Check free function names
-      run: python3 scripts/quality/check_free_functions.py
-
-    # D31: every library class is reached from a tool, an application or an example; the listed
-    # unreached classes may only become fewer (reachability_policy.json, T13.10).
-    - name: Check that library classes are reached
-      run: python3 scripts/quality/audit_reachability.py --check
-
-    # Gate G5: retired debt (NULL, typedef struct, console I/O) stays at zero; the rest may only shrink.
-    - name: Check maintainability ceilings
-      run: python3 scripts/quality/audit_maintainability.py --ceilings
-
-    # Gate G13: no library may use more Qt than its ceiling; Qt-free libraries stay Qt-free.
-    - name: Check Qt usage ceilings
-      run: python3 scripts/quality/audit_qt_usage.py --ceilings
-
-    # Every target of mne_viz_qt and the applications stays within its Qt module allowlist (qt_usage_policy.json).
-    - name: Check Qt module allowlists
-      run: python3 scripts/quality/audit_qt_modules.py --check
-
-    # T11.1: access headers complete; no access-header, cross-style or relative includes above their ceilings.
-    # SDL3 only through mne_viz_sdl: no <SDL3/...> include, find_package(SDL3) or SDL3::SDL3 outside the backend.
-    - name: Check access headers, include style and toolkit use
-      run: python3 scripts/quality/check_headers.py
-
-    # D44: each backend of mne_viz is a host, a GPUFrame renderer and host services; the legacy files of viz_qt
-    # (the Qt-only 3-D stack, the QWidget forms and views) may only become fewer (backend_structure_policy.json).
-    - name: Check the parts of the mne_viz backends
-      run: python3 scripts/quality/check_backend_structure.py
-
-    # G11: the examples without a figure may only become fewer (example_figures_policy.json).
-    - name: Check the examples without a figure
-      run: python3 scripts/quality/audit_example_figures.py --check
-
-    # TASK 12: TODO/FIXME/HACK markers and commented-out code per area may only fall (dead_code_policy.json).
-    - name: Check TODO and commented-out code ceilings
-      run: python3 scripts/quality/check_dead_code.py --ceilings
-
-    # IEC 62304: every third-party target is in the SOUP catalog; SOUP, SBOM and traceability pages are current.
-    - name: Check SOUP inventory and traceability
-      run: |
-        python3 scripts/compliance/generate_soup.py --check
-        python3 scripts/compliance/traceability.py --check
-
-    - name: Lint GitHub workflows
-      run: |
-        tarball="$RUNNER_TEMP/actionlint.tar.gz"
-        curl -fsSL -o "$tarball" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-        echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tarball" | sha256sum -c -
-        tar -xzf "$tarball" -C "$RUNNER_TEMP" actionlint
-        "$RUNNER_TEMP/actionlint"
-
-    - name: Validate SPDX license headers
-      run: python3 -m scripts.license_headers.validate
-
-    - name: Check parity fixtures match their manifest
-      run: python3 scripts/parity/check_fixtures.py --check
-
-    - name: Check committed quality reports are current
-      run: python3 scripts/quality/generate_quality_report.py --check
-
-    - name: Generate quality dashboard
-      run: python3 scripts/quality/generate_quality_report.py --out-dir "$RUNNER_TEMP/quality"
-
-    - name: Upload quality dashboard
-      uses: actions/upload-artifact@v7
-      with:
-        name: quality-dashboard
-        path: ${{ runner.temp }}/quality
-        retention-days: 30
-
-  # ── Documentation gate: API docs, screenshots, site build ────────
-  Docs:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    uses: ./.github/workflows/_reusable-docs.yml
-    with:
-      channel: stable
-    secrets: inherit
-
-  # ── Website deployment (stable) ──────────────────────────────────────
-  Website:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: ubuntu-24.04
-    needs: [Quality, Docs]
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-      with:
-        submodules: recursive
-
-    - name: Download website
-      uses: actions/download-artifact@v8
-      with:
-        name: website-stable
-        path: doc/website/build
-
-    - name: Deploy to mne-cpp.github.io
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        git config --global user.email christoph.dinh@mne-cpp.org
-        git config --global user.name chdinh
-        git clone -b main --single-branch "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/mne-cpp.github.io.git"
-        cd mne-cpp.github.io
-
-        # Preserve /dev directory (staging website) and online installer repos.
-        if [ -d "dev" ]; then
-          cp -r dev /tmp/website-dev-backup
-        fi
-        if [ -d "installer" ]; then
-          cp -r installer /tmp/website-installer-backup
-        fi
-
-        # Remove everything except .git
-        find . -maxdepth 1 ! -name '.git' ! -name '.' -exec rm -rf {} +
-
-        # Copy the stable Docusaurus build to the root
-        cp -r ../doc/website/build/. .
-
-        # Restore /dev directory
-        if [ -d "/tmp/website-dev-backup" ]; then
-          cp -r /tmp/website-dev-backup dev
-        fi
-        if [ -d "/tmp/website-installer-backup" ]; then
-          cp -r /tmp/website-installer-backup installer
-        fi
-
-        git add .
-        git commit -m 'Update website' --allow-empty
-        git push origin main
-
-  # ═══════════════════════════════════════════════════════════════════════════
-  # Jobs that run ONLY on version tags (v*)  — the actual release pipeline
-  # ═══════════════════════════════════════════════════════════════════════════
 
   # ── Create GitHub Release ────────────────────────────────────────────────
   CreateRelease:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
 
     steps:
@@ -422,9 +136,9 @@ jobs:
             --target ${{ github.sha }}
         fi
 
-  # ── Release Doxygen qch (depends on CreateRelease) ────────────────────────
+  # ── Release Doxygen: qch on the release, API docs on mne-cpp.github.io/doxygen-api ──
   ReleaseDocs:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push'
     needs: CreateRelease
     runs-on: ubuntu-24.04
 
@@ -453,52 +167,77 @@ jobs:
         cp doc/doxygen/qt-creator_doc/mne-cpp.qch "mne-cpp-${{ github.ref_name }}-doc-qtcreator.qch"
         gh release upload "${{ github.ref_name }}" "mne-cpp-${{ github.ref_name }}-doc-qtcreator.qch" --clobber
 
+    - name: Deploy Doxygen to GitHub Pages (production)
+      # Forks have no token for the mne-cpp organisation's repositories
+      if: github.repository == 'mne-tools/mne-cpp'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        cd doc/doxygen
+        git config --global user.email christoph.dinh@mne-cpp.org
+        git config --global user.name chdinh
+        # Deploy to the root (stable) of doxygen-api
+        git clone -b gh-pages "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/doxygen-api" gh-pages
+        cd gh-pages
+        # Preserve /dev directory if it exists (staging docs)
+        if [ -d "dev" ]; then
+          cp -r dev /tmp/doxygen-dev-backup
+        fi
+        # Remove everything except .git
+        find . -maxdepth 1 ! -name '.git' ! -name '.' -exec rm -rf {} +
+        # Copy new docs
+        touch .nojekyll
+        cp -r ../html/. .
+        # Restore /dev directory
+        if [ -d "/tmp/doxygen-dev-backup" ]; then
+          cp -r /tmp/doxygen-dev-backup dev
+        fi
+        git add .
+        git commit -m 'Update stable API docs' --allow-empty
+        git push origin gh-pages
+
   # ── Platform release builds (parallel) ───────────────────────────────────
   Linux:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: CreateRelease
-    uses: ./.github/workflows/release-linux.yml
+    uses: ./.github/workflows/_reusable-release-linux.yml
     secrets: inherit
 
   MacOS:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: CreateRelease
-    uses: ./.github/workflows/release-macos.yml
+    uses: ./.github/workflows/_reusable-release-macos.yml
     secrets: inherit
 
   Windows:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: CreateRelease
-    uses: ./.github/workflows/release-windows.yml
+    uses: ./.github/workflows/_reusable-release-windows.yml
     secrets: inherit
 
   # SDK archives, each unpacked and consumed by scripts/ci/sdk_consumer (G9)
   SDK:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: CreateRelease
-    uses: ./.github/workflows/release-sdk.yml
+    uses: ./.github/workflows/_reusable-release-sdk.yml
     secrets: inherit
 
   # ── Installers (after all platform builds) ───────────────────────────────
   Installer:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: [Linux, MacOS, Windows]
-    uses: ./.github/workflows/release-installer.yml
+    uses: ./.github/workflows/_reusable-release-installer.yml
     secrets: inherit
 
-  # ── WebAssembly ──────────────────────────────────────────────────────────
-  # The one build of the browser pages (D51), as on staging; this job publishes it
-  WasmBuild:
-    if: startsWith(github.ref, 'refs/tags/')
-    uses: ./.github/workflows/_reusable-wasm.yml
+  # ── WebAssembly pages and the stable website ─────────────────────────────
+  # The one build of the browser pages (D51) and the stable site, as on staging
+  BrowserDocs:
+    name: Browser & Docs
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/_reusable-browser-docs.yml
     with:
-      upload_artifact: true
+      channel: stable
+      upload_wasm: true
     secrets: inherit
 
   WebAssembly:
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
-    needs: [CreateRelease, WasmBuild]
+    needs: [CreateRelease, BrowserDocs]
     env:
       # No checkout in this job, so gh cannot infer the repository.
       GH_REPO: ${{ github.repository }}
@@ -582,9 +321,129 @@ jobs:
         git commit --amend --reset-author -m 'Update wasm builds'
         git push -f origin main
 
+  # ── Website deployment (stable) ──────────────────────────────────────
+  Website:
+    runs-on: ubuntu-24.04
+    needs: [CreateRelease, BrowserDocs]
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+      with:
+        submodules: recursive
+
+    - name: Download website
+      uses: actions/download-artifact@v8
+      with:
+        name: website-stable
+        path: doc/website/build
+
+    - name: Deploy to mne-cpp.github.io
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        git config --global user.email christoph.dinh@mne-cpp.org
+        git config --global user.name chdinh
+        git clone -b main --single-branch "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/mne-cpp.github.io.git"
+        cd mne-cpp.github.io
+
+        # Preserve /dev directory (staging website) and online installer repos.
+        if [ -d "dev" ]; then
+          cp -r dev /tmp/website-dev-backup
+        fi
+        if [ -d "installer" ]; then
+          cp -r installer /tmp/website-installer-backup
+        fi
+
+        # Remove everything except .git
+        find . -maxdepth 1 ! -name '.git' ! -name '.' -exec rm -rf {} +
+
+        # Copy the stable Docusaurus build to the root
+        cp -r ../doc/website/build/. .
+
+        # Restore /dev directory
+        if [ -d "/tmp/website-dev-backup" ]; then
+          cp -r /tmp/website-dev-backup dev
+        fi
+        if [ -d "/tmp/website-installer-backup" ]; then
+          cp -r /tmp/website-installer-backup installer
+        fi
+
+        git add .
+        git commit -m 'Update website' --allow-empty
+        git push origin main
+
+  # ── Wiki: doc/wiki/ is the source of the GitHub wiki ──────────────────
+  # Mirrors doc/wiki/ into the wiki repository and pushes if anything changed;
+  # edits in the GitHub Wiki UI are overwritten by the next release or sync.
+  Wiki:
+    needs: CreateRelease
+    if: ${{ !cancelled() && (needs.CreateRelease.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.task == 'wiki')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: wiki
+      cancel-in-progress: false
+
+    steps:
+    - name: Checkout source
+      uses: actions/checkout@v5
+
+    - name: Sync doc/wiki/ to wiki repo
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO: ${{ github.repository }}
+        ACTOR: ${{ github.actor }}
+        SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+
+        if [ ! -d doc/wiki ] || [ -z "$(ls -A doc/wiki 2>/dev/null)" ]; then
+          echo "::error::doc/wiki/ is empty or missing — refusing to wipe wiki"
+          exit 1
+        fi
+
+        git config --global user.name  "github-actions[bot]"
+        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+        WIKI_URL="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git"
+        WORK_DIR="$RUNNER_TEMP/wiki"
+
+        # The wiki repo may not exist yet (never initialised). Try to clone;
+        # if that fails, init an empty repo and push to create it.
+        if git clone --depth 1 "$WIKI_URL" "$WORK_DIR" 2>/dev/null; then
+          echo "Cloned existing wiki."
+        else
+          echo "Wiki repo not initialised — creating."
+          git init -b master "$WORK_DIR"
+          git -C "$WORK_DIR" remote add origin "$WIKI_URL"
+        fi
+
+        # Mirror doc/wiki/ → wiki working tree (delete files removed in source).
+        rsync -a --delete \
+          --exclude='.git' \
+          doc/wiki/ "$WORK_DIR/"
+
+        cd "$WORK_DIR"
+        git add -A
+        if git diff --cached --quiet; then
+          echo "No wiki changes to publish."
+          exit 0
+        fi
+
+        SHORT_SHA="$(echo "$SHA" | cut -c1-12)"
+        git commit -m "Sync wiki from ${REPO}@${SHORT_SHA}" \
+                   -m "Triggered by @${ACTOR}. Source: doc/wiki/ — edit there, not here."
+
+        # Push; if the remote rejects (e.g. fresh repo on default branch),
+        # fall back to the appropriate default branch name.
+        if ! git push origin HEAD:master 2>/dev/null; then
+          git push origin HEAD:main
+        fi
+
   # ── Checksums and signing evidence (after every asset upload) ─────────
   ReleaseEvidence:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: [Installer, ReleaseDocs, WebAssembly]
     uses: ./.github/workflows/_reusable-release-evidence.yml
     with:
@@ -593,7 +452,6 @@ jobs:
 
   # ── Clean-machine verification of the published release ────
   VerifyRelease:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: ReleaseEvidence
     uses: ./.github/workflows/_reusable-release-verify.yml
     with:
@@ -601,3 +459,18 @@ jobs:
       require_signed: true
       unsigned_macos: ${{ vars.MACOS_SIGNING == 'unavailable' }}
       unsigned_windows: ${{ vars.WINDOWS_SIGNING == 'unavailable' }}
+
+  # ── Dispatch: verify a published release again with the current checks ──
+  Reverify:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'verify'
+    uses: ./.github/workflows/_reusable-release-verify.yml
+    with:
+      tag: ${{ inputs.tag }}
+      require_signed: ${{ inputs.require_signed }}
+      unsigned_macos: ${{ vars.MACOS_SIGNING == 'unavailable' }}
+      unsigned_windows: ${{ vars.WINDOWS_SIGNING == 'unavailable' }}
+
+  # ── Dispatch: the SDK packages (the Release Candidate runs them before every release) ──
+  SDKPackages:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'sdk-packages'
+    uses: ./.github/workflows/_reusable-sdk-packages.yml

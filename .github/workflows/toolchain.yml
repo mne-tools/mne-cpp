@@ -1,0 +1,573 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2020-2026 MNE-CPP Authors
+#   Lorenz Esch <lorenz.esch@tu-ilmenau.de>
+#   Gabriel Motta <gabrielbenmotta@gmail.com>
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Toolchain: the prebuilt dependencies and reference data CI and contributors download (manual dispatch only).
+#
+# qt               Qt QT_VERSION (src/3rdparty/external_deps.env) built from source, dynamic and static, for Linux,
+#                  macOS and Windows, uploaded to the qt_binaries release. Only what MNE-CPP uses: qtbase (Core, Gui,
+#                  GuiPrivate, Widgets, Test, the platform plugins, and macdeployqt/windeployqt, which live in qtbase
+#                  since Qt 6.5) and qtshadertools (ShaderTools, qsb for qt_add_shaders). scripts/quality/
+#                  audit_qt_modules.py --check keeps the modules MNE-CPP requests to that set.
+# eigen            The Eigen EIGEN_VERSION CMake package, uploaded to the eigen_artifacts release.
+# onnxruntime      ONNX Runtime from https://github.com/microsoft/onnxruntime (the mirror chdinh/onnxruntime only as a
+#                  fallback, source_repository) at the commit pinned in scripts/ci/onnxruntime_pin.json (D47, D52,
+#                  T20.1), never from Microsoft's binaries. scripts/ci/onnxruntime_build.py fails unless the commit,
+#                  every submodule and cmake/deps.txt equal the pin, builds with the pinned options (CPU everywhere,
+#                  Core ML on macOS, telemetry off), lays the archives out like Microsoft's and names them
+#                  onnxruntime_<token>_<platform>; each desktop archive then runs test_ml_inference_backends of
+#                  mne_ml. The archives and SHA256SUMS are workflow artifacts on every run and go to the
+#                  onnxruntime_artifacts release only once the pin records an approved review; their checksums then
+#                  belong in scripts/ci/toolchain_checksums.sha256, which download_toolchain.sh/.bat enforce.
+# parity-fixtures  Regenerates, from the MNE sample dataset, the MNE-Python reference values that live in
+#                  mne-cpp-test-data (Result/parity/...) in the pinned environment of
+#                  scripts/parity/reference_lock.json and uploads them as the parity-fixtures artifact. Committing
+#                  them to mne-cpp-test-data stays a manual, reviewed step.
+# ---------------------------------------------------------------------------
+name: Toolchain
+
+on:
+  workflow_dispatch:
+    inputs:
+      toolchain:
+        description: What to build
+        required: true
+        type: choice
+        options:
+          - qt
+          - eigen
+          - onnxruntime
+          - parity-fixtures
+      source_repository:
+        description: "onnxruntime: repository to fetch the pinned commit from (empty - upstream microsoft/onnxruntime; e.g. https://github.com/chdinh/onnxruntime when upstream is unreachable)"
+        required: false
+        default: ''
+
+concurrency:
+  group: toolchain-${{ inputs.toolchain }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+
+jobs:
+  QtLinux:
+    name: Qt (linux, ${{ matrix.linkage }})
+    if: inputs.toolchain == 'qt'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # -xcb: the xcb platform plugin; -opengl desktop: the OpenGL/WrapOpenGL CMake config is generated
+          - linkage: dynamic
+            configure: -opengl desktop -xcb
+            packages: >-
+              libxcb1-dev libxcb-glx0-dev libxcb-keysyms1-dev libxcb-image0-dev libxcb-shm0-dev libxcb-icccm4-dev
+              libxcb-sync-dev libxcb-xfixes0-dev libxcb-shape0-dev libxcb-randr0-dev libxcb-render-util0-dev
+              libxcb-cursor-dev libxcb-util-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev
+          - linkage: static
+            configure: -static -opengl desktop
+            packages: ''
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Load external dependency versions
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Install dependencies
+      env:
+        PACKAGES: ${{ matrix.packages }}
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        # shellcheck disable=SC2086
+        sudo apt-get install -q build-essential libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libvulkan-dev ninja-build \
+          $PACKAGES
+
+    - name: Compile Qt
+      env:
+        CONFIGURE: ${{ matrix.configure }}
+      run: |
+        cd ..
+        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 git clone https://code.qt.io/qt/qt5.git -b "v$QT_VERSION"
+        cd qt5
+        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 ./init-repository -f --module-subset=qtbase,qtshadertools
+        cd ..
+        mkdir qt6_shadow
+        cd qt6_shadow
+        # shellcheck disable=SC2086
+        ../qt5/configure -release -prefix "../Qt6_binaries" $CONFIGURE -nomake tests -nomake examples -no-dbus \
+          -no-openssl -no-pch -opensource -confirm-license -qt-libpng -qt-pcre -- -DCMAKE_BUILD_TYPE=Release
+        cmake --build . --parallel "$(nproc)"
+        cmake --install .
+
+    - name: Package and upload
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: Qt Toolchain Artifacts
+        TOOLCHAIN_RELEASE_NOTES: Qt (qtbase and qtshadertools) built from source, dynamic and static, for CI and local development.
+        ASSET: qt6_${{ env.QT_VERSION_TOKEN }}_${{ matrix.linkage }}_binaries_linux.tar.gz
+      run: |
+        tar cfz "$ASSET" -C ../Qt6_binaries .
+        bash ./scripts/ci/ensure_toolchain_release.sh qt_binaries
+        gh release upload qt_binaries "$ASSET" --clobber
+
+  QtMacOS:
+    name: Qt (macos, ${{ matrix.linkage }})
+    if: inputs.toolchain == 'qt'
+    runs-on: macos-26
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - linkage: dynamic
+            configure: ''
+          - linkage: static
+            configure: -static
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Load external dependency versions
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Install dependencies
+      run: brew list ninja >/dev/null 2>&1 || brew install ninja
+
+    - name: Compile Qt
+      env:
+        CONFIGURE: ${{ matrix.configure }}
+      run: |
+        cd ..
+        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 git clone https://code.qt.io/qt/qt5.git -b "v$QT_VERSION"
+        cd qt5
+        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 ./init-repository -f --module-subset=qtbase,qtshadertools
+        # Qt <= 6.10.x on the macos-26 image: the newer Xcode clang treats __yield() as an implicit library function
+        # declaration, which -Werror rejects. Prefer the real __builtin_arm_yield() builtin, exactly as Qt 6.11+
+        # already does upstream. Idempotent on 6.11.x.
+        sed -i '' \
+          -e 's/__has_builtin(__yield)/__has_builtin(__builtin_arm_yield)/' \
+          -e 's/__yield();/__builtin_arm_yield();/' \
+          qtbase/src/corelib/thread/qyieldcpu.h
+        cd ..
+        mkdir qt6_shadow
+        cd qt6_shadow
+        # shellcheck disable=SC2086
+        ../qt5/configure -release -prefix "../Qt6_binaries" $CONFIGURE -nomake tests -nomake examples -no-dbus \
+          -no-openssl -no-pch -opensource -confirm-license -- -DCMAKE_BUILD_TYPE=Release
+        cmake --build . --parallel "$(sysctl -n hw.ncpu)"
+        cmake --install .
+
+    - name: Package and upload
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: Qt Toolchain Artifacts
+        TOOLCHAIN_RELEASE_NOTES: Qt (qtbase and qtshadertools) built from source, dynamic and static, for CI and local development.
+        ASSET: qt6_${{ env.QT_VERSION_TOKEN }}_${{ matrix.linkage }}_binaries_macos.tar.gz
+      run: |
+        tar cfz "$ASSET" -C ../Qt6_binaries .
+        bash ./scripts/ci/ensure_toolchain_release.sh qt_binaries
+        gh release upload qt_binaries "$ASSET" --clobber
+
+  QtWindows:
+    name: Qt (windows, ${{ matrix.linkage }})
+    if: inputs.toolchain == 'qt'
+    runs-on: windows-2025-vs2026
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - linkage: dynamic
+            configure: ''
+          - linkage: static
+            configure: -static
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Install ninja
+      run: choco install ninja
+
+    - name: Compile Qt
+      env:
+        CONFIGURE: ${{ matrix.configure }}
+      run: |
+        cd ..
+        git clone https://code.qt.io/qt/qt5.git -b "v$env:QT_VERSION"
+        mkdir qt6_shadow
+        cd qt6_shadow
+        $vsInstallPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $vsInstallPath) { throw 'Could not locate a Visual Studio installation with VC tools.' }
+        $vcvarsPath = Join-Path $vsInstallPath 'VC\Auxiliary\Build\vcvars64.bat'
+        cmd.exe /c "call `"$vcvarsPath`" && set > %temp%\vcvars.txt"
+        Get-Content "$env:temp\vcvars.txt" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
+        # -init-submodules instead of init-repository, which requires /bin/sh
+        $configureArgs = @(
+          '-init-submodules',
+          '-submodules', 'qtbase,qtshadertools',
+          '-release',
+          '-no-openssl',
+          '-no-pch',
+          '-optimize-size',
+          '-opengl', 'desktop',
+          '-platform', 'win32-msvc',
+          '-prefix', '..\Qt6_binaries',
+          '-nomake', 'tests',
+          '-nomake', 'examples',
+          '-opensource',
+          '-confirm-license'
+        )
+        if ($env:CONFIGURE) { $configureArgs += $env:CONFIGURE }
+        & ..\qt5\configure.bat @configureArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build . --parallel $env:NUMBER_OF_PROCESSORS
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --install .
+
+    - name: Package and upload
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: Qt Toolchain Artifacts
+        TOOLCHAIN_RELEASE_NOTES: Qt (qtbase and qtshadertools) built from source, dynamic and static, for CI and local development.
+        ASSET: qt6_${{ env.QT_VERSION_TOKEN }}_${{ matrix.linkage }}_binaries_win.zip
+      run: |
+        (cd ../Qt6_binaries && 7z a "$GITHUB_WORKSPACE/$ASSET" .)
+        bash ./scripts/ci/ensure_toolchain_release.sh qt_binaries
+        gh release upload qt_binaries "$ASSET" --clobber
+
+  Eigen:
+    if: inputs.toolchain == 'eigen'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Load external dependency versions
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Install dependencies
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        sudo apt-get install -q cmake ninja-build zip
+
+    - name: Download Eigen source release
+      run: |
+        curl --fail --location --silent --show-error \
+          --output "eigen-$EIGEN_VERSION.tar.gz" \
+          "https://gitlab.com/libeigen/eigen/-/archive/$EIGEN_VERSION/eigen-$EIGEN_VERSION.tar.gz"
+        tar xzf "eigen-$EIGEN_VERSION.tar.gz"
+
+    - name: Configure, build and install Eigen package
+      run: |
+        cmake -S "eigen-$EIGEN_VERSION" -B eigen-build \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/eigen-install" \
+          -DBUILD_TESTING=OFF \
+          -DEIGEN_BUILD_TESTING=OFF \
+          -DEIGEN_BUILD_DOC=OFF \
+          -DEIGEN_BUILD_BTL=OFF \
+          -DEIGEN_BUILD_DEMOS=OFF \
+          -DEIGEN_BUILD_SPBENCH=OFF \
+          -DEIGEN_BUILD_BLAS=OFF \
+          -DEIGEN_BUILD_LAPACK=OFF \
+          -DEIGEN_BUILD_CMAKE_PACKAGE=ON
+        cmake --build eigen-build
+        cmake --install eigen-build
+
+    - name: Package and upload the Eigen bundles
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: Eigen SDK Artifacts
+        TOOLCHAIN_RELEASE_NOTES: Reusable Eigen CMake package bundles for CI and local development.
+      run: |
+        tar cfz "eigen_${EIGEN_VERSION_TOKEN}_any.tar.gz" -C eigen-install .
+        (cd eigen-install && zip -rq "$GITHUB_WORKSPACE/eigen_${EIGEN_VERSION_TOKEN}_any.zip" .)
+        bash ./scripts/ci/ensure_toolchain_release.sh eigen_artifacts
+        gh release upload eigen_artifacts "eigen_${EIGEN_VERSION_TOKEN}_any.tar.gz" "eigen_${EIGEN_VERSION_TOKEN}_any.zip" --clobber
+
+  OnnxRuntime:
+    name: ONNX Runtime (${{ matrix.platform }})
+    if: inputs.toolchain == 'onnxruntime'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+          - platform: macos_arm64
+            runner: macos-26
+          - platform: windows
+            runner: windows-2025-vs2026
+          - platform: wasm
+            runner: ubuntu-24.04
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Check the pin
+      shell: bash
+      run: python scripts/ci/onnxruntime_build.py pin-check --upstream
+
+    - name: Install build tools
+      shell: bash
+      run: python -m pip install ninja==1.13.0
+
+    - name: Check out the pinned source and verify it
+      shell: bash
+      run: |
+        # FetchContent nests the dependencies deeply below the build directory
+        if [[ "${RUNNER_OS}" == "Windows" ]]; then
+          git config --global core.longpaths true
+        fi
+        repository=()
+        if [[ -n "${SOURCE_REPOSITORY}" ]]; then
+          repository=(--repository "${SOURCE_REPOSITORY}")
+        fi
+        python scripts/ci/onnxruntime_build.py checkout "${RUNNER_TEMP}/onnxruntime" \
+          --record "${RUNNER_TEMP}/onnxruntime-source.json" "${repository[@]}"
+
+    - name: Build ONNX Runtime
+      shell: bash
+      run: |
+        python scripts/ci/onnxruntime_build.py build "${{ matrix.platform }}" \
+          "${RUNNER_TEMP}/onnxruntime" "${RUNNER_TEMP}/onnxruntime-stage" --build-dir "${RUNNER_TEMP}/ob"
+
+    - name: Package
+      shell: bash
+      run: |
+        python scripts/ci/onnxruntime_build.py package "${{ matrix.platform }}" \
+          "${RUNNER_TEMP}/onnxruntime" "${RUNNER_TEMP}/onnxruntime-stage" "${GITHUB_WORKSPACE}/archives"
+
+    - name: Download Eigen package (Linux|MacOS)
+      if: matrix.platform == 'linux' || matrix.platform == 'macos_arm64'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Download Eigen package (Windows)
+      if: matrix.platform == 'windows'
+      shell: cmd
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen"
+
+    # The archive as every CI job gets it: extracted into src/3rdparty/onnxruntime, then the backend test of mne_ml
+    # runs the linear layer through every registered backend and every device the runtime offers
+    - name: Run test_ml_inference_backends against the archive
+      if: matrix.platform != 'wasm'
+      shell: bash
+      run: |
+        # <print> needs libstdc++ 14; the runner defaults to GCC 13
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          export CC=gcc-14 CXX=g++-14
+        fi
+        archive="$(ls "${GITHUB_WORKSPACE}"/archives/onnxruntime_*)"
+        python -c "import shutil, sys; shutil.unpack_archive(sys.argv[1], sys.argv[2])" "${archive}" src/3rdparty/onnxruntime
+        if [[ "${RUNNER_OS}" == "Linux" && ! -e src/3rdparty/onnxruntime/lib64 ]]; then
+          ln -s lib src/3rdparty/onnxruntime/lib64
+        fi
+        cmake -S . -B build/ort-check -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DBUILD_EXAMPLES=OFF \
+          -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=ON \
+          -DBINARY_OUTPUT_DIRECTORY="${GITHUB_WORKSPACE}/build/ort-check/out"
+        cmake --build build/ort-check --config Release --parallel --target test_ml_inference_backends
+        ctest --test-dir build/ort-check -C Release -R '^test_ml_inference_backends$' --output-on-failure -V | tee ort-check.log
+        grep -q "onnx     linear.onnx (CPU, float32) on CPU with onnx ${ONNXRUNTIME_VERSION}" ort-check.log
+        if [[ "${{ matrix.platform }}" == "macos_arm64" ]]; then
+          grep -q "onnx CoreML   offered=1 -> CoreML" ort-check.log
+        fi
+
+    - name: Write SHA256SUMS
+      shell: bash
+      run: python scripts/ci/onnxruntime_build.py checksums "${GITHUB_WORKSPACE}/archives"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: onnxruntime-${{ matrix.platform }}
+        path: |
+          archives/onnxruntime_*
+          archives/SHA256SUMS
+        if-no-files-found: error
+
+  OnnxRuntimePublish:
+    name: ONNX Runtime (publish)
+    needs: OnnxRuntime
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Load external dependency versions
+      run: ./scripts/ci/load_external_deps.sh
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: onnxruntime-*
+        path: archives
+        merge-multiple: true
+
+    - name: Write SHA256SUMS of every archive
+      run: |
+        rm -f archives/SHA256SUMS
+        python3 scripts/ci/onnxruntime_build.py checksums archives
+        {
+          echo "### ONNX Runtime ${ONNXRUNTIME_VERSION} archives"
+          echo
+          echo "Record these lines in scripts/ci/toolchain_checksums.sha256 once they are published:"
+          echo
+          echo '```'
+          cat archives/SHA256SUMS
+          echo '```'
+        } >> "${GITHUB_STEP_SUMMARY}"
+
+    - name: Check the review
+      id: review
+      run: |
+        if python3 scripts/ci/onnxruntime_build.py review-approved; then
+          echo "approved=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "approved=false" >> "${GITHUB_OUTPUT}"
+          echo "The review in scripts/ci/onnxruntime_pin.json is not approved: the archives are not published." >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+    # Published only when built from upstream itself, after the review
+    - name: Upload to the toolchain release
+      if: steps.review.outputs.approved == 'true' && env.SOURCE_REPOSITORY == '' && github.repository == 'mne-tools/mne-cpp'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TOOLCHAIN_RELEASE_TITLE: ONNX Runtime Artifacts
+        TOOLCHAIN_RELEASE_NOTES: ONNX Runtime built from its pinned upstream source (scripts/ci/onnxruntime_pin.json) for CI and local development; SHA256SUMS lists the archives.
+      run: |
+        bash ./scripts/ci/ensure_toolchain_release.sh onnxruntime_artifacts
+        gh release upload onnxruntime_artifacts archives/onnxruntime_* archives/SHA256SUMS --clobber
+
+  ParityFixtures:
+    name: Parity fixtures
+    if: inputs.toolchain == 'parity-fixtures'
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+
+    - name: Read the reference lock
+      id: lock
+      run: |
+        echo "python=$(jq -r .python scripts/parity/reference_lock.json)" >> "$GITHUB_OUTPUT"
+        echo "packages=$(jq -r '.packages | to_entries | map("\(.key)==\(.value)") | join(" ")' scripts/parity/reference_lock.json)" >> "$GITHUB_OUTPUT"
+
+    - name: Install Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ steps.lock.outputs.python }}
+
+    - name: Install the reference environment
+      env:
+        PACKAGES: ${{ steps.lock.outputs.packages }}
+      run: |
+        # shellcheck disable=SC2086
+        pip install $PACKAGES
+        python scripts/parity/reference.py
+
+    # The sample data lives in the workspace: actions/cache restores a path outside it by where it was on the
+    # saving runner, so one cross-OS entry needs a workspace path. ~/mne_data points there for MNE-Python and
+    # the tests.
+    - name: Link the MNE sample data into the workspace
+      shell: bash
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/mne_data"
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          # Git Bash would rewrite mklink's /J switch into a path; PowerShell expands $HOME and $env here
+          # shellcheck disable=SC2016
+          powershell -NoProfile -Command 'New-Item -ItemType Junction -Path "$HOME\mne_data" -Target "$env:GITHUB_WORKSPACE\mne_data" | Out-Null'
+        else
+          ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
+        fi
+
+    - name: Cache MNE sample data
+      id: cache-mne-data
+      uses: actions/cache@v5
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        # One 1.6 GB entry for every OS instead of one per OS
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: python -c "import mne; mne.datasets.sample.data_path()"
+
+    - name: Generate fixtures
+      run: |
+        data="$HOME/mne_data/MNE-sample-data"
+        out="$RUNNER_TEMP/parity-fixtures/Result/parity"
+        frames=src/tests
+        sample="$data/MEG/sample"
+        common=(--evoked "$sample/sample_audvis-ave.fif" --trans "$sample/sample_audvis_raw-trans.fif"
+                --surf "$data/subjects/sample/bem/sample-head.fif" --mode accurate --max-verts 642)
+        python "$frames/test_field_map/make_field_map_fixtures.py" "${common[@]}" --condition 0 --outdir "$out/field_map/single"
+        python "$frames/test_field_map/make_multi_evoked_fixtures.py" "${common[@]}" --outdir "$out/field_map/multi"
+        python "$frames/test_field_map/make_helmet_fixtures.py" --sample-dir "$data" --outdir "$out/field_map/helmet"
+        mkdir -p "$out/compute_raw_inverse"
+        python "$frames/test_compute_raw_inverse/make_raw_inverse_fixtures.py" "$out/compute_raw_inverse" "$data"
+        python -c "import mne, numpy, scipy, sklearn; print(f'mne {mne.__version__}, numpy {numpy.__version__}, scipy {scipy.__version__}, scikit-learn {sklearn.__version__}')" > "$out/GENERATED_WITH.txt"
+        echo "commit $GITHUB_SHA" >> "$out/GENERATED_WITH.txt"
+
+    - name: Upload fixtures
+      uses: actions/upload-artifact@v7
+      with:
+        name: parity-fixtures
+        path: ${{ runner.temp }}/parity-fixtures
+        retention-days: 30
+        if-no-files-found: error

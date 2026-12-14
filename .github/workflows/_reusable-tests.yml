@@ -3,39 +3,23 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: Build & Test MNE-CPP
-# Called by main.yml, staging.yml, and pull-request.yml
+# Reusable workflow: Build & Test MNE-CPP on Linux, macOS and Windows with the one pinned Qt (QT_VERSION of
+# src/3rdparty/external_deps.env) and, on macOS and Windows, the SDL backend of mne_viz.
+# Linux also compiles every public and access header on its own (MNE_HEADER_CHECK), measures the access header
+# cost, runs the clang-tidy ratchet and, with `coverage`, collects coverage, uploads it to Codecov and checks
+# the floor and the regression of scripts/quality/coverage_policy.json.
+# Called by _reusable-ci.yml (group "Build & Test").
 # ---------------------------------------------------------------------------
-name: Reusable Tests
+name: Reusable Build & Test
 
 on:
   workflow_call:
     inputs:
-      qt_version:
-        description: "Qt toolchain to test against: 'max' (QT_VERSION) or 'min' (QT_MIN_VERSION)"
-        required: false
-        default: max
-        type: string
-      with_code_coverage:
-        description: "Enable gcov code coverage instrumentation (Linux only)"
+      coverage:
+        description: "Linux: collect gcov coverage, upload it to Codecov and enforce the coverage floor and regression gate"
         required: false
         default: false
         type: boolean
-      upload_codecov:
-        description: "Upload coverage to Codecov (requires CODECOV_TOKEN secret)"
-        required: false
-        default: false
-        type: boolean
-      enforce_coverage_gate:
-        description: "Fail below the floor or on regression, as set in scripts/quality/coverage_policy.json"
-        required: false
-        default: false
-        type: boolean
-      os_json:
-        description: "JSON list of runner OSes to test on"
-        required: false
-        default: '["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]'
-        type: string
       save_ccache:
         description: "Save the ccache and prune older entries (needs actions: write)"
         required: false
@@ -58,7 +42,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        os: ${{ fromJSON(inputs.os_json) }}
+        os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]
 
     steps:
     - name: Clone repository
@@ -100,7 +84,7 @@ jobs:
 
     - name: Load external dependency versions
       shell: bash
-      run: ./scripts/ci/load_external_deps.sh "${{ inputs.qt_version }}"
+      run: ./scripts/ci/load_external_deps.sh
 
     - name: Download Qt toolchain (Linux|MacOS)
       if: matrix.os == 'ubuntu-24.04' || matrix.os == 'macos-26'
@@ -109,7 +93,7 @@ jobs:
       run: |
         ./scripts/ci/download_toolchain.sh \
           --kind qt \
-          --version "$QT_BUILD_VERSION" \
+          --version "$QT_VERSION" \
           --linkage dynamic \
           --output-dir "$RUNNER_TEMP/qt"
 
@@ -139,7 +123,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        call scripts\ci\download_toolchain.bat --kind qt --version "%QT_BUILD_VERSION%" --linkage dynamic --output-dir "%RUNNER_TEMP%\qt"
+        call scripts\ci\download_toolchain.bat --kind qt --version "%QT_VERSION%" --linkage dynamic --output-dir "%RUNNER_TEMP%\qt"
 
     - name: Download Eigen package (Windows)
       if: matrix.os == 'windows-2025-vs2026'
@@ -156,6 +140,28 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         call scripts\ci\download_toolchain.bat --kind onnxruntime --version "%ONNXRUNTIME_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\onnxruntime"
+
+    # The SDL backend of mne_viz next to Qt: ex_viz_sdl, mne_acq view and the SDL tests. macOS draws with Metal;
+    # Windows with Direct3D 12 on the WARP software adapter (the runners have no GPU, so the frames of
+    # test_viz_sdl_gpu and test_viz_backend_conformance go to WARP, the only adapter DXGI lists there).
+    # Ubuntu 24.04 has no SDL3 package; Linux builds the SDL backend for the browser (Browser & Docs).
+    - name: Install SDL3 (macOS)
+      if: runner.os == 'macOS'
+      run: |
+        brew install sdl3
+        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3" >> "$GITHUB_ENV"
+
+    - name: Install SDL3 (Windows)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        archive="$RUNNER_TEMP/SDL3-devel-3.4.20-VC.zip"
+        curl -fsSL -o "$archive" https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip
+        echo "1ec3009655ee37b1f73e52b3b120acc5afd8abaf9532f3303b1bf1dfe91b5969  $archive" | sha256sum -c -
+        7z x -y "$archive" -o"$RUNNER_TEMP" > /dev/null
+        sdl="$(cygpath -m "$RUNNER_TEMP/SDL3-3.4.20")"
+        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$sdl/cmake" >> "$GITHUB_ENV"
+        cygpath -w "$RUNNER_TEMP/SDL3-3.4.20/lib/x64" >> "$GITHUB_PATH"
 
     - name: Install MNE-Python
       run: |
@@ -203,12 +209,12 @@ jobs:
         fi
 
     # ── Compiler cache ─────────────────────────────────────────────────────
-    # One entry per OS/Qt/coverage configuration, capped by CCACHE_MAXSIZE.
+    # One entry per OS/coverage configuration, capped by CCACHE_MAXSIZE.
     # Only callers that pass save_ccache write it, and then delete the entries
     # they supersede. Each cap holds a full build (MSVC objects are the
-    # largest), so a commit recompiles only what it changes; the six
-    # configurations take about 6 GB and, with the sample data shared across
-    # OSes (1.6 GB), stay inside the 10 GB Actions cache budget.
+    # largest), so a commit recompiles only what it changes; the configurations
+    # take about 3 GB and, with the sample data shared across OSes (1.6 GB),
+    # stay inside the 10 GB Actions cache budget.
     - name: Set up ccache
       shell: bash
       run: |
@@ -227,7 +233,7 @@ jobs:
           echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
           # Coverage only changes the compile on Linux, so macOS shares one key.
-          echo "CCACHE_KEY_PREFIX=ccache-v1-${{ matrix.os }}-qt${{ inputs.qt_version }}-cov${{ runner.os == 'Linux' && inputs.with_code_coverage }}-"
+          echo "CCACHE_KEY_PREFIX=ccache-v2-${{ matrix.os }}-cov${{ runner.os == 'Linux' && inputs.coverage }}-"
         } >> "$GITHUB_ENV"
 
     - name: Restore ccache
@@ -249,25 +255,24 @@ jobs:
       if: matrix.os == 'ubuntu-24.04'
       run: |
         COV_FLAG=""
-        if [ "${{ inputs.with_code_coverage }}" = "true" ]; then
+        if [ "${{ inputs.coverage }}" = "true" ]; then
           COV_FLAG="-DWITH_CODE_COV=ON"
         fi
-        # Without precompiled headers here, a missing #include still fails one job; the same job compiles every
-        # public header and every access header of the libraries on its own (MNE_HEADER_CHECK, T11.3).
-        PCH_FLAG="-DMNE_PRECOMPILED_HEADERS=${{ inputs.qt_version == 'min' && 'OFF' || 'ON' }}"
-        HEADER_CHECK_FLAG="-DMNE_HEADER_CHECK=${{ inputs.qt_version == 'min' && 'ON' || 'OFF' }}"
+        # Every public header and every access header of the libraries compiles on its own, without a precompiled
+        # header (MNE_HEADER_CHECK, T11.3); the Windows job builds without precompiled headers, so a missing
+        # #include of a source file still fails one job.
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON ${COV_FLAG} \
-              ${PCH_FLAG} ${HEADER_CHECK_FLAG}
+              -DMNE_PRECOMPILED_HEADERS=ON -DMNE_HEADER_CHECK=ON
         cmake --build build -j "$(nproc)"
 
     # MNE-CPP headers and lines each access header pulls in may only fall (scripts/quality/access_header_policy.json);
     # the seconds are information.
-    - name: Access header cost (Linux, min Qt)
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'min'
+    - name: Access header cost (Linux)
+      if: matrix.os == 'ubuntu-24.04'
       run: python3 scripts/quality/measure_access_headers.py -p build --check --write-report
 
     - name: Upload the access header cost
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'min'
+      if: matrix.os == 'ubuntu-24.04'
       uses: actions/upload-artifact@v7
       with:
         name: access-header-cost
@@ -275,11 +280,11 @@ jobs:
 
     # The SBOM with the versions this build actually used (Qt, Eigen, zlib, compiler), next to the pinned one.
     - name: SBOM of the build
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'max'
+      if: matrix.os == 'ubuntu-24.04'
       run: python3 scripts/compliance/generate_soup.py --build-dir build --output-dir sbom
 
     - name: Upload SBOM
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'max'
+      if: matrix.os == 'ubuntu-24.04'
       uses: actions/upload-artifact@v7
       with:
         name: sbom
@@ -288,7 +293,7 @@ jobs:
     # Findings per file and check may only shrink (scripts/quality/tidy_baseline.json).
     # Units are cached by tool version, config, compile command and included file contents.
     - name: Restore clang-tidy cache
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'max'
+      if: matrix.os == 'ubuntu-24.04'
       uses: actions/cache@v5
       with:
         path: .cache/clang-tidy
@@ -296,7 +301,7 @@ jobs:
         restore-keys: clang-tidy-v1-
 
     - name: clang-tidy ratchet
-      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'max'
+      if: matrix.os == 'ubuntu-24.04'
       run: |
         python3 -m pip install --quiet clang-tidy==22.1.8
         git fetch --quiet origin staging || true
@@ -305,7 +310,8 @@ jobs:
     - name: Configure and compile MNE-CPP (MacOS)
       if: matrix.os == 'macos-26'
       run: |
-        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON
+        read -ra sdl <<< "${SDL_ARGS:-}"
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON "${sdl[@]}"
         cmake --build build -j "$(sysctl -n hw.logicalcpu)"
 
     # All libraries share the namespace mne, so two of them can define the same function.
@@ -326,8 +332,9 @@ jobs:
         # Ninja compiles the files of a target in parallel, msbuild only the targets. ccache cannot cache an MSVC
         # compile that uses a precompiled header or writes a .pdb, so neither is used here; with policy CMP0141
         # a Release build has no debug information at all.
+        $sdlArgs = -split $env:SDL_ARGS
         cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON `
-              -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW
+              -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW @sdlArgs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         cmake --build build --config Release --parallel
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -408,7 +415,7 @@ jobs:
     - name: Run tests (Linux)
       if: matrix.os == 'ubuntu-24.04'
       env:
-        QTEST_FUNCTION_TIMEOUT: ${{ inputs.with_code_coverage && 1800000 || 900000 }}
+        QTEST_FUNCTION_TIMEOUT: ${{ inputs.coverage && 1800000 || 900000 }}
         QT_QPA_PLATFORM: offscreen
         MNE_DATA: ~/mne_data
         MNE_REQUIRE_PYTHON: 'true'
@@ -430,7 +437,7 @@ jobs:
               --no-tests=error \
               --output-junit test-results.xml \
               --test-output-size-passed 262144 \
-              --timeout ${{ inputs.with_code_coverage && 3600 || 1800 }}
+              --timeout ${{ inputs.coverage && 3600 || 1800 }}
 
     - name: Run tests (MacOS)
       if: matrix.os == 'macos-26'
@@ -498,21 +505,21 @@ jobs:
       shell: bash
       run: |
         python scripts/quality/summarize_test_run.py build/test-results.xml \
-          --platform "${{ matrix.os }} (Qt ${{ inputs.qt_version }})" \
+          --platform "${{ matrix.os }} (Qt $QT_VERSION)" \
           --require-reasons >> "$GITHUB_STEP_SUMMARY"
 
     - name: Upload test results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: test-results-${{ matrix.os }}${{ inputs.qt_version == 'min' && '-qt-min' || '' }}
+        name: test-results-${{ matrix.os }}
         path: build/test-results.xml
         retention-days: 30
         if-no-files-found: warn
 
     # ── Coverage: generate filtered report (fastcov) ─────────────────────
     - name: Install fastcov
-      if: matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage
       run: pip install fastcov==1.17
 
     # --process-gcno keeps compiled-but-never-run files in the report at 0%.
@@ -520,7 +527,7 @@ jobs:
     # reasoned exclusions in coverage_policy.json, and fails if a tracked
     # translation unit is missing from the report or an exclusion is stale.
     - name: Generate coverage report (fastcov)
-      if: matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage
       run: |
         echo "gcno files: $(find build -name '*.gcno' | wc -l)"
         echo "gcda files: $(find build -name '*.gcda' | wc -l)"
@@ -541,7 +548,7 @@ jobs:
     # Codecov refuses tokenless uploads to a protected branch, so forks without the secret authenticate with
     # GitHub's OIDC token instead (the caller grants id-token: write).
     - name: Upload coverage to Codecov
-      if: matrix.os == 'ubuntu-24.04' && inputs.upload_codecov && env.HAS_CODECOV_TOKEN == 'true'
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage && env.HAS_CODECOV_TOKEN == 'true'
       uses: codecov/codecov-action@v6
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
@@ -551,7 +558,7 @@ jobs:
         fail_ci_if_error: true
 
     - name: Upload coverage to Codecov (OIDC, forks without the secret)
-      if: matrix.os == 'ubuntu-24.04' && inputs.upload_codecov && env.HAS_CODECOV_TOKEN != 'true'
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage && env.HAS_CODECOV_TOKEN != 'true'
       uses: codecov/codecov-action@v6
       with:
         use_oidc: true
@@ -565,7 +572,7 @@ jobs:
     # restore-keys picks the most recent baseline for this branch.
     - name: Restore previous coverage baseline
       id: prev-coverage
-      if: matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage && inputs.enforce_coverage_gate
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage
       uses: actions/cache/restore@v5
       with:
         path: .coverage-baseline
@@ -575,11 +582,11 @@ jobs:
 
     - name: Check coverage gate
       id: coverage-gate
-      if: matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage && inputs.enforce_coverage_gate
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage
       run: python scripts/quality/check_coverage_gate.py coverage_filtered.info --baseline .coverage-baseline
 
     - name: Save coverage baseline
-      if: matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage && inputs.enforce_coverage_gate && steps.coverage-gate.outcome == 'success'
+      if: matrix.os == 'ubuntu-24.04' && inputs.coverage && steps.coverage-gate.outcome == 'success'
       uses: actions/cache/save@v5
       with:
         path: .coverage-baseline
@@ -587,7 +594,7 @@ jobs:
 
     # Also when the coverage gate fails: the per-file report shows which files lost coverage.
     - name: Upload coverage report artifact
-      if: ${{ !cancelled() && matrix.os == 'ubuntu-24.04' && inputs.with_code_coverage }}
+      if: ${{ !cancelled() && matrix.os == 'ubuntu-24.04' && inputs.coverage }}
       uses: actions/upload-artifact@v7
       with:
         name: coverage-report

@@ -148,7 +148,7 @@ class TestRepositoryConfiguration(unittest.TestCase):
 
         steps = ["rm -rf doc/xml_out", "doxygen Doxyfile", "check_doxygen_warnings.py", "doxy2mdx.py"]
         self.assertEqual(sorted(map(position, steps)), list(map(position, steps)))
-        for workflow in ("staging.yml", "main.yml"):
+        for workflow in ("staging.yml", "main.yml", "_reusable-browser-docs.yml"):
             text = (_REPO_ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
             self.assertIn("Release_1_16_1/doxygen-1.16.1", text, workflow)
 

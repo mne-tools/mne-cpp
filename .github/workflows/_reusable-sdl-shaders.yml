@@ -4,7 +4,7 @@
 
 # ---------------------------------------------------------------------------
 # Reusable workflow: the precompiled shaders of mne_viz_sdl are reproducible
-# Called by pull-request.yml, staging.yml and main.yml.
+# Called nightly by staging.yml; the cheap digest check (--check) runs on every push in Quality.
 # Builds the pinned shader tools (glslang, SDL_shadercross with its vendored
 # SPIRV-Cross and DirectXShaderCompiler, SDL3; scripts/viz/shader_tools.json)
 # from source, cached by their pins, regenerates

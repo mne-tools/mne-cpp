@@ -164,7 +164,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('version: "${{ steps.metadata.outputs.version }}"', action)
 
     def test_installer_template_is_stamped_and_checked(self):
-        text = (REPO_ROOT / ".github" / "workflows" / "release-installer.yml").read_text(encoding="utf-8")
+        text = (REPO_ROOT / ".github" / "workflows" / "_reusable-release-installer.yml").read_text(encoding="utf-8")
         windows = text[text.index("WindowsInstaller:"):]
         self.assertLess(windows.index("pe_metadata.py stamp"), windows.index("binarycreator --offline-only `"))
         self.assertIn("-t build_installer/installerbase.exe", windows)

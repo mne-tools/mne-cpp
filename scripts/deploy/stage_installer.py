@@ -62,7 +62,7 @@ ARCHIVES = {
     "windows": "{prefix}-windows-dynamic-x86_64.zip",
 }
 CHANNELS = ("stable", "preview", "dev")
-# The online repositories, published by release-installer.yml; default_update_repository() of mne_engine agrees
+# The online repositories, published by _reusable-release-installer.yml; default_update_repository() of mne_engine agrees
 REPOSITORY_BASE = "https://mne-cpp.github.io/installer"
 RELEASE_NOTES = "https://github.com/mne-tools/mne-cpp/releases"
 

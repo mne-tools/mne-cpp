@@ -3,58 +3,78 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: the libraries without Qt
-# Called by pull-request.yml, staging.yml and main.yml.
-# No Qt is downloaded: scripts/ci/qt_free_sdk.sh configures MNE-CPP with
-# find_package(Qt6) disabled (MNE_BUILD_QT switches itself off), builds and
-# tests the Qt-free libraries, command-line tools, examples and tests (ctest,
-# with a --help/--version smoke test of every tool), installs the SDK, checks
-# that nothing installed refers to Qt and builds scripts/ci/sdk_consumer
-# against the install tree alone. On Windows there is no system zlib, so the
-# pinned zlib release is built as well. SDL3 (the SDL backend of mne_viz) is
-# installed on macOS (Metal) and Windows (Direct3D 12 on the WARP adapter).
+# Reusable workflow: everything without Qt, on one Linux runner (group "Qt-free Linux" of _reusable-ci.yml).
+# No Qt is downloaded; each check is one step and runs even when an earlier one failed, so a run reports all of them:
+#
+# Embedded (D21, AC-T2.1-4): mne_base, mne_network and mne_acq build and test without exceptions and RTTI
+#   (scripts/ci/embedded).
+# Qt-free SDK: scripts/ci/qt_free_sdk.sh configures MNE-CPP with find_package(Qt6) disabled (MNE_BUILD_QT switches
+#   itself off), builds and tests the Qt-free libraries, command-line tools, examples and tests (ctest, with a
+#   --help/--version smoke test of every tool), runs MNE Scan's service headless through mne_mcp, installs the SDK,
+#   checks that nothing installed refers to Qt and builds scripts/ci/sdk_consumer against the install tree alone,
+#   for the full SDK and each SDK profile.
+# Static build (G15, T13.7): the same libraries, tools, examples and tests as static libraries
+#   (BUILD_SHARED_LIBS=OFF) with dead-code elimination (-ffunction-sections -fdata-sections, --gc-sections), their
+#   tests, and the size of the minimal static acquisition program test_acq_minimal_program, which registers its
+#   backends explicitly: scripts/quality/check_static_size.py fails above the ceiling of static_size_policy.json
+#   plus headroom; the size goes into the step summary and the static-size artifact.
+# Real-time standard (T14.2): mne_base, mne_acq, mne_dsp, mne_inv, mne_ml and mne_engine with their real-time tests
+#   and examples, built with Clang, whose function effect analysis (-Werror=function-effects) rejects allocation,
+#   locks and blocking calls in every MNE_NONBLOCKING function at compile time, and with RealtimeSanitizer
+#   (-fsanitize=realtime), which aborts a test at the first allocation, lock or blocking call on a real-time path at
+#   run time. The tests replay recordings through the engine and the acquisition rings, so every MNE_NONBLOCKING
+#   entry point runs, including the per-node timing rings and the trigger output of T14.1, and graphs on the thread
+#   pool (lanes and teams), whose calling thread waits for the workers by spinning, never by sleeping, also with more
+#   busy threads than cores. Nodes that still allocate say so in NodeSpec::allocation_free and run inside a
+#   RealtimeExemption; the calls the standard allows (waking a waiting reader or sleeping pool workers) are listed
+#   in scripts/ci/realtime/rtsan_suppressions.txt.
+# AcqBench: mne_acq_bench of the commit and of its base (the pull request base, or the previous head of the pushed
+#   branch) run alternately on this runner; a gated metric more than 20 % worse than the base fails. Without a
+#   base that has the standard-C++ suite, the commit is compared with itself (the noise floor of the runner).
 # ---------------------------------------------------------------------------
-name: Reusable Qt-free SDK
+name: Reusable Qt-free Linux
 
 on:
   workflow_call:
+    inputs:
+      bench_base_sha:
+        description: Commit AcqBench compares against; empty or all zeros means none.
+        type: string
+        default: ''
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # RealtimeSanitizer and [[clang::nonblocking]] exist since LLVM 20
+  LLVM_VERSION: '21'
 
 jobs:
-  QtFreeSDK:
-    runs-on: ${{ matrix.os }}
-    # All 92 examples build without Qt since T10.11; the Windows build of the SDK, tests and examples takes about an hour
-    timeout-minutes: 90
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]
+  QtFree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
 
     steps:
     - name: Clone repository
       uses: actions/checkout@v5
+      with:
+        # AcqBench checks out the base commit
+        fetch-depth: 0
 
     # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
-      if: runner.os == 'Linux'
+    - name: Use GCC 14
       run: |
         echo "CC=gcc-14" >> "$GITHUB_ENV"
         echo "CXX=g++-14" >> "$GITHUB_ENV"
 
-    # ex_engine and ex_engine_setup replay a recording of the test data (REQUIRES_DATA): without it CTest reports
-    # them as not run
+    # ex_engine and ex_engine_setup replay a recording of the test data (REQUIRES_DATA); the real-time tests replay
+    # recordings too
     - name: Clone mne-cpp test data
       run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
 
     - name: Load external dependency versions
       shell: bash
-      run: ./scripts/ci/load_external_deps.sh max
+      run: ./scripts/ci/load_external_deps.sh
 
-    - name: Download Eigen package (Linux|MacOS)
-      if: runner.os != 'Windows'
+    - name: Download Eigen
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -63,37 +83,118 @@ jobs:
           --version "$EIGEN_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
-    - name: Download Eigen package (Windows)
-      if: runner.os == 'Windows'
-      shell: cmd
-      env:
-        GH_TOKEN: ${{ github.token }}
+    - name: Embedded build without exceptions and RTTI (D21)
       run: |
-        call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen"
-
-    # ex_viz_sdl and mne_acq view run the trace view in an SDL3 window instead of Qt (a second host of mne_viz)
-    - name: Install SDL3 (macOS)
-      if: runner.os == 'macOS'
-      run: |
-        brew install sdl3
-        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3" >> "$GITHUB_ENV"
-
-    # On Windows SDL's GPU API draws with Direct3D 12 (DXIL): the runners have no GPU, so the frames of test_viz_sdl_gpu and
-    # test_viz_backend_conformance go to the WARP software adapter, the only one DXGI lists there
-    - name: Install SDL3 (Windows)
-      if: runner.os == 'Windows'
-      shell: bash
-      run: |
-        archive="$RUNNER_TEMP/SDL3-devel-3.4.20-VC.zip"
-        curl -fsSL -o "$archive" https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip
-        echo "1ec3009655ee37b1f73e52b3b120acc5afd8abaf9532f3303b1bf1dfe91b5969  $archive" | sha256sum -c -
-        7z x -y "$archive" -o"$RUNNER_TEMP" > /dev/null
-        sdl="$(cygpath -m "$RUNNER_TEMP/SDL3-3.4.20")"
-        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$sdl/cmake" >> "$GITHUB_ENV"
-        cygpath -w "$RUNNER_TEMP/SDL3-3.4.20/lib/x64" >> "$GITHUB_PATH"
+        cmake -S scripts/ci/embedded -B build-embedded -DCMAKE_BUILD_TYPE=Release
+        cmake --build build-embedded -j "$(nproc)"
+        ctest --test-dir build-embedded --output-on-failure --no-tests=error
+        rm -rf build-embedded
 
     - name: Build, test, install and consume the Qt-free SDK
-      shell: bash
+      if: ${{ !cancelled() }}
       run: |
-        read -ra sdl <<< "${SDL_ARGS:-}"
-        ./scripts/ci/qt_free_sdk.sh "$RUNNER_TEMP/qt-free" -DMNE_WARNINGS_AS_ERRORS=ON -DUSE_ONNXRUNTIME=OFF "${sdl[@]}"
+        ./scripts/ci/qt_free_sdk.sh "$RUNNER_TEMP/qt-free" -DMNE_WARNINGS_AS_ERRORS=ON -DUSE_ONNXRUNTIME=OFF
+        rm -rf "$RUNNER_TEMP/qt-free"
+
+    - name: Static build, its tests and the size of the minimal static acquisition program (G15)
+      if: ${{ !cancelled() }}
+      run: |
+        cmake -S . -B build-static -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=OFF -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON \
+          -DMNE_WARNINGS_AS_ERRORS=ON -DBINARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build-static/out" \
+          2>&1 | tee configure.log
+        grep -q "Static build: dead-code elimination" configure.log
+        cmake --build build-static -j "$(nproc)"
+        # Tests that need recordings run in Build & Test, which has the data
+        ctest --test-dir build-static --output-on-failure --no-tests=error -j "$(nproc)" -LE requires-data
+        program=build-static/out/tests/test_acq_minimal_program
+        if ldd "$program" | grep -E "libmne_"; then
+          echo "error: $program loads an MNE-CPP library; it must link them statically" >&2
+          exit 1
+        fi
+        python3 scripts/quality/check_static_size.py --binary "$program" --check \
+          --summary "$GITHUB_STEP_SUMMARY" --record static-size.json
+        rm -rf build-static
+
+    - name: Upload the size record
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: static-size
+        path: static-size.json
+        if-no-files-found: ignore
+
+    - name: Real-time standard under Clang's function effect analysis and RealtimeSanitizer (T14.2)
+      if: ${{ !cancelled() }}
+      env:
+        RTSAN_OPTIONS: halt_on_error=true:print_stats_on_exit=true:suppressions=${{ github.workspace }}/scripts/ci/realtime/rtsan_suppressions.txt
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        wget -q https://apt.llvm.org/llvm.sh
+        sudo bash llvm.sh "$LLVM_VERSION"
+        # Clang uses the newest libstdc++ it finds; <print> needs libstdc++ 14, which the runner has
+        export CC="clang-$LLVM_VERSION" CXX="clang++-$LLVM_VERSION"
+        cmake -S . -B build-realtime \
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DBUILD_TESTS=ON \
+          -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+          -DCMAKE_CXX_FLAGS="-fsanitize=realtime -Wfunction-effects -Werror=function-effects" \
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=realtime" \
+          -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=realtime" \
+          -DBINARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build-realtime/out"
+        cmake --build build-realtime -j "$(nproc)" --target \
+          test_acq_blochsim test_acq_fiff_replay test_acq_output_capture test_acq_sample_convert test_acq_sample_stream test_acq_stream_error \
+          test_acq_stream_timebase test_base_latest_value test_base_thread_pool test_base_timing \
+          test_dsp_iir_filter test_dsp_rt_extended test_dsp_streaming_kernels \
+          test_engine_api test_engine_command_registry test_engine_covariance_stream test_engine_evoked_stream test_engine_executor test_engine_inference_stream test_engine_mri \
+          test_engine_latency test_engine_live test_engine_raw_display_buffer test_engine_safety test_engine_scan_nodes test_engine_setup test_engine_signal_output \
+          test_inv_rt_library \
+          ex_engine ex_dsp_streaming ex_mri_closed_loop ex_acq_mri
+        # llvm-symbolizer names the frames the suppressions match
+        export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
+        # A runner that runs out of memory is shut down without a log: stop a test past 6 GB so it fails instead
+        (while sleep 2; do
+           read -r rss pid comm < <(ps -eo rss=,pid=,comm= --sort=-rss | head -1)
+           if [ "${rss:-0}" -gt 6000000 ] && [[ "$comm" == test_* || "$comm" == ex_* ]]; then
+             echo "[mem] $comm ($pid) uses $((rss / 1024)) MB, stopped"
+             kill -9 "$pid"
+           fi
+         done) &
+        ctest --test-dir build-realtime --output-on-failure --no-tests=error --timeout 900 \
+          -R '^(test_acq_blochsim|test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_latest_value|test_base_thread_pool|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_command_registry|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_mri|test_engine_live|test_engine_raw_display_buffer|test_engine_safety|test_engine_scan_nodes|test_engine_setup|test_engine_signal_output|test_inv_rt_library)$'
+        ./build-realtime/out/examples/ex_engine
+        ./build-realtime/out/examples/ex_dsp_streaming
+        ./build-realtime/out/examples/ex_mri_closed_loop
+        ./build-realtime/out/examples/ex_acq_mri
+        rm -rf build-realtime
+
+    - name: AcqBench, mne_acq performance against the base commit
+      if: ${{ !cancelled() }}
+      env:
+        BASE_SHA: ${{ inputs.bench_base_sha }}
+      run: |
+        base="$GITHUB_WORKSPACE"
+        if [[ -n "$BASE_SHA" && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] \
+           && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null \
+           && git cat-file -e "$BASE_SHA:src/tools/acquisition/mne_acq_bench/main.cpp" 2>/dev/null \
+           && ! git show "$BASE_SHA:src/tools/acquisition/mne_acq_bench/main.cpp" | grep -q QCoreApplication; then
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          base="$RUNNER_TEMP/base"
+        else
+          echo "::notice::No base with the standard-C++ mne_acq_bench; comparing the commit with itself (noise floor)."
+        fi
+        for side in head base; do
+          root="$GITHUB_WORKSPACE"; [[ $side == base ]] && root="$base"
+          cmake -S scripts/ci/acq_bench -B "build-bench-$side" -DCMAKE_BUILD_TYPE=Release -DACQ_ROOT="$root"
+          cmake --build "build-bench-$side" -j "$(nproc)"
+        done
+        python3 scripts/ci/acq_bench/compare.py --base build-bench-base/mne_acq_bench \
+          --head build-bench-head/mne_acq_bench --runs 5 --json acq-bench.json
+
+    - name: Upload the AcqBench comparison
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: acq-bench
+        path: acq-bench.json
+        if-no-files-found: ignore

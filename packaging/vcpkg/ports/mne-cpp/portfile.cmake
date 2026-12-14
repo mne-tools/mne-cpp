@@ -7,7 +7,8 @@
 #
 # The source is the release tag v${VERSION}, whose SHA512 scripts/packaging/update_package_hashes.py writes once the
 # tag exists. MNE_CPP_SOURCE_DIR (passed through with VCPKG_KEEP_ENV_VARS=MNE_CPP_SOURCE_DIR) builds a local checkout
-# instead, as the SDK Packages workflow does to test the port before a release.
+# instead, as the SDK packages jobs of the Release Candidate (_reusable-sdk-packages.yml) do to test the port before a
+# release.
 
 if(DEFINED ENV{MNE_CPP_SOURCE_DIR})
     file(TO_CMAKE_PATH "$ENV{MNE_CPP_SOURCE_DIR}" SOURCE_PATH)

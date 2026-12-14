@@ -187,10 +187,9 @@ class ReachabilityTests(unittest.TestCase):
         self.assertEqual(violations, [])
 
     def test_quality_jobs_run_the_check(self) -> None:
-        for name in ("pull-request.yml", "staging.yml", "main.yml"):
-            with self.subTest(workflow=name):
-                self.assertIn("python3 scripts/quality/audit_reachability.py --check",
-                              (_WORKFLOWS / name).read_text(encoding="utf-8"))
+        # The Quality job of the CI pipeline that pull requests and staging run
+        self.assertIn("python3 scripts/quality/audit_reachability.py --check",
+                      (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

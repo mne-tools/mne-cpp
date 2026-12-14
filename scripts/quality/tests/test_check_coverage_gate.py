@@ -311,14 +311,13 @@ def _value(block: str, key: str) -> str | None:
 
 class TestWorkflowWiring(unittest.TestCase):
     def test_release_branches_cannot_disable_coverage(self) -> None:
-        """Staging and main pass literal true, with no commit-message override."""
-        for name in ("staging.yml", "main.yml"):
-            with self.subTest(workflow=name):
-                text = (_WORKFLOWS / name).read_text(encoding="utf-8")
-                call = _block(_block(text, "Tests:"), "with:")
-                for key in ("with_code_coverage", "upload_codecov", "enforce_coverage_gate"):
-                    self.assertEqual("true", _value(call, key), f"{name}: {key} must be the literal true")
-                self.assertNotIn("skip-coverage", text)
+        """Staging passes literal true to the CI pipeline, which hands it to Build & Test, with no override."""
+        staging = (_WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
+        self.assertEqual("true", _value(_block(_block(staging, "CI:"), "with:"), "coverage"))
+        pipeline = (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8")
+        self.assertEqual("${{ inputs.coverage }}", _value(_block(_block(pipeline, "BuildTest:"), "with:"), "coverage"))
+        for text in (staging, pipeline):
+            self.assertNotIn("skip-coverage", text)
 
     def test_restore_prefix_matches_saved_keys(self) -> None:
         """The saved key starts with the restore prefix, so the next run finds it."""

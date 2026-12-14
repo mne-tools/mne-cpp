@@ -317,12 +317,6 @@
       }
     },
     {
-      "name": "Qt (oldest supported)",
-      "version": {
-        "env": "QT_MIN_VERSION"
-      }
-    },
-    {
       "name": "Doxygen",
       "version": {
         "workflow": ".github/workflows/staging.yml",

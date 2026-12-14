@@ -5,12 +5,15 @@
 name: Release Candidate
 
 # GO/NO-GO for releasing the current staging commit. Every gate
-# must pass, there is no skip input: G1-G6 from the green Staging run of this
+# must pass, there is no skip input: G1-G6 from the green Staging CI run (a push
+# or manual run, never a nightly that skipped an unchanged commit) of this
 # commit and the committed reports, G7 from the configured signing credentials,
-# G8 from the pinned onboarding results. The evidence bundle of a GO is kept as
-# an artifact, and the Approve job records who released which commit. Only then
-# is main fast-forwarded to exactly that commit and tagged (Release-Process.md).
-# Agents run the workflow scenarios alongside (not a gate, TASK 23).
+# G8 from the pinned onboarding results, G9 for the SDK packages (the
+# consumption matrix, vcpkg and conda of _reusable-sdk-packages.yml). The
+# evidence bundle of a GO is kept as an artifact, and the Approve job records
+# who released which commit. Only then is main fast-forwarded to exactly that
+# commit and tagged (Release-Process.md). Agents run the workflow scenarios
+# alongside (not a gate, TASK 23).
 
 on:
   workflow_dispatch:
@@ -45,8 +48,9 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
-        run=$(gh run list --workflow staging.yml --commit "$GITHUB_SHA" --status success --limit 1 \
-              --json databaseId,url --jq '.[0].url')
+        # A nightly that found staging unchanged skips everything and ends green, so it is no evidence
+        run=$(gh run list --workflow staging.yml --commit "$GITHUB_SHA" --status success --limit 20 \
+              --json event,url --jq 'map(select(.event != "schedule")) | .[0].url // ""')
         if [ -z "$run" ]; then
           echo "::error::No successful Staging run for $GITHUB_SHA"
           exit 1
@@ -120,24 +124,23 @@ jobs:
           echo "## NO-GO: a release gate failed for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
         fi
 
-  # Agents on the workflow scenarios before the release (TASK 23, T23.3): 2 runs
-  # per scenario; the report is compared with the previous release's baseline
-  # and becomes doc/release/v<version>/agent-baseline.json
-  # (scripts/workflows/compare_agent_report.py --write-baseline). Not a gate.
+  # The SDK packages a downstream project builds against (T5.4, T5.5): the SDK
+  # consumption matrix, vcpkg and conda, all built from this commit.
+  SDKPackages:
+    if: github.ref == 'refs/heads/staging'
+    uses: ./.github/workflows/_reusable-sdk-packages.yml
+
+  # Agents on the workflow scenarios before the release (TASK 23, T23.3): the
+  # report is compared with the previous release's baseline and becomes
+  # doc/release/v<version>/agent-baseline.json
+  # (scripts/workflows/compare_agent_report.py --write-baseline). Not a gate;
+  # skipped with a notice until the GitHub Copilot runner exists.
   WorkflowAgent:
     if: github.ref == 'refs/heads/staging'
     uses: ./.github/workflows/_reusable-workflow-agent.yml
-    permissions:
-      contents: read
-      models: read
-      issues: write
-    with:
-      runs: 2
-      file_issues: true
-    secrets: inherit
 
   Approve:
-    needs: Gates
+    needs: [Gates, SDKPackages]
     runs-on: ubuntu-24.04
     environment: release
     steps:

@@ -3,194 +3,29 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: agents reach the workflow scenarios from the goals alone
-# (TASK 23, T23.3, D56).
-# Builds the applications on the shared frame and mne_mcp as the replay job
-# does (_reusable-workflow-scenarios.yml), then lets a model of GitHub Models
-# (openai/gpt-4.1 by default) reach the goals of every scenario over MCP; the
-# replay expectations decide. The model is called with the workflow's
-# GITHUB_TOKEN (models: read), no other secret. Uploads report.json, report.md
-# and the screenshots as the `workflow-agent` artifact, publishes the summary
-# with the comparison against the previous release's baseline and, when asked,
-# files every stuck point as an issue (label agent-workflow, deduplicated by
-# title). Called nightly by staging.yml (1 run) and by release-candidate.yml
-# (2 runs); dispatch it by hand for 2 runs.
+# Reusable workflow: agents reach the workflow scenarios from the goals alone (TASK 23, T23.3, D56).
+# scripts/workflows/run_agent.py lets a model reach the goals of every scenario over MCP, the replay expectations
+# decide, and files the stuck points as issues (label agent-workflow); compare_agent_report.py compares the report
+# with the previous release's baseline. Its model came from GitHub Models, which is retired: until the agent runs
+# on the GitHub Copilot runner, this job only says so and passes, so the nightly and the Release Candidate are not
+# held up. Called nightly by staging.yml and by release-candidate.yml (not a gate there).
 # ---------------------------------------------------------------------------
 name: Reusable Workflow Agent
 
 on:
   workflow_call:
-    inputs:
-      runs:
-        description: "Runs per scenario"
-        type: number
-        default: 1
-      model:
-        description: "Model of GitHub Models"
-        type: string
-        default: openai/gpt-4.1
-      file_issues:
-        description: "File the stuck points as issues"
-        type: boolean
-        default: false
-  workflow_dispatch:
-    inputs:
-      runs:
-        description: "Runs per scenario"
-        type: number
-        default: 2
-      model:
-        description: "Model of GitHub Models"
-        type: string
-        default: openai/gpt-4.1
-      file_issues:
-        description: "File the stuck points as issues"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-
 jobs:
   WorkflowAgent:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    permissions:
-      contents: read
-      models: read
+    timeout-minutes: 5
 
     steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: The agent runner is not available
       run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
-
-    - name: Install system dependencies
-      run: |
-        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
-        sudo apt-get update -q
-        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
-
-    - name: Clone mne-cpp test data
-      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
-
-    - name: Install Python 3.11
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-
-    # The same cross-OS cache entry as the test jobs (_reusable-tests.yml); it holds fsaverage
-    - name: Cache MNE sample data
-      id: cache-mne-data
-      uses: actions/cache@v5
-      with:
-        path: mne_data/MNE-sample-data
-        key: mne-sample-data-v4
-        enableCrossOsArchive: true
-
-    - name: Download MNE sample data
-      if: steps.cache-mne-data.outputs.cache-hit != 'true'
-      run: |
-        pip install mne==1.11.0
-        ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
-        python -c "import mne; mne.datasets.sample.data_path()"
-
-    - name: Link the MNE sample data for the scenarios
-      run: ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
-
-    - name: Load external dependency versions
-      shell: bash
-      run: ./scripts/ci/load_external_deps.sh max
-
-    - name: Download Qt toolchain
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind qt \
-          --version "$QT_BUILD_VERSION" \
-          --linkage dynamic \
-          --output-dir "$RUNNER_TEMP/qt"
-
-    - name: Download Eigen package
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind eigen \
-          --version "$EIGEN_VERSION" \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
-
-    - name: Download ONNX Runtime
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind onnxruntime \
-          --version "$ONNXRUNTIME_VERSION" \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
-
-    # Only the applications of the scenarios and the gateway that starts them
-    - name: Build the applications and mne_mcp
-      run: |
-        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON -DBUILD_TESTS=OFF
-        cmake --build build --target mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_mcp --parallel "$(nproc)"
-
-    - name: Let the agent reach the goals
-      env:
-        QT_QPA_PLATFORM: offscreen
-        MNE_CPP_UPDATE_CHECK: '0'
-        GITHUB_TOKEN: ${{ github.token }}
-        RUNS: ${{ inputs.runs }}
-        MODEL: ${{ inputs.model }}
-      run: |
-        python3 scripts/workflows/run_agent.py --bin out/Release/bin --out "$RUNNER_TEMP/workflow-agent" \
-          --runs "$RUNS" --model "$MODEL" --timeout 900
-
-    - name: Publish the summary
-      if: always()
-      run: |
-        if [ -f "$RUNNER_TEMP/workflow-agent/summary.md" ]; then
-          cat "$RUNNER_TEMP/workflow-agent/summary.md" >> "$GITHUB_STEP_SUMMARY"
-        fi
-
-    - name: Upload the report and screenshots
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: workflow-agent
-        path: ${{ runner.temp }}/workflow-agent
-        if-no-files-found: warn
-        retention-days: 30
-
-  # Only this job may write issues, and only when the caller asks for it
-  FileIssues:
-    needs: WorkflowAgent
-    if: ${{ inputs.file_issues && !cancelled() && needs.WorkflowAgent.result == 'success' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      issues: write
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Download the report
-      uses: actions/download-artifact@v8
-      with:
-        name: workflow-agent
-        path: workflow-agent
-
-    - name: File the stuck points (deduplicated by title)
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: python3 scripts/workflows/run_agent.py --file-issues-from workflow-agent/report.json --repo "$GH_REPO"
+        message="Skipped: GitHub Models is retired and the GitHub Copilot runner of the workflow agent (scripts/workflows/run_agent.py, T23.3) does not exist yet."
+        echo "::notice::$message"
+        echo "$message" >> "$GITHUB_STEP_SUMMARY"

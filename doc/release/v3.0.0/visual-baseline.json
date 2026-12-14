@@ -18,13 +18,7 @@
     ],
     "placeholder_workflows": [],
     "doc_shots_run_in_ci": true,
-    "regression_jobs": [
-      {
-        "workflow": ".github/workflows/screenshot-regression.yml",
-        "invocations": 2,
-        "compares_to_golden": false
-      }
-    ],
+    "regression_jobs": [],
     "golden_references": 0
   },
   "images": [

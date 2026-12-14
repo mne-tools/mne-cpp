@@ -226,10 +226,6 @@
       "version": "6.0.12"
     },
     {
-      "name": "Qt (oldest supported)",
-      "version": "6.10.0"
-    },
-    {
       "name": "Doxygen",
       "version": "1.16.1"
     },

@@ -4,7 +4,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 #
 # The documentation gate (T4.4): one script, run the same way locally and by
-# _reusable-docs.yml on pull requests, staging and main.
+# the Site job of _reusable-browser-docs.yml on pull requests, staging and release tags.
 #
 #   1. API docs: Doxygen without warnings, registry == XML, committed pages
 #      current (doc/build-api-docs.sh --check) and the @snippet contract.

@@ -6,31 +6,27 @@
 # Staging Branch Pipeline
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Every push to `staging` runs the quality and docs gates, all tests (three
-# OSes, minimum and maximum Qt) and the WebAssembly build, and deploys the dev
-# website once the quality and docs gates pass. The release builds,
-# installers and deployments (including the WebAssembly one) run nightly (only when `staging` moved since the last
-# nightly), on manual dispatch, and after a push that changed the build or
-# packaging since the last dev build, as a separate run that later pushes do
-# not cancel. They only start once staging compiles. The mne-tools runner pool
-# is shared by the whole organization, so they are skipped where a push cannot
-# affect them.
+# Every push to `staging` runs the CI pipeline (_reusable-ci.yml, D64): Quality,
+# Build & Test (Linux with coverage, macOS, Windows), Qt-free Linux, Sanitizers
+# and Browser & Docs, and deploys the dev website (mne-cpp.github.io/dev/) once
+# Quality and Browser & Docs pass.
+#
+# Nightly (only when `staging` moved since the last nightly) and on manual
+# dispatch, the same pipeline runs together with the long checks and the dev
+# builds:
+#   • AcqSoak (G10 soak, G16 engine latency budget), Benchmarks, SDLShaders
+#     (bit for bit with the pinned tools), Onboarding (G8: a clean runner
+#     follows the documented setup), WorkflowAgent (T23.3)
+#   • the rolling "dev_build" pre-release: Linux, macOS, Windows, SDK archives,
+#     installers, the Doxygen qch and the WebAssembly pages, deployed to
+#     mne-cpp.github.io/doxygen-api/dev/ and mne-cpp/wasm, then checksums and
+#     signing evidence. They start only once every Build & Test configuration
+#     compiled, so a broken build never replaces the last good dev_build;
+#     failing tests do not block them but fail the run.
 # A failing nightly opens an issue, which closes when a nightly passes again.
 #
-# This is the DEVELOPMENT pipeline:
-#   • Creates/updates a rolling "dev_build" pre-release on GitHub
-#   • Builds development binaries for Linux, macOS, Windows
-#   • Builds cross-platform installers (Linux .run, macOS .dmg, Windows .exe)
-#   • Runs full test suite with coverage threshold & regression checks
-#     (fails if coverage < minimum threshold or drops from previous run)
-#   • Uploads coverage to Codecov (alongside local threshold checks)
-#   • Deploys dev website     → mne-cpp.github.io/dev/
-#   • Deploys dev Doxygen API → mne-cpp.github.io/doxygen-api/dev/
-#   • Builds WebAssembly dev version
-#
-# Coverage is uploaded to Codecov AND checked locally via fastcov with:
-#   1) A minimum threshold (configurable via COVERAGE_THRESHOLD env var)
-#   2) Regression detection (compares to previous run's baseline)
+# Coverage is uploaded to Codecov and checked against the floor and the
+# regression tolerance of scripts/quality/coverage_policy.json.
 #
 # Branch model:  Feature → Staging → Main
 # ═══════════════════════════════════════════════════════════════════════════
@@ -43,21 +39,15 @@ on:
   schedule:
     # 01:13 UTC: over Sep–Oct 2026 the mne-tools runner pool was quietest from
     # about 01:00 to 04:00 UTC (MNE-Python, MNE-BIDS and MNE-BIDS-Pipeline CI
-    # all near idle), and staging pushes usually start around 07:00 UTC. The
-    # tests take ~1.5 h, so the release-build burst lands around 02:45–04:15.
+    # all near idle), and staging pushes usually start around 07:00 UTC.
     - cron: '13 1 * * *'
   workflow_dispatch:
-    inputs:
-      release_only:
-        description: "Skip the tests (a push already compiled this commit) and only build and publish releases"
-        type: boolean
-        default: false
 
 # Cancel superseded push runs; a push never cancels a nightly or manual run.
 # Nightly and manual runs share one group: each recreates dev_build, so a
 # second one starting mid-run would delete the first one's installer inputs.
 concurrency:
-  group: staging-${{ github.event_name == 'push' && 'push' || 'release' }}-${{ github.ref }}
+  group: staging-${{ github.event_name == 'push' && 'push' || 'nightly' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
@@ -65,121 +55,227 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-  # Minimum acceptable line coverage percentage (libraries only).
-  # The pipeline will FAIL if coverage drops below this.
-  COVERAGE_THRESHOLD: 50
 
 jobs:
 
-  # ── Decide whether this run publishes dev builds ─────────────────────────
-  # Manual runs and a nightly with new commits do (a failed nightly is not
-  # retried on the same commit; its issue stays open until a later nightly
-  # passes). A push never does itself: if it changed the build or packaging
-  # since the last dev build, it hands the release to a manual run, because
-  # the next push would cancel the push run after dev_build was deleted.
-  Changes:
+  # ── Nightly: only when staging moved since the last nightly ──────────────
+  # A manual run always runs; a failed nightly is not retried on the same
+  # commit (its issue stays open until a later nightly passes). Pushes skip
+  # this job and run the CI pipeline only.
+  Nightly:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     permissions:
       actions: read
-      contents: read
     outputs:
-      release: ${{ steps.check.outputs.release }}
-      handoff: ${{ steps.check.outputs.handoff }}
+      run: ${{ steps.check.outputs.run }}
 
     steps:
-    - name: Decide whether to build releases
+    - name: Decide whether staging moved
       id: check
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
+        EVENT: ${{ github.event_name }}
+        BRANCH: ${{ github.ref_name }}
       run: |
-        handoff=false
-        case "${{ github.event_name }}" in
-          workflow_dispatch) release=true ;;
-          push)
-            release=false
-            # Build and packaging files; tests and docs are not part of the release builds.
-            # Any doubt (no dev build yet, too many files to list) hands off.
-            handoff=true
-            if base=$(gh api "repos/$GH_REPO/git/ref/tags/dev_build" --jq .object.sha 2>/dev/null) &&
-               base=$(gh api "repos/$GH_REPO/git/tags/$base" --jq .object.sha 2>/dev/null || echo "$base") &&
-               files=$(gh api "repos/$GH_REPO/compare/$base...${{ github.sha }}" \
-                         --jq 'if (.files | length) < 300 then .files[].filename else "too-many" end'); then
-              if ! printf '%s\n' "$files" | grep -vE '^(src/tests|doc)/' |
-                   grep -qE '(^|/)CMakeLists\.txt$|^cmake/|^scripts/(build|ci|deploy|wasm)/|^\.github/workflows/(staging\.yml|release-[^/]*|_reusable-release[^/]*)$|^too-many$'; then
-                echo "No build or packaging change since the last dev build ($base)"
-                handoff=false
-              fi
-            fi
-            ;;
-          schedule)
-            last_sha=$(gh api "repos/$GH_REPO/actions/workflows/staging.yml/runs?event=schedule&branch=${{ github.ref_name }}&status=completed&per_page=1" \
-              --jq '.workflow_runs[0].head_sha // ""')
-            if [ "$last_sha" = "${{ github.sha }}" ]; then
-              echo "No new commits since the last nightly ($last_sha)"
-              release=false
-            else
-              release=true
-            fi
-            ;;
-          *) release=false ;;
-        esac
-        echo "release=$release" >> "$GITHUB_OUTPUT"
-        echo "handoff=$handoff" >> "$GITHUB_OUTPUT"
-
-  # ── Compile gate ──────────────────────────────────────────────────────────
-  # Releases start only once staging compiles on every test configuration, so a
-  # broken build never replaces the last good dev_build. Failing tests do not
-  # block it; they fail the run (and open the nightly failure issue).
-  Compiled:
-    runs-on: ubuntu-24.04
-    needs: [Changes, Tests, TestsMinQt]
-    if: ${{ !cancelled() && !inputs.release_only && (needs.Changes.outputs.release == 'true' || needs.Changes.outputs.handoff == 'true') }}
-    permissions:
-      actions: read
-
-    steps:
-    - name: Check that every test configuration compiled
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: |
-        gh api --paginate "repos/$GH_REPO/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100" \
-          --jq '.jobs[] | select(.name | test("^Tests(MinQt)? / ")) |
-                [.name, ([.steps[] | select(.name | startswith("Configure and compile MNE-CPP")) | select(.conclusion != "skipped") | .conclusion] | first // "missing")] | @tsv' \
-          > compiled.tsv
-        cat compiled.tsv
-        test -s compiled.tsv
-        if awk -F'\t' '$2 != "success" { bad = 1 } END { exit !bad }' compiled.tsv; then
-          echo "::error::Not every test configuration compiled, so dev_build is left unchanged."
-          exit 1
+        run=true
+        if [ "$EVENT" = schedule ]; then
+          last_sha=$(gh api "repos/$GH_REPO/actions/workflows/staging.yml/runs?event=schedule&branch=$BRANCH&status=completed&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')
+          if [ "$last_sha" = "$GITHUB_SHA" ]; then
+            echo "No new commits since the last nightly ($last_sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+            run=false
+          fi
         fi
+        echo "run=$run" >> "$GITHUB_OUTPUT"
 
-  # ── Hand a push's release to a run that later pushes do not cancel ───────
-  Handoff:
-    runs-on: ubuntu-24.04
-    needs: [Changes, Compiled]
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.Changes.outputs.handoff == 'true' && needs.Compiled.result == 'success' }}
+  # ── The CI pipeline: Quality, Build & Test, Qt-free Linux, Sanitizers, Browser & Docs ──
+  CI:
+    needs: Nightly
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.Nightly.outputs.run == 'true') }}
+    uses: ./.github/workflows/_reusable-ci.yml
     permissions:
-      actions: write
+      contents: read
+      actions: write  # prune superseded ccache entries
+      id-token: write  # Codecov upload by OIDC where the fork has no CODECOV_TOKEN
+    with:
+      website_channel: dev
+      coverage: true
+      save_ccache: true
+      bench_base_sha: ${{ github.event.before }}
+      upload_wasm: true
+      deploy_website: true
+    secrets: inherit
+
+  # ══ Nightly and manual runs ═════════════════════════════════════════════
+
+  # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each; G16 engine latency ──
+  AcqSoak:
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    uses: ./.github/workflows/_reusable-acq-soak.yml
+    permissions:
+      contents: read
+
+  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
+  SDLShaders:
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    uses: ./.github/workflows/_reusable-sdl-shaders.yml
+    permissions:
+      contents: read
+
+  # ── Performance page numbers, measured on a CI runner ───────────────────
+  # The website's numbers come from a quiet developer machine; this job
+  # measures the acquisition suite so drifts show up, and keeps the results
+  # and charts as an artifact. Shared runners vary by tens of percent, so
+  # nothing is gated here; AcqBench (Qt-free Linux) gates regressions per push.
+  Benchmarks:
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
 
     steps:
-    - name: Start the release run
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    # mne_acq computes the Polhemus coregistration with Eigen since its devices joined it (T13.2).
+    - name: Download Eigen
       env:
         GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: gh workflow run staging.yml --ref "${{ github.ref_name }}" -f release_only=true
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
-  # ── Create / update dev_build pre-release ────────────────────────────────
-  # A release-only run follows a push run that already passed the compile gate.
+    - name: Build mne_acq_bench
+      run: |
+        cmake -S scripts/ci/acq_bench -B build-bench -DCMAKE_BUILD_TYPE=Release -DACQ_ROOT="$GITHUB_WORKSPACE"
+        cmake --build build-bench -j "$(nproc)"
+
+    - name: Measure and render
+      run: |
+        python3 scripts/bench/run_benchmarks.py --build build-bench --suites acq --repeats 3 --python none \
+          --out bench/results.json
+        python3 scripts/bench/render_charts.py bench/results.json bench
+
+    - name: Upload results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: benchmarks
+        path: bench
+        if-no-files-found: ignore
+
+  # ── G8: blank-machine onboarding ─────────────────────────────────────────
+  # A fresh clone on a clean runner follows exactly the setup commands the
+  # build guide documents (scripts/onboarding/setup_commands.json), builds and
+  # runs an example. No caches, no token for the dependency downloads, no
+  # MNE-CPP tooling beyond what the guide asks a contributor to install. The
+  # onboarding-<os> reports are pinned for the release gate G8 with
+  # scripts/release/evidence_bundle.py pin-onboarding (Release-Process.md).
+  Onboarding:
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            os: linux
+          - runner: macos-26
+            os: macos
+          - runner: windows-2025-vs2026
+            os: windows
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+      with:
+        persist-credentials: false
+
+    # Runner hygiene, not a contributor step: these third-party apt sources on
+    # the hosted image intermittently break `apt-get update`.
+    - name: Drop the runner's extra apt sources (Linux)
+      if: matrix.os == 'linux'
+      run: sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+
+    # Only drives and times the documented steps; none of them needs Python
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.11'
+
+    - name: Run the documented setup
+      run: python scripts/onboarding/run_setup_commands.py --os ${{ matrix.os }} --report onboarding-${{ matrix.os }}.json
+
+    - name: Upload onboarding report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: onboarding-${{ matrix.os }}
+        path: onboarding-${{ matrix.os }}.json
+        if-no-files-found: ignore
+        retention-days: 90
+
+  # ── Agents on the workflow scenarios (TASK 23, T23.3) ─────────────────────
+  # Skipped with a notice until the GitHub Copilot runner exists (GitHub Models
+  # is retired); see _reusable-workflow-agent.yml.
+  WorkflowAgent:
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    uses: ./.github/workflows/_reusable-workflow-agent.yml
+    permissions:
+      contents: read
+
+  # ── Create / update the dev_build pre-release ────────────────────────────
+  # Only once every Build & Test configuration compiled: a broken build never
+  # replaces the last good dev_build. Failing tests do not block it; they fail
+  # the run (and open the nightly failure issue).
   CreateDevRelease:
     runs-on: ubuntu-24.04
-    needs: [Changes, Compiled]
-    if: ${{ !cancelled() && needs.Changes.outputs.release == 'true' && (inputs.release_only || needs.Compiled.result == 'success') }}
+    needs: [Nightly, CI]
+    if: ${{ !cancelled() && needs.Nightly.outputs.run == 'true' && needs.CI.result != 'skipped' }}
     permissions:
+      actions: read
       contents: write
 
     steps:
+    - name: Check that every Build & Test configuration compiled
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+          --jq '.jobs[] | select(.name | contains("Build & Test / ")) |
+                [.name, ([.steps[] | select(.name | startswith("Configure and compile MNE-CPP")) | select(.conclusion != "skipped") | .conclusion] | first // "missing")] | @tsv' \
+          > compiled.tsv
+        cat compiled.tsv
+        if [ "$(wc -l < compiled.tsv)" -ne 3 ] || awk -F'\t' '$2 != "success" { bad = 1 } END { exit !bad }' compiled.tsv; then
+          echo "::error::Not every Build & Test configuration (Linux, macOS, Windows) compiled, so dev_build is left unchanged."
+          exit 1
+        fi
+
     - name: Clone repository
       uses: actions/checkout@v5
 
@@ -215,172 +311,35 @@ jobs:
   # ── Platform release builds (parallel) ───────────────────────────────────
   Linux:
     needs: CreateDevRelease
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
-    uses: ./.github/workflows/release-linux.yml
+    uses: ./.github/workflows/_reusable-release-linux.yml
     secrets: inherit
 
   MacOS:
     needs: CreateDevRelease
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
-    uses: ./.github/workflows/release-macos.yml
+    uses: ./.github/workflows/_reusable-release-macos.yml
     secrets: inherit
 
   Windows:
     needs: CreateDevRelease
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
-    uses: ./.github/workflows/release-windows.yml
+    uses: ./.github/workflows/_reusable-release-windows.yml
     secrets: inherit
 
   # SDK archives, each unpacked and consumed by scripts/ci/sdk_consumer (G9)
   SDK:
     needs: CreateDevRelease
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
-    uses: ./.github/workflows/release-sdk.yml
+    uses: ./.github/workflows/_reusable-release-sdk.yml
     secrets: inherit
 
   # ── Installers (after all platform builds) ─────────────────────────────
   Installer:
     needs: [Linux, MacOS, Windows]
-    if: ${{ !cancelled() && needs.Linux.result == 'success' && needs.MacOS.result == 'success' && needs.Windows.result == 'success' }}
-    uses: ./.github/workflows/release-installer.yml
+    uses: ./.github/workflows/_reusable-release-installer.yml
     secrets: inherit
-
-  # No separate min/max Qt build-only jobs here: Tests and TestsMinQt compile
-  # the same tree with the same warnings-as-errors flags, and the release
-  # builds exercise deployment.
-
-  # ── Tests with coverage threshold & regression checks ────────────────────
-  # Coverage is only collected on Ubuntu; macOS/Windows always run without it.
-  # Floor and regression tolerance come from scripts/quality/coverage_policy.json.
-  Tests:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-tests.yml
-    permissions:
-      contents: read
-      actions: write  # prune superseded ccache entries
-      id-token: write  # Codecov upload by OIDC where the fork has no CODECOV_TOKEN
-    with:
-      with_code_coverage: true
-      upload_codecov: true
-      enforce_coverage_gate: true
-      save_ccache: true
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-  # Min-Qt on all three OSes, so every push and the G1 evidence cover each
-  # OS x Qt pair.
-  TestsMinQt:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-tests.yml
-    permissions:
-      contents: read
-      actions: write  # prune superseded ccache entries
-    with:
-      qt_version: min
-      save_ccache: true
-
-  # ── mne_acq under ThreadSanitizer and Address/UB sanitizers (Linux) ─────
-  Sanitizers:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-sanitizers.yml
-    permissions:
-      contents: read
-
-  # ── Real-time standard: function effect analysis and RealtimeSanitizer ──
-  Realtime:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-realtime.yml
-    permissions:
-      contents: read
-
-  # ── The libraries without Qt: build, test, install, consume ─────────────
-  QtFreeSDK:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-qt-free.yml
-    permissions:
-      contents: read
-
-  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
-  SDLShaders:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-sdl-shaders.yml
-    permissions:
-      contents: read
-
-  # ── Static libraries, dead-code elimination, size of the minimal program ─
-  StaticBuild:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-static.yml
-    permissions:
-      contents: read
-
-  # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each; G16 engine latency ──
-  AcqSoak:
-    if: ${{ !inputs.release_only }}
-    uses: ./.github/workflows/_reusable-acq-soak.yml
-    permissions:
-      contents: read
-
-  # ── Performance page numbers, measured on a CI runner ───────────────────
-  # The website's numbers come from a quiet developer machine; this job
-  # measures the acquisition suite on every push so drifts show up, and keeps
-  # the results and charts as an artifact. Shared runners vary by tens of
-  # percent, so nothing is gated here; pull-request.yml gates regressions.
-  Benchmarks:
-    if: ${{ !inputs.release_only }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
-
-    - name: Load external dependency versions
-      shell: bash
-      run: ./scripts/ci/load_external_deps.sh max
-
-    # mne_acq computes the Polhemus coregistration with Eigen since its devices joined it (T13.2).
-    - name: Download Eigen
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind eigen \
-          --version "$EIGEN_VERSION" \
-          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
-
-    - name: Build mne_acq_bench
-      run: |
-        cmake -S scripts/ci/acq_bench -B build-bench -DCMAKE_BUILD_TYPE=Release -DACQ_ROOT="$GITHUB_WORKSPACE"
-        cmake --build build-bench -j "$(nproc)"
-
-    - name: Measure and render
-      run: |
-        python3 scripts/bench/run_benchmarks.py --build build-bench --suites acq --repeats 3 --python none \
-          --out bench/results.json
-        python3 scripts/bench/render_charts.py bench/results.json bench
-
-    - name: Upload results
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: benchmarks
-        path: bench
-        if-no-files-found: ignore
 
   # ── Doxygen API documentation (dev) ──────────────────────────────────────
   Doxygen:
     runs-on: ubuntu-24.04
     needs: CreateDevRelease
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
 
     steps:
     - name: Clone repository
@@ -427,243 +386,10 @@ jobs:
         git commit -m 'Update dev API docs' --allow-empty
         git push origin gh-pages
 
-  # ── Quality gates (static, no build) ────────────────────────────────────
-  Quality:
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-
-    - name: Validate API registry
-      run: python3 scripts/validate_api_registry.py --repo-root "$GITHUB_WORKSPACE"
-
-    # The tree was reformatted once with the pinned clang-format, so
-    # every C/C++ file under src/ (minus src/3rdparty) must stay formatted.
-    - name: Check C/C++ formatting
-      run: |
-        python3 -m pip install --quiet clang-format==21.1.8
-        python3 scripts/quality/check_format.py --all
-
-    # Gate G1: a test that is built but not registered runs nowhere and is
-    # counted nowhere. This catches that statically, before a build exists.
-    - name: Validate test inventory
-      run: |
-        # Pillow for the tests of scripts/packaging/make_macos_app_icon.py
-        python3 -m pip install --quiet pillow==12.0.0
-        # jsonschema for the workflow scenarios (validate_workflow_scenarios.py) and their tests
-        python3 -m pip install --quiet jsonschema==4.26.0
-        python3 -m unittest discover -s scripts/quality/tests
-        python3 scripts/quality/validate_test_inventory.py
-
-    # TASK 23 (D56): every workflow scenario is valid and refers to oracle values that exist.
-    - name: Validate workflow scenarios
-      run: python3 scripts/quality/validate_workflow_scenarios.py
-
-    # T28.1 (D63): the JSON Schema of MNE Launcher's manifest is valid, and a manifest make_manifest.py builds and signs
-    # passes it, its signature and its archives.
-    - name: Validate the launcher manifest
-      run: python3 scripts/release/validate_launcher_manifest.py --self-test
-
-    # Onboarding CI runs the commands the build guide shows, so both must change together.
-    - name: Check documented onboarding commands
-      run: python3 scripts/onboarding/extract_setup_commands.py --check
-
-    # Gate G6: the rendered gap analysis must reflect the parity records it is generated from.
-    - name: Check gap analysis is current
-      run: |
-        python3 -m pip install --quiet mne==1.11.0 numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 nibabel==5.4.2
-        python3 scripts/parity/gap_analysis.py --check
-
-    # T24.1 (D58): every API of the pinned MNE-Python, mne-bids and mne-connectivity is classified in the parity
-    # matrix, every mapping names a command, class and oracle test that exist, and the share at parity does not
-    # fall below the ratchet of scripts/quality/parity_matrix_policy.json.
-    - name: Check the parity matrix
-      run: python3 scripts/parity/parity_matrix.py --check
-
-    # Gate G5: layering violations and dependency cycles are cheap to prevent
-    # and expensive to unpick once they have been built on.
-    - name: Audit dependency architecture
-      run: python3 scripts/quality/audit_dependencies.py --check
-
-    # D30: class names are unique across the SDK and carry no library abbreviation; the listed
-    # prefix offenders may only become fewer (class_name_policy.json, T13.8).
-    - name: Check class names
-      run: python3 scripts/quality/check_duplicate_symbols.py --classes
-
-    # D19: every free function of the public API is in snake case, as in base (T13.6).
-    - name: Check free function names
-      run: python3 scripts/quality/check_free_functions.py
-
-    # D31: every library class is reached from a tool, an application or an example; the listed
-    # unreached classes may only become fewer (reachability_policy.json, T13.10).
-    - name: Check that library classes are reached
-      run: python3 scripts/quality/audit_reachability.py --check
-
-    # Gate G5: retired debt (NULL, typedef struct, console I/O) stays at zero; the rest may only shrink.
-    - name: Check maintainability ceilings
-      run: python3 scripts/quality/audit_maintainability.py --ceilings
-
-    # Every target of mne_viz_qt and the applications stays within its Qt module allowlist (qt_usage_policy.json).
-    - name: Check Qt module allowlists
-      run: python3 scripts/quality/audit_qt_modules.py --check
-
-    # T11.1: access headers complete; no access-header, cross-style or relative includes above their ceilings.
-    # SDL3 only through mne_viz_sdl: no <SDL3/...> include, find_package(SDL3) or SDL3::SDL3 outside the backend.
-    - name: Check access headers, include style and toolkit use
-      run: python3 scripts/quality/check_headers.py
-
-    # D44: each backend of mne_viz is a host, a GPUFrame renderer and host services; the legacy files of viz_qt
-    # (the Qt-only 3-D stack, the QWidget forms and views) may only become fewer (backend_structure_policy.json).
-    - name: Check the parts of the mne_viz backends
-      run: python3 scripts/quality/check_backend_structure.py
-
-    # G11: the examples without a figure may only become fewer (example_figures_policy.json).
-    - name: Check the examples without a figure
-      run: python3 scripts/quality/audit_example_figures.py --check
-
-    # TASK 12: TODO/FIXME/HACK markers and commented-out code per area may only fall (dead_code_policy.json).
-    - name: Check TODO and commented-out code ceilings
-      run: python3 scripts/quality/check_dead_code.py --ceilings
-
-    # IEC 62304: every third-party target is in the SOUP catalog; SOUP, SBOM and traceability pages are current.
-    - name: Check SOUP inventory and traceability
-      run: |
-        python3 scripts/compliance/generate_soup.py --check
-        python3 scripts/compliance/traceability.py --check
-
-    - name: Lint GitHub workflows
-      run: |
-        tarball="$RUNNER_TEMP/actionlint.tar.gz"
-        curl -fsSL -o "$tarball" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-        echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tarball" | sha256sum -c -
-        tar -xzf "$tarball" -C "$RUNNER_TEMP" actionlint
-        "$RUNNER_TEMP/actionlint"
-
-    - name: Validate SPDX license headers
-      run: python3 -m scripts.license_headers.validate
-
-    - name: Check parity fixtures match their manifest
-      run: python3 scripts/parity/check_fixtures.py --check
-
-    - name: Check committed quality reports are current
-      run: python3 scripts/quality/generate_quality_report.py --check
-
-    - name: Generate quality dashboard
-      run: python3 scripts/quality/generate_quality_report.py --out-dir "$RUNNER_TEMP/quality"
-
-    - name: Upload quality dashboard
-      uses: actions/upload-artifact@v7
-      with:
-        name: quality-dashboard
-        path: ${{ runner.temp }}/quality
-        retention-days: 30
-
-  # ── Documentation gate: API docs, screenshots, site build ────────
-  # Runs on every push (Linux only, ~20 min): it is the docs/API gate, and the
-  # dev Website deploys its build.
-  Docs:
-    uses: ./.github/workflows/_reusable-docs.yml
-    with:
-      channel: dev
-    secrets: inherit
-
-  # ── Workflow scenarios: the documented workflows replayed (TASK 23, D56) ──
-  # Every scenario of src/tests/workflows runs headless through mne_mcp and is
-  # checked against MNE-Python; the report and screenshots are an artifact.
-  WorkflowScenarios:
-    uses: ./.github/workflows/_reusable-workflow-scenarios.yml
-    secrets: inherit
-
-  # ── Agents on the workflow scenarios (TASK 23, T23.3) ─────────────────────
-  # Nightly, when staging moved: a model of GitHub Models reaches every
-  # scenario's goals over MCP from the registry alone (1 run per scenario);
-  # the replay expectations decide. Stuck points become issues (agent-workflow).
-  WorkflowAgent:
-    needs: Changes
-    if: ${{ github.event_name == 'schedule' && needs.Changes.outputs.release == 'true' }}
-    uses: ./.github/workflows/_reusable-workflow-agent.yml
-    permissions:
-      contents: read
-      models: read
-      issues: write
-    with:
-      runs: 1
-      file_issues: true
-    secrets: inherit
-
-  # ── Website deployment (dev) ──────────────────────────────────────
-  # Not tied to dev_build: a push that changes only sources or docs updates the site too.
-  Website:
-    runs-on: ubuntu-24.04
-    needs: [Quality, Docs]
-    if: ${{ !cancelled() && needs.Quality.result == 'success' && needs.Docs.result == 'success' }}
-    # A push run and a release run may deploy at once; the second push would be rejected
-    concurrency:
-      group: website-dev
-      cancel-in-progress: false
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-      with:
-        submodules: recursive
-
-    - name: Download website
-      uses: actions/download-artifact@v8
-      with:
-        name: website-dev
-        path: doc/website/build
-
-    - name: Deploy to mne-cpp.github.io/dev/
-      # Forks have no token for the mne-cpp organisation's repositories
-      if: github.repository == 'mne-tools/mne-cpp'
-      env:
-        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      run: |
-        git config --global user.email christoph.dinh@mne-cpp.org
-        git config --global user.name chdinh
-        git clone -b main --single-branch "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/mne-cpp.github.io.git"
-        cd mne-cpp.github.io
-
-        # Only update the /dev subdirectory — preserve online installer repos.
-        if [ -d "dev/installer" ]; then
-          mkdir -p /tmp/website-dev-installer-backup
-          cp -r dev/installer /tmp/website-dev-installer-backup/
-        fi
-
-        # Only update the /dev subdirectory — preserve stable root docs
-        rm -rf dev
-        mkdir -p dev
-        cp -RT ../doc/website/build dev/
-
-        if [ -d "/tmp/website-dev-installer-backup/installer" ]; then
-          mkdir -p dev
-          cp -r /tmp/website-dev-installer-backup/installer dev/
-        fi
-
-        git add .
-        git commit -m 'Update dev website' --allow-empty
-        git push origin main
-
-  # ── WebAssembly (dev) ────────────────────────────────────────────────────
-  WasmBuild:
-    uses: ./.github/workflows/_reusable-wasm.yml
-    with:
-      upload_artifact: true
-    secrets: inherit
-
-  # Builds on every run (WebAssembly breaks in ways no other build sees), but
-  # publishes only in release runs.
+  # ── WebAssembly (dev): the pages Browser & Docs built and smoke-tested ────
   WebAssembly:
     runs-on: ubuntu-24.04
-    needs: [CreateDevRelease, WasmBuild]
-    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' && needs.WasmBuild.result == 'success' }}
+    needs: CreateDevRelease
     env:
       # No checkout in this job, so gh cannot infer the repository.
       GH_REPO: ${{ github.repository }}
@@ -724,7 +450,6 @@ jobs:
   # ── Checksums and signing evidence (after every asset upload) ─────────
   ReleaseEvidence:
     needs: [Installer, Doxygen, WebAssembly]
-    if: ${{ !cancelled() && needs.Installer.result == 'success' && needs.Doxygen.result == 'success' && needs.WebAssembly.result == 'success' }}
     uses: ./.github/workflows/_reusable-release-evidence.yml
     with:
       tag: dev_build
@@ -735,8 +460,8 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, Realtime, AcqSoak, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
-    if: always() && github.event_name == 'schedule' && needs.Changes.outputs.release == 'true'
+    needs: [Nightly, CI, AcqSoak, SDLShaders, Onboarding, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, WebAssembly, ReleaseEvidence]
+    if: always() && github.event_name == 'schedule' && needs.Nightly.outputs.run == 'true'
     permissions:
       issues: write
 

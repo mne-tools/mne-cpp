@@ -176,9 +176,12 @@ class TestEntryPoint(unittest.TestCase):
         self.assertLess(check, rewrite)
         gate = (_REPO_ROOT / "doc" / "check-docs.sh").read_text(encoding="utf-8")
         self.assertIn("doc/build-api-docs.sh --check", gate)
-        for workflow in ("pull-request.yml", "staging.yml", "main.yml"):
-            text = (_REPO_ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
-            self.assertIn("uses: ./.github/workflows/_reusable-docs.yml", text, workflow)
+        # The CI pipeline of pull requests and staging and the tag release build the site through check-docs.sh
+        workflows = _REPO_ROOT / ".github" / "workflows"
+        self.assertIn("doc/check-docs.sh", (workflows / "_reusable-browser-docs.yml").read_text(encoding="utf-8"))
+        for workflow in ("_reusable-ci.yml", "main.yml"):
+            text = (workflows / workflow).read_text(encoding="utf-8")
+            self.assertIn("uses: ./.github/workflows/_reusable-browser-docs.yml", text, workflow)
 
 
 class TestCommittedPages(unittest.TestCase):

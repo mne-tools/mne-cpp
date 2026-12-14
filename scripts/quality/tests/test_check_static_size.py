@@ -83,13 +83,12 @@ class StaticSizeTests(unittest.TestCase):
         self.assertIsNotNone(size.ceiling_of(policy, "test_acq_minimal_program", "Linux"))
 
     def test_ci_builds_statically_and_checks_the_size(self) -> None:
-        reusable = (_WORKFLOWS / "_reusable-static.yml").read_text(encoding="utf-8")
+        # Qt-free Linux, a group of the CI pipeline of pull requests and staging
+        reusable = (_WORKFLOWS / "_reusable-qt-free.yml").read_text(encoding="utf-8")
         self.assertIn("-DBUILD_SHARED_LIBS=OFF", reusable)
         self.assertIn("python3 scripts/quality/check_static_size.py", reusable)
-        for name in ("pull-request.yml", "staging.yml"):
-            with self.subTest(workflow=name):
-                self.assertIn("uses: ./.github/workflows/_reusable-static.yml",
-                              (_WORKFLOWS / name).read_text(encoding="utf-8"))
+        self.assertIn("uses: ./.github/workflows/_reusable-qt-free.yml",
+                      (_WORKFLOWS / "_reusable-ci.yml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
