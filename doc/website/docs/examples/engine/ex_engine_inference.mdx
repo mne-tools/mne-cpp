@@ -167,7 +167,7 @@ int main()
     //! [engine_inference_usage]
     // The ONNX backend registers once; the node loads the model by path and links its state output to its state input
     register_onnx_backend();
-    auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONArray{"state_out", "state"}}}, {"threads", JSONArray{1, 2}}});
+    auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONValue(JSONArray{"state_out", "state"})}}, {"threads", JSONArray{1, 2}}});
     if (!node) {
         std::println("inference_stream: {}", node.error().message);
         return EXIT_FAILURE;
