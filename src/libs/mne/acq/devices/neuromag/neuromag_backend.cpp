@@ -336,7 +336,7 @@ private:
             const std::uint64_t first = m_writer->writePosition();
             for (std::size_t s = 0; s < samples; ++s) {
                 std::int32_t word = 0;
-                std::memcpy(&word, data.data() + s * frame + *m_trigger_channel * sizeof(word), sizeof(word));
+                std::memcpy(&word, data.subspan(s * frame + *m_trigger_channel * sizeof(word), sizeof(word)).data(), sizeof(word));
                 if (m_trigger.changed(word)) {
                     if (StreamError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
                         reportError(e);

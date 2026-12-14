@@ -26,6 +26,7 @@
 #include <deque>
 #include <format>
 #include <mutex>
+#include <span>
 #include <thread>
 
 //=============================================================================================================
@@ -139,11 +140,13 @@ public:
         // The connector sends the buffers calibrated, as floats
         const std::size_t count = t.data.size() / sizeof(std::int32_t);
         m_tag = {fiff::kDataBuffer, fiff::kTypeFloat, std::vector<std::byte>(count * sizeof(float))};
+        const std::span<const std::byte> in(t.data);
+        const std::span<std::byte> out(m_tag.data);
         for (std::size_t i = 0; i < count; ++i) {
             std::int32_t raw = 0;
-            std::memcpy(&raw, t.data.data() + i * sizeof(raw), sizeof(raw));
+            std::memcpy(&raw, in.subspan(i * sizeof(raw), sizeof(raw)).data(), sizeof(raw));
             const auto value = static_cast<float>(m_scales[i % m_scales.size()] * raw);
-            std::memcpy(m_tag.data.data() + i * sizeof(value), &value, sizeof(value));
+            std::memcpy(out.subspan(i * sizeof(value), sizeof(value)).data(), &value, sizeof(value));
         }
         return &m_tag;
     }

@@ -370,7 +370,7 @@ private:
             const std::uint64_t first = m_writer->writePosition();
             for (std::size_t s = 0; s < samples; ++s) {
                 float value = 0.0F;
-                std::memcpy(&value, data.data() + s * frame + *m_trigger_channel * sizeof(value), sizeof(value));
+                std::memcpy(&value, data.subspan(s * frame + *m_trigger_channel * sizeof(value), sizeof(value)).data(), sizeof(value));
                 const auto code = static_cast<std::int32_t>(std::lround(value));
                 if (m_trigger.changed(code)) {
                     if (StreamError e = m_writer->pushEvent({first + s, 0, code}); !e.ok()) {

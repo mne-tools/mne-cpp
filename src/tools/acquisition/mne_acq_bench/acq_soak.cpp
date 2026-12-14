@@ -45,6 +45,7 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -286,17 +287,19 @@ public:
 
     std::uint64_t check(std::uint64_t /*first*/, std::size_t n, const std::byte* frames) override
     {
+        const std::span<const std::byte> bytes(frames, n * m_channels * sizeof(double));
+        const auto sample = [&](std::size_t i, std::size_t c) {
+            double value = 0.0;
+            std::memcpy(&value, bytes.subspan((i * m_channels + c) * sizeof(double), sizeof(double)).data(), sizeof(double));
+            return value;
+        };
         std::uint64_t wrong = 0;
         for (std::size_t i = 0; i < n; ++i) {
-            const std::byte* frame = frames + i * m_channels * sizeof(double);
-            double head = 0.0;
-            std::memcpy(&head, frame, sizeof(double));
+            const double head = sample(i, 0);
             const double index = std::floor(head / static_cast<double>(m_channels));
             bool consistent = index >= 0.0 && index * static_cast<double>(m_channels) == head;
             for (std::size_t c = 1; consistent && c < m_channels; ++c) {
-                double value = 0.0;
-                std::memcpy(&value, frame + c * sizeof(double), sizeof(double));
-                consistent = value == index * static_cast<double>(m_channels) + static_cast<double>(c);
+                consistent = sample(i, c) == index * static_cast<double>(m_channels) + static_cast<double>(c);
             }
             const auto payload = static_cast<std::uint64_t>(index);
             if (!consistent || payload < m_next) { // corrupted, repeated or out of order

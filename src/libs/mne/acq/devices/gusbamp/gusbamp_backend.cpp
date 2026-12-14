@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <cstring>
 #include <format>
+#include <span>
 #include <thread>
 
 //=============================================================================================================
@@ -326,14 +327,15 @@ private:
             for (std::size_t p = 0; p < view->partCount(); ++p) {
                 const SampleBlockWritePart& part = view->part(p);
                 for (std::size_t i = 0; i < part.samples; ++i, ++scan) {
-                    auto* frame = static_cast<std::byte*>(part.at(0, i));
                     for (std::size_t u = 0; u < transfers->size(); ++u) {
-                        const std::byte* values = (*transfers)[u].data() + kGusbampHeaderBytes + scan * setup.width(u) * sizeof(float);
-                        std::memcpy(frame + u * inputs * sizeof(float), values, inputs * sizeof(float));
+                        const std::span<const std::byte> values =
+                            (*transfers)[u].subspan(kGusbampHeaderBytes + scan * setup.width(u) * sizeof(float), setup.width(u) * sizeof(float));
+                        std::memcpy(part.at(u * inputs, i), values.data(), inputs * sizeof(float));
                         if (setup.width(u) > inputs) {
-                            std::memcpy(frame + transfers->size() * inputs * sizeof(float), values + inputs * sizeof(float), sizeof(float));
+                            const std::span<const std::byte> trigger = values.subspan(inputs * sizeof(float), sizeof(float));
+                            std::memcpy(part.at(transfers->size() * inputs, i), trigger.data(), sizeof(float));
                             float level = 0.0F;
-                            std::memcpy(&level, values + inputs * sizeof(float), sizeof(level));
+                            std::memcpy(&level, trigger.data(), sizeof(level));
                             if (const auto code = static_cast<std::int32_t>(std::lround(level)); m_trigger.changed(code)) {
                                 if (StreamError e = m_writer->pushEvent({first + scan, 0, code}); !e.ok()) {
                                     reportError(e);

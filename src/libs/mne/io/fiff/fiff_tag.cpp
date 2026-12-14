@@ -309,7 +309,7 @@ void FIFFTag::convert_matrix_from_file_data(FIFFTag& tag)
     if (tsize < sizeof(fiff_int_t))
         return;
 
-    dimp = (reinterpret_cast<fiff_int_t*>((tag.data()) + tag.size() - sizeof(fiff_int_t)));
+    dimp = reinterpret_cast<fiff_int_t*>(tag.data() + (tsize - sizeof(fiff_int_t))); // the trailing dimension word
     swap_intp(dimp);
     ndim = *dimp;
     if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_DENSE) {
@@ -386,7 +386,7 @@ void FIFFTag::convert_matrix_to_file_data(FIFFTag& tag)
     if (tsize < sizeof(fiff_int_t))
         return;
 
-    dimp = (reinterpret_cast<fiff_int_t*>((tag.data()) + tag.size() - sizeof(fiff_int_t)));
+    dimp = reinterpret_cast<fiff_int_t*>(tag.data() + (tsize - sizeof(fiff_int_t))); // the trailing dimension word
     ndim = *dimp;
     swap_intp(dimp);
 

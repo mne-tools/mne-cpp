@@ -26,6 +26,7 @@
 #include <array>
 #include <cstring>
 #include <format>
+#include <span>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -79,7 +80,7 @@ public:
         }
         const std::array<float, kNatusHeaderFloats> header = {static_cast<float>(m_sent), static_cast<float>(samples), static_cast<float>(channels)};
         std::memcpy(buffer.data(), header.data(), sizeof(header));
-        auto* out = buffer.data() + sizeof(header);
+        std::span<std::byte> out = buffer.subspan(sizeof(header));
         for (std::size_t p = 0; p < view->partCount(); ++p) {
             const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s) {
@@ -87,8 +88,8 @@ public:
                     float volts = 0.0F;
                     std::memcpy(&volts, part.at(c, s), sizeof(volts));
                     const auto value = static_cast<float>(m_simulation.gain * volts / kNatusScale);
-                    std::memcpy(out, &value, sizeof(value));
-                    out += sizeof(value);
+                    std::memcpy(out.data(), &value, sizeof(value));
+                    out = out.subspan(sizeof(value));
                 }
             }
         }

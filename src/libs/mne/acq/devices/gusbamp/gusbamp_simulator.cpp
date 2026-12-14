@@ -25,6 +25,7 @@
 #include <cstring>
 #include <format>
 #include <random>
+#include <span>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -129,15 +130,16 @@ public:
             const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s, ++scan) {
                 for (std::size_t u = 0; u < m_serials.size(); ++u) {
-                    std::byte* values = m_buffers[u].data() + kGusbampHeaderBytes + scan * m_setup.width(u) * sizeof(float);
+                    const std::span<std::byte> values =
+                        std::span(m_buffers[u]).subspan(kGusbampHeaderBytes + scan * m_setup.width(u) * sizeof(float), m_setup.width(u) * sizeof(float));
                     for (std::size_t i = 0; i < inputs; ++i) {
                         float volts = 0.0F;
                         std::memcpy(&volts, part.at(u * inputs + i, s), sizeof(volts));
                         const auto microvolts = static_cast<float>(m_simulation.gain * volts * 1e6);
-                        std::memcpy(values + i * sizeof(float), &microvolts, sizeof(float));
+                        std::memcpy(values.subspan(i * sizeof(float), sizeof(float)).data(), &microvolts, sizeof(float));
                     }
                     if (m_setup.width(u) > inputs) {
-                        std::memcpy(values + inputs * sizeof(float), part.at(code, s), sizeof(float));
+                        std::memcpy(values.subspan(inputs * sizeof(float), sizeof(float)).data(), part.at(code, s), sizeof(float));
                     }
                 }
             }

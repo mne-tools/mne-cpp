@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <cstring>
 #include <print>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -55,10 +56,10 @@ template<typename T, typename Fix>
 int fixSamples(FIFFTag& tag, int channel, int nchan, Fix fix)
 {
     int changed = 0;
-    std::byte* data = tag.data();
+    const std::span<std::byte> bytes(tag.data(), tag.size());
     const int frames = static_cast<int>(tag.size() / (sizeof(T) * nchan));
     for (int frame = 0; frame < frames; ++frame) {
-        std::byte* at = data + (static_cast<std::size_t>(frame) * nchan + channel) * sizeof(T);
+        std::byte* at = bytes.subspan((static_cast<std::size_t>(frame) * nchan + channel) * sizeof(T), sizeof(T)).data();
         T value;
         std::memcpy(&value, at, sizeof(T));
         const T fixed = fix(value);

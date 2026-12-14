@@ -36,6 +36,7 @@
 #include <cmath>
 #include <cstring>
 #include <format>
+#include <span>
 #include <thread>
 #include <vector>
 
@@ -261,11 +262,11 @@ private:
                 reportError(view.error());
                 return;
             }
-            const std::byte* source = m_datagram.data() + kNatusHeaderFloats * sizeof(float);
+            std::span<const std::byte> source = std::span<const std::byte>(m_datagram).subspan(kNatusHeaderFloats * sizeof(float));
             for (std::size_t p = 0; p < view->partCount(); ++p) {
                 const SampleBlockWritePart& part = view->part(p);
-                std::memcpy(part.at(0, 0), source, part.samples * frame);
-                source += part.samples * frame;
+                std::memcpy(part.at(0, 0), source.data(), part.samples * frame);
+                source = source.subspan(part.samples * frame);
             }
             m_writer->commit(*samples);
         }

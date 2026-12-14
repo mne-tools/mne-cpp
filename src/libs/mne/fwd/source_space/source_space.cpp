@@ -56,6 +56,7 @@
 #include <limits>
 #include <optional>
 #include <format>
+#include <span>
 #include <sstream>
 #include <memory>
 #include <string>
@@ -369,7 +370,7 @@ int read_tag_data(std::istream& fp, int tag, long long nbytes, std::vector<std::
             std::memcpy(pod.c_ras, g->c_ras.data(), 3 * sizeof(float));
             val.resize(sizeof(VolGeomPOD) + g->fileName.size() + 1);
             std::memcpy(val.data(), &pod, sizeof(VolGeomPOD));
-            std::memcpy(val.data() + sizeof(VolGeomPOD), g->fileName.data(), g->fileName.size());
+            std::memcpy(std::span(val).subspan(sizeof(VolGeomPOD)).data(), g->fileName.data(), g->fileName.size());
             val.back() = std::byte{0};
             nbytesp = static_cast<long long>(val.size());
         } else if (tag == TAG_OLD_USEREALRAS || tag == TAG_USEREALRAS) {
@@ -802,8 +803,9 @@ std::optional<MRIVolume> get_volume_geom_from_tag(const std::vector<MGHReader::T
             result.c_ras = Eigen::Map<const Eigen::Vector3f>(pod.c_ras);
 
             if (t.data.size() > sizeof(VolGeomPOD)) {
-                const auto* name = reinterpret_cast<const char*>(d + sizeof(VolGeomPOD));
-                result.fileName.assign(name, strnlen(name, t.data.size() - sizeof(VolGeomPOD)));
+                const std::span<const std::byte> nameBytes = std::span(t.data).subspan(sizeof(VolGeomPOD));
+                const auto* name = reinterpret_cast<const char*>(nameBytes.data());
+                result.fileName.assign(name, strnlen(name, nameBytes.size()));
             }
 
             return result;

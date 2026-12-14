@@ -172,8 +172,9 @@ double loadFloating(const std::byte* element, int k) noexcept
         std::memcpy(&v, element, sizeof(v));
         return v;
     } else {
+        const std::size_t byteOffset = static_cast<std::size_t>(k) * sizeof(float);
         float v = 0;
-        std::memcpy(&v, element + static_cast<std::size_t>(k) * sizeof(float), sizeof(v));
+        std::memcpy(&v, element + byteOffset, sizeof(v));
         return v;
     }
 }
@@ -745,8 +746,9 @@ void encodeComponent(double value, std::byte* element, int k, int d, bool physic
             value = std::copysign(kMax, value);
             ++clipped;
         }
+        const std::size_t byteOffset = static_cast<std::size_t>(k) * sizeof(float);
         const auto v = static_cast<float>(value);
-        std::memcpy(element + static_cast<std::size_t>(k) * sizeof(float), &v, sizeof(v));
+        std::memcpy(element + byteOffset, &v, sizeof(v));
     } else {
         constexpr int kBits = Native<F>::bits;
         const int analog = kBits - d;

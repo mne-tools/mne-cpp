@@ -48,8 +48,9 @@ constexpr double kRingSeconds = 10.0; // samples older than this are gone, as in
 template<typename T>
 void put(std::vector<std::byte>& out, T value)
 {
-    const auto* bytes = reinterpret_cast<const std::byte*>(&value);
-    out.insert(out.end(), bytes, bytes + sizeof(T));
+    const std::size_t offset = out.size();
+    out.resize(offset + sizeof(T));
+    std::memcpy(out.data() + offset, &value, sizeof(T));
 }
 
 template<typename T>

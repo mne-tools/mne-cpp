@@ -180,9 +180,9 @@ void packFrames(const SampleBlockReadPart& part, std::size_t from, std::size_t c
                 std::size_t outChannels, std::byte* out)
 {
     for (std::size_t s = 0; s < count; ++s) {
-        std::byte* frame = out + s * outChannels * sizeof(Dst);
         for (std::size_t c = 0; c < channels; ++c) {
-            storeBe(frame + c * sizeof(Dst), static_cast<Dst>(readSample<Src>(part.at(c, from + s))));
+            const std::size_t byteOffset = (s * outChannels + c) * sizeof(Dst);
+            storeBe(out + byteOffset, static_cast<Dst>(readSample<Src>(part.at(c, from + s))));
         }
     }
 }
@@ -852,7 +852,8 @@ struct FIFFRecorder::Impl
                 double value = rawValue(info->format, run.at(c, s), digital.empty() ? 0 : digital[c]);
                 value *= scales[c]; // as decode(): multiply, then add, never fused
                 value += offsets[c];
-                storeBe(out + (s * outChannels + c) * sizeof(double), value);
+                const std::size_t byteOffset = (s * outChannels + c) * sizeof(double);
+                storeBe(out + byteOffset, value);
             }
         }
     }
