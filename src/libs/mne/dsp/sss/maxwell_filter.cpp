@@ -720,12 +720,18 @@ Expected<MaxwellFilter::Basis> decompose(const Info& info, const MaxwellFilterPa
         for (std::size_t m = 0; m < magPicks.size(); ++m) {
             magCals(static_cast<Index>(m)) = entries[static_cast<std::size_t>(magPicks[m])]->imbalance(0);
         }
-        // The orientations of the calibration (_update_sensor_geometry); the positions stay
+        // The orientations of the calibration (_update_sensor_geometry of MNE-Python >= 1.13); the positions stay. The
+        // axes of the channel and of the file (six decimals) are normalized; where X or Y is not orthogonal to Z, the
+        // channel's axes are rotated onto the calibrated Z and normalized again, so that every axis is a unit vector.
         for (Index k = 0; k < nMeg; ++k) {
             const FineCalibrationEntry& entry = *entries[static_cast<std::size_t>(k)];
+            Matrix3d channelRotation = frames[static_cast<std::size_t>(k)].rotation;
+            channelRotation.colwise().normalize();
             Matrix3d calRotation = entry.orientation.transpose();
-            if (std::max(std::abs(calRotation.col(0).dot(calRotation.col(2))), std::abs(calRotation.col(1).dot(calRotation.col(2)))) > 1e-6) {
-                calRotation = find_vector_rotation(frames[static_cast<std::size_t>(k)].rotation.col(2), calRotation.col(2)) * frames[static_cast<std::size_t>(k)].rotation;
+            calRotation.colwise().normalize();
+            if (std::max(std::abs(calRotation.col(0).dot(calRotation.col(2))), std::abs(calRotation.col(1).dot(calRotation.col(2)))) > 1e-5) {
+                calRotation = find_vector_rotation(channelRotation.col(2), calRotation.col(2)) * channelRotation;
+                calRotation.colwise().normalize();
             }
             calibratedFrames[static_cast<std::size_t>(k)].rotation = calRotation;
         }
