@@ -32,6 +32,7 @@ Run from this directory with the pinned reference environment (scripts/parity/re
 sample data in resources/data/MNE-sample-data: python make_covariance_oracle.py
 """
 
+import inspect
 import json
 import sys
 import warnings
@@ -42,6 +43,7 @@ from scipy import linalg
 
 import mne
 import mne.cov as mne_cov
+import mne.fixes
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
 from reference import require_reference  # noqa: E402
@@ -49,6 +51,19 @@ from reference import require_reference  # noqa: E402
 require_reference()
 mne.set_log_level("ERROR")
 warnings.filterwarnings("ignore")
+
+
+# MNE-Python 1.13 made the parameters of diagonal_fixed's estimator after grad, mag and eeg keyword-only (#13938), and
+# its get_params() lists positional parameters only (inspect.getfullargspec(...).args), so the copies sklearn clones
+# for the cross-validated log-likelihood fall back to assume_centered=False instead of the True the estimate itself
+# uses: cov["loglik"] of diagonal_fixed moves by about 1e-6 relative (-738.4074 -> -738.4065) while the covariance
+# does not. MNE-CPP scores the estimator it fits, as MNE-Python 1.11 did; the oracle records that value.
+def _param_names(self):
+    spec = inspect.getfullargspec(self.__init__)
+    return spec.args[1:] + spec.kwonlyargs
+
+
+mne.fixes._EstimatorMixin._param_names = _param_names
 
 HERE = Path(__file__).resolve().parent
 SAMPLE = Path(__file__).resolve().parents[4] / "resources" / "data" / "MNE-sample-data" / "MEG" / "sample"

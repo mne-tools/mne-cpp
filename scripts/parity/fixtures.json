@@ -462,7 +462,7 @@
         "src/tests/test_stats_covariance_estimation/data/make_covariance_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_stats_covariance_estimation/data/covariance_oracle.json": "52d542e57a768564096dddbfa4b801b49d305dfebc3e5346113311f22cdf701f"
+        "src/tests/test_stats_covariance_estimation/data/covariance_oracle.json": "944ecd89b49aab19155f0213fa7d655e527addb58128fd80eb2763bffcf710d2"
       }
     },
     "test_tool_conversion_extended": {
