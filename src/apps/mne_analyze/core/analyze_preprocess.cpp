@@ -98,6 +98,12 @@ JSONArray strings_json(const std::vector<std::string>& values)
     return out;
 }
 
+// GCC 14 at -O3 takes the integers moved into the array for uninitialised strings or vectors (as in
+// AnalyzeCoregistration::to_json()); no other compiler does
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 JSONArray ints_json(const std::vector<int>& values)
 {
     JSONArray out;
@@ -106,6 +112,9 @@ JSONArray ints_json(const std::vector<int>& values)
     }
     return out;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 std::vector<double> numbers_of(const JSONValue& value)
 {
