@@ -82,6 +82,11 @@ def run(command: list[str], cwd: Path | None = None, capture: bool = False) -> s
     return result.stdout.rstrip() if capture else ""
 
 
+def run_bytes(command: list[str], cwd: Path | None = None) -> bytes:
+    print("+", " ".join(command), flush=True)
+    return subprocess.run(command, cwd=cwd, check=True, stdout=subprocess.PIPE).stdout
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -112,7 +117,9 @@ def verify_source(pin: dict, source: Path) -> dict:
     commits = submodule_commits(source)
     if commits != pin["source"]["submodules"]:
         raise PinError(f"submodules {json.dumps(commits, sort_keys=True)} differ from the pin {json.dumps(pin['source']['submodules'], sort_keys=True)}")
-    deps = sha256(source / "cmake" / "deps.txt")
+    # The committed file (git status above found the checkout clean): ONNX Runtime's .gitattributes (text=auto)
+    # checks text out with native line endings, CRLF on Windows
+    deps = hashlib.sha256(run_bytes(["git", "cat-file", "blob", "HEAD:cmake/deps.txt"], cwd=source)).hexdigest()
     if deps != pin["source"]["deps_txt_sha256"]:
         raise PinError(f"cmake/deps.txt has SHA-256 {deps}, the pin {pin['source']['deps_txt_sha256']}")
     origin = run(["git", "remote", "get-url", "origin"], cwd=source, capture=True)
@@ -143,12 +150,10 @@ def command_checkout(args: argparse.Namespace) -> int:
     source.mkdir(parents=True, exist_ok=True)
     commit = pin["upstream"]["commit"]
     run(["git", "init", "--quiet"], cwd=source)
-    # The files exactly as committed: Git for Windows converts line endings by default, which changes cmake/deps.txt
-    run(["git", "config", "core.autocrlf", "false"], cwd=source)
     run(["git", "remote", "add", "origin", args.repository or pin["upstream"]["repository"]], cwd=source)
     run(["git", "fetch", "--depth", "1", "origin", commit], cwd=source)
     run(["git", "checkout", "--quiet", "--detach", "FETCH_HEAD"], cwd=source)
-    run(["git", "-c", "core.autocrlf=false", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=source)
+    run(["git", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=source)
     record = verify_source(pin, source)
     print(json.dumps(record, indent=2, sort_keys=True))
     if args.record:
