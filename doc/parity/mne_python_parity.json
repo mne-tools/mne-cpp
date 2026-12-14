@@ -2142,7 +2142,12 @@
   },
   {
    "python": "mne.channels.read_meg_canonical_info",
-   "note": "no canonical MEG sensor sets for interpolation across systems"
+   "api": [
+    "read_meg_canonical_info()"
+   ],
+   "oracles": [
+    "test_channels_meg_canonical_info"
+   ]
   },
   {
    "python": "mne.channels.read_polhemus_fastscan",

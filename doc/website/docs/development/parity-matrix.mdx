@@ -17,15 +17,15 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **235**, partial **267**, missing **438**, out of scope **250**.
-- Machine-rendered share at parity: **25.0 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **236**, partial **267**, missing **437**, out of scope **250**.
+- Machine-rendered share at parity: **25.1 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Data I/O | Data | 8 | 12 | 32 | 3 | 55 | 15.4 % |
-| Info, channels and montages | Data | 20 | 18 | 14 | 4 | 56 | 38.5 % |
+| Info, channels and montages | Data | 21 | 18 | 13 | 4 | 56 | 40.4 % |
 | Preprocessing | Preprocessing | 85 | 22 | 38 | 10 | 155 | 58.6 % |
 | Events, epochs and evoked | Epochs and Evoked | 22 | 42 | 65 | 14 | 143 | 17.1 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 233 | 252 | 388 | 249 | 1122 | 26.7 % |
+| mne | 234 | 252 | 387 | 249 | 1122 | 26.8 % |
 | mne-bids | 2 | 7 | 29 | 1 | 39 | 5.3 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -133,7 +133,7 @@ Out of scope:
 
 Measurement info, channel picks and types, montages, digitization and layouts.
 
-20 at parity, 18 partial, 14 missing, 4 out of scope.
+21 at parity, 18 partial, 13 missing, 4 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -151,6 +151,7 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.channels.read_dig_hpts` | parity | `cli:mne_convert_dig_data` | `test_tool_conversion_extended` |  |
 | `mne.channels.read_dig_localite` | parity | `read_dig_localite()` | `test_core_dig_point_python` |  |
 | `mne.channels.read_dig_polhemus_isotrak` | parity | `read_dig_polhemus_isotrak()` | `test_core_dig_point_python` |  |
+| `mne.channels.read_meg_canonical_info` | parity | `read_meg_canonical_info()` | `test_channels_meg_canonical_info` |  |
 | `mne.channels.read_polhemus_fastscan` | parity | `read_polhemus_fastscan()` | `test_core_dig_point_python` |  |
 | `mne.pick_channels` | parity | `InfoBase::pick_channels` | `test_core_info` |  |
 | `mne.pick_channels_regexp` | parity | `InfoBase::pick_channels_regexp` | `test_fiff_core_python` |  |
@@ -184,7 +185,6 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 | `mne.channels.make_grid_layout` | missing | — | — |  |
 | `mne.channels.read_ch_adjacency` | missing | — | — | no reader for FieldTrip neighbour templates |
 | `mne.channels.read_dig_curry` | missing | — | — | Curry dig reader not ported |
-| `mne.channels.read_meg_canonical_info` | missing | — | — | no canonical MEG sensor sets for interpolation across systems |
 | `mne.channels.unify_bad_channels` | missing | — | — |  |
 | `mne.equalize_channels` | missing | — | — |  |
 | `mne.find_layout` | missing | — | — |  |

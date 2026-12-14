@@ -30,6 +30,7 @@
 #include "layout.h"
 #include "layout_maker.h"
 #include "layout_port.h"
+#include "meg_canonical_info.h"
 
 #include "ieeg/bids_implantation.h"
 #include "ieeg/ieeg_implantation.h"

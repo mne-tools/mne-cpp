@@ -4,7 +4,7 @@
   "parity_share_floor": 24.8,
   "area_floors": {
     "io": 15.4,
-    "info": 38.5,
+    "info": 40.4,
     "preprocessing": 57.9,
     "epochs": 17.1,
     "covariance": 50.0,

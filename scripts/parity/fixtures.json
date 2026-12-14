@@ -42,6 +42,14 @@
         "src/tests/test_browse_core/data/browse_oracle.json": "6241ad4400372c6924c03e6083793f98391654916282d6c910421d34d784969a"
       }
     },
+    "test_channels_meg_canonical_info": {
+      "generators": [
+        "src/tests/test_channels_meg_canonical_info/data/make_canonical_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_channels_meg_canonical_info/data/canonical_oracle.json": "4814797d469ee5147093c423c9aa9738a13adca9e4c159df143d8990a69a9707"
+      }
+    },
     "test_cmne": {
       "generators": [
         "src/tests/test_cmne/data/make_cmne_reference.py"

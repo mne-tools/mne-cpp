@@ -12,6 +12,7 @@ set(SOURCES
   channel_derivation.cpp
   channel_selection_file.cpp
   dig_montage.cpp
+  meg_canonical_info.cpp
   layout.cpp
   layout_maker.cpp
   ieeg/ieeg_implantation.cpp
@@ -27,6 +28,7 @@ set(HEADERS
   channel_selection.h
   channel_selection_file.h
   dig_montage.h
+  meg_canonical_info.h
   layout.h
   layout_maker.h
   layout_port.h
@@ -46,6 +48,26 @@ foreach(_table 1005 1020)
     file(READ "${_elc}" COLIN27_ELC)
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/colin27_${_table}_elc.inc" CONTENT "R\"elc(@COLIN27_ELC@)elc\"\n" @ONLY)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_elc}")
+endforeach()
+
+# MNE-Python's canonical MEG sensor tables (mne/channels/data/canonical_meg), behind read_meg_canonical_info(),
+# embedded as string literals in pieces of at most 12 kB (MSVC limits a single literal to 16 kB)
+foreach(_system neuromag306 ctf151 ctf275)
+    set(_csv "${CMAKE_CURRENT_SOURCE_DIR}/data/canonical_meg/${_system}.csv")
+    file(STRINGS "${_csv}" _lines)
+    set(CANONICAL_MEG_CSV "")
+    set(_chunk "")
+    foreach(_line IN LISTS _lines)
+        string(LENGTH "${_chunk}" _length)
+        if(_length GREATER 12000)
+            string(APPEND CANONICAL_MEG_CSV "R\"csv(${_chunk})csv\"\n")
+            set(_chunk "")
+        endif()
+        string(APPEND _chunk "${_line}\n")
+    endforeach()
+    string(APPEND CANONICAL_MEG_CSV "R\"csv(${_chunk})csv\"\n")
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/canonical_meg_${_system}.inc" CONTENT "@CANONICAL_MEG_CSV@" @ONLY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_csv}")
 endforeach()
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)

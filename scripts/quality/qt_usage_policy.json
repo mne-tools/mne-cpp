@@ -682,6 +682,9 @@
       "test_channels_layout_selection": {
         "qt_free": true
       },
+      "test_channels_meg_canonical_info": {
+        "qt_free": true
+      },
       "test_channels_standard_montage": {
         "qt_free": true
       },

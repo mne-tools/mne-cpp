@@ -9,12 +9,12 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 198,
+      "implemented": 199,
       "partial": 93,
-      "missing": 156,
+      "missing": 155,
       "not-applicable": 8
     },
-    "equivalent": 119,
+    "equivalent": 120,
     "by_domain": {
       "io": {
         "implemented": 17,
@@ -44,11 +44,11 @@
         "not-applicable": 0
       },
       "channels": {
-        "implemented": 15,
+        "implemented": 16,
         "partial": 10,
-        "missing": 17,
+        "missing": 16,
         "not-applicable": 1,
-        "equivalent": 8
+        "equivalent": 9
       },
       "epochs": {
         "implemented": 12,
@@ -131,7 +131,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 54.7
+    "parity_percent": 54.9
   },
   "apis": [
     {
@@ -2307,6 +2307,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.channels.read_meg_canonical_info",
+      "name": "read_meg_canonical_info",
+      "submodule": "channels",
+      "kind": "function",
+      "domain": "channels",
+      "status": "implemented",
+      "mne_cpp": "read_meg_canonical_info",
+      "note": "canonical Neuromag 306, CTF 151 and CTF 275 sensor sets",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.channels.read_polhemus_fastscan",
       "name": "read_polhemus_fastscan",
       "submodule": "channels",
@@ -2579,18 +2591,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Curry dig reader not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.channels.read_meg_canonical_info",
-      "name": "read_meg_canonical_info",
-      "submodule": "channels",
-      "kind": "function",
-      "domain": "channels",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no canonical MEG sensor sets for interpolation across systems",
       "evidence": "parity-record",
       "equivalence": ""
     },

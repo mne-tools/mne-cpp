@@ -18913,9 +18913,11 @@
       },
       {
         "python": "mne.channels.read_meg_canonical_info",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no canonical MEG sensor sets for interpolation across systems"
+        "status": "implemented",
+        "mne_cpp": "read_meg_canonical_info",
+        "note": "canonical Neuromag 306, CTF 151 and CTF 275 sensor sets",
+        "test": "test_channels_meg_canonical_info",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.channels.read_polhemus_fastscan",

@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 235,
+   "parity": 236,
    "partial": 267,
-   "missing": 438,
+   "missing": 437,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.0,
+  "parity_share": 25.1,
   "by_area": {
    "io": {
     "parity": 8,
@@ -144,13 +144,13 @@
     "parity_share": 15.4
    },
    "info": {
-    "parity": 20,
+    "parity": 21,
     "partial": 18,
-    "missing": 14,
+    "missing": 13,
     "out-of-scope": 4,
     "total": 56,
     "in_scope": 52,
-    "parity_share": 38.5
+    "parity_share": 40.4
    },
    "preprocessing": {
     "parity": 85,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 233,
+    "parity": 234,
     "partial": 252,
-    "missing": 388,
+    "missing": 387,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 26.7
+    "parity_share": 26.8
    },
    "mne-bids": {
     "parity": 2,
@@ -1775,6 +1775,33 @@
    "deprecated": false
   },
   {
+   "python": "mne.channels.read_meg_canonical_info",
+   "package": "mne",
+   "kind": "function",
+   "area": "info",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_meg_canonical_info()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_channels_meg_canonical_info",
+     "generators": [
+      "src/tests/test_channels_meg_canonical_info/data/make_canonical_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_channels_meg_canonical_info/data/canonical_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.channels.read_polhemus_fastscan",
    "package": "mne",
    "kind": "function",
@@ -2421,21 +2448,6 @@
    "oracles": [],
    "differences": "",
    "note": "Curry dig reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.channels.read_meg_canonical_info",
-   "package": "mne",
-   "kind": "function",
-   "area": "info",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no canonical MEG sensor sets for interpolation across systems",
    "view": "",
    "reason": "",
    "deprecated": false
