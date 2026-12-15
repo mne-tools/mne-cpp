@@ -216,7 +216,9 @@ std::vector<std::pair<std::string, SourceEstimate>> written_estimates()
     Eigen::MatrixXd data(5, 3);
     for (Eigen::Index r = 0; r < data.rows(); ++r) {
         for (Eigen::Index c = 0; c < data.cols(); ++c) {
-            data(r, c) = std::sin(1.0 + 0.7 * static_cast<double>(r) - 0.3 * static_cast<double>(c)) * 1e-9;
+            // One correctly rounded product, the same on every machine (no library function), so the files
+            // written here are the committed ones byte for byte
+            data(r, c) = static_cast<double>((7 * r) - (5 * c) + 3) * 1.5e-10;
         }
     }
     SourceEstimate surface(data, {VertexIndex(1), VertexIndex(10), VertexIndex(100), VertexIndex(2), VertexIndex(20)}, 0.0f, 0.004f);

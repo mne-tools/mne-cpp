@@ -17,7 +17,8 @@ of these channels) and saves them with MNE-Python:
 tfr_oracle.json holds what MNE-Python reads from them: shapes, the SHA-256 of the values in C order, axes, the
 info (channels with their kinds, coil types, locations, frames; sfreq, bads, projectors, dev_head_t, dig,
 filters, meas_date), the events of the epochs, MNE-Python's average() of the epochs objects and, for the CSDs,
-the Hermitian matrix of every frequency as get_data() gives it.
+the Hermitian matrix of every frequency as get_data() gives it. averages.h5 holds the values of average() of the
+epochs objects, which test_dsp_tfr_io_python compares by value (MNE-CPP computes them on the machine it runs on).
 
 ``--verify`` reads the files MNE-CPP wrote (mnecpp_*.h5, written by test_dsp_tfr_io_python when
 MNE_CPP_TFR_FIXTURE_DIR names this directory) with MNE-Python and writes mnecpp_written_oracle.json.
@@ -34,6 +35,7 @@ import json
 import sys
 from pathlib import Path
 
+import h5io
 import mne
 import numpy as np
 from mne.time_frequency import (AverageTFR, EpochsSpectrum, EpochsTFR, RawTFR, Spectrum, csd_fourier, read_csd,
@@ -120,6 +122,14 @@ def describe(obj):
     return out
 
 
+def write_averages():
+    """MNE-Python's average() of the epochs objects, by value: averages.h5 (h5io; a TFR as channels x (freqs*times))."""
+    tfr = mne.time_frequency.read_tfrs(HERE / "epochs-tfr.h5").average()._data
+    psd = mne.time_frequency.read_spectrum(HERE / "epochs-spectrum.h5").average()._data
+    h5io.write_hdf5(HERE / "averages.h5", {"epochs-tfr": tfr.reshape(tfr.shape[0], -1), "epochs-spectrum": psd},
+                    title="h5io", overwrite=True)
+
+
 def make_files():
     sample = Path(mne.datasets.sample.data_path(download=False))
     raw = mne.io.read_raw_fif(sample / "MEG" / "sample" / "sample_audvis_raw.fif").crop(0, 15).load_data()
@@ -182,6 +192,7 @@ def main():
         (HERE / "mnecpp_written_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8")
         return
     make_files()
+    write_averages()
     names = ["average-tfr.h5", "epochs-tfr.h5", "raw-tfr.h5", "conditions-tfr.h5", "raw-spectrum.h5",
              "epochs-spectrum.h5", "csd.h5", "csd_binned.h5"]
     oracle = {"generator": "make_tfr_oracle.py", "mne": mne.__version__,

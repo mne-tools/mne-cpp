@@ -82,13 +82,13 @@
     5,
     3
    ],
-   "data_sha256": "00de105498cb565e086767cf51d8ecf736ad93c9d3262cf0656a303ccdb62290",
+   "data_sha256": "53145b2545671aac1a1c7b5210967174414ee4f606d07bae52bb6c851dfd1d23",
    "space_sizes": [
     3,
     2
    ],
    "vertices_sha256": "8e6ac3a680de1bc9f0ad03b55dd35837376ece7a458daa6a040fcf239dc40879",
-   "data_sum": 7.209974787568056e-09,
+   "data_sum": 2.6999999999999997e-08,
    "vertices": [
     1,
     10,
@@ -108,13 +108,13 @@
     3,
     3
    ],
-   "data_sha256": "057eb807be7c9bedf43269986dcd02a256213a91041619a34e8dca25f6937586",
+   "data_sha256": "de5fe6419791bd9607d3aed56f3d9ad475e719fc829aaecd85596de77ece9cea",
    "space_sizes": [
     0,
     2
    ],
    "vertices_sha256": "ddb912ba5b38f4a20a9e2583de0567cf384e1ff73343eae6d7e6768b228ea06e",
-   "data_sum": 9.085081801922296e-09,
+   "data_sum": 2.61e-08,
    "vertices": [
     4,
     9
@@ -130,12 +130,12 @@
     4,
     3
    ],
-   "data_sha256": "f62931e65caeb90ee039c14c7007cd2d7489505737a4f89e04c07ed69936c2ec",
+   "data_sha256": "8689c951fcf48518ba51329c50484eeb052210e4c192e966bcf63d95d98f6327",
    "space_sizes": [
     4
    ],
    "vertices_sha256": "a171caaa885cf7346c8ac4d10edc4a3d26cd5b0ab98bf1cddf2705f1fc9e93bd",
-   "data_sum": 8.230990049627974e-09,
+   "data_sum": 1.5299999999999998e-08,
    "vertices": [
     7,
     8,

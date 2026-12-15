@@ -207,14 +207,24 @@ void TestDspEogRegressionIOPython::writesModelsMNEPythonReads()
         const JSONDocument read = load("mnecpp_written_oracle.json");
         const H5ioValue applies = read_h5io(kData / "mnecpp_written_applied.h5", "h5io").value();
         for (const auto& [name, model] : models) {
-            MNE_VERIFY2(read_file_bytes(out / name).value() == read_file_bytes(kData / name).value(), (name + ": the bytes changed; rerun make_eog_regression_oracle.py --verify").c_str());
-            std::string diff = check(*model, read.object()["models"].to_object()[name].to_object());
+            // The fit is computed here and may differ in the last bits between machines: the committed file is the
+            // one MNE-Python read, and the model fitted here agrees with it by value; a round trip is bit for bit
+            const bool computed = model == &fitted;
+            const EOGRegression committed = read_eog_regression(kData / name).value();
+            if (computed) {
+                const double coefError = relative_error(model->coefficients(), committed.coefficients());
+                MNE_VERIFY2(coefError <= kTolerance, std::format("{}: differs from the committed model by {:.3g}", name, coefError).c_str());
+            } else {
+                MNE_VERIFY2(read_file_bytes(out / name).value() == read_file_bytes(kData / name).value(), (name + ": the bytes changed; rerun make_eog_regression_oracle.py --verify").c_str());
+            }
+            std::string diff = check(committed, read.object()["models"].to_object()[name].to_object());
             MNE_VERIFY2(diff.empty(), (name + ": " + diff).c_str());
             const std::string stem = name.substr(0, name.size() - 3);
             const double error = relative_error(applied(*model, d.data), applies.find(stem)->toMatrix().value());
             MNE_VERIFY2(error <= kTolerance, std::format("{}: MNE-Python's apply() differs by {:.3g}", name, error).c_str());
-            diff = check(read_eog_regression(out / name).value(), read.object()["models"].to_object()[name].to_object());
-            MNE_VERIFY2(diff.empty(), (name + " read back: " + diff).c_str());
+            // MNE-CPP reads back what it wrote here
+            const EOGRegression back = read_eog_regression(out / name).value();
+            MNE_VERIFY2(back.coefficients() == model->coefficients() && back.targetNames() == model->targetNames() && back.eogNames() == model->eogNames(), (name + " read back differs").c_str());
         }
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
