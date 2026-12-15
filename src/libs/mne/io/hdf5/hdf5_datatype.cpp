@@ -517,7 +517,11 @@ Expected<HDF5Datatype> HDF5DatatypeCodec::decode(Cursor& cursor, int depth)
         return damaged("datatype: nested too deeply");
     }
     const std::uint8_t classAndVersion = cursor.u8();
-    const std::uint32_t bits = cursor.u8() | (std::uint32_t{cursor.u8()} << 8) | (std::uint32_t{cursor.u8()} << 16);
+    // One read per statement: the operands of | are unsequenced, and MSVC reads them in another order than clang
+    const std::uint32_t bits0 = cursor.u8();
+    const std::uint32_t bits1 = cursor.u8();
+    const std::uint32_t bits2 = cursor.u8();
+    const std::uint32_t bits = bits0 | (bits1 << 8) | (bits2 << 16);
     const std::uint32_t size = cursor.u32();
     if (!cursor.ok()) {
         return damaged("datatype message");

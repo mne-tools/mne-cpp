@@ -383,6 +383,8 @@ void TestIOHDF5Fuzz::survivesDamagedStructures()
         std::printf("structures of %s\n", utf8_from_path(seed.filename()).c_str());
         std::fflush(stdout);
         for (const Structure& structure : structures_of(original, 3)) {
+            std::printf("  structure at %zu\n", structure.at);
+            std::fflush(stdout);
             ++structures;
             checksummed += structure.checked > 0 ? 1 : 0;
             // Every byte of the fields after the signature: all ones, zero and one more, the checksum made to match
