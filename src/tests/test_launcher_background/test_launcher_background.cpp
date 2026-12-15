@@ -170,6 +170,13 @@ public:
         return m_pid.load();
     }
 
+    /** Ends it (as on cancellation) and waits for it. @return How it ended, with its output. */
+    const ProcessResult& stop()
+    {
+        m_abandoned.store(true);
+        return wait();
+    }
+
     /** Waits until it ends by itself. @return How it ended. */
     const ProcessResult& wait()
     {
@@ -599,7 +606,16 @@ void TestLauncherBackground::sleepsWithoutCpuAndStopsCleanly()
             return schedule.last_check != UpdateSchedule::Clock::time_point{} || schedule.last_error == "offline";
         };
         MNE_TRY_VERIFY_WITH_TIMEOUT(background.pid() > 0 && LauncherBackgroundState::read(stateFile).pid == background.pid(), 30000);
-        MNE_TRY_VERIFY2_WITH_TIMEOUT(checked(), LauncherBackgroundState::read(stateFile).schedule.last_error.c_str(), 30000);
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+        while (!checked() && std::chrono::steady_clock::now() < until) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!checked()) {
+            // What it wrote and printed, to tell a slow check from one that never started (seen once on Windows CI)
+            const std::string state = read_text_file(stateFile).value_or("(no state file)");
+            const ProcessResult& ended = background.stop();
+            MNE_FAIL(std::format("no update check within 30 s; state: {}; output: {}; errors: {}", state, ended.std_out, ended.std_err));
+        }
 
         // While nothing is due it sleeps: its CPU time hardly grows over three seconds
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
