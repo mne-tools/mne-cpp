@@ -106,6 +106,30 @@ class TestAcqBenchCompare(unittest.TestCase):
         self.assertEqual(rounds, 5)
         self.assertEqual((rows[0]["base"], rows[0]["head"]), (1.75, 1.25))  # the best values are still reported
 
+    def test_a_target_missed_only_in_slow_rounds_passes(self) -> None:
+        # CI run 49466610542: the first rounds of both builds missed the 2 GB/s target on a busy runner
+        calls = {"base": 0, "head": 0}
+
+        def bench(binary: str, quick: bool) -> list[dict]:
+            calls[binary] += 1
+            metrics = run({"ring_1": 1.95 if calls[binary] <= 5 else 2.1})
+            metrics[0]["target"] = 2.0
+            return metrics
+
+        rows, rounds = compare.gate("base", "head", runs=5, confirm_runs=5, tolerance=0.2, quick=False, bench=bench)
+        self.assertEqual(rows[0]["status"], "ok")
+        self.assertEqual(rounds, 10)
+
+    def test_a_lasting_missed_target_and_lost_samples_fail(self) -> None:
+        def bench(binary: str, quick: bool) -> list[dict]:
+            metrics = run({"ring_1": 1.9, "ring_2": -1.0 if binary == "head" else 3.0})
+            metrics[0]["target"] = 2.0
+            return metrics
+
+        rows, rounds = compare.gate("base", "head", runs=5, confirm_runs=5, tolerance=0.2, quick=False, bench=bench)
+        self.assertEqual({r["name"]: r["status"] for r in rows}, {"ring_1": "TARGET", "ring_2": "LOST"})
+        self.assertEqual(rounds, 10)
+
     def test_no_second_round_without_a_regression(self) -> None:
         rows, rounds = compare.gate("base", "head", runs=3, confirm_runs=5, tolerance=0.2, quick=False,
                                     bench=lambda binary, quick: run({"ring_1": 4.4}))

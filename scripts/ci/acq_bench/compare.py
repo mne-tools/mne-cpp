@@ -18,7 +18,9 @@ builds of a round but not every round alike; the best values are reported. A reg
 further rounds before it fails, and the JSON keeps every run's value for the analysis of a failure. Throughput, per-call cost and converter
 rates are gated: head may be at most ``--tolerance`` worse than base. Wake-up latencies and CPU time depend on the
 scheduler of the machine and are compared only for the report. Any metric that has a target (e.g. a p99 wake-up
-latency, a paced rate) must also meet it, whatever the base did.
+latency, a paced rate) must also meet it, whatever the base did; like a regression, a missed target or lost samples
+must show in the first rounds and again in the further ones, because a shared machine's slow minutes can take
+every run of a few rounds.
 
     python3 scripts/ci/acq_bench/compare.py --base build-base/mne_acq_bench --head build-head/mne_acq_bench
 """
@@ -33,6 +35,7 @@ import tempfile
 from pathlib import Path
 
 REPORT_ONLY_PREFIXES = ("wake_", "cpu_")
+FAILING = ("REGRESSION", "LOST", "TARGET")
 
 
 def run_bench(binary: str, quick: bool) -> list[dict]:
@@ -128,22 +131,30 @@ def per_run(runs: list[list[dict]], name: str) -> list[float]:
 
 def gate(base: str, head: str, runs: int, confirm_runs: int, tolerance: float, quick: bool,
          bench=run_bench) -> tuple[list[dict], int]:
-    """The comparison and the rounds it took. A regression must also show after @p confirm_runs more rounds,
+    """The comparison and the rounds it took. A regression, a missed target or lost samples must also show after
+    @p confirm_runs more rounds,
     over the best of all of them: a shared runner has slow minutes that can catch every run of one build."""
     base_runs: list = []
     head_runs: list = []
     alternate(base, head, runs, quick, bench, base_runs, head_runs)
     rows = compare(best_of(base_runs), best_of(head_runs), tolerance, base_runs, head_runs)
-    if confirm_runs > 0 and any(r["status"] == "REGRESSION" for r in rows):
+    if confirm_runs > 0 and any(r["status"] in FAILING for r in rows):
         first = {r["name"]: r["status"] for r in rows}
         alternate(base, head, confirm_runs, quick, bench, base_runs, head_runs)
         confirm = {r["name"]: r["status"] for r in compare(best_of(base_runs[runs:]), best_of(head_runs[runs:]), tolerance,
                                                            base_runs[runs:], head_runs[runs:])}
         rows = compare(best_of(base_runs), best_of(head_runs), tolerance, base_runs, head_runs)
         for r in rows:
-            # A regression must show in the first rounds and again in the further ones
-            if r["status"] in ("REGRESSION", "ok"):
-                r["status"] = "REGRESSION" if first.get(r["name"]) == confirm.get(r["name"]) == "REGRESSION" else "ok"
+            earlier, later = first.get(r["name"]), confirm.get(r["name"])
+            if earlier in ("TARGET", "LOST") or later in ("TARGET", "LOST"):
+                # A missed target or lost samples must show in the first rounds and again in the further ones
+                if earlier in ("TARGET", "LOST") and later in ("TARGET", "LOST"):
+                    r["status"] = later
+                else:
+                    r["status"] = "report" if r["name"].startswith(REPORT_ONLY_PREFIXES) else "ok"
+            elif r["status"] in ("REGRESSION", "ok"):
+                # A regression must show in the first rounds and again in the further ones
+                r["status"] = "REGRESSION" if earlier == later == "REGRESSION" else "ok"
     for r in rows:
         r["base_runs"] = per_run(base_runs, r["name"])
         r["head_runs"] = per_run(head_runs, r["name"])
