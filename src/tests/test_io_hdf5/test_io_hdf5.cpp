@@ -22,7 +22,10 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/json.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/covariance.h>
+#include <mne/core/info.h>
 #include <mne/io/hdf5/h5io.h>
+#include <mne/io/hdf5/h5io_info.h>
 #include <mne/io/hdf5/hdf5_datatype.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
@@ -543,6 +546,7 @@ public:
     void listsLinksAndAttributes();
     void refusesWhatH5ioDidNotWrite();
     void convertsH5ioObjects();
+    void readsMneObjectsOfH5io();
 };
 
 //=============================================================================================================
@@ -1176,4 +1180,63 @@ void TestIOHDF5::convertsH5ioObjects()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads), MNE_TEST(describesEveryDatatype), MNE_TEST(convertsValuesOnlyAsTheyAre), MNE_TEST(refusesValuesItCannotEncode), MNE_TEST(listsLinksAndAttributes), MNE_TEST(refusesWhatH5ioDidNotWrite), MNE_TEST(convertsH5ioObjects))
+void TestIOHDF5::readsMneObjectsOfH5io()
+{
+    // MNE-Python's Info, projectors and covariances as h5io stores them in its objects: the info of a TFR, the
+    // projectors of a CSD and the data covariance of an LCMV filter, all saved by MNE-Python 1.13.2
+    const std::filesystem::path tests = kData.parent_path().parent_path();
+    const H5ioValue tfr = read_h5io(tests / "test_dsp_tfr_io_python" / "data" / "average-tfr.h5", "mnepython").value();
+    const Info info = info_from_h5io(*tfr.find("info")).value();
+    MNE_VERIFY(info.chs.size() == 4 && info.ch_names.front() == "MEG 0113" && std::abs(info.sfreq - 200.205f) < 1e-3f);
+    const Info again = info_from_h5io(h5io_from_info(info)).value();
+    MNE_VERIFY(again.ch_names == info.ch_names && again.sfreq == info.sfreq && again.dig.size() == info.dig.size() && again.projs.size() == info.projs.size());
+    Info bare = info;
+    bare.dig.clear();
+    MNE_VERIFY(h5io_from_info(bare).find("dig")->isNone());
+    const H5ioValue csd = read_h5io(tests / "test_dsp_tfr_io_python" / "data" / "csd.h5", "conpy").value();
+    const std::vector<Projection> projs = projections_from_h5io(*csd.find("projs")).value();
+    MNE_VERIFY(projs.size() == 2 && projs[0].desc == "planar-Raw-0.000-15.001-PCA-01");
+    MNE_VERIFY(projections_from_h5io(h5io_from_projections(projs)).value().size() == 2);
+    MNE_VERIFY(projections_from_h5io(H5ioValue::none()).value().empty());
+    const H5ioValue lcmv = read_h5io(tests / "test_inv_beamformer_io_python" / "data" / "lcmv-lcmv.h5", "mnepython").value();
+    const Covariance cov = covariance_from_h5io(*lcmv.find("data_cov")).value();
+    MNE_VERIFY(cov.data.rows() == 52 && cov.data.cols() == 52 && cov.names.size() == 52 && cov.data.isApprox(cov.data.transpose()));
+    const Covariance back = covariance_from_h5io(h5io_from_covariance(cov)).value();
+    MNE_VERIFY(back.data == cov.data && back.names == cov.names && back.nfree == cov.nfree && back.diag == cov.diag && back.projs.size() == cov.projs.size());
+
+    // The measurement date as isoformat() with fewer digits and another offset, and what is not an info
+    H5ioValue dated = h5io_from_info(info);
+    dated.insert("meas_date", H5ioValue::datetime("2002-12-03T19:01:10.72-02:30"));
+    const Info later = info_from_h5io(dated).value();
+    MNE_COMPARE(later.meas_date[0], 1038942070 + 9000); // 19:01:10 at -02:30 is 21:31:10 UTC
+    MNE_COMPARE(later.meas_date[1], 720000);
+    dated.insert("meas_date", H5ioValue::datetime("not a date"));
+    MNE_VERIFY(info_from_h5io(dated).has_value());
+    const auto broken = [&info](const std::string& key, H5ioValue value) {
+        H5ioValue dict = h5io_from_info(info);
+        dict.insert(key, std::move(value));
+        return info_from_h5io(dict).error().code;
+    };
+    H5ioValue badTransform = H5ioValue::dict();
+    badTransform.insert("trans", H5ioValue::matrix(Eigen::Matrix3d::Identity()));
+    MNE_COMPARE(broken("dev_head_t", badTransform), ErrorCode::Format);
+    H5ioValue badDig = H5ioValue::list();
+    badDig.append(H5ioValue::dict());
+    MNE_COMPARE(broken("dig", badDig), ErrorCode::Format);
+    MNE_COMPARE(broken("projs", H5ioValue::integer(1)), ErrorCode::Format);
+    H5ioValue notDicts = H5ioValue::list();
+    notDicts.append(H5ioValue::integer(1));
+    MNE_COMPARE(broken("projs", notDicts), ErrorCode::Format);
+    MNE_COMPARE(broken("chs", notDicts), ErrorCode::Format);
+    H5ioValue noData = H5ioValue::list();
+    noData.append(H5ioValue::dict());
+    MNE_COMPARE(broken("projs", noData), ErrorCode::Format);
+    MNE_COMPARE(broken("sfreq", H5ioValue::none()), ErrorCode::Format);
+    MNE_COMPARE(info_from_h5io(H5ioValue::list()).error().code, ErrorCode::Format);
+    MNE_COMPARE(covariance_from_h5io(H5ioValue::list()).error().code, ErrorCode::Format);
+    MNE_COMPARE(covariance_from_h5io(H5ioValue::dict()).error().code, ErrorCode::Format);
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads), MNE_TEST(describesEveryDatatype), MNE_TEST(convertsValuesOnlyAsTheyAre), MNE_TEST(refusesValuesItCannotEncode), MNE_TEST(listsLinksAndAttributes), MNE_TEST(refusesWhatH5ioDidNotWrite), MNE_TEST(convertsH5ioObjects), MNE_TEST(readsMneObjectsOfH5io))

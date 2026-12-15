@@ -31,7 +31,10 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
+#include <mne/base/temporary_directory.h>
 #include <mne/io/eeglab/eeglab_reader.h>
+#include <mne/io/hdf5/hdf5_value.h>
+#include <mne/io/hdf5/hdf5_writer.h>
 #include <mne/io/matlab/matlab_file.h>
 #include <mne/io/raw_reader.h>
 
@@ -54,6 +57,8 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -291,6 +296,45 @@ std::string check_mat(const std::filesystem::path& path, const JSONObject& o)
     return {};
 }
 
+/** A MATLAB array of @p rows x @p cols doubles (column-major), as MATLAB stores it: the HDF5 shape reversed. */
+void mat_double(HDF5WriteGroup& group, const std::string& name, std::vector<double> values, std::uint64_t rows, std::uint64_t cols)
+{
+    group.createDataset(name, HDF5Value::fromFloats(std::move(values), {cols, rows})).setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+}
+
+/** A MATLAB char row vector of UTF-16 code units. */
+void mat_char(HDF5WriteGroup& group, const std::string& name, const std::vector<std::uint64_t>& units)
+{
+    group.createDataset(name, HDF5Value::fromUnsigned(units, {units.size(), 1}, HDF5Datatype::integer(2, false))).setAttribute("MATLAB_class", HDF5Value::fromString("char"));
+}
+
+void mat_text(HDF5WriteGroup& group, const std::string& name, std::string_view text)
+{
+    std::vector<std::uint64_t> units;
+    for (const char c : text) {
+        units.push_back(static_cast<unsigned char>(c));
+    }
+    mat_char(group, name, units);
+}
+
+/** Writes an HDF5 file filled by @p fill to @p path. */
+void write_mat(const std::filesystem::path& path, const std::function<void(HDF5WriteGroup&)>& fill)
+{
+    HDF5Writer writer;
+    fill(writer.root());
+    MNE_VERIFY(writer.write(path).has_value());
+}
+
+/** An EEGLAB data set of 2 channels and 4 samples per trial saved with its fields as variables (pop_saveset's onefile). */
+void eeglab_fields(HDF5WriteGroup& root, double srate, double trials)
+{
+    mat_double(root, "srate", {srate}, 1, 1);
+    mat_double(root, "nbchan", {2}, 1, 1);
+    mat_double(root, "pnts", {4}, 1, 1);
+    mat_double(root, "trials", {trials}, 1, 1);
+    mat_double(root, "xmin", {-0.01}, 1, 1);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -306,6 +350,8 @@ public:
     void readsGeneratedEeglabFiles();
     void readsMNETestingEeglabFiles();
     void refusesOtherFiles();
+    void readsMatlabValuesOfEveryClass();
+    void readsEeglabFieldsAndDataFiles();
 };
 
 //=============================================================================================================
@@ -398,4 +444,171 @@ void TestIoEeglabPython::refusesOtherFiles()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoEeglabPython, MNE_TEST(readsMatV73LikeH5py), MNE_TEST(readsGeneratedEeglabFiles), MNE_TEST(readsMNETestingEeglabFiles), MNE_TEST(refusesOtherFiles))
+void TestIoEeglabPython::readsMatlabValuesOfEveryClass()
+{
+    const TemporaryDirectory dir("test_io_eeglab_python");
+    const std::filesystem::path file = dir.file_path("classes.mat");
+    write_mat(file, [](HDF5WriteGroup& root) {
+        mat_double(root, "m", {1, 2, 3, 4, 5, 6}, 2, 3);
+        // "é€😀" and an unpaired surrogate (U+FFFD), as MATLAB stores char: UTF-16 code units
+        mat_char(root, "u", {0xE9, 0x20AC, 0xD83D, 0xDE00, 0xD800});
+        root.createDataset("z", HDF5Value::fromComplex({{1.0, 2.0}, {3.0, -4.0}}, {2, 1})).setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+        HDF5WriteDataset& empty = root.createDataset("e", HDF5Value::fromUnsigned({0, 3}, {2}));
+        empty.setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+        empty.setAttribute("MATLAB_empty", HDF5Value::fromUnsigned({1}, {}, HDF5Datatype::integer(1, false)));
+        root.createDataset("f", HDF5Value::fromUnsigned({1, 2}, {2}, HDF5Datatype::integer(4, false))).setAttribute("MATLAB_class", HDF5Value::fromString("function_handle"));
+        // A 3 x 2 sparse matrix [0 5; 7 0; 0 0]
+        HDF5WriteGroup& sparse = root.createGroup("s");
+        sparse.setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+        sparse.setAttribute("MATLAB_sparse", HDF5Value::fromUnsigned({3}, {}));
+        sparse.createDataset("jc", HDF5Value::fromUnsigned({0, 1, 2}, {3}));
+        sparse.createDataset("ir", HDF5Value::fromUnsigned({1, 0}, {2}));
+        sparse.createDataset("data", HDF5Value::fromFloats({7, 5}, {2}));
+        HDF5WriteGroup& structure = root.createGroup("st");
+        structure.setAttribute("MATLAB_class", HDF5Value::fromString("struct"));
+        mat_double(structure, "b", {2}, 1, 1);
+        mat_text(structure, "a", "x");
+        root.createGroup("obj").setAttribute("MATLAB_class", HDF5Value::fromString("containers.Map"));
+    });
+    const auto variables = read_mat_v73(file);
+    MNE_VERIFY(variables.has_value());
+    if (!variables) {
+        return;
+    }
+    const auto get = [&variables](std::string_view name) -> const MATLABValue& {
+        for (const auto& [n, v] : *variables) {
+            if (n == name) {
+                return v;
+            }
+        }
+        static const MATLABValue kNone;
+        return kNone;
+    };
+    const Eigen::MatrixXd m = get("m").toMatrix().value();
+    MNE_VERIFY(m.rows() == 2 && m.cols() == 3 && m(1, 2) == 6.0 && m(0, 1) == 3.0);
+    MNE_COMPARE(get("u").text(), std::string("\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80\xEF\xBF\xBD"));
+    const MATLABValue& z = get("z");
+    MNE_VERIFY(z.isComplex() && z.imaginary() == std::vector<double>({2.0, -4.0}) && z.numbers() == std::vector<double>({1.0, 3.0}));
+    MNE_VERIFY(get("e").isEmpty() && get("e").isNumeric());
+    MNE_VERIFY(get("f").matlabClass() == MATLABClass::Unsupported && !get("f").toMatrix().has_value());
+    const MATLABValue& s = get("s");
+    MNE_VERIFY(s.isSparse() && s.dims() == std::vector<std::uint64_t>({3, 2}));
+    MNE_VERIFY(s.numbers() == std::vector<double>({0, 7, 0, 5, 0, 0}));
+    const MATLABValue& st = get("st");
+    MNE_VERIFY(st.matlabClass() == MATLABClass::Struct && st.fieldNames() == std::vector<std::string>({"a", "b"}));
+    MNE_VERIFY(st.field("a") != nullptr && st.field("a")->text() == "x" && st.field("b")->scalar() == 2.0 && st.field("b", 3) == nullptr);
+    MNE_VERIFY(get("obj").matlabClass() == MATLABClass::Unsupported && get("obj").className() == "containers.Map");
+
+    // A number that is text, a missing file, and a MAT-file before v7.3 (not HDF5)
+    write_mat(dir.file_path("text.mat"), [](HDF5WriteGroup& root) { root.createDataset("x", HDF5Value::fromString("abc")).setAttribute("MATLAB_class", HDF5Value::fromString("double")); });
+    MNE_COMPARE(read_mat_v73(dir.file_path("text.mat")).error().code, ErrorCode::Format);
+    MNE_COMPARE(read_mat_v73(dir.file_path("absent.mat")).error().code, ErrorCode::Io);
+    const std::filesystem::path v5 = dir.file_path("v5.set");
+    {
+        std::ofstream out(v5, std::ios::binary);
+        out << "MATLAB 5.0 MAT-file, Platform: GLNXA64" << std::string(200, ' ');
+    }
+    MNE_VERIFY(!is_mat_v73(v5));
+    MNE_COMPARE(read_mat_v73(v5).error().code, ErrorCode::Unsupported);
+    MNE_COMPARE(read_raw_eeglab(v5).error().code, ErrorCode::Unsupported);
+}
+
+//=============================================================================================================
+
+void TestIoEeglabPython::readsEeglabFieldsAndDataFiles()
+{
+    const TemporaryDirectory dir("test_io_eeglab_python");
+    const std::vector<double> samples = {1, 2, 3, 4, 5, 6, 7, 8}; // channels x samples, column-major
+    // The fields of EEG as variables of the file, the data in it
+    const std::filesystem::path inFile = dir.file_path("fields.set");
+    write_mat(inFile, [&](HDF5WriteGroup& root) {
+        eeglab_fields(root, 100.0, 1);
+        mat_double(root, "data", samples, 2, 4);
+    });
+    EEGLABOptions eog;
+    eog.eog = {"EEG 001"};
+    const auto raw = read_raw_eeglab(inFile, eog);
+    MNE_VERIFY(raw.has_value());
+    if (raw) {
+        MNE_VERIFY(raw->info.ch_names == std::vector<std::string>({"EEG 000", "EEG 001"}) && raw->info.sfreq == 100.0f);
+        MNE_VERIFY(raw->info.chs[1].kind == FIFFV_EOG_CH && raw->info.chs[0].kind == FIFFV_EEG_CH);
+    }
+    EEGLABReader reader;
+    MNE_VERIFY(reader.open(inFile) && reader.open(inFile));
+    MNE_VERIFY(reader.sfreq() == 100.0f && reader.channel_count() == 2 && reader.sample_count() == 4 && reader.format_name() == "EEGLAB" && reader.supports_extension(".SET"));
+    const Eigen::MatrixXf block = reader.read_raw_segment(1, 3);
+    // EEGLAB stores µV
+    MNE_VERIFY(block.rows() == 2 && block.cols() == 2 && std::abs(block(1, 1) - 6e-6f) < 1e-12f);
+    MNE_VERIFY(reader.read_raw_segment(3, 3).size() == 0 && reader.read_raw_segment(0, 9).size() == 0);
+
+    // The data in a .fdt file: the one EEG.data names, else the one beside the .set file
+    std::vector<float> floats(samples.begin(), samples.end());
+    const auto write_fdt = [&floats](const std::filesystem::path& path, std::size_t count) {
+        std::ofstream out(path, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(floats.data()), static_cast<std::streamsize>(count * sizeof(float)));
+    };
+    const std::filesystem::path named = dir.file_path("named.set");
+    write_mat(named, [&](HDF5WriteGroup& root) {
+        eeglab_fields(root, 100.0, 1);
+        mat_text(root, "data", "renamed.fdt");
+    });
+    MNE_COMPARE(read_raw_eeglab(named).error().code, ErrorCode::Io);
+    write_fdt(dir.file_path("named.fdt"), 8);
+    MNE_VERIFY(read_raw_eeglab(named).has_value());
+    EEGLABReader fromFdt;
+    MNE_VERIFY(fromFdt.open(named));
+    const Eigen::MatrixXd fdtBlock = fromFdt.read_raw_segment_double(1, 3);
+    MNE_VERIFY(fdtBlock.cols() == 2 && std::abs(fdtBlock(1, 1) - 6e-6) < 1e-15);
+    write_fdt(dir.file_path("named.fdt"), 3);
+    MNE_COMPARE(read_raw_eeglab(named).error().code, ErrorCode::Format);
+    MNE_VERIFY(!reader.open(named));
+
+    // Data sets that are not one
+    const auto fails = [&](const std::string& name, const std::function<void(HDF5WriteGroup&)>& fill, ErrorCode code, bool epochs) {
+        write_mat(dir.file_path(name), fill);
+        if (epochs) {
+            const auto read = read_epochs_eeglab(dir.file_path(name));
+            return !read && read.error().code == code;
+        }
+        const auto read = read_raw_eeglab(dir.file_path(name));
+        return !read && read.error().code == code;
+    };
+    MNE_VERIFY(fails("nosrate.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 0.0, 1); }, ErrorCode::Format, false));
+    MNE_VERIFY(fails("nodata.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 1); }, ErrorCode::Format, false));
+    MNE_VERIFY(fails("baddata.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 1); mat_double(root, "data", {1, 2, 3}, 1, 3); }, ErrorCode::Format, false));
+    MNE_VERIFY(fails("alleeg.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 1); mat_double(root, "ALLEEG", {1}, 1, 1); }, ErrorCode::Unsupported, false));
+    MNE_VERIFY(fails("nosrate_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 0.0, 2); }, ErrorCode::Format, true));
+    MNE_VERIFY(fails("nodata_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); }, ErrorCode::Format, true));
+    MNE_VERIFY(fails("baddata_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); mat_double(root, "data", samples, 2, 4); }, ErrorCode::Format, true));
+    MNE_VERIFY(fails("nofdt_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); mat_text(root, "data", "none.fdt"); }, ErrorCode::Io, true));
+
+    // Epochs without events get the event "unknown", as MNE-Python's; their data in the file and in a .fdt file
+    std::vector<double> trials = samples;
+    trials.insert(trials.end(), samples.begin(), samples.end());
+    const std::filesystem::path epochFile = dir.file_path("epochs.set");
+    write_mat(epochFile, [&](HDF5WriteGroup& root) {
+        eeglab_fields(root, 100.0, 2);
+        mat_double(root, "data", trials, 2, 8);
+    });
+    const auto epochs = read_epochs_eeglab(epochFile);
+    MNE_VERIFY(epochs.has_value());
+    if (epochs) {
+        MNE_VERIFY(epochs->eventId.size() == 1 && epochs->eventId.front().first == "unknown" && epochs->epochs.size() == 2);
+        MNE_VERIFY(epochs->times.size() == 4 && std::abs(epochs->times[0] + 0.01) < 1e-12);
+        MNE_VERIFY(std::abs(epochs->epochs[1]->data(1, 3) - 8e-6) < 1e-15);
+    }
+    const std::filesystem::path epochFdt = dir.file_path("epochs_fdt.set");
+    write_mat(epochFdt, [&](HDF5WriteGroup& root) {
+        eeglab_fields(root, 100.0, 2);
+        mat_text(root, "data", "epochs_fdt.fdt");
+    });
+    write_fdt(dir.file_path("epochs_fdt.fdt"), 8);
+    MNE_COMPARE(read_epochs_eeglab(epochFdt).error().code, ErrorCode::Format);
+    floats.insert(floats.end(), floats.begin(), floats.end());
+    write_fdt(dir.file_path("epochs_fdt.fdt"), 16);
+    MNE_VERIFY(read_epochs_eeglab(epochFdt).has_value());
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoEeglabPython, MNE_TEST(readsMatV73LikeH5py), MNE_TEST(readsGeneratedEeglabFiles), MNE_TEST(readsMNETestingEeglabFiles), MNE_TEST(refusesOtherFiles), MNE_TEST(readsMatlabValuesOfEveryClass), MNE_TEST(readsEeglabFieldsAndDataFiles))

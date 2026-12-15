@@ -36,6 +36,7 @@
 #include <mne/core/raw.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
+#include <mne/io/hdf5/hdf5_writer.h>
 #include <mne/io/raw_reader.h>
 #include <mne/io/snirf/snirf_reader.h>
 
@@ -58,6 +59,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -283,6 +285,105 @@ std::string check_hdf5(const std::filesystem::path& path, const JSONObject& o)
     return {};
 }
 
+/** What a crafted SNIRF file holds: two channels (S1_D1 at both wavelengths) of three samples. */
+struct SnirfSpec
+{
+    int dataType = 1;
+    std::string timeUnit = "s";
+    std::string lengthUnit = "mm";
+    std::vector<double> times = {0.0, 0.1, 0.2};
+    std::vector<double> wavelengths = {760, 850};
+    bool positions3D = true;
+    bool positions2D = false;
+    int lists = 2;
+    int source = 1;
+    std::string dataUnit;
+    std::vector<std::string> labels = {"HbO", "HbR"};
+    std::vector<int> typeIndex = {1, 2};
+    std::vector<double> delays;
+    std::vector<double> moments;
+    std::string date = "2021-03-04";
+    std::string time = "05:06:07.25+01:30";
+    std::string manufacturer;
+    std::vector<std::string> landmarkLabels;
+    std::vector<double> landmarks;
+    bool secondBlock = false;
+};
+
+void snirf_text(HDF5WriteGroup& group, const std::string& name, const std::string& text)
+{
+    group.createDataset(name, HDF5Value::fromString(text));
+}
+
+void snirf_number(HDF5WriteGroup& group, const std::string& name, std::int64_t value)
+{
+    group.createDataset(name, HDF5Value::fromIntegers({value}, {}, HDF5Datatype::integer(4, true)));
+}
+
+std::filesystem::path write_snirf(const TemporaryDirectory& dir, const std::string& name, const SnirfSpec& spec)
+{
+    HDF5Writer writer;
+    HDF5WriteGroup& nirs = writer.root().createGroup("nirs");
+    HDF5WriteGroup& tags = nirs.createGroup("metaDataTags");
+    snirf_text(tags, "TimeUnit", spec.timeUnit);
+    snirf_text(tags, "LengthUnit", spec.lengthUnit);
+    snirf_text(tags, "MeasurementDate", spec.date);
+    snirf_text(tags, "MeasurementTime", spec.time);
+    if (!spec.manufacturer.empty()) {
+        snirf_text(tags, "ManufacturerName", spec.manufacturer);
+    }
+    for (int block = 1; block <= (spec.secondBlock ? 2 : 1); ++block) {
+        HDF5WriteGroup& data = nirs.createGroup(std::format("data{}", block));
+        const std::uint64_t samples = spec.times.size();
+        std::vector<double> values;
+        for (std::uint64_t k = 0; k < samples * 2; ++k) {
+            values.push_back(1.0 + static_cast<double>(k));
+        }
+        data.createDataset("dataTimeSeries", HDF5Value::fromFloats(values, {samples, 2}));
+        data.createDataset("time", HDF5Value::fromFloats(spec.times, {samples}));
+        for (int l = 0; l < spec.lists; ++l) {
+            HDF5WriteGroup& list = data.createGroup(std::format("measurementList{}", l + 1));
+            snirf_number(list, "sourceIndex", spec.source);
+            snirf_number(list, "detectorIndex", 1);
+            snirf_number(list, "wavelengthIndex", l + 1);
+            snirf_number(list, "dataType", spec.dataType);
+            snirf_number(list, "dataTypeIndex", spec.typeIndex[static_cast<std::size_t>(l)]);
+            if (spec.dataType == 99999) {
+                snirf_text(list, "dataTypeLabel", spec.labels[static_cast<std::size_t>(l)]);
+            }
+            if (!spec.dataUnit.empty()) {
+                snirf_text(list, "dataUnit", spec.dataUnit);
+            }
+        }
+    }
+    HDF5WriteGroup& probe = nirs.createGroup("probe");
+    probe.createDataset("wavelengths", HDF5Value::fromFloats(spec.wavelengths, {spec.wavelengths.size()}));
+    if (spec.positions3D) {
+        probe.createDataset("sourcePos3D", HDF5Value::fromFloats({10, 20, 30}, {1, 3}));
+        probe.createDataset("detectorPos3D", HDF5Value::fromFloats({30, 20, 10}, {1, 3}));
+    }
+    if (spec.positions2D) {
+        probe.createDataset("sourcePos2D", HDF5Value::fromFloats({10, 20}, {1, 2}));
+        probe.createDataset("detectorPos2D", HDF5Value::fromFloats({30, 20}, {1, 2}));
+    }
+    if (!spec.delays.empty()) {
+        probe.createDataset("timeDelays", HDF5Value::fromFloats(spec.delays, {spec.delays.size()}));
+        probe.createDataset("timeDelayWidths", HDF5Value::fromFloats(std::vector<double>(spec.delays.size(), 2.0), {spec.delays.size()}));
+    }
+    if (!spec.moments.empty()) {
+        probe.createDataset("momentOrders", HDF5Value::fromFloats(spec.moments, {spec.moments.size()}));
+    }
+    if (!spec.landmarks.empty()) {
+        probe.createDataset("landmarkPos3D", HDF5Value::fromFloats(spec.landmarks, {spec.landmarks.size() / 3, 3}));
+        probe.createDataset("landmarkLabels", HDF5Value::fromStrings(spec.landmarkLabels, {spec.landmarkLabels.size()}));
+    }
+    HDF5WriteGroup& stim = nirs.createGroup("stim1");
+    stim.createDataset("data", HDF5Value::fromFloats({0.1, 0.05, 1.0}, {1, 3}));
+    snirf_text(stim, "name", "tap");
+    const std::filesystem::path path = dir.file_path(name);
+    return writer.write(path) ? path : std::filesystem::path();
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -298,6 +399,7 @@ public:
     void readsMNETestingSnirfFiles();
     void writesFilesMNEPythonReads();
     void refusesOtherData();
+    void readsEveryKindOfSnirfData();
 };
 
 //=============================================================================================================
@@ -439,4 +541,98 @@ void TestIoSnirfPython::refusesOtherData()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoSnirfPython, MNE_TEST(readsCommittedFilesLikeMNEPython), MNE_TEST(readsMNETestingSnirfFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherData))
+void TestIoSnirfPython::readsEveryKindOfSnirfData()
+{
+    const TemporaryDirectory dir("test_io_snirf_python");
+    // Continuous wave, the time in ms, the date with its offset, two data blocks of which the first is read
+    SnirfSpec cw;
+    cw.timeUnit = "ms";
+    cw.times = {0.0, 100.0, 200.0};
+    cw.dataUnit = "uV";
+    cw.secondBlock = true;
+    cw.manufacturer = "Gowerlabs";
+    cw.landmarkLabels = {"Nz", "AL", "AR", "Cz"};
+    cw.landmarks = {0, 90, 0, -80, 0, 0, 80, 0, 0, 0, 0, 100};
+    const auto raw = read_raw_snirf(write_snirf(dir, "cw.snirf", cw));
+    MNE_VERIFY(raw.has_value());
+    if (raw) {
+        MNE_VERIFY(raw->info.ch_names == std::vector<std::string>({"S1_D1 760", "S1_D1 850"}) && std::abs(raw->info.sfreq - 10.0f) < 1e-5f);
+        MNE_VERIFY(std::abs(raw->info.chs[0].cal - 1e-6f) < 1e-12f && raw->info.chs[0].coord_frame == FIFFV_COORD_HEAD);
+        // 2021-03-04 05:06:07.25 at +01:30 is 03:36:07.25 UTC
+        MNE_COMPARE(raw->info.meas_date[0], 1614828967);
+        MNE_COMPARE(raw->info.meas_date[1], 250000);
+        MNE_COMPARE(raw->info.dig.size(), std::size_t{4});
+        MNE_COMPARE(raw->annotations.size(), std::size_t{1});
+    }
+    // Head points without fiducials get fiducials on their mean radius
+    SnirfSpec head = cw;
+    head.landmarkLabels = {"Cz", "Oz"};
+    head.landmarks = {0, 0, 100, 0, -100, 0};
+    head.lengthUnit = "cm";
+    const auto headRaw = read_raw_snirf(write_snirf(dir, "head.snirf", head));
+    MNE_VERIFY(headRaw.has_value() && headRaw->info.dig.size() == 5);
+    // Time domain, gated and moments; processed: optical density and haemoglobin; 2D positions
+    SnirfSpec gated;
+    gated.dataType = 201;
+    gated.delays = {100, 200};
+    gated.lengthUnit = "m";
+    gated.positions3D = false;
+    gated.positions2D = true;
+    gated.time = "05:06:07Z";
+    const auto gatedRaw = read_raw_snirf(write_snirf(dir, "gated.snirf", gated));
+    MNE_VERIFY(gatedRaw.has_value() && gatedRaw->info.ch_names[1] == "S1_D1 850 bin200.0");
+    SnirfSpec moments;
+    moments.dataType = 301;
+    moments.moments = {1, 2};
+    moments.time = "05:06:07-0200";
+    const auto momentRaw = read_raw_snirf(write_snirf(dir, "moments.snirf", moments));
+    MNE_VERIFY(momentRaw.has_value() && momentRaw->info.ch_names[0] == "S1_D1 760 moment1");
+    SnirfSpec od;
+    od.dataType = 99999;
+    od.labels = {"dOD", "dOD"};
+    od.dataUnit = "mM";
+    const auto odRaw = read_raw_snirf(write_snirf(dir, "od.snirf", od));
+    MNE_VERIFY(odRaw.has_value() && odRaw->info.ch_names[0] == "S1_D1 760");
+    SnirfSpec hb;
+    hb.dataType = 99999;
+    hb.dataUnit = "umol/L";
+    hb.date = "2021-13-45";
+    const auto hbRaw = read_raw_snirf(write_snirf(dir, "hb.snirf", hb));
+    MNE_VERIFY(hbRaw.has_value() && hbRaw->info.ch_names[1] == "S1_D1 hbr" && hbRaw->info.meas_date[0] == 946684800);
+    // The reader as read_raw() uses it
+    SNIRFReader reader;
+    MNE_VERIFY(reader.open(dir.file_path("cw.snirf")) && reader.open(dir.file_path("cw.snirf")));
+    MNE_VERIFY(reader.channel_count() == 2 && reader.sample_count() == 3 && reader.format_name() == "SNIRF" && reader.supports_extension(".SNIRF"));
+    MNE_VERIFY(std::abs(reader.sfreq() - 10.0f) < 1e-5f && reader.read_raw_segment(0, 2).cols() == 2 && reader.read_raw_segment(2, 1).size() == 0);
+
+    // What MNE-Python does not read either
+    const auto fails = [&](const std::string& name, const std::function<void(SnirfSpec&)>& change, ErrorCode code) {
+        SnirfSpec spec;
+        change(spec);
+        const auto read = read_raw_snirf(write_snirf(dir, name, spec));
+        return !read && read.error().code == code;
+    };
+    MNE_VERIFY(fails("type.snirf", [](SnirfSpec& s) { s.dataType = 2; }, ErrorCode::Unsupported));
+    MNE_VERIFY(fails("timeunit.snirf", [](SnirfSpec& s) { s.timeUnit = "min"; }, ErrorCode::Unsupported));
+    MNE_VERIFY(fails("rate.snirf", [](SnirfSpec& s) { s.times = {0.0}; }, ErrorCode::Format));
+    MNE_VERIFY(fails("one.snirf", [](SnirfSpec& s) { s.wavelengths = {760}; }, ErrorCode::Format));
+    MNE_VERIFY(fails("lists.snirf", [](SnirfSpec& s) { s.lists = 1; }, ErrorCode::Format));
+    MNE_VERIFY(fails("nopos.snirf", [](SnirfSpec& s) { s.positions3D = false; }, ErrorCode::Format));
+    MNE_VERIFY(fails("lengthunit.snirf", [](SnirfSpec& s) { s.lengthUnit = "in"; }, ErrorCode::Unsupported));
+    MNE_VERIFY(fails("dataunit.snirf", [](SnirfSpec& s) { s.dataUnit = "furlong"; }, ErrorCode::Unsupported));
+    MNE_VERIFY(fails("source.snirf", [](SnirfSpec& s) { s.source = 0; }, ErrorCode::Format));
+    MNE_VERIFY(fails("delay.snirf", [](SnirfSpec& s) { s.dataType = 201; }, ErrorCode::Format));
+    MNE_VERIFY(fails("moment.snirf", [](SnirfSpec& s) { s.dataType = 301; }, ErrorCode::Format));
+    MNE_VERIFY(fails("order.snirf", [](SnirfSpec& s) { s.dataType = 301; s.moments = {3, 4}; }, ErrorCode::Unsupported));
+    MNE_VERIFY(fails("label.snirf", [](SnirfSpec& s) { s.dataType = 99999; s.labels = {"mua", "mua"}; }, ErrorCode::Unsupported));
+    const std::filesystem::path notSnirf = dir.file_path("empty.snirf");
+    HDF5Writer empty;
+    empty.root().createGroup("nirs");
+    MNE_VERIFY(empty.write(notSnirf).has_value());
+    MNE_COMPARE(read_raw_snirf(notSnirf).error().code, ErrorCode::Format);
+    MNE_VERIFY(!reader.open(notSnirf));
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoSnirfPython, MNE_TEST(readsCommittedFilesLikeMNEPython), MNE_TEST(readsMNETestingSnirfFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherData), MNE_TEST(readsEveryKindOfSnirfData))

@@ -24,6 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/h5io_variants.h"
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -55,6 +56,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -403,6 +405,49 @@ void TestInvSourceEstimateH5Python::refusesOtherFiles()
         surface.sourceSpaceType = SourceSpaceType::Surface;
         const auto noHemispheres = write_source_estimate_h5(dir.file_path("surface-stc.h5"), surface);
         MNE_VERIFY(!noHemispheres && noHemispheres.error().code == ErrorCode::InvalidArgument);
+        // A discrete estimate keeps its kind
+        SourceEstimate discrete(Eigen::MatrixXd::Ones(2, 2), {VertexIndex(1), VertexIndex(2)}, 0.0f, 0.001f);
+        discrete.sourceSpaceType = SourceSpaceType::Discrete;
+        MNE_VERIFY(write_source_estimate_h5(dir.file_path("discrete-stc.h5"), discrete).has_value());
+        MNE_VERIFY(read_source_estimate_h5(dir.file_path("discrete-stc.h5")).value().sourceSpaceType == SourceSpaceType::Discrete);
+        MixedSourceEstimate empty;
+        MNE_VERIFY(empty.sourceSpaceType == SourceSpaceType::Mixed && empty.data.size() == 0);
+
+        // MNE-Python's estimate with one thing changed, as h5io would have written it
+        int count = 0;
+        const auto changed = [&](const std::function<void(H5ioValue&)>& change) {
+            return read_source_estimate_h5(mne::test::h5io_variant(kData / "surface-stc.h5", "mnepython", dir.file_path(std::format("variant{}-stc.h5", count++)), change));
+        };
+        const auto code = [](const Expected<SourceEstimate>& read) {
+            return read ? ErrorCode::NotFound : read.error().code;
+        };
+        const auto set = [](std::string key, H5ioValue value) {
+            return [k = std::move(key), v = std::move(value)](H5ioValue& state) {
+                state.insert(k, v);
+            };
+        };
+        H5ioValue notArrays = H5ioValue::list();
+        notArrays.append(H5ioValue::integer(1));
+        H5ioValue strings = H5ioValue::list();
+        strings.append(H5ioValue::array(HDF5Value::fromStrings({"a"}, {1})));
+        MNE_COMPARE(code(changed([](H5ioValue& state) { state = H5ioValue::integer(1); })), ErrorCode::Format);
+        MNE_COMPARE(code(changed([](H5ioValue& state) { state = mne::test::h5io_without(state, "tstep"); })), ErrorCode::Format);
+        MNE_COMPARE(code(changed(set("vertices", notArrays))), ErrorCode::Format);
+        MNE_COMPARE(code(changed(set("vertices", strings))), ErrorCode::Format);
+        MNE_COMPARE(code(changed(set("vertices", H5ioValue::array(HDF5Value::fromStrings({"a"}, {1}))))), ErrorCode::Format);
+        MNE_COMPARE(code(changed(set("data", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}}, {1, 1}))))), ErrorCode::Unsupported);
+        MNE_COMPARE(code(changed(set("data", H5ioValue::matrix(Eigen::MatrixXd::Zero(3, 2))))), ErrorCode::Format);
+        // MNE-Python before 0.21: the vertices of all source spaces in one array, of floats
+        const auto older = changed([](H5ioValue& state) {
+            std::vector<double> all;
+            for (const H5ioValue& space : state.find("vertices")->elements()) {
+                const std::vector<double> v = space.array().toDoubles().value_or(std::vector<double>());
+                all.insert(all.end(), v.begin(), v.end());
+            }
+            const std::uint64_t n = all.size();
+            state.insert("vertices", H5ioValue::array(HDF5Value::fromFloats(std::move(all), {n})));
+        });
+        MNE_VERIFY(older && older->spaceSizes.size() == 1 && older->vertices.size() == 7498);
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }

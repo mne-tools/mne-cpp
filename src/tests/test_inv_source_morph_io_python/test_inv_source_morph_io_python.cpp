@@ -22,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/h5io_variants.h"
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -56,6 +57,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -396,6 +398,53 @@ void TestInvSourceMorphIOPython::refusesOtherFiles()
         SourceEstimate other = read_source_estimate_h5(kData / "sample-stc.h5").value();
         other.vertices.front() = VertexIndex(other.vertices.front().value() + 1);
         MNE_VERIFY(surface.apply(other).data.size() == 0);
+
+        // MNE-Python's morphs with one thing changed, as h5io would have written them
+        int count = 0;
+        const auto changed = [&](const std::string& source, const std::function<void(H5ioValue&)>& change) {
+            return read_source_morph(mne::test::h5io_variant(kData / source, "h5io", dir.file_path(std::format("variant{}-morph.h5", count++)), change));
+        };
+        const auto code = [](const Expected<SourceMorph>& read) {
+            return read ? ErrorCode::NotFound : read.error().code;
+        };
+        const auto set = [](std::string key, H5ioValue value) {
+            return [k = std::move(key), v = std::move(value)](H5ioValue& state) {
+                state.insert(k, v);
+            };
+        };
+        const auto drop = [](std::string key) {
+            return [k = std::move(key)](H5ioValue& state) {
+                state = mne::test::h5io_without(state, k);
+            };
+        };
+        const auto ints = [](std::vector<std::int64_t> v) {
+            const std::uint64_t n = v.size();
+            return HDF5Value::fromIntegers(std::move(v), {n});
+        };
+        const H5ioValue broken = H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 1}));
+        const H5ioValue small = H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 1, 1}));
+        MNE_COMPARE(code(changed("surface-morph.h5", drop("kind"))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("surface-morph.h5", set("kind", H5ioValue::string("sphere")))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("surface-morph.h5", drop("morph_mat"))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("surface-morph.h5", set("morph_mat", broken))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("surface-morph.h5", set("morph_mat", small))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("volume-morph.h5", drop("vol_morph_mat"))), ErrorCode::Unsupported);
+        MNE_COMPARE(code(changed("volume-morph.h5", set("vol_morph_mat", H5ioValue::integer(1)))), ErrorCode::Format);
+        MNE_COMPARE(code(changed("volume-morph.h5", set("vol_morph_mat", broken))), ErrorCode::Format);
+        // Files of older MNE-Python: the destination vertices in one array, numbers as arrays
+        const auto older = changed("surface-morph.h5", [](H5ioValue& state) {
+            std::vector<std::int64_t> all;
+            for (const H5ioValue& space : state.find("vertices_to")->elements()) {
+                for (const double v : space.array().toDoubles().value_or(std::vector<double>())) {
+                    all.push_back(static_cast<std::int64_t>(v));
+                }
+            }
+            const std::uint64_t n = all.size();
+            state.insert("vertices_to", H5ioValue::array(HDF5Value::fromIntegers(std::move(all), {n})));
+            state.insert("niter_affine", H5ioValue::array(HDF5Value::fromIntegers({50, 20}, {2})));
+            state.insert("zooms", H5ioValue::array(HDF5Value::fromFloats({5, 5, 5}, {3})));
+        });
+        MNE_VERIFY(older && older->nVerticesTo() == 1284 && older->settings().niterAffine == std::vector<int>({50, 20}) && older->settings().zooms.has_value());
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }

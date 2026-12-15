@@ -22,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/h5io_variants.h"
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -51,6 +52,8 @@
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
+#include <optional>
+#include <functional>
 #include <format>
 #include <string>
 #include <type_traits>
@@ -465,6 +468,7 @@ public:
     void readsMNEPythonFiles();
     void writesFilesMNEPythonReads();
     void refusesOtherFiles();
+    void refusesDamagedObjects();
 };
 
 //=============================================================================================================
@@ -572,4 +576,109 @@ void TestDspTfrIOPython::refusesOtherFiles()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspTfrIOPython, MNE_TEST(readsMNEPythonFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherFiles))
+void TestDspTfrIOPython::refusesDamagedObjects()
+{
+    using mne::test::h5io_variant;
+    using mne::test::h5io_without;
+    const TemporaryDirectory dir("test_dsp_tfr_io_python");
+    int count = 0;
+    // MNE-Python's files with one thing changed, as h5io would have written the changed object
+    const auto variant = [&](const std::string& source, std::string_view title, const std::function<void(H5ioValue&)>& change) {
+        return h5io_variant(kData / source, title, dir.file_path(std::format("variant{}.h5", count++)), change);
+    };
+    const auto code = [](const auto& read) -> std::optional<ErrorCode> {
+        return read ? std::nullopt : std::optional<ErrorCode>(read.error().code);
+    };
+    const auto set = [](std::string key, H5ioValue value) {
+        return [k = std::move(key), v = std::move(value)](H5ioValue& state) {
+            state.insert(k, v);
+        };
+    };
+    const auto drop = [](std::string key) {
+        return [k = std::move(key)](H5ioValue& state) {
+            state = h5io_without(state, k);
+        };
+    };
+    const auto replace = [](H5ioValue value) {
+        return [v = std::move(value)](H5ioValue& state) {
+            state = v;
+        };
+    };
+    const H5ioValue strings = H5ioValue::array(HDF5Value::fromStrings({"a"}, {1}));
+    H5ioValue notTuples = H5ioValue::list();
+    notTuples.append(H5ioValue::integer(1));
+    // TFRs
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", drop("data")))), ErrorCode::Format);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", set("data", H5ioValue::array(HDF5Value::fromComplex({{1.0, 2.0}}, {1})))))), ErrorCode::Unsupported);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", set("data", strings)))), ErrorCode::Format);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", drop("info")))), ErrorCode::Format);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", set("info", H5ioValue::integer(1))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", set("data", H5ioValue::array(HDF5Value::fromFloats({1}, {1, 1, 1, 1, 1})))))), ErrorCode::Unsupported);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", replace(H5ioValue::integer(3))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_tfrs(variant("average-tfr.h5", "mnepython", replace(notTuples)))), ErrorCode::Format);
+    // An entry of write_tfrs without inst_type_str is an Evoked TFR, as read_tfrs takes it
+    const auto older = read_tfrs(variant("conditions-tfr.h5", "mnepython", [](H5ioValue& list) {
+        H5ioValue out = H5ioValue::list();
+        for (const H5ioValue& entry : list.elements()) {
+            H5ioValue pair = H5ioValue::tuple();
+            pair.append(entry.elements()[0]);
+            pair.append(h5io_without(entry.elements()[1], "inst_type_str"));
+            out.append(std::move(pair));
+        }
+        list = std::move(out);
+    }));
+    MNE_VERIFY(older && std::get<AverageTFR>(older->front()).instType == "Evoked");
+    // Spectra
+    H5ioValue tapers = H5ioValue::tuple();
+    for (const char* dim : {"taper", "channel", "freq"}) {
+        tapers.append(H5ioValue::string(dim));
+    }
+    MNE_COMPARE(code(read_spectrum(variant("raw-spectrum.h5", "mnepython", replace(H5ioValue::integer(3))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_spectrum(variant("raw-spectrum.h5", "mnepython", drop("data")))), ErrorCode::Format);
+    MNE_COMPARE(code(read_spectrum(variant("raw-spectrum.h5", "mnepython", drop("info")))), ErrorCode::Format);
+    MNE_COMPARE(code(read_spectrum(variant("raw-spectrum.h5", "mnepython", set("dims", tapers)))), ErrorCode::Unsupported);
+    MNE_COMPARE(code(read_spectrum(variant("raw-spectrum.h5", "mnepython", set("freqs", H5ioValue::vector(Eigen::VectorXd::Zero(3)))))), ErrorCode::Format);
+    // Cross-spectral densities: the upper triangles of 4 channels at 2 frequencies, real ones too
+    MNE_COMPARE(code(read_csd(variant("csd.h5", "conpy", replace(H5ioValue::integer(3))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_csd(variant("csd.h5", "conpy", drop("ch_names")))), ErrorCode::Format);
+    MNE_COMPARE(code(read_csd(variant("csd.h5", "conpy", set("data", H5ioValue::array(HDF5Value::fromFloats({1}, {1})))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_csd(variant("csd.h5", "conpy", set("data", H5ioValue::array(HDF5Value::fromStrings(std::vector<std::string>(20, "a"), {10, 2})))))), ErrorCode::Format);
+    MNE_COMPARE(code(read_csd(variant("csd.h5", "conpy", set("frequencies", H5ioValue::vector(Eigen::VectorXd::Ones(3)))))), ErrorCode::Format);
+    const auto real = read_csd(variant("csd.h5", "conpy", set("data", H5ioValue::array(HDF5Value::fromFloats(std::vector<double>(20, 2.0), {10, 2})))));
+    MNE_VERIFY(real && real->csdByFreq.size() == 2 && real->csdByFreq[1](3, 0) == std::complex<double>(2.0, 0.0));
+
+    // Objects the writers refuse: power, spectra and matrices that do not match their axes
+    const AverageTFR average = std::get<AverageTFR>(read_tfrs(kData / "average-tfr.h5").value().front());
+    AverageTFR wrongShape = average;
+    wrongShape.tfrData.front() = Eigen::MatrixXd::Zero(1, 1);
+    MNE_COMPARE(code(write_tfr(dir.file_path("shape-tfr.h5"), wrongShape)), ErrorCode::InvalidArgument);
+    const EpochsTFR epochs = std::get<EpochsTFR>(read_tfrs(kData / "epochs-tfr.h5").value().front());
+    EpochsTFR noInfo = epochs;
+    noInfo.info.reset();
+    MNE_COMPARE(code(write_tfr(dir.file_path("noinfo-tfr.h5"), noInfo)), ErrorCode::InvalidArgument);
+    EpochsTFR ragged = epochs;
+    ragged.epochData.back().pop_back();
+    MNE_COMPARE(code(write_tfr(dir.file_path("ragged-tfr.h5"), ragged)), ErrorCode::InvalidArgument);
+    EpochsTFR wrongEpoch = epochs;
+    wrongEpoch.epochData.back().front() = Eigen::MatrixXd::Zero(1, 1);
+    MNE_COMPARE(code(write_tfr(dir.file_path("epoch-tfr.h5"), wrongEpoch)), ErrorCode::InvalidArgument);
+    Spectrum spectrum = std::get<Spectrum>(read_spectrum(kData / "raw-spectrum.h5").value());
+    Spectrum spectrumNoInfo = spectrum;
+    spectrumNoInfo.info.reset();
+    MNE_COMPARE(code(write_spectrum(dir.file_path("noinfo-spectrum.h5"), spectrumNoInfo)), ErrorCode::InvalidArgument);
+    spectrum.vecFreqs = Eigen::RowVectorXd::Zero(2);
+    MNE_COMPARE(code(write_spectrum(dir.file_path("freqs-spectrum.h5"), spectrum)), ErrorCode::InvalidArgument);
+    EpochsSpectrum epochSpectra = std::get<EpochsSpectrum>(read_spectrum(kData / "epochs-spectrum.h5").value());
+    EpochsSpectrum epochSpectraNoInfo = epochSpectra;
+    epochSpectraNoInfo.info.reset();
+    MNE_COMPARE(code(write_spectrum(dir.file_path("noinfo-epochs-spectrum.h5"), epochSpectraNoInfo)), ErrorCode::InvalidArgument);
+    epochSpectra.epochPsd.back() = Eigen::MatrixXd::Zero(1, 1);
+    MNE_COMPARE(code(write_spectrum(dir.file_path("ragged-spectrum.h5"), epochSpectra)), ErrorCode::InvalidArgument);
+    CrossSpectralDensity csd = read_csd(kData / "csd.h5").value();
+    csd.vecFreqs = Eigen::RowVectorXd::Zero(5);
+    MNE_COMPARE(code(write_csd(dir.file_path("freqs-csd.h5"), csd)), ErrorCode::InvalidArgument);
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestDspTfrIOPython, MNE_TEST(readsMNEPythonFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherFiles), MNE_TEST(refusesDamagedObjects))

@@ -23,6 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/h5io_variants.h"
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -50,6 +51,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -243,6 +245,22 @@ void TestDspEogRegressionIOPython::refusesOtherFiles()
         const TemporaryDirectory dir("test_dsp_eog_regression_io_python");
         const auto unfitted = write_eog_regression(dir.file_path("unfitted.h5"), EOGRegression());
         MNE_VERIFY(!unfitted && unfitted.error().code == ErrorCode::InvalidArgument);
+        // Picks as channel indices or names, as _picks_to_idx takes them, that do not select coef_'s channels
+        int count = 0;
+        const auto changed = [&](const std::function<void(H5ioValue&)>& change) {
+            const auto read = read_eog_regression(mne::test::h5io_variant(kData / "eog_regression.h5", "h5io", dir.file_path(std::format("variant{}.h5", count++)), change));
+            return read ? ErrorCode::NotFound : read.error().code;
+        };
+        H5ioValue excluded = H5ioValue::list();
+        excluded.append(H5ioValue::string("EEG 001"));
+        MNE_COMPARE(changed([&](H5ioValue& state) {
+                        state.insert("picks", H5ioValue::array(HDF5Value::fromIntegers({0, 1}, {2})));
+                        state.insert("exclude", excluded);
+                    }),
+                    ErrorCode::Format);
+        MNE_COMPARE(changed([](H5ioValue& state) { state.insert("picks", H5ioValue::array(HDF5Value::fromIntegers({100000}, {1}))); }), ErrorCode::Format);
+        MNE_COMPARE(changed([](H5ioValue& state) { state.insert("picks", H5ioValue::array(HDF5Value::fromStrings({"no such channel"}, {1}))); }), ErrorCode::Format);
+        MNE_COMPARE(changed([](H5ioValue& state) { state = mne::test::h5io_without(state, "coef_"); }), ErrorCode::Format);
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }

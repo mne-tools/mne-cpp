@@ -22,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/h5io_variants.h"
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -57,6 +58,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -346,6 +348,70 @@ void TestInvBeamformerIOPython::refusesOtherFiles()
         f.chNames.pop_back();
         const auto mismatch = write_beamformer(dir.file_path("bad-lcmv.h5"), f);
         MNE_VERIFY(!mismatch && mismatch.error().code == ErrorCode::InvalidArgument);
+        Beamformer noKind = read_beamformer(kData / "lcmv-lcmv.h5").value();
+        noKind.kind = "MNE";
+        MNE_COMPARE(write_beamformer(dir.file_path("kind-lcmv.h5"), noKind).error().code, ErrorCode::InvalidArgument);
+        Beamformer spaces = read_beamformer(kData / "lcmv-lcmv.h5").value();
+        spaces.spaceSizes = {1};
+        MNE_COMPARE(write_beamformer(dir.file_path("spaces-lcmv.h5"), spaces).error().code, ErrorCode::InvalidArgument);
+        // The source spaces from the left hemisphere's count, or one space, when the filter has no sizes
+        spaces.spaceSizes.clear();
+        MNE_VERIFY(write_beamformer(dir.file_path("lh-lcmv.h5"), spaces).has_value());
+        spaces.nVerticesLh = -1;
+        MNE_VERIFY(write_beamformer(dir.file_path("one-lcmv.h5"), spaces).has_value());
+        MNE_COMPARE(read_beamformer(dir.file_path("one-lcmv.h5")).value().spaceSizes.size(), std::size_t{1});
+
+        // MNE-Python's filter with one thing changed, as h5io would have written it
+        int count = 0;
+        const auto changed = [&](const std::string& source, const std::function<void(H5ioValue&)>& change) {
+            const auto read = read_beamformer(mne::test::h5io_variant(kData / source, "mnepython", dir.file_path(std::format("variant{}-lcmv.h5", count++)), change));
+            return read ? ErrorCode::NotFound : read.error().code;
+        };
+        const auto set = [](std::string key, H5ioValue value) {
+            return [k = std::move(key), v = std::move(value)](H5ioValue& state) {
+                state.insert(k, v);
+            };
+        };
+        MNE_COMPARE(changed("lcmv-lcmv.h5", [](H5ioValue& state) { state = mne::test::h5io_without(state, "weights"); }), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::integer(1))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::array(HDF5Value::fromStrings({"a"}, {1})))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}}, {1, 1})))), ErrorCode::Unsupported);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::matrix(Eigen::MatrixXd::Zero(42, 3)))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::matrix(Eigen::MatrixXd::Zero(3, 52)))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("whitener", H5ioValue::vector(Eigen::VectorXd::Zero(3)))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("source_nn", H5ioValue::matrix(Eigen::MatrixXd::Zero(42, 2)))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("max_power_ori", H5ioValue::array(HDF5Value::fromStrings({"a"}, {1})))), ErrorCode::Format);
+        // The vertices of MNE-Python before 0.21 (one array), the other options
+        const auto older = read_beamformer(mne::test::h5io_variant(kData / "lcmv-lcmv.h5", "mnepython", dir.file_path("older-lcmv.h5"), [](H5ioValue& state) {
+            Eigen::VectorXd all(42);
+            for (Eigen::Index i = 0; i < 42; ++i) {
+                all[i] = static_cast<double>(i);
+            }
+            state.insert("vertices", H5ioValue::vector(all));
+            state.insert("weight_norm", H5ioValue::string("nai"));
+            state.insert("pick_ori", H5ioValue::string("normal"));
+            state.insert("inversion", H5ioValue::string("single"));
+        }));
+        MNE_VERIFY(older && older->spaceSizes.size() == 1 && older->weightNorm == BeamformerWeightNorm::NAI && older->pickOri == BeamformerPickOri::Normal && older->inversion == BeamformerInversion::Single);
+        const auto other = read_beamformer(mne::test::h5io_variant(kData / "lcmv-lcmv.h5", "mnepython", dir.file_path("other-lcmv.h5"), [](H5ioValue& state) {
+            state.insert("weight_norm", H5ioValue::string("other"));
+            state.insert("pick_ori", H5ioValue::string("other"));
+        }));
+        MNE_VERIFY(other && other->weightNorm == BeamformerWeightNorm::None && other->pickOri == BeamformerPickOri::None);
+        MNE_VERIFY(write_beamformer(dir.file_path("nai-lcmv.h5"), *older).has_value());
+        MNE_VERIFY(write_beamformer(dir.file_path("none-lcmv.h5"), *other).has_value());
+        // The frequencies of a DICS filter as the bins of its CSD
+        const auto binned = read_beamformer(mne::test::h5io_variant(kData / "dics-dics.h5", "mnepython", dir.file_path("binned-dics.h5"), [](H5ioValue& state) {
+            H5ioValue csdState = *state.find("csd");
+            H5ioValue bins = H5ioValue::list();
+            H5ioValue bin = H5ioValue::list();
+            bin.append(H5ioValue::real(10.0));
+            bin.append(H5ioValue::real(12.0));
+            bins.append(std::move(bin));
+            csdState.insert("frequencies", bins);
+            state.insert("csd", csdState);
+        }));
+        MNE_VERIFY(binned && binned->frequencies.size() == 1 && binned->frequencies[0] == 11.0);
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
