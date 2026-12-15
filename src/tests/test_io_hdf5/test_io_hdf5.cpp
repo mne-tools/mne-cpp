@@ -32,6 +32,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <bit>
 #include <exception>
 #include <complex>
@@ -39,8 +40,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -534,6 +537,12 @@ public:
     void refusesWhatItCannotWrite();
     void readsWhatH5ioReads();
     void writesWhatH5ioReads();
+    void describesEveryDatatype();
+    void convertsValuesOnlyAsTheyAre();
+    void refusesValuesItCannotEncode();
+    void listsLinksAndAttributes();
+    void refusesWhatH5ioDidNotWrite();
+    void convertsH5ioObjects();
 };
 
 //=============================================================================================================
@@ -814,4 +823,332 @@ void TestIOHDF5::writesWhatH5ioReads()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads))
+void TestIOHDF5::describesEveryDatatype()
+{
+    // Each class of datatype says what it is, as HDF5's own descriptions (h5dump's) name the types
+    MNE_COMPARE(HDF5Datatype::integer(1, true).description(), std::string("int8"));
+    MNE_COMPARE(HDF5Datatype::integer(2, false, HDF5ByteOrder::BigEndian).description(), std::string("uint16 big-endian"));
+    MNE_COMPARE(HDF5Datatype::floatingPoint(4).description(), std::string("float32 little-endian"));
+    MNE_COMPARE(HDF5Datatype::fixedString(5).description(), std::string("string[5]"));
+    MNE_COMPARE(HDF5Datatype::variableString().description(), std::string("variable-length string"));
+    MNE_COMPARE(HDF5Datatype::complex(4).description(), std::string("complex64"));
+    MNE_COMPARE(HDF5Datatype::boolean().description(), std::string("bool"));
+    const HDF5Datatype colours = HDF5Datatype::enumeration(HDF5Datatype::integer(2, true), {"red", "green"}, {1, 7});
+    MNE_COMPARE(colours.description(), std::string("enum of int16 little-endian"));
+    MNE_VERIFY(colours.isSigned() && !colours.isBoolean() && colours.memberCount() == 2);
+    MNE_COMPARE(colours.memberName(1), std::string("green"));
+    MNE_COMPARE(colours.enumValue(1), std::int64_t{7});
+    MNE_COMPARE(colours.memberName(5), std::string());
+    MNE_COMPARE(colours.enumValue(5), std::int64_t{0});
+    MNE_VERIFY(!colours.memberIndex("blue").has_value());
+    const HDF5Datatype pair = HDF5Datatype::compound(12, {"a", "b"}, {0, 4}, {HDF5Datatype::integer(4, true), HDF5Datatype::floatingPoint(8)});
+    MNE_COMPARE(pair.description(), std::string("compound {a: int32 little-endian, b: float64 little-endian}"));
+    MNE_COMPARE(pair.memberIndex("b").value_or(9), std::size_t{1});
+    MNE_COMPARE(pair.memberOffset(1), std::uint64_t{4});
+    const HDF5Datatype sequence = HDF5Datatype::sequence(HDF5Datatype::integer(4, false));
+    MNE_VERIFY(sequence.typeClass() == HDF5TypeClass::VariableLength && sequence.size() == 16 && !sequence.isString());
+    MNE_COMPARE(sequence.description(), std::string("sequence of uint32 little-endian"));
+    const HDF5Datatype matrix = HDF5Datatype::array(HDF5Datatype::floatingPoint(8), {2, 3});
+    MNE_VERIFY(matrix.typeClass() == HDF5TypeClass::Array && matrix.size() == 48 && matrix.arrayDims() == std::vector<std::uint64_t>({2, 3}));
+    MNE_COMPARE(matrix.description(), std::string("array[2] of float64 little-endian"));
+    const HDF5Datatype blob = HDF5Datatype::opaque(4, "pickle");
+    MNE_COMPARE(blob.tag(), std::string("pickle"));
+    MNE_COMPARE(blob.description(), std::string("opaque[4]"));
+    const HDF5Datatype reference = HDF5Datatype::objectReference();
+    MNE_VERIFY(reference.typeClass() == HDF5TypeClass::Reference && reference.size() == 8);
+    MNE_COMPARE(reference.description(), std::string("object reference"));
+    // Strings know their character set; a type without a base has an empty one
+    MNE_VERIFY(HDF5Datatype::variableString(HDF5CharacterSet::Ascii).characterSet() == HDF5CharacterSet::Ascii);
+    MNE_VERIFY(HDF5Datatype::fixedString(3, HDF5StringPadding::SpacePadded, HDF5CharacterSet::Utf8).characterSet() == HDF5CharacterSet::Utf8);
+    MNE_VERIFY(HDF5Datatype::fixedString(3).isString() && HDF5Datatype::variableString().isString());
+    MNE_VERIFY(HDF5Datatype::integer(4, true).baseType().typeClass() == HDF5TypeClass::Opaque);
+    MNE_VERIFY(HDF5Datatype::integer(4, true).baseType().size() == 0);
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::convertsValuesOnlyAsTheyAre()
+{
+    const HDF5Value grid = HDF5Value::fromFloats({1, 2, 3, 4, 5, 6, 7, 8}, {2, 2, 2});
+    MNE_VERIFY(!grid.isScalar() && !grid.isNull());
+    MNE_COMPARE(grid.toMatrix().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(grid.toVector().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(grid.toString().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(grid.toInteger().error().code, ErrorCode::InvalidArgument);
+    MNE_VERIFY(grid.fields().empty() && grid.field("x") == nullptr);
+    const HDF5Value text = HDF5Value::fromString("abc");
+    MNE_VERIFY(text.isScalar());
+    MNE_COMPARE(text.toDoubles().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(text.toVector().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(HDF5Value::fromUnsigned({7}, {}).toInteger().value(), std::int64_t{7});
+    MNE_COMPARE(HDF5Value::fromUnsigned({~std::uint64_t{0}}, {}).toInteger().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(HDF5Value::fromBools({true}, {}).toInteger().value(), std::int64_t{1});
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::floatingPoint(8)).isNull() && !HDF5Value::null(HDF5Datatype::floatingPoint(8)).isScalar());
+    // An empty value (h5py.Empty) has the kind of its type
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::integer(2, true)).kind() == HDF5ValueKind::Integer);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::integer(2, false)).kind() == HDF5ValueKind::Unsigned);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::boolean()).kind() == HDF5ValueKind::Bool);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::enumeration(HDF5Datatype::integer(1, true), {"a"}, {0})).kind() == HDF5ValueKind::Enum);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::complex()).kind() == HDF5ValueKind::Complex);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::compound(4, {"a"}, {0}, {HDF5Datatype::integer(4, true)})).kind() == HDF5ValueKind::Compound);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::fixedString(2)).kind() == HDF5ValueKind::String);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::variableString()).kind() == HDF5ValueKind::String);
+    MNE_VERIFY(HDF5Value::null(HDF5Datatype::sequence(HDF5Datatype::integer(1, true))).kind() == HDF5ValueKind::Sequence);
+    // Values compare by datatype, shape and elements; NaNs by their bits
+    const double nan = std::bit_cast<double>(std::uint64_t{0x7FF8000000000001ULL});
+    MNE_VERIFY(HDF5Value::fromFloats({nan}, {1}) == HDF5Value::fromFloats({nan}, {1}));
+    MNE_VERIFY(!(HDF5Value::fromFloats({1}, {1}) == HDF5Value::fromFloats({1}, {1}, HDF5Datatype::floatingPoint(4))));
+    MNE_VERIFY(!(HDF5Value::fromFloats({1}, {1}) == HDF5Value::fromFloats({2}, {1})));
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::refusesValuesItCannotEncode()
+{
+    const auto fails = [](HDF5Value value, ErrorCode code, HDF5DatasetOptions options = {}) {
+        HDF5Writer writer;
+        writer.root().createDataset("x", std::move(value), std::move(options));
+        const auto bytes = writer.toBytes();
+        return !bytes && bytes.error().code == code;
+    };
+    // Values that do not fit their type or shape
+    MNE_VERIFY(fails(HDF5Value::fromUnsigned({300}, {1}, HDF5Datatype::integer(1, false)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromUnsigned({1, 2}, {3}, HDF5Datatype::integer(2, false)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({1, 2}, {3}, HDF5Datatype::integer(2, true)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({-1}, {1}, HDF5Datatype::integer(8, false)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({-200}, {1}, HDF5Datatype::integer(1, true)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromComplex({{1.0, 2.0}}, {2}), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromBools({true}, {2}), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromStrings({"a"}, {2}, HDF5Datatype::fixedString(2)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromStrings({"a"}, {2}), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromStrings({"abc"}, {1}, HDF5Datatype::opaque(4)), ErrorCode::InvalidArgument));
+    // Values of another kind than their type
+    MNE_VERIFY(fails(HDF5Value::fromFloats({1}, {1}, HDF5Datatype::integer(4, true)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({1}, {1}, HDF5Datatype::floatingPoint(8)), ErrorCode::InvalidArgument));
+    MNE_VERIFY(fails(HDF5Value::fromFloats({1}, {1}, HDF5Datatype::boolean()), ErrorCode::InvalidArgument));
+    // Types the writer does not store
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({1}, {1}, HDF5Datatype::integer(16, true)), ErrorCode::Unsupported));
+    MNE_VERIFY(fails(HDF5Value::fromIntegers({1}, {1}, HDF5Datatype::compound(4, {"a"}, {0}, {HDF5Datatype::integer(4, true)})), ErrorCode::Unsupported));
+    MNE_VERIFY(fails(HDF5Value::fromStrings({"a"}, {1}, HDF5Datatype::sequence(HDF5Datatype::integer(1, false))), ErrorCode::Unsupported));
+    MNE_VERIFY(fails(HDF5Value::fromFloats({1, 2}, {1}, HDF5Datatype::array(HDF5Datatype::floatingPoint(8), {2})), ErrorCode::Unsupported));
+    // Storage options out of range
+    MNE_VERIFY(fails(HDF5Value::fromFloats({1}, {1}), ErrorCode::InvalidArgument, {.chunk_shape = {}, .deflate_level = 12, .shuffle = false}));
+    MNE_VERIFY(fails(HDF5Value::fromFloats({1, 2}, {2}), ErrorCode::InvalidArgument, {.chunk_shape = {0x80000000u}, .deflate_level = -1, .shuffle = false}));
+    // Groups nested beyond what any reader follows
+    HDF5Writer deep;
+    HDF5WriteGroup* group = &deep.root();
+    for (int i = 0; i < 70; ++i) {
+        group = &group->createGroup("g");
+    }
+    MNE_COMPARE(deep.toBytes().error().code, ErrorCode::InvalidArgument);
+    // An attribute set twice keeps the last value; groups move
+    HDF5Writer twice;
+    HDF5WriteDataset& dataset = twice.root().createDataset("x", HDF5Value::fromFloats({1}, {1}));
+    dataset.setAttribute("unit", HDF5Value::fromString("V"));
+    dataset.setAttribute("unit", HDF5Value::fromString("T"));
+    twice.root().setAttribute("kind", HDF5Value::fromString("a"));
+    twice.root().setAttribute("kind", HDF5Value::fromString("b"));
+    MNE_COMPARE(dataset.attributes().size(), std::size_t{1});
+    HDF5WriteGroup moved(std::move(twice.root()));
+    HDF5WriteGroup target;
+    target = std::move(moved);
+    MNE_COMPARE(target.attributes().size(), std::size_t{1});
+    MNE_COMPARE(target.datasets().size(), std::size_t{1});
+    HDF5Writer reread;
+    reread.root() = std::move(target);
+    const HDF5File file = HDF5File::fromBytes(reread.toBytes().value()).value();
+    MNE_COMPARE(file.root().dataset("x").value().readAttribute("unit").value().toString().value(), std::string("T"));
+    MNE_COMPARE(file.root().readAttribute("kind").value().toString().value(), std::string("b"));
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::listsLinksAndAttributes()
+{
+    try {
+        // Links in the order they were made, which h5py's libver='latest' files track
+        const HDF5File latest = HDF5File::open(kData / "h5py_groups_latest.h5").value();
+        auto byName = latest.root().linkNames();
+        auto byCreation = latest.root().linkNamesInCreationOrder();
+        MNE_VERIFY(byName && byCreation);
+        auto sortedCreation = *byCreation;
+        std::sort(sortedCreation.begin(), sortedCreation.end());
+        MNE_VERIFY(sortedCreation == *byName);
+        // Attributes name their type and shape
+        const HDF5File types = HDF5File::open(kData / "h5py_types_earliest.h5").value();
+        const std::vector<std::string> groups = types.root().linkNames().value();
+        for (const std::string& group : groups) {
+            auto child = types.root().group(group);
+            if (!child) {
+                continue;
+            }
+            const std::vector<std::string> names = child->attributeNames().value();
+            for (const std::string& name : names) {
+                const HDF5Attribute attribute = child->attribute(name).value();
+                MNE_VERIFY(!attribute.datatype().description().empty());
+                MNE_VERIFY(attribute.dataspace().elementCount() == attribute.read().value().size() || attribute.dataspace().kind() == HDF5DataspaceKind::Null);
+            }
+        }
+        MNE_COMPARE(types.root().attribute("no_such").error().code, ErrorCode::NotFound);
+        HDF5Writer writer;
+        writer.root().setAttribute("gain", HDF5Value::fromFloats({1, 2, 3}, {3}, HDF5Datatype::floatingPoint(4)));
+        const HDF5File written = HDF5File::fromBytes(writer.toBytes().value()).value();
+        const HDF5Attribute gain = written.root().attribute("gain").value();
+        MNE_VERIFY(gain.name() == "gain" && gain.datatype() == HDF5Datatype::floatingPoint(4) && gain.dataspace().dims() == std::vector<std::uint64_t>({3}));
+        MNE_COMPARE(types.root().softLinkTarget("int").error().code, ErrorCode::NotFound);
+        MNE_COMPARE(types.root().softLinkTarget("no_such").error().code, ErrorCode::NotFound);
+        MNE_COMPARE(types.root().kindOf("no/such/path").error().code, ErrorCode::NotFound);
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::refusesWhatH5ioDidNotWrite()
+{
+    // Files h5io did not write: every node needs its TITLE, and the TITLE a type h5io knows
+    const auto read = [](const std::function<void(HDF5WriteGroup&)>& fill) {
+        HDF5Writer writer;
+        fill(writer.root());
+        const HDF5File file = HDF5File::fromBytes(writer.toBytes().value()).value();
+        return read_h5io(file.root(), "x");
+    };
+    const auto titled = [](HDF5WriteGroup& group, const std::string& name, const std::string& title, HDF5Value value) {
+        group.createDataset(name, std::move(value)).setAttribute("TITLE", HDF5Value::fromString(title));
+    };
+    const auto bytes = [](std::string_view text) {
+        std::vector<std::uint64_t> values;
+        for (const char c : text) {
+            values.push_back(static_cast<unsigned char>(c));
+        }
+        return HDF5Value::fromUnsigned(std::move(values), {text.size()}, HDF5Datatype::integer(1, false));
+    };
+    MNE_COMPARE(read([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromFloats({1}, {1})); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([](HDF5WriteGroup& g) { g.createGroup("x"); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([](HDF5WriteGroup& g) { g.createGroup("x").setAttribute("TITLE", HDF5Value::fromFloats({1}, {1})); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([](HDF5WriteGroup& g) { g.createGroup("x").setAttribute("TITLE", HDF5Value::fromString("multiarray")); }).error().code, ErrorCode::Unsupported);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "class", bytes("Foo")); }).error().code, ErrorCode::Unsupported);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "pickle", bytes("Foo")); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "json", bytes("{\"a\": ")); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "unicode", HDF5Value::fromFloats({1}, {1})); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "int", HDF5Value::fromFloats({1.5}, {1})); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "int", HDF5Value::fromIntegers({}, {0})); }).error().code, ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "float", HDF5Value::fromStrings({"a"}, {1})); }).error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) {
+                    HDF5WriteGroup& list = g.createGroup("x");
+                    list.setAttribute("TITLE", HDF5Value::fromString("list"));
+                    list.createDataset("idx_0", HDF5Value::fromFloats({1}, {1}));
+                }).error()
+                    .code,
+                ErrorCode::Format);
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) {
+                    HDF5WriteGroup& dict = g.createGroup("x");
+                    dict.setAttribute("TITLE", HDF5Value::fromString("dict"));
+                    dict.createGroup("key_a");
+                }).error()
+                    .code,
+                ErrorCode::Format);
+    // What h5io wrote as numbers of another width, or in older versions, reads as it means
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "int", HDF5Value::fromUnsigned({5}, {1})); }).value().toInteger(), std::int64_t{5});
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) { titled(g, "x", "unicode", HDF5Value::fromIntegers({104, 105}, {2}, HDF5Datatype::integer(1, true))); }).value().text(), std::string("hi"));
+    MNE_COMPARE(read([&](HDF5WriteGroup& g) {
+                    HDF5WriteGroup& matrix = g.createGroup("x");
+                    matrix.setAttribute("TITLE", HDF5Value::fromString("csr_matrix"));
+                    titled(matrix, "data", "ndarray", HDF5Value::fromFloats({1}, {1}));
+                }).error()
+                    .code,
+                ErrorCode::NotFound);
+    const H5ioValue list = read([&](HDF5WriteGroup& g) { titled(g, "x", "json", bytes("[1, 2.5, \"a\", true, null, {\"b\": []}]")); }).value();
+    MNE_VERIFY(list.kind() == H5ioKind::List && list.size() == 6 && list.elements()[1].toDouble() == 2.5 && list.elements()[5].find("b") != nullptr);
+    const H5ioValue scalar = read([&](HDF5WriteGroup& g) { titled(g, "x", "np_int16", HDF5Value::fromIntegers({-3}, {}, HDF5Datatype::integer(2, true))); }).value();
+    MNE_VERIFY(scalar.kind() == H5ioKind::NumpyScalar && scalar.typeName() == "int16" && scalar.toInteger() == -3);
+    const auto sparse = [&](const std::string& format, bool shape, std::vector<double> data, std::vector<std::int64_t> indices, std::vector<std::int64_t> indptr) {
+        return read([&](HDF5WriteGroup& g) {
+            HDF5WriteGroup& matrix = g.createGroup("x");
+            matrix.setAttribute("TITLE", HDF5Value::fromString(format));
+            const std::uint64_t nData = data.size();
+            const std::uint64_t nIndices = indices.size();
+            const std::uint64_t nIndptr = indptr.size();
+            titled(matrix, "data", "ndarray", HDF5Value::fromFloats(data, {nData}));
+            titled(matrix, "indices", "ndarray", HDF5Value::fromIntegers(indices, {nIndices}));
+            titled(matrix, "indptr", "ndarray", HDF5Value::fromIntegers(indptr, {nIndptr}));
+            if (shape) {
+                HDF5WriteGroup& pair = matrix.createGroup("shape");
+                pair.setAttribute("TITLE", HDF5Value::fromString("tuple"));
+                titled(pair, "idx_0", "int", HDF5Value::fromIntegers({2}, {1}));
+            }
+        });
+    };
+    // Old h5io wrote no shape: as scipy, it follows from the indices
+    const H5ioValue csr = sparse("csr_matrix", false, {1, 2}, {0, 2}, {0, 1, 2}).value();
+    MNE_VERIFY(csr.sparseShape() == std::make_pair(std::int64_t{2}, std::int64_t{3}));
+    MNE_COMPARE(csr.toSparseMatrix().value().coeff(1, 2), 2.0);
+    const H5ioValue csc = sparse("csc_matrix", false, {1, 2}, {0, 2}, {0, 1, 2}).value();
+    MNE_VERIFY(csc.sparseShape() == std::make_pair(std::int64_t{3}, std::int64_t{2}));
+    MNE_COMPARE(sparse("csr_matrix", true, {1}, {0}, {0, 1}).error().code, ErrorCode::Format);
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::convertsH5ioObjects()
+{
+    // Numbers convert to the type asked for, as Python's int() and float() do
+    MNE_COMPARE(H5ioValue::real(2.75).toInteger(), std::int64_t{2});
+    MNE_COMPARE(H5ioValue::boolean(true).toDouble(), 1.0);
+    MNE_COMPARE(H5ioValue::string("a").toInteger(), std::int64_t{0});
+    MNE_COMPARE(H5ioValue::string("a").toDouble(), 0.0);
+    MNE_COMPARE(H5ioValue::array(HDF5Value::fromFloats({4.5}, {1})).toInteger(), std::int64_t{4});
+    MNE_COMPARE(H5ioValue::array(HDF5Value::fromFloats({4.5, 1}, {2})).toDouble(), 0.0);
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromIntegers({9}, {})).toDouble(), 9.0);
+    // A numpy scalar knows its numpy type from its datatype
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromUnsigned({1}, {}, HDF5Datatype::integer(2, false))).typeName(), std::string("uint16"));
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromFloats({1}, {}, HDF5Datatype::floatingPoint(4))).typeName(), std::string("float32"));
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromBools({true}, {})).typeName(), std::string("bool"));
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromIntegers({1}, {}, HDF5Datatype::enumeration(HDF5Datatype::integer(1, true), {"a", "b"}, {0, 1}))).typeName(), std::string("int8"));
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromComplex({{1.0, 2.0}}, {})).typeName(), std::string("complex128"));
+    MNE_COMPARE(H5ioValue::numpyScalar(HDF5Value::fromString("a")).typeName(), std::string("void"));
+    // Containers: a key set twice keeps the last value
+    H5ioValue dict = H5ioValue::dict();
+    dict.insert("a", H5ioValue::integer(1));
+    dict.insert("a", H5ioValue::integer(2));
+    MNE_COMPARE(dict.size(), std::size_t{1});
+    MNE_COMPARE(dict.find("a")->toInteger(), std::int64_t{2});
+    H5ioValue list = H5ioValue::list();
+    list.append(H5ioValue::none());
+    MNE_COMPARE(list.size(), std::size_t{1});
+    MNE_VERIFY(list.elements().front().isNone() && &list.array() == &H5ioValue::dict().array());
+    H5ioValue other = H5ioValue::dict();
+    other.insert("b", H5ioValue::integer(2));
+    MNE_VERIFY(!(dict == other));
+    // Only arrays are matrices, only sparse matrices sparse ones
+    MNE_COMPARE(dict.toMatrix().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(dict.toVector().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(dict.toSparseMatrix().error().code, ErrorCode::InvalidArgument);
+    MNE_VERIFY(&dict.sparseIndices() == &dict.array() && &dict.sparseIndptr() == &dict.array());
+    const auto ints = [](std::vector<std::int64_t> v) {
+        const std::uint64_t n = v.size();
+        return HDF5Value::fromIntegers(std::move(v), {n});
+    };
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromStrings({"a"}, {1}), ints({0}), ints({0, 1, 1})).toSparseMatrix().error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 1})).toSparseMatrix().error().code, ErrorCode::Format);
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 2, 1})).toSparseMatrix().error().code, ErrorCode::Format);
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({5}), ints({0, 1, 1})).toSparseMatrix().error().code, ErrorCode::Format);
+    // Objects nested beyond h5io's depth are not written
+    H5ioValue deep = H5ioValue::list();
+    for (int i = 0; i < 80; ++i) {
+        H5ioValue outer = H5ioValue::list();
+        outer.append(std::move(deep));
+        deep = std::move(outer);
+    }
+    HDF5Writer writer;
+    MNE_COMPARE(write_h5io(writer.root(), "h5io", deep).error().code, ErrorCode::InvalidArgument);
+    H5ioValue wrapped = H5ioValue::dict();
+    wrapped.insert("deep", std::move(deep));
+    MNE_COMPARE(write_h5io(writer.root(), "wrapped", wrapped).error().code, ErrorCode::InvalidArgument);
+    MNE_COMPARE(read_h5io(kData / "h5io_objects.h5", "other_title").error().code, ErrorCode::NotFound);
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads), MNE_TEST(describesEveryDatatype), MNE_TEST(convertsValuesOnlyAsTheyAre), MNE_TEST(refusesValuesItCannotEncode), MNE_TEST(listsLinksAndAttributes), MNE_TEST(refusesWhatH5ioDidNotWrite), MNE_TEST(convertsH5ioObjects))
