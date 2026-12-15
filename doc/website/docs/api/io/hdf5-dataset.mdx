@@ -1,0 +1,143 @@
+---
+id: hdf5-dataset
+title: "mne::HDF5Dataset"
+sidebar_label: HDF5Dataset
+sidebar_position: 65
+---
+
+# HDF5Dataset
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_file.h)
+
+`#include <mne/io/hdf5/hdf5_file.h>`
+
+```cpp
+class mne::HDF5Dataset
+```
+
+A dataset: an n-dimensional array of a datatype, stored compact, contiguous or in chunks.
+
+An HDF5 dataset.
+
+```cpp title="src/examples/ex_decoding/main.cpp"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    HDF5Object <|-- HDF5Dataset
+    click HDF5Object href "../../io/hdf5-object/"
+```
+
+---
+
+## Public Methods
+
+### datatype()
+
+**Returns:**
+
+- *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &* — The element type.
+
+---
+
+### dataspace()
+
+**Returns:**
+
+- *const [HDF5Dataspace](/docs/api/io/hdf5-dataspace) &* — The shape.
+
+---
+
+### layout()
+
+**Returns:**
+
+- *HDF5Layout* — How the elements are stored.
+
+---
+
+### chunkIndex()
+
+**Returns:**
+
+- *HDF5ChunkIndex* — How chunks are found.
+
+---
+
+### chunkShape()
+
+**Returns:**
+
+- *std::vector&lt; std::uint64_t &gt;* — The chunk shape (empty if not chunked).
+
+---
+
+### filters()
+
+**Returns:**
+
+- *std::vector&lt; HDF5Filter &gt;* — The filter pipeline, in the order applied on writing.
+
+---
+
+### read()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Value](/docs/api/io/hdf5-value) &gt;* — All elements.
+
+---
+
+### read(start, count)
+
+Reads a block of elements (a hyperslab with stride 1) without reading the rest of a contiguous dataset or the chunks outside the block.
+
+**Parameters:**
+
+- **start** : *std::span&lt; const std::uint64_t &gt;*
+  The first index in each dimension.
+
+- **count** : *std::span&lt; const std::uint64_t &gt;*
+  The number of elements in each dimension.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Value](/docs/api/io/hdf5-value) &gt;* — The block, of shape `count`.
+
+---
+
+## Example
+
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
+- Build target: `ex_decoding` (runs under CTest)
+
+## Used in examples
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 315"
+// The file is plain HDF5: h5io stores the CSP's attributes as members "key_<name>" of the group "mnepython"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+const Expected<MatrixXd> storedFilters = filters ? filters->toMatrix() : Expected<MatrixXd>(std::unexpected(filters.error()));
+ok &= expect(storedFilters && *storedFilters == csp.allFilters(), "the HDF5 dataset holds the CSP's filters bit for bit");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

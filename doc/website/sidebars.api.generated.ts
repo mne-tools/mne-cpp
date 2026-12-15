@@ -100,7 +100,21 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/bids-dataset',
         'api/io/bids-recording',
         'api/io/bci2000-reader',
-        'api/io/bci2000-state'
+        'api/io/bci2000-state',
+        'api/io/hdf5-file',
+        'api/io/hdf5-object',
+        'api/io/hdf5-group',
+        'api/io/hdf5-dataset',
+        'api/io/hdf5-attribute',
+        'api/io/hdf5-datatype',
+        'api/io/hdf5-dataspace',
+        'api/io/hdf5-value',
+        'api/io/hdf5-writer',
+        'api/io/hdf5-write-group',
+        'api/io/hdf5-write-dataset',
+        'api/io/hdf5-dataset-options',
+        'api/io/h5io-value',
+        'api/io/h5io-write-options'
       ],
     },
     {
@@ -283,6 +297,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/gradient-remover',
         'api/dsp/gradient-template-window',
         'api/dsp/reconstruction-rank',
+        'api/dsp/xdawn-transformer',
         'api/dsp/trigger-edge'
       ],
     },

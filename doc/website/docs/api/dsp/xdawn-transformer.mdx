@@ -1,0 +1,81 @@
+---
+id: xdawn-transformer
+title: "mne::XdawnTransformer"
+sidebar_label: XdawnTransformer
+sidebar_position: 100
+---
+
+# XdawnTransformer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/xdawn.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/xdawn.h)
+
+:::info[Python equivalent]
+`mne.decoding.XdawnTransformer` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/xdawn.h>`
+
+```cpp
+struct mne::XdawnTransformer
+```
+
+The xDAWN filters of every class, as MNE-Python's mne.decoding.XdawnTransformer holds them (read and written by `read_xdawn_transformer()` and `write_xdawn_transformer()`): per class an [`Xdawn`](/docs/api/dsp/xdawn) with all its components (one per column of matFilters and matPatterns, in MNE-Python's order) and iTargetEvent the class label.
+
+xDAWN of several classes, as an MNE-Python [`XdawnTransformer`](/docs/api/dsp/xdawn-transformer).
+
+```cpp title="src/examples/ex_dsp_preprocessing/main.cpp"
+XdawnTransformer transformer;
+transformer.classXdawns = {xdawn};
+transformer.nComponents = 1;
+const TemporaryDirectory dir("ex_dsp_preprocessing");
+const Expected<void> saved = write_xdawn_transformer(dir.file_path("xdawn.h5"), transformer); // read_xdawn_transformer() of MNE-Python loads it
+const Expected<XdawnTransformer> loaded = read_xdawn_transformer(dir.file_path("xdawn.h5"));
+```
+
+---
+
+## Public Methods
+
+### transform(matEpoch)
+
+Projects one epoch onto the first nComponents components of each class, class after class (the transform of MNE-Python's [`XdawnTransformer`](/docs/api/dsp/xdawn-transformer)).
+
+**Parameters:**
+
+- **matEpoch** : *const Eigen::MatrixXd &*
+  Epoch data (n_channels x n_samples).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The components (n_classes * nComponents x n_samples).
+
+---
+
+## Example
+
+- Start here: [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+- Full source: [`src/examples/ex_dsp_preprocessing/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_preprocessing/main.cpp)
+- Build target: `ex_dsp_preprocessing` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 224"
+// The xDAWN filters as MNE-Python's XdawnTransformer holds them (one Xdawn per class), saved in its HDF5 format
+XdawnTransformer transformer;
+transformer.classXdawns = {xdawn};
+transformer.nComponents = 1;
+const TemporaryDirectory dir("ex_dsp_preprocessing");
+const Expected<void> saved = write_xdawn_transformer(dir.file_path("xdawn.h5"), transformer); // read_xdawn_transformer() of MNE-Python loads it
+const Expected<XdawnTransformer> loaded = read_xdawn_transformer(dir.file_path("xdawn.h5"));
+ok &= expect(saved && loaded && loaded->transform(epochs[0].data).isApprox(component, 1e-12), "the xDAWN filters read back from their HDF5 file give the same component");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

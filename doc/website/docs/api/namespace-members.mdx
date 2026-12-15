@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 718 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 743 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -159,6 +159,8 @@ landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nas
 - **defaultRowVectorXi** `[var]` in [mne](/docs/api/core/)
 - **defaultTris** `[fn]` in [mne](/docs/api/core/)
 - **defaultVectorXi** `[var]` in [mne](/docs/api/core/)
+- **deflate_compress** `[fn]` in [mne](/docs/api/core/) — Compresses bytes into a zlib stream (RFC 1950: deflate with the zlib header and Adler-32 trailer), as HDF5's deflate filter and PNG store them.
+- **deflate_decompress** `[fn]` in [mne](/docs/api/core/) — Decompresses a zlib stream (RFC 1950).
 - **del_proj** `[fn]` in [mne](/docs/api/core/) — Removes projectors as raw.del_proj(idx): the one at `index`, or every one without an index.
 - **denormals_flushed** `[fn]` in [mne](/docs/api/core/)
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold.
@@ -283,9 +285,20 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **FWD_COILC_PLANAR_GRAD** `[var]` in [mne](/docs/api/core/)
 - **FWD_COILC_UNKNOWN** `[var]` in [mne](/docs/api/core/)
 - **geometry_fits** `[fn]` in [mne](/docs/api/core/) — `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject a stream whose geometry does not fit its channels.
+- **H5ioKind** `[enum]` in [mne](/docs/api/core/) — The Python types h5io maps to HDF5, by the TITLE h5io gives their group or dataset.
 - **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
+- **HDF5ByteOrder** `[enum]` in [mne](/docs/api/core/) — The byte order of a numeric datatype.
+- **HDF5CharacterSet** `[enum]` in [mne](/docs/api/core/) — The character set of a string.
+- **HDF5ChunkIndex** `[enum]` in [mne](/docs/api/core/) — How a chunked dataset finds its chunks (HDF5 File Format Specification 3.0, IV.A.2.i).
+- **HDF5DataspaceKind** `[enum]` in [mne](/docs/api/core/) — The kinds of dataspaces.
+- **HDF5Filter** `[enum]` in [mne](/docs/api/core/) — The filters of a chunk's pipeline, with their HDF5 identifiers.
+- **HDF5Layout** `[enum]` in [mne](/docs/api/core/) — How a dataset stores its elements.
+- **HDF5ObjectKind** `[enum]` in [mne](/docs/api/core/) — What a link of a group points to.
+- **HDF5StringPadding** `[enum]` in [mne](/docs/api/core/) — How a string fills its fixed size.
+- **HDF5TypeClass** `[enum]` in [mne](/docs/api/core/) — The datatype classes of the HDF5 File Format Specification 3.0, section IV.A.2.d, with their numbers.
+- **HDF5ValueKind** `[enum]` in [mne](/docs/api/core/) — What an [`HDF5Value`](/docs/api/io/hdf5-value) holds, by the meaning of its datatype.
 - **head_pos_to_trans_rot_t** `[fn]` in [mne](/docs/api/core/) — Converts head positions to translations, rotation matrices and times as mne.chpi.head_pos_to_trans_rot_t(quats) (quat_to_rot of the quaternion's vector part, its scalar part the non-negative root).
 - **HeadPointKind** `[enum]` in [mne](/docs/api/core/) — The kinds of digitized points a [`HeadToMriFit`](/docs/api/fwd/head-to-mri-fit) uses.
 - **hilbert_envelope** `[fn]` in [mne](/docs/api/core/) — The amplitude envelope of every row as raw.apply_hilbert(n_fft, envelope=True): the magnitude of `apply_hilbert()`.
@@ -502,6 +515,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_annotations_json** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a JSON file (\{"annotations": [\{"onset", "duration", "description", "channel_names", "comment", "extras"\}, ...]\}).
 - **read_bad_channels_file** `[fn]` in [mne](/docs/api/core/) — Read bad channel names from a plain text file (one name per line, '#' comments skipped).
 - **read_cov** `[fn]` in [mne](/docs/api/core/) — Reads the noise covariance stored in a FIFF file, like `mne.read_cov`.
+- **read_csp** `[fn]` in [mne](/docs/api/core/) — Reads a [`CSP`](/docs/api/ml/csp) that mne.decoding.CSP.save() wrote (mne.decoding.read_csp).
 - **read_dicom** `[fn]` in [mne](/docs/api/core/) — Reads a DICOM image with uncompressed little-endian pixels.
 - **read_dig_captrak** `[fn]` in [mne](/docs/api/core/) — Reads a BrainVision CapTrak .bvct file, as mne.channels.read_dig_captrak does: the electrodes named Nasion, LPA and RPA are the cardinal points, every other one an EEG electrode.
 - **read_dig_dat** `[fn]` in [mne](/docs/api/core/) — Reads a Neuroscan .dat electrode file ("name number x y z" per line), as mne.channels.read_dig_dat does: point numbers 78, 76 and 82 are the nasion, LPA and RPA, 67 (the centroid) is skipped, and the coordinates are kept as they are.
@@ -517,6 +531,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_evoked** `[fn]` in [mne](/docs/api/core/) — Reads one evoked data set of a FIFF file, like `mne.read_evokeds`.
 - **read_evokeds** `[fn]` in [mne](/docs/api/core/) — Reads evoked data sets of a FIFF file in one pass, like `mne.read_evokeds`.
 - **read_file_bytes** `[fn]` in [mne](/docs/api/core/) — Reads a whole file, decompressing it if asked to.
+- **read_h5io** `[fn]` in [mne](/docs/api/core/) — Reads what h5io.write_hdf5() wrote (read_hdf5(fname, title, slash="replace")).
+- **read_h5io** `[fn]` in [mne](/docs/api/core/) — Reads the h5io object stored under `name` in `group`.
 - **read_head_surface** `[fn]` in [mne](/docs/api/core/) — Reads a head surface: the head surface of a BEM file (.fif), or a FreeSurfer surface in mm (lh.seghead, outer_skin.surf), as a BEM surface of the head (id 4) in MRI surface RAS, m.
 - **read_implantation_bids** `[fn]` in [mne](/docs/api/core/) — Read a BIDS iEEG `*_electrodes.tsv` into an implantation.
 - **read_info** `[fn]` in [mne](/docs/api/core/) — Reads the measurement info of a FIFF file, as mne.io.read_info: the FIFFB_MEAS_INFO block of its first measurement, without the data.
@@ -540,12 +556,15 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_scalp_vertices** `[fn]` in [mne](/docs/api/core/) — Reads the vertices of a head surface for a [`HeadToMriFit`](/docs/api/fwd/head-to-mri-fit) as MNE-Python's coregistration reads them: a FreeSurfer surface's millimetres in double precision times 1e-3, a BEM file's stored metres.
 - **read_setting** `[fn]` in [mne](/docs/api/core/)
 - **read_settings_object** `[fn]` in [mne](/docs/api/core/)
+- **read_spoc** `[fn]` in [mne](/docs/api/core/)
+- **read_ssd** `[fn]` in [mne](/docs/api/core/) — Reads an [`SSD`](/docs/api/ml/ssd) that mne.decoding.SSD.save() wrote (mne.decoding.read_ssd).
 - **read_text_file** `[fn]` in [mne](/docs/api/core/) — Reads a whole file as text, byte for byte (no line-ending or encoding conversion).
 - **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the first coordinate transform of a FIFF file, as `mne.read_trans`.
 - **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the transform between two coordinate frames from a FIFF file; one stored the other way round is returned inverted.
 - **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the transform between two coordinate frames from a block of an open FIFF stream; one stored the other way round is returned inverted.
 - **read_trans_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a transform from a text file of four rows, rotation and translation in mm, as MNE-C writes it.
 - **read_trans_chain** `[fn]` in [mne](/docs/api/core/) — Takes every transform of the chain stored in a FIFF file, such as a `-trans.fif` file or a `COR.fif` MRI set (MNE-C mne_collect_transforms), into a transform set.
+- **read_xdawn_transformer** `[fn]` in [mne](/docs/api/core/)
 - **read_xfm** `[fn]` in [mne](/docs/api/core/) — Reads the linear transform of a FreeSurfer/MNI .xfm file as it is stored, in double precision, as MNE-Python's _read_fs_xfm does.
 - **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
 - **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — Applies SSP projectors and reconstructs the projected signal in sensor space, as mne.io.Raw.reconstruct_proj, mne.Epochs.reconstruct_proj and mne.Evoked.reconstruct_proj (geometry-based, forward=None; the overloads with a [`Forward`](/docs/api/fwd/forward) use a forward solution instead): `projs`, or all projectors of `info` when there are none, are applied to the data and marked active; then the good MEG channels and the good EEG channels each are mapped onto themselves through the field of a sphere about `origin` (`FieldMap::computeSensorMapping()`), which restores the part of the field that the projectors removed but a spherical head can produce.
@@ -716,6 +735,7 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Writes onset, duration and description of the annotations to a CSV file.
 - **write_annotations_json** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a JSON file.
 - **write_cov** `[fn]` in [mne](/docs/api/core/) — Writes a covariance to a new FIFF file, like `mne.write_cov`.
+- **write_csp** `[fn]` in [mne](/docs/api/core/)
 - **write_dicom** `[fn]` in [mne](/docs/api/core/) — Writes an MR image as a DICOM file with 16-bit signed pixels, raw = round((value - intercept) / slope) clamped to the 16-bit range, with the tags [`DICOMImage`](/docs/api/io/dicom-image) holds (a mosaic with Siemens' private tag), e.g.
 - **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a new FIFF file, in a measurement info block, as mne.io.write_dig.
 - **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a FIFF stream: a measurement info block with the FIFFB_ISOTRAK block of the points.
@@ -724,6 +744,8 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_events_fif** `[fn]` in [mne](/docs/api/core/) — Writes events to a FIFF file.
 - **write_evokeds** `[fn]` in [mne](/docs/api/core/) — Writes evoked data sets to a FIFF file, like `mne.write_evokeds`.
 - **write_file_bytes** `[fn]` in [mne](/docs/api/core/) — Replaces a file with the given bytes.
+- **write_h5io** `[fn]` in [mne](/docs/api/core/) — Writes `value` as h5io.write_hdf5(fname, value, title=title, slash="replace") does, so h5io reads it back.
+- **write_h5io** `[fn]` in [mne](/docs/api/core/) — Adds `value` under `name` to a group of a file being written, as h5io does.
 - **write_instance_file** `[fn]` in [mne](/docs/api/core/) — Writes the instance file instances/&lt;application&gt;-&lt;pid&gt;.json (atomically: a temporary file renamed), readable and writable by the owner only; creates the folder.
 - **write_json_object_file** `[fn]` in [mne](/docs/api/core/) — Writes a JSON object to a file atomically: into &lt;file&gt;.tmp, which then replaces the file.
 - **write_mat_file** `[fn]` in [mne](/docs/api/core/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
@@ -732,6 +754,9 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Writes MRI fiducials, as mne.io.write_fiducials with coord_frame "mri".
 - **write_raw_fif** `[fn]` in [mne](/docs/api/core/) — Save raw data to a FIFF file, optionally with decimation and channel picking.
 - **write_setting** `[fn]` in [mne](/docs/api/core/) — Sets one key of a section and keeps everything else of the file; the file is replaced at once, so a reader never sees half of it.
+- **write_spoc** `[fn]` in [mne](/docs/api/core/)
+- **write_ssd** `[fn]` in [mne](/docs/api/core/)
 - **write_text_file** `[fn]` in [mne](/docs/api/core/) — Replaces a file with the given text, byte for byte, so "\n" stays LF on every platform.
 - **write_trans** `[fn]` in [mne](/docs/api/core/) — Writes a transform to a new FIFF file, as `mne.write_trans`.
 - **write_trans_chain** `[fn]` in [mne](/docs/api/core/) — Writes every non-empty transform of a transform set, head -&gt; MRI first.
+- **write_xdawn_transformer** `[fn]` in [mne](/docs/api/core/)

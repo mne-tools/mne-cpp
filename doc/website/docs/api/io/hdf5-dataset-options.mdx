@@ -1,0 +1,32 @@
+---
+id: hdf5-dataset-options
+title: "mne::HDF5DatasetOptions"
+sidebar_label: HDF5DatasetOptions
+sidebar_position: 73
+---
+
+# HDF5DatasetOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_writer.h)
+
+`#include <mne/io/hdf5/hdf5_writer.h>`
+
+```cpp
+struct mne::HDF5DatasetOptions
+```
+
+How a dataset is stored.
+
+Without chunks and filters it is contiguous; deflate or shuffle make it chunked, in one chunk of the dataset's shape unless `chunk_shape` is given (as h5py's create_dataset(chunks=...)).
+
+Storage options of a dataset the writer creates.
+
+---
+
+## Example
+
+No example of its own: Plain storage options of HDF5Writer's datasets. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

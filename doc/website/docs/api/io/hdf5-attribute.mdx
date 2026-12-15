@@ -1,0 +1,64 @@
+---
+id: hdf5-attribute
+title: "mne::HDF5Attribute"
+sidebar_label: HDF5Attribute
+sidebar_position: 66
+---
+
+# HDF5Attribute
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_file.h)
+
+`#include <mne/io/hdf5/hdf5_file.h>`
+
+```cpp
+class mne::HDF5Attribute
+```
+
+An attribute of a group or dataset: its name, datatype, dataspace and value.
+
+An HDF5 attribute.
+
+---
+
+## Public Methods
+
+### name()
+
+**Returns:**
+
+- *const std::string &* — The name.
+
+---
+
+### datatype()
+
+**Returns:**
+
+- *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &* — The datatype.
+
+---
+
+### dataspace()
+
+**Returns:**
+
+- *const [HDF5Dataspace](/docs/api/io/hdf5-dataspace) &* — The dataspace.
+
+---
+
+### read()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Value](/docs/api/io/hdf5-value) &gt;* — The value.
+
+---
+
+## Example
+
+No example of its own: An attribute of an HDF5 group or dataset. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

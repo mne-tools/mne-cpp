@@ -1,0 +1,430 @@
+---
+id: hdf5-datatype
+title: "mne::HDF5Datatype"
+sidebar_label: HDF5Datatype
+sidebar_position: 67
+---
+
+# HDF5Datatype
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_datatype.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_datatype.h)
+
+`#include <mne/io/hdf5/hdf5_datatype.h>`
+
+```cpp
+class mne::HDF5Datatype
+```
+
+The datatype of HDF5 elements, as the datatype message of the HDF5 File Format Specification 3.0 (IV.A.2.d) describes it: its class, size and properties, and for compounds, enums, variable-length types and arrays the member and base types.
+
+The reader decodes it from files; the writer encodes the types the factories make.
+
+The element type of an HDF5 dataset or attribute.
+
+---
+
+## Public Methods
+
+### HDF5Datatype()
+
+An empty opaque type of size 0, the type of nothing.
+
+---
+
+### typeClass()
+
+**Returns:**
+
+- *HDF5TypeClass* — The datatype class.
+
+---
+
+### size()
+
+**Returns:**
+
+- *std::size_t* — Bytes per element as stored (16 for a variable-length element).
+
+---
+
+### byteOrder()
+
+**Returns:**
+
+- *HDF5ByteOrder* — The byte order of a numeric type (of the base type of an enum).
+
+---
+
+### isSigned()
+
+**Returns:**
+
+- *bool* — Whether a fixed-point type (or the base type of an enum) is signed.
+
+---
+
+### isVariableString()
+
+**Returns:**
+
+- *bool* — Whether this is a variable-length string.
+
+---
+
+### isString()
+
+**Returns:**
+
+- *bool* — Whether this is a string, of fixed or variable length.
+
+---
+
+### padding()
+
+**Returns:**
+
+- *HDF5StringPadding* — The padding of a string type.
+
+---
+
+### characterSet()
+
+**Returns:**
+
+- *HDF5CharacterSet* — The character set of a string type.
+
+---
+
+### isComplex()
+
+**Returns:**
+
+- *bool* — Whether this is h5py's complex number: a compound of two equal floating-point members r and i.
+
+---
+
+### isBoolean()
+
+**Returns:**
+
+- *bool* — Whether this is h5py's bool: an enum of a 1-byte integer with FALSE = 0 and TRUE = 1.
+
+---
+
+### memberCount()
+
+**Returns:**
+
+- *std::size_t* — The members of a compound or enum.
+
+---
+
+### memberName(i)
+
+**Parameters:**
+
+- **i** : *std::size_t*
+  A member.
+
+**Returns:**
+
+- *const std::string &* — The name of member `i`.
+
+---
+
+### memberOffset(i)
+
+**Parameters:**
+
+- **i** : *std::size_t*
+  A member.
+
+**Returns:**
+
+- *std::uint64_t* — The byte offset of compound member `i`.
+
+---
+
+### memberType(i)
+
+**Parameters:**
+
+- **i** : *std::size_t*
+  A member.
+
+**Returns:**
+
+- *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &* — The type of compound member `i`.
+
+---
+
+### enumValue(i)
+
+**Parameters:**
+
+- **i** : *std::size_t*
+  A member.
+
+**Returns:**
+
+- *std::int64_t* — The value of enum member `i`.
+
+---
+
+### memberIndex(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A member name.
+
+**Returns:**
+
+- *std::optional&lt; std::size_t &gt;* — The member of that name.
+
+---
+
+### baseType()
+
+**Returns:**
+
+- *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &* — The base type of an enum, variable-length type or array.
+
+---
+
+### arrayDims()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — The shape of an array type.
+
+---
+
+### tag()
+
+**Returns:**
+
+- *const std::string &* — The tag of an opaque type.
+
+---
+
+### floatLayout()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint32_t &gt; &* — The floating-point layout: bit offset, precision, exponent location and size, mantissa location and size, bias.
+
+---
+
+### description()
+
+**Returns:**
+
+- *std::string* — A short description such as "int32 little-endian" or "compound \{r: float64, i: float64\}".
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &*
+  Another type.
+
+**Returns:**
+
+- *bool* — Whether both describe the same type.
+
+---
+
+## Static Methods
+
+### integer(size, isSigned, order)
+
+**Parameters:**
+
+- **size** : *std::size_t*
+  Bytes per value: 1, 2, 4 or 8.
+
+- **isSigned** : *bool*
+  Whether the integer is signed (two's complement).
+
+- **order** : *HDF5ByteOrder*
+  The byte order.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A fixed-point type.
+
+---
+
+### floatingPoint(size, order)
+
+**Parameters:**
+
+- **size** : *std::size_t*
+  Bytes per value: 2 (IEEE half), 4 (single) or 8 (double).
+
+- **order** : *HDF5ByteOrder*
+  The byte order.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — An IEEE 754 floating-point type.
+
+---
+
+### fixedString(size, padding, charset)
+
+**Parameters:**
+
+- **size** : *std::size_t*
+  Bytes per string.
+
+- **padding** : *HDF5StringPadding*
+  How shorter strings are padded.
+
+- **charset** : *HDF5CharacterSet*
+  The character set.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A fixed-length string type.
+
+---
+
+### variableString(charset)
+
+**Parameters:**
+
+- **charset** : *HDF5CharacterSet*
+  The character set (h5py writes Python's str as UTF-8).
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A NUL-terminated variable-length string type.
+
+---
+
+### complex(componentSize)
+
+**Parameters:**
+
+- **componentSize** : *std::size_t*
+  4 (numpy complex64) or 8 (complex128).
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — h5py's complex type, a compound of the floats "r" and "i".
+
+---
+
+### boolean()
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — h5py's bool: an enum of int8 with FALSE = 0 and TRUE = 1.
+
+---
+
+### enumeration(base, names, values)
+
+**Parameters:**
+
+- **base** : *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &*
+  The integer type of the values.
+
+- **names** : *std::vector&lt; std::string &gt;*
+  The names of the members.
+
+- **values** : *std::vector&lt; std::int64_t &gt;*
+  The value of each member.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — An enum type.
+
+---
+
+### compound(size, names, offsets, types)
+
+**Parameters:**
+
+- **size** : *std::size_t*
+  Bytes per record.
+
+- **names** : *std::vector&lt; std::string &gt;*
+  Member names.
+
+- **offsets** : *std::vector&lt; std::uint64_t &gt;*
+  Byte offset of each member in the record.
+
+- **types** : *std::vector&lt; [HDF5Datatype](/docs/api/io/hdf5-datatype) &gt;*
+  Type of each member.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A compound type.
+
+---
+
+### sequence(base)
+
+**Parameters:**
+
+- **base** : *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &*
+  The element type.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A variable-length sequence of `base`.
+
+---
+
+### array(base, dims)
+
+**Parameters:**
+
+- **base** : *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &*
+  The element type.
+
+- **dims** : *std::vector&lt; std::uint64_t &gt;*
+  The array shape.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — A fixed-size array of `base`.
+
+---
+
+### opaque(size, tag)
+
+**Parameters:**
+
+- **size** : *std::size_t*
+  Bytes per value.
+
+- **tag** : *std::string*
+  The ASCII tag.
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — An opaque type.
+
+---
+
+### objectReference()
+
+**Returns:**
+
+- *[HDF5Datatype](/docs/api/io/hdf5-datatype)* — An object reference (the address of the referenced object header).
+
+---
+
+## Example
+
+No example of its own: The element type of HDF5 data. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

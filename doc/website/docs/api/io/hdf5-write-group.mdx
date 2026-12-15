@@ -1,0 +1,118 @@
+---
+id: hdf5-write-group
+title: "mne::HDF5WriteGroup"
+sidebar_label: HDF5WriteGroup
+sidebar_position: 71
+---
+
+# HDF5WriteGroup
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_writer.h)
+
+`#include <mne/io/hdf5/hdf5_writer.h>`
+
+```cpp
+class mne::HDF5WriteGroup
+```
+
+A group the writer creates: its groups, datasets and attributes.
+
+Names are checked when the file is written: they must be non-empty, without "/", and unique in their group.
+
+A group of an HDF5 file being written.
+
+---
+
+## Public Methods
+
+### HDF5WriteGroup()
+
+---
+
+### ~HDF5WriteGroup()
+
+---
+
+### HDF5WriteGroup()
+
+---
+
+### operator=()
+
+---
+
+### createGroup(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  The link name.
+
+**Returns:**
+
+- *HDF5WriteGroup &* — The new group, owned by this one.
+
+---
+
+### createDataset(name, value, options)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  The link name.
+
+- **value** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  The elements, with their datatype and shape.
+
+- **options** : *[HDF5DatasetOptions](/docs/api/io/hdf5-dataset-options)*
+  How to store them.
+
+**Returns:**
+
+- *[HDF5WriteDataset](/docs/api/io/hdf5-write-dataset) &* — The new dataset, owned by this group.
+
+---
+
+### setAttribute(name, value)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  The attribute name.
+
+- **value** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  Its value.
+
+---
+
+### groups()
+
+**Returns:**
+
+- *const std::vector&lt; std::pair&lt; std::string, std::unique_ptr&lt; HDF5WriteGroup &gt; &gt; &gt; &* — The groups.
+
+---
+
+### datasets()
+
+**Returns:**
+
+- *const std::vector&lt; std::pair&lt; std::string, std::unique_ptr&lt; [HDF5WriteDataset](/docs/api/io/hdf5-write-dataset) &gt; &gt; &gt; &* — The datasets.
+
+---
+
+### attributes()
+
+**Returns:**
+
+- *const std::vector&lt; std::pair&lt; std::string, [HDF5Value](/docs/api/io/hdf5-value) &gt; &gt; &* — The attributes.
+
+---
+
+## Example
+
+No example of its own: A group of an HDF5 file being written. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

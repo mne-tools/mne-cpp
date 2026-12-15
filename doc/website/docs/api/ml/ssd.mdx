@@ -171,6 +171,61 @@ Reconstructs M/EEG signals from which the dynamics described by the excluded com
 
 ---
 
+### allFilters()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — All filters, one per row (MNE-Python's filters_).
+
+---
+
+### allPatterns()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — All patterns, one per row (MNE-Python's patterns_).
+
+---
+
+### bands()
+
+**Returns:**
+
+- *const Eigen::Vector&lt; double, 5 &gt; &* — Sampling frequency, signal band, noise band (Hz).
+
+---
+
+## Static Methods
+
+### fromDecomposition(filters, patterns, eigenvalues, nComponents, bands)
+
+An [`SSD`](/docs/api/ml/ssd) fitted elsewhere, e.g.
+
+by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply are then MNE-Python's (without return_filtered).
+
+**Parameters:**
+
+- **filters** : *Eigen::MatrixXd*
+  All spatial filters, one per row, in MNE-Python's order (filters_); the first `nComponents` transform.
+
+- **patterns** : *Eigen::MatrixXd*
+  All spatial patterns, one per row (patterns_).
+
+- **eigenvalues** : *Eigen::VectorXd*
+  The generalized eigenvalues (evals_).
+
+- **nComponents** : *int*
+  The components that transform (n_components).
+
+- **bands** : *const Eigen::Vector&lt; double, 5 &gt; &*
+  The sampling frequency, the signal band and the noise band (Hz), as `fit()` took them.
+
+**Returns:**
+
+- *[SSD](/docs/api/ml/ssd)* — The fitted [`SSD`](/docs/api/ml/ssd).
+
+---
+
 ## Example
 
 - Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
@@ -183,7 +238,7 @@ Reconstructs M/EEG signals from which the dynamics described by the excluded com
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 289"
+````cpp title="src/examples/ex_decoding/main.cpp, line 294"
 SSD ssd(2);
 ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
 const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first

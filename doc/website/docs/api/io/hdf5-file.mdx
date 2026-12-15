@@ -1,0 +1,130 @@
+---
+id: hdf5-file
+title: "mne::HDF5File"
+sidebar_label: HDF5File
+sidebar_position: 62
+---
+
+# HDF5File
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_file.h)
+
+`#include <mne/io/hdf5/hdf5_file.h>`
+
+```cpp
+class mne::HDF5File
+```
+
+An HDF5 file opened for reading, as the HDF5 File Format Specification 3.0 describes it: superblock versions 0 to 3, object headers versions 1 and 2, groups by symbol table or link messages (compact and dense), attributes (compact and dense), every datatype h5py and h5io write, compact, contiguous and chunked layouts with every chunk index and the deflate, shuffle and Fletcher-32 filters.
+
+Every offset, size and count read from the file is checked against the file and against limits, so a damaged or hostile file gives an [`Error`](/docs/api/base/error), never a crash.
+
+The handles (groups, datasets, attributes) share the file; one file and its handles belong to one thread.
+
+An HDF5 file, read without libhdf5.
+
+```cpp title="src/examples/ex_decoding/main.cpp"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+```
+
+---
+
+## Public Methods
+
+### superblockVersion()
+
+**Returns:**
+
+- *int* — The superblock version, 0 to 3.
+
+---
+
+### superblockOffset()
+
+**Returns:**
+
+- *std::uint64_t* — Where the superblock is (after a user block).
+
+---
+
+### root()
+
+**Returns:**
+
+- *[HDF5Group](/docs/api/io/hdf5-group)* — The root group.
+
+---
+
+### pathOf(address)
+
+**Parameters:**
+
+- **address** : *std::uint64_t*
+  An object header address, e.g. of a reference.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::string &gt;* — The path of the object there.
+
+---
+
+## Static Methods
+
+### open(path)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5File](/docs/api/io/hdf5-file) &gt;* — The file, or an Io or Format error.
+
+---
+
+### fromBytes(bytes)
+
+**Parameters:**
+
+- **bytes** : *std::vector&lt; std::byte &gt;*
+  The file in memory.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5File](/docs/api/io/hdf5-file) &gt;* — The file, or a Format error.
+
+---
+
+## Example
+
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
+- Build target: `ex_decoding` (runs under CTest)
+
+## Used in examples
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 315"
+// The file is plain HDF5: h5io stores the CSP's attributes as members "key_<name>" of the group "mnepython"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+const Expected<MatrixXd> storedFilters = filters ? filters->toMatrix() : Expected<MatrixXd>(std::unexpected(filters.error()));
+ok &= expect(storedFilters && *storedFilters == csp.allFilters(), "the HDF5 dataset holds the CSP's filters bit for bit");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

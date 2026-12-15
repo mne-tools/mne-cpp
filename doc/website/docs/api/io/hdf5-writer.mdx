@@ -1,0 +1,63 @@
+---
+id: hdf5-writer
+title: "mne::HDF5Writer"
+sidebar_label: HDF5Writer
+sidebar_position: 70
+---
+
+# HDF5Writer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_writer.h)
+
+`#include <mne/io/hdf5/hdf5_writer.h>`
+
+```cpp
+class mne::HDF5Writer
+```
+
+Writes an HDF5 file of the subset h5py reads and h5py writes by default (libver earliest): superblock version 0, version 1 object headers, groups as symbol tables (version 1 B-trees, local heaps), attributes in the object header (up to 64 KiB each), contiguous and chunked datasets (a version 1 B-tree of chunks, deflate and shuffle), variable-length strings in the global heap, scalar, simple and null dataspaces.
+
+The values can be fixed-point and floating-point numbers (4 and 8 bytes), h5py's complex numbers and bools, enums, fixed-length and variable-length strings and opaque values. The same tree always gives the same bytes.
+
+Writes HDF5 files without libhdf5.
+
+---
+
+## Public Methods
+
+### root()
+
+**Returns:**
+
+- *[HDF5WriteGroup](/docs/api/io/hdf5-write-group) &* — The root group to fill.
+
+---
+
+### toBytes()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; std::byte &gt; &gt;* — The file; an InvalidArgument error for a bad name or value, Unsupported for a value it cannot store.
+
+---
+
+### write(path)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Where to write (an existing file is replaced).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or the error.
+
+---
+
+## Example
+
+No example of its own: Writes HDF5 files h5py reads. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

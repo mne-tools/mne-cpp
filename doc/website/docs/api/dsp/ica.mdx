@@ -315,12 +315,22 @@ Fits [`ICA`](/docs/api/dsp/ica) to a recording as mne.preprocessing.ICA(...).fit
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 157"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 159"
 const ICA ica = ICA::run(mixed, 3);                         // FastICA, logcosh, fixed seed
 const MatrixXd cleaned = ica.excludeComponents(mixed, {0}); // drop component 0, back-project the rest
 ok &= expect(worstRecovery(ica.matSources, sources) > 0.99, std::format("FastICA recovers all sources (worst |r| {:g})", worstRecovery(ica.matSources, sources)));
 ok &= expect((mixed - cleaned - ica.matMixing.col(0) * ica.matSources.row(0)).cwiseAbs().maxCoeff() < 1e-9,
              "excluding a component removes exactly its back-projection");
+````
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 347"
+ok &= expect(labels.size() == 4 && labels.labels()[0] == ICAComponentLabel::Eog && labels.labels()[1] == ICAComponentLabel::Ecg && labels.labels()[2] == ICAComponentLabel::Muscle && labels.labels()[3] == ICAComponentLabel::Brain,
+             "ICA labels: EOG, ECG, muscle, brain");
+ok &= expect(reject == std::vector<int>({0, 1, 2}), "components 0-2 are rejected");
 ````
 
 ## Authors of this file

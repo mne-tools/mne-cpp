@@ -1,0 +1,123 @@
+---
+id: hdf5-group
+title: "mne::HDF5Group"
+sidebar_label: HDF5Group
+sidebar_position: 64
+---
+
+# HDF5Group
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_file.h)
+
+`#include <mne/io/hdf5/hdf5_file.h>`
+
+```cpp
+class mne::HDF5Group
+```
+
+A group: named links to groups and datasets.
+
+Paths are relative to the group ("a/b"), or absolute ("/a/b").
+
+An HDF5 group.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    HDF5Object <|-- HDF5Group
+    click HDF5Object href "../../io/hdf5-object/"
+```
+
+---
+
+## Public Methods
+
+### linkNames()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; std::string &gt; &gt;* — The link names, sorted by their bytes as h5py iterates them.
+
+---
+
+### linkNamesInCreationOrder()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; std::string &gt; &gt;* — The link names in creation order where the group tracks it, else sorted.
+
+---
+
+### kindOf(path)
+
+**Parameters:**
+
+- **path** : *std::string_view*
+  A path.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; HDF5ObjectKind &gt;* — What the path points to.
+
+---
+
+### contains(path)
+
+**Parameters:**
+
+- **path** : *std::string_view*
+  A path.
+
+**Returns:**
+
+- *bool* — Whether the path points to a group or dataset.
+
+---
+
+### group(path)
+
+**Parameters:**
+
+- **path** : *std::string_view*
+  A path.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Group](/docs/api/io/hdf5-group) &gt;* — The group there.
+
+---
+
+### dataset(path)
+
+**Parameters:**
+
+- **path** : *std::string_view*
+  A path.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Dataset](/docs/api/io/hdf5-dataset) &gt;* — The dataset there.
+
+---
+
+### softLinkTarget(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A link of this group.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::string &gt;* — The target path of a soft link.
+
+---
+
+## Example
+
+No example of its own: A group of an HDF5 file. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

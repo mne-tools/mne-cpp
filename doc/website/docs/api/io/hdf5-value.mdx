@@ -1,0 +1,406 @@
+---
+id: hdf5-value
+title: "mne::HDF5Value"
+sidebar_label: HDF5Value
+sidebar_position: 69
+---
+
+# HDF5Value
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_value.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_value.h)
+
+`#include <mne/io/hdf5/hdf5_value.h>`
+
+```cpp
+class mne::HDF5Value
+```
+
+The content of a dataset or attribute: its datatype, its shape (C order, as numpy; the dimensions of an array datatype appended, as h5py does) and its elements, decoded by meaning.
+
+Numbers keep their exact value: integers of up to 64 bits as std::int64_t or std::uint64_t, floating-point numbers of 2, 4 or 8 bytes widened to double, which is exact. A value of a null dataspace has no elements and `isNull()`.
+
+The factories make the values the writer stores, with the datatype they are stored as.
+
+The typed, n-dimensional content of an HDF5 dataset or attribute.
+
+```cpp title="src/examples/ex_decoding/main.cpp"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+```
+
+---
+
+## Public Methods
+
+### HDF5Value()
+
+---
+
+### kind()
+
+**Returns:**
+
+- *HDF5ValueKind* — What the value holds.
+
+---
+
+### datatype()
+
+**Returns:**
+
+- *const [HDF5Datatype](/docs/api/io/hdf5-datatype) &* — The datatype it is stored as.
+
+---
+
+### shape()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — The shape (empty for a scalar).
+
+---
+
+### size()
+
+**Returns:**
+
+- *std::uint64_t* — The number of elements (0 for a null value).
+
+---
+
+### isNull()
+
+**Returns:**
+
+- *bool* — Whether the value has a null dataspace.
+
+---
+
+### isScalar()
+
+**Returns:**
+
+- *bool* — Whether the value has no dimensions and one element.
+
+---
+
+### integers()
+
+**Returns:**
+
+- *const std::vector&lt; std::int64_t &gt; &* — Integer, Bool and Enum elements.
+
+---
+
+### unsignedIntegers()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — Unsigned and Reference elements.
+
+---
+
+### floats()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — Float elements.
+
+---
+
+### complexes()
+
+**Returns:**
+
+- *std::vector&lt; std::complex&lt; double &gt; &gt;* — Complex elements.
+
+---
+
+### strings()
+
+**Returns:**
+
+- *const std::vector&lt; std::string &gt; &* — String and Opaque elements.
+
+---
+
+### fields()
+
+**Returns:**
+
+- *const std::vector&lt; HDF5Value &gt; &* — The member columns of a Compound value.
+
+---
+
+### field(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A member name.
+
+**Returns:**
+
+- *const HDF5Value ** — The column of member `name`, or nullptr.
+
+---
+
+### elements()
+
+**Returns:**
+
+- *const std::vector&lt; HDF5Value &gt; &* — The sequences of a Sequence value.
+
+---
+
+### toDoubles()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; double &gt; &gt;* — The elements of an Integer, Unsigned, Bool, Enum or Float value as doubles (integers beyond 2^53 round).
+
+---
+
+### toMatrix()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — A one- or two-dimensional numeric value as a matrix (a one-dimensional one as one column).
+
+---
+
+### toVector()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::VectorXd &gt;* — A one-dimensional (or scalar) numeric value as a vector.
+
+---
+
+### toString()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::string &gt;* — The string of a scalar or one-element String value.
+
+---
+
+### toInteger()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::int64_t &gt;* — The integer of a scalar or one-element Integer, Unsigned, Bool or Enum value.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const HDF5Value &*
+  Another value.
+
+**Returns:**
+
+- *bool* — Whether both have the same datatype, shape and elements (NaNs compared by their bits).
+
+---
+
+## Static Methods
+
+### fromFloats(values, shape, type)
+
+**Parameters:**
+
+- **values** : *std::vector&lt; double &gt;*
+  The numbers (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  The stored type.
+
+**Returns:**
+
+- *HDF5Value* — Floating-point numbers.
+
+---
+
+### fromIntegers(values, shape, type)
+
+**Parameters:**
+
+- **values** : *std::vector&lt; std::int64_t &gt;*
+  The numbers (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  The stored type (an enum makes an Enum or Bool value).
+
+**Returns:**
+
+- *HDF5Value* — Signed integers.
+
+---
+
+### fromUnsigned(values, shape, type)
+
+**Parameters:**
+
+- **values** : *std::vector&lt; std::uint64_t &gt;*
+  The numbers (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  The stored type.
+
+**Returns:**
+
+- *HDF5Value* — Unsigned integers.
+
+---
+
+### fromComplex(values, shape, componentSize)
+
+**Parameters:**
+
+- **values** : *std::vector&lt; std::complex&lt; double &gt; &gt;*
+  The numbers (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+- **componentSize** : *std::size_t*
+  4 or 8 bytes per part.
+
+**Returns:**
+
+- *HDF5Value* — Complex numbers.
+
+---
+
+### fromBools(values, shape)
+
+**Parameters:**
+
+- **values** : *const std::vector&lt; bool &gt; &*
+  The bools (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+**Returns:**
+
+- *HDF5Value* — h5py's bools.
+
+---
+
+### fromStrings(values, shape, type)
+
+**Parameters:**
+
+- **values** : *std::vector&lt; std::string &gt;*
+  The strings (C order).
+
+- **shape** : *std::vector&lt; std::uint64_t &gt;*
+  The shape.
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  A string or opaque type.
+
+**Returns:**
+
+- *HDF5Value* — Strings (opaque values with an opaque type).
+
+---
+
+### fromString(value, type)
+
+**Parameters:**
+
+- **value** : *std::string*
+  The string.
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  The string type.
+
+**Returns:**
+
+- *HDF5Value* — A scalar string.
+
+---
+
+### fromMatrix(matrix)
+
+**Parameters:**
+
+- **matrix** : *const Eigen::MatrixXd &*
+  The matrix.
+
+**Returns:**
+
+- *HDF5Value* — A rows x columns float64 array, as numpy stores it.
+
+---
+
+### fromVector(vector)
+
+**Parameters:**
+
+- **vector** : *const Eigen::VectorXd &*
+  The vector.
+
+**Returns:**
+
+- *HDF5Value* — A one-dimensional float64 array.
+
+---
+
+### null(type)
+
+**Parameters:**
+
+- **type** : *[HDF5Datatype](/docs/api/io/hdf5-datatype)*
+  The datatype.
+
+**Returns:**
+
+- *HDF5Value* — A value of a null dataspace.
+
+---
+
+## Example
+
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
+- Build target: `ex_decoding` (runs under CTest)
+
+## Used in examples
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 317"
+const Expected<HDF5File> file = HDF5File::open(cspFile);
+const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+if (filters) {
+    std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+}
+const Expected<MatrixXd> storedFilters = filters ? filters->toMatrix() : Expected<MatrixXd>(std::unexpected(filters.error()));
+ok &= expect(storedFilters && *storedFilters == csp.allFilters(), "the HDF5 dataset holds the CSP's filters bit for bit");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

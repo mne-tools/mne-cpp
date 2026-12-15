@@ -141,6 +141,75 @@ Fit and transform in one step.
 
 ---
 
+### allFilters()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — All filters, one per row (MNE-Python's filters_).
+
+---
+
+### allPatterns()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — All patterns, one per row (MNE-Python's patterns_).
+
+---
+
+### transformMode()
+
+**Returns:**
+
+- *TransformMode* — The output of `transform()`.
+
+---
+
+### usesLog()
+
+**Returns:**
+
+- *bool* — Whether `transform()` takes the log of the band power.
+
+---
+
+## Static Methods
+
+### fromDecomposition(filters, patterns, mean, stddev, nComponents, transformInto, useLog)
+
+A [`SPoC`](/docs/api/ml/s-po-c) fitted elsewhere, e.g.
+
+by MNE-Python (mne.decoding.SPoC, read by `read_spoc()`): its transform is then MNE-Python's.
+
+**Parameters:**
+
+- **filters** : *Eigen::MatrixXd*
+  All spatial filters, one per row, in MNE-Python's order (filters_); the first `nComponents` transform.
+
+- **patterns** : *Eigen::MatrixXd*
+  All spatial patterns, one per row (patterns_).
+
+- **mean** : *Eigen::VectorXd*
+  Mean band power per component (mean_; empty for CspSpace).
+
+- **stddev** : *Eigen::VectorXd*
+  Its standard deviation (std_).
+
+- **nComponents** : *int*
+  The components that transform (n_components).
+
+- **transformInto** : *TransformMode*
+  The output (transform_into).
+
+- **useLog** : *bool*
+  [`Log`](/docs/api/base/log) of the band power, else z-score (log; None in MNE-Python is true).
+
+**Returns:**
+
+- *[SPoC](/docs/api/ml/s-po-c)* — The fitted [`SPoC`](/docs/api/ml/s-po-c).
+
+---
+
 ## Example
 
 - Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
@@ -153,7 +222,7 @@ Fit and transform in one step.
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 274"
+````cpp title="src/examples/ex_decoding/main.cpp, line 279"
 SPoC spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power

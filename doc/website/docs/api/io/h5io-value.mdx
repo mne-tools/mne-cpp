@@ -1,0 +1,441 @@
+---
+id: h5io-value
+title: "mne::H5ioValue"
+sidebar_label: H5ioValue
+sidebar_position: 74
+---
+
+# H5ioValue
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/h5io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/h5io.h)
+
+`#include <mne/io/hdf5/h5io.h>`
+
+```cpp
+class mne::H5ioValue
+```
+
+A Python object as h5io stores it, read from or written to HDF5: None, bool, int, float, str, datetime, date, timezone, dict (keys in the order h5py iterates them, sorted), list, tuple, numpy arrays and scalars and scipy.sparse matrices.
+
+h5io's JSON datasets (use_json=True) are read into the same tree.
+
+[`JSONValue`](/docs/api/base/json-value) does not fit: it has no n-dimensional numeric arrays, no dtypes (an int8 array and a float64 array are the same to it), no complex numbers, no tuple, date or sparse matrix; MNE-Python's objects in h5io files are mostly numpy arrays, which this tree keeps as [`HDF5Value`](/docs/api/io/hdf5-value) with their dtype and shape, so that what MNE-CPP writes reads back in MNE-Python with identical values and types.
+
+A Python object in h5io's HDF5 mapping.
+
+---
+
+## Public Methods
+
+### H5ioValue()
+
+None.
+
+---
+
+### kind()
+
+**Returns:**
+
+- *H5ioKind* — The Python type.
+
+---
+
+### isNone()
+
+**Returns:**
+
+- *bool* — Whether this is None.
+
+---
+
+### toBool()
+
+**Returns:**
+
+- *bool* — A bool or int as bool.
+
+---
+
+### toInteger()
+
+**Returns:**
+
+- *std::int64_t* — An int or bool, or a one-element integer array.
+
+---
+
+### toDouble()
+
+**Returns:**
+
+- *double* — A float, int or bool, or a one-element numeric array.
+
+---
+
+### text()
+
+**Returns:**
+
+- *const std::string &* — A str, the isoformat() of a date or datetime, or the repr() of a timezone.
+
+---
+
+### size()
+
+**Returns:**
+
+- *std::size_t* — The members of a dict, list or tuple.
+
+---
+
+### items()
+
+**Returns:**
+
+- *const std::vector&lt; std::pair&lt; std::string, [H5ioValue](/docs/api/io/h5io-value) &gt; &gt; &* — The members of a dict, by key.
+
+---
+
+### elements()
+
+**Returns:**
+
+- *const std::vector&lt; [H5ioValue](/docs/api/io/h5io-value) &gt; &* — The elements of a list or tuple.
+
+---
+
+### find(key)
+
+**Parameters:**
+
+- **key** : *std::string_view*
+  A key.
+
+**Returns:**
+
+- *const [H5ioValue](/docs/api/io/h5io-value) ** — The member `key` of a dict, or nullptr.
+
+---
+
+### insert(key, value)
+
+**Parameters:**
+
+- **key** : *std::string*
+  The key.
+
+- **value** : *[H5ioValue](/docs/api/io/h5io-value)*
+  The member.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value) &* — The member, added to or replaced in a dict.
+
+---
+
+### append(value)
+
+**Parameters:**
+
+- **value** : *[H5ioValue](/docs/api/io/h5io-value)*
+  The element.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value) &* — The element, appended to a list or tuple.
+
+---
+
+### array()
+
+**Returns:**
+
+- *const [HDF5Value](/docs/api/io/hdf5-value) &* — The values of an array, numpy scalar or sparse matrix.
+
+---
+
+### typeName()
+
+**Returns:**
+
+- *const std::string &* — The numpy type of a numpy scalar ("float64") or the sparse format ("csc_matrix").
+
+---
+
+### toMatrix()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — A numeric array of one or two dimensions (or a scalar) as a matrix.
+
+---
+
+### toVector()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::VectorXd &gt;* — A numeric array of one dimension (or a scalar) as a vector.
+
+---
+
+### toSparseMatrix()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::SparseMatrix&lt; double &gt; &gt;* — A real sparse matrix.
+
+---
+
+### sparseIndices()
+
+**Returns:**
+
+- *const [HDF5Value](/docs/api/io/hdf5-value) &* — The indices of a sparse matrix.
+
+---
+
+### sparseIndptr()
+
+**Returns:**
+
+- *const [HDF5Value](/docs/api/io/hdf5-value) &* — The index pointers of a sparse matrix.
+
+---
+
+### sparseShape()
+
+**Returns:**
+
+- *std::pair&lt; std::int64_t, std::int64_t &gt;* — The shape of a sparse matrix.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [H5ioValue](/docs/api/io/h5io-value) &*
+  Another object.
+
+**Returns:**
+
+- *bool* — Whether both are the same Python object (dicts in any key order, arrays by dtype, shape and bits).
+
+---
+
+## Static Methods
+
+### none()
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — None.
+
+---
+
+### boolean(value)
+
+**Parameters:**
+
+- **value** : *bool*
+  The bool.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A bool.
+
+---
+
+### integer(value)
+
+**Parameters:**
+
+- **value** : *std::int64_t*
+  The int.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — An int.
+
+---
+
+### real(value)
+
+**Parameters:**
+
+- **value** : *double*
+  The float.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A float.
+
+---
+
+### string(value)
+
+**Parameters:**
+
+- **value** : *std::string*
+  UTF-8 text.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A str.
+
+---
+
+### datetime(isoformat)
+
+**Parameters:**
+
+- **isoformat** : *std::string*
+  Its isoformat().
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A datetime.datetime.
+
+---
+
+### date(isoformat)
+
+**Parameters:**
+
+- **isoformat** : *std::string*
+  Its isoformat().
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A datetime.date.
+
+---
+
+### timezone(repr)
+
+**Parameters:**
+
+- **repr** : *std::string*
+  Its repr().
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A datetime.timezone.
+
+---
+
+### dict()
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — An empty dict.
+
+---
+
+### list()
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — An empty list.
+
+---
+
+### tuple()
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — An empty tuple.
+
+---
+
+### array(value)
+
+**Parameters:**
+
+- **value** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  The array with its dtype and shape.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A numpy array.
+
+---
+
+### numpyScalar(value, typeName)
+
+**Parameters:**
+
+- **value** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  A one-element value.
+
+- **typeName** : *std::string*
+  The numpy type ("float64"; empty: from the datatype).
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A numpy scalar.
+
+---
+
+### matrix(matrix)
+
+**Parameters:**
+
+- **matrix** : *const Eigen::MatrixXd &*
+  The matrix.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A float64 numpy array of shape (rows, cols).
+
+---
+
+### vector(vector)
+
+**Parameters:**
+
+- **vector** : *const Eigen::VectorXd &*
+  The vector.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A one-dimensional float64 numpy array.
+
+---
+
+### sparse(format, rows, cols, data, indices, indptr)
+
+**Parameters:**
+
+- **format** : *std::string*
+  "csc_matrix", "csr_matrix", "csc_array" or "csr_array".
+
+- **rows** : *std::int64_t*
+  The number of rows.
+
+- **cols** : *std::int64_t*
+  The number of columns.
+
+- **data** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  The stored values.
+
+- **indices** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  Row (csc) or column (csr) indices.
+
+- **indptr** : *[HDF5Value](/docs/api/io/hdf5-value)*
+  Column (csc) or row (csr) pointers.
+
+**Returns:**
+
+- *[H5ioValue](/docs/api/io/h5io-value)* — A scipy.sparse matrix.
+
+---
+
+## Example
+
+No example of its own: The Python objects of h5io (T29.2); exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

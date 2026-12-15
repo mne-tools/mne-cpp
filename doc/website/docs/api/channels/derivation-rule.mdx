@@ -78,7 +78,7 @@ ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 223"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 236"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);

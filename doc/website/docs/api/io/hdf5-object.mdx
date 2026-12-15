@@ -1,0 +1,105 @@
+---
+id: hdf5-object
+title: "mne::HDF5Object"
+sidebar_label: HDF5Object
+sidebar_position: 63
+---
+
+# HDF5Object
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_file.h)
+
+`#include <mne/io/hdf5/hdf5_file.h>`
+
+```cpp
+class mne::HDF5Object
+```
+
+What groups and datasets have in common: an object header at an address, with attributes.
+
+An object of an HDF5 file.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    HDF5Object <|-- HDF5Dataset
+    click HDF5Dataset href "../../io/hdf5-dataset/"
+    HDF5Object <|-- HDF5Group
+    click HDF5Group href "../../io/hdf5-group/"
+```
+
+---
+
+## Public Methods
+
+### address()
+
+**Returns:**
+
+- *std::uint64_t* — The address of the object header, its identity in the file.
+
+---
+
+### path()
+
+**Returns:**
+
+- *const std::string &* — The path the object was opened by.
+
+---
+
+### attributeNames()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; std::string &gt; &gt;* — The attribute names, sorted.
+
+---
+
+### hasAttribute(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  An attribute name.
+
+**Returns:**
+
+- *bool* — Whether there is an attribute `name`.
+
+---
+
+### attribute(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  An attribute name.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Attribute](/docs/api/io/hdf5-attribute) &gt;* — The attribute `name`.
+
+---
+
+### readAttribute(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  An attribute name.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HDF5Value](/docs/api/io/hdf5-value) &gt;* — The value of attribute `name`.
+
+---
+
+## Example
+
+No example of its own: Base of HDF5Group and HDF5Dataset (an object header with attributes). Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

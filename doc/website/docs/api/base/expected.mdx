@@ -75,6 +75,22 @@ classDiagram
 
 ## Used in examples
 
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 303"
+const TemporaryDirectory dir("ex_decoding");
+const std::filesystem::path cspFile = dir.file_path("csp.h5");
+const Expected<void> cspSaved = write_csp(cspFile, csp); // mne.decoding.read_csp() loads it
+const Expected<CSP> cspLoaded = read_csp(cspFile);       // and read_csp() loads what CSP.save() wrote
+const std::filesystem::path ssdFile = dir.file_path("ssd.h5");
+const Expected<void> ssdSaved = write_ssd(ssdFile, ssd);
+const Expected<SSD> ssdLoaded = read_ssd(ssdFile);
+ok &= expect(cspSaved && cspLoaded && cspLoaded->transform(cspEpochs).isApprox(cspFeatures, 1e-12), "CSP read back from its HDF5 file transforms as before");
+ok &= expect(ssdSaved && ssdLoaded && ssdLoaded->transform(continuous).isApprox(rhythm, 1e-12), "SSD read back from its HDF5 file transforms as before");
+````
+
 ### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
@@ -102,20 +118,7 @@ ok &= expect(touching && touching->coeff(aparcIndex("superiortemporal-lh"), apar
              std::format("label_adjacency: {} aparc labels, superior temporal touches transverse temporal, not lateral occipital", aparc.size()));
 ````
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
-
-The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-
-````cpp title="src/examples/ex_core_api/main.cpp, line 224"
-const std::filesystem::path datPath = tmp.file_path("electrodes.dat");
-std::ofstream(datPath) << "Nz 78 0 0.1 0\nLPA 76 -0.08 0 0\nRPA 82 0.08 0 0\nFz 1 0 0.06 0.08\nCz 2 0 0 0.1\n";
-const auto montage = read_dig_dat(datPath); // mne::Expected, like mne.channels.read_dig_dat
-ok &= expect(montage && montage->ch_names == std::vector<std::string>{"Fz", "Cz"} && montage->dig.size() == 5 && montage->dig[0].ident == FIFFV_POINT_LPA &&
-                 montage->dig[4].kind == FIFFV_POINT_EEG,
-             "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");
-````
-
-Also used in [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
+Also used in [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
 
 ## Authors of this file
 

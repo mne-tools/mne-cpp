@@ -1,0 +1,117 @@
+---
+id: hdf5-dataspace
+title: "mne::HDF5Dataspace"
+sidebar_label: HDF5Dataspace
+sidebar_position: 68
+---
+
+# HDF5Dataspace
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/hdf5/hdf5_datatype.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/hdf5/hdf5_datatype.h)
+
+`#include <mne/io/hdf5/hdf5_datatype.h>`
+
+```cpp
+class mne::HDF5Dataspace
+```
+
+The shape of a dataset or attribute: scalar, an n-dimensional array with current and maximum dimensions (unlimited is ~0), or null.
+
+The shape of an HDF5 dataset or attribute.
+
+---
+
+## Public Methods
+
+### HDF5Dataspace()
+
+A scalar dataspace.
+
+---
+
+### kind()
+
+**Returns:**
+
+- *HDF5DataspaceKind* — The kind.
+
+---
+
+### dims()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — The current dimensions (empty for scalar and null).
+
+---
+
+### maxDims()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — The maximum dimensions.
+
+---
+
+### elementCount()
+
+**Returns:**
+
+- *std::uint64_t* — The number of elements: 1 for scalar, 0 for null.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [HDF5Dataspace](/docs/api/io/hdf5-dataspace) &*
+  Another dataspace.
+
+**Returns:**
+
+- *bool* — Whether both describe the same shape.
+
+---
+
+## Static Methods
+
+### scalar()
+
+**Returns:**
+
+- *[HDF5Dataspace](/docs/api/io/hdf5-dataspace)* — A scalar dataspace.
+
+---
+
+### null()
+
+**Returns:**
+
+- *[HDF5Dataspace](/docs/api/io/hdf5-dataspace)* — A null dataspace (no elements).
+
+---
+
+### simple(dims, maxDims)
+
+**Parameters:**
+
+- **dims** : *std::vector&lt; std::uint64_t &gt;*
+  The current dimensions, the slowest varying first (C order, as numpy).
+
+- **maxDims** : *std::vector&lt; std::uint64_t &gt;*
+  The maximum dimensions (empty: equal to `dims`); unlimited is ~0.
+
+**Returns:**
+
+- *[HDF5Dataspace](/docs/api/io/hdf5-dataspace)* — An n-dimensional dataspace.
+
+---
+
+## Example
+
+No example of its own: The shape of HDF5 data. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
