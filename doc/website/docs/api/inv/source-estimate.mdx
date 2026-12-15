@@ -56,6 +56,8 @@ const SourceEstimate fromStc(stcPath);
 
 ```mermaid
 classDiagram
+    SourceEstimate <|-- MixedSourceEstimate
+    click MixedSourceEstimate href "../../inv/mixed-source-estimate/"
     SourceEstimate <|-- VectorSourceEstimate
     click VectorSourceEstimate href "../../inv/vector-source-estimate/"
     SourceEstimate <|-- VolSourceEstimate

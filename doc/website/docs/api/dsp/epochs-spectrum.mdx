@@ -1,0 +1,44 @@
+---
+id: epochs-spectrum
+title: "mne::EpochsSpectrum"
+sidebar_label: EpochsSpectrum
+sidebar_position: 102
+---
+
+# EpochsSpectrum
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/spectrum.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrum.h)
+
+:::info[Python equivalent]
+`mne.time_frequency.EpochsSpectrum` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/spectrum.h>`
+
+```cpp
+class mne::EpochsSpectrum
+```
+
+Power spectral density of each epoch (epochs x channels x frequencies), as mne.time_frequency.EpochsSpectrum, with the events of the epochs; `average()` gives the [`Spectrum`](/docs/api/dsp/spectrum).
+
+---
+
+## Public Methods
+
+### average()
+
+**Returns:**
+
+- *[Spectrum](/docs/api/dsp/spectrum)* — The mean PSD over the epochs, as `EpochsSpectrum.average()`: nave the number of epochs.
+
+---
+
+## Example
+
+No example of its own: The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

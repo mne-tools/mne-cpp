@@ -1094,7 +1094,7 @@ names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_sc
 
 Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
 
-### HDF5 without libhdf5: the reader, the writer, h5io and MNE-Python's decoder files (D66, T29.1, T29.2)
+### HDF5 without libhdf5: the reader, the writer, h5io, MNE-Python's HDF5 objects, SNIRF and MATLAB v7.3 (D66, T29.1-T29.3)
 
 - **HDF5 reader** (`mne_io`, `<mne/io/hdf5/hdf5_file.h>`): `HDF5File`, `HDF5Group`, `HDF5Dataset`, `HDF5Attribute`,
   `HDF5Datatype`, `HDF5Dataspace` and `HDF5Value`, after the HDF5 File Format Specification 3.0: superblocks 0-3,
@@ -1116,6 +1116,36 @@ Log messages that named the old functions name the new ones (`set_eeg_reference:
   `CSP::fromDecomposition`, `SPoC::fromDecomposition`, `SSD::fromDecomposition` and `XdawnTransformer` (`xdawn.h`)
   transform as MNE-Python does (filters and patterns identical, transforms within 1e-15). The parity matrix counts
   247 APIs at parity (243 before), 26.3 % of the 940 in scope; the decoding area 15.4 % (0 before).
+- **MNE-Python's HDF5 objects** (T29.2), each read and written, MNE-CPP's files read back by MNE-Python:
+  source estimates of every kind (`read_source_estimate_h5()`, `write_source_estimate_h5()`, `<mne/inv/source_estimate_h5.h>`)
+  with the new `MixedSourceEstimate` (`surface()`, `volume()`); time-frequency power, spectra and cross-spectral densities
+  (`read_tfrs()`, `write_tfr()`, `write_tfrs()`, `read_spectrum()`, `write_spectrum()`, `read_csd()`, `write_csd()`,
+  `<mne/dsp/tfr/tfr_io.h>`) with the new `EpochsTFR` and `EpochsSpectrum` (`average()`), and `AverageTFR`, `Spectrum`
+  and `CrossSpectralDensity` keep MNE-Python's info, method, channel names and frequency bins; `read_eog_regression()`
+  and `write_eog_regression()` (`EOGRegression::fromCoefficients`); `read_beamformer()` and `write_beamformer()` for LCMV
+  and DICS; `read_source_morph()` and `write_source_morph()` for surface and volume morphs (`SourceMorphSettings`).
+  MNE-Python's `Info`, projectors and covariances in h5io's mapping: `<mne/io/hdf5/h5io_info.h>`. Bit for bit what
+  MNE-Python reads; where the auditory dSPM, the beamformer outputs and the morphed estimates peak, as MNE-Python.
+- **Formats on HDF5** (T29.3): `read_raw_snirf()` and `write_raw_snirf()` (as `mne_nirs.io.write_raw_snirf`), equal to
+  MNE-Python on the SNIRF files of its testing data; `read_mat_v73()` for MATLAB v7.3 MAT-files; `read_raw_eeglab()` and
+  `read_epochs_eeglab()` for EEGLAB `.set` files in MATLAB v7.3 format (those of MATLAB v5 to v7 are not read yet);
+  `read_raw()` opens `.snirf` and `.set` files. The HDF5 reader decodes the scale-offset filter.
+- MNE Analyze and MNE Inspect open all of them: five new file kinds (`time_frequency`, `spectrum`,
+  `cross_spectral_density`, `source_morph`, `beamformer`) found by MNE-Python's file names or, named otherwise, by the
+  keys in the file; the file inspector shows the groups and datasets of every HDF5 file; an `-stc.h5` estimate of both
+  hemispheres opens on the cortex; MNE Inspect previews spectra and time-frequency power.
+- Where MNE-Python 1.13.2 is wrong, MNE-CPP does it right (documented in the tests): `read_source_estimate` sorts
+  the vertices of only the first two source spaces; `read_eog_regression` leaves `info_` a dict, so `apply()` fails;
+  `read_raw_snirf` divides the landmarks by the length unit; `read_raw_eeglab` leaves the fiducials of
+  `EEG.chaninfo.nodatchans` in EEGLAB's frame and unit.
+- Coverage: `test_io_hdf5` covers every datatype, value kind and writer refusal and the files h5io did not write;
+  `test_io_hdf5_fuzz` damages each structure with a signature field by field with its checksum made to match; the
+  readers of T29.2 and T29.3 are tested on crafted MAT, EEGLAB and SNIRF files and on MNE-Python's files changed one
+  key at a time (`src/tests/common/h5io_variants.h`). The HDF5 core rises from 85.5 % to 93.3 % line coverage, the
+  new readers to 85-100 % (llvm-cov, without MNE-Python's testing data), which restores the mne_io floors.
+- The parity matrix counts 264 APIs at parity (247 before), 28.1 % of the 940 in scope (26.3 % before);
+  time_frequency 14.9 % (3.0 %), source_imaging 32.7 % (25.5 %), io 19.2 % (17.3 %). dipy 1.12.1 and pymatreader 1.3.2
+  join the reference environment of the fixture generators.
 - `mne_base`: `deflate_compress()` and `deflate_decompress()` (`byte_stream.h`), on the zlib it already links; no new
   dependency, the SOUP list is unchanged. h5py 3.16.0 and h5io 0.2.6 join the reference environment of the fixture
   generators (`reference_lock.json`). Developer page: [HDF5](doc/website/docs/development/hdf5.mdx).

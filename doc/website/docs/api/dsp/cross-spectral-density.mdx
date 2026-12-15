@@ -31,6 +31,62 @@ const std::complex<double> cross = csd.matCsd(0, 1);
 
 ---
 
+## Public Methods
+
+### CrossSpectralDensity()
+
+An empty CSD.
+
+---
+
+### CrossSpectralDensity(other)
+
+**Parameters:**
+
+- **other** : *const CrossSpectralDensity &*
+  The CSD to copy.
+
+---
+
+### CrossSpectralDensity(other)
+
+**Parameters:**
+
+- **other** : *CrossSpectralDensity &&*
+  The CSD to move.
+
+---
+
+### operator=(other)
+
+**Parameters:**
+
+- **other** : *const [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) &*
+  The CSD to copy.
+
+**Returns:**
+
+- *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) &* — This CSD.
+
+---
+
+### operator=(other)
+
+**Parameters:**
+
+- **other** : *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) &&*
+  The CSD to move.
+
+**Returns:**
+
+- *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) &* — This CSD.
+
+---
+
+### ~CrossSpectralDensity()
+
+---
+
 ## Static Methods
 
 ### multitaper(matData, sfreq, fmin, fmax, halfBandwidth, nTapers)

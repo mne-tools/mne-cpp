@@ -7,10 +7,9 @@ sidebar_label: HDF5
 
 :::info Status
 Decision D66, TASK 29 of the 3.0 plan. In place: the HDF5 reader and writer of `mne_io` (T29.1), the h5io layer and
-MNE-Python's decoder files `read_csp`, `read_spoc`, `read_ssd`, `read_xdawn_transformer` with their writers (part of
-T29.2). To come: the other HDF5 objects of MNE-Python (source estimates, `read_tfrs`, `read_spectrum`, `read_csd`,
-`read_beamformer`, `read_source_morph`, `read_eog_regression`; T29.2) and the formats on HDF5, SNIRF and MATLAB v7.3
-(T29.3).
+MNE-Python's HDF5 objects (T29.2: decoders, source estimates, time-frequency power, spectra, cross-spectral densities,
+EOG regressions, beamformers and source morphs, each read and written), and the formats on HDF5 (T29.3: SNIRF read and
+written, MATLAB v7.3 MAT-files and EEGLAB `.set` files read). MNE Analyze and MNE Inspect open all of them.
 :::
 
 MNE-Python stores a growing part of its objects in HDF5, through [h5io](https://github.com/h5io/h5io) and h5py, and
@@ -28,11 +27,21 @@ so the [SOUP list](soup.mdx) is unchanged.
 | `HDF5File`, `HDF5Group`, `HDF5Dataset`, `HDF5Attribute`, `HDF5Datatype`, `HDF5Dataspace`, `HDF5Value` | `mne_io` (`<mne/io/hdf5/hdf5_file.h>`, `hdf5_datatype.h`, `hdf5_value.h`) | The file format, next to FIFF, EDF and BIDS. |
 | `HDF5Writer`, `HDF5WriteGroup`, `HDF5WriteDataset`, `HDF5DatasetOptions` | `mne_io` (`<mne/io/hdf5/hdf5_writer.h>`) | |
 | `H5ioValue`, `read_h5io()`, `write_h5io()` | `mne_io` (`<mne/io/hdf5/h5io.h>`) | h5io's mapping of Python objects, on which MNE-Python's HDF5 objects are built. |
+| `info_from_h5io()`, `projections_from_h5io()`, `covariance_from_h5io()` and back | `mne_io` (`<mne/io/hdf5/h5io_info.h>`) | MNE-Python's `Info`, projectors and covariances as h5io stores them inside the objects below. |
 | `read_csp()`, `read_spoc()`, `read_ssd()`, `read_xdawn_transformer()` and their writers | `mne_dsp` (`<mne/dsp/decoder_io.h>`) | The decoders are in `mne_ml`, which is in the same layer as `mne_io` and may not depend on it; `mne_dsp` sees both. |
+| `read_tfrs()`, `write_tfr()`, `write_tfrs()`, `read_spectrum()`, `write_spectrum()`, `read_csd()`, `write_csd()` | `mne_dsp` (`<mne/dsp/tfr/tfr_io.h>`) | Next to `AverageTFR`, `EpochsTFR`, `Spectrum`, `EpochsSpectrum` and `CrossSpectralDensity`. |
+| `read_eog_regression()`, `write_eog_regression()` | `mne_dsp` (`<mne/dsp/artifacts/eog_regression_io.h>`) | Next to `EOGRegression`. |
+| `read_source_estimate_h5()`, `write_source_estimate_h5()`, `MixedSourceEstimate` | `mne_inv` (`<mne/inv/source_estimate_h5.h>`, `mixed_source_estimate.h`) | Every kind of source estimate MNE-Python saves with `ftype="h5"`. |
+| `read_beamformer()`, `write_beamformer()` | `mne_inv` (`<mne/inv/beamformer/beamformer_io.h>`) | LCMV and DICS filters. |
+| `read_source_morph()`, `write_source_morph()` | `mne_inv` (`<mne/inv/morph/source_morph_io.h>`) | Surface and volume morphs. |
+| `read_mat_v73()`, `is_mat_v73()`, `MATLABValue` | `mne_io` (`<mne/io/matlab/matlab_file.h>`) | MATLAB v7.3 MAT-files are HDF5 behind a 512-byte user block. |
+| `read_raw_eeglab()`, `read_epochs_eeglab()`, `EEGLABReader` | `mne_io` (`<mne/io/eeglab/eeglab_reader.h>`) | `read_raw()` opens `.set` files with it. |
+| `read_raw_snirf()`, `write_raw_snirf()`, `SNIRFReader` | `mne_io` (`<mne/io/snirf/snirf_reader.h>`) | `read_raw()` opens `.snirf` files with it. |
 | The format structures (superblock, object headers, heaps, B-trees, chunk indexes) | `mne_io/hdf5/hdf5_format_p.h` and the `.cpp` files | Private: not installed. |
 
-The HDF5 headers are opt-in: `<mne/io/io.h>` and `<mne/dsp/dsp.h>` leave them out (`header_policy.json`), so the access
-headers keep their ceilings; programs that read or write HDF5 include them directly.
+The HDF5 headers are opt-in: `<mne/io/io.h>`, `<mne/dsp/dsp.h>` and `<mne/inv/inv.h>` leave them out
+(`header_policy.json`), so the access headers keep their ceilings; programs that read or write HDF5 include them
+directly. `read_raw()` needs no include: it opens `.set` and `.snirf` files as every other format.
 
 Every function returns `mne::Expected`: `Format` for a damaged file (with what is damaged), `Unsupported` for a feature
 outside the subset below, `NotFound` for a missing object, `InvalidArgument` for a bad request; nothing throws.
@@ -47,6 +56,34 @@ auto block = file->root().dataset("group/matrix")->read(std::vector<std::uint64_
 
 auto state = mne::read_h5io("csp.h5", "mnepython");          // what h5io.read_hdf5 returns, as an H5ioValue
 ```
+
+## MNE-Python's objects and the formats on HDF5
+
+| Object or format | MNE-Python | MNE-CPP reads | MNE-CPP writes | Compared with MNE-Python 1.13.2 |
+|---|---|---|---|---|
+| Decoders | `mne.decoding.read_csp`, `read_spoc`, `read_ssd`, `read_xdawn_transformer`, `save` | `read_csp()`, ... | `write_csp()`, ... | `test_dsp_decoder_io_python` |
+| Source estimates (`-stc.h5`): surface, vector, volume, volume vector, mixed, mixed vector | `mne.read_source_estimate`, `stc.save(ftype="h5")` | `read_source_estimate_h5()` | `write_source_estimate_h5()` | `test_inv_source_estimate_h5_python`: values bit for bit, the auditory peak at vertex 70819 of the left superior temporal gyrus at 99.9 ms |
+| Time-frequency power (`-tfr.h5`): `AverageTFR`, `RawTFR`, `EpochsTFR`, several conditions | `mne.time_frequency.read_tfrs`, `tfr.save`, `write_tfrs` | `read_tfrs()` | `write_tfr()`, `write_tfrs()` | `test_dsp_tfr_io_python` |
+| Spectra (`-spectrum.h5`): `Spectrum`, `EpochsSpectrum` | `read_spectrum`, `spectrum.save` | `read_spectrum()` | `write_spectrum()` | `test_dsp_tfr_io_python` |
+| Cross-spectral densities (`-csd.h5`) | `read_csd`, `csd.save` | `read_csd()` | `write_csd()` | `test_dsp_tfr_io_python` |
+| EOG regression | `mne.preprocessing.read_eog_regression`, `save` | `read_eog_regression()` | `write_eog_regression()` | `test_dsp_eog_regression_io_python` |
+| LCMV and DICS beamformers (`-lcmv.h5`, `-dics.h5`) | `mne.beamformer.read_beamformer`, `save` | `read_beamformer()` | `write_beamformer()` | `test_inv_beamformer_io_python`: weights bit for bit, where the peaks of `apply_lcmv` and `apply_dics_csd` land (vertex, time, aparc label) |
+| Source morphs (`-morph.h5`): surface and volume | `mne.read_source_morph`, `morph.save` | `read_source_morph()` | `write_source_morph()` | `test_inv_source_morph_io_python`: `morph.apply` to fsaverage, the peak on the left superior temporal gyrus |
+| SNIRF (`.snirf`): continuous wave, time domain (gated and moments), optical density, HbO and HbR | `mne.io.read_raw_snirf`, `mne_nirs.io.write_raw_snirf` | `read_raw_snirf()` | `write_raw_snirf()` | `test_io_snirf_python` on the SNIRF files of MNE-Python's testing data |
+| MATLAB v7.3 MAT-files | `pymatreader.read_mat` | `read_mat_v73()` | - | `test_io_eeglab_python` |
+| EEGLAB `.set` (and `.fdt`) in MATLAB v7.3 format: raw and epochs | `mne.io.read_raw_eeglab`, `mne.read_epochs_eeglab` | `read_raw_eeglab()`, `read_epochs_eeglab()` | - | `test_io_eeglab_python` |
+
+What MNE-CPP reads or writes unchanged is compared bit for bit with MNE-Python; what it computes from the files on the
+machine the test runs on (averages, applied filters and morphs) by value within a stated relative tolerance, as fitted
+values differ in the last bits between platforms. Every file MNE-CPP writes is read back by MNE-Python
+(`make_*_oracle.py --verify`, `mnecpp_written_oracle.json`). EEGLAB files of MATLAB v5 to v7 (not HDF5) are not read
+yet.
+
+Where MNE-Python 1.13.2 is wrong, MNE-CPP does it right and the test says so: `read_source_estimate` sorts the vertices
+of only the first two source spaces (a mixed estimate with unsorted vertices loses its volume rows or fails);
+`read_eog_regression` leaves `info_` a dict, so `apply()` of a model read from a file fails; `read_raw_snirf` divides
+the landmarks by the length unit instead of multiplying (fixed on MNE-Python's main branch); `read_raw_eeglab` takes the
+fiducials of `EEG.chaninfo.nodatchans` as stored while it turns the channel positions into its head frame and metres.
 
 ## The supported subset
 
@@ -65,11 +102,11 @@ auto state = mne::read_h5io("csp.h5", "mnepython");          // what h5io.read_h
 | Others | opaque, object references (to paths), variable-length sequences, arrays, committed (shared) datatypes | opaque |
 | Layouts | compact, contiguous, chunked | contiguous, chunked |
 | Chunk indexes | version 1 B-tree; single chunk, implicit, fixed array (paged or not), extensible array (secondary blocks, paged data blocks), version 2 B-tree; layout message version 5 of HDF5 2.0 | version 1 B-tree |
-| Filters | deflate, shuffle, Fletcher-32 | deflate, shuffle |
+| Filters | deflate, shuffle, Fletcher-32, scale-offset (integers and D-scaled floats) | deflate, shuffle |
 | Partial reads | blocks (hyperslabs of stride 1) of contiguous, compact and chunked datasets of any rank; only the chunks a block touches are read | |
 
 Not supported (an `Unsupported` error names the feature): virtual datasets, external data files, SZIP, N-bit and
-scale-offset filters, filtered fractal heaps, the time datatype, region references and the references of datatype
+E-scaled scale-offset filters, filtered fractal heaps, the time datatype, region references and the references of datatype
 version 4 (`H5R_ref_t`), VAX floating point, datatypes in the shared object header message heap. h5io objects that h5io
 reads only with `allow_pickle=True` (classes, `use_state` objects, pandas) and multiarrays give `Unsupported` too.
 
@@ -96,6 +133,8 @@ mutations per file; 36000 were run on 15 Dec 2026).
 | `test_io_hdf5` | `src/tests/test_io_hdf5/data`: h5py files of every type, layout, filter, chunk index and superblock version (libver earliest and latest), h5io files of every Python type; `mnecpp_written.h5` and `mnecpp_h5io.h5`, written by MNE-CPP | `hdf5_oracle.json`: what h5py and h5io read, exactly (integers as decimal strings, floats as their bits, strings as bytes); `mnecpp_written_oracle.json`: what h5py and h5io read from MNE-CPP's files |
 | `test_io_hdf5_fuzz` | the same files, mutated | no crash, structured errors |
 | `test_dsp_decoder_io_python` (parity) | `src/tests/test_dsp_decoder_io_python/data`: CSP, SPoC, SSD and XdawnTransformer saved by MNE-Python 1.13.2; MNE-CPP's `mnecpp_*.h5` | `decoder_oracle.json`: the fitted attributes and MNE-Python's transforms; `mnecpp_written_oracle.json`: what MNE-Python read from MNE-CPP's files |
+| `test_inv_source_estimate_h5_python`, `test_dsp_tfr_io_python`, `test_dsp_eog_regression_io_python`, `test_inv_beamformer_io_python`, `test_inv_source_morph_io_python`, `test_io_snirf_python`, `test_io_eeglab_python` (parity) | `src/tests/<test>/data`: the files MNE-Python 1.13.2 saved, MNE-CPP's `mnecpp_*` files | `*_oracle.json` of `make_*_oracle.py`: what MNE-Python reads and computes; `mnecpp_written_oracle.json`: what MNE-Python read from MNE-CPP's files |
+| `test_analyze_core`, `test_inspect_library` | the files above | MNE Analyze finds and reports each kind; the `-stc.h5` dSPM peaks on the superior temporal gyrus; MNE Inspect previews spectra, TFRs and estimates |
 
 The tests need no Python. To regenerate the fixtures, in the reference environment (`scripts/parity/reference_lock.json`,
 which pins h5py and h5io):

@@ -131,6 +131,38 @@ Get the number of target vertices.
 
 ---
 
+### verticesFrom()
+
+**Returns:**
+
+- *const std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt; &* — The vertices of all source spaces morphed from, in order.
+
+---
+
+### spaceSizesFrom()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The number of vertices of each source space morphed from.
+
+---
+
+### spaceSizesTo()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The number of vertices of each source space morphed to.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const [SourceMorphSettings](/docs/api/inv/source-morph-settings) &* — Kind, subjects and parameters, as MNE-Python keeps them.
+
+---
+
 ## Static Methods
 
 ### computeSurface(verticesFrom, subjectsDir, subjectFrom, subjectTo, spacing, smooth)
@@ -160,6 +192,30 @@ The morph of surface source estimates from one subject to another, as mne.comput
 **Returns:**
 
 - *[Expected](/docs/api/base/expected)&lt; SourceMorph &gt;* — The morph, or why there is none (NotFound for a sphere that cannot be read, InvalidArgument for no vertices).
+
+---
+
+### fromMatrix(settings, verticesFrom, verticesTo, matrix)
+
+A computed morph of the vertices of each source space, as `read_source_morph()` restores MNE-Python's [`SourceMorph`](/docs/api/inv/source-morph): the surface morph matrix (two hemispheres) or the volume morph matrix (vol_morph_mat).
+
+**Parameters:**
+
+- **settings** : *[SourceMorphSettings](/docs/api/inv/source-morph-settings)*
+  Kind, subjects and parameters.
+
+- **verticesFrom** : *const std::vector&lt; std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt; &gt; &*
+  The vertices of each source space morphed from.
+
+- **verticesTo** : *const std::vector&lt; std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt; &gt; &*
+  The vertices of each source space morphed to.
+
+- **matrix** : *Eigen::SparseMatrix&lt; double &gt;*
+  The morph matrix (all destination vertices x all source vertices).
+
+**Returns:**
+
+- *SourceMorph* — The morph, or one that is not computed if the matrix does not match the vertices.
 
 ---
 

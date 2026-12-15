@@ -15,7 +15,7 @@ sidebar_position: 62
 class mne::HDF5File
 ```
 
-An HDF5 file opened for reading, as the HDF5 File Format Specification 3.0 describes it: superblock versions 0 to 3, object headers versions 1 and 2, groups by symbol table or link messages (compact and dense), attributes (compact and dense), every datatype h5py and h5io write, compact, contiguous and chunked layouts with every chunk index and the deflate, shuffle and Fletcher-32 filters.
+An HDF5 file opened for reading, as the HDF5 File Format Specification 3.0 describes it: superblock versions 0 to 3, object headers versions 1 and 2, groups by symbol table or link messages (compact and dense), attributes (compact and dense), every datatype h5py and h5io write, compact, contiguous and chunked layouts with every chunk index and the deflate, shuffle, Fletcher-32 and scale-offset filters.
 
 Every offset, size and count read from the file is checked against the file and against limits, so a damaged or hostile file gives an [`Error`](/docs/api/base/error), never a crash.
 

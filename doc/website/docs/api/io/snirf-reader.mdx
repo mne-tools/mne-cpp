@@ -1,0 +1,193 @@
+---
+id: snirf-reader
+title: "mne::SNIRFReader"
+sidebar_label: SNIRFReader
+sidebar_position: 79
+---
+
+# SNIRFReader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/snirf/snirf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/snirf/snirf_reader.h)
+
+:::info[Python equivalent]
+`mne.io.read_raw_snirf` in MNE-Python.
+:::
+
+`#include <mne/io/snirf/snirf_reader.h>`
+
+```cpp
+class mne::SNIRFReader
+```
+
+Reads continuous-wave, time-domain and processed (optical density, HbO, HbR) fNIRS data of SNIRF files as mne.io.read_raw_snirf: the channels of the measurement lists of data1 ("S1_D2 760", "S1_D2 hbo", ...) with their kinds, coil types and calibrations (the dataUnit), the source and detector positions in loc (scaled by LengthUnit), the wavelength, time delay or moment order in loc[9] and loc[10], the coordinate frame (MNE_coordFrame, head for Gowerlabs), the landmarks or MNE-Python's fsaverage fiducials and channel midpoints as digitization points, the measurement date, the sampling rate from the time stamps and the stimuli as annotations.
+
+Only the first data block is read, as MNE-Python does.
+
+Landmarks are scaled by LengthUnit as the optodes; MNE-Python 1.13 divides them by it (landmarks in mm end up 10^6 times too far away).
+
+[`Raw`](/docs/api/core/raw) fNIRS data of SNIRF files.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawReader <|-- SNIRFReader
+    click RawReader href "../../io/raw-reader/"
+```
+
+---
+
+## Public Methods
+
+### SNIRFReader()
+
+---
+
+### ~SNIRFReader()
+
+---
+
+### open(path)
+
+Open and parse the file header.
+
+Must be called before reading data.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Path to the primary data file.
+
+**Returns:**
+
+- *bool* — True if the file was opened and parsed successfully.
+
+---
+
+### info()
+
+**Returns:**
+
+- *[Info](/docs/api/core/info)* — Measurement metadata populated from the native format header.
+
+---
+
+### read_raw_segment(first, last)
+
+Read a segment of raw data.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXf* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### read_raw_segment_double(first, last)
+
+Read a segment of raw data in double precision, which [`RawReaderSource`](/docs/api/io/raw-reader-source) gives its callers.
+
+Formats that store doubles, or whose scaling to SI units MNE-Python does in double precision (EEGLAB, SNIRF), override it so the values are MNE-Python's; the default widens `read_raw_segment()`.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *long* — Number of samples per channel in the whole recording.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *float* — Sampling frequency in Hz.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — Number of measurement channels (rows returned by read_raw_segment).
+
+---
+
+### format_name()
+
+**Returns:**
+
+- *std::string_view* — Human-readable format name (e.g. "EDF", "BrainVision").
+
+---
+
+### supports_extension(extension)
+
+**Parameters:**
+
+- **extension** : *std::string_view*
+  File extension including the dot (e.g. ".edf", ".vhdr"), in any letter case.
+
+**Returns:**
+
+- *bool* — True if this reader supports the extension.
+
+---
+
+### load(path)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .snirf file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be read.
+
+---
+
+### annotations()
+
+**Returns:**
+
+- *const [Annotations](/docs/api/core/annotations) &* — The stimuli of the file as annotations (onsets from the first sample).
+
+---
+
+### sampling_rate()
+
+**Returns:**
+
+- *double* — The sampling rate in double precision ([`Info`](/docs/api/core/info) keeps it in single precision).
+
+---
+
+## Example
+
+No example of its own: The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

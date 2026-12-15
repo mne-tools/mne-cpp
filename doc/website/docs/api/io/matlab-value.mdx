@@ -1,0 +1,187 @@
+---
+id: matlab-value
+title: "mne::MATLABValue"
+sidebar_label: MATLABValue
+sidebar_position: 80
+---
+
+# MATLABValue
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/matlab/matlab_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/matlab/matlab_file.h)
+
+`#include <mne/io/matlab/matlab_file.h>`
+
+```cpp
+class mne::MATLABValue
+```
+
+A MATLAB variable of a v7.3 MAT-file: a numeric, logical or char array (its elements in MATLAB's column-major order, complex ones with their imaginary parts), a struct or struct array (the fields of each element) or a cell array, with MATLAB's dimensions.
+
+Sparse matrices are read dense (`isSparse()`). Char arrays are UTF-16 in the file and UTF-8 here.
+
+A variable of a MATLAB v7.3 MAT-file.
+
+---
+
+## Public Methods
+
+### MATLABValue()
+
+---
+
+### matlabClass()
+
+**Returns:**
+
+- *MATLABClass* — The class.
+
+---
+
+### className()
+
+**Returns:**
+
+- *const std::string &* — The MATLAB class name ("double", "struct", "string", ...).
+
+---
+
+### dims()
+
+**Returns:**
+
+- *const std::vector&lt; std::uint64_t &gt; &* — MATLAB's dimensions (at least two).
+
+---
+
+### numel()
+
+**Returns:**
+
+- *std::uint64_t* — The number of elements.
+
+---
+
+### isEmpty()
+
+**Returns:**
+
+- *bool* — Whether it has no elements.
+
+---
+
+### isNumeric()
+
+**Returns:**
+
+- *bool* — Whether it is a numeric or logical array.
+
+---
+
+### isComplex()
+
+**Returns:**
+
+- *bool* — Whether a numeric array has imaginary parts.
+
+---
+
+### isSparse()
+
+**Returns:**
+
+- *bool* — Whether it was stored as a sparse matrix.
+
+---
+
+### numbers()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The (real parts of the) elements, column-major; char code units for char.
+
+---
+
+### imaginary()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The imaginary parts, column-major; empty if real.
+
+---
+
+### scalar(fallback)
+
+**Parameters:**
+
+- **fallback** : *double*
+  For an empty or non-numeric value.
+
+**Returns:**
+
+- *double* — The first element.
+
+---
+
+### toMatrix()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — A numeric array of two dimensions as a matrix.
+
+---
+
+### text()
+
+**Returns:**
+
+- *std::string* — A char array as UTF-8, its rows one after another.
+
+---
+
+### textRows()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The rows of a char matrix as UTF-8.
+
+---
+
+### fieldNames()
+
+**Returns:**
+
+- *const std::vector&lt; std::string &gt; &* — The fields of a struct, in MATLAB's order.
+
+---
+
+### field(name, index)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A field name.
+
+- **index** : *std::size_t*
+  The element of a struct array (column-major).
+
+**Returns:**
+
+- *const MATLABValue ** — The field of that element, or nullptr.
+
+---
+
+### cells()
+
+**Returns:**
+
+- *const std::vector&lt; MATLABValue &gt; &* — The elements of a cell array, column-major.
+
+---
+
+## Example
+
+No example of its own: A variable of a MATLAB v7.3 MAT-file (T29.3), the values read_mat_v73() gives the EEGLAB reader; exercised by test_io_eeglab_python against pymatreader's reading of the same files.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

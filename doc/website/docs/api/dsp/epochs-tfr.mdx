@@ -1,0 +1,44 @@
+---
+id: epochs-tfr
+title: "mne::EpochsTFR"
+sidebar_label: EpochsTFR
+sidebar_position: 101
+---
+
+# EpochsTFR
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/average_tfr.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/average_tfr.h)
+
+:::info[Python equivalent]
+`mne.time_frequency.EpochsTFR` in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/average_tfr.h>`
+
+```cpp
+class mne::EpochsTFR
+```
+
+Time-frequency power of each epoch (epochs x channels x frequencies x times), as mne.time_frequency.EpochsTFR, with the events of the epochs; `average()` gives the [`AverageTFR`](/docs/api/dsp/average-tfr).
+
+---
+
+## Public Methods
+
+### average()
+
+**Returns:**
+
+- *[AverageTFR](/docs/api/dsp/average-tfr)* — The mean power over the epochs, as `EpochsTFR.average()`: nave the number of epochs.
+
+---
+
+## Example
+
+No example of its own: The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

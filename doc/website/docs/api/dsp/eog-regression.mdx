@@ -97,6 +97,30 @@ Returns true if `fit()` has been called successfully.
 
 ---
 
+### targetNames()
+
+**Returns:**
+
+- *const mne::StringList &* — The regressed data channels, in the order of the rows of `coefficients()`.
+
+---
+
+### eogNames()
+
+**Returns:**
+
+- *const mne::StringList &* — The artifact (EOG) channels, in the order of the columns of `coefficients()`.
+
+---
+
+### info()
+
+**Returns:**
+
+- *const std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt; &* — The measurement info the regression was fitted on, as MNE-Python's info_; null when not known.
+
+---
+
 ## Static Methods
 
 ### fitApply(data, info, eogChannels)
@@ -113,6 +137,30 @@ Convenience: fit and apply in one step.
 
 - **eogChannels** : *const mne::StringList &*
   Optional explicit EOG channel names.
+
+---
+
+### fromCoefficients(coefficients, targetNames, eogNames, info)
+
+A fitted regression from its coefficients, as `read_eog_regression()` restores MNE-Python's [`EOGRegression`](/docs/api/dsp/eog-regression).
+
+**Parameters:**
+
+- **coefficients** : *Eigen::MatrixXd*
+  coef_: one row per data channel, one column per artifact channel.
+
+- **targetNames** : *mne::StringList*
+  The data channels, in the order of the rows.
+
+- **eogNames** : *mne::StringList*
+  The artifact channels, in the order of the columns.
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  The measurement info the regression was fitted on (info_); may be null.
+
+**Returns:**
+
+- *[EOGRegression](/docs/api/dsp/eog-regression)* — The regression, or one that is not fitted if the names do not match the coefficients.
 
 ---
 

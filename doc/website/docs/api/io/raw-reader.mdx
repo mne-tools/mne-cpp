@@ -38,6 +38,10 @@ classDiagram
     click BrainVisionReader href "../../io/brain-vision-reader/"
     RawReader <|-- EDFReader
     click EDFReader href "../../io/edf-reader/"
+    RawReader <|-- EEGLABReader
+    click EEGLABReader href "../../io/eeglab-reader/"
+    RawReader <|-- SNIRFReader
+    click SNIRFReader href "../../io/snirf-reader/"
 ```
 
 ---
@@ -88,6 +92,26 @@ Read a segment of raw data.
 **Returns:**
 
 - *Eigen::MatrixXf* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### read_raw_segment_double(first, last)
+
+Read a segment of raw data in double precision, which [`RawReaderSource`](/docs/api/io/raw-reader-source) gives its callers.
+
+Formats that store doubles, or whose scaling to SI units MNE-Python does in double precision (EEGLAB, SNIRF), override it so the values are MNE-Python's; the default widens `read_raw_segment()`.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
 
 ---
 

@@ -114,7 +114,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/hdf5-write-dataset',
         'api/io/hdf5-dataset-options',
         'api/io/h5io-value',
-        'api/io/h5io-write-options'
+        'api/io/h5io-write-options',
+        'api/io/eeglab-reader',
+        'api/io/eeglab-epochs',
+        'api/io/eeglab-options',
+        'api/io/snirf-reader',
+        'api/io/matlab-value'
       ],
     },
     {
@@ -216,7 +221,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/noise-whitener',
         'api/inv/e-loreta-weights',
         'api/inv/music-dipole',
-        'api/inv/music-dipoles'
+        'api/inv/music-dipoles',
+        'api/inv/mixed-source-estimate',
+        'api/inv/source-morph-settings'
       ],
     },
     {
@@ -298,6 +305,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/gradient-template-window',
         'api/dsp/reconstruction-rank',
         'api/dsp/xdawn-transformer',
+        'api/dsp/epochs-tfr',
+        'api/dsp/epochs-spectrum',
         'api/dsp/trigger-edge'
       ],
     },

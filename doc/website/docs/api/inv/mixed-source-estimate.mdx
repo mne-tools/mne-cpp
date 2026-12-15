@@ -1,0 +1,89 @@
+---
+id: mixed-source-estimate
+title: "mne::MixedSourceEstimate"
+sidebar_label: MixedSourceEstimate
+sidebar_position: 81
+---
+
+# MixedSourceEstimate
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/mixed_source_estimate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/mixed_source_estimate.h)
+
+:::info[Python equivalent]
+`mne.MixedSourceEstimate` in MNE-Python.
+:::
+
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/mixed_source_estimate.h>`
+
+```cpp
+class mne::MixedSourceEstimate
+```
+
+A source estimate on a mixed source space: the rows of the left and the right hemisphere, then those of each volume source space, with the number of vertices of each in spaceSizes (at least two: lh and rh).
+
+As MNE-Python's [`MixedSourceEstimate`](/docs/api/inv/mixed-source-estimate), `surface()` and `volume()` split it into its cortical and volume parts.
+
+Source estimate on a mixed (surface and volume) source space.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceEstimate <|-- MixedSourceEstimate
+    click SourceEstimate href "../../inv/source-estimate/"
+```
+
+---
+
+## Public Methods
+
+### MixedSourceEstimate()
+
+---
+
+### MixedSourceEstimate(sourceData, sourceVertices, sizes, firstTime, timeStep)
+
+**Parameters:**
+
+- **sourceData** : *Eigen::MatrixXd*
+  One row per vertex (three per vertex for a vector estimate), one column per sample.
+
+- **sourceVertices** : *std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt;*
+  The vertices of all source spaces, in order.
+
+- **sizes** : *std::vector&lt; int &gt;*
+  The number of vertices of each source space (lh, rh, then the volumes).
+
+- **firstTime** : *float*
+  Time of the first sample in seconds.
+
+- **timeStep** : *float*
+  Time between samples in seconds.
+
+---
+
+### surface()
+
+**Returns:**
+
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — The estimate of the two hemispheres, as MNE-Python's `MixedSourceEstimate.surface()`.
+
+---
+
+### volume()
+
+**Returns:**
+
+- *[VolSourceEstimate](/docs/api/inv/vol-source-estimate)* — The estimate of the volume source spaces, as MNE-Python's `MixedSourceEstimate.volume()`.
+
+---
+
+## Example
+
+No example of its own: A source estimate of a mixed source space as MNE-Python's MixedSourceEstimate (T29.2), which read_source_estimate_h5() reads from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
