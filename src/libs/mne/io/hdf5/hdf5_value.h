@@ -78,16 +78,26 @@ class IOSHARED_EXPORT HDF5Value
 public:
     HDF5Value() = default;
 
-    static HDF5Value fromFloats(std::vector<double> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::floatingPoint(8));           /**< @return Floating-point numbers. */
-    static HDF5Value fromIntegers(std::vector<std::int64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::integer(8, true));   /**< @return Signed integers. */
-    static HDF5Value fromUnsigned(std::vector<std::uint64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::integer(8, false)); /**< @return Unsigned integers. */
-    static HDF5Value fromComplex(std::vector<std::complex<double>> values, std::vector<std::uint64_t> shape, std::size_t componentSize = 8);                 /**< @return Complex numbers. */
-    static HDF5Value fromBools(const std::vector<bool>& values, std::vector<std::uint64_t> shape);                                                           /**< @return h5py's bools. */
-    static HDF5Value fromStrings(std::vector<std::string> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::variableString());     /**< @return Strings (opaque values with an opaque type). */
-    static HDF5Value fromString(std::string value, HDF5Datatype type = HDF5Datatype::variableString());                                                      /**< @return A scalar string. */
-    static HDF5Value fromMatrix(const Eigen::MatrixXd& matrix);                                                                                              /**< @return A rows x columns float64 array, as numpy stores it. */
-    static HDF5Value fromVector(const Eigen::VectorXd& vector);                                                                                              /**< @return A one-dimensional float64 array. */
-    static HDF5Value null(HDF5Datatype type);                                                                                                                /**< @return A value of a null dataspace. */
+    /** @param[in] values   The numbers (C order). @param[in] shape   The shape. @param[in] type   The stored type. @return Floating-point numbers. */
+    static HDF5Value fromFloats(std::vector<double> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::floatingPoint(8));
+    /** @param[in] values   The numbers (C order). @param[in] shape   The shape. @param[in] type   The stored type (an enum makes an Enum or Bool value). @return Signed integers. */
+    static HDF5Value fromIntegers(std::vector<std::int64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::integer(8, true));
+    /** @param[in] values   The numbers (C order). @param[in] shape   The shape. @param[in] type   The stored type. @return Unsigned integers. */
+    static HDF5Value fromUnsigned(std::vector<std::uint64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::integer(8, false));
+    /** @param[in] values   The numbers (C order). @param[in] shape   The shape. @param[in] componentSize   4 or 8 bytes per part. @return Complex numbers. */
+    static HDF5Value fromComplex(std::vector<std::complex<double>> values, std::vector<std::uint64_t> shape, std::size_t componentSize = 8);
+    /** @param[in] values   The bools (C order). @param[in] shape   The shape. @return h5py's bools. */
+    static HDF5Value fromBools(const std::vector<bool>& values, std::vector<std::uint64_t> shape);
+    /** @param[in] values   The strings (C order). @param[in] shape   The shape. @param[in] type   A string or opaque type. @return Strings (opaque values with an opaque type). */
+    static HDF5Value fromStrings(std::vector<std::string> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::variableString());
+    /** @param[in] value   The string. @param[in] type   The string type. @return A scalar string. */
+    static HDF5Value fromString(std::string value, HDF5Datatype type = HDF5Datatype::variableString());
+    /** @param[in] matrix   The matrix. @return A rows x columns float64 array, as numpy stores it. */
+    static HDF5Value fromMatrix(const Eigen::MatrixXd& matrix);
+    /** @param[in] vector   The vector. @return A one-dimensional float64 array. */
+    static HDF5Value fromVector(const Eigen::VectorXd& vector);
+    /** @param[in] type   The datatype. @return A value of a null dataspace. */
+    static HDF5Value null(HDF5Datatype type);
 
     HDF5ValueKind kind() const;                      /**< @return What the value holds. */
     const HDF5Datatype& datatype() const;            /**< @return The datatype it is stored as. */
@@ -102,8 +112,9 @@ public:
     std::vector<std::complex<double>> complexes() const;        /**< @return Complex elements. */
     const std::vector<std::string>& strings() const;            /**< @return String and Opaque elements. */
     const std::vector<HDF5Value>& fields() const;               /**< @return The member columns of a Compound value. */
-    const HDF5Value* field(std::string_view name) const;        /**< @return The column of member @p name, or nullptr. */
-    const std::vector<HDF5Value>& elements() const;             /**< @return The sequences of a Sequence value. */
+    /** @param[in] name   A member name. @return The column of member @p name, or nullptr. */
+    const HDF5Value* field(std::string_view name) const;
+    const std::vector<HDF5Value>& elements() const; /**< @return The sequences of a Sequence value. */
 
     /** @return The elements of an Integer, Unsigned, Bool, Enum or Float value as doubles (integers beyond 2^53 round). */
     Expected<std::vector<double>> toDoubles() const;
@@ -116,7 +127,7 @@ public:
     /** @return The integer of a scalar or one-element Integer, Unsigned, Bool or Enum value. */
     Expected<std::int64_t> toInteger() const;
 
-    /** @return Whether both have the same datatype, shape and elements (NaNs compared by their bits). */
+    /** @param[in] other   Another value. @return Whether both have the same datatype, shape and elements (NaNs compared by their bits). */
     bool operator==(const HDF5Value& other) const;
 
 private:

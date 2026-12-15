@@ -90,22 +90,32 @@ public:
     /** None. */
     H5ioValue() = default;
 
-    static H5ioValue none();                          /**< @return None. */
-    static H5ioValue boolean(bool value);             /**< @return A bool. */
-    static H5ioValue integer(std::int64_t value);     /**< @return An int. */
-    static H5ioValue real(double value);              /**< @return A float. */
-    static H5ioValue string(std::string value);       /**< @return A str (UTF-8). */
-    static H5ioValue datetime(std::string isoformat); /**< @return A datetime.datetime, by its isoformat(). */
-    static H5ioValue date(std::string isoformat);     /**< @return A datetime.date, by its isoformat(). */
-    static H5ioValue timezone(std::string repr);      /**< @return A datetime.timezone, by its repr(). */
-    static H5ioValue dict();                          /**< @return An empty dict. */
-    static H5ioValue list();                          /**< @return An empty list. */
-    static H5ioValue tuple();                         /**< @return An empty tuple. */
-    static H5ioValue array(HDF5Value value);          /**< @return A numpy array. */
+    static H5ioValue none(); /**< @return None. */
+    /** @param[in] value   The bool. @return A bool. */
+    static H5ioValue boolean(bool value);
+    /** @param[in] value   The int. @return An int. */
+    static H5ioValue integer(std::int64_t value);
+    /** @param[in] value   The float. @return A float. */
+    static H5ioValue real(double value);
+    /** @param[in] value   UTF-8 text. @return A str. */
+    static H5ioValue string(std::string value);
+    /** @param[in] isoformat   Its isoformat(). @return A datetime.datetime. */
+    static H5ioValue datetime(std::string isoformat);
+    /** @param[in] isoformat   Its isoformat(). @return A datetime.date. */
+    static H5ioValue date(std::string isoformat);
+    /** @param[in] repr   Its repr(). @return A datetime.timezone. */
+    static H5ioValue timezone(std::string repr);
+    static H5ioValue dict();  /**< @return An empty dict. */
+    static H5ioValue list();  /**< @return An empty list. */
+    static H5ioValue tuple(); /**< @return An empty tuple. */
+    /** @param[in] value   The array with its dtype and shape. @return A numpy array. */
+    static H5ioValue array(HDF5Value value);
     /** @param[in] value   A one-element value. @param[in] typeName   The numpy type ("float64"; empty: from the datatype). @return A numpy scalar. */
     static H5ioValue numpyScalar(HDF5Value value, std::string typeName = {});
-    static H5ioValue matrix(const Eigen::MatrixXd& matrix); /**< @return A float64 numpy array of shape (rows, cols). */
-    static H5ioValue vector(const Eigen::VectorXd& vector); /**< @return A one-dimensional float64 numpy array. */
+    /** @param[in] matrix   The matrix. @return A float64 numpy array of shape (rows, cols). */
+    static H5ioValue matrix(const Eigen::MatrixXd& matrix);
+    /** @param[in] vector   The vector. @return A one-dimensional float64 numpy array. */
+    static H5ioValue vector(const Eigen::VectorXd& vector);
     /**
      * @param[in] format    "csc_matrix", "csr_matrix", "csc_array" or "csr_array".
      * @param[in] rows      The number of rows.
@@ -129,9 +139,12 @@ public:
     std::size_t size() const;                                            /**< @return The members of a dict, list or tuple. */
     const std::vector<std::pair<std::string, H5ioValue>>& items() const; /**< @return The members of a dict, by key. */
     const std::vector<H5ioValue>& elements() const;                      /**< @return The elements of a list or tuple. */
-    const H5ioValue* find(std::string_view key) const;                   /**< @return The member @p key of a dict, or nullptr. */
-    H5ioValue& insert(std::string key, H5ioValue value);                 /**< @return The member, added to or replaced in a dict. */
-    H5ioValue& append(H5ioValue value);                                  /**< @return The element, appended to a list or tuple. */
+    /** @param[in] key   A key. @return The member @p key of a dict, or nullptr. */
+    const H5ioValue* find(std::string_view key) const;
+    /** @param[in] key   The key. @param[in] value   The member. @return The member, added to or replaced in a dict. */
+    H5ioValue& insert(std::string key, H5ioValue value);
+    /** @param[in] value   The element. @return The element, appended to a list or tuple. */
+    H5ioValue& append(H5ioValue value);
 
     const HDF5Value& array() const;                               /**< @return The values of an array, numpy scalar or sparse matrix. */
     const std::string& typeName() const;                          /**< @return The numpy type of a numpy scalar ("float64") or the sparse format ("csc_matrix"). */
@@ -142,7 +155,7 @@ public:
     const HDF5Value& sparseIndptr() const;                        /**< @return The index pointers of a sparse matrix. */
     std::pair<std::int64_t, std::int64_t> sparseShape() const;    /**< @return The shape of a sparse matrix. */
 
-    /** @return Whether both are the same Python object (dicts in any key order, arrays by dtype, shape and bits). */
+    /** @param[in] other   Another object. @return Whether both are the same Python object (dicts in any key order, arrays by dtype, shape and bits). */
     bool operator==(const H5ioValue& other) const;
 
 private:

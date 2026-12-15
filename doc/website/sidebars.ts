@@ -271,6 +271,7 @@ const sidebars: SidebarsConfig = {
                 'development/library-architecture',
                 'development/automation-architecture',
                 'development/launcher',
+                'development/hdf5',
             ],
         },
         {

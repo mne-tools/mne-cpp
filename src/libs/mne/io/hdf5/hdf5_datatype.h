@@ -172,12 +172,17 @@ public:
     /** @return Whether this is h5py's bool: an enum of a 1-byte integer with FALSE = 0 and TRUE = 1. */
     bool isBoolean() const;
 
-    std::size_t memberCount() const;                                     /**< @return The members of a compound or enum. */
-    const std::string& memberName(std::size_t i) const;                  /**< @return The name of member @p i. */
-    std::uint64_t memberOffset(std::size_t i) const;                     /**< @return The byte offset of compound member @p i. */
-    const HDF5Datatype& memberType(std::size_t i) const;                 /**< @return The type of compound member @p i. */
-    std::int64_t enumValue(std::size_t i) const;                         /**< @return The value of enum member @p i. */
-    std::optional<std::size_t> memberIndex(std::string_view name) const; /**< @return The member of that name. */
+    std::size_t memberCount() const; /**< @return The members of a compound or enum. */
+    /** @param[in] i   A member. @return The name of member @p i. */
+    const std::string& memberName(std::size_t i) const;
+    /** @param[in] i   A member. @return The byte offset of compound member @p i. */
+    std::uint64_t memberOffset(std::size_t i) const;
+    /** @param[in] i   A member. @return The type of compound member @p i. */
+    const HDF5Datatype& memberType(std::size_t i) const;
+    /** @param[in] i   A member. @return The value of enum member @p i. */
+    std::int64_t enumValue(std::size_t i) const;
+    /** @param[in] name   A member name. @return The member of that name. */
+    std::optional<std::size_t> memberIndex(std::string_view name) const;
 
     const HDF5Datatype& baseType() const;                /**< @return The base type of an enum, variable-length type or array. */
     const std::vector<std::uint64_t>& arrayDims() const; /**< @return The shape of an array type. */
@@ -189,7 +194,7 @@ public:
     /** @return A short description such as "int32 little-endian" or "compound {r: float64, i: float64}". */
     std::string description() const;
 
-    /** @return Whether both describe the same type. */
+    /** @param[in] other   Another type. @return Whether both describe the same type. */
     bool operator==(const HDF5Datatype& other) const;
 
 private:
@@ -246,7 +251,7 @@ public:
     const std::vector<std::uint64_t>& maxDims() const; /**< @return The maximum dimensions. */
     std::uint64_t elementCount() const;                /**< @return The number of elements: 1 for scalar, 0 for null. */
 
-    /** @return Whether both describe the same shape. */
+    /** @param[in] other   Another dataspace. @return Whether both describe the same shape. */
     bool operator==(const HDF5Dataspace& other) const = default;
 
 private:

@@ -130,10 +130,13 @@ public:
     std::uint64_t address() const;   /**< @return The address of the object header, its identity in the file. */
     const std::string& path() const; /**< @return The path the object was opened by. */
 
-    Expected<std::vector<std::string>> attributeNames() const;      /**< @return The attribute names, sorted. */
-    bool hasAttribute(std::string_view name) const;                 /**< @return Whether there is an attribute @p name. */
-    Expected<HDF5Attribute> attribute(std::string_view name) const; /**< @return The attribute @p name. */
-    Expected<HDF5Value> readAttribute(std::string_view name) const; /**< @return The value of attribute @p name. */
+    Expected<std::vector<std::string>> attributeNames() const; /**< @return The attribute names, sorted. */
+    /** @param[in] name   An attribute name. @return Whether there is an attribute @p name. */
+    bool hasAttribute(std::string_view name) const;
+    /** @param[in] name   An attribute name. @return The attribute @p name. */
+    Expected<HDF5Attribute> attribute(std::string_view name) const;
+    /** @param[in] name   An attribute name. @return The value of attribute @p name. */
+    Expected<HDF5Value> readAttribute(std::string_view name) const;
 
 protected:
     friend struct HDF5FileData;

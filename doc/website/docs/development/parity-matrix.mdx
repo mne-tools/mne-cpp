@@ -950,7 +950,7 @@ Spatial filters, estimators and encoding models.
 | `mne.decoding.SpatialFilter` | partial | `CSP` | — | differs: no shared base class; each decoder has its own filters and patterns |
 | `mne.decoding.TemporalFilter` | partial | `FIRFilter::filterData` | — | differs: no transformer wrapper |
 | `mne.decoding.TimeFrequency` | partial | `AverageTFR::morlet` | — | differs: no transformer; power only |
-| `mne.decoding.XdawnTransformer` | partial | `Xdawn` | — |  |
+| `mne.decoding.XdawnTransformer` | partial | `Xdawn`, `XdawnTransformer` | — |  |
 | `mne.decoding.EMS` | missing | — | — | eigenvector method |
 | `mne.decoding.GeneralizingEstimator` | missing | — | — | temporal generalization wrapper |
 | `mne.decoding.LinearModel` | missing | — | — | no coef→patterns (Haufe) wrapper |

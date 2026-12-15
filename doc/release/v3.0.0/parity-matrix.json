@@ -16655,7 +16655,8 @@
    "status": "partial",
    "commands": [],
    "api": [
-    "Xdawn"
+    "Xdawn",
+    "XdawnTransformer"
    ],
    "oracles": [],
    "differences": "",
