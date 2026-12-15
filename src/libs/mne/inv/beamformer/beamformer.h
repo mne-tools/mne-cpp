@@ -126,6 +126,7 @@ public:
     // --- Source space info ---
     std::vector<mne::VertexIndex> vertices; /**< The vertex of each source. */
     int nVerticesLh = -1;                   /**< Leading entries of vertices belonging to the left hemisphere. -1 when unknown, as for a volume source space. */
+    std::vector<int> spaceSizes;            /**< Number of vertices of each source space, in the order of vertices; empty when unknown. @since 3.0.0 */
     Eigen::MatrixX3f sourceNn;              /**< Source normals (n_sources, 3). */
     bool isFreOri;                          /**< True if free orientation (n_orient = 3). */
     int nSourcesTotal;                      /**< Total number of source points. */

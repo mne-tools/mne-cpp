@@ -390,6 +390,23 @@
         "src/tests/test_inspect_profile/data/inspect_oracle.json": "c68b2568e2fe1453ab81b195cdea32e3eec26dbfe23b78843982112b6017f9ba"
       }
     },
+    "test_inv_beamformer_io_python": {
+      "generators": [
+        "src/tests/test_inv_beamformer_io_python/data/make_beamformer_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inv_beamformer_io_python/data/beamformer_oracle.json": "fd399971199545c0864a5069d5286b8b0a2136ddf829effb1c1929d0a910199c",
+        "src/tests/test_inv_beamformer_io_python/data/csd.h5": "a08ca639c57eb920b8a1e9990356d2870d9d43d560482318089c4c5c9dd47427",
+        "src/tests/test_inv_beamformer_io_python/data/dics-dics.h5": "c5cd1748f08e641a8b9bfc20aca9d8227d7f9160f3afa693f53adaaff081a06d",
+        "src/tests/test_inv_beamformer_io_python/data/evoked-ave.fif": "c63ab9afa85465ad2d0ab553385481deab0a27255499512eada9b25e92aaa288",
+        "src/tests/test_inv_beamformer_io_python/data/lcmv-lcmv.h5": "f999caff06289dc0f4887656f782d3b349faa6253bd1ca279a33f6ac0b54ae80",
+        "src/tests/test_inv_beamformer_io_python/data/lcmv_vector-lcmv.h5": "a8c549f6c79b8f1ef59908fe2f16d0eef259c2ab0fb3e7328e1f26b66ffe8aed",
+        "src/tests/test_inv_beamformer_io_python/data/mnecpp_dics-dics.h5": "37c62062bb06ac076abbeb795776eb80afa4ae0efddb56cb8a16b1d1d8c07282",
+        "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv-lcmv.h5": "d9046ecb8613e7aef88dcc1d0b5eb44b03764e258b9c28d51891e234dfab5180",
+        "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv_vector-lcmv.h5": "c7b8fe1535c44d7034c3d45e9e2a3b0f41f96b6b2a89d4c2c10a17b4763e00fe",
+        "src/tests/test_inv_beamformer_io_python/data/mnecpp_written_oracle.json": "b1c724cc1ecc92fa44217b261da92a0b3ce9ccf4358b585ffdf27c8ec716a410"
+      }
+    },
     "test_inv_music_dipoles": {
       "generators": [
         "src/tests/test_inv_music_dipoles/data/make_music_oracle.py"

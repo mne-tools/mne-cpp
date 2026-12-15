@@ -29,6 +29,7 @@ set(SOURCES
     hpi/hpi_sensor_set.cpp
     hpi/hpi_signal_model.cpp
     beamformer/beamformer.cpp
+    beamformer/beamformer_io.cpp
     beamformer/detail/beamformer_compute.cpp
     dipole_fit/detail/evoked_values.cpp
     dipole_fit/detail/noise_covariance.cpp
@@ -83,6 +84,7 @@ set(HEADERS
     hpi/hpi_sensor_set.h
     hpi/hpi_signal_model.h
     beamformer/beamformer.h
+    beamformer/beamformer_io.h
     beamformer/detail/beamformer_compute.h
     beamformer/beamformer_settings.h
     beamformer/lcmv.h

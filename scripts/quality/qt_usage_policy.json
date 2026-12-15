@@ -1154,6 +1154,9 @@
       "test_inspect_profile": {
         "qt_free": true
       },
+      "test_inv_beamformer_io_python": {
+        "qt_free": true
+      },
       "test_inv_channel_selection": {
         "qt_free": true
       },
