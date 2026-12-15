@@ -13,13 +13,13 @@ page of its own. See [WebAssembly](wasm.mdx) for what runs in the browser and ho
 
 - **Emscripten SDK.** The build script uses the SDK of the environment (`EMSDK`, as `emsdk_env.sh` sets it) or of
   `--emsdk-dir`; without either it clones the SDK into `build/emsdk`. CI uses the version `EMSCRIPTEN_VERSION` of
-  `src/3rdparty/external_deps.env` (**6.0.12**).
+  `src/3rdparty/external_deps.env` (**7.0.5**).
 - **Eigen** in `src/3rdparty/eigen`, as `./init.sh` downloads it.
 - **CMake** 3.15 or newer and, optionally, **Ninja** (`sudo apt-get install ninja-build`, `brew install ninja`).
 
-SDL3 is Emscripten's port (`-sUSE_SDL=3`), pinned through `EMSCRIPTEN_VERSION`: the script builds it into Emscripten's
-cache once (`embuilder build sdl3-mt`). The native builds use the SDL3 of `SDL_VERSION` instead, which the Toolchain
-workflow builds (D65). No Qt is needed.
+SDL3 is Emscripten's port (`-sUSE_SDL=3`; SDL 3.4.2 in Emscripten 7.0.5), pinned through `EMSCRIPTEN_VERSION`: the
+script builds it into Emscripten's cache once (`embuilder build sdl3-mt`). The native builds use the SDL3 of
+`SDL_VERSION` instead, which the Toolchain workflow builds (D65). No Qt is needed.
 
 ## Build with the Script
 

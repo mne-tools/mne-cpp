@@ -10,7 +10,7 @@ The WebAssembly build is one CI job, `WebAssembly` of
 (the group Browser & Docs of the CI pipeline), which every pull request, every push to `staging` and the tag release
 run. It needs no Qt:
 
-1. Installs **Emscripten 6.0.12** (`EMSCRIPTEN_VERSION` of `src/3rdparty/external_deps.env`) and downloads Eigen.
+1. Installs **Emscripten 7.0.5** (`EMSCRIPTEN_VERSION` of `src/3rdparty/external_deps.env`) and downloads Eigen.
 2. Builds with `./scripts/wasm/wasm.sh --werror`: the libraries, the examples and the pages of the applications.
 3. Writes the sizes of the `.wasm`, `.js` and `.data` files of every page to the job summary.
 4. Loads every page in headless Chromium with `scripts/wasm/smoke_test.py` (Playwright): each must draw its first

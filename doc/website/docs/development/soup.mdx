@@ -62,7 +62,7 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### SDL3
 
-- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (the applications with --backend sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted) and on an SDL type in a public header of mne_viz_sdl. The WebAssembly builds use Emscripten's SDL3 port of EMSCRIPTEN_VERSION instead
+- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (the applications with --backend sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted) and on an SDL type in a public header of mne_viz_sdl. The WebAssembly builds use Emscripten's SDL3 port of EMSCRIPTEN_VERSION instead (SDL 3.4.2 in Emscripten 7.0.5)
 - **Purpose:** Windows, input, the GPU API (Metal, Direct3D 12, Vulkan), file dialogs and the tray icon of the SDL3 backend of mne_viz.
 - **If it fails:** Wrong or frozen display in the SDL backend. Acquired data, processing results and files do not pass through SDL.
 - **Mitigation:** Built in CI (toolchain sdl) from the libsdl-org/SDL tag whose commit scripts/ci/sdl_pin.json pins, with only the subsystems mne_viz_sdl calls (video, GPU, the software renderer, dialogs, tray; no audio, camera, joystick, haptic, HIDAPI, power, sensor or OpenGL), which scripts/ci/sdl_build.py checks in SDL_build_config.h; download_toolchain verifies the archives against scripts/ci/toolchain_checksums.sha256 once recorded. Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; test_viz_sdl runs the host on SDL's dummy video driver in UI build (SDL backend); test_viz_sdl_gpu and test_viz_backend_conformance compare the SDL GPU frames with the software renderer on Metal (macOS) and on Direct3D 12 with the WARP adapter (Windows).
@@ -134,7 +134,7 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 | Tool | Version |
 |---|---|
-| Emscripten | 6.0.12 |
+| Emscripten | 7.0.5 |
 | Doxygen | 1.16.1 |
 | clang-tidy | 22.1.8 |
 | C++ standard | C++23 |

@@ -73,7 +73,7 @@ in the MNE-CPP branding, `<program>.webmanifest`, the icon, `coi-serviceworker.j
   `MNE-sample-data` with `subjects/sample/surf`, `subjects/sample/label`, `subjects/sample/mri/T1.mgz` and the files of
   `MEG/sample` you want (`sample_audvis-ave.fif`, `sample_audvis-meg-oct-6-meg-inv.fif`, `sample_audvis_raw-trans.fif`).
 - **Browsers.** A current Chrome, Edge, Firefox or Safari over HTTPS or on `localhost` (secure contexts only can be
-  isolated).
+  isolated); Emscripten 7 targets Chrome and Edge 93, Firefox 92 and Safari 15.4 or newer.
 - **One window.** An undocked tile stays in the page; maximise it instead.
 - **No ONNX Runtime.** The published WebAssembly archive of ONNX Runtime is single-threaded and cannot link into the
   threaded build; models in the browser follow with T20.10.

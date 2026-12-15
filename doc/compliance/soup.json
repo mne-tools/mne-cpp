@@ -77,7 +77,7 @@
       "url": "https://www.libsdl.org",
       "linkage": "dynamic or static with MNE-CPP's linkage, optional (BUILD_VIZ_SDL); shipped next to mne_viz_sdl",
       "shipped": true,
-      "used_by": "mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (the applications with --backend sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted) and on an SDL type in a public header of mne_viz_sdl. The WebAssembly builds use Emscripten's SDL3 port of EMSCRIPTEN_VERSION instead",
+      "used_by": "mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (the applications with --backend sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted) and on an SDL type in a public header of mne_viz_sdl. The WebAssembly builds use Emscripten's SDL3 port of EMSCRIPTEN_VERSION instead (SDL 3.4.2 in Emscripten 7.0.5)",
       "purpose": "Windows, input, the GPU API (Metal, Direct3D 12, Vulkan), file dialogs and the tray icon of the SDL3 backend of mne_viz.",
       "risk": "Wrong or frozen display in the SDL backend. Acquired data, processing results and files do not pass through SDL.",
       "mitigation": "Built in CI (toolchain sdl) from the libsdl-org/SDL tag whose commit scripts/ci/sdl_pin.json pins, with only the subsystems mne_viz_sdl calls (video, GPU, the software renderer, dialogs, tray; no audio, camera, joystick, haptic, HIDAPI, power, sensor or OpenGL), which scripts/ci/sdl_build.py checks in SDL_build_config.h; download_toolchain verifies the archives against scripts/ci/toolchain_checksums.sha256 once recorded. Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; test_viz_sdl runs the host on SDL's dummy video driver in UI build (SDL backend); test_viz_sdl_gpu and test_viz_backend_conformance compare the SDL GPU frames with the software renderer on Metal (macOS) and on Direct3D 12 with the WARP adapter (Windows).",
@@ -223,7 +223,7 @@
   "toolchain": [
     {
       "name": "Emscripten",
-      "version": "6.0.12"
+      "version": "7.0.5"
     },
     {
       "name": "Doxygen",
