@@ -80,7 +80,10 @@ Expected<Link> decode_link(Cursor& c)
         c.u8();
     }
     const std::uint64_t nameLength = c.unsignedOf(std::size_t{1} << (flags & 0x3u));
-    link.name = std::string(reinterpret_cast<const char*>(c.bytes(nameLength).data()), c.ok() ? nameLength : 0);
+    // The name read before c.ok() is asked: the arguments of a call are unsequenced, and MSVC evaluated the length
+    // first, taking the length of a name beyond the message (and reading past it) where clang took 0
+    const std::span<const std::byte> name = c.bytes(nameLength);
+    link.name = c.ok() ? std::string(reinterpret_cast<const char*>(name.data()), name.size()) : std::string();
     if (type == 0) {
         link.hard = true;
         link.address = c.offset();
