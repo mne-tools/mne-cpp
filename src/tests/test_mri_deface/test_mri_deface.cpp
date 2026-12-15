@@ -21,6 +21,7 @@
 
 #include "../common/mne_test.h"
 
+#include <mne/base/error.h>
 #include <mne/base/json.h>
 #include <mne/mri/mri_deface.h>
 #include <mne/mri/mri_volume.h>

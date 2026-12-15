@@ -161,10 +161,7 @@ struct STATSSHARED_EXPORT ErpFractionalArea
  *
  * @since 3.0.0
  */
-STATSSHARED_EXPORT Expected<std::vector<ErpPeak>> compute_erp_peak(const Evoked& evoked,
-                                                                   const ErpWindow& window = {},
-                                                                   ErpPeakMode mode = ErpPeakMode::Absolute,
-                                                                   bool strict = true);
+STATSSHARED_EXPORT Expected<std::vector<ErpPeak>> compute_erp_peak(const Evoked& evoked, const ErpWindow& window = {}, ErpPeakMode mode = ErpPeakMode::Absolute, bool strict = true);
 
 //=============================================================================================================
 /**
@@ -180,9 +177,7 @@ STATSSHARED_EXPORT Expected<std::vector<ErpPeak>> compute_erp_peak(const Evoked&
  *
  * @since 3.0.0
  */
-STATSSHARED_EXPORT Expected<std::vector<ErpArea>> compute_erp_area(const Evoked& evoked,
-                                                                   const ErpWindow& window = {},
-                                                                   ErpAreaMode mode = ErpAreaMode::Absolute);
+STATSSHARED_EXPORT Expected<std::vector<ErpArea>> compute_erp_area(const Evoked& evoked, const ErpWindow& window = {}, ErpAreaMode mode = ErpAreaMode::Absolute);
 
 //=============================================================================================================
 /**
@@ -206,11 +201,7 @@ STATSSHARED_EXPORT Expected<std::vector<ErpArea>> compute_erp_area(const Evoked&
  *
  * @since 3.0.0
  */
-STATSSHARED_EXPORT Expected<std::vector<ErpFractionalPeak>> compute_erp_fractional_peak_latency(const Evoked& evoked,
-                                                                                                double fraction = 0.5,
-                                                                                                const ErpWindow& window = {},
-                                                                                                ErpPeakMode mode = ErpPeakMode::Absolute,
-                                                                                                bool strict = true);
+STATSSHARED_EXPORT Expected<std::vector<ErpFractionalPeak>> compute_erp_fractional_peak_latency(const Evoked& evoked, double fraction = 0.5, const ErpWindow& window = {}, ErpPeakMode mode = ErpPeakMode::Absolute, bool strict = true);
 
 //=============================================================================================================
 /**
@@ -228,10 +219,7 @@ STATSSHARED_EXPORT Expected<std::vector<ErpFractionalPeak>> compute_erp_fraction
  *
  * @since 3.0.0
  */
-STATSSHARED_EXPORT Expected<std::vector<ErpFractionalArea>> compute_erp_fractional_area_latency(const Evoked& evoked,
-                                                                                                double fraction = 0.5,
-                                                                                                const ErpWindow& window = {},
-                                                                                                ErpAreaMode mode = ErpAreaMode::Absolute);
+STATSSHARED_EXPORT Expected<std::vector<ErpFractionalArea>> compute_erp_fractional_area_latency(const Evoked& evoked, double fraction = 0.5, const ErpWindow& window = {}, ErpAreaMode mode = ErpAreaMode::Absolute);
 
 } // namespace mne
 
