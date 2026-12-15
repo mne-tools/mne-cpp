@@ -25,7 +25,6 @@
 #include "stats_global.h"
 
 #include <mne/base/error.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -81,10 +80,10 @@ enum class ErpAreaMode
  */
 struct STATSSHARED_EXPORT ErpWindow
 {
-    std::optional<double> start; /**< Start of the window in s (times of the evoked response); none for its first sample. */
-    std::optional<double> stop;  /**< End of the window in s, included; none for its last sample. */
-    StringList picks;            /**< The channels, in this order; empty for all channels, bad ones included. */
-    bool average = false;        /**< Measure the average over the channels instead, as one row named "Average". */
+    std::optional<double> start;    /**< Start of the window in s (times of the evoked response); none for its first sample. */
+    std::optional<double> stop;     /**< End of the window in s, included; none for its last sample. */
+    std::vector<std::string> picks; /**< The channels, in this order; empty for all channels, bad ones included. */
+    bool average = false;           /**< Measure the average over the channels instead, as one row named "Average". */
 };
 
 //=============================================================================================================
