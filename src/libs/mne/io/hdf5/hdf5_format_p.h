@@ -367,6 +367,7 @@ struct HDF5FileData : std::enable_shared_from_this<HDF5FileData>
     std::uint16_t chunkK = 32;
     std::uint64_t rootAddress = hdf5_detail::kUndefinedAddress;
     std::map<std::uint64_t, std::shared_ptr<const HDF5ObjectData>> headers;
+    std::map<std::uint64_t, std::vector<hdf5_detail::Link>> linkCache;                               // the links of each group read so far
     std::map<std::uint64_t, std::map<std::uint16_t, std::pair<std::uint64_t, std::uint64_t>>> heaps; // global heap: index -> (address, size)
 
     static Expected<std::shared_ptr<HDF5FileData>> open(std::unique_ptr<ByteStream> stream);
@@ -383,6 +384,7 @@ struct HDF5FileData : std::enable_shared_from_this<HDF5FileData>
 
     Expected<std::shared_ptr<const HDF5ObjectData>> object(std::uint64_t address, int depth = 0);
     Expected<std::vector<hdf5_detail::Link>> links(const HDF5ObjectData& object);
+    Expected<std::vector<hdf5_detail::Link>> readLinks(const HDF5ObjectData& object);
     Expected<std::vector<HDF5Attribute>> attributes(const HDF5ObjectData& object);
     Expected<HDF5Attribute> decodeAttribute(std::span<const std::byte> message, int depth);
     Expected<HDF5Datatype> datatypeOf(const HDF5ObjectData& object, int depth = 0);

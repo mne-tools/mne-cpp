@@ -305,6 +305,7 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const Layout& layout, const HD
             std::vector<std::pair<std::uint64_t, int>> pending = {{layout.address, -1}};
             std::set<std::uint64_t> visited;
             const std::uint64_t keySize = 4 + 4 + 8 * (rank + 1);
+            std::uint64_t budget = 16 * fileSize + (std::uint64_t{1} << 20);
             while (!pending.empty()) {
                 const auto [node, expectedLevel] = pending.back();
                 pending.pop_back();
@@ -324,7 +325,12 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const Layout& layout, const HD
                 if (level > kMaxTreeDepth || (expectedLevel >= 0 && level != expectedLevel)) {
                     return damaged("chunk B-tree (levels)");
                 }
-                auto body = read(node + 8 + 2 * offsetSize, entries * (keySize + offsetSize) + keySize);
+                const std::uint64_t bodySize = entries * (keySize + offsetSize) + keySize;
+                if (bodySize > budget) {
+                    return damaged("chunk B-tree (more nodes than the file holds)");
+                }
+                budget -= bodySize;
+                auto body = read(node + 8 + 2 * offsetSize, bodySize);
                 if (!body) {
                     return std::unexpected(body.error());
                 }
@@ -363,8 +369,8 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const Layout& layout, const HD
         }
         case HDF5ChunkIndex::Implicit: {
             const auto maxTotal = checked_product(maxCounts, std::uint64_t{1} << 40);
-            if (!maxTotal) {
-                return damaged("implicit chunk index");
+            if (!maxTotal || *maxTotal > fileSize / std::max<std::uint64_t>(chunkBytes, 1)) {
+                return damaged("implicit chunk index (more chunks than the file holds)");
             }
             for (std::uint64_t i = 0; i < *maxTotal; ++i) {
                 Chunk chunk;
@@ -751,7 +757,7 @@ Expected<std::vector<std::byte>> HDF5FileData::readElements(const HDF5ObjectData
     }
     const std::uint64_t total = *elements * elementSize;
     // Deflate expands at most 1032:1; a larger dataset comes from a damaged size (read it in blocks)
-    if (total > fileSize * 1100 + (std::uint64_t{64} << 20)) {
+    if (total > fileSize * 1100 + (std::uint64_t{16} << 20)) {
         return damaged(std::format("dataset ({} bytes from a file of {})", total, fileSize));
     }
 

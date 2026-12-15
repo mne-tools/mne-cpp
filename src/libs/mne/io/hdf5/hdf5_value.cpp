@@ -22,6 +22,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <format>
@@ -68,6 +69,12 @@ std::uint64_t mask_of(unsigned bits)
     return bits >= 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << bits) - 1;
 }
 
+/** A power of two for ldexp(), clamped where the result is 0 or infinite anyway (a damaged bias). */
+int scale(std::int64_t exponent)
+{
+    return static_cast<int>(std::clamp<std::int64_t>(exponent, -4096, 4096));
+}
+
 /** An IEEE-like floating-point number of any layout, exactly as a double (HDF5 File Format Specification IV.A.2.d). */
 double decode_float(std::uint64_t raw, const HDF5Datatype& type)
 {
@@ -83,7 +90,7 @@ double decode_float(std::uint64_t raw, const HDF5Datatype& type)
     const unsigned expSize = f[3];
     const unsigned mantLocation = f[4];
     const unsigned mantSize = f[5];
-    const int bias = static_cast<int>(f[6]);
+    const std::int64_t bias = f[6];
     const bool negative = ((raw >> signLocation) & 1u) != 0;
     const std::uint64_t exponent = (raw >> expLocation) & mask_of(expSize);
     const std::uint64_t mantissa = (raw >> mantLocation) & mask_of(mantSize);
@@ -97,9 +104,9 @@ double decode_float(std::uint64_t raw, const HDF5Datatype& type)
             return std::bit_cast<double>((negative ? std::uint64_t{1} << 63 : 0) | (std::uint64_t{0x7FF} << 52) | (payload != 0 ? payload : 1));
         }
     } else if (exponent == 0) {
-        value = std::ldexp(static_cast<double>(mantissa), 1 - bias - static_cast<int>(mantSize));
+        value = std::ldexp(static_cast<double>(mantissa), scale(1 - bias - static_cast<std::int64_t>(mantSize)));
     } else {
-        value = std::ldexp(static_cast<double>(mantissa | (std::uint64_t{1} << mantSize)), static_cast<int>(exponent) - bias - static_cast<int>(mantSize));
+        value = std::ldexp(static_cast<double>(mantissa | (std::uint64_t{1} << mantSize)), scale(static_cast<std::int64_t>(exponent) - bias - static_cast<std::int64_t>(mantSize)));
     }
     return negative ? -value : value;
 }

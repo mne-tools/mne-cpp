@@ -473,6 +473,20 @@ Expected<std::string> HDF5FileData::localHeapString(std::span<const std::byte> h
 
 Expected<std::vector<Link>> HDF5FileData::links(const HDF5ObjectData& object)
 {
+    if (const auto it = linkCache.find(object.address); it != linkCache.end()) {
+        return it->second;
+    }
+    auto read = readLinks(object);
+    if (read) {
+        linkCache.emplace(object.address, *read);
+    }
+    return read;
+}
+
+//=============================================================================================================
+
+Expected<std::vector<Link>> HDF5FileData::readLinks(const HDF5ObjectData& object)
+{
     std::vector<Link> out;
     if (const Message* table = object.find(kSymbolTable)) {
         Cursor c(table->data, offsetSize, lengthSize);
@@ -501,6 +515,7 @@ Expected<std::vector<Link>> HDF5FileData::links(const HDF5ObjectData& object)
         // Walk the group B-tree (type 0) down to its symbol table nodes
         std::vector<std::pair<std::uint64_t, int>> pending = {{btree, -1}};
         std::set<std::uint64_t> visited;
+        std::uint64_t budget = 16 * fileSize + (std::uint64_t{1} << 20);
         while (!pending.empty()) {
             const auto [node, expectedLevel] = pending.back();
             pending.pop_back();
@@ -521,6 +536,10 @@ Expected<std::vector<Link>> HDF5FileData::links(const HDF5ObjectData& object)
                 return damaged("group B-tree (levels)");
             }
             const std::uint64_t bodySize = std::uint64_t{entries} * (lengthSize + offsetSize) + lengthSize;
+            if (bodySize > budget) {
+                return damaged("group B-tree (more nodes than the file holds)");
+            }
+            budget -= bodySize;
             auto body = read(node + 8 + 2 * offsetSize, bodySize);
             if (!body) {
                 return std::unexpected(body.error());
@@ -920,6 +939,7 @@ Expected<std::vector<std::vector<std::byte>>> HDF5FileData::btree2Records(std::u
     std::vector<std::variant<Pending, std::vector<std::byte>>> stack;
     stack.emplace_back(Pending{root, rootRecords, depth});
     std::size_t visitedNodes = 0;
+    std::uint64_t budget = 16 * fileSize + (std::uint64_t{1} << 20);
     while (!stack.empty()) {
         auto item = std::move(stack.back());
         stack.pop_back();
@@ -931,6 +951,10 @@ Expected<std::vector<std::vector<std::byte>>> HDF5FileData::btree2Records(std::u
         if (++visitedNodes > totalRecords + 1 || node.records > maxRecords[node.depth]) {
             return damaged("version 2 B-tree (node records)");
         }
+        if (nodeSize > budget) {
+            return damaged("version 2 B-tree (more nodes than the file holds)");
+        }
+        budget -= nodeSize;
         auto bytes = read(node.address, nodeSize);
         if (!bytes) {
             return std::unexpected(bytes.error());
