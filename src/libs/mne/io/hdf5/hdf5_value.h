@@ -83,7 +83,7 @@ public:
     static HDF5Value fromUnsigned(std::vector<std::uint64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::integer(8, false)); /**< @return Unsigned integers. */
     static HDF5Value fromComplex(std::vector<std::complex<double>> values, std::vector<std::uint64_t> shape, std::size_t componentSize = 8);                 /**< @return Complex numbers. */
     static HDF5Value fromBools(const std::vector<bool>& values, std::vector<std::uint64_t> shape);                                                           /**< @return h5py's bools. */
-    static HDF5Value fromStrings(std::vector<std::string> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::variableString());     /**< @return Strings. */
+    static HDF5Value fromStrings(std::vector<std::string> values, std::vector<std::uint64_t> shape, HDF5Datatype type = HDF5Datatype::variableString());     /**< @return Strings (opaque values with an opaque type). */
     static HDF5Value fromString(std::string value, HDF5Datatype type = HDF5Datatype::variableString());                                                      /**< @return A scalar string. */
     static HDF5Value fromMatrix(const Eigen::MatrixXd& matrix);                                                                                              /**< @return A rows x columns float64 array, as numpy stores it. */
     static HDF5Value fromVector(const Eigen::VectorXd& vector);                                                                                              /**< @return A one-dimensional float64 array. */

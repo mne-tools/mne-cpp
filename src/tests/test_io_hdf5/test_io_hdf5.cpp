@@ -24,12 +24,15 @@
 #include <mne/io/hdf5/hdf5_datatype.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
+#include <mne/io/hdf5/hdf5_writer.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <bit>
+#include <complex>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -301,6 +304,68 @@ std::string compare_file(const std::filesystem::path& path, const JSONValue& ora
     return {};
 }
 
+/** The tree MNE-CPP writes to data/mnecpp_written.h5: every type, layout and filter the writer supports. */
+void fill_written_tree(HDF5WriteGroup& root)
+{
+    using T = HDF5Datatype;
+    root.setAttribute("title", HDF5Value::fromString("MNE-CPP HDF5 writer"));
+    root.setAttribute("version", HDF5Value::fromUnsigned({3, 0, 0}, {3}, T::integer(1, false)));
+    Eigen::MatrixXd matrix(3, 4);
+    matrix << 1.0, -2.5, 3.25, 1e-300, 0.0, -0.0, 1e300, 7.0 / 3.0, -1.0, 2.0, 3.0, 4.0;
+    HDF5WriteDataset& f8 = root.createDataset("float64_2d", HDF5Value::fromMatrix(matrix));
+    f8.setAttribute("unit", HDF5Value::fromString("V"));
+    f8.setAttribute("complex", HDF5Value::fromComplex({{1.0, -1.0}}, {}));
+    f8.setAttribute("bool", HDF5Value::fromBools({true}, {}));
+    f8.setAttribute("null", HDF5Value::null(T::floatingPoint(8)));
+    f8.setAttribute("strings", HDF5Value::fromStrings({"a", "", "\xc3\xa9t\xc3\xa9"}, {3}));
+    f8.setAttribute("float32", HDF5Value::fromFloats({0.5f, -1.25f}, {2}, T::floatingPoint(4)));
+    root.createDataset("float32", HDF5Value::fromFloats({1.5, -2.25, static_cast<double>(3.0e38f), static_cast<double>(1e-40f)}, {4}, T::floatingPoint(4)));
+    root.createDataset("float64_be", HDF5Value::fromFloats({1.0, -0.125, 6.02e23}, {3}, T::floatingPoint(8, HDF5ByteOrder::BigEndian)));
+    root.createDataset("int8", HDF5Value::fromIntegers({-128, 0, 127}, {3}, T::integer(1, true)));
+    root.createDataset("int16_be", HDF5Value::fromIntegers({-32768, 1, 32767}, {3}, T::integer(2, true, HDF5ByteOrder::BigEndian)));
+    root.createDataset("int32", HDF5Value::fromIntegers({-2147483648LL, -1, 2147483647}, {3}, T::integer(4, true)));
+    root.createDataset("int64", HDF5Value::fromIntegers({std::numeric_limits<std::int64_t>::min(), 0, std::numeric_limits<std::int64_t>::max()}, {3}));
+    root.createDataset("uint8", HDF5Value::fromUnsigned({0, 255}, {2}, T::integer(1, false)));
+    root.createDataset("uint16", HDF5Value::fromUnsigned({0, 65535}, {2}, T::integer(2, false)));
+    root.createDataset("uint32", HDF5Value::fromUnsigned({0, 4294967295ULL}, {2}, T::integer(4, false)));
+    root.createDataset("uint64", HDF5Value::fromUnsigned({0, std::numeric_limits<std::uint64_t>::max()}, {2}));
+    root.createDataset("complex128", HDF5Value::fromComplex({{1, 2}, {-3.5, 0.25}, {0, -0.0}, {1e300, -1e-300}}, {2, 2}));
+    root.createDataset("complex64", HDF5Value::fromComplex({{1.5, -2}}, {1}, 4));
+    root.createDataset("bool", HDF5Value::fromBools({true, false, true}, {3}));
+    HDF5Value colours = HDF5Value::fromIntegers({0, 5, 5}, {3}, T::enumeration(T::integer(1, true), {"RED", "BLUE"}, {0, 5}));
+    root.createDataset("string_fixed", HDF5Value::fromStrings({"abc", "", "abcdef"}, {3}, T::fixedString(6)));
+    root.createDataset("strings", HDF5Value::fromStrings({"", "alpha", "\xc3\xbcml\xc3\xa4ut", "\xe6\x97\xa5\xe6\x9c\xac"}, {2, 2}));
+    root.createDataset("string_scalar", HDF5Value::fromString("a scalar string"));
+    root.createDataset("scalar_int", HDF5Value::fromIntegers({-42}, {}));
+    root.createDataset("null", HDF5Value::null(T::floatingPoint(8)));
+    root.createDataset("empty", HDF5Value::fromFloats({}, {0}));
+    root.createDataset("empty_2d", HDF5Value::fromIntegers({}, {3, 0}, T::integer(2, true)));
+    root.createDataset("opaque", HDF5Value::fromStrings({std::string("\x00\x01\x02\x03", 4), "\xff\xfe\xfd\xfc"}, {2}, T::opaque(4)));
+    std::vector<double> grid;
+    for (int i = 0; i < 70; ++i) {
+        grid.push_back(i * 1.25 - 3);
+    }
+    root.createDataset("chunked", HDF5Value::fromFloats(grid, {10, 7}), {.chunk_shape = {4, 3}, .deflate_level = -1, .shuffle = false});
+    root.createDataset("deflate", HDF5Value::fromFloats(grid, {10, 7}), {.chunk_shape = {4, 3}, .deflate_level = 4, .shuffle = false});
+    std::vector<std::int64_t> ramp;
+    for (int i = 0; i < 3000; ++i) {
+        ramp.push_back(i % 1000 - 500);
+    }
+    root.createDataset("shuffle_deflate", HDF5Value::fromIntegers(std::vector<std::int64_t>(ramp.begin(), ramp.begin() + 100), {100}, T::integer(4, true)), {.chunk_shape = {30}, .deflate_level = 6, .shuffle = true});
+    root.createDataset("many_chunks", HDF5Value::fromIntegers(ramp, {3000}, T::integer(2, true)), {.chunk_shape = {10}, .deflate_level = 1, .shuffle = false});
+    root.createDataset("single_chunk", HDF5Value::fromFloats(grid, {10, 7}), {.chunk_shape = {}, .deflate_level = 9, .shuffle = false});
+    root.createDataset("chunked_strings", HDF5Value::fromStrings({"one", "two", "", "four", "five"}, {5}), {.chunk_shape = {2}, .deflate_level = 4, .shuffle = false});
+    root.createDataset("enum_values", colours);
+    HDF5WriteGroup& deep = root.createGroup("group").createGroup("nested").createGroup("deep");
+    deep.setAttribute("depth", HDF5Value::fromIntegers({3}, {}, T::integer(4, true)));
+    root.createGroup("empty_group");
+    HDF5WriteGroup& big = root.createGroup("big");
+    for (int i = 0; i < 300; ++i) {
+        HDF5WriteDataset& d = big.createDataset(std::format("key_{:03d}", i), HDF5Value::fromIntegers({i}, {1}));
+        d.setAttribute("TITLE", HDF5Value::fromString("int"));
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -317,6 +382,9 @@ public:
     void findsTheChunkIndexesHDF5Writes();
     void readsBlocksOfDatasets();
     void reportsMissingObjectsAndForeignFiles();
+    void writesWhatItReads();
+    void writesWhatH5pyReads();
+    void refusesWhatItCannotWrite();
 };
 
 //=============================================================================================================
@@ -334,70 +402,82 @@ void TestIOHDF5::readsWhatH5pyReads_data()
 
 void TestIOHDF5::readsWhatH5pyReads()
 {
-    MNE_FETCH(std::string, name);
-    const JSONDocument oracle = load_json(kData / "hdf5_oracle.json");
-    const std::string diff = compare_file(kData / name, oracle.object()["files"].to_object()[name]);
-    MNE_VERIFY2(diff.empty(), diff.c_str());
+    try {
+        MNE_FETCH(std::string, name);
+        const JSONDocument oracle = load_json(kData / "hdf5_oracle.json");
+        const std::string diff = compare_file(kData / name, oracle.object()["files"].to_object()[name]);
+        MNE_VERIFY2(diff.empty(), diff.c_str());
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
 }
 
 //=============================================================================================================
 
 void TestIOHDF5::findsTheChunkIndexesHDF5Writes()
 {
-    // libver earliest: version 1 B-trees; libver latest: the index HDF5 picks by the dataset's maximum shape
-    const auto index = [](const char* file, const char* dataset) {
-        return HDF5File::open(kData / file).value().root().dataset(dataset).value().chunkIndex();
-    };
-    MNE_COMPARE(index("h5py_layouts_earliest.h5", "extensible"), HDF5ChunkIndex::BTreeV1);
-    MNE_COMPARE(index("h5py_layouts_earliest.h5", "many_chunks"), HDF5ChunkIndex::BTreeV1);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "single_chunk"), HDF5ChunkIndex::SingleChunk);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "single_chunk_plain"), HDF5ChunkIndex::SingleChunk);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "chunked"), HDF5ChunkIndex::FixedArray);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks"), HDF5ChunkIndex::FixedArray);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks_deflate"), HDF5ChunkIndex::FixedArray);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "extensible"), HDF5ChunkIndex::ExtensibleArray);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks_extensible"), HDF5ChunkIndex::ExtensibleArray);
-    MNE_COMPARE(index("h5py_layouts_latest.h5", "btree2"), HDF5ChunkIndex::BTreeV2);
+    try {
+        // libver earliest: version 1 B-trees; libver latest: the index HDF5 picks by the dataset's maximum shape
+        const auto index = [](const char* file, const char* dataset) {
+            return HDF5File::open(kData / file).value().root().dataset(dataset).value().chunkIndex();
+        };
+        MNE_COMPARE(index("h5py_layouts_earliest.h5", "extensible"), HDF5ChunkIndex::BTreeV1);
+        MNE_COMPARE(index("h5py_layouts_earliest.h5", "many_chunks"), HDF5ChunkIndex::BTreeV1);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "single_chunk"), HDF5ChunkIndex::SingleChunk);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "single_chunk_plain"), HDF5ChunkIndex::SingleChunk);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "chunked"), HDF5ChunkIndex::FixedArray);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks"), HDF5ChunkIndex::FixedArray);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks_deflate"), HDF5ChunkIndex::FixedArray);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "extensible"), HDF5ChunkIndex::ExtensibleArray);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks_extensible"), HDF5ChunkIndex::ExtensibleArray);
+        MNE_COMPARE(index("h5py_layouts_latest.h5", "btree2"), HDF5ChunkIndex::BTreeV2);
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
 }
 
 //=============================================================================================================
 
 void TestIOHDF5::readsBlocksOfDatasets()
 {
-    for (const char* name : {"h5py_layouts_earliest.h5", "h5py_layouts_latest.h5"}) {
-        const HDF5File file = HDF5File::open(kData / name).value();
-        for (const char* path : {"contiguous", "chunked", "deflate", "all_filters", "extensible", "btree2", "compact", "cube", "many_chunks", "unallocated"}) {
-            const HDF5Dataset dataset = file.root().dataset(path).value();
-            const HDF5Value whole = dataset.read().value();
-            const std::vector<std::uint64_t>& dims = dataset.dataspace().dims();
-            // Every block of a small dataset, a few of a large one
-            std::vector<std::uint64_t> start(dims.size(), 0);
-            std::vector<std::uint64_t> count(dims.size(), 0);
-            for (std::size_t d = 0; d < dims.size(); ++d) {
-                start[d] = dims[d] / 3;
-                count[d] = dims[d] - start[d] - (dims[d] > 4 ? 1 : 0);
-            }
-            const HDF5Value block = dataset.read(start, count).value();
-            MNE_COMPARE(block.shape(), count);
-            // The block's elements are those of the whole dataset at the same indices
-            std::vector<double> expected;
-            const std::vector<double> all = whole.toDoubles().value();
-            std::vector<std::uint64_t> at(dims.size(), 0);
-            const std::uint64_t n = block.size();
-            for (std::uint64_t i = 0; i < n; ++i) {
-                std::uint64_t rest = i;
-                std::uint64_t flat = 0;
-                for (std::size_t d = dims.size(); d-- > 0;) {
-                    at[d] = start[d] + rest % count[d];
-                    rest /= count[d];
-                }
+    try {
+        for (const char* name : {"h5py_layouts_earliest.h5", "h5py_layouts_latest.h5"}) {
+            const HDF5File file = HDF5File::open(kData / name).value();
+            for (const char* path : {"contiguous", "chunked", "deflate", "all_filters", "extensible", "btree2", "compact", "cube", "many_chunks", "unallocated"}) {
+                const HDF5Dataset dataset = file.root().dataset(path).value();
+                const HDF5Value whole = dataset.read().value();
+                const std::vector<std::uint64_t>& dims = dataset.dataspace().dims();
+                // Every block of a small dataset, a few of a large one
+                std::vector<std::uint64_t> start(dims.size(), 0);
+                std::vector<std::uint64_t> count(dims.size(), 0);
                 for (std::size_t d = 0; d < dims.size(); ++d) {
-                    flat = flat * dims[d] + at[d];
+                    start[d] = dims[d] / 3;
+                    count[d] = dims[d] - start[d] - (dims[d] > 4 ? 1 : 0);
                 }
-                expected.push_back(all[flat]);
+                const HDF5Value block = dataset.read(start, count).value();
+                MNE_COMPARE(block.shape(), count);
+                // The block's elements are those of the whole dataset at the same indices
+                std::vector<double> expected;
+                const std::vector<double> all = whole.toDoubles().value();
+                std::vector<std::uint64_t> at(dims.size(), 0);
+                const std::uint64_t n = block.size();
+                for (std::uint64_t i = 0; i < n; ++i) {
+                    std::uint64_t rest = i;
+                    std::uint64_t flat = 0;
+                    for (std::size_t d = dims.size(); d-- > 0;) {
+                        at[d] = start[d] + rest % count[d];
+                        rest /= count[d];
+                    }
+                    for (std::size_t d = 0; d < dims.size(); ++d) {
+                        flat = flat * dims[d] + at[d];
+                    }
+                    expected.push_back(all[flat]);
+                }
+                MNE_VERIFY2(block.toDoubles().value() == expected, std::format("{}:{}", name, path).c_str());
             }
-            MNE_VERIFY2(block.toDoubles().value() == expected, std::format("{}:{}", name, path).c_str());
         }
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
     }
 }
 
@@ -405,21 +485,136 @@ void TestIOHDF5::readsBlocksOfDatasets()
 
 void TestIOHDF5::reportsMissingObjectsAndForeignFiles()
 {
-    const HDF5File file = HDF5File::open(kData / "h5py_types_earliest.h5").value();
-    const auto missing = file.root().dataset("int/no_such");
-    MNE_VERIFY(!missing && missing.error().code == ErrorCode::NotFound);
-    const auto notGroup = file.root().group("int/int8_le");
-    MNE_VERIFY(!notGroup && notGroup.error().code == ErrorCode::NotFound);
-    const auto notDataset = file.root().dataset("int");
-    MNE_VERIFY(!notDataset);
-    const auto outside = file.root().dataset("float/f8_2d").value().read(std::vector<std::uint64_t>{2, 0}, std::vector<std::uint64_t>{2, 4});
-    MNE_VERIFY(!outside && outside.error().code == ErrorCode::InvalidArgument);
-    const auto foreign = HDF5File::open(kData / "make_hdf5_fixtures.py");
-    MNE_VERIFY(!foreign && foreign.error().code == ErrorCode::Format);
-    const auto absent = HDF5File::open(kData / "absent.h5");
-    MNE_VERIFY(!absent && absent.error().code == ErrorCode::Io);
+    try {
+        const HDF5File file = HDF5File::open(kData / "h5py_types_earliest.h5").value();
+        const auto missing = file.root().dataset("int/no_such");
+        MNE_VERIFY(!missing && missing.error().code == ErrorCode::NotFound);
+        const auto notGroup = file.root().group("int/int8_le");
+        MNE_VERIFY(!notGroup && notGroup.error().code == ErrorCode::NotFound);
+        const auto notDataset = file.root().dataset("int");
+        MNE_VERIFY(!notDataset);
+        const auto outside = file.root().dataset("float/f8_2d").value().read(std::vector<std::uint64_t>{2, 0}, std::vector<std::uint64_t>{2, 4});
+        MNE_VERIFY(!outside && outside.error().code == ErrorCode::InvalidArgument);
+        const auto foreign = HDF5File::open(kData / "make_hdf5_fixtures.py");
+        MNE_VERIFY(!foreign && foreign.error().code == ErrorCode::Format);
+        const auto absent = HDF5File::open(kData / "absent.h5");
+        MNE_VERIFY(!absent && absent.error().code == ErrorCode::Io);
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
 }
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles))
+void TestIOHDF5::writesWhatItReads()
+{
+    try {
+        HDF5Writer writer;
+        fill_written_tree(writer.root());
+        const std::vector<std::byte> bytes = writer.toBytes().value();
+        // MNE_CPP_HDF5_FIXTURE_DIR set: also write the fixture that make_hdf5_fixtures.py --verify reads with h5py
+        if (const char* dir = std::getenv("MNE_CPP_HDF5_FIXTURE_DIR")) {
+            MNE_VERIFY(writer.write(std::filesystem::path(dir) / "mnecpp_written.h5").has_value());
+        }
+        MNE_COMPARE(writer.toBytes().value(), bytes);
+        const HDF5File file = HDF5File::fromBytes(bytes).value();
+        MNE_COMPARE(file.superblockVersion(), 0);
+        const HDF5Group root = file.root();
+        // Every dataset and attribute reads back as written, datatype and shape included
+        const auto check = [&root](const HDF5WriteGroup& group, const std::string& prefix, auto& self) -> std::string {
+            for (const auto& [name, dataset] : group.datasets()) {
+                auto read = root.dataset(prefix + name);
+                if (!read) {
+                    return prefix + name + ": " + read.error().what();
+                }
+                if (!(read->read().value() == dataset->value())) {
+                    return prefix + name + ": value differs";
+                }
+                for (const auto& [attributeName, value] : dataset->attributes()) {
+                    if (!(read->readAttribute(attributeName).value() == value)) {
+                        return prefix + name + "@" + attributeName + ": value differs";
+                    }
+                }
+            }
+            for (const auto& [name, child] : group.groups()) {
+                auto read = root.group(prefix + name);
+                if (!read) {
+                    return prefix + name + ": " + read.error().what();
+                }
+                for (const auto& [attributeName, value] : child->attributes()) {
+                    if (!(read->readAttribute(attributeName).value() == value)) {
+                        return prefix + name + "@" + attributeName + ": value differs";
+                    }
+                }
+                const std::string diff = self(*child, prefix + name + "/", self);
+                if (!diff.empty()) {
+                    return diff;
+                }
+            }
+            return {};
+        };
+        HDF5Writer expected;
+        fill_written_tree(expected.root());
+        const std::string diff = check(expected.root(), "/", check);
+        MNE_VERIFY2(diff.empty(), diff.c_str());
+        MNE_COMPARE(root.group("big").value().linkNames().value().size(), std::size_t{300});
+        MNE_COMPARE(root.dataset("many_chunks").value().chunkIndex(), HDF5ChunkIndex::BTreeV1);
+        MNE_COMPARE(root.dataset("shuffle_deflate").value().filters(), (std::vector<HDF5Filter>{HDF5Filter::Shuffle, HDF5Filter::Deflate}));
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::writesWhatH5pyReads()
+{
+    try {
+        // The committed file is what MNE-CPP writes today, and h5py read what MNE-CPP wrote into it
+        HDF5Writer writer;
+        fill_written_tree(writer.root());
+        const std::vector<std::byte> committed = read_file_bytes(kData / "mnecpp_written.h5").value();
+        MNE_VERIFY2(writer.toBytes().value() == committed, "the writer's bytes changed: rerun the fixture generation (make_hdf5_fixtures.py --verify)");
+        const JSONDocument oracle = load_json(kData / "mnecpp_written_oracle.json");
+        for (const auto& member : oracle.object()["files"].to_object()) {
+            const std::string diff = compare_file(kData / member.key(), member.value());
+            MNE_VERIFY2(diff.empty(), diff.c_str());
+        }
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::refusesWhatItCannotWrite()
+{
+    try {
+        const auto fails = [](auto fill, ErrorCode code) {
+            HDF5Writer writer;
+            fill(writer.root());
+            const auto bytes = writer.toBytes();
+            return !bytes && bytes.error().code == code;
+        };
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createGroup("a/b"); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createGroup(""); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createGroup("x"); g.createDataset("x", HDF5Value::fromString("y")); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromFloats({1, 2}, {3})); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromIntegers({300}, {1}, HDF5Datatype::integer(1, true))); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromStrings({"toolong"}, {1}, HDF5Datatype::fixedString(3))); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromFloats({1}, {1}), {.chunk_shape = {1, 1}, .deflate_level = -1, .shuffle = false}); }, ErrorCode::InvalidArgument));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.setAttribute("big", HDF5Value::fromFloats(std::vector<double>(9000, 1.0), {9000})); }, ErrorCode::Unsupported));
+        MNE_VERIFY(fails([](HDF5WriteGroup& g) { g.createDataset("x", HDF5Value::fromFloats({1}, {1}, HDF5Datatype::floatingPoint(2))); }, ErrorCode::Unsupported));
+        const TemporaryDirectory dir("test_io_hdf5");
+        HDF5Writer writer;
+        writer.root().createDataset("x", HDF5Value::fromString("y"));
+        const auto missingFolder = writer.write(dir.file_path("no/such/folder.h5"));
+        MNE_VERIFY(!missingFolder && missingFolder.error().code == ErrorCode::Io);
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite))

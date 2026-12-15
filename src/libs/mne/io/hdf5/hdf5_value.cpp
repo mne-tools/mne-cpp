@@ -316,7 +316,7 @@ HDF5Value HDF5Value::fromFloats(std::vector<double> values, std::vector<std::uin
 HDF5Value HDF5Value::fromIntegers(std::vector<std::int64_t> values, std::vector<std::uint64_t> shape, HDF5Datatype type)
 {
     HDF5Value v;
-    v.m_kind = HDF5ValueKind::Integer;
+    v.m_kind = type.typeClass() == HDF5TypeClass::Enum ? (type.isBoolean() ? HDF5ValueKind::Bool : HDF5ValueKind::Enum) : HDF5ValueKind::Integer;
     v.m_type = std::move(type);
     v.m_shape = std::move(shape);
     v.m_integers = std::move(values);
@@ -369,7 +369,7 @@ HDF5Value HDF5Value::fromBools(const std::vector<bool>& values, std::vector<std:
 HDF5Value HDF5Value::fromStrings(std::vector<std::string> values, std::vector<std::uint64_t> shape, HDF5Datatype type)
 {
     HDF5Value v;
-    v.m_kind = HDF5ValueKind::String;
+    v.m_kind = type.typeClass() == HDF5TypeClass::Opaque ? HDF5ValueKind::Opaque : HDF5ValueKind::String;
     v.m_type = std::move(type);
     v.m_shape = std::move(shape);
     v.m_strings = std::move(values);

@@ -33,6 +33,7 @@ set(SOURCES
     hdf5/hdf5_reader.cpp
     hdf5/hdf5_storage.cpp
     hdf5/hdf5_value.cpp
+    hdf5/hdf5_writer.cpp
     raw_reader.cpp
     bci2000/bci2000_reader.cpp
     brainvision/brainvision_reader.cpp
@@ -81,6 +82,7 @@ set(HEADERS
     hdf5/hdf5_datatype.h
     hdf5/hdf5_file.h
     hdf5/hdf5_value.h
+    hdf5/hdf5_writer.h
     bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h
     bids/bids_const.h

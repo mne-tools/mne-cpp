@@ -401,7 +401,9 @@
         "src/tests/test_io_hdf5/data/h5py_types_earliest.h5": "9f94cd1f41f5fa4de61769519af273849d789cf5b3f91c21d9178b92014ae974",
         "src/tests/test_io_hdf5/data/h5py_types_latest.h5": "c8460e6294abb03b519195504b91bb2a44218201e0b6260fd1a7c9719c31b9f2",
         "src/tests/test_io_hdf5/data/h5py_userblock.h5": "8bdfe176ec7a5e5e7b54ebf0bcd41ea87af2850195362db0c2fda1ecdf7ab781",
-        "src/tests/test_io_hdf5/data/hdf5_oracle.json": "c75ec71ac1a4e2c79798899f29da0e356acb0d8b089ecea885d5c79aa17ace63"
+        "src/tests/test_io_hdf5/data/hdf5_oracle.json": "c75ec71ac1a4e2c79798899f29da0e356acb0d8b089ecea885d5c79aa17ace63",
+        "src/tests/test_io_hdf5/data/mnecpp_written.h5": "69ddff5697e6cbe0aeb932de66888cfe74b08b56f47d6dbefaec9ffd8255f271",
+        "src/tests/test_io_hdf5/data/mnecpp_written_oracle.json": "be4a6bfa6aa73dafda6a1dc80a6b9251842138d00a6e4231ca53365c968785a2"
       }
     },
     "test_ml_inference_backends": {
