@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    The raw data of HDF5 datasets (HDF5 File Format Specification 3.0, IV.A.2.i, IV.A.2.l, VII): compact,
  *           contiguous and chunked layouts, the chunk indexes (version 1 B-tree, single chunk, implicit, fixed array,
- *           extensible array, version 2 B-tree) and the deflate, shuffle and Fletcher-32 filters.
+ *           extensible array, version 2 B-tree) and the deflate, shuffle, Fletcher-32 and scale-offset filters.
  */
 
 //=============================================================================================================
@@ -26,8 +26,11 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
+#include <cstdint>
 #include <limits>
 #include <format>
+#include <span>
 #include <utility>
 
 //=============================================================================================================
@@ -52,6 +55,109 @@ std::unexpected<Error> damaged(std::string_view what)
 std::unexpected<Error> unsupported(std::string_view what)
 {
     return std::unexpected(Error(ErrorCode::Unsupported, std::format("HDF5: {} is not supported", what)));
+}
+
+/**
+ * Decodes a chunk of HDF5's scale-offset filter (H5Zscaleoffset.c of HDF5 2.0): a header (the minimum number of
+ * bits per value, the size and the bytes of the minimum), then the values minus the minimum in that many bits,
+ * most significant bit first. Integers are offset by the minimum; floating-point values (D-scaling) are
+ * value / 10^D + minimum in their own precision; the largest code is the fill value when the dataset has one.
+ * HDF5 keeps the values in the memory byte order of the machine that wrote them, taken as little-endian.
+ *
+ * @param[in] in   The stored chunk.
+ * @param[in] cd   The client data of the filter (20 values).
+ * @param[in] chunkBytes   The bytes of a chunk, which the elements may not exceed.
+ *
+ * @return The elements in the byte order of the dataset.
+ */
+Expected<std::vector<std::byte>> scale_offset_decode(std::span<const std::byte> in, std::span<const std::uint32_t> cd, std::uint64_t chunkBytes)
+{
+    constexpr std::size_t kHeader = 21;
+    if (cd.size() != 20) {
+        return damaged("scale-offset parameters");
+    }
+    const std::uint32_t scaleType = cd[0];
+    const auto scaleFactor = static_cast<std::int32_t>(cd[1]);
+    const std::uint64_t count = cd[2];
+    const bool isFloat = cd[3] == 1;
+    const std::uint32_t size = cd[4];
+    const bool bigEndian = cd[6] == 1;
+    const bool fillDefined = cd[7] == 1;
+    if (cd[3] > 1 || (size != 1 && size != 2 && size != 4 && size != 8) || (isFloat && size < 4)) {
+        return unsupported(std::format("scale-offset of class {} and size {}", cd[3], size));
+    }
+    if (isFloat && scaleType != 0) {
+        return unsupported("scale-offset with E-scaling");
+    }
+    if (!isFloat && scaleFactor >= 0 && static_cast<std::uint32_t>(scaleFactor) == 8 * size) {
+        return std::vector<std::byte>(in.begin(), in.end());
+    }
+    if (in.size() < 5) {
+        return damaged("scale-offset chunk");
+    }
+    std::uint32_t minbits = 0;
+    for (std::size_t i = 0; i < 4; ++i) {
+        minbits |= std::uint32_t{std::to_integer<std::uint8_t>(in[i])} << (8 * i);
+    }
+    const std::size_t minvalSize = std::min<std::size_t>(8, std::to_integer<std::uint8_t>(in[4]));
+    if (minbits > 8 * size || in.size() < 5 + minvalSize) {
+        return damaged("scale-offset chunk header");
+    }
+    std::uint64_t minval = 0;
+    for (std::size_t i = 0; i < minvalSize; ++i) {
+        minval |= std::uint64_t{std::to_integer<std::uint8_t>(in[5 + i])} << (8 * i);
+    }
+    const std::uint64_t outBytes = count * size;
+    if (outBytes > chunkBytes) {
+        return damaged("scale-offset parameters (more elements than the chunk)");
+    }
+    if (minbits == 8 * size) {
+        if (in.size() < kHeader + outBytes) {
+            return damaged("scale-offset chunk");
+        }
+        // Stored as the writer held them in memory (little-endian), so swapped for a big-endian dataset as HDF5 does
+        std::vector<std::byte> raw(in.begin() + kHeader, in.begin() + static_cast<std::ptrdiff_t>(kHeader + outBytes));
+        if (bigEndian) {
+            for (std::uint64_t i = 0; i < count; ++i) {
+                std::reverse(raw.begin() + static_cast<std::ptrdiff_t>(i * size), raw.begin() + static_cast<std::ptrdiff_t>((i + 1) * size));
+            }
+        }
+        return raw;
+    }
+    if (count != 0 && (in.size() - std::min<std::size_t>(in.size(), kHeader)) * 8 / count < minbits) {
+        return damaged("scale-offset chunk (too few bits)");
+    }
+    // The fill value, stored little-endian in four-byte pieces from cd[8]
+    std::uint64_t fill = 0;
+    for (std::uint32_t b = 0; b < size; ++b) {
+        fill |= std::uint64_t{(cd[8 + b / 4] >> (8 * (b % 4))) & 0xFFu} << (8 * b);
+    }
+    const std::uint64_t mask = (std::uint64_t{1} << minbits) - 1;
+    const std::uint64_t width = size == 8 ? ~std::uint64_t{0} : (std::uint64_t{1} << (8 * size)) - 1;
+    std::vector<std::byte> out(outBytes);
+    std::size_t bit = 0;
+    for (std::uint64_t i = 0; i < count; ++i) {
+        std::uint64_t code = 0;
+        for (std::uint32_t k = 0; k < minbits; ++k, ++bit) {
+            code = (code << 1) | ((std::to_integer<std::uint8_t>(in[kHeader + bit / 8]) >> (7 - bit % 8)) & 1u);
+        }
+        std::uint64_t value = 0;
+        if (fillDefined && code == mask) {
+            value = fill;
+        } else if (!isFloat) {
+            value = (code + minval) & width;
+        } else if (size == 4) {
+            const float minimum = std::bit_cast<float>(static_cast<std::uint32_t>(minval));
+            value = std::bit_cast<std::uint32_t>(static_cast<float>(static_cast<std::int32_t>(code)) / std::pow(10.0f, static_cast<float>(scaleFactor)) + minimum);
+        } else {
+            const double minimum = std::bit_cast<double>(minval);
+            value = std::bit_cast<std::uint64_t>(static_cast<double>(static_cast<std::int64_t>(code)) / std::pow(10.0, static_cast<double>(scaleFactor)) + minimum);
+        }
+        for (std::uint32_t b = 0; b < size; ++b) {
+            out[i * size + (bigEndian ? size - 1 - b : b)] = static_cast<std::byte>((value >> (8 * b)) & 0xFFu);
+        }
+    }
+    return out;
 }
 
 /** Fletcher-32 of HDF5 (H5_checksum_fletcher32): sums of the 16-bit big-endian words. */
@@ -970,6 +1076,14 @@ Expected<std::vector<std::byte>> HDF5FileData::readElements(const HDF5ObjectData
                                 return damaged(std::format("chunk at {} (Fletcher-32 checksum)", chunk.address));
                             }
                             data.resize(n);
+                            break;
+                        }
+                        case static_cast<std::uint16_t>(HDF5Filter::ScaleOffset): {
+                            auto decoded = scale_offset_decode(data, filter.clientData, chunkBytes);
+                            if (!decoded) {
+                                return std::unexpected(decoded.error());
+                            }
+                            data = *std::move(decoded);
                             break;
                         }
                         default:

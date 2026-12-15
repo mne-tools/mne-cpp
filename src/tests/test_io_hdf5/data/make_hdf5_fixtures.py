@@ -17,6 +17,10 @@ The fixtures cover what MNE-CPP's HDF5 reader supports (TASK 29, T29.1):
 * ``h5py_groups_<libver>.h5``    nested groups, a group of 300 links (a multi-level symbol table, or dense link
   storage in a fractal heap and v2 B-tree), many and large attributes (dense attribute storage), soft and hard
   links, creation-order tracking.
+* ``h5py_scaleoffset.h5``        HDF5's scale-offset filter (as NIRx writes SNIRF files): floating point of 4 and 8
+  bytes with D-scaling (positive and zero scale factors, with and without a fill value, constant chunks),
+  integers of 1-8 bytes signed and unsigned in both byte orders with automatic and given bit counts, and
+  scale-offset with shuffle and deflate.
 * ``h5py_superblock_v1.h5``, ``h5py_superblock_v2.h5``, ``h5py_userblock.h5``  the other superblock versions and a
   file behind a 512-byte user block (``<libver>`` covers v0 and v3).
 * ``h5io_objects.h5``, ``h5io_json.h5``  h5io's mapping of Python objects (dict, list, tuple, None, bool, int,
@@ -150,7 +154,8 @@ def describe_file(path):
                                    h5py.h5d.CHUNKED: "chunked"}[layout]
                 entry["chunks"] = list(obj.chunks) if obj.chunks else None
                 entry["filters"] = [k for k, on in (("shuffle", obj.shuffle), ("deflate", obj.compression == "gzip"),
-                                                    ("fletcher32", obj.fletcher32)) if on]
+                                                    ("fletcher32", obj.fletcher32),
+                                                    ("scaleoffset", obj.scaleoffset is not None)) if on]
             objects["/" + name if name else "/"] = entry
 
         visit("", f)
@@ -311,6 +316,34 @@ def all_layouts(f):
                      compression="gzip")
 
 
+def all_scaleoffset(f):
+    rng = np.random.default_rng(29)
+    values = rng.normal(0.5, 2.0, (40, 30))
+    f.create_dataset("f8_d8", data=values, chunks=(21, 16), scaleoffset=8)
+    f.create_dataset("f8_d3", data=values * 1e3, chunks=(40, 30), scaleoffset=3)
+    f.create_dataset("f8_d0", data=values * 50, chunks=(10, 10), scaleoffset=0)
+    f.create_dataset("f4_d4", data=values.astype("f4"), chunks=(20, 15), scaleoffset=4)
+    f.create_dataset("f4_be_d2", data=values.astype(">f4"), chunks=(8, 30), scaleoffset=2)
+    f.create_dataset("f8_be_d6", data=values.astype(">f8"), chunks=(40, 7), scaleoffset=6)
+    filled = f.create_dataset("f8_fill_d5", shape=(40, 30), dtype="f8", chunks=(10, 10), scaleoffset=5,
+                              fillvalue=-7.25)
+    filled[:20] = values[:20]
+    f.create_dataset("f8_constant", data=np.full((12, 5), 3.5), chunks=(6, 5), scaleoffset=4)
+    for dt in ("u1", "i1", "<u2", ">i2", "<i4", ">u4", "<i8", ">u8"):
+        info = np.iinfo(dt)
+        data = rng.integers(max(info.min, -30000), min(info.max, 30000), (25, 9), endpoint=True).astype(dt)
+        f.create_dataset(f"int_{np.dtype(dt).str.replace('<', 'le_').replace('>', 'be_').replace('|', '')}",
+                         data=data, chunks=(10, 9), scaleoffset=True)
+    f.create_dataset("int_given_bits", data=np.arange(60, dtype="i4").reshape(6, 10) % 13, chunks=(3, 10),
+                     scaleoffset=4)
+    f.create_dataset("int_full_range", data=np.array([np.iinfo("i8").min, 0, np.iinfo("i8").max] * 4, dtype="i8"),
+                     chunks=(6,), scaleoffset=True)
+    int_fill = f.create_dataset("int_fill", shape=(30,), dtype="i4", chunks=(10,), scaleoffset=True, fillvalue=-3)
+    int_fill[:15] = np.arange(15) * 7 - 40
+    f.create_dataset("so_shuffle_deflate", data=values, chunks=(20, 10), scaleoffset=6, shuffle=True,
+                     compression="gzip")
+
+
 def all_groups(f, libver):
     """Nested groups, large groups, many and large attributes, links."""
     g = f.create_group("groups")
@@ -354,6 +387,8 @@ def write_h5py_fixtures():
             all_layouts(f)
         with h5py.File(HERE / f"h5py_groups_{libver}.h5", "w", libver=libver) as f:
             all_groups(f, libver)
+    with h5py.File(HERE / "h5py_scaleoffset.h5", "w", track_order=False) as f:
+        all_scaleoffset(f)
     fcpl = h5py.h5p.create(h5py.h5p.FILE_CREATE)
     set_istore_k(fcpl, 64)
     # h5py's default bounds make HDF5 2.0 store the K in a version 2 superblock; explicit bounds keep version 1

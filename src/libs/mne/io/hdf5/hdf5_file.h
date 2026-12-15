@@ -85,7 +85,7 @@ enum class HDF5Filter : std::uint16_t
     Fletcher32 = 3, /**< Fletcher-32 checksum. */
     Szip = 4,       /**< SZIP (not read). */
     NBit = 5,       /**< N-bit (not read). */
-    ScaleOffset = 6 /**< Scale-offset (not read). */
+    ScaleOffset = 6 /**< Scale-offset (read). */
 };
 
 class HDF5Group;
@@ -217,7 +217,7 @@ private:
  * An HDF5 file opened for reading, as the HDF5 File Format Specification 3.0 describes it: superblock versions 0 to
  * 3, object headers versions 1 and 2, groups by symbol table or link messages (compact and dense), attributes
  * (compact and dense), every datatype h5py and h5io write, compact, contiguous and chunked layouts with every chunk
- * index and the deflate, shuffle and Fletcher-32 filters. Every offset, size and count read from the file is checked
+ * index and the deflate, shuffle, Fletcher-32 and scale-offset filters. Every offset, size and count read from the file is checked
  * against the file and against limits, so a damaged or hostile file gives an Error, never a crash.
  *
  * The handles (groups, datasets, attributes) share the file; one file and its handles belong to one thread.

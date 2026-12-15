@@ -287,7 +287,7 @@ std::string compare_file(const std::filesystem::path& path, const JSONValue& ora
         }
         std::vector<std::string> filters;
         for (const HDF5Filter f : dataset->filters()) {
-            filters.push_back(f == HDF5Filter::Deflate ? "deflate" : (f == HDF5Filter::Shuffle ? "shuffle" : (f == HDF5Filter::Fletcher32 ? "fletcher32" : "other")));
+            filters.push_back(f == HDF5Filter::Deflate ? "deflate" : (f == HDF5Filter::Shuffle ? "shuffle" : (f == HDF5Filter::Fletcher32 ? "fletcher32" : (f == HDF5Filter::ScaleOffset ? "scaleoffset" : "other"))));
         }
         std::sort(filters.begin(), filters.end());
         std::vector<std::string> expectedFilters = entry["filters"].to_array().to_string_list();
