@@ -248,6 +248,48 @@ Expected<SourceMorph> SourceMorph::computeSurface(const std::array<std::vector<V
     morph.m_verticesTo = to[0];
     morph.m_verticesTo.insert(morph.m_verticesTo.end(), to[1].begin(), to[1].end());
     morph.m_nVerticesToLh = static_cast<int>(to[0].size());
+    morph.m_spaceSizesFrom = {static_cast<int>(verticesFrom[0].size()), static_cast<int>(verticesFrom[1].size())};
+    morph.m_spaceSizesTo = {static_cast<int>(to[0].size()), static_cast<int>(to[1].size())};
+    morph.m_settings.kind = "surface";
+    morph.m_settings.subjectFrom = subjectFrom;
+    morph.m_settings.subjectTo = subjectTo;
+    morph.m_settings.spacing = spacing;
+    morph.m_settings.smooth = smooth;
+    morph.m_bComputed = true;
+    return morph;
+}
+
+//=============================================================================================================
+
+SourceMorph SourceMorph::fromMatrix(SourceMorphSettings settings,
+                                    const std::vector<std::vector<VertexIndex>>& verticesFrom,
+                                    const std::vector<std::vector<VertexIndex>>& verticesTo,
+                                    SparseMatrix<double> matrix)
+{
+    SourceMorph morph;
+    std::vector<VertexIndex> from;
+    std::vector<VertexIndex> to;
+    std::vector<int> sizesFrom;
+    std::vector<int> sizesTo;
+    for (const auto& space : verticesFrom) {
+        from.insert(from.end(), space.begin(), space.end());
+        sizesFrom.push_back(static_cast<int>(space.size()));
+    }
+    for (const auto& space : verticesTo) {
+        to.insert(to.end(), space.begin(), space.end());
+        sizesTo.push_back(static_cast<int>(space.size()));
+    }
+    if (matrix.rows() != std::ssize(to) || matrix.cols() != std::ssize(from)) {
+        mne::Log::warning("[SourceMorph::fromMatrix] The {} x {} matrix does not map {} to {} vertices", matrix.rows(), matrix.cols(), from.size(), to.size());
+        return morph;
+    }
+    morph.m_verticesFrom = std::move(from);
+    morph.m_verticesTo = std::move(to);
+    morph.m_morphMatrix = std::move(matrix);
+    morph.m_spaceSizesFrom = std::move(sizesFrom);
+    morph.m_spaceSizesTo = std::move(sizesTo);
+    morph.m_nVerticesToLh = settings.kind == "surface" && !morph.m_spaceSizesTo.empty() ? morph.m_spaceSizesTo.front() : -1;
+    morph.m_settings = std::move(settings);
     morph.m_bComputed = true;
     return morph;
 }
@@ -271,6 +313,9 @@ void SourceMorph::compute(const std::vector<VertexIndex>& verticesFrom,
     m_verticesFrom = verticesFrom;
     m_nVerticesToLh = -1;
     m_smoothSteps = {0, 0};
+    m_spaceSizesFrom.clear();
+    m_spaceSizesTo.clear();
+    m_settings = SourceMorphSettings();
     m_verticesTo = verticesTo;
     m_morphMatrix = morphMap;
     m_bComputed = true;
@@ -290,19 +335,39 @@ SourceEstimate SourceMorph::apply(const SourceEstimate& stcFrom) const
         return SourceEstimate();
     }
 
-    if (stcFrom.data.rows() != m_morphMatrix.cols()) {
-        mne::Log::warning("[SourceMorph::apply] Source estimate rows {} != morph matrix cols {}", stcFrom.data.rows(), m_morphMatrix.cols());
+    // As MNE-Python, the estimate must hold the vertices the morph maps from; a vector estimate has three rows
+    // per vertex, each orientation morphed alike
+    const bool vector = !stcFrom.vertices.empty() && stcFrom.data.rows() == 3 * std::ssize(stcFrom.vertices);
+    const Index rowsPerVertex = vector ? 3 : 1;
+    if (stcFrom.data.rows() != rowsPerVertex * m_morphMatrix.cols() || (!m_verticesFrom.empty() && stcFrom.vertices != m_verticesFrom)) {
+        mne::Log::warning("[SourceMorph::apply] The source estimate ({} rows, {} vertices) does not hold the {} vertices the morph maps from", stcFrom.data.rows(), stcFrom.vertices.size(), m_morphMatrix.cols());
         return SourceEstimate();
     }
 
-    // Apply morph: data_to = morphMatrix * data_from
-    MatrixXd morphedData = m_morphMatrix * stcFrom.data;
+    MatrixXd morphedData;
+    if (vector) {
+        morphedData.resize(3 * m_morphMatrix.rows(), stcFrom.data.cols());
+        for (Index k = 0; k < 3; ++k) {
+            MatrixXd component(m_morphMatrix.cols(), stcFrom.data.cols());
+            for (Index v = 0; v < component.rows(); ++v) {
+                component.row(v) = stcFrom.data.row(3 * v + k);
+            }
+            const MatrixXd morphed = m_morphMatrix * component;
+            for (Index v = 0; v < morphed.rows(); ++v) {
+                morphedData.row(3 * v + k) = morphed.row(v);
+            }
+        }
+    } else {
+        morphedData = m_morphMatrix * stcFrom.data;
+    }
 
     SourceEstimate stcTo(morphedData, m_verticesTo, stcFrom.tmin, stcFrom.tstep);
     stcTo.method = stcFrom.method;
-    stcTo.sourceSpaceType = stcFrom.sourceSpaceType;
+    stcTo.sourceSpaceType = m_settings.kind == "volume" ? SourceSpaceType::Volume : (m_spaceSizesTo.size() == 2 ? SourceSpaceType::Surface : stcFrom.sourceSpaceType);
     stcTo.orientationType = stcFrom.orientationType;
     stcTo.nVerticesLh = m_nVerticesToLh;
+    stcTo.spaceSizes = m_spaceSizesTo;
+    stcTo.subject = m_settings.subjectTo.empty() ? stcFrom.subject : m_settings.subjectTo;
 
     return stcTo;
 }

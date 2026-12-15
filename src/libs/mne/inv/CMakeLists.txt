@@ -43,6 +43,7 @@ set(SOURCES
     minimum_norm/cmne_settings.cpp
     inv_convenience.cpp
     morph/source_morph.cpp
+    morph/source_morph_io.cpp
     resolution_matrix.cpp
     label_time_course.cpp
     noise_whitener.cpp
@@ -96,6 +97,7 @@ set(HEADERS
     minimum_norm/cmne_settings.h
     inv_convenience.h
     morph/source_morph.h
+    morph/source_morph_io.h
     resolution_matrix.h
     label_time_course.h
     noise_whitener.h

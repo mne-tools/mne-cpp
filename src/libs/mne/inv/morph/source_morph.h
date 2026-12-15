@@ -59,6 +59,32 @@ namespace mne
 
 //=============================================================================================================
 /**
+ * What MNE-Python keeps with a source morph besides its matrix and vertices: the kind, the subjects, the
+ * parameters it was computed with and, for a volume morph, the destination grid and the grid sizes of the source
+ * spaces it maps from. read_source_morph() fills it, write_source_morph() writes it back.
+ *
+ * @brief MNE-Python's description of a source morph.
+ *
+ * @since 3.0.0
+ */
+struct INVSHARED_EXPORT SourceMorphSettings
+{
+    std::string kind = "surface";                         /**< "surface" or "volume". */
+    std::string subjectFrom;                              /**< The subject the estimates come from. */
+    std::string subjectTo;                                /**< The subject they are morphed to. */
+    std::optional<int> spacing = 5;                       /**< The icosahedral subdivision of the destination; none for explicit vertices. */
+    std::optional<int> smooth;                            /**< Smoothing steps; none for MNE-Python's automatic choice. */
+    bool xhemi = false;                                   /**< Whether the morph goes to the other hemisphere. */
+    std::optional<Eigen::Vector3d> zooms;                 /**< Voxel size of a volume morph in mm; none for "auto". */
+    std::vector<int> niterAffine{100, 100, 10};           /**< Iterations of the affine registration of a volume morph. */
+    std::vector<int> niterSdr{5, 5, 3};                   /**< Iterations of the SDR registration of a volume morph. */
+    Eigen::Vector3i shape = Eigen::Vector3i::Zero();      /**< Destination grid of a volume morph (voxels along x, y, z). */
+    Eigen::Matrix4d affine = Eigen::Matrix4d::Identity(); /**< Voxel to destination MRI coordinates (mm) of a volume morph. */
+    std::vector<int> volumePointsFrom;                    /**< Grid points of each volume source space morphed from (MNE-Python's inuse). */
+};
+
+//=============================================================================================================
+/**
  * @brief Morphs source estimates from one subject's source space to another.
  *
  * Usage:
@@ -116,6 +142,25 @@ public:
                                                      const std::string& subjectTo,
                                                      int spacing = 5,
                                                      std::optional<int> smooth = std::nullopt);
+
+    //=========================================================================================================
+    /**
+     * A computed morph of the vertices of each source space, as read_source_morph() restores MNE-Python's
+     * SourceMorph: the surface morph matrix (two hemispheres) or the volume morph matrix (vol_morph_mat).
+     *
+     * @param[in] settings       Kind, subjects and parameters.
+     * @param[in] verticesFrom   The vertices of each source space morphed from.
+     * @param[in] verticesTo     The vertices of each source space morphed to.
+     * @param[in] matrix         The morph matrix (all destination vertices x all source vertices).
+     *
+     * @return The morph, or one that is not computed if the matrix does not match the vertices.
+     *
+     * @since 3.0.0
+     */
+    static SourceMorph fromMatrix(SourceMorphSettings settings,
+                                  const std::vector<std::vector<mne::VertexIndex>>& verticesFrom,
+                                  const std::vector<std::vector<mne::VertexIndex>>& verticesTo,
+                                  Eigen::SparseMatrix<double> matrix);
 
     //=========================================================================================================
     /**
@@ -193,6 +238,30 @@ public:
         return m_morphMatrix;
     }
 
+    /** @return The vertices of all source spaces morphed from, in order. @since 3.0.0 */
+    const std::vector<mne::VertexIndex>& verticesFrom() const
+    {
+        return m_verticesFrom;
+    }
+
+    /** @return The number of vertices of each source space morphed from. @since 3.0.0 */
+    const std::vector<int>& spaceSizesFrom() const
+    {
+        return m_spaceSizesFrom;
+    }
+
+    /** @return The number of vertices of each source space morphed to. @since 3.0.0 */
+    const std::vector<int>& spaceSizesTo() const
+    {
+        return m_spaceSizesTo;
+    }
+
+    /** @return Kind, subjects and parameters, as MNE-Python keeps them. @since 3.0.0 */
+    const SourceMorphSettings& settings() const
+    {
+        return m_settings;
+    }
+
 private:
     bool m_bComputed = false;
     int m_nVerticesToLh = -1;
@@ -200,6 +269,9 @@ private:
     std::vector<mne::VertexIndex> m_verticesFrom;
     std::vector<mne::VertexIndex> m_verticesTo;
     Eigen::SparseMatrix<double> m_morphMatrix; /**< (nTo x nFrom) interpolation matrix. */
+    std::vector<int> m_spaceSizesFrom;         /**< Vertices of each source space morphed from. */
+    std::vector<int> m_spaceSizesTo;           /**< Vertices of each source space morphed to. */
+    SourceMorphSettings m_settings;            /**< MNE-Python's description of the morph. */
 };
 
 } // namespace mne

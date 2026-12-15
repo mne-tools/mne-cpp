@@ -443,6 +443,21 @@
         "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5": "f189365121d2586036c6ef34314564acf96bf64741fbfe7b362bad293e71684d"
       }
     },
+    "test_inv_source_morph_io_python": {
+      "generators": [
+        "src/tests/test_inv_source_morph_io_python/data/make_morph_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inv_source_morph_io_python/data/mnecpp_surface-morph.h5": "9a0f90fcebd3c7b2d352a029082fc939b0359978cb0686d213cd8b17348ba5be",
+        "src/tests/test_inv_source_morph_io_python/data/mnecpp_volume-morph.h5": "6e941348878f6090c4fdb71514b7fd0632288140e721e83d08626f9f5ab0cf49",
+        "src/tests/test_inv_source_morph_io_python/data/mnecpp_written_oracle.json": "48dc7954a1c2d04ac162544cf40a13c28876a57d1deb3ff323a86c491023ca6a",
+        "src/tests/test_inv_source_morph_io_python/data/morph_oracle.json": "773a1582fe9d6ef0a806e380ebc13a0ca021fe8a95bb29d5d4320a9a4072317f",
+        "src/tests/test_inv_source_morph_io_python/data/sample-stc.h5": "201479bebf71cbeba506f910ee60f1e88c81f4ad8a57bcc5009da9a31a67bd7d",
+        "src/tests/test_inv_source_morph_io_python/data/surface-morph.h5": "2da7643d6dc93e26c9fa46b45cc96e28efbc4ce5c1b9d5552ec70029a4623372",
+        "src/tests/test_inv_source_morph_io_python/data/volume-morph.h5": "9d3f0062971fc44257d047612cb18adaf991b89a1874b3b115b75eb047873bfc",
+        "src/tests/test_inv_source_morph_io_python/data/volume-stc.h5": "f8781b187cb0007b0be07fb85aa49d95fd5e01c1fb8f90aa2c9f714b401fd2a7"
+      }
+    },
     "test_inv_source_placement": {
       "generators": [
         "src/tests/test_inv_source_placement/data/make_placement_oracle.py"

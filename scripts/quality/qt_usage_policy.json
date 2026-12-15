@@ -1199,6 +1199,9 @@
       "test_inv_source_estimate_h5_python": {
         "qt_free": true
       },
+      "test_inv_source_morph_io_python": {
+        "qt_free": true
+      },
       "test_inv_source_placement": {
         "qt_free": true
       },

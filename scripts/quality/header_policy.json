@@ -45,6 +45,7 @@
     },
     "mne_inv": {
       "beamformer/beamformer_io.h": "Opt-in beamformer files (TASK 29, T29.2): MNE-Python's LCMV and DICS filters in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling.",
+      "morph/source_morph_io.h": "Opt-in source morph files (TASK 29, T29.2): MNE-Python's SourceMorph in HDF5, which only the programs that read or write it include; it keeps the access header within its ceiling.",
       "source_estimate_h5.h": "Opt-in source estimate files (TASK 29, T29.2): source estimates in MNE-Python's HDF5 format, which only the programs that read or write them include; it keeps the access header within its ceiling."
     },
     "mne_io": {
