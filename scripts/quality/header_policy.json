@@ -41,6 +41,9 @@
     "mne_dsp": {
       "decoder_io.h": "Opt-in decoder files (TASK 29, T29.2): MNE-Python's CSP, SPoC, SSD and XdawnTransformer in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling (66 headers)."
     },
+    "mne_inv": {
+      "source_estimate_h5.h": "Opt-in source estimate files (TASK 29, T29.2): source estimates in MNE-Python's HDF5 format, which only the programs that read or write them include; it keeps the access header within its ceiling."
+    },
     "mne_io": {
       "hdf5/h5io.h": "Opt-in h5io (TASK 29, T29.2): the Python objects MNE-Python stores in HDF5 through h5io, which only the programs that read or write them include; it keeps the access header within its ceiling.",
       "hdf5/h5io_info.h": "Opt-in h5io (TASK 29, T29.2): MNE-Python's Info, projectors and covariances in h5io's mapping, which only the readers and writers of MNE-Python's HDF5 objects include; it keeps the access header within its ceiling.",

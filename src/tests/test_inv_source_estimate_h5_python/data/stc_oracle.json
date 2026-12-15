@@ -1,0 +1,155 @@
+{
+ "generator": "make_stc_oracle.py",
+ "mne": "1.13.2",
+ "estimates": {
+  "surface-stc.h5": {
+   "class": "SourceEstimate",
+   "src_type": "surface",
+   "subject": "sample",
+   "tmin": 0.09490272625023424,
+   "tstep": 0.0016649601096532323,
+   "shape": [
+    7498,
+    5
+   ],
+   "data_sha256": "2760f842be3c6502bc73ac7ff1b6123e0391d88d5e0074c0fcc3499c5f1fa0f2",
+   "space_sizes": [
+    3732,
+    3766
+   ],
+   "vertices_sha256": "1d7dfe6f592ebca8a48b7ed72ba705f35ded0f2c1cb92222b3c17d1d752a93bd",
+   "data_sum": 114575.87151550496,
+   "peak": {
+    "vertex": 70819,
+    "hemi": 0,
+    "row": 1637,
+    "time_index": 3,
+    "time": 0.09989760657919394,
+    "value": 33.16812118303786,
+    "label": "superiortemporal-lh",
+    "position_mm": [
+     -42.66230392456055,
+     -20.732650756835938,
+     29.872865676879883
+    ],
+    "src_coord_frame": 4
+   }
+  },
+  "vector-stc.h5": {
+   "class": "VectorSourceEstimate",
+   "src_type": "surface",
+   "subject": "sample",
+   "tmin": 0.09490272625023424,
+   "tstep": 0.0016649601096532323,
+   "shape": [
+    129,
+    3,
+    5
+   ],
+   "data_sha256": "177fb787c30f9ed21bdd9927e5d9c2c2cb45c6db46d27671e1c3149e367f5d5b",
+   "space_sizes": [
+    129,
+    0
+   ],
+   "vertices_sha256": "6b920369b3705d4bef661bc41bce49cd7fb1f7391440c567bf766815668e443d",
+   "data_sum": -6722.458100199966,
+   "magnitude_peak": {
+    "vertex": 70819,
+    "time_index": 3,
+    "value": 33.168120923058126,
+    "position_mm": [
+     -42.66230392456055,
+     -20.732650756835938,
+     29.872865676879883
+    ],
+    "label": "superiortemporal-lh"
+   }
+  },
+  "volume-stc.h5": {
+   "class": "VolSourceEstimate",
+   "src_type": "volume",
+   "subject": "sample",
+   "tmin": 0.09490272625023424,
+   "tstep": 0.0016649601096532323,
+   "shape": [
+    3757,
+    3
+   ],
+   "data_sha256": "9dfbf6c412133cb9297b0c27c0e5545c683241bb96b3381c0dcd5fed13058905",
+   "space_sizes": [
+    3757
+   ],
+   "vertices_sha256": "f8167b21c685fe219b0831e5c107e0a62605848cf78d4db183931a432491131a",
+   "data_sum": 43879.77008953751
+  },
+  "mixed-stc.h5": {
+   "class": "MixedSourceEstimate",
+   "src_type": "mixed",
+   "subject": "sample",
+   "tmin": -0.05,
+   "tstep": 0.01,
+   "shape": [
+    12,
+    4
+   ],
+   "data_sha256": "f5cbba9d102cc3016c713c005dd04e03abb2ca4409d0e6215649badabc38bd5e",
+   "space_sizes": [
+    3,
+    2,
+    4,
+    3
+   ],
+   "vertices_sha256": "591e998e8cbdee864a0301764939b95c0a258a2001085e173a986b7515da86cc",
+   "data_sum": -2.558533574602615,
+   "vertices": [
+    3,
+    17,
+    120,
+    5,
+    9,
+    40,
+    41,
+    77,
+    90,
+    2,
+    8,
+    11
+   ]
+  },
+  "mixed_unsorted-stc.h5": {
+   "class": "MixedSourceEstimate",
+   "src_type": "mixed",
+   "subject": "sample",
+   "tmin": -0.05,
+   "tstep": 0.01,
+   "shape": [
+    12,
+    4
+   ],
+   "data_sha256": "f5cbba9d102cc3016c713c005dd04e03abb2ca4409d0e6215649badabc38bd5e",
+   "space_sizes": [
+    3,
+    2,
+    4,
+    3
+   ],
+   "vertices_sha256": "591e998e8cbdee864a0301764939b95c0a258a2001085e173a986b7515da86cc",
+   "data_sum": -2.558533574602615,
+   "vertices": [
+    3,
+    17,
+    120,
+    5,
+    9,
+    40,
+    41,
+    77,
+    90,
+    2,
+    8,
+    11
+   ]
+  }
+ },
+ "mne_python_unsorted_mixed": "Number of vertices (12) and stc.data.shape[0] (5) must match"
+}

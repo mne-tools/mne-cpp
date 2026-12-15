@@ -1187,6 +1187,9 @@
       "test_inv_sample_results": {
         "qt_free": true
       },
+      "test_inv_source_estimate_h5_python": {
+        "qt_free": true
+      },
       "test_inv_source_placement": {
         "qt_free": true
       },

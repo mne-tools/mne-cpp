@@ -12,6 +12,8 @@ set(SOURCES
     rap_music/powell_rap_music.cpp
     source_coupling.cpp
     source_estimate.cpp
+    source_estimate_h5.cpp
+    mixed_source_estimate.cpp
     source_token.cpp
     dipole_fit/dipole_fit.cpp
     dipole_fit/dipole_fit_data.cpp
@@ -60,6 +62,8 @@ set(HEADERS
     rap_music/powell_rap_music.h
     rap_music/music_dipole.h
     source_estimate.h
+    source_estimate_h5.h
+    mixed_source_estimate.h
     inv_types.h
     source_token.h
     focal_dipole.h

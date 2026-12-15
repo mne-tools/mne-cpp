@@ -1,0 +1,147 @@
+{
+ "generator": "make_stc_oracle.py --verify",
+ "mne": "1.13.2",
+ "estimates": {
+  "mnecpp_roundtrip_mixed_unsorted-stc.h5": {
+   "class": "MixedSourceEstimate",
+   "src_type": "mixed",
+   "subject": "sample",
+   "tmin": -0.05000000074505806,
+   "tstep": 0.009999999776482582,
+   "shape": [
+    12,
+    4
+   ],
+   "data_sha256": "f5cbba9d102cc3016c713c005dd04e03abb2ca4409d0e6215649badabc38bd5e",
+   "space_sizes": [
+    3,
+    2,
+    4,
+    3
+   ],
+   "vertices_sha256": "591e998e8cbdee864a0301764939b95c0a258a2001085e173a986b7515da86cc",
+   "data_sum": -2.558533574602615,
+   "vertices": [
+    3,
+    17,
+    120,
+    5,
+    9,
+    40,
+    41,
+    77,
+    90,
+    2,
+    8,
+    11
+   ]
+  },
+  "mnecpp_roundtrip_vector-stc.h5": {
+   "class": "VectorSourceEstimate",
+   "src_type": "surface",
+   "subject": "sample",
+   "tmin": 0.09490272402763367,
+   "tstep": 0.0016649600584059954,
+   "shape": [
+    129,
+    3,
+    5
+   ],
+   "data_sha256": "177fb787c30f9ed21bdd9927e5d9c2c2cb45c6db46d27671e1c3149e367f5d5b",
+   "space_sizes": [
+    129,
+    0
+   ],
+   "vertices_sha256": "6b920369b3705d4bef661bc41bce49cd7fb1f7391440c567bf766815668e443d",
+   "data_sum": -6722.458100199966
+  },
+  "mnecpp_roundtrip_volume-stc.h5": {
+   "class": "VolSourceEstimate",
+   "src_type": "volume",
+   "subject": "sample",
+   "tmin": 0.09490272402763367,
+   "tstep": 0.0016649600584059954,
+   "shape": [
+    3757,
+    3
+   ],
+   "data_sha256": "9dfbf6c412133cb9297b0c27c0e5545c683241bb96b3381c0dcd5fed13058905",
+   "space_sizes": [
+    3757
+   ],
+   "vertices_sha256": "f8167b21c685fe219b0831e5c107e0a62605848cf78d4db183931a432491131a",
+   "data_sum": 43879.77008953751
+  },
+  "mnecpp_surface-stc.h5": {
+   "class": "SourceEstimate",
+   "src_type": "surface",
+   "subject": "sample",
+   "tmin": 0.0,
+   "tstep": 0.004000000189989805,
+   "shape": [
+    5,
+    3
+   ],
+   "data_sha256": "00de105498cb565e086767cf51d8ecf736ad93c9d3262cf0656a303ccdb62290",
+   "space_sizes": [
+    3,
+    2
+   ],
+   "vertices_sha256": "8e6ac3a680de1bc9f0ad03b55dd35837376ece7a458daa6a040fcf239dc40879",
+   "data_sum": 7.209974787568056e-09,
+   "vertices": [
+    1,
+    10,
+    100,
+    2,
+    20
+   ]
+  },
+  "mnecpp_vector-stc.h5": {
+   "class": "VectorSourceEstimate",
+   "src_type": "surface",
+   "subject": null,
+   "tmin": 0.05000000074505806,
+   "tstep": 0.0020000000949949026,
+   "shape": [
+    2,
+    3,
+    3
+   ],
+   "data_sha256": "057eb807be7c9bedf43269986dcd02a256213a91041619a34e8dca25f6937586",
+   "space_sizes": [
+    0,
+    2
+   ],
+   "vertices_sha256": "ddb912ba5b38f4a20a9e2583de0567cf384e1ff73343eae6d7e6768b228ea06e",
+   "data_sum": 9.085081801922296e-09,
+   "vertices": [
+    4,
+    9
+   ]
+  },
+  "mnecpp_volume-stc.h5": {
+   "class": "VolSourceEstimate",
+   "src_type": "volume",
+   "subject": null,
+   "tmin": -0.10000000149011612,
+   "tstep": 0.009999999776482582,
+   "shape": [
+    4,
+    3
+   ],
+   "data_sha256": "f62931e65caeb90ee039c14c7007cd2d7489505737a4f89e04c07ed69936c2ec",
+   "space_sizes": [
+    4
+   ],
+   "vertices_sha256": "a171caaa885cf7346c8ac4d10edc4a3d26cd5b0ab98bf1cddf2705f1fc9e93bd",
+   "data_sum": 8.230990049627974e-09,
+   "vertices": [
+    7,
+    8,
+    30,
+    31
+   ]
+  }
+ }
+}

@@ -365,6 +365,26 @@
         "src/tests/test_inv_sample_results/data/results_oracle.json": "f8097f42d142e2aad9a3dcf01213ddbef38944706031e42fc4bec94bbf1416c0"
       }
     },
+    "test_inv_source_estimate_h5_python": {
+      "generators": [
+        "src/tests/test_inv_source_estimate_h5_python/data/make_stc_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inv_source_estimate_h5_python/data/mixed-stc.h5": "82ea5c543939e06381b60863bc0e3d638b3698e6e0ab5c6b0e8cce71385dbed6",
+        "src/tests/test_inv_source_estimate_h5_python/data/mixed_unsorted-stc.h5": "9142209bc3172e7821dc69013167a4717a552bd05e7ec070ecf1ce39c2b695ed",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_mixed_unsorted-stc.h5": "e4fe79fa8350fbd5e25f3d95ce6f32504e2df22369be996671a5d8ccd4157c6a",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_vector-stc.h5": "708b81d891bcbb67f3bbfefe6e570fe50221393838e8368cf4e833508073d00d",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_volume-stc.h5": "cc3d0a465e179bdc482060eab93892ae0e22f00020b49a95d0c61f176ac1cbce",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_surface-stc.h5": "d15c0c4b39b9986038839e2ee5f429f185b94c11899fb4701bcf308612c8b1ac",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_vector-stc.h5": "8a9de4c7e90b11da1b386b47192cb8fd904ce01afd39b1ac7065d6a5944b63be",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_volume-stc.h5": "e9a77ab6dd93dda8821f57f4c2694acc915c135e72266c561254f56b48787afd",
+        "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_written_oracle.json": "e0a3b2826c511db531072983845baa89a0ec35a8b17bde72da2adfd295ac3ab7",
+        "src/tests/test_inv_source_estimate_h5_python/data/stc_oracle.json": "51f35b07ab1640e338f17fb53aef44f378f168fc74a1cb4e2ba96b784912a7c8",
+        "src/tests/test_inv_source_estimate_h5_python/data/surface-stc.h5": "dc7957df10df9a724bf021494a464352ae8bffa7a4c3a763ad1cd2a7d9b1daa2",
+        "src/tests/test_inv_source_estimate_h5_python/data/vector-stc.h5": "611607beb9c9198a399df01323e6064b08a73db274644b6eab4001e26cd14f47",
+        "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5": "f189365121d2586036c6ef34314564acf96bf64741fbfe7b362bad293e71684d"
+      }
+    },
     "test_inv_source_placement": {
       "generators": [
         "src/tests/test_inv_source_placement/data/make_placement_oracle.py"

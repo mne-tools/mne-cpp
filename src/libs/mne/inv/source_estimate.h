@@ -57,6 +57,7 @@
 
 #include <filesystem>
 #include <span>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -283,6 +284,8 @@ public:
     float tmin = 0.0f;                      /**< Time of the first sample in seconds. */
     float tstep = -1.0f;                    /**< Time between samples in seconds; -1 for an empty estimate. */
     int nVerticesLh = -1;                   /**< Number of leading rows from the left hemisphere; -1 when unknown, as for non-surface source spaces. */
+    std::vector<int> spaceSizes;            /**< Number of vertices of each source space, in the order of vertices (lh and rh of a surface, then the volumes of a mixed source space); empty when unknown. @since 3.0.0 */
+    std::string subject;                    /**< The FreeSurfer subject of the source space; empty when unknown. @since 3.0.0 */
 
     InverseMethod method = InverseMethod::Unknown;                  /**< The inverse method that produced this estimate. */
     SourceSpaceType sourceSpaceType = SourceSpaceType::Unknown;     /**< Source space type (surface, volume, mixed, discrete). */
