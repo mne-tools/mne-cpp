@@ -1,0 +1,149 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     matlab_file.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    MATLABValue and read_mat_v73(): the variables of MATLAB v7.3 MAT-files, which are HDF5 files (TASK 29,
+ *           T29.3).
+ */
+
+#ifndef IO_MATLAB_MATLAB_FILE_H
+#define IO_MATLAB_MATLAB_FILE_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/io/io_global.h>
+
+#include <mne/base/error.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne
+//=============================================================================================================
+
+namespace mne
+{
+
+/** The MATLAB class of a variable, as its MATLAB_class attribute names it. @since 3.0.0 */
+enum class MATLABClass : std::uint8_t
+{
+    Double,
+    Single,
+    Int8,
+    UInt8,
+    Int16,
+    UInt16,
+    Int32,
+    UInt32,
+    Int64,
+    UInt64,
+    Logical,
+    Char,
+    Struct,
+    Cell,
+    Unsupported /**< Function handles, objects (string, table, classdef instances): read as their class name only. */
+};
+
+//=============================================================================================================
+/**
+ * A MATLAB variable of a v7.3 MAT-file: a numeric, logical or char array (its elements in MATLAB's column-major
+ * order, complex ones with their imaginary parts), a struct or struct array (the fields of each element) or a
+ * cell array, with MATLAB's dimensions. Sparse matrices are read dense (isSparse()). Char arrays are UTF-16 in
+ * the file and UTF-8 here.
+ *
+ * @brief A variable of a MATLAB v7.3 MAT-file.
+ *
+ * @since 3.0.0
+ */
+class IOSHARED_EXPORT MATLABValue
+{
+public:
+    MATLABValue() = default;
+
+    MATLABClass matlabClass() const;                    /**< @return The class. */
+    const std::string& className() const;               /**< @return The MATLAB class name ("double", "struct", "string", ...). */
+    const std::vector<std::uint64_t>& dims() const;     /**< @return MATLAB's dimensions (at least two). */
+    std::uint64_t numel() const;                        /**< @return The number of elements. */
+    bool isEmpty() const;                               /**< @return Whether it has no elements. */
+    bool isNumeric() const;                             /**< @return Whether it is a numeric or logical array. */
+    bool isComplex() const;                             /**< @return Whether a numeric array has imaginary parts. */
+    bool isSparse() const;                              /**< @return Whether it was stored as a sparse matrix. */
+    const std::vector<double>& numbers() const;         /**< @return The (real parts of the) elements, column-major; char code units for char. */
+    const std::vector<double>& imaginary() const;       /**< @return The imaginary parts, column-major; empty if real. */
+    double scalar(double fallback = 0.0) const;         /**< @param[in] fallback   For an empty or non-numeric value. @return The first element. */
+    Expected<Eigen::MatrixXd> toMatrix() const;         /**< @return A numeric array of two dimensions as a matrix. */
+    std::string text() const;                           /**< @return A char array as UTF-8, its rows one after another. */
+    std::vector<std::string> textRows() const;          /**< @return The rows of a char matrix as UTF-8. */
+    const std::vector<std::string>& fieldNames() const; /**< @return The fields of a struct, in MATLAB's order. */
+    /**
+     * @param[in] name    A field name.
+     * @param[in] index   The element of a struct array (column-major).
+     * @return The field of that element, or nullptr.
+     */
+    const MATLABValue* field(std::string_view name, std::size_t index = 0) const;
+    const std::vector<MATLABValue>& cells() const; /**< @return The elements of a cell array, column-major. */
+
+private:
+    friend struct MATLABReader;
+    MATLABClass m_class = MATLABClass::Double;
+    std::string m_className = "double";
+    std::vector<std::uint64_t> m_dims{0, 0};
+    std::vector<double> m_real;
+    std::vector<double> m_imag;
+    bool m_sparse = false;
+    std::vector<std::string> m_fieldNames;
+    std::vector<std::vector<MATLABValue>> m_fields; // per field, per element
+    std::vector<MATLABValue> m_cells;
+};
+
+//=============================================================================================================
+/**
+ * Whether @p path is a MATLAB v7.3 MAT-file: an HDF5 file after MATLAB's 512-byte header that names the version.
+ *
+ * @param[in] path   The file.
+ *
+ * @return True for a v7.3 MAT-file; false for other files, older MAT-files (v4 to v7) included.
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT bool is_mat_v73(const std::filesystem::path& path);
+
+/**
+ * Reads the variables of a MATLAB v7.3 MAT-file (MATLAB's save -v7.3), as pymatreader and h5py see them.
+ * Variables of classes MATLAB keeps as objects (string, table, classdef instances, function handles) are
+ * MATLABClass::Unsupported values with their class name.
+ *
+ * @param[in] path   The MAT-file.
+ *
+ * @return The variables in the order of their names; Format for a file that is not a v7.3 MAT-file (older
+ *         MAT-files give Unsupported).
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT Expected<std::vector<std::pair<std::string, MATLABValue>>> read_mat_v73(const std::filesystem::path& path);
+
+} // namespace mne
+
+#endif // IO_MATLAB_MATLAB_FILE_H

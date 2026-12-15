@@ -106,6 +106,24 @@ public:
      */
     virtual Eigen::MatrixXf read_raw_segment(long first, long last) const = 0;
 
+    //=========================================================================================================
+    /**
+     * Read a segment of raw data in double precision, which RawReaderSource gives its callers. Formats that store
+     * doubles, or whose scaling to SI units MNE-Python does in double precision (EEGLAB, SNIRF), override it so the
+     * values are MNE-Python's; the default widens read_raw_segment().
+     *
+     * @param[in] first   First sample index (0-based, inclusive).
+     * @param[in] last    Last sample index (0-based, exclusive).
+     *
+     * @return Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+     *
+     * @since 3.0.0
+     */
+    virtual Eigen::MatrixXd read_raw_segment_double(long first, long last) const
+    {
+        return read_raw_segment(first, last).cast<double>();
+    }
+
     /** @return Number of samples per channel in the whole recording. */
     virtual long sample_count() const = 0;
 
@@ -224,6 +242,7 @@ private:
  * | .bdf              | read_raw_bdf()           |
  * | .vhdr, .ahdr      | read_raw_brainvision()   |
  * | .dat              | read_raw_bci2k()         |
+ * | .set              | read_raw_eeglab()        |
  *
  * @param[in] path   The raw data file (for BrainVision its header file).
  *

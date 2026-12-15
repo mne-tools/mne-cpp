@@ -500,6 +500,20 @@
         "src/tests/test_io_bids_participants/data/participants_oracle.json": "3af362e03d9aaa3b202a0d93a46e8b11d79f7a40533f56a90cf14d34bbc070a2"
       }
     },
+    "test_io_eeglab_python": {
+      "generators": [
+        "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_eeglab_python/data/eeglab_oracle.json": "98f731e1b107cdc5de401e998fe38b3f747d56be7592a39bc01c66000aa6da1f",
+        "src/tests/test_io_eeglab_python/data/epochs-h5.set": "bb4df6c8e4596e234610f1bf3e24a1976ee97c74b1ca6de2f8af7d4994348601",
+        "src/tests/test_io_eeglab_python/data/epochs.fdt": "42f06d049283bbf4cda4b54785bee916a8e09de87cf188c3bf1b6e329d6fe34c",
+        "src/tests/test_io_eeglab_python/data/fiducials-h5.set": "b074eb9ad98d7f28e37e2d71fdf07f450dcbd7710ba439cafca0642e807b817f",
+        "src/tests/test_io_eeglab_python/data/raw-h5.set": "0d2d5b79d810e14ff41c26828b682422e2e120deca0933f0f4ec481392f6bf0c",
+        "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set": "b01dedcc6c6b2b0573089e2bddde3162c4031b81556fd067d97e87f511c5f090",
+        "src/tests/test_io_eeglab_python/data/raw_fdt.fdt": "c72e2e71cde6bff0a503fa6f702ed431ccb329c4297da7d279f060497d724ed1"
+      }
+    },
     "test_io_hdf5": {
       "generators": [
         "src/tests/test_io_hdf5/data/make_hdf5_fixtures.py"

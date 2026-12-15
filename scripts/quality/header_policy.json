@@ -49,12 +49,14 @@
       "source_estimate_h5.h": "Opt-in source estimate files (TASK 29, T29.2): source estimates in MNE-Python's HDF5 format, which only the programs that read or write them include; it keeps the access header within its ceiling."
     },
     "mne_io": {
+      "eeglab/eeglab_reader.h": "Opt-in EEGLAB reader (TASK 29, T29.3): EEGLAB .set files in MATLAB v7.3 format, which read_raw() opens for every program and only the programs that read EEGLAB epochs include; it keeps the access header within its ceiling.",
       "hdf5/h5io.h": "Opt-in h5io (TASK 29, T29.2): the Python objects MNE-Python stores in HDF5 through h5io, which only the programs that read or write them include; it keeps the access header within its ceiling.",
       "hdf5/h5io_info.h": "Opt-in h5io (TASK 29, T29.2): MNE-Python's Info, projectors and covariances in h5io's mapping, which only the readers and writers of MNE-Python's HDF5 objects include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_datatype.h": "Opt-in HDF5 (TASK 29, D66): the datatypes and dataspaces of HDF5 files, which only the programs that read or write HDF5 include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_file.h": "Opt-in HDF5 (TASK 29, D66): the reader of HDF5 files, which only the programs that read HDF5 include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_value.h": "Opt-in HDF5 (TASK 29, D66): the typed values of HDF5 datasets and attributes, which only the programs that read or write HDF5 include; it keeps the access header within its ceiling.",
-      "hdf5/hdf5_writer.h": "Opt-in HDF5 (TASK 29, D66): the writer of HDF5 files, which only the programs that write HDF5 include; it keeps the access header within its ceiling."
+      "hdf5/hdf5_writer.h": "Opt-in HDF5 (TASK 29, D66): the writer of HDF5 files, which only the programs that write HDF5 include; it keeps the access header within its ceiling.",
+      "matlab/matlab_file.h": "Opt-in MATLAB v7.3 MAT-files (TASK 29, T29.3): the variables of MAT-files in HDF5, which only the programs that read them include; it keeps the access header within its ceiling."
     },
     "mne_ml": {
       "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",

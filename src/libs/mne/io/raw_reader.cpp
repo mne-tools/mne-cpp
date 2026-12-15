@@ -18,6 +18,7 @@
 #include "bci2000/bci2000_reader.h"
 #include "brainvision/brainvision_reader.h"
 #include "edf/edf_reader.h"
+#include "eeglab/eeglab_reader.h"
 #include "fiff/fiff_raw_io.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -85,7 +86,7 @@ bool RawReaderSource::read_segment(const Raw& raw,
             return false;
         }
     }
-    const MatrixXd physical = m_reader->read_raw_segment(from - raw.first_samp, to - raw.first_samp + 1).cast<double>();
+    const MatrixXd physical = m_reader->read_raw_segment_double(from - raw.first_samp, to - raw.first_samp + 1);
     if (physical.rows() != nchan || physical.cols() != to - from + 1) {
         mne::Log::warning("Cannot read samples {} to {} of {}", from, to, raw.info.filename);
         return false;
@@ -174,5 +175,8 @@ mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
     if (mne::iequals(extension, ".dat")) {
         return mne::read_raw_bci2k(path);
     }
-    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat)", mne::utf8_from_path(path));
+    if (mne::iequals(extension, ".set")) {
+        return mne::read_raw_eeglab(path);
+    }
+    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set)", mne::utf8_from_path(path));
 }
