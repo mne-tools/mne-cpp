@@ -28,6 +28,7 @@ set(SOURCES
     edf/edf_reader.cpp
     dicom/dicom_file.cpp
     hdf5/h5io.cpp
+    hdf5/h5io_info.cpp
     hdf5/hdf5_datatype.cpp
     hdf5/hdf5_file.cpp
     hdf5/hdf5_format_p.h
@@ -81,6 +82,7 @@ set(HEADERS
     edf/edf_reader.h
     dicom/dicom_file.h
     hdf5/h5io.h
+    hdf5/h5io_info.h
     hdf5/hdf5_datatype.h
     hdf5/hdf5_file.h
     hdf5/hdf5_value.h
