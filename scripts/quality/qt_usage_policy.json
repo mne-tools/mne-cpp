@@ -1229,6 +1229,9 @@
       "test_io_read_raw": {
         "qt_free": true
       },
+      "test_io_snirf_python": {
+        "qt_free": true
+      },
       "test_label_time_course": {
         "qt_free": true
       },

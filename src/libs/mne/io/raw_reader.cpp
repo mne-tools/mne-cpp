@@ -20,6 +20,7 @@
 #include "edf/edf_reader.h"
 #include "eeglab/eeglab_reader.h"
 #include "fiff/fiff_raw_io.h"
+#include "snirf/snirf_reader.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -178,5 +179,8 @@ mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
     if (mne::iequals(extension, ".set")) {
         return mne::read_raw_eeglab(path);
     }
-    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set)", mne::utf8_from_path(path));
+    if (mne::iequals(extension, ".snirf")) {
+        return mne::read_raw_snirf(path);
+    }
+    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set, .snirf)", mne::utf8_from_path(path));
 }

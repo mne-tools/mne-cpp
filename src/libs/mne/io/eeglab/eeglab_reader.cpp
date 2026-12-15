@@ -17,6 +17,7 @@
 //=============================================================================================================
 
 #include "eeglab_reader.h"
+#include <mne/io/annotations_crop_p.h>
 #include <mne/io/channel_kinds_p.h>
 
 #include <mne/base/log.h>
@@ -439,17 +440,8 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
     m_info = *std::move(info);
     m_info.filename = utf8_from_path(path);
     m_samples = pnts;
-    // As MNE-Python's set_annotations: cropped to the data, onsets on whole microseconds (datetime.timedelta)
     const double srate = eeg->number("srate", 1.0);
-    m_annotations.clear();
-    for (Annotation a : annotations_of(*eeg, srate).crop(0.0, static_cast<double>(pnts) / srate)) {
-        const double end = a.onset + a.duration;
-        a.onset = std::nearbyint(a.onset * 1e6) / 1e6;
-        if (end > static_cast<double>(pnts) / srate) {
-            a.duration = std::nearbyint((static_cast<double>(pnts) / srate - a.onset) * 1e6) / 1e6;
-        }
-        m_annotations.push_back(std::move(a));
-    }
+    m_annotations = detail::crop_annotations_as_set(annotations_of(*eeg, srate), static_cast<double>(pnts) / srate);
     m_loaded = true;
     return {};
 }

@@ -243,6 +243,7 @@ private:
  * | .vhdr, .ahdr      | read_raw_brainvision()   |
  * | .dat              | read_raw_bci2k()         |
  * | .set              | read_raw_eeglab()        |
+ * | .snirf            | read_raw_snirf()         |
  *
  * @param[in] path   The raw data file (for BrainVision its header file).
  *

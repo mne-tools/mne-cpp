@@ -537,6 +537,22 @@
         "src/tests/test_io_hdf5/data/mnecpp_written_oracle.json": "7b5c11bd449c583d477934b68928b80752e2e637e8e3d9f8a9e21b98b58c324b"
       }
     },
+    "test_io_snirf_python": {
+      "generators": [
+        "src/tests/test_io_snirf_python/data/make_snirf_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_snirf_python/data/kernel_hb.snirf": "5225883b5d6ba6755eea3aedf795786cca97a0fea126876e598fdf654e28a181",
+        "src/tests/test_io_snirf_python/data/kernel_td_moments.snirf": "d56b4b05f2f64b325db9f9a8573d48ec01df028496ebda5a5e71fd8fb1f1a90a",
+        "src/tests/test_io_snirf_python/data/labnirs_3wl_cw.snirf": "207e72a5f554e588b64c8721357b2aa0e4045c2502511efaa94d5aa85b2fd1a0",
+        "src/tests/test_io_snirf_python/data/mne_nirs_cw.snirf": "353a83056bc438b5846780070dfdc1c1aa0fcf5b0193310cd9f782ca6b386043",
+        "src/tests/test_io_snirf_python/data/mnecpp_kernel_hb.snirf": "2f7292065666f58b02f8ea94e46c9381ba277373b2ebd59dadde2b9359e92651",
+        "src/tests/test_io_snirf_python/data/mnecpp_labnirs_3wl_cw.snirf": "aa71be3bebd7aaccbb2431eea4570bce854ce315bca8273b99985f6141db7786",
+        "src/tests/test_io_snirf_python/data/mnecpp_mne_nirs_cw.snirf": "4d6ac4cb256c9b0cacb631f4907b693718808f5588d32126bd0dd0c0c5d07871",
+        "src/tests/test_io_snirf_python/data/mnecpp_written_oracle.json": "6534fdf1aa6c52fbd284fc5354ed16d33bb97b3e89c923fb89263dda0866221d",
+        "src/tests/test_io_snirf_python/data/snirf_oracle.json": "0db82d6a65a7f5683b6f71d40819e39c819697b251bc44ac90541ce38d53070a"
+      }
+    },
     "test_ml_inference_backends": {
       "generators": [
         "src/tests/test_ml_inference_backends/data/make_linear.py"
