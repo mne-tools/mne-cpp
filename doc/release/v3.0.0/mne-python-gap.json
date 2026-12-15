@@ -9,12 +9,12 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 200,
+      "implemented": 204,
       "partial": 93,
-      "missing": 154,
+      "missing": 150,
       "not-applicable": 8
     },
-    "equivalent": 121,
+    "equivalent": 125,
     "by_domain": {
       "io": {
         "implemented": 18,
@@ -99,10 +99,11 @@
         "not-applicable": 0
       },
       "decoding": {
-        "implemented": 4,
+        "implemented": 8,
         "partial": 4,
-        "missing": 18,
-        "not-applicable": 2
+        "missing": 14,
+        "not-applicable": 2,
+        "equivalent": 4
       },
       "stats": {
         "implemented": 11,
@@ -131,7 +132,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 55.1
+    "parity_percent": 56.0
   },
   "apis": [
     {
@@ -4971,6 +4972,54 @@
       "equivalence": ""
     },
     {
+      "python": "mne.decoding.read_csp",
+      "name": "read_csp",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "implemented",
+      "mne_cpp": "read_csp",
+      "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_csp writes one MNE-Python reads",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.decoding.read_spoc",
+      "name": "read_spoc",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "implemented",
+      "mne_cpp": "read_spoc",
+      "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_spoc writes one MNE-Python reads",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.decoding.read_ssd",
+      "name": "read_ssd",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "implemented",
+      "mne_cpp": "read_ssd",
+      "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_ssd writes one MNE-Python reads",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.decoding.read_xdawn_transformer",
+      "name": "read_xdawn_transformer",
+      "submodule": "decoding",
+      "kind": "function",
+      "domain": "decoding",
+      "status": "implemented",
+      "mne_cpp": "read_xdawn_transformer",
+      "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_xdawn_transformer writes one MNE-Python reads",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.decoding.FilterEstimator",
       "name": "FilterEstimator",
       "submodule": "decoding",
@@ -5183,54 +5232,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "sklearn helper not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.decoding.read_csp",
-      "name": "read_csp",
-      "submodule": "decoding",
-      "kind": "function",
-      "domain": "decoding",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "decoders are not saved or read",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.decoding.read_spoc",
-      "name": "read_spoc",
-      "submodule": "decoding",
-      "kind": "function",
-      "domain": "decoding",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "decoders are not saved or read",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.decoding.read_ssd",
-      "name": "read_ssd",
-      "submodule": "decoding",
-      "kind": "function",
-      "domain": "decoding",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "decoders are not saved or read",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.decoding.read_xdawn_transformer",
-      "name": "read_xdawn_transformer",
-      "submodule": "decoding",
-      "kind": "function",
-      "domain": "decoding",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "decoders are not saved or read",
       "evidence": "parity-record",
       "equivalence": ""
     },

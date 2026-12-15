@@ -19295,27 +19295,35 @@
       },
       {
         "python": "mne.decoding.read_csp",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "decoders are not saved or read"
+        "status": "implemented",
+        "mne_cpp": "read_csp",
+        "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_csp writes one MNE-Python reads",
+        "test": "test_dsp_decoder_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.decoding.read_spoc",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "decoders are not saved or read"
+        "status": "implemented",
+        "mne_cpp": "read_spoc",
+        "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_spoc writes one MNE-Python reads",
+        "test": "test_dsp_decoder_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.decoding.read_ssd",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "decoders are not saved or read"
+        "status": "implemented",
+        "mne_cpp": "read_ssd",
+        "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_ssd writes one MNE-Python reads",
+        "test": "test_dsp_decoder_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.decoding.read_xdawn_transformer",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "decoders are not saved or read"
+        "status": "implemented",
+        "mne_cpp": "read_xdawn_transformer",
+        "note": "MNE-Python's HDF5 (h5io) decoder file, read in mne_dsp (decoder_io.h); write_xdawn_transformer writes one MNE-Python reads",
+        "test": "test_dsp_decoder_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.dig_mri_distances",

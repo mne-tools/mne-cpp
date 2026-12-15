@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 243,
+   "parity": 247,
    "partial": 266,
-   "missing": 431,
+   "missing": 427,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 25.9,
+  "parity_share": 26.3,
   "by_area": {
    "io": {
     "parity": 9,
@@ -234,13 +234,13 @@
     "parity_share": 50.0
    },
    "decoding": {
-    "parity": 0,
+    "parity": 4,
     "partial": 8,
-    "missing": 18,
+    "missing": 14,
     "out-of-scope": 2,
     "total": 28,
     "in_scope": 26,
-    "parity_share": 0.0
+    "parity_share": 15.4
    },
    "simulation": {
     "parity": 0,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 238,
+    "parity": 242,
     "partial": 252,
-    "missing": 383,
+    "missing": 379,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 27.3
+    "parity_share": 27.7
    },
    "mne-bids": {
     "parity": 5,
@@ -16361,6 +16361,174 @@
    "deprecated": false
   },
   {
+   "python": "mne.decoding.read_csp",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_csp()",
+    "write_csp()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_decoder_io_python",
+     "generators": [
+      "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_decoder_io_python/data/csp.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_space.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_zscore.h5",
+      "src/tests/test_dsp_decoder_io_python/data/decoder_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_xdawn_transformer_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/spoc.h5",
+      "src/tests/test_dsp_decoder_io_python/data/ssd.h5",
+      "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_spoc",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_spoc()",
+    "write_spoc()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_decoder_io_python",
+     "generators": [
+      "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_decoder_io_python/data/csp.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_space.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_zscore.h5",
+      "src/tests/test_dsp_decoder_io_python/data/decoder_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_xdawn_transformer_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/spoc.h5",
+      "src/tests/test_dsp_decoder_io_python/data/ssd.h5",
+      "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_ssd",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_ssd()",
+    "write_ssd()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_decoder_io_python",
+     "generators": [
+      "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_decoder_io_python/data/csp.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_space.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_zscore.h5",
+      "src/tests/test_dsp_decoder_io_python/data/decoder_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_xdawn_transformer_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/spoc.h5",
+      "src/tests/test_dsp_decoder_io_python/data/ssd.h5",
+      "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.decoding.read_xdawn_transformer",
+   "package": "mne",
+   "kind": "function",
+   "area": "decoding",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_xdawn_transformer()",
+    "write_xdawn_transformer()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_decoder_io_python",
+     "generators": [
+      "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_decoder_io_python/data/csp.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_space.h5",
+      "src/tests/test_dsp_decoder_io_python/data/csp_zscore.h5",
+      "src/tests/test_dsp_decoder_io_python/data/decoder_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_fitted.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_decoder_io_python/data/mnecpp_xdawn_transformer_roundtrip.h5",
+      "src/tests/test_dsp_decoder_io_python/data/spoc.h5",
+      "src/tests/test_dsp_decoder_io_python/data/ssd.h5",
+      "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.decoding.CSP",
    "package": "mne",
    "kind": "class",
@@ -16702,66 +16870,6 @@
    "oracles": [],
    "differences": "",
    "note": "sklearn helper not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.decoding.read_csp",
-   "package": "mne",
-   "kind": "function",
-   "area": "decoding",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "decoders are not saved or read",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.decoding.read_spoc",
-   "package": "mne",
-   "kind": "function",
-   "area": "decoding",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "decoders are not saved or read",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.decoding.read_ssd",
-   "package": "mne",
-   "kind": "function",
-   "area": "decoding",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "decoders are not saved or read",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.decoding.read_xdawn_transformer",
-   "package": "mne",
-   "kind": "function",
-   "area": "decoding",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "decoders are not saved or read",
    "view": "",
    "reason": "",
    "deprecated": false

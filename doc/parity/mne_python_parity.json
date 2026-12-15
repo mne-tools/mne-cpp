@@ -2622,19 +2622,43 @@
   },
   {
    "python": "mne.decoding.read_csp",
-   "note": "decoders are not saved or read"
+   "api": [
+    "read_csp()",
+    "write_csp()"
+   ],
+   "oracles": [
+    "test_dsp_decoder_io_python"
+   ]
   },
   {
    "python": "mne.decoding.read_spoc",
-   "note": "decoders are not saved or read"
+   "api": [
+    "read_spoc()",
+    "write_spoc()"
+   ],
+   "oracles": [
+    "test_dsp_decoder_io_python"
+   ]
   },
   {
    "python": "mne.decoding.read_ssd",
-   "note": "decoders are not saved or read"
+   "api": [
+    "read_ssd()",
+    "write_ssd()"
+   ],
+   "oracles": [
+    "test_dsp_decoder_io_python"
+   ]
   },
   {
    "python": "mne.decoding.read_xdawn_transformer",
-   "note": "decoders are not saved or read"
+   "api": [
+    "read_xdawn_transformer()",
+    "write_xdawn_transformer()"
+   ],
+   "oracles": [
+    "test_dsp_decoder_io_python"
+   ]
   },
   {
    "python": "mne.dig_mri_distances",

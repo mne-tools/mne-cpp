@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **200**, of which **121** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Implemented: **204**, of which **125** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **93**
-- Missing: **154**
+- Missing: **150**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **55.1%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **56.0%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -30,7 +30,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Inverse & Source Estimation | 31 | 19 | 13 | 16 | 0 | 60 |
 | Source Space & Morphing | 15 | 6 | 4 | 8 | 0 | 27 |
 | Time-Frequency | 2 | 2 | 22 | 17 | 0 | 41 |
-| Decoding & Machine Learning | 4 | 0 | 4 | 18 | 2 | 28 |
+| Decoding & Machine Learning | 8 | 4 | 4 | 14 | 2 | 28 |
 | Statistics | 11 | 11 | 0 | 6 | 0 | 17 |
 | Simulation | 0 | 0 | 3 | 7 | 0 | 10 |
 | Visualisation | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -319,10 +319,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.decoding.cross_val_multiscore` | missing | — | cross-validation helper |
 | `mne.decoding.get_coef` | missing | — | coefficient extraction helper |
 | `mne.decoding.get_spatial_filter_from_estimator` | missing | — | sklearn helper not ported |
-| `mne.decoding.read_csp` | missing | — | decoders are not saved or read |
-| `mne.decoding.read_spoc` | missing | — | decoders are not saved or read |
-| `mne.decoding.read_ssd` | missing | — | decoders are not saved or read |
-| `mne.decoding.read_xdawn_transformer` | missing | — | decoders are not saved or read |
 
 ### Statistics
 
@@ -352,5 +348,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-200 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+204 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

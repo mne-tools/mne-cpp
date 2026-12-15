@@ -17,8 +17,8 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **243**, partial **266**, missing **431**, out of scope **250**.
-- Machine-rendered share at parity: **25.9 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **247**, partial **266**, missing **427**, out of scope **250**.
+- Machine-rendered share at parity: **26.3 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -35,7 +35,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
 | Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
-| Decoding | Decoding | 0 | 8 | 18 | 2 | 28 | 0.0 % |
+| Decoding | Decoding | 4 | 8 | 14 | 2 | 28 | 15.4 % |
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
 | Visualisation | Views | 5 | 35 | 69 | 36 | 145 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 238 | 252 | 383 | 249 | 1122 | 27.3 % |
+| mne | 242 | 252 | 379 | 249 | 1122 | 27.7 % |
 | mne-bids | 5 | 6 | 27 | 1 | 39 | 13.2 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -935,10 +935,14 @@ Out of scope:
 
 Spatial filters, estimators and encoding models.
 
-0 at parity, 8 partial, 18 missing, 2 out of scope.
+4 at parity, 8 partial, 14 missing, 2 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
+| `mne.decoding.read_csp` | parity | `read_csp()`, `write_csp()` | `test_dsp_decoder_io_python` |  |
+| `mne.decoding.read_spoc` | parity | `read_spoc()`, `write_spoc()` | `test_dsp_decoder_io_python` |  |
+| `mne.decoding.read_ssd` | parity | `read_ssd()`, `write_ssd()` | `test_dsp_decoder_io_python` |  |
+| `mne.decoding.read_xdawn_transformer` | parity | `read_xdawn_transformer()`, `write_xdawn_transformer()` | `test_dsp_decoder_io_python` |  |
 | `mne.decoding.CSP` | partial | `CSP` | — |  |
 | `mne.decoding.FilterEstimator` | partial | `FIRFilter::filterData` | — | differs: filters exist; no transformer wrapper |
 | `mne.decoding.SPoC` | partial | `SPoC` | — |  |
@@ -961,10 +965,6 @@ Spatial filters, estimators and encoding models.
 | `mne.decoding.cross_val_multiscore` | missing | — | — | cross-validation helper |
 | `mne.decoding.get_coef` | missing | — | — | coefficient extraction helper |
 | `mne.decoding.get_spatial_filter_from_estimator` | missing | — | — | sklearn helper not ported |
-| `mne.decoding.read_csp` | missing | — | — | decoders are not saved or read |
-| `mne.decoding.read_spoc` | missing | — | — | decoders are not saved or read |
-| `mne.decoding.read_ssd` | missing | — | — | decoders are not saved or read |
-| `mne.decoding.read_xdawn_transformer` | missing | — | — | decoders are not saved or read |
 
 Out of scope:
 
