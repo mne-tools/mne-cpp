@@ -23,8 +23,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
 #include <cstdlib>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -101,12 +103,18 @@ Expected<void> mne::write_json_object_file(const std::filesystem::path& file, co
     if (auto written = write_text_file(temporary, JSONDocument(object).to_json()); !written) {
         return written;
     }
-    std::filesystem::rename(temporary, file, ec);
-    if (ec) {
-        std::filesystem::remove(temporary, ec);
-        return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(file));
+    // Windows refuses to replace a file that another process has open, as a program polling the file does for a moment:
+    // the rename is tried again for up to a second
+    for (int attempt = 0; attempt < 50; ++attempt) {
+        ec.clear();
+        std::filesystem::rename(temporary, file, ec);
+        if (!ec) {
+            return {};
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
-    return {};
+    std::filesystem::remove(temporary, ec);
+    return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(file));
 }
 
 //=============================================================================================================
