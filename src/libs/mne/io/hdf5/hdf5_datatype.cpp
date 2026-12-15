@@ -57,10 +57,11 @@ std::unexpected<Error> damaged(std::string_view what)
     return std::unexpected(Error(ErrorCode::Format, std::format("HDF5: damaged {}", what)));
 }
 
+/** Appends @p value little-endian in @p bytes bytes; bytes beyond its eight are zero. */
 void put(std::vector<std::byte>& out, std::uint64_t value, std::size_t bytes)
 {
     for (std::size_t i = 0; i < bytes; ++i) {
-        out.push_back(static_cast<std::byte>((value >> (8 * i)) & 0xFFu));
+        out.push_back(i < 8 ? static_cast<std::byte>((value >> (8 * i)) & 0xFFu) : std::byte{0});
     }
 }
 
