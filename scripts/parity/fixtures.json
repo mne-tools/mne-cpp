@@ -104,6 +104,28 @@
         "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },
+    "test_dsp_decoder_io_python": {
+      "generators": [
+        "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_decoder_io_python/data/csp.h5": "b8b8006b44179f9d81099352d91c9a8691d7e608af5f7d265fe40368130ca541",
+        "src/tests/test_dsp_decoder_io_python/data/csp_space.h5": "7a5ab629b41ad5e38c7d13fe34b521d6905335c19d5717fa297b88ae67cbc40d",
+        "src/tests/test_dsp_decoder_io_python/data/csp_zscore.h5": "1a81091b8c4a9bef8d70370ca93da1f721e66848fbdc964425f8371451f20627",
+        "src/tests/test_dsp_decoder_io_python/data/decoder_oracle.json": "ddb333b5ab3af95c6b3a973765c12e948f39e3b68631344ff6e30a16a9765363",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_fitted.h5": "9f7ce1ee403e9b0146103feaa1f313d6132df20984f24bf9053751ec5c49e6ad",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_csp_roundtrip.h5": "b9317d9d3dcda706be4bee1bad62919c29c0cd8c8f103fc6d76fce7131318903",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_fitted.h5": "f11f1ba0fc78d185c6a32544e70ce2cc82481dcede4e758859c4b34e4d8dc7fe",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_spoc_roundtrip.h5": "7a58acfb36c1603adc2d4fafb42d8f00cda0570be8ae8c7cab5ba0e3da6a81b3",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_fitted.h5": "1260e02a252194b9c426cabe9efed549d5e2db867e26eb5176400fddb4bb3c04",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_ssd_roundtrip.h5": "b32803dda7fc46c163d881f11a3656d2ce1c720ee964d3bd5c67d6ddcb6e6b08",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_written_oracle.json": "be4641847e44d76b7da558810e5ebf4b6394ed0277720b7a5257d76da6a08505",
+        "src/tests/test_dsp_decoder_io_python/data/mnecpp_xdawn_transformer_roundtrip.h5": "cb39c4040cee5776c365e426711e1b46a692c98ae788afe448cc20e618f668df",
+        "src/tests/test_dsp_decoder_io_python/data/spoc.h5": "c822615086f5b7a7978d7e013fd4732337a04da44b57fb58f5e0e70dbee20187",
+        "src/tests/test_dsp_decoder_io_python/data/ssd.h5": "76cb74305b0c84487217e05becb180411797288cfbbf4e4e3fa6048a1a9181c5",
+        "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5": "1f94883659abe4cc6a0a505e88b6bd1277782dbe4304abc7e2ba37260971d608"
+      }
+    },
     "test_dsp_filter_python": {
       "generators": [
         "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"

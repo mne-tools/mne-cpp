@@ -20,6 +20,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
+#include <mne/base/string_utils.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
 
@@ -232,7 +233,7 @@ void TestIOHDF5Fuzz::survivesDamagedFiles()
         // The undamaged file reads without an error
         Outcome clean;
         read_variant(original, clean);
-        MNE_VERIFY2(clean.opened == 1 && clean.errors.empty(), seeds[s].filename().string().c_str());
+        MNE_VERIFY2(clean.opened == 1 && clean.errors.empty(), utf8_from_path(seeds[s].filename()).c_str());
     }
     std::printf("HDF5 mutation test: %zu variants of %zu files, %zu opened, %zu values read; errors: Format %zu, Unsupported %zu, NotFound %zu, InvalidArgument %zu, Io %zu\n", outcome.variants, seeds.size(), outcome.opened, outcome.values, outcome.errors[ErrorCode::Format], outcome.errors[ErrorCode::Unsupported], outcome.errors[ErrorCode::NotFound], outcome.errors[ErrorCode::InvalidArgument], outcome.errors[ErrorCode::Io]);
     MNE_COMPARE(outcome.variants, seeds.size() * perFile);

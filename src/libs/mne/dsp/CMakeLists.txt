@@ -22,6 +22,7 @@ set(SOURCES
   trigger_edge.cpp
   universal_brain_preprocessor.cpp
   xdawn.cpp
+  decoder_io.cpp
   artifacts/annotate_artifact.cpp
   artifacts/gradient_remover.cpp
   artifacts/artifact_detector.cpp
@@ -73,6 +74,7 @@ set(HEADERS
   trigger_edge.h
   universal_brain_preprocessor.h
   xdawn.h
+  decoder_io.h
   artifacts/annotate_artifact.h
   artifacts/gradient_remover.h
   artifacts/artifact_detector.h

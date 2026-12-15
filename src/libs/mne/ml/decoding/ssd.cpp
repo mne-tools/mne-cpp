@@ -123,6 +123,9 @@ void SSD::fit(const Ref<const MatrixXd>& data,
     MatrixXd WtCW = m_filters * cov_full * m_filters.transpose();
     m_patterns = (cov_full * m_filters.transpose() * WtCW.inverse()); // (n_ch × n_comp)
 
+    m_allFilters = m_filters;
+    m_allPatterns = m_patterns.transpose();
+    m_bands << sfreq, signalLow, signalHigh, noiseLow, noiseHigh;
     m_fitted = true;
 }
 
@@ -196,6 +199,46 @@ const VectorXd& SSD::eigenvalues() const
 bool SSD::isFitted() const
 {
     return m_fitted;
+}
+
+//=============================================================================================================
+
+SSD SSD::fromDecomposition(MatrixXd filters, MatrixXd patterns, VectorXd eigenvalues, int nComponents, const Eigen::Vector<double, 5>& bands)
+{
+    if (filters.rows() == 0 || patterns.rows() != filters.rows() || patterns.cols() != filters.cols()) {
+        throw std::invalid_argument("SSD::fromDecomposition: filters and patterns must have the same, non-zero shape");
+    }
+    SSD out(nComponents);
+    const Eigen::Index n = std::clamp<Eigen::Index>(nComponents, 1, filters.rows());
+    out.m_filters = filters.topRows(n);
+    out.m_patterns = patterns.topRows(n).transpose();
+    out.m_eigenvalues = std::move(eigenvalues);
+    out.m_allFilters = std::move(filters);
+    out.m_allPatterns = std::move(patterns);
+    out.m_bands = bands;
+    out.m_fitted = true;
+    return out;
+}
+
+//=============================================================================================================
+
+const MatrixXd& SSD::allFilters() const
+{
+    return m_allFilters;
+}
+
+//=============================================================================================================
+
+const MatrixXd& SSD::allPatterns() const
+{
+    return m_allPatterns;
+}
+
+//=============================================================================================================
+
+const Eigen::Vector<double, 5>& SSD::bands() const
+{
+    return m_bands;
 }
 
 //=============================================================================================================

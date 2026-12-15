@@ -38,10 +38,8 @@
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it."
     },
-    "mne_ml": {
-      "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
-      "model_store.h": "Opt-in per-user model store (download, SHA-256 check, licence acceptance), which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
-      "universal_brain_encoder.h": "Opt-in Universal Brain Model encoder, which only the programs that run the model need; it keeps the access header within its ceiling (T20.6)."
+    "mne_dsp": {
+      "decoder_io.h": "Opt-in decoder files (TASK 29, T29.2): MNE-Python's CSP, SPoC, SSD and XdawnTransformer in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling (66 headers)."
     },
     "mne_io": {
       "hdf5/h5io.h": "Opt-in h5io (TASK 29, T29.2): the Python objects MNE-Python stores in HDF5 through h5io, which only the programs that read or write them include; it keeps the access header within its ceiling.",
@@ -49,6 +47,11 @@
       "hdf5/hdf5_file.h": "Opt-in HDF5 (TASK 29, D66): the reader of HDF5 files, which only the programs that read HDF5 include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_value.h": "Opt-in HDF5 (TASK 29, D66): the typed values of HDF5 datasets and attributes, which only the programs that read or write HDF5 include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_writer.h": "Opt-in HDF5 (TASK 29, D66): the writer of HDF5 files, which only the programs that write HDF5 include; it keeps the access header within its ceiling."
+    },
+    "mne_ml": {
+      "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
+      "model_store.h": "Opt-in per-user model store (download, SHA-256 check, licence acceptance), which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
+      "universal_brain_encoder.h": "Opt-in Universal Brain Model encoder, which only the programs that run the model need; it keeps the access header within its ceiling (T20.6)."
     }
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",

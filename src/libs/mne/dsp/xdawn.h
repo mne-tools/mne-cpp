@@ -130,6 +130,34 @@ public:
     bool bValid = false;             /**< True if fit() produced a usable decomposition. */
 };
 
+//=============================================================================================================
+/**
+ * The xDAWN filters of every class, as MNE-Python's mne.decoding.XdawnTransformer holds them (read and written by
+ * read_xdawn_transformer() and write_xdawn_transformer()): per class an Xdawn with all its components (one per
+ * column of matFilters and matPatterns, in MNE-Python's order) and iTargetEvent the class label.
+ *
+ * @brief xDAWN of several classes, as an MNE-Python XdawnTransformer.
+ *
+ * @since 3.0.0
+ */
+struct DSPSHARED_EXPORT XdawnTransformer
+{
+    /**
+     * Projects one epoch onto the first nComponents components of each class, class after class (the transform of
+     * MNE-Python's XdawnTransformer).
+     *
+     * @param[in] matEpoch   Epoch data (n_channels x n_samples).
+     *
+     * @return The components (n_classes * nComponents x n_samples).
+     */
+    Eigen::MatrixXd transform(const Eigen::MatrixXd& matEpoch) const;
+
+    std::vector<Xdawn> classXdawns; /**< The xDAWN of each class, with all components. */
+    int nComponents = 2;            /**< The components of each class that transform() keeps. */
+    Eigen::MatrixXd matEigenvalues; /**< Generalized eigenvalues, one row per class (MNE-Python's evals_). */
+    Eigen::VectorXd vecClasses;     /**< The class labels (MNE-Python's classes_). */
+};
+
 } // namespace mne
 
 #endif // XDAWN_DSP_H

@@ -153,6 +153,8 @@ void SPoC::fit(const std::vector<MatrixXd>& epochs,
         m_std(c) = std::sqrt(centered.squaredNorm() / static_cast<double>(centered.size()));
     }
 
+    m_allFilters = m_filters;
+    m_allPatterns = m_patterns.transpose();
     m_fitted = true;
 }
 
@@ -247,6 +249,53 @@ const VectorXd& SPoC::stddev() const
 bool SPoC::isFitted() const
 {
     return m_fitted;
+}
+
+//=============================================================================================================
+
+SPoC SPoC::fromDecomposition(MatrixXd filters, MatrixXd patterns, VectorXd mean, VectorXd stddev, int nComponents, TransformMode transformInto, bool useLog)
+{
+    if (filters.rows() == 0 || patterns.rows() != filters.rows() || patterns.cols() != filters.cols()) {
+        throw std::invalid_argument("SPoC::fromDecomposition: filters and patterns must have the same, non-zero shape");
+    }
+    SPoC out(nComponents, transformInto, useLog);
+    const Eigen::Index n = std::clamp<Eigen::Index>(nComponents, 1, filters.rows());
+    out.m_filters = filters.topRows(n);
+    out.m_patterns = patterns.topRows(n).transpose();
+    out.m_mean = std::move(mean);
+    out.m_std = std::move(stddev);
+    out.m_allFilters = std::move(filters);
+    out.m_allPatterns = std::move(patterns);
+    out.m_fitted = true;
+    return out;
+}
+
+//=============================================================================================================
+
+const MatrixXd& SPoC::allFilters() const
+{
+    return m_allFilters;
+}
+
+//=============================================================================================================
+
+const MatrixXd& SPoC::allPatterns() const
+{
+    return m_allPatterns;
+}
+
+//=============================================================================================================
+
+SPoC::TransformMode SPoC::transformMode() const
+{
+    return m_transformInto;
+}
+
+//=============================================================================================================
+
+bool SPoC::usesLog() const
+{
+    return m_useLog;
 }
 
 //=============================================================================================================

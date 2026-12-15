@@ -253,3 +253,19 @@ std::vector<EpochData> Xdawn::denoiseEpochs(std::vector<EpochData> epochs,
     }
     return epochs;
 }
+
+//=============================================================================================================
+
+MatrixXd XdawnTransformer::transform(const MatrixXd& matEpoch) const
+{
+    MatrixXd out(0, matEpoch.cols());
+    for (const Xdawn& x : classXdawns) {
+        const Eigen::Index n = std::min<Eigen::Index>(nComponents, x.matFilters.cols());
+        if (x.matFilters.rows() != matEpoch.rows()) {
+            return {};
+        }
+        out.conservativeResize(out.rows() + n, Eigen::NoChange);
+        out.bottomRows(n) = x.matFilters.leftCols(n).transpose() * matEpoch;
+    }
+    return out;
+}

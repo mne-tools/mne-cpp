@@ -179,6 +179,28 @@ public:
      */
     bool isFitted() const;
 
+    //=========================================================================================================
+    /**
+     * An SSD fitted elsewhere, e.g. by MNE-Python (mne.decoding.SSD, read by read_ssd()): its transform and apply
+     * are then MNE-Python's (without return_filtered).
+     *
+     * @param[in] filters       All spatial filters, one per row, in MNE-Python's order (filters_); the first
+     *                          @p nComponents transform.
+     * @param[in] patterns      All spatial patterns, one per row (patterns_).
+     * @param[in] eigenvalues   The generalized eigenvalues (evals_).
+     * @param[in] nComponents   The components that transform (n_components).
+     * @param[in] bands         The sampling frequency, the signal band and the noise band (Hz), as fit() took them.
+     *
+     * @return The fitted SSD.
+     *
+     * @since 3.0.0
+     */
+    static SSD fromDecomposition(Eigen::MatrixXd filters, Eigen::MatrixXd patterns, Eigen::VectorXd eigenvalues, int nComponents, const Eigen::Vector<double, 5>& bands);
+
+    const Eigen::MatrixXd& allFilters() const;     /**< @return All filters, one per row (MNE-Python's filters_). @since 3.0.0 */
+    const Eigen::MatrixXd& allPatterns() const;    /**< @return All patterns, one per row (MNE-Python's patterns_). @since 3.0.0 */
+    const Eigen::Vector<double, 5>& bands() const; /**< @return Sampling frequency, signal band, noise band (Hz). @since 3.0.0 */
+
 private:
     int m_nComponents;
     double m_regParam;
@@ -186,6 +208,9 @@ private:
     Eigen::MatrixXd m_filters;
     Eigen::MatrixXd m_patterns;
     Eigen::VectorXd m_eigenvalues;
+    Eigen::MatrixXd m_allFilters;                                        /**< All filters, one per row. */
+    Eigen::MatrixXd m_allPatterns;                                       /**< All patterns, one per row. */
+    Eigen::Vector<double, 5> m_bands = Eigen::Vector<double, 5>::Zero(); /**< Sampling frequency, signal band, noise band. */
     bool m_fitted = false;
 
     /**

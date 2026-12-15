@@ -174,6 +174,30 @@ public:
      */
     bool isFitted() const;
 
+    //=========================================================================================================
+    /**
+     * A SPoC fitted elsewhere, e.g. by MNE-Python (mne.decoding.SPoC, read by read_spoc()): its transform is then MNE-Python's.
+     *
+     * @param[in] filters         All spatial filters, one per row, in MNE-Python's order (filters_); the first
+     *                            @p nComponents transform.
+     * @param[in] patterns        All spatial patterns, one per row (patterns_).
+     * @param[in] mean            Mean band power per component (mean_; empty for CspSpace).
+     * @param[in] stddev          Its standard deviation (std_).
+     * @param[in] nComponents     The components that transform (n_components).
+     * @param[in] transformInto   The output (transform_into).
+     * @param[in] useLog          Log of the band power, else z-score (log; None in MNE-Python is true).
+     *
+     * @return The fitted SPoC.
+     *
+     * @since 3.0.0
+     */
+    static SPoC fromDecomposition(Eigen::MatrixXd filters, Eigen::MatrixXd patterns, Eigen::VectorXd mean, Eigen::VectorXd stddev, int nComponents, TransformMode transformInto, bool useLog);
+
+    const Eigen::MatrixXd& allFilters() const;  /**< @return All filters, one per row (MNE-Python's filters_). @since 3.0.0 */
+    const Eigen::MatrixXd& allPatterns() const; /**< @return All patterns, one per row (MNE-Python's patterns_). @since 3.0.0 */
+    TransformMode transformMode() const;        /**< @return The output of transform(). @since 3.0.0 */
+    bool usesLog() const;                       /**< @return Whether transform() takes the log of the band power. @since 3.0.0 */
+
 private:
     int m_nComponents;
     TransformMode m_transformInto;
@@ -183,6 +207,8 @@ private:
     Eigen::MatrixXd m_patterns;
     Eigen::VectorXd m_mean;
     Eigen::VectorXd m_std;
+    Eigen::MatrixXd m_allFilters;  /**< All filters, one per row. */
+    Eigen::MatrixXd m_allPatterns; /**< All patterns, one per row. */
     bool m_fitted = false;
 
     Eigen::MatrixXd computePowerFeatures(

@@ -200,15 +200,41 @@ public:
      */
     bool isFitted() const;
 
+    //=========================================================================================================
+    /**
+     * A CSP fitted elsewhere, e.g. by MNE-Python (mne.decoding.CSP, read by read_csp()): its transform is then MNE-Python's.
+     *
+     * @param[in] filters         All spatial filters, one per row, in MNE-Python's order (filters_); the first
+     *                            @p nComponents transform.
+     * @param[in] patterns        All spatial patterns, one per row (patterns_).
+     * @param[in] mean            Mean band power per component (mean_; empty for CspSpace).
+     * @param[in] stddev          Its standard deviation (std_).
+     * @param[in] nComponents     The components that transform (n_components).
+     * @param[in] transformInto   The output (transform_into).
+     * @param[in] useLog          Log of the band power, else z-score (log; None in MNE-Python is true).
+     *
+     * @return The fitted CSP.
+     *
+     * @since 3.0.0
+     */
+    static CSP fromDecomposition(Eigen::MatrixXd filters, Eigen::MatrixXd patterns, Eigen::VectorXd mean, Eigen::VectorXd stddev, int nComponents, TransformMode transformInto, bool useLog);
+
+    const Eigen::MatrixXd& allFilters() const;  /**< @return All filters, one per row (MNE-Python's filters_). @since 3.0.0 */
+    const Eigen::MatrixXd& allPatterns() const; /**< @return All patterns, one per row (MNE-Python's patterns_). @since 3.0.0 */
+    TransformMode transformMode() const;        /**< @return The output of transform(). @since 3.0.0 */
+    bool usesLog() const;                       /**< @return Whether transform() takes the log of the band power. @since 3.0.0 */
+
 private:
     int m_nComponents;
     TransformMode m_transformInto;
     bool m_useLog;
 
-    Eigen::MatrixXd m_filters;  /**< Spatial filters (n_components × n_channels). */
-    Eigen::MatrixXd m_patterns; /**< Spatial patterns (n_channels × n_components). */
-    Eigen::VectorXd m_mean;     /**< Mean band power per component. */
-    Eigen::VectorXd m_std;      /**< Std dev band power per component. */
+    Eigen::MatrixXd m_filters;     /**< Spatial filters (n_components × n_channels). */
+    Eigen::MatrixXd m_patterns;    /**< Spatial patterns (n_channels × n_components). */
+    Eigen::VectorXd m_mean;        /**< Mean band power per component. */
+    Eigen::VectorXd m_std;         /**< Std dev band power per component. */
+    Eigen::MatrixXd m_allFilters;  /**< All filters, one per row. */
+    Eigen::MatrixXd m_allPatterns; /**< All patterns, one per row. */
     bool m_fitted = false;
 
     /**

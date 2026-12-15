@@ -179,6 +179,8 @@ void CSP::fit(const std::vector<MatrixXd>& epochs,
         m_std(c) = std::sqrt(centered.squaredNorm() / static_cast<double>(centered.size()));
     }
 
+    m_allFilters = m_filters;
+    m_allPatterns = m_patterns.transpose();
     m_fitted = true;
 }
 
@@ -298,6 +300,53 @@ const VectorXd& CSP::stddev() const
 bool CSP::isFitted() const
 {
     return m_fitted;
+}
+
+//=============================================================================================================
+
+CSP CSP::fromDecomposition(MatrixXd filters, MatrixXd patterns, VectorXd mean, VectorXd stddev, int nComponents, TransformMode transformInto, bool useLog)
+{
+    if (filters.rows() == 0 || patterns.rows() != filters.rows() || patterns.cols() != filters.cols()) {
+        throw std::invalid_argument("CSP::fromDecomposition: filters and patterns must have the same, non-zero shape");
+    }
+    CSP out(nComponents, transformInto, useLog);
+    const Eigen::Index n = std::clamp<Eigen::Index>(nComponents, 1, filters.rows());
+    out.m_filters = filters.topRows(n);
+    out.m_patterns = patterns.topRows(n).transpose();
+    out.m_mean = std::move(mean);
+    out.m_std = std::move(stddev);
+    out.m_allFilters = std::move(filters);
+    out.m_allPatterns = std::move(patterns);
+    out.m_fitted = true;
+    return out;
+}
+
+//=============================================================================================================
+
+const MatrixXd& CSP::allFilters() const
+{
+    return m_allFilters;
+}
+
+//=============================================================================================================
+
+const MatrixXd& CSP::allPatterns() const
+{
+    return m_allPatterns;
+}
+
+//=============================================================================================================
+
+CSP::TransformMode CSP::transformMode() const
+{
+    return m_transformInto;
+}
+
+//=============================================================================================================
+
+bool CSP::usesLog() const
+{
+    return m_useLog;
 }
 
 //=============================================================================================================

@@ -19,6 +19,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
+#include <mne/base/string_utils.h>
 #include <mne/base/json.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/io/hdf5/h5io.h>
@@ -32,6 +33,7 @@
 //=============================================================================================================
 
 #include <bit>
+#include <exception>
 #include <complex>
 #include <cstdlib>
 #include <cstdint>
@@ -230,17 +232,17 @@ std::string compare_file(const std::filesystem::path& path, const JSONValue& ora
 {
     auto file = HDF5File::open(path);
     if (!file) {
-        return path.filename().string() + ": " + file.error().what();
+        return utf8_from_path(path.filename()) + ": " + file.error().what();
     }
     const JSONObject& o = oracle.to_object();
     if (file->superblockVersion() != o["superblock"].to_int() || static_cast<std::int64_t>(file->superblockOffset()) != o["superblock_offset"].to_integer()) {
-        return path.filename().string() + ": superblock differs";
+        return utf8_from_path(path.filename()) + ": superblock differs";
     }
     const HDF5Group root = file->root();
     for (const auto& member : o["objects"].to_object()) {
         const std::string& objectPath = member.key();
         const JSONObject& entry = member.value().to_object();
-        const std::string where = path.filename().string() + ":" + objectPath;
+        const std::string where = utf8_from_path(path.filename()) + ":" + objectPath;
         const std::string kind = entry["kind"].to_std_string();
         if (kind == "soft") {
             const std::size_t slash = objectPath.rfind('/');
@@ -554,7 +556,7 @@ void TestIOHDF5::readsWhatH5pyReads()
         const JSONDocument oracle = load_json(kData / "hdf5_oracle.json");
         const std::string diff = compare_file(kData / name, oracle.object()["files"].to_object()[name]);
         MNE_VERIFY2(diff.empty(), diff.c_str());
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -578,7 +580,7 @@ void TestIOHDF5::findsTheChunkIndexesHDF5Writes()
         MNE_COMPARE(index("h5py_layouts_latest.h5", "extensible"), HDF5ChunkIndex::ExtensibleArray);
         MNE_COMPARE(index("h5py_layouts_latest.h5", "many_chunks_extensible"), HDF5ChunkIndex::ExtensibleArray);
         MNE_COMPARE(index("h5py_layouts_latest.h5", "btree2"), HDF5ChunkIndex::BTreeV2);
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -623,7 +625,7 @@ void TestIOHDF5::readsBlocksOfDatasets()
                 MNE_VERIFY2(block.toDoubles().value() == expected, std::format("{}:{}", name, path).c_str());
             }
         }
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -646,7 +648,7 @@ void TestIOHDF5::reportsMissingObjectsAndForeignFiles()
         MNE_VERIFY(!foreign && foreign.error().code == ErrorCode::Format);
         const auto absent = HDF5File::open(kData / "absent.h5");
         MNE_VERIFY(!absent && absent.error().code == ErrorCode::Io);
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -707,7 +709,7 @@ void TestIOHDF5::writesWhatItReads()
         MNE_COMPARE(root.group("big").value().linkNames().value().size(), std::size_t{300});
         MNE_COMPARE(root.dataset("many_chunks").value().chunkIndex(), HDF5ChunkIndex::BTreeV1);
         MNE_COMPARE(root.dataset("shuffle_deflate").value().filters(), (std::vector<HDF5Filter>{HDF5Filter::Shuffle, HDF5Filter::Deflate}));
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -727,7 +729,7 @@ void TestIOHDF5::writesWhatH5pyReads()
             const std::string diff = compare_file(kData / member.key(), member.value());
             MNE_VERIFY2(diff.empty(), diff.c_str());
         }
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -757,7 +759,7 @@ void TestIOHDF5::refusesWhatItCannotWrite()
         writer.root().createDataset("x", HDF5Value::fromString("y"));
         const auto missingFolder = writer.write(dir.file_path("no/such/folder.h5"));
         MNE_VERIFY(!missingFolder && missingFolder.error().code == ErrorCode::Io);
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -781,7 +783,7 @@ void TestIOHDF5::readsWhatH5ioReads()
         MNE_COMPARE(objectsRead.find("array_f8")->toMatrix().value()(1, 2), 5.0 / 3.0);
         const auto missing = read_h5io(kData / "h5io_objects.h5", "mnepython");
         MNE_VERIFY(!missing && missing.error().code == ErrorCode::NotFound);
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
@@ -805,7 +807,7 @@ void TestIOHDF5::writesWhatH5ioReads()
         MNE_COMPARE(oracle.object()["h5io_difference"].to_std_string(), std::string());
         const std::string diff = compare_h5io(h5io_objects(), oracle.object()["h5io_objects"].to_object()["mnecpp_h5io.h5"], "mnecpp_h5io.h5");
         MNE_VERIFY2(diff.empty(), diff.c_str());
-    } catch (const mne::Error& e) {
+    } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
 }
