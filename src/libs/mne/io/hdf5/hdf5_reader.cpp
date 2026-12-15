@@ -277,7 +277,7 @@ Expected<std::shared_ptr<HDF5FileData>> HDF5FileData::open(std::unique_ptr<ByteS
         fields.offset(); // root: link name offset
         file->rootAddress = fields.offset();
     } else {
-        const std::uint64_t extension = fields.offset();
+        fields.offset(); // superblock extension
         fields.offset(); // end of file
         file->rootAddress = fields.offset();
         const std::size_t checked = c.position() + fields.position();
@@ -285,7 +285,6 @@ Expected<std::shared_ptr<HDF5FileData>> HDF5FileData::open(std::unique_ptr<ByteS
         if (fields.ok() && stored != lookup3(std::span<const std::byte>(head).first(checked))) {
             return damaged("superblock (checksum)");
         }
-        (void)extension;
     }
     if (!fields.ok() || file->rootAddress == kUndefinedAddress) {
         return damaged("superblock");
@@ -323,9 +322,8 @@ Expected<std::vector<std::byte>> HDF5FileData::readUpTo(std::uint64_t address, s
 
 //=============================================================================================================
 
-Expected<std::shared_ptr<const HDF5ObjectData>> HDF5FileData::object(std::uint64_t address, int depth)
+Expected<std::shared_ptr<const HDF5ObjectData>> HDF5FileData::object(std::uint64_t address)
 {
-    (void)depth;
     if (const auto it = headers.find(address); it != headers.end()) {
         return it->second;
     }
@@ -338,7 +336,6 @@ Expected<std::shared_ptr<const HDF5ObjectData>> HDF5FileData::object(std::uint64
     // Blocks of messages: (address, size, version 2 continuation block)
     std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>> blocks;
     std::set<std::uint64_t> visited;
-    std::size_t messageCount = 0;
     std::uint8_t flags = 0;
 
     Cursor p(*prefix, offsetSize, lengthSize);
@@ -378,7 +375,7 @@ Expected<std::shared_ptr<const HDF5ObjectData>> HDF5FileData::object(std::uint64
         Cursor v1(*prefix, offsetSize, lengthSize);
         data->version = v1.u8();
         v1.u8();
-        messageCount = v1.u16();
+        v1.u16(); // number of messages (the blocks say how many there are)
         v1.u32();
         const std::uint32_t size = v1.u32();
         if (!v1.ok() || data->version != 1) {
@@ -449,7 +446,6 @@ Expected<std::shared_ptr<const HDF5ObjectData>> HDF5FileData::object(std::uint64
             data->messages.push_back(std::move(m));
         }
     }
-    (void)messageCount;
     headers.emplace(address, data);
     return std::shared_ptr<const HDF5ObjectData>(data);
 }

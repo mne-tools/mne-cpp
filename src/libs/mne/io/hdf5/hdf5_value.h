@@ -71,6 +71,8 @@ enum class HDF5ValueKind : std::uint8_t
  *
  * @brief The typed, n-dimensional content of an HDF5 dataset or attribute.
  *
+ * @snippet ex_decoding/main.cpp hdf5_inspect
+ *
  * @since 3.0.0
  */
 class IOSHARED_EXPORT HDF5Value

@@ -138,6 +138,8 @@ public:
  *
  * @brief xDAWN of several classes, as an MNE-Python XdawnTransformer.
  *
+ * @snippet ex_dsp_preprocessing/main.cpp xdawn_transformer_files
+ *
  * @since 3.0.0
  */
 struct DSPSHARED_EXPORT XdawnTransformer

@@ -107,14 +107,14 @@ bool bit_set(std::span<const std::byte> bitmap, std::uint64_t bit)
 // DEFINE MEMBER METHODS HDF5FileData
 //=============================================================================================================
 
-Expected<Layout> HDF5FileData::layoutOf(const HDF5ObjectData& holder)
+Expected<StorageLayout> HDF5FileData::layoutOf(const HDF5ObjectData& holder)
 {
     const Message* m = holder.find(kLayout);
     if (m == nullptr) {
         return damaged("dataset without a layout message");
     }
     Cursor c(m->data, offsetSize, lengthSize);
-    Layout layout;
+    StorageLayout layout;
     layout.version = c.u8();
     if (layout.version == 1 || layout.version == 2) {
         const std::uint8_t rank = c.u8();
@@ -271,7 +271,7 @@ Expected<std::vector<Filter>> HDF5FileData::filtersOf(const HDF5ObjectData& hold
 
 //=============================================================================================================
 
-Expected<std::vector<Chunk>> HDF5FileData::chunks(const Layout& layout, const HDF5Dataspace& space, std::size_t elementSize, bool filtered)
+Expected<std::vector<Chunk>> HDF5FileData::chunks(const StorageLayout& layout, const HDF5Dataspace& space, std::size_t elementSize, bool filtered)
 {
     const std::vector<std::uint64_t>& dims = space.dims();
     const std::size_t rank = dims.size();

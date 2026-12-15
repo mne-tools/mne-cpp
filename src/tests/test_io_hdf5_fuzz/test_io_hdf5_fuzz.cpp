@@ -123,7 +123,7 @@ void walk(const HDF5File& file, const HDF5Group& group, int depth, std::size_t& 
                         }
                     }
                 }
-                (void)value->toMatrix();
+                [[maybe_unused]] const auto matrix = value->toMatrix();
             } else {
                 note(outcome, value.error());
             }
@@ -154,8 +154,8 @@ void read_variant(std::vector<std::byte> bytes, Outcome& outcome)
     ++outcome.opened;
     std::size_t budget = 400;
     walk(*file, file->root(), 0, budget, outcome);
-    (void)file->root().contains("/groups/soft");
-    (void)file->root().group("/a/b/c/../x");
+    [[maybe_unused]] const bool soft = file->root().contains("/groups/soft");
+    [[maybe_unused]] const auto dotted = file->root().group("/a/b/c/../x");
 }
 
 std::size_t mutants_per_file()

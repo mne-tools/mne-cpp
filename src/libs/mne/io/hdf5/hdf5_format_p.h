@@ -279,7 +279,7 @@ struct Filter
     std::vector<std::uint32_t> clientData;
 };
 
-struct Layout
+struct StorageLayout
 {
     HDF5Layout layoutClass = HDF5Layout::Contiguous;
     HDF5ChunkIndex index = HDF5ChunkIndex::None;
@@ -382,7 +382,7 @@ struct HDF5FileData : std::enable_shared_from_this<HDF5FileData>
     /** @return Bytes at @p address up to @p size, fewer at the end of the file (for structures whose size is read later). */
     Expected<std::vector<std::byte>> readUpTo(std::uint64_t address, std::uint64_t size);
 
-    Expected<std::shared_ptr<const HDF5ObjectData>> object(std::uint64_t address, int depth = 0);
+    Expected<std::shared_ptr<const HDF5ObjectData>> object(std::uint64_t address);
     Expected<std::vector<hdf5_detail::Link>> links(const HDF5ObjectData& object);
     Expected<std::vector<hdf5_detail::Link>> readLinks(const HDF5ObjectData& object);
     Expected<std::vector<HDF5Attribute>> attributes(const HDF5ObjectData& object);
@@ -393,9 +393,9 @@ struct HDF5FileData : std::enable_shared_from_this<HDF5FileData>
     Expected<std::vector<std::byte>> globalHeapObject(std::uint64_t collection, std::uint32_t index);
     Expected<std::string> localHeapString(std::span<const std::byte> heapData, std::uint64_t offset) const;
 
-    Expected<hdf5_detail::Layout> layoutOf(const HDF5ObjectData& object);
+    Expected<hdf5_detail::StorageLayout> layoutOf(const HDF5ObjectData& object);
     Expected<std::vector<hdf5_detail::Filter>> filtersOf(const HDF5ObjectData& object);
-    Expected<std::vector<hdf5_detail::Chunk>> chunks(const hdf5_detail::Layout& layout, const HDF5Dataspace& space, std::size_t elementSize, bool filtered);
+    Expected<std::vector<hdf5_detail::Chunk>> chunks(const hdf5_detail::StorageLayout& layout, const HDF5Dataspace& space, std::size_t elementSize, bool filtered);
     Expected<std::vector<std::byte>> readElements(const HDF5ObjectData& object, const HDF5Datatype& type, const HDF5Dataspace& space, std::span<const std::uint64_t> start, std::span<const std::uint64_t> count);
 
     /** The heap IDs of the records of a version 2 B-tree, in key order. */

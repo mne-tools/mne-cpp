@@ -178,6 +178,8 @@ public:
  *
  * @brief An HDF5 dataset.
  *
+ * @snippet ex_decoding/main.cpp hdf5_inspect
+ *
  * @since 3.0.0
  */
 class IOSHARED_EXPORT HDF5Dataset : public HDF5Object
@@ -221,6 +223,8 @@ private:
  * The handles (groups, datasets, attributes) share the file; one file and its handles belong to one thread.
  *
  * @brief An HDF5 file, read without libhdf5.
+ *
+ * @snippet ex_decoding/main.cpp hdf5_inspect
  *
  * @since 3.0.0
  */
