@@ -396,9 +396,9 @@ BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)
 
 ````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 335"
     FreeSurferAnnotation annotation;
-    FreeSurferSurface surface;
-    if (FreeSurferAnnotation::read(path_from_utf8(data + (hemi == 0 ? "/subjects/sample/label/lh.aparc.annot" : "/subjects/sample/label/rh.aparc.annot")), annotation) && FreeSurferSurface::read("sample", hemi, "white", path_from_utf8(data + "/subjects"), surface, false)) {
-        annotation.toLabels(surface, aparc, aparcColors);
+    FreeSurferSurface white;
+    if (FreeSurferAnnotation::read(path_from_utf8(data + (hemi == 0 ? "/subjects/sample/label/lh.aparc.annot" : "/subjects/sample/label/rh.aparc.annot")), annotation) && FreeSurferSurface::read("sample", hemi, "white", path_from_utf8(data + "/subjects"), white, false)) {
+        annotation.toLabels(white, aparc, aparcColors);
     }
 }
 const auto aparcIndex = [&aparc](std::string_view name) {
