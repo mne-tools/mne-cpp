@@ -21,6 +21,7 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/io/hdf5/h5io.h>
 #include <mne/io/hdf5/hdf5_datatype.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
@@ -102,7 +103,7 @@ std::string bits_of(double value)
 }
 
 /** The first difference between what MNE-CPP read and what h5py read (the oracle), or nothing. */
-std::string compare(const HDF5Value& value, const JSONValue& oracle, const HDF5File& file, const std::string& where)
+std::string compare(const HDF5Value& value, const JSONValue& oracle, const HDF5File* file, const std::string& where)
 {
     const JSONObject& o = oracle.to_object();
     if (o["kind"].to_std_string() != kind_name(value.kind())) {
@@ -167,7 +168,7 @@ std::string compare(const HDF5Value& value, const JSONValue& oracle, const HDF5F
                 got = hex_of(value.strings()[i]);
                 break;
             case HDF5ValueKind::Reference:
-                got = file.pathOf(value.unsignedIntegers()[i]).value_or("?");
+                got = file != nullptr ? file->pathOf(value.unsignedIntegers()[i]).value_or("?") : "?";
                 break;
             case HDF5ValueKind::Sequence: {
                 const std::string diff = compare(value.elements()[i], data[i], file, std::format("{}[{}]", where, i));
@@ -186,7 +187,7 @@ std::string compare(const HDF5Value& value, const JSONValue& oracle, const HDF5F
     return {};
 }
 
-std::string compare_attributes(const HDF5Object& object, const JSONValue& oracle, const HDF5File& file)
+std::string compare_attributes(const HDF5Object& object, const JSONValue& oracle, const HDF5File* file)
 {
     const JSONObject& attrs = oracle.to_object();
     auto names = object.attributeNames();
@@ -259,7 +260,7 @@ std::string compare_file(const std::filesystem::path& path, const JSONValue& ora
             if (!links || *links != entry["links"].to_array().to_string_list()) {
                 return where + ": links differ" + (links ? "" : std::string(" (") + links.error().what() + ")");
             }
-            const std::string diff = compare_attributes(*group, entry["attrs"], *file);
+            const std::string diff = compare_attributes(*group, entry["attrs"], &*file);
             if (!diff.empty()) {
                 return where + ": " + diff;
             }
@@ -293,15 +294,159 @@ std::string compare_file(const std::filesystem::path& path, const JSONValue& ora
         if (!value) {
             return where + ": " + value.error().what();
         }
-        std::string diff = compare(*value, entry["value"], *file, where);
+        std::string diff = compare(*value, entry["value"], &*file, where);
         if (diff.empty()) {
-            diff = compare_attributes(*dataset, entry["attrs"], *file);
+            diff = compare_attributes(*dataset, entry["attrs"], &*file);
         }
         if (!diff.empty()) {
             return diff;
         }
     }
     return {};
+}
+
+/** The first difference between an h5io object MNE-CPP read and what h5io.read_hdf5 returned, or nothing. */
+std::string compare_h5io(const H5ioValue& value, const JSONValue& oracle, const std::string& where)
+{
+    const JSONObject& o = oracle.to_object();
+    const std::string type = o["type"].to_std_string();
+    const auto fail = [&where](const std::string& what) {
+        return where + ": " + what;
+    };
+    if (type == "None") {
+        return value.isNone() ? std::string() : fail("not None");
+    }
+    if (type == "bool") {
+        return value.kind() == H5ioKind::Bool && value.toBool() == o["value"].to_bool() ? std::string() : fail("bool differs");
+    }
+    if (type == "int") {
+        // h5io reads a bool back as int; MNE-CPP keeps the bool
+        const bool kindMatches = value.kind() == H5ioKind::Int || value.kind() == H5ioKind::Bool;
+        return kindMatches && std::to_string(value.toInteger()) == o["value"].to_std_string() ? std::string() : fail("int differs");
+    }
+    if (type == "float") {
+        return value.kind() == H5ioKind::Float && bits_of(value.toDouble()) == o["value"].to_std_string() ? std::string() : fail("float differs");
+    }
+    if (type == "str") {
+        return value.kind() == H5ioKind::String && hex_of(value.text()) == o["value"].to_std_string() ? std::string() : fail("str differs");
+    }
+    if (type == "datetime" || type == "date" || type == "timezone") {
+        const H5ioKind kind = type == "datetime" ? H5ioKind::Datetime : (type == "date" ? H5ioKind::Date : H5ioKind::Timezone);
+        return value.kind() == kind && value.text() == o["value"].to_std_string() ? std::string() : fail(type + " differs");
+    }
+    if (type == "dict") {
+        const JSONArray& items = o["items"].to_array();
+        if (value.kind() != H5ioKind::Dict || value.items().size() != items.size()) {
+            return fail("dict differs");
+        }
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            const std::string key = items[i].to_array()[0].to_std_string();
+            const H5ioValue* member = value.find(key);
+            if (member == nullptr) {
+                return fail("no key " + key);
+            }
+            const std::string diff = compare_h5io(*member, items[i].to_array()[1], where + "/" + key);
+            if (!diff.empty()) {
+                return diff;
+            }
+        }
+        return {};
+    }
+    if (type == "list" || type == "tuple") {
+        const JSONArray& elements = o["elements"].to_array();
+        if (value.kind() != (type == "list" ? H5ioKind::List : H5ioKind::Tuple) || value.elements().size() != elements.size()) {
+            return fail(type + " differs");
+        }
+        for (std::size_t i = 0; i < elements.size(); ++i) {
+            const std::string diff = compare_h5io(value.elements()[i], elements[i], std::format("{}[{}]", where, i));
+            if (!diff.empty()) {
+                return diff;
+            }
+        }
+        return {};
+    }
+    if (type == "ndarray") {
+        return value.kind() == H5ioKind::Array ? compare(value.array(), o["value"], nullptr, where) : fail("not an ndarray");
+    }
+    if (type.starts_with("np_")) {
+        return value.kind() == H5ioKind::NumpyScalar && value.typeName() == type.substr(3) ? compare(value.array(), o["value"], nullptr, where) : fail("numpy scalar differs");
+    }
+    if (value.kind() != H5ioKind::Sparse || value.typeName() != type || value.sparseShape().first != o["shape"].to_array()[0].to_integer() || value.sparseShape().second != o["shape"].to_array()[1].to_integer()) {
+        return fail("sparse matrix differs");
+    }
+    std::string diff = compare(value.array(), o["data"], nullptr, where + ".data");
+    diff = diff.empty() ? compare(value.sparseIndices(), o["indices"], nullptr, where + ".indices") : diff;
+    return diff.empty() ? compare(value.sparseIndptr(), o["indptr"], nullptr, where + ".indptr") : diff;
+}
+
+/** The keys of two dicts whose values differ. */
+std::string differing_keys(const H5ioValue& a, const H5ioValue& b)
+{
+    std::string out;
+    for (const auto& [key, value] : a.items()) {
+        const H5ioValue* other = b.find(key);
+        if (other == nullptr || !(*other == value)) {
+            out += key + " ";
+        }
+    }
+    return out;
+}
+
+/** The objects of make_hdf5_fixtures.py's h5io_objects(), built in MNE-CPP. */
+H5ioValue h5io_objects()
+{
+    using T = HDF5Datatype;
+    H5ioValue d = H5ioValue::dict();
+    d.insert("none", H5ioValue::none());
+    d.insert("true", H5ioValue::boolean(true));
+    d.insert("false", H5ioValue::boolean(false));
+    d.insert("int", H5ioValue::integer(42));
+    d.insert("negative", H5ioValue::integer(-7));
+    d.insert("float", H5ioValue::real(0.1));
+    d.insert("str", H5ioValue::string("h\xc3\xa9llo / w\xc3\xb6rld"));
+    d.insert("empty_str", H5ioValue::string(""));
+    d.insert("datetime", H5ioValue::datetime("2026-12-15T10:17:16.463000"));
+    d.insert("datetime_tz", H5ioValue::datetime("2002-12-03T19:01:10.720100+00:00"));
+    d.insert("date", H5ioValue::date("2026-12-15"));
+    d.insert("timezone", H5ioValue::timezone("datetime.timezone(datetime.timedelta(seconds=3600), 'CET')"));
+    H5ioValue inner = H5ioValue::list();
+    inner.append(H5ioValue::integer(4));
+    inner.append(H5ioValue::list()).append(H5ioValue::integer(5));
+    H5ioValue list = H5ioValue::list();
+    list.append(H5ioValue::integer(1));
+    list.append(H5ioValue::string("two"));
+    list.append(H5ioValue::real(3.0));
+    list.append(H5ioValue::none());
+    list.append(inner);
+    d.insert("list", list);
+    H5ioValue tuple = H5ioValue::tuple();
+    tuple.append(H5ioValue::real(1.5));
+    tuple.append(H5ioValue::string("x"));
+    d.insert("tuple", tuple);
+    d.insert("empty_list", H5ioValue::list());
+    d.insert("empty_dict", H5ioValue::dict());
+    H5ioValue nested = H5ioValue::dict();
+    nested.insert("a", H5ioValue::dict()).insert("b", H5ioValue::dict()).insert("c", H5ioValue::array(HDF5Value::fromIntegers({0, 1, 2}, {3})));
+    nested.insert("with/slash", H5ioValue::integer(1));
+    d.insert("nested", nested);
+    d.insert("array_f8", H5ioValue::array(HDF5Value::fromFloats({0.0, 1.0 / 3.0, 2.0 / 3.0, 3.0 / 3.0, 4.0 / 3.0, 5.0 / 3.0}, {2, 3})));
+    d.insert("array_f4", H5ioValue::array(HDF5Value::fromFloats({1.5, -2.25}, {2}, T::floatingPoint(4))));
+    d.insert("array_i8", H5ioValue::array(HDF5Value::fromIntegers({1, -2, 3, -4}, {2, 2})));
+    d.insert("array_u1", H5ioValue::array(HDF5Value::fromUnsigned({0, 255}, {2}, T::integer(1, false))));
+    d.insert("array_bool", H5ioValue::array(HDF5Value::fromBools({true, false, true}, {3})));
+    d.insert("array_c16", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}, {-0.0, -2.5}}, {2})));
+    d.insert("array_empty", H5ioValue::array(HDF5Value::fromFloats({}, {0, 3})));
+    d.insert("array_scalar", H5ioValue::array(HDF5Value::fromFloats({3.5}, {})));
+    d.insert("array_str", H5ioValue::array(HDF5Value::fromStrings({"ab", "\xc3\xa7"
+                                                                         "d"},
+                                                                  {2})));
+    // numpy.float64 is a Python float, which h5io stores as "float"
+    d.insert("np_float64", H5ioValue::real(2.5));
+    d.insert("np_int32", H5ioValue::numpyScalar(HDF5Value::fromIntegers({-3}, {1}, T::integer(4, true)), "int32"));
+    d.insert("np_bool", H5ioValue::numpyScalar(HDF5Value::fromBools({true}, {1}), "bool"));
+    d.insert("csc", H5ioValue::sparse("csc_matrix", 2, 3, HDF5Value::fromFloats({1, 2, 3}, {3}), HDF5Value::fromIntegers({0, 0, 1}, {3}, T::integer(4, true)), HDF5Value::fromIntegers({0, 1, 1, 3}, {4}, T::integer(4, true))));
+    d.insert("csr", H5ioValue::sparse("csr_array", 3, 3, HDF5Value::fromFloats({1.5, 2, -3}, {3}), HDF5Value::fromIntegers({1, 0, 2}, {3}, T::integer(4, true)), HDF5Value::fromIntegers({0, 1, 2, 3}, {4}, T::integer(4, true))));
+    return d;
 }
 
 /** The tree MNE-CPP writes to data/mnecpp_written.h5: every type, layout and filter the writer supports. */
@@ -385,6 +530,8 @@ public:
     void writesWhatItReads();
     void writesWhatH5pyReads();
     void refusesWhatItCannotWrite();
+    void readsWhatH5ioReads();
+    void writesWhatH5ioReads();
 };
 
 //=============================================================================================================
@@ -617,4 +764,52 @@ void TestIOHDF5::refusesWhatItCannotWrite()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite))
+void TestIOHDF5::readsWhatH5ioReads()
+{
+    try {
+        const JSONDocument oracle = load_json(kData / "hdf5_oracle.json");
+        const JSONObject& objects = oracle.object()["h5io_objects"].to_object();
+        const H5ioValue objectsRead = read_h5io(kData / "h5io_objects.h5", "h5io").value();
+        std::string diff = compare_h5io(objectsRead, objects["h5io_objects.h5"], "h5io_objects.h5");
+        MNE_VERIFY2(diff.empty(), diff.c_str());
+        diff = compare_h5io(read_h5io(kData / "h5io_json.h5", "mnepython").value(), objects["h5io_json.h5"], "h5io_json.h5");
+        MNE_VERIFY2(diff.empty(), diff.c_str());
+        // The objects as MNE-CPP builds them are the ones h5io wrote
+        MNE_VERIFY2(objectsRead == h5io_objects(), differing_keys(objectsRead, h5io_objects()).c_str());
+        const Eigen::SparseMatrix<double> csc = objectsRead.find("csc")->toSparseMatrix().value();
+        MNE_COMPARE(Eigen::MatrixXd(csc), (Eigen::MatrixXd(2, 3) << 1, 0, 2, 0, 0, 3).finished());
+        MNE_COMPARE(objectsRead.find("array_f8")->toMatrix().value()(1, 2), 5.0 / 3.0);
+        const auto missing = read_h5io(kData / "h5io_objects.h5", "mnepython");
+        MNE_VERIFY(!missing && missing.error().code == ErrorCode::NotFound);
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::writesWhatH5ioReads()
+{
+    try {
+        HDF5Writer writer;
+        MNE_VERIFY(write_h5io(writer.root(), "h5io", h5io_objects()).has_value());
+        const std::vector<std::byte> bytes = writer.toBytes().value();
+        if (const char* dir = std::getenv("MNE_CPP_HDF5_FIXTURE_DIR")) {
+            MNE_VERIFY(write_h5io(std::filesystem::path(dir) / "mnecpp_h5io.h5", h5io_objects()).has_value());
+        }
+        // MNE-CPP reads back what it wrote, and still writes the committed file
+        MNE_VERIFY(read_h5io(HDF5File::fromBytes(bytes).value().root(), "h5io").value() == h5io_objects());
+        MNE_VERIFY2(bytes == read_file_bytes(kData / "mnecpp_h5io.h5").value(), "the h5io bytes changed: rerun the fixture generation (make_hdf5_fixtures.py --verify)");
+        // h5io read the same objects from MNE-CPP's file as from its own
+        const JSONDocument oracle = load_json(kData / "mnecpp_written_oracle.json");
+        MNE_COMPARE(oracle.object()["h5io_difference"].to_std_string(), std::string());
+        const std::string diff = compare_h5io(h5io_objects(), oracle.object()["h5io_objects"].to_object()["mnecpp_h5io.h5"], "mnecpp_h5io.h5");
+        MNE_VERIFY2(diff.empty(), diff.c_str());
+    } catch (const mne::Error& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads))

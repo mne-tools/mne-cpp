@@ -164,6 +164,45 @@ def describe_file(path):
     return {"superblock": content[offset + 8], "superblock_offset": offset, "objects": objects}
 
 
+def describe_h5io(obj):
+    """What h5io.read_hdf5 returned, in the oracle's exact encoding."""
+    if obj is None:
+        return {"type": "None"}
+    if isinstance(obj, np.generic):
+        return {"type": "np_" + type(obj).__name__, "value": encode_value(np.asarray(obj).reshape(1), None)}
+    if isinstance(obj, bool):
+        return {"type": "bool", "value": obj}
+    if isinstance(obj, int):
+        return {"type": "int", "value": str(obj)}
+    if isinstance(obj, float):
+        return {"type": "float", "value": float_bits(obj)}
+    if isinstance(obj, str):
+        return {"type": "str", "value": obj.encode("utf-8").hex()}
+    if isinstance(obj, datetime.datetime):
+        return {"type": "datetime", "value": obj.isoformat()}
+    if isinstance(obj, datetime.date):
+        return {"type": "date", "value": obj.isoformat()}
+    if isinstance(obj, datetime.timezone):
+        return {"type": "timezone", "value": repr(obj)}
+    if isinstance(obj, dict):
+        return {"type": "dict", "items": [[k, describe_h5io(v)] for k, v in obj.items()]}
+    if isinstance(obj, (list, tuple)):
+        return {"type": type(obj).__name__, "elements": [describe_h5io(v) for v in obj]}
+    if scipy.sparse.issparse(obj):
+        return {"type": type(obj).__name__, "shape": [int(d) for d in obj.shape], "data": encode_value(obj.data, None),
+                "indices": encode_value(obj.indices, None), "indptr": encode_value(obj.indptr, None)}
+    if isinstance(obj, np.ndarray):
+        if obj.dtype.kind == "T":
+            return {"type": "ndarray", "value": {"kind": "string", "shape": list(obj.shape),
+                                                 "data": [str(v).encode("utf-8").hex() for v in obj.reshape(-1)]}}
+        return {"type": "ndarray", "value": encode_value(obj, None)}
+    raise TypeError(type(obj))
+
+
+def describe_h5io_file(path, title):
+    return describe_h5io(h5io.read_hdf5(path, title=title, slash="replace"))
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The fixtures.
 # ---------------------------------------------------------------------------------------------------------------
@@ -379,7 +418,9 @@ def write_h5io_fixtures():
 def write_oracle():
     files = sorted(p.name for p in HERE.glob("h5*.h5"))
     oracle = {"generator": "make_hdf5_fixtures.py", "h5py": h5py.__version__, "hdf5": h5py.version.hdf5_version,
-              "h5io": h5io.__version__, "files": {name: describe_file(HERE / name) for name in files}}
+              "h5io": h5io.__version__, "files": {name: describe_file(HERE / name) for name in files},
+              "h5io_objects": {"h5io_objects.h5": describe_h5io_file(HERE / "h5io_objects.h5", "h5io"),
+                               "h5io_json.h5": describe_h5io_file(HERE / "h5io_json.h5", "mnepython")}}
     (HERE / "hdf5_oracle.json").write_text(json.dumps(oracle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
@@ -391,6 +432,16 @@ def verify_written():
               "hdf5": h5py.version.hdf5_version, "h5io": h5io.__version__, "files": {}}
     for name in files:
         oracle["files"][name] = describe_file(HERE / name)
+    # The h5io objects MNE-CPP wrote read back as the ones h5io wrote (mnecpp_h5io.h5 mirrors h5io_objects())
+    if (HERE / "mnecpp_h5io.h5").exists():
+        written = h5io.read_hdf5(HERE / "mnecpp_h5io.h5", title="h5io", slash="replace")
+        reference = h5io.read_hdf5(HERE / "h5io_objects.h5", title="h5io", slash="replace")
+        described, expected = describe_h5io(written), describe_h5io(reference)
+        oracle["h5io_objects"] = {"mnecpp_h5io.h5": described}
+        # Exact: the oracle encodings (dtypes, shapes, bits) of every member, compared by key
+        oracle["h5io_difference"] = " ".join(
+            key for key in sorted(set(dict(described["items"])) | set(dict(expected["items"])))
+            if dict(described["items"]).get(key) != dict(expected["items"]).get(key))
     (HERE / "mnecpp_written_oracle.json").write_text(json.dumps(oracle, indent=1, sort_keys=True) + "\n",
                                                      encoding="utf-8")
 
