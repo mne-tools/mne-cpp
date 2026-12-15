@@ -1175,6 +1175,18 @@ ratchet floors with them.
   `doc/website/package-lock.json`).
 - GitHub Actions on their current majors (checkout v7, setup-python v7, cache v6, codecov v7, setup-node v7).
 
+### Update round before 3.0: Emscripten 7.0.5
+
+- The browser builds use Emscripten 7.0.5 (from 6.0.12); its SDL3 port stays at SDL 3.4.2. Nothing in the flags or
+  the code had to change (libc++ 23 drops transitive includes; MNE-CPP includes what it uses), and every target builds
+  without a warning: the WebAssembly branch of `SharedMemorySegment` no longer has unreachable code. Emscripten 7
+  targets Chrome 93, Firefox 92 and Safari 15.4 or newer.
+- The pages draw pixel-identical frames in headless Chromium, MNE Analyze's dSPM of the sample data still peaks at lh
+  vertex 70819 on the superior temporal gyrus (99.9 ms, 33.17), the first frame comes after 0.3 to 0.6 s as before,
+  and the `.wasm` files grow by 0.4 to 0.7 % (MNE Analyze 11.29 to 11.35 MB, 3.91 to 3.92 MB compressed).
+- ONNX Runtime stays off in the browser (D51); its WebAssembly archive is built with `EMSCRIPTEN_VERSION` and has to
+  be rebuilt with 7.0.5 before a browser build links it (T20.10).
+
 ### CI: eight workflows, one pipeline (D64)
 
 GitHub Actions is down from 24 workflows in the sidebar to eight: Staging, Pull Request, Release, Release Candidate,
