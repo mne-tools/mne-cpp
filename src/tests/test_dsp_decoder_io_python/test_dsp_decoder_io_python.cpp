@@ -39,6 +39,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <bit>
 #include <exception>
 #include <cmath>
@@ -123,10 +124,15 @@ std::vector<Eigen::MatrixXd> epochs_of(const JSONValue& array)
 }
 
 /** Whether two matrices are bit for bit equal. */
-bool identical(const Eigen::MatrixXd& a, const Eigen::MatrixXd& b)
+bool identical(const Eigen::MatrixXd& a, const Eigen::MatrixXd& b, double tolerance = 0.0)
 {
     if (a.rows() != b.rows() || a.cols() != b.cols()) {
         return false;
+    }
+    if (tolerance > 0.0) {
+        // Relative to the largest magnitude, for values a fit computed on this platform
+        const double scale = std::max(a.cwiseAbs().maxCoeff(), b.cwiseAbs().maxCoeff());
+        return a.size() == 0 || (a - b).cwiseAbs().maxCoeff() <= tolerance * scale;
     }
     for (Eigen::Index i = 0; i < a.size(); ++i) {
         if (std::bit_cast<std::uint64_t>(a.data()[i]) != std::bit_cast<std::uint64_t>(b.data()[i])) {
@@ -182,16 +188,16 @@ std::vector<double> per_epoch(const std::vector<Eigen::MatrixXd>& epochs, F f)
 
 /** The checks of a CSP or SPoC against what MNE-Python fitted, saved or read; empty if it agrees. */
 template<class Decoder>
-std::string check_power_decoder(const Decoder& decoder, const JSONObject& o, const std::vector<Eigen::MatrixXd>& epochs)
+std::string check_power_decoder(const Decoder& decoder, const JSONObject& o, const std::vector<Eigen::MatrixXd>& epochs, double tolerance = 0.0)
 {
-    if (!identical(decoder.allFilters(), matrix_of(o["filters_"])) || !identical(decoder.allPatterns(), matrix_of(o["patterns_"]))) {
+    if (!identical(decoder.allFilters(), matrix_of(o["filters_"]), tolerance) || !identical(decoder.allPatterns(), matrix_of(o["patterns_"]), tolerance)) {
         return "filters_ or patterns_ differ";
     }
     if (decoder.filters().rows() != o["n_components"].to_integer()) {
         return "n_components differs";
     }
     if (decoder.transformMode() == Decoder::TransformMode::AveragePower) {
-        if (!identical(decoder.mean(), matrix_of(o["mean_"])) || !identical(decoder.stddev(), matrix_of(o["std_"]))) {
+        if (!identical(decoder.mean(), matrix_of(o["mean_"]), tolerance) || !identical(decoder.stddev(), matrix_of(o["std_"]), tolerance)) {
             return "mean_ or std_ differ";
         }
     }
@@ -199,9 +205,9 @@ std::string check_power_decoder(const Decoder& decoder, const JSONObject& o, con
     return error <= kTolerance ? std::string() : std::format("transform differs by {:.3g}", error);
 }
 
-std::string check_ssd(const SSD& ssd, const JSONObject& o, const std::vector<Eigen::MatrixXd>& epochs)
+std::string check_ssd(const SSD& ssd, const JSONObject& o, const std::vector<Eigen::MatrixXd>& epochs, double tolerance = 0.0)
 {
-    if (!identical(ssd.allFilters(), matrix_of(o["filters_"])) || !identical(ssd.allPatterns(), matrix_of(o["patterns_"]))) {
+    if (!identical(ssd.allFilters(), matrix_of(o["filters_"]), tolerance) || !identical(ssd.allPatterns(), matrix_of(o["patterns_"]), tolerance)) {
         return "filters_ or patterns_ differ";
     }
     if (ssd.filters().rows() != o["n_components"].to_integer()) {
@@ -345,15 +351,21 @@ void TestDspDecoderIOPython::writesDecodersMNEPythonReads()
         const std::vector<Eigen::MatrixXd> raw = epochs_of(oracle.object()["x_raw"]);
         for (const auto& member : decoders) {
             const std::string& name = member.key();
-            MNE_VERIFY2(read_file_bytes(out / name).value() == read_file_bytes(kData / name).value(), (name + ": the bytes changed; rerun make_decoder_oracle.py --verify").c_str());
+            // A decoder MNE-CPP fitted here differs in the last bits between platforms (the committed files were
+            // written on macOS): its file is compared by value; the round trips hold MNE-Python's values exactly
+            const bool fitted = name.ends_with("_fitted.h5");
+            const double tolerance = fitted ? 1e-12 : 0.0;
+            if (!fitted) {
+                MNE_VERIFY2(read_file_bytes(out / name).value() == read_file_bytes(kData / name).value(), (name + ": the bytes changed; rerun make_decoder_oracle.py --verify").c_str());
+            }
             const JSONObject& o = member.value().to_object();
             std::string diff;
             if (name == "mnecpp_csp_fitted.h5" || name == "mnecpp_csp_roundtrip.h5") {
-                diff = check_power_decoder(name == "mnecpp_csp_fitted.h5" ? w.csp : w.cspRoundTrip, o, epochs);
+                diff = check_power_decoder(name == "mnecpp_csp_fitted.h5" ? w.csp : w.cspRoundTrip, o, epochs, tolerance);
             } else if (name == "mnecpp_spoc_fitted.h5" || name == "mnecpp_spoc_roundtrip.h5") {
-                diff = check_power_decoder(name == "mnecpp_spoc_fitted.h5" ? w.spoc : w.spocRoundTrip, o, epochs);
+                diff = check_power_decoder(name == "mnecpp_spoc_fitted.h5" ? w.spoc : w.spocRoundTrip, o, epochs, tolerance);
             } else if (name == "mnecpp_ssd_fitted.h5" || name == "mnecpp_ssd_roundtrip.h5") {
-                diff = check_ssd(name == "mnecpp_ssd_fitted.h5" ? w.ssd : w.ssdRoundTrip, o, raw);
+                diff = check_ssd(name == "mnecpp_ssd_fitted.h5" ? w.ssd : w.ssdRoundTrip, o, raw, tolerance);
             } else {
                 diff = check_xdawn(w.xdawnRoundTrip, o, epochs);
             }
