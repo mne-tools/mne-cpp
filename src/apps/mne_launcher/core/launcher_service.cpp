@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <utility>
@@ -52,6 +53,16 @@ std::string plural(std::size_t count, const char* one, const char* many)
 }
 
 constexpr const char* kSelf = "launcher"; // Launcher::kSelfId
+
+/** With MNE_CPP_LAUNCHER_TRACE set, a line on stderr per step of the background process (diagnosis of a stall). */
+void trace(const char* step)
+{
+    static const bool enabled = std::getenv("MNE_CPP_LAUNCHER_TRACE") != nullptr; // NOLINT(concurrency-mt-unsafe): read once
+    if (enabled) {
+        std::fputs(std::format("mne_launcher_gui: {} {}\n", format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())), step).c_str(), stderr);
+        std::fflush(stderr);
+    }
+}
 
 } // namespace
 
@@ -231,9 +242,11 @@ std::chrono::milliseconds LauncherBackgroundService::step()
         request_quit();
         return std::chrono::milliseconds{0};
     }
+    trace("step: gateway");
     update_gateway();
     // The applications of the menu: what was installed or removed meanwhile shows within a minute
     if (std::chrono::steady_clock::now() - m_listed >= std::chrono::minutes(1)) {
+        trace("step: applications");
         list_applications();
     }
     if (m_updateAll.exchange(false)) {
@@ -251,7 +264,9 @@ std::chrono::milliseconds LauncherBackgroundService::step()
         due = due || m_state.schedule.due(now());
     }
     if (due) {
+        trace("step: check");
         check();
+        trace("step: checked");
     }
     const std::lock_guard lock(m_stateMutex);
     return std::clamp(m_state.schedule.wait(now()), std::chrono::milliseconds{1}, m_options.heartbeat);
@@ -262,6 +277,7 @@ std::chrono::milliseconds LauncherBackgroundService::step()
 void LauncherBackgroundService::check()
 {
     const NetworkState network = m_options.network ? m_options.network() : probe_network_state();
+    trace(network.online ? "check: online" : "check: offline");
     const Clock::time_point at = now();
     {
         const std::lock_guard lock(m_stateMutex);
@@ -280,8 +296,10 @@ void LauncherBackgroundService::check()
     JSONObject status;
     {
         const std::scoped_lock turn(*m_turns);
+        trace("check: manifest");
         status = m_launcher->status(true, task);
     }
+    trace("check: status");
     if (status["manifest_error"].is_object()) {
         const std::lock_guard lock(m_stateMutex);
         m_state.schedule.failed(at, status["manifest_error"]["message"].to_std_string());

@@ -589,7 +589,7 @@ void TestLauncherBackground::sleepsWithoutCpuAndStopsCleanly()
     const std::filesystem::path settings = dir.path() / "settings";
     std::filesystem::create_directories(settings);
     const std::vector<std::pair<std::string, std::string>> environment{
-        {"MNE_CPP_SETTINGS_DIR", utf8_from_path(settings)}, {"MNE_CPP_POLICY", utf8_from_path(dir.path() / "policy.json")}, {"MNE_CPP_UPDATE_CHECK", "0"}};
+        {"MNE_CPP_SETTINGS_DIR", utf8_from_path(settings)}, {"MNE_CPP_POLICY", utf8_from_path(dir.path() / "policy.json")}, {"MNE_CPP_UPDATE_CHECK", "0"}, {"MNE_CPP_LAUNCHER_TRACE", "1"}};
 
     // The background process without a tray icon, on the root of the test
     ProcessOptions processOptions;
