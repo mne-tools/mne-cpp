@@ -27,6 +27,12 @@ set(SOURCES
     fiff/fiff_cov_io.cpp
     edf/edf_reader.cpp
     dicom/dicom_file.cpp
+    hdf5/hdf5_datatype.cpp
+    hdf5/hdf5_file.cpp
+    hdf5/hdf5_format_p.h
+    hdf5/hdf5_reader.cpp
+    hdf5/hdf5_storage.cpp
+    hdf5/hdf5_value.cpp
     raw_reader.cpp
     bci2000/bci2000_reader.cpp
     brainvision/brainvision_reader.cpp
@@ -72,6 +78,9 @@ set(HEADERS
     raw_reader.h
     edf/edf_reader.h
     dicom/dicom_file.h
+    hdf5/hdf5_datatype.h
+    hdf5/hdf5_file.h
+    hdf5/hdf5_value.h
     bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h
     bids/bids_const.h
