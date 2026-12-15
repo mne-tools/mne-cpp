@@ -60,7 +60,7 @@ auto state = mne::read_h5io("csp.h5", "mnepython");          // what h5io.read_h
 | Fixed-point | 1 to 8 bytes, signed and unsigned, both byte orders, bit offset and precision; bit fields | 1, 2, 4, 8 bytes, both byte orders |
 | Floating point | IEEE 754 of 2, 4 and 8 bytes in both byte orders, any IEEE-like layout, exact | 4 and 8 bytes |
 | Strings | fixed length (NUL-terminated, NUL- or space-padded), variable length (global heap), ASCII and UTF-8 | both |
-| Compound | any (as member columns), h5py's complex numbers {r, i}, array members | h5py's complex numbers |
+| Compound | any (as member columns), h5py's complex numbers `{r, i}`, array members | h5py's complex numbers |
 | Enum | any integer base, h5py's bool | yes |
 | Others | opaque, object references (to paths), variable-length sequences, arrays, committed (shared) datatypes | opaque |
 | Layouts | compact, contiguous, chunked | contiguous, chunked |
