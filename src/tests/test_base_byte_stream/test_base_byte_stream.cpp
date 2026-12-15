@@ -456,6 +456,14 @@ void TestUtilsByteStream::deflateRoundTripAndLimits()
     }
     MNE_VERIFY(deflate_decompress(deflate_compress({}), 0, 16).value().empty());
 
+    // The expected size of a damaged file is not allocated up front (Windows commits what is allocated): a terabyte
+    // expected of a 13-byte stream, and a stream that does inflate beyond what is allocated up front
+    constexpr std::size_t kTerabyte = std::size_t{1} << 40;
+    MNE_COMPARE(text(deflate_decompress(hello, kTerabyte, kTerabyte).value()), std::string("hello"));
+    std::vector<std::byte> zeros(std::size_t{70} << 20);
+    zeros.back() = std::byte{1};
+    MNE_VERIFY(deflate_decompress(deflate_compress(zeros), zeros.size(), kTerabyte).value() == zeros);
+
     const std::vector<std::byte> cut(hello.begin(), hello.begin() + 6);
     const auto truncated = deflate_decompress(cut, 5, 1024);
     MNE_VERIFY(!truncated && truncated.error().code == ErrorCode::Format);

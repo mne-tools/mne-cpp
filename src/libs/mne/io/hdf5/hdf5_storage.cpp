@@ -918,8 +918,10 @@ Expected<std::vector<std::byte>> HDF5FileData::readElements(const HDF5ObjectData
                 if (!overlaps || chunk.address == kUndefinedAddress) {
                     continue;
                 }
-                if (chunk.size > fileSize) {
-                    return damaged("chunk size");
+                // A chunk is stored in full and deflate expands at most 1032:1, so a chunk larger than the file
+                // allows is damaged; refused before a filter allocates it
+                if (chunk.size > fileSize || chunkBytes > fileSize * 1100 + (std::uint64_t{16} << 20)) {
+                    return damaged(std::format("chunk ({} bytes from a file of {})", chunkBytes, fileSize));
                 }
                 auto stored = read(chunk.address, chunk.size);
                 if (!stored) {

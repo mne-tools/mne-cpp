@@ -25,6 +25,8 @@
 
 #include <algorithm>
 #include <format>
+#include <new>
+#include <stdexcept>
 #include <utility>
 
 //=============================================================================================================
@@ -47,6 +49,23 @@ std::string joined(const std::string& parent, std::string_view path)
         return std::string(path);
     }
     return parent == "/" ? "/" + std::string(path) : parent + "/" + std::string(path);
+}
+
+/**
+ * Runs a read that allocates from sizes in the file; a damaged file stays within the limits of the reader, but what
+ * fits into memory depends on the machine (Windows commits what is allocated where macOS and Linux overcommit), so an
+ * allocation that fails is an error of the read, not an exception that ends the program.
+ */
+template<class Read>
+auto without_exceptions(Read&& read) -> decltype(read())
+{
+    try {
+        return read();
+    } catch (const std::bad_alloc&) {
+        return std::unexpected(Error(ErrorCode::Unsupported, "HDF5: the value does not fit into memory"));
+    } catch (const std::length_error&) {
+        return std::unexpected(Error(ErrorCode::Unsupported, "HDF5: the value is larger than a vector can hold"));
+    }
 }
 
 } // namespace
@@ -117,7 +136,7 @@ const HDF5Dataspace& HDF5Attribute::dataspace() const
 
 Expected<HDF5Value> HDF5Attribute::read() const
 {
-    return HDF5ValueCodec::decode(m_data, m_type, m_space.dims(), m_space.kind() == HDF5DataspaceKind::Null, m_file.get());
+    return without_exceptions([this] { return HDF5ValueCodec::decode(m_data, m_type, m_space.dims(), m_space.kind() == HDF5DataspaceKind::Null, m_file.get()); });
 }
 
 //=============================================================================================================
@@ -370,11 +389,13 @@ Expected<HDF5Value> HDF5Dataset::read() const
 
 Expected<HDF5Value> HDF5Dataset::read(std::span<const std::uint64_t> start, std::span<const std::uint64_t> count) const
 {
-    auto raw = m_file->readElements(*m_object, m_type, m_space, start, count);
-    if (!raw) {
-        return std::unexpected(raw.error());
-    }
-    return HDF5ValueCodec::decode(*raw, m_type, std::vector<std::uint64_t>(count.begin(), count.end()), m_space.kind() == HDF5DataspaceKind::Null, m_file.get());
+    return without_exceptions([&]() -> Expected<HDF5Value> {
+        auto raw = m_file->readElements(*m_object, m_type, m_space, start, count);
+        if (!raw) {
+            return std::unexpected(raw.error());
+        }
+        return HDF5ValueCodec::decode(*raw, m_type, std::vector<std::uint64_t>(count.begin(), count.end()), m_space.kind() == HDF5DataspaceKind::Null, m_file.get());
+    });
 }
 
 //=============================================================================================================
@@ -387,7 +408,7 @@ Expected<HDF5File> HDF5File::open(const std::filesystem::path& path)
     if (!stream) {
         return std::unexpected(Error(ErrorCode::Io, std::format("HDF5: cannot open {}", utf8_from_path(path))));
     }
-    auto data = HDF5FileData::open(std::move(stream));
+    auto data = without_exceptions([&stream] { return HDF5FileData::open(std::move(stream)); });
     if (!data) {
         return std::unexpected(Error(data.error().code, std::format("{} ({})", data.error().what(), utf8_from_path(path))));
     }
@@ -400,7 +421,7 @@ Expected<HDF5File> HDF5File::open(const std::filesystem::path& path)
 
 Expected<HDF5File> HDF5File::fromBytes(std::vector<std::byte> bytes)
 {
-    auto data = HDF5FileData::open(std::make_unique<MemoryByteStream>(std::move(bytes)));
+    auto data = without_exceptions([&bytes] { return HDF5FileData::open(std::make_unique<MemoryByteStream>(std::move(bytes))); });
     if (!data) {
         return std::unexpected(data.error());
     }

@@ -329,8 +329,7 @@ Expected<std::vector<std::byte>> mne::read_file_bytes(const std::filesystem::pat
     if (inflateInit2(&strm, MAX_WBITS + 16) != Z_OK) {
         return damaged(Z_MEM_ERROR);
     }
-    strm.next_in = reinterpret_cast<Bytef*>(content.data());
-    strm.avail_in = static_cast<uInt>(content.size());
+    std::size_t consumed = 0;
 
     // Gzip stores the uncompressed size modulo 2^32 in its last four bytes; it is a good first guess
     std::size_t guess = 256 * 1024;
@@ -347,13 +346,18 @@ Expected<std::vector<std::byte>> mne::read_file_bytes(const std::filesystem::pat
         if (used == raw.size()) {
             raw.resize(raw.size() * 2);
         }
+        // zlib counts in uInt: a file beyond 4 GiB goes in pieces
+        strm.next_in = reinterpret_cast<Bytef*>(content.data() + consumed);
+        strm.avail_in = static_cast<uInt>(std::min<std::size_t>(content.size() - consumed, 1u << 30));
         strm.next_out = reinterpret_cast<Bytef*>(raw.data() + used);
         strm.avail_out = static_cast<uInt>(std::min<std::size_t>(raw.size() - used, 1u << 30));
+        const uInt inBefore = strm.avail_in;
         const uInt before = strm.avail_out;
         ret = inflate(&strm, Z_NO_FLUSH);
+        consumed += inBefore - strm.avail_in;
         used += before - strm.avail_out;
         // With all input consumed and output room left, a stream that has not ended is cut short
-        const bool truncated = ret != Z_STREAM_END && strm.avail_in == 0 && strm.avail_out > 0;
+        const bool truncated = ret != Z_STREAM_END && consumed == content.size() && strm.avail_out > 0;
         if (ret == Z_STREAM_ERROR || ret == Z_DATA_ERROR || ret == Z_MEM_ERROR || ret == Z_NEED_DICT || truncated) {
             inflateEnd(&strm);
             return damaged(truncated ? Z_BUF_ERROR : ret);
@@ -372,26 +376,30 @@ std::vector<std::byte> mne::deflate_compress(std::span<const std::byte> data, in
     if (deflateInit(&strm, std::clamp(level, 0, 9)) != Z_OK) {
         return {};
     }
-    std::vector<std::byte> out(deflateBound(&strm, static_cast<uLong>(data.size())));
-    std::size_t consumed = 0;
-    int ret = Z_OK;
-    // zlib counts in uInt, so a buffer beyond 4 GiB goes in pieces
+    // zlib counts in uInt, and its totals are uLong, 32 bits on Windows: buffers beyond 4 GiB go in pieces and the
+    // bytes are counted here
     constexpr std::size_t kPiece = std::size_t{1} << 30;
+    std::vector<std::byte> out(deflateBound(&strm, static_cast<uLong>(std::min(data.size(), kPiece))));
+    std::size_t consumed = 0;
+    std::size_t produced = 0;
+    int ret = Z_OK;
     do {
-        if (strm.total_out == out.size()) {
+        if (produced == out.size()) {
             out.resize(out.size() * 2 + 64);
         }
         const std::size_t piece = std::min(data.size() - consumed, kPiece);
         strm.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(data.data() + consumed));
         strm.avail_in = static_cast<uInt>(piece);
-        strm.next_out = reinterpret_cast<Bytef*>(out.data() + strm.total_out);
-        strm.avail_out = static_cast<uInt>(std::min<std::size_t>(out.size() - strm.total_out, kPiece));
-        const uInt before = strm.avail_in;
+        strm.next_out = reinterpret_cast<Bytef*>(out.data() + produced);
+        strm.avail_out = static_cast<uInt>(std::min<std::size_t>(out.size() - produced, kPiece));
+        const uInt inBefore = strm.avail_in;
+        const uInt outBefore = strm.avail_out;
         const bool last = consumed + piece == data.size();
         ret = deflate(&strm, last ? Z_FINISH : Z_NO_FLUSH);
-        consumed += before - strm.avail_in;
+        consumed += inBefore - strm.avail_in;
+        produced += outBefore - strm.avail_out;
     } while (ret == Z_OK || ret == Z_BUF_ERROR);
-    out.resize(strm.total_out);
+    out.resize(produced);
     deflateEnd(&strm);
     return ret == Z_STREAM_END ? out : std::vector<std::byte>{};
 }
@@ -407,7 +415,12 @@ Expected<std::vector<std::byte>> mne::deflate_decompress(std::span<const std::by
     if (inflateInit(&strm) != Z_OK) {
         return damaged(Z_MEM_ERROR);
     }
-    std::vector<std::byte> raw(std::min(std::max<std::size_t>(expectedSize, 4096), std::max<std::size_t>(maxSize, 1)));
+    // The expected size comes from a file and may be damaged: up front at most what deflate can expand the input to
+    // (1032:1) and at most 64 MiB, more as the stream produces it. Windows commits what is allocated, where macOS and
+    // Linux overcommit, so a damaged size must not allocate gigabytes the stream never fills
+    constexpr std::size_t kUpFront = std::size_t{64} << 20;
+    const std::size_t reachable = std::min(data.size(), kUpFront / 1032) * 1032 + 1024;
+    std::vector<std::byte> raw(std::min({std::max<std::size_t>(expectedSize, 4096), std::max<std::size_t>(maxSize, 1), reachable, kUpFront}));
     std::size_t used = 0;
     std::size_t consumed = 0;
     int ret = Z_OK;

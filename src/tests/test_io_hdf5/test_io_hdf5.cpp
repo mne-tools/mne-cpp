@@ -657,6 +657,31 @@ void TestIOHDF5::reportsMissingObjectsAndForeignFiles()
         MNE_VERIFY(!foreign && foreign.error().code == ErrorCode::Format);
         const auto absent = HDF5File::open(kData / "absent.h5");
         MNE_VERIFY(!absent && absent.error().code == ErrorCode::Io);
+
+        // A damaged chunk shape (64 elements made 2^28 + 64) of a deflated dataset: the chunk is larger than a file of a few
+        // kilobytes can inflate to, refused before it is allocated (gigabytes Windows cannot commit)
+        HDF5Writer writer;
+        std::vector<std::int64_t> ramp;
+        for (std::int64_t i = 0; i < 64; ++i) {
+            ramp.push_back(i);
+        }
+        writer.root().createDataset("x", HDF5Value::fromIntegers(ramp, {64}, HDF5Datatype::integer(4, false)), {.chunk_shape = {64}, .deflate_level = 6, .shuffle = false});
+        std::vector<std::byte> bytes = writer.toBytes().value();
+        // Layout message version 3, chunked, rank 1 + 1, the B-tree address, the chunk shape {64, 4}
+        const std::vector<std::byte> shape = {std::byte{64}, std::byte{0}, std::byte{0}, std::byte{0}, std::byte{4}, std::byte{0}, std::byte{0}, std::byte{0}};
+        std::size_t layout = 0;
+        for (std::size_t at = 0; at + 19 <= bytes.size() && layout == 0; ++at) {
+            const bool head = bytes[at] == std::byte{3} && bytes[at + 1] == std::byte{2} && bytes[at + 2] == std::byte{2};
+            if (head && std::vector<std::byte>(bytes.begin() + static_cast<std::ptrdiff_t>(at + 11), bytes.begin() + static_cast<std::ptrdiff_t>(at + 19)) == shape) {
+                layout = at;
+            }
+        }
+        MNE_VERIFY(layout > 0);
+        bytes[layout + 14] = std::byte{0x10};
+        const HDF5File damaged = HDF5File::fromBytes(std::move(bytes)).value();
+        const auto huge = damaged.root().dataset("x").value().read();
+        MNE_VERIFY(!huge && huge.error().code == ErrorCode::Format);
+        MNE_VERIFY2(std::string(huge.error().what()).find("from a file of") != std::string::npos, huge.error().what());
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
