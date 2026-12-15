@@ -536,7 +536,7 @@ Expected<HDF5Datatype> HDF5DatatypeCodec::decode(Cursor& cursor, int depth)
         case HDF5TypeClass::Bitfield: {
             const std::uint16_t bitOffset = cursor.u16();
             const std::uint16_t precision = cursor.u16();
-            if (size < 1 || size > 8 || bitOffset + precision > 8 * size || precision == 0) {
+            if (size < 1 || size > 8 || std::uint32_t{bitOffset} + precision > 8 * size || precision == 0) {
                 return damaged(std::format("fixed-point datatype of {} bytes", size));
             }
             t.m_float = {bitOffset, precision};
@@ -551,7 +551,7 @@ Expected<HDF5Datatype> HDF5DatatypeCodec::decode(Cursor& cursor, int depth)
             const std::uint8_t mantSize = cursor.u8();
             const std::uint32_t bias = cursor.u32();
             const std::uint32_t sign = (bits >> 8) & 0xFFu;
-            if (size < 1 || size > 8 || expSize == 0 || expSize > 16 || mantSize == 0 || mantSize > 63 || expLocation + expSize > 8 * size || mantLocation + mantSize > 8 * size || sign >= 8 * size || bitOffset + precision > 8 * size) {
+            if (size < 1 || size > 8 || expSize == 0 || expSize > 16 || mantSize == 0 || mantSize > 63 || std::uint32_t{expLocation} + expSize > 8 * size || std::uint32_t{mantLocation} + mantSize > 8 * size || sign >= 8 * size || std::uint32_t{bitOffset} + precision > 8 * size) {
                 return damaged(std::format("floating-point datatype of {} bytes", size));
             }
             if ((bits & 0x40u) != 0) {
