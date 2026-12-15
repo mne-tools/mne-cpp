@@ -26,8 +26,10 @@
 //=============================================================================================================
 
 #include <array>
+#include <cmath>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <string_view>
@@ -88,6 +90,18 @@ std::string text_attribute(const HDF5Object& object, std::string_view name)
     }
     auto text = value->toString();
     return text.value_or(std::string());
+}
+
+/** The most elements a sparse matrix (held dense) or a struct array may have. */
+constexpr std::uint64_t kMaxElements = std::uint64_t{1} << 27;
+
+/**
+ * A count or index stored as a double, truncated, or @p fallback unless it is finite and within [0, 2^53]: a cast of
+ * NaN or of a negative value to an unsigned type is undefined (and differs between x86 and ARM).
+ */
+std::uint64_t whole_of(double value, std::uint64_t fallback)
+{
+    return std::isfinite(value) && value >= 0.0 && value <= 9007199254740992.0 ? static_cast<std::uint64_t>(value) : fallback;
 }
 
 std::int64_t integer_attribute(const HDF5Object& object, std::string_view name, std::int64_t fallback)
@@ -248,7 +262,10 @@ struct MATLABReader
         if (integer_attribute(dataset, "MATLAB_empty", 0) != 0) {
             // An empty array stores its dimensions
             const std::vector<double> d = value->toDoubles().value_or(std::vector<double>());
-            v.m_dims.assign(d.rbegin(), d.rend());
+            v.m_dims.clear();
+            for (auto it = d.rbegin(); it != d.rend(); ++it) {
+                v.m_dims.push_back(whole_of(*it, 0));
+            }
             if (v.m_dims.size() < 2) {
                 v.m_dims = {0, 0};
             }
@@ -307,7 +324,7 @@ struct MATLABReader
         v.m_class = class_of(v.m_className);
         // A sparse matrix: data, row indices ir and column pointers jc
         if (group.hasAttribute("MATLAB_sparse")) {
-            const auto rows = static_cast<std::uint64_t>(integer_attribute(group, "MATLAB_sparse", 0));
+            const std::int64_t storedRows = integer_attribute(group, "MATLAB_sparse", 0);
             auto jcSet = group.dataset("jc");
             if (!jcSet) {
                 return std::unexpected(jcSet.error());
@@ -318,6 +335,11 @@ struct MATLABReader
             }
             const std::vector<double> pointers = jc->toDoubles().value_or(std::vector<double>());
             const std::uint64_t cols = pointers.empty() ? 0 : pointers.size() - 1;
+            // Held dense: the size is bounded before it is allocated
+            if (storedRows < 0 || (cols > 0 && static_cast<std::uint64_t>(storedRows) > kMaxElements / cols)) {
+                return std::unexpected(Error(ErrorCode::Unsupported, std::format("MATLAB: {} is a sparse matrix of {} x {}, larger than MNE-CPP holds dense", group.path(), storedRows, cols)));
+            }
+            const auto rows = static_cast<std::uint64_t>(storedRows);
             v.m_dims = {rows, cols};
             v.m_sparse = true;
             v.m_real.assign(rows * cols, 0.0);
@@ -337,8 +359,8 @@ struct MATLABReader
                 const std::vector<double> values = data->toDoubles().value_or(std::vector<double>());
                 const std::vector<double> rowIndex = ir->toDoubles().value_or(std::vector<double>());
                 for (std::uint64_t c = 0; c < cols; ++c) {
-                    for (auto k = static_cast<std::uint64_t>(pointers[c]); k < static_cast<std::uint64_t>(pointers[c + 1]) && k < values.size() && k < rowIndex.size(); ++k) {
-                        const auto r = static_cast<std::uint64_t>(rowIndex[k]);
+                    for (std::uint64_t k = whole_of(pointers[c], 0); k < whole_of(pointers[c + 1], 0) && k < values.size() && k < rowIndex.size(); ++k) {
+                        const std::uint64_t r = whole_of(rowIndex[k], rows);
                         if (r < rows) {
                             v.m_real[c * rows + r] = values[k];
                         }
@@ -364,7 +386,7 @@ struct MATLABReader
                         }
                     } else {
                         for (const double c : element.toDoubles().value_or(std::vector<double>())) {
-                            name += static_cast<char>(c);
+                            name += c >= 0.0 && c < 256.0 ? static_cast<char>(static_cast<unsigned char>(c)) : '?';
                         }
                     }
                     names.push_back(std::move(name));
@@ -388,6 +410,9 @@ struct MATLABReader
         v.m_fieldNames = names;
         v.m_dims = arrayDims.empty() ? std::vector<std::uint64_t>{1, 1} : arrayDims;
         const std::uint64_t n = v.numel();
+        if (n > kMaxElements) {
+            return damaged(std::format("{} is a struct array of {} elements", group.path(), n));
+        }
         for (const std::string& name : names) {
             std::vector<MATLABValue> perElement;
             if (!group.contains(name)) {
@@ -442,7 +467,10 @@ const std::vector<std::uint64_t>& MATLABValue::dims() const
 
 std::uint64_t MATLABValue::numel() const
 {
-    return std::accumulate(m_dims.begin(), m_dims.end(), std::uint64_t{1}, std::multiplies<>());
+    // Saturated: a product of damaged dimensions that wraps around would pass for a small array
+    return std::accumulate(m_dims.begin(), m_dims.end(), std::uint64_t{1}, [](std::uint64_t a, std::uint64_t b) {
+        return b != 0 && a > std::numeric_limits<std::uint64_t>::max() / b ? std::numeric_limits<std::uint64_t>::max() : a * b;
+    });
 }
 
 bool MATLABValue::isEmpty() const

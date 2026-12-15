@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <bit>
 #include <format>
+#include <limits>
 #include <utility>
 
 //=============================================================================================================
@@ -206,6 +207,10 @@ Expected<H5ioValue> read_node(const HDF5Group& parent, std::string_view name, in
                 // Old h5io wrote no shape: scipy infers it from the indices
                 std::int64_t inner = 0;
                 for (const double i : indices->array().toDoubles().value_or(std::vector<double>())) {
+                    // NaN and values beyond an int64 are no index (the cast would be undefined)
+                    if (!(i >= 0.0 && i < 9.2e18)) {
+                        return damaged(std::format("{}: a sparse index is not an index", group->path()));
+                    }
                     inner = std::max(inner, static_cast<std::int64_t>(i) + 1);
                 }
                 rows = csc ? inner : outer;
@@ -744,19 +749,32 @@ Expected<Eigen::SparseMatrix<double>> H5ioValue::toSparseMatrix() const
     const bool csc = m_text.starts_with("csc");
     const std::int64_t outer = csc ? m_cols : m_rows;
     const std::int64_t inner = csc ? m_rows : m_cols;
+    // Eigen's sparse matrix indexes in an int
+    constexpr std::int64_t kMaxIndex = std::numeric_limits<int>::max();
+    if (m_rows < 0 || m_cols < 0 || m_rows > kMaxIndex || m_cols > kMaxIndex) {
+        return std::unexpected(Error(ErrorCode::Unsupported, std::format("h5io: a sparse matrix of {} x {} is beyond what Eigen indexes", m_rows, m_cols)));
+    }
     if (static_cast<std::int64_t>(indptr->size()) != outer + 1 || data->size() != indices->size()) {
         return damaged("the sparse matrix is inconsistent");
     }
+    // NaN and negative values are no position (their cast to an unsigned type would be undefined)
+    const auto position = [](double value) {
+        return value >= 0.0 && value < 9.2e18 ? static_cast<std::size_t>(value) : std::numeric_limits<std::size_t>::max();
+    };
     std::vector<Eigen::Triplet<double>> triplets;
     for (std::int64_t o = 0; o < outer; ++o) {
-        const auto begin = static_cast<std::size_t>((*indptr)[static_cast<std::size_t>(o)]);
-        const auto end = static_cast<std::size_t>((*indptr)[static_cast<std::size_t>(o) + 1]);
+        const std::size_t begin = position((*indptr)[static_cast<std::size_t>(o)]);
+        const std::size_t end = position((*indptr)[static_cast<std::size_t>(o) + 1]);
         if (begin > end || end > data->size()) {
             return damaged("the sparse matrix is inconsistent");
         }
         for (std::size_t k = begin; k < end; ++k) {
-            const auto i = static_cast<std::int64_t>((*indices)[k]);
-            if (i < 0 || i >= inner) {
+            const double index = (*indices)[k];
+            if (!(index >= 0.0 && index < static_cast<double>(inner))) {
+                return damaged("a sparse index is outside the matrix");
+            }
+            const auto i = static_cast<std::int64_t>(index);
+            if (i >= inner) {
                 return damaged("a sparse index is outside the matrix");
             }
             triplets.emplace_back(static_cast<Eigen::Index>(csc ? i : o), static_cast<Eigen::Index>(csc ? o : i), (*data)[k]);

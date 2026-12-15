@@ -60,6 +60,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -297,6 +298,7 @@ struct SnirfSpec
     bool positions2D = false;
     int lists = 2;
     int source = 1;
+    int firstWavelength = 1; /**< The wavelengthIndex of the first list, one more for each next. */
     std::string dataUnit;
     std::vector<std::string> labels = {"HbO", "HbR"};
     std::vector<int> typeIndex = {1, 2};
@@ -345,7 +347,7 @@ std::filesystem::path write_snirf(const TemporaryDirectory& dir, const std::stri
             HDF5WriteGroup& list = data.createGroup(std::format("measurementList{}", l + 1));
             snirf_number(list, "sourceIndex", spec.source);
             snirf_number(list, "detectorIndex", 1);
-            snirf_number(list, "wavelengthIndex", l + 1);
+            snirf_number(list, "wavelengthIndex", l + spec.firstWavelength);
             snirf_number(list, "dataType", spec.dataType);
             snirf_number(list, "dataTypeIndex", spec.typeIndex[static_cast<std::size_t>(l)]);
             if (spec.dataType == 99999) {
@@ -625,6 +627,10 @@ void TestIoSnirfPython::readsEveryKindOfSnirfData()
     MNE_VERIFY(fails("moment.snirf", [](SnirfSpec& s) { s.dataType = 301; }, ErrorCode::Format));
     MNE_VERIFY(fails("order.snirf", [](SnirfSpec& s) { s.dataType = 301; s.moments = {3, 4}; }, ErrorCode::Unsupported));
     MNE_VERIFY(fails("label.snirf", [](SnirfSpec& s) { s.dataType = 99999; s.labels = {"mua", "mua"}; }, ErrorCode::Unsupported));
+    // A wavelength index beyond the wavelengths and a wavelength that is no number: the channel name has no wavelength
+    MNE_VERIFY(fails("wavelength.snirf", [](SnirfSpec& s) { s.firstWavelength = 2; }, ErrorCode::Format));
+    MNE_VERIFY(fails("odwavelength.snirf", [](SnirfSpec& s) { s.dataType = 99999; s.labels = {"dOD", "dOD"}; s.firstWavelength = 0; }, ErrorCode::Format));
+    MNE_VERIFY(fails("nanwavelength.snirf", [](SnirfSpec& s) { s.wavelengths = {760, std::numeric_limits<double>::quiet_NaN()}; }, ErrorCode::Format));
     const std::filesystem::path notSnirf = dir.file_path("empty.snirf");
     HDF5Writer empty;
     empty.root().createGroup("nirs");

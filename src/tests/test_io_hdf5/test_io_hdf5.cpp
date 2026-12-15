@@ -44,6 +44,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -1163,6 +1164,11 @@ void TestIOHDF5::convertsH5ioObjects()
     MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 1})).toSparseMatrix().error().code, ErrorCode::Format);
     MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 2, 1})).toSparseMatrix().error().code, ErrorCode::Format);
     MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({5}), ints({0, 1, 1})).toSparseMatrix().error().code, ErrorCode::Format);
+    // Positions that are no index (NaN, negative), and a shape beyond the int of Eigen's indices
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), HDF5Value::fromFloats({nan}, {1}), ints({0, 1, 1})).toSparseMatrix().error().code, ErrorCode::Format);
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, 2, HDF5Value::fromFloats({1}, {1}), ints({0}), HDF5Value::fromFloats({-1, 1, 1}, {3})).toSparseMatrix().error().code, ErrorCode::Format);
+    MNE_COMPARE(H5ioValue::sparse("csr_matrix", 2, std::int64_t{1} << 33, HDF5Value::fromFloats({1}, {1}), ints({0}), ints({0, 1, 1})).toSparseMatrix().error().code, ErrorCode::Unsupported);
     // Objects nested beyond h5io's depth are not written
     H5ioValue deep = H5ioValue::list();
     for (int i = 0; i < 80; ++i) {

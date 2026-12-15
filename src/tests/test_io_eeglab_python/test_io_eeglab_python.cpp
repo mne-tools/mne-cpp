@@ -59,6 +59,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -511,6 +512,23 @@ void TestIoEeglabPython::readsMatlabValuesOfEveryClass()
     MNE_VERIFY(!is_mat_v73(v5));
     MNE_COMPARE(read_mat_v73(v5).error().code, ErrorCode::Unsupported);
     MNE_COMPARE(read_raw_eeglab(v5).error().code, ErrorCode::Unsupported);
+
+    // Damaged sizes are not allocated: a sparse matrix of 2^40 rows (held dense), an empty array whose dimensions
+    // multiply past 2^64 to zero
+    write_mat(dir.file_path("huge.mat"), [](HDF5WriteGroup& root) {
+        HDF5WriteGroup& huge = root.createGroup("s");
+        huge.setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+        huge.setAttribute("MATLAB_sparse", HDF5Value::fromUnsigned({std::uint64_t{1} << 40}, {}));
+        huge.createDataset("jc", HDF5Value::fromUnsigned({0, 0, 0}, {3}));
+    });
+    MNE_COMPARE(read_mat_v73(dir.file_path("huge.mat")).error().code, ErrorCode::Unsupported);
+    write_mat(dir.file_path("wraps.mat"), [](HDF5WriteGroup& root) {
+        HDF5WriteDataset& wraps = root.createDataset("e", HDF5Value::fromFloats({4294967296.0, 4294967296.0}, {2}));
+        wraps.setAttribute("MATLAB_class", HDF5Value::fromString("double"));
+        wraps.setAttribute("MATLAB_empty", HDF5Value::fromUnsigned({1}, {}, HDF5Datatype::integer(1, false)));
+    });
+    const auto wraps = read_mat_v73(dir.file_path("wraps.mat"));
+    MNE_VERIFY(wraps && wraps->size() == 1 && wraps->front().second.isEmpty() && wraps->front().second.dims() == std::vector<std::uint64_t>({0, 0}));
 }
 
 //=============================================================================================================
@@ -581,6 +599,24 @@ void TestIoEeglabPython::readsEeglabFieldsAndDataFiles()
     MNE_VERIFY(fails("nodata_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); }, ErrorCode::Format, true));
     MNE_VERIFY(fails("baddata_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); mat_double(root, "data", samples, 2, 4); }, ErrorCode::Format, true));
     MNE_VERIFY(fails("nofdt_epochs.set", [&](HDF5WriteGroup& root) { eeglab_fields(root, 100.0, 2); mat_text(root, "data", "none.fdt"); }, ErrorCode::Io, true));
+    // Counts that are no counts or far beyond the data: refused before anything is sized from them
+    const auto counts = [](double nbchan, double pnts, double trials) {
+        return [=](HDF5WriteGroup& root) {
+            mat_double(root, "srate", {100.0}, 1, 1);
+            mat_double(root, "nbchan", {nbchan}, 1, 1);
+            mat_double(root, "pnts", {pnts}, 1, 1);
+            mat_double(root, "trials", {trials}, 1, 1);
+            mat_double(root, "data", {1, 2, 3, 4, 5, 6, 7, 8}, 2, 4);
+        };
+    };
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    MNE_VERIFY(fails("nan_nbchan.set", counts(nan, 4, 1), ErrorCode::Format, false));
+    MNE_VERIFY(fails("huge_nbchan.set", counts(1e12, 4, 1), ErrorCode::Format, false));
+    MNE_VERIFY(fails("nan_pnts.set", counts(2, nan, 1), ErrorCode::Format, false));
+    MNE_VERIFY(fails("huge_pnts.set", counts(2, 1e300, 1), ErrorCode::Format, false));
+    MNE_VERIFY(fails("huge_trials.set", counts(2, 4, 1e12), ErrorCode::Format, true));
+    MNE_VERIFY(fails("huge_pnts_epochs.set", counts(2, 1e15, 2), ErrorCode::Format, true));
+    MNE_VERIFY(fails("nan_trials.set", counts(2, 4, nan), ErrorCode::InvalidArgument, true));
 
     // Epochs without events get the event "unknown", as MNE-Python's; their data in the file and in a .fdt file
     std::vector<double> trials = samples;

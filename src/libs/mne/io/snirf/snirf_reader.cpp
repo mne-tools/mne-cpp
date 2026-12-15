@@ -96,6 +96,22 @@ std::optional<double> number_at(const HDF5Group& root, const std::string& path)
     return numbers && !numbers->empty() ? std::optional<double>(numbers->front()) : std::nullopt;
 }
 
+/**
+ * A number of the file truncated to an int as Python's int(), or nothing unless it is finite and within the range of
+ * an int: a cast of NaN or of a value beyond the range is undefined (and gives other values on x86 than on ARM).
+ */
+std::optional<int> int_of(double value)
+{
+    return std::abs(value) < 2147483648.0 ? std::optional<int>(static_cast<int>(value)) : std::nullopt;
+}
+
+/** The first number of a dataset as int_of(), or @p fallback if there is none. */
+std::optional<int> int_at(const HDF5Group& root, const std::string& path, int fallback)
+{
+    const std::optional<double> value = number_at(root, path);
+    return value ? int_of(*value) : std::optional<int>(fallback);
+}
+
 /** The first string of a dataset (bytes decoded as UTF-8). */
 std::optional<std::string> text_at(const HDF5Group& root, const std::string& path)
 {
@@ -335,13 +351,17 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
     if (root.contains("nirs/data2")) {
         Log::warning("SNIRF: {} holds several data blocks; only the first is read, as MNE-Python does", utf8_from_path(path.filename()));
     }
-    const int dataType = static_cast<int>(number_at(root, "nirs/data1/measurementList1/dataType").value_or(0));
+    const int dataType = int_at(root, "nirs/data1/measurementList1/dataType", 0).value_or(0);
     if (dataType != kCwAmplitude && dataType != kTdGatedAmplitude && dataType != kTdMomentsAmplitude && dataType != kProcessed) {
         return std::unexpected(Error(ErrorCode::Unsupported, std::format("{}: SNIRF data type {} is not read (1, 201, 301, 99999)", utf8_from_path(path.filename()), dataType)));
     }
     auto series = root.dataset("nirs/data1/dataTimeSeries");
     if (!series || series->dataspace().dims().size() != 2) {
         return damaged(path, "dataTimeSeries is not samples x channels");
+    }
+    // The samples are counted in a long (32 bits on Windows)
+    if (series->dataspace().dims()[0] > static_cast<std::uint64_t>(std::numeric_limits<long>::max())) {
+        return std::unexpected(Error(ErrorCode::Unsupported, std::format("{}: {} samples are more than MNE-CPP counts", utf8_from_path(path.filename()), series->dataspace().dims()[0])));
     }
     const auto nSamples = static_cast<long>(series->dataspace().dims()[0]);
     const auto nColumns = static_cast<std::size_t>(series->dataspace().dims()[1]);
@@ -372,7 +392,11 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
 
     std::vector<double> wavelengths;
     for (const double w : numbers_at(root, "nirs/probe/wavelengths")) {
-        wavelengths.push_back(static_cast<double>(static_cast<int>(w)));
+        const std::optional<int> nm = int_of(w);
+        if (!nm) {
+            return damaged(path, "a wavelength is not a number of nanometres");
+        }
+        wavelengths.push_back(static_cast<double>(*nm));
     }
     if (wavelengths.size() < 2) {
         return damaged(path, std::format("it holds {} wavelengths; MNE-Python requires at least two", wavelengths.size()));
@@ -440,7 +464,7 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
     if (manufacturer == "Gowerlabs") {
         frame = FIFFV_COORD_HEAD;
     } else if (const auto f = number_at(root, "nirs/metaDataTags/MNE_coordFrame")) {
-        frame = static_cast<std::int32_t>(*f);
+        frame = int_of(*f).value_or(FIFFV_COORD_UNKNOWN);
     }
 
     const std::optional<double> scale = data_unit_scale(text_at(root, "nirs/data1/measurementList1/dataUnit").value_or(std::string()));
@@ -456,11 +480,16 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
     m_cals.clear();
     for (std::size_t c = 0; c < lists.size(); ++c) {
         const std::string base = "nirs/data1/" + lists[c] + "/";
-        const int s = static_cast<int>(number_at(root, base + "sourceIndex").value_or(0));
-        const int d = static_cast<int>(number_at(root, base + "detectorIndex").value_or(0));
-        const int w = static_cast<int>(number_at(root, base + "wavelengthIndex").value_or(1));
+        const int s = int_at(root, base + "sourceIndex", 0).value_or(0);
+        const int d = int_at(root, base + "detectorIndex", 0).value_or(0);
+        const int w = int_at(root, base + "wavelengthIndex", 1).value_or(0);
         if (s < 1 || d < 1) {
             return damaged(path, std::format("{} has no source or detector", lists[c]));
+        }
+        // The wavelength of the channel names (a NaN would have no int to show)
+        const bool needsWavelength = dataType == kCwAmplitude || dataType == kTdGatedAmplitude || dataType == kTdMomentsAmplitude;
+        if (needsWavelength && (w < 1 || static_cast<std::size_t>(w) > wavelengths.size())) {
+            return damaged(path, std::format("{} has no wavelength (wavelengthIndex {})", lists[c], w));
         }
         std::string name = std::format("S{}_D{}", s, d);
         std::string type;
@@ -474,7 +503,7 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
             if (dataType == kCwAmplitude) {
                 type = "fnirs_cw_amplitude";
             } else if (dataType == kTdGatedAmplitude) {
-                const auto bin = static_cast<std::size_t>(number_at(root, base + "dataTypeIndex").value_or(0));
+                const auto bin = static_cast<std::size_t>(std::max(int_at(root, base + "dataTypeIndex", 0).value_or(0), 0));
                 if (bin < 1 || bin > delays.size() || bin > delayWidths.size()) {
                     return damaged(path, std::format("{} has no time delay", lists[c]));
                 }
@@ -482,11 +511,11 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
                 type = "fnirs_td_gated_amplitude";
                 loc10 = delays[bin - 1] * delayWidths[bin - 1];
             } else {
-                const auto moment = static_cast<std::size_t>(number_at(root, base + "dataTypeIndex").value_or(0));
+                const auto moment = static_cast<std::size_t>(std::max(int_at(root, base + "dataTypeIndex", 0).value_or(0), 0));
                 if (moment < 1 || moment > momentOrders.size()) {
                     return damaged(path, std::format("{} has no moment order", lists[c]));
                 }
-                const int order = static_cast<int>(momentOrders[moment - 1]);
+                const int order = int_of(momentOrders[moment - 1]).value_or(-1);
                 if (order < 0 || order > 2) {
                     return std::unexpected(Error(ErrorCode::Unsupported, std::format("{}: moment order {} is not read", utf8_from_path(path.filename()), order)));
                 }
@@ -503,6 +532,9 @@ Expected<void> SNIRFReader::load(const std::filesystem::path& path)
                 id.replace(at, 3, "fnirs_od");
             }
             if (id == "fnirs_od") {
+                if (std::isnan(wavelength)) {
+                    return damaged(path, std::format("{} has no wavelength (wavelengthIndex {})", lists[c], w));
+                }
                 name += std::format(" {}", static_cast<int>(wavelength));
                 loc9 = wavelength;
             } else if (id == "hbo" || id == "hbr") {

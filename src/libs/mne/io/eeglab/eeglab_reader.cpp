@@ -55,6 +55,10 @@ using namespace mne;
 namespace
 {
 
+/** The most channels and samples (per channel and epoch) a file may claim before the data is checked. */
+constexpr double kMaxChannels = 1 << 20;
+constexpr double kMaxSamples = 1ULL << 40;
+
 /** EEGLAB stores µV; MNE-Python's CAL. */
 constexpr double kCal = 1e-6;
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
@@ -100,6 +104,20 @@ public:
     {
         const MATLABValue* v = get(name);
         return v != nullptr ? v->scalar(fallback) : fallback;
+    }
+
+    /**
+     * A count of the file (EEG.nbchan, EEG.pnts, EEG.trials) truncated as Python's int(), or nothing unless it is
+     * finite and within [0, @p max]: a cast of NaN or of a value beyond the range is undefined (and gives other values
+     * on x86 than on ARM), and a damaged count must not size an allocation.
+     */
+    std::optional<Eigen::Index> count(std::string_view name, double fallback, double max) const
+    {
+        const double value = std::trunc(number(name, fallback));
+        if (!std::isfinite(value) || value < 0.0 || value > max) {
+            return std::nullopt;
+        }
+        return static_cast<Eigen::Index>(value);
     }
 
 private:
@@ -182,9 +200,10 @@ std::optional<double> units_scale(const std::string& units, double meanRadius)
 /** The measurement info of a data set: channels, sfreq, positions and digitization points (MNE-Python's _get_info). */
 Expected<Info> info_of(const EEGStruct& eeg, const EEGLABOptions& options, const std::filesystem::path& path)
 {
-    const auto nbchan = static_cast<int>(eeg.number("nbchan", 1));
+    const std::optional<Eigen::Index> channels = eeg.count("nbchan", 1, kMaxChannels);
+    const auto nbchan = static_cast<int>(channels.value_or(0));
     const double srate = eeg.number("srate", 0.0);
-    if (srate <= 0.0 || nbchan <= 0) {
+    if (!(srate > 0.0) || !std::isfinite(srate) || nbchan <= 0) {
         return damaged(path, "it has no sampling rate or channels (EEG.srate, EEG.nbchan)");
     }
     const MATLABValue* chanlocs = eeg.get("chanlocs");
@@ -405,7 +424,7 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
     if (!eeg) {
         return std::unexpected(eeg.error());
     }
-    if (static_cast<int>(eeg->number("trials", 1)) != 1) {
+    if (eeg->count("trials", 1, kMaxSamples) != 1) {
         return std::unexpected(Error(ErrorCode::Unsupported, std::format("{} holds {} trials; read it with read_epochs_eeglab", utf8_from_path(path.filename()), eeg->number("trials", 1))));
     }
     auto info = info_of(*eeg, options, path);
@@ -413,7 +432,12 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
         return std::unexpected(info.error());
     }
     const auto nbchan = static_cast<Eigen::Index>(info->chs.size());
-    const auto pnts = static_cast<long>(eeg->number("pnts", 1));
+    // The samples are counted in a long (32 bits on Windows)
+    const std::optional<Eigen::Index> samples = eeg->count("pnts", 1, std::min(kMaxSamples, static_cast<double>(std::numeric_limits<long>::max())));
+    if (!samples) {
+        return damaged(path, "EEG.pnts is not a number of samples");
+    }
+    const auto pnts = static_cast<long>(*samples);
     const MATLABValue* data = eeg->get("data");
     if (data == nullptr) {
         return damaged(path, "it has no EEG.data");
@@ -432,7 +456,7 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
             return damaged(m_fdt, std::format("it holds fewer than {} x {} samples", nbchan, pnts));
         }
     } else {
-        if (!data->isNumeric() || data->dims().size() < 2 || static_cast<Eigen::Index>(data->dims()[0]) != nbchan || data->numbers().size() != static_cast<std::size_t>(nbchan * pnts)) {
+        if (!data->isNumeric() || data->dims().size() < 2 || data->dims()[0] != static_cast<std::uint64_t>(nbchan) || data->numbers().size() / static_cast<std::size_t>(nbchan) != static_cast<std::size_t>(pnts) || data->numbers().size() % static_cast<std::size_t>(nbchan) != 0) {
             return damaged(path, std::format("EEG.data is not {} channels x {} samples", nbchan, pnts));
         }
         m_data = Eigen::Map<const Eigen::MatrixXd>(data->numbers().data(), nbchan, pnts) * kCal;
@@ -563,7 +587,7 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
     if (!eeg) {
         return std::unexpected(eeg.error());
     }
-    const auto trials = static_cast<Eigen::Index>(eeg->number("trials", 1));
+    const Eigen::Index trials = eeg->count("trials", 1, kMaxSamples).value_or(0);
     if (trials <= 1) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("{} holds no epochs (trials < 2); read it with read_raw_eeglab", utf8_from_path(path.filename()))));
     }
@@ -572,8 +596,32 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
         return std::unexpected(info.error());
     }
     const auto nbchan = static_cast<Eigen::Index>(info->chs.size());
-    const auto pnts = static_cast<Eigen::Index>(eeg->number("pnts", 1));
+    const Eigen::Index pnts = eeg->count("pnts", 1, kMaxSamples).value_or(0);
     const double srate = eeg->number("srate", 1.0);
+    // The data before anything is sized from the counts: they must describe what the file holds
+    const MATLABValue* data = eeg->get("data");
+    if (data == nullptr) {
+        return damaged(path, "it has no EEG.data");
+    }
+    const auto perTrial = static_cast<std::uint64_t>(nbchan) * static_cast<std::uint64_t>(pnts);
+    if (pnts < 1 || perTrial > std::numeric_limits<std::uint64_t>::max() / 4 / static_cast<std::uint64_t>(trials)) {
+        return damaged(path, std::format("EEG.data is not {} x {} x {}", nbchan, pnts, trials));
+    }
+    const std::uint64_t total = perTrial * static_cast<std::uint64_t>(trials);
+    std::optional<std::filesystem::path> fdt;
+    if (data->matlabClass() == MATLABClass::Char) {
+        auto found = fdt_of(path, data->text());
+        if (!found) {
+            return std::unexpected(found.error());
+        }
+        std::error_code ec;
+        if (std::filesystem::file_size(*found, ec) < total * 4 || ec) {
+            return damaged(*found, std::format("it holds fewer than {} x {} x {} samples", nbchan, pnts, trials));
+        }
+        fdt = *std::move(found);
+    } else if (!data->isNumeric() || data->numbers().size() != total) {
+        return damaged(path, std::format("EEG.data is not {} x {} x {}", nbchan, pnts, trials));
+    }
 
     // The events of the epochs, as EpochsEEGLAB: the event types of an epoch joined with "/", the latency of its
     // first event, ids in the order the names appear
@@ -621,33 +669,25 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
         for (Eigen::Index i = 0; i < trials; ++i) {
             const auto k = static_cast<std::size_t>(i);
             const int previous = i > 0 && latencies[k] - latencies[k - 1] == 1.0 ? idOf(names[k - 1]) : 0;
-            // numpy's assignment of a float to an int array truncates toward zero
+            // numpy's assignment of a float to an int array truncates toward zero; NaN and values beyond an int have
+            // no such value (the cast would be undefined)
+            if (!(std::abs(latencies[k]) < 2147483648.0)) {
+                return damaged(path, std::format("the latency of epoch {} is not a sample", i + 1));
+            }
             out.events.row(i) << static_cast<int>(latencies[k]), previous, idOf(names[k]);
         }
     }
 
     // The data: channels x samples x trials, column-major
-    const MATLABValue* data = eeg->get("data");
-    if (data == nullptr) {
-        return damaged(path, "it has no EEG.data");
-    }
-    const auto total = static_cast<std::size_t>(nbchan * pnts * trials);
     std::vector<double> values;
-    if (data->matlabClass() == MATLABClass::Char) {
-        auto fdt = fdt_of(path, data->text());
-        if (!fdt) {
-            return std::unexpected(fdt.error());
-        }
+    if (fdt) {
         std::ifstream in(*fdt, std::ios::binary);
-        std::vector<float> floats(total);
+        std::vector<float> floats(static_cast<std::size_t>(total));
         if (!in.read(reinterpret_cast<char*>(floats.data()), static_cast<std::streamsize>(total * 4))) {
             return damaged(*fdt, std::format("it holds fewer than {} x {} x {} samples", nbchan, pnts, trials));
         }
         values.assign(floats.begin(), floats.end());
     } else {
-        if (!data->isNumeric() || data->numbers().size() != total) {
-            return damaged(path, std::format("EEG.data is not {} x {} x {}", nbchan, pnts, trials));
-        }
         values = data->numbers();
     }
     const double xmin = eeg->number("xmin", 0.0);
