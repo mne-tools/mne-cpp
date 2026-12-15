@@ -246,6 +246,14 @@ std::optional<int> mne::to_int(std::string_view text)
 
 std::filesystem::path mne::path_from_utf8(std::string_view utf8)
 {
+#ifdef _WIN32
+    // Windows names are UTF-16, and the conversion throws on bytes that are not UTF-8: such a name (a legacy 8-bit
+    // one, or damaged) is taken as Latin-1
+    if (!is_utf8(utf8)) {
+        const std::string converted = latin1_to_utf8(utf8);
+        return std::filesystem::path(std::u8string(converted.begin(), converted.end()));
+    }
+#endif
     return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
 }
 

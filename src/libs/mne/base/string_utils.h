@@ -119,7 +119,8 @@ BASESHARED_EXPORT std::optional<int> to_int(std::string_view text);
 /**
  * @param[in] utf8   A path in UTF-8.
  *
- * @return The path; unlike std::filesystem::path(std::string), correct for non-ASCII names on Windows too.
+ * @return The path; unlike std::filesystem::path(std::string), correct for non-ASCII names on Windows too. On
+ *         Windows, bytes that are not UTF-8 are taken as Latin-1 (where the conversion of std::filesystem throws).
  */
 BASESHARED_EXPORT std::filesystem::path path_from_utf8(std::string_view utf8);
 

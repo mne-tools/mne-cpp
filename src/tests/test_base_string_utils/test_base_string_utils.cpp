@@ -356,6 +356,14 @@ void TestUtilsStringUtils::utf8PathsRoundTrip()
     MNE_VERIFY(std::filesystem::exists(dir.path() / std::filesystem::path(name)));
     MNE_COMPARE(utf8_from_path(path.filename()), nameUtf8);
     MNE_COMPARE(utf8_from_path(path.extension()), std::string(".fif"));
+
+    // A name that is not UTF-8 (from a damaged or legacy file) is a path too: Latin-1 on Windows, the bytes elsewhere
+    const std::filesystem::path legacy = path_from_utf8("caf\xe9.fdt");
+#ifdef _WIN32
+    MNE_COMPARE(utf8_from_path(legacy), std::string("caf\xc3\xa9.fdt"));
+#else
+    MNE_COMPARE(utf8_from_path(legacy), std::string("caf\xe9.fdt"));
+#endif
 }
 
 //=============================================================================================================
