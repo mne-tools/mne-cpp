@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 372,
+    "directories": 379,
     "registration": {
-      "unconditional": 367,
+      "unconditional": 374,
       "conditional": 4,
       "unregistered": 1
     },
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 53,
-      "test-data": 131
+      "sample-data": 56,
+      "test-data": 133
     },
     "gui": 3,
-    "with_qskip": 108,
+    "with_qskip": 111,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -96,6 +96,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -110,6 +111,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -153,6 +155,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -161,14 +164,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -464,6 +471,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -478,6 +486,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -521,6 +530,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -529,14 +539,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -832,6 +846,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -846,6 +861,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -889,6 +905,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -897,14 +914,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -1200,6 +1221,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1214,6 +1236,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -1257,6 +1280,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -1265,14 +1289,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -1568,6 +1596,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1582,6 +1611,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -1625,6 +1655,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -1633,14 +1664,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -1936,6 +1971,7 @@
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
           "test_dsp_decoder_io_python",
+          "test_dsp_eog_regression_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1950,6 +1986,7 @@
           "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
+          "test_dsp_tfr_io_python",
           "test_dsp_universal_brain_preprocessor",
           "test_dsp_universal_brain_python",
           "test_engine_api",
@@ -1993,6 +2030,7 @@
           "test_hpi_sensor_set",
           "test_inspect_library",
           "test_inspect_profile",
+          "test_inv_beamformer_io_python",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -2001,14 +2039,18 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
+          "test_inv_source_estimate_h5_python",
+          "test_inv_source_morph_io_python",
           "test_inv_source_placement",
           "test_io_bci2000",
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_eeglab_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
           "test_io_read_raw",
+          "test_io_snirf_python",
           "test_launcher_background",
           "test_launcher_window",
           "test_lcmv_python",
@@ -5822,6 +5864,39 @@
       ]
     },
     {
+      "name": "test_dsp_eog_regression_io_python",
+      "cmake": "src/tests/test_dsp_eog_regression_io_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_eog_regression_io_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_dsp_filter_chpi",
       "cmake": "src/tests/test_dsp_filter_chpi/CMakeLists.txt",
       "registration": {
@@ -6707,6 +6782,42 @@
         "DenormalFlushScope",
         "FIRStreamFilter",
         "RecursiveCovariance"
+      ]
+    },
+    {
+      "name": "test_dsp_tfr_io_python",
+      "cmake": "src/tests/test_dsp_tfr_io_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_tfr_io_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "EpochsSpectrum",
+        "EpochsTFR"
       ]
     },
     {
@@ -9691,6 +9802,42 @@
       "registry_classes": []
     },
     {
+      "name": "test_inv_beamformer_io_python",
+      "cmake": "src/tests/test_inv_beamformer_io_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_beamformer_io_python"
+      ],
+      "labels": [
+        "parity",
+        "requires-data",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_inv_channel_selection",
       "cmake": "src/tests/test_inv_channel_selection/CMakeLists.txt",
       "registration": {
@@ -10165,6 +10312,81 @@
       "registry_classes": []
     },
     {
+      "name": "test_inv_source_estimate_h5_python",
+      "cmake": "src/tests/test_inv_source_estimate_h5_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_source_estimate_h5_python"
+      ],
+      "labels": [
+        "parity",
+        "requires-data",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "MixedSourceEstimate"
+      ]
+    },
+    {
+      "name": "test_inv_source_morph_io_python",
+      "cmake": "src/tests/test_inv_source_morph_io_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_source_morph_io_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SourceMorphSettings"
+      ]
+    },
+    {
       "name": "test_inv_source_placement",
       "cmake": "src/tests/test_inv_source_placement/CMakeLists.txt",
       "registration": {
@@ -10445,6 +10667,46 @@
       ]
     },
     {
+      "name": "test_io_eeglab_python",
+      "cmake": "src/tests/test_io_eeglab_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_eeglab_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "EEGLABEpochs",
+        "EEGLABOptions",
+        "EEGLABReader",
+        "MATLABValue"
+      ]
+    },
+    {
       "name": "test_io_hdf5",
       "cmake": "src/tests/test_io_hdf5/CMakeLists.txt",
       "registration": {
@@ -10559,6 +10821,43 @@
       "registry_classes": [
         "RawReader",
         "RawReaderSource"
+      ]
+    },
+    {
+      "name": "test_io_snirf_python",
+      "cmake": "src/tests/test_io_snirf_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_snirf_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SNIRFReader"
       ]
     },
     {

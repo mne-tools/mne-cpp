@@ -3,23 +3,23 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 605,
-    "exported_free_functions": 512,
-    "registered_classes": 878,
+    "exported_classes": 614,
+    "exported_free_functions": 520,
+    "registered_classes": 887,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 788,
+    "registered_with_test": 797,
     "registered_test_unresolved": 0,
     "registered_with_example": 638,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 144,
+    "registered_with_python_equiv": 150,
     "registered_without_api_page": 0,
-    "with_snippet": 685,
-    "public_api_units": 883,
+    "with_snippet": 688,
+    "public_api_units": 892,
     "example_eligible": 640,
-    "example_exempt": 243,
+    "example_exempt": 252,
     "eligible_backed_by_registry_example": 635,
     "eligible_used_by_some_example": 15,
     "examples_on_disk": 95,
@@ -72,13 +72,13 @@
       "with_snippet": 31
     },
     "dsp": {
-      "public": 73,
-      "registered": 73,
-      "with_test": 71,
+      "public": 75,
+      "registered": 75,
+      "with_test": 73,
       "eligible": 65,
       "eligible_with_registry_example": 65,
       "eligible_used_by_example": 0,
-      "with_snippet": 68
+      "with_snippet": 70
     },
     "engine": {
       "public": 112,
@@ -108,18 +108,18 @@
       "with_snippet": 27
     },
     "inv": {
-      "public": 52,
-      "registered": 49,
-      "with_test": 33,
+      "public": 54,
+      "registered": 51,
+      "with_test": 35,
       "eligible": 47,
       "eligible_with_registry_example": 44,
       "eligible_used_by_example": 0,
-      "with_snippet": 47
+      "with_snippet": 48
     },
     "io": {
-      "public": 48,
-      "registered": 48,
-      "with_test": 30,
+      "public": 53,
+      "registered": 53,
+      "with_test": 35,
       "eligible": 35,
       "eligible_with_registry_example": 35,
       "eligible_used_by_example": 2,
@@ -2177,6 +2177,46 @@
     {
       "name": "write_h5io",
       "header": "io/hdf5/h5io.h",
+      "library": "io"
+    },
+    {
+      "name": "info_from_h5io",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "h5io_from_info",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "projections_from_h5io",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "h5io_from_projections",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "covariance_from_h5io",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "h5io_from_covariance",
+      "header": "io/hdf5/h5io_info.h",
+      "library": "io"
+    },
+    {
+      "name": "is_mat_v73",
+      "header": "io/matlab/matlab_file.h",
+      "library": "io"
+    },
+    {
+      "name": "read_mat_v73",
+      "header": "io/matlab/matlab_file.h",
       "library": "io"
     },
     {
@@ -8422,6 +8462,27 @@
       "exempt_reason": null
     },
     {
+      "name": "EpochsTFR",
+      "header": "dsp/tfr/average_tfr.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_tfr_io_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
+      ],
+      "api_page": "doc/website/docs/api/dsp/epochs-tfr.mdx",
+      "python_equiv": "mne.time_frequency.EpochsTFR",
+      "example_eligible": false,
+      "exempt_reason": "registry: The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+    },
+    {
       "name": "CrossSpectralDensity",
       "header": "dsp/tfr/cross_spectral_density.h",
       "library": "dsp",
@@ -8483,6 +8544,27 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "EpochsSpectrum",
+      "header": "dsp/tfr/spectrum.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_tfr_io_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_analysis/main.cpp#welch_psd_compute"
+      ],
+      "api_page": "doc/website/docs/api/dsp/epochs-spectrum.mdx",
+      "python_equiv": "mne.time_frequency.EpochsSpectrum",
+      "example_eligible": false,
+      "exempt_reason": "registry: The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
     },
     {
       "name": "Spectrum",
@@ -12678,6 +12760,25 @@
       "exempt_reason": null
     },
     {
+      "name": "MixedSourceEstimate",
+      "header": "inv/mixed_source_estimate.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_inv_source_estimate_h5_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/inv/mixed-source-estimate.mdx",
+      "python_equiv": "mne.MixedSourceEstimate",
+      "example_eligible": false,
+      "exempt_reason": "registry: A source estimate of a mixed source space as MNE-Python's MixedSourceEstimate (T29.2), which read_source_estimate_h5() reads from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
+    },
+    {
       "name": "SourceMorph",
       "header": "inv/morph/source_morph.h",
       "library": "inv",
@@ -12697,6 +12798,27 @@
       "python_equiv": "mne.SourceMorph",
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "SourceMorphSettings",
+      "header": "inv/morph/source_morph.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_inv_source_morph_io_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_inv_api/main.cpp#source_morph_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/source-morph-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
     },
     {
       "name": "NoiseWhitener",
@@ -13548,6 +13670,63 @@
       "exempt_reason": null
     },
     {
+      "name": "EEGLABEpochs",
+      "header": "io/eeglab/eeglab_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_eeglab_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/eeglab-epochs.mdx",
+      "python_equiv": "mne.read_epochs_eeglab",
+      "example_eligible": false,
+      "exempt_reason": "registry: The epochs read_epochs_eeglab() returns of an epoched EEGLAB file in MATLAB v7.3 format (T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+    },
+    {
+      "name": "EEGLABOptions",
+      "header": "io/eeglab/eeglab_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_eeglab_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/eeglab-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain parameter record of read_raw_eeglab() and read_epochs_eeglab() (eog, montage_units of MNE-Python's readers); exercised by test_io_eeglab_python."
+    },
+    {
+      "name": "EEGLABReader",
+      "header": "io/eeglab/eeglab_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_eeglab_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/eeglab-reader.mdx",
+      "python_equiv": "mne.io.read_raw_eeglab",
+      "example_eligible": false,
+      "exempt_reason": "registry: The RawReader of EEGLAB .set files in MATLAB v7.3 format (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+    },
+    {
       "name": "FIFFDataRef",
       "header": "io/fiff/fiff_data_ref.h",
       "library": "io",
@@ -14114,6 +14293,25 @@
       "exempt_reason": "registry: Writes HDF5 files h5py reads. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
     },
     {
+      "name": "MATLABValue",
+      "header": "io/matlab/matlab_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_eeglab_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/matlab-value.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A variable of a MATLAB v7.3 MAT-file (T29.3), the values read_mat_v73() gives the EEGLAB reader; exercised by test_io_eeglab_python against pymatreader's reading of the same files."
+    },
+    {
       "name": "RawReader",
       "header": "io/raw_reader.h",
       "library": "io",
@@ -14156,6 +14354,25 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "SNIRFReader",
+      "header": "io/snirf/snirf_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_snirf_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/snirf-reader.mdx",
+      "python_equiv": "mne.io.read_raw_snirf",
+      "example_eligible": false,
+      "exempt_reason": "registry: The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
     },
     {
       "name": "KMeans",

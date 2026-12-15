@@ -11,6 +11,7 @@
       "bids-validator-deno==3.0.2",
       "brainflow==5.23.0",
       "clang-tidy==22.1.8",
+      "dipy==1.12.1",
       "fastcov==1.17",
       "h5io==0.2.6",
       "h5py==3.16.0",
@@ -20,6 +21,7 @@
       "numpy==2.5.5",
       "pip==26.2.1",
       "pylsl==1.18.6",
+      "pymatreader==1.3.2",
       "scikit-learn==1.10.0",
       "scipy==1.18.1"
     ],
@@ -28,32 +30,32 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 414,
+    "claims": 437,
     "by_evidence": {
-      "cross-validated-static": 236,
+      "cross-validated-static": 258,
       "cross-validated-live": 1,
-      "tested": 175,
-      "unverified": 2
+      "tested": 174,
+      "unverified": 4
     },
     "by_claim": {
-      "equivalent": 147,
+      "equivalent": 160,
       "exceeds": 0,
-      "implemented": 174,
-      "partial": 93
+      "implemented": 180,
+      "partial": 97
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 70,
+        "cross-validated-static": 76,
         "cross-validated-live": 0,
         "tested": 72,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 166,
+        "cross-validated-static": 182,
         "cross-validated-live": 1,
-        "tested": 103,
-        "unverified": 0
+        "tested": 102,
+        "unverified": 2
       }
     },
     "tests_by_relation": {
@@ -88,6 +90,7 @@
         "test_dsp_decoder_io_python",
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
+        "test_dsp_eog_regression_io_python",
         "test_dsp_filter_python",
         "test_dsp_find_blinks",
         "test_dsp_fir_filter",
@@ -99,6 +102,7 @@
         "test_dsp_reconstruct_proj",
         "test_dsp_simulate",
         "test_dsp_spectrum",
+        "test_dsp_tfr_io_python",
         "test_dsp_universal_brain_python",
         "test_edf2fiff_rwr",
         "test_epochs",
@@ -123,17 +127,22 @@
         "test_fwd_source_space_ops_python",
         "test_fwd_source_space_python",
         "test_inspect_library",
+        "test_inv_beamformer_io_python",
         "test_inv_cov_python",
         "test_inv_eloreta_python",
         "test_inv_music_dipoles",
         "test_inv_raw_data_python",
         "test_inv_sample_results",
+        "test_inv_source_estimate_h5_python",
+        "test_inv_source_morph_io_python",
         "test_inv_source_placement",
         "test_inv_sparse",
         "test_io_bci2000",
         "test_io_bids_copyfile_mef",
         "test_io_bids_participants",
+        "test_io_eeglab_python",
         "test_io_read_raw",
+        "test_io_snirf_python",
         "test_lcmv_python",
         "test_math_multitaper",
         "test_ml_ubm_encoder_python",
@@ -186,19 +195,19 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **26.3 %",
+      "text": "parity: **28.1 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 26.3%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.1%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "MNE-Python APIs at parity, ratchet floor 25.9%",
+      "text": "MNE-Python APIs at parity, ratchet floor 28.1%",
       "status": "generated-with-denominator"
     },
     {
@@ -271,6 +280,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 795,
       "text": "parity (57.9 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 856,
+      "text": "Parity 243 -> 264 APIs (28.1 %",
       "status": "unsupported"
     }
   ],
@@ -1642,6 +1657,66 @@
       "tolerance": "1e-12"
     },
     {
+      "source": "classes",
+      "mne_cpp": "EpochsTFR",
+      "python": "mne.time_frequency.EpochsTFR",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EpochsSpectrum",
+      "python": "mne.time_frequency.EpochsSpectrum",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MixedSourceEstimate",
+      "python": "mne.MixedSourceEstimate",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_source_estimate_h5_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EEGLABReader",
+      "python": "mne.io.read_raw_eeglab",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_eeglab_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-12"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EEGLABEpochs",
+      "python": "mne.read_epochs_eeglab",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_eeglab_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-12"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SNIRFReader",
+      "python": "mne.io.read_raw_snirf",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_snirf_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14"
+    },
+    {
       "source": "parity",
       "mne_cpp": "mne::Epochs",
       "python": "mne.BaseEpochs",
@@ -1687,6 +1762,26 @@
       "test": "test_fs_annotation_labels",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MixedSourceEstimate, read_source_estimate_h5()",
+      "python": "mne.MixedSourceEstimate",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_source_estimate_h5_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MixedSourceEstimate (three rows per vertex)",
+      "python": "mne.MixedVectorSourceEstimate",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_source_estimate_h5_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
     },
     {
       "source": "parity",
@@ -1747,13 +1842,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::Beamformer",
+      "mne_cpp": "mne::Beamformer, read_beamformer(), write_beamformer()",
       "python": "mne.beamformer.Beamformer",
-      "claimed": "partial",
-      "equivalence": null,
-      "test": "test_lcmv_python",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_beamformer_io_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-06"
+      "tolerance": "1e-10"
     },
     {
       "source": "parity",
@@ -1851,6 +1946,16 @@
       "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_beamformer()",
+      "python": "mne.beamformer.read_beamformer",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_beamformer_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
     },
     {
       "source": "parity",
@@ -2666,6 +2771,16 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_epochs_eeglab()",
+      "python": "mne.io.read_epochs_eeglab",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_io_eeglab_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-12"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "read_dig_fif, read_digitizer_data",
       "python": "mne.io.read_fiducials",
       "claimed": "implemented",
@@ -2745,6 +2860,16 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_raw_eeglab(), EEGLABReader",
+      "python": "mne.io.read_raw_eeglab",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_io_eeglab_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-12"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "mne_eximia2fiff (CLI)",
       "python": "mne.io.read_raw_eximia",
       "claimed": "implemented",
@@ -2771,6 +2896,16 @@
       "equivalence": null,
       "test": "test_tool_conversion_extended",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_raw_snirf(), SNIRFReader",
+      "python": "mne.io.read_raw_snirf",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_io_snirf_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14"
     },
     {
       "source": "parity",
@@ -3335,6 +3470,16 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_eog_regression()",
+      "python": "mne.preprocessing.read_eog_regression",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eog_regression_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "mne::EOGRegression::fitApply",
       "python": "mne.preprocessing.regress_artifact",
       "claimed": "partial",
@@ -3407,6 +3552,16 @@
       "equivalence": null,
       "test": "test_inv_dipole_rap_mne",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_epochs_eeglab()",
+      "python": "mne.read_epochs_eeglab",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_io_eeglab_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-12"
     },
     {
       "source": "parity",
@@ -3488,12 +3643,23 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "SourceEstimate::read, read_w",
+      "mne_cpp": "SourceEstimate::read, read_w, read_source_estimate_h5()",
       "python": "mne.read_source_estimate",
-      "claimed": "partial",
-      "equivalence": null,
-      "test": "test_source_estimate_io",
-      "evidence": "tested"
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_source_estimate_h5_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_source_morph()",
+      "python": "mne.read_source_morph",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_source_morph_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",
@@ -3883,7 +4049,45 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "AverageTFR::morlet",
+      "mne_cpp": "EpochsSpectrum, read_spectrum(), write_spectrum()",
+      "python": "mne.time_frequency.EpochsSpectrum",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "EpochsSpectrum",
+      "python": "mne.time_frequency.EpochsSpectrumArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": null,
+      "evidence": "unverified"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "EpochsTFR, read_tfrs(), write_tfr()",
+      "python": "mne.time_frequency.EpochsTFR",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "EpochsTFR",
+      "python": "mne.time_frequency.EpochsTFRArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": null,
+      "evidence": "unverified"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "AverageTFR::morlet, read_tfrs()",
       "python": "mne.time_frequency.RawTFR",
       "claimed": "partial",
       "equivalence": null,
@@ -4020,6 +4224,36 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_csd()",
+      "python": "mne.time_frequency.read_csd",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_spectrum()",
+      "python": "mne.time_frequency.read_spectrum",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_tfrs()",
+      "python": "mne.time_frequency.read_tfrs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "Spectrogram::make_spectrogram",
       "python": "mne.time_frequency.stft",
       "claimed": "partial",
@@ -4076,6 +4310,16 @@
       "test": "test_dsp_multitaper",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "write_tfrs()",
+      "python": "mne.time_frequency.write_tfrs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",
