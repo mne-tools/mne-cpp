@@ -842,6 +842,9 @@
       "test_dsp_eog_regression": {
         "qt_free": true
       },
+      "test_dsp_eog_regression_io_python": {
+        "qt_free": true
+      },
       "test_dsp_filter_chpi": {
         "qt_free": true
       },

@@ -39,6 +39,7 @@
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it."
     },
     "mne_dsp": {
+      "artifacts/eog_regression_io.h": "Opt-in EOG regression files (TASK 29, T29.2): MNE-Python's EOGRegression in HDF5, which only the programs that read or write it include; it keeps the access header within its ceiling (66 headers).",
       "decoder_io.h": "Opt-in decoder files (TASK 29, T29.2): MNE-Python's CSP, SPoC, SSD and XdawnTransformer in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling (66 headers).",
       "tfr/tfr_io.h": "Opt-in time-frequency files (TASK 29, T29.2): MNE-Python's TFRs, spectra and cross-spectral densities in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling (66 headers)."
     },

@@ -126,6 +126,20 @@
         "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5": "1f94883659abe4cc6a0a505e88b6bd1277782dbe4304abc7e2ba37260971d608"
       }
     },
+    "test_dsp_eog_regression_io_python": {
+      "generators": [
+        "src/tests/test_dsp_eog_regression_io_python/data/make_eog_regression_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_eog_regression_io_python/data/eog_data.h5": "5c7711de410b79521679de73ab55da3957512a18dbc5d82feeb6f75618955618",
+        "src/tests/test_dsp_eog_regression_io_python/data/eog_oracle.json": "5b5ad19f4a513e1ca752e060819a455758a2a5f6bef7d5141fdcc96bc23bf3f0",
+        "src/tests/test_dsp_eog_regression_io_python/data/eog_regression.h5": "e6a441b022fe50340ebe4149d075f6b66bf866c55f80a216e5ca2901d2059ad8",
+        "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_eog_regression_fitted.h5": "654de596987e6a9a03d143aa14123eab8471566a3a41abc1aaac176323185150",
+        "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_eog_regression_roundtrip.h5": "494cc2ddd7e674c1322c92bf0de5e2bdce6296be8205140081db1ff416473139",
+        "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_written_applied.h5": "b75a96df16224ff778b5659116d2731b71a6a893c7d9ac922f357ea681f57d4c",
+        "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_written_oracle.json": "b82984bc3a81c8127636215d1527617be04ce876e522d66b5f3a0657c2b9eb28"
+      }
+    },
     "test_dsp_filter_python": {
       "generators": [
         "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"

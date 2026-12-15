@@ -1,0 +1,86 @@
+{
+ "generator": "make_eog_regression_oracle.py --verify",
+ "mne": "1.13.2",
+ "models": {
+  "mnecpp_eog_regression_fitted.h5": {
+   "coef_": {
+    "shape": [
+     6,
+     1
+    ],
+    "data": [
+     -3.9077514444666825e-08,
+     -4.550045245910622e-08,
+     -1.0234815953494473e-08,
+     0.10275478857065372,
+     -0.07167474997112286,
+     -0.031080038599530343
+    ]
+   },
+   "targets": [
+    "MEG 0113",
+    "MEG 0112",
+    "MEG 0111",
+    "EEG 001",
+    "EEG 002",
+    "EEG 003"
+   ],
+   "artifacts": [
+    "EOG 061"
+   ],
+   "ch_names": [
+    "MEG 0113",
+    "MEG 0112",
+    "MEG 0111",
+    "EEG 001",
+    "EEG 002",
+    "EEG 003",
+    "EOG 061"
+   ],
+   "sfreq": 600.614990234375,
+   "projs": [
+    "Average EEG reference"
+   ]
+  },
+  "mnecpp_eog_regression_roundtrip.h5": {
+   "coef_": {
+    "shape": [
+     6,
+     1
+    ],
+    "data": [
+     -3.9077514444666904e-08,
+     -4.550045245910629e-08,
+     -1.0234815953494481e-08,
+     0.10275478857065387,
+     -0.07167474997112296,
+     -0.03108003859953041
+    ]
+   },
+   "targets": [
+    "MEG 0113",
+    "MEG 0112",
+    "MEG 0111",
+    "EEG 001",
+    "EEG 002",
+    "EEG 003"
+   ],
+   "artifacts": [
+    "EOG 061"
+   ],
+   "ch_names": [
+    "MEG 0113",
+    "MEG 0112",
+    "MEG 0111",
+    "EEG 001",
+    "EEG 002",
+    "EEG 003",
+    "EOG 061"
+   ],
+   "sfreq": 600.614990234375,
+   "projs": [
+    "Average EEG reference"
+   ]
+  }
+ }
+}

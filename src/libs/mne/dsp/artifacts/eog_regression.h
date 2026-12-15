@@ -32,6 +32,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -130,11 +131,45 @@ public:
         return m_bFitted;
     }
 
+    //=========================================================================================================
+    /**
+     * A fitted regression from its coefficients, as read_eog_regression() restores MNE-Python's EOGRegression.
+     *
+     * @param[in] coefficients   coef_: one row per data channel, one column per artifact channel.
+     * @param[in] targetNames    The data channels, in the order of the rows.
+     * @param[in] eogNames       The artifact channels, in the order of the columns.
+     * @param[in] info           The measurement info the regression was fitted on (info_); may be null.
+     *
+     * @return The regression, or one that is not fitted if the names do not match the coefficients.
+     *
+     * @since 3.0.0
+     */
+    static EOGRegression fromCoefficients(Eigen::MatrixXd coefficients, mne::StringList targetNames, mne::StringList eogNames, std::shared_ptr<const mne::Info> info = nullptr);
+
+    /** @return The regressed data channels, in the order of the rows of coefficients(). @since 3.0.0 */
+    const mne::StringList& targetNames() const
+    {
+        return m_targetNames;
+    }
+
+    /** @return The artifact (EOG) channels, in the order of the columns of coefficients(). @since 3.0.0 */
+    const mne::StringList& eogNames() const
+    {
+        return m_eogNames;
+    }
+
+    /** @return The measurement info the regression was fitted on, as MNE-Python's info_; null when not known. @since 3.0.0 */
+    const std::shared_ptr<const mne::Info>& info() const
+    {
+        return m_info;
+    }
+
 private:
-    Eigen::MatrixXd m_matBeta;     /**< Regression coefficients (n_targets x n_eog). */
-    mne::StringList m_eogNames;    /**< Names of the fitted EOG channels. */
-    mne::StringList m_targetNames; /**< Names of the regressed data channels. */
-    bool m_bFitted = false;        /**< Whether fit() has been called. */
+    Eigen::MatrixXd m_matBeta;               /**< Regression coefficients (n_targets x n_eog). */
+    mne::StringList m_eogNames;              /**< Names of the fitted EOG channels. */
+    mne::StringList m_targetNames;           /**< Names of the regressed data channels. */
+    bool m_bFitted = false;                  /**< Whether fit() has been called. */
+    std::shared_ptr<const mne::Info> m_info; /**< The info of the fitted data (MNE-Python's info_). */
 };
 
 } // namespace mne

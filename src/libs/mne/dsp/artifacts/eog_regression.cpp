@@ -33,6 +33,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <memory>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -70,6 +72,7 @@ void EOGRegression::fit(const MatrixXd& data,
     m_bFitted = false;
     m_eogNames.clear();
     m_targetNames.clear();
+    m_info.reset();
     std::vector<int> eog;
     std::vector<int> targets;
 
@@ -104,7 +107,25 @@ void EOGRegression::fit(const MatrixXd& data,
         m_eogNames.push_back(info.ch_names[i]);
     for (const int i : targets)
         m_targetNames.push_back(info.ch_names[i]);
+    m_info = std::make_shared<const Info>(info);
     m_bFitted = true;
+}
+
+//=============================================================================================================
+
+EOGRegression EOGRegression::fromCoefficients(MatrixXd coefficients, StringList targetNames, StringList eogNames, std::shared_ptr<const Info> info)
+{
+    EOGRegression reg;
+    if (coefficients.rows() != std::ssize(targetNames) || coefficients.cols() != std::ssize(eogNames) || eogNames.empty()) {
+        Log::warning("[EOGRegression::fromCoefficients] {} x {} coefficients for {} data and {} artifact channels.", coefficients.rows(), coefficients.cols(), targetNames.size(), eogNames.size());
+        return reg;
+    }
+    reg.m_matBeta = std::move(coefficients);
+    reg.m_targetNames = std::move(targetNames);
+    reg.m_eogNames = std::move(eogNames);
+    reg.m_info = std::move(info);
+    reg.m_bFitted = true;
+    return reg;
 }
 
 //=============================================================================================================

@@ -30,6 +30,7 @@ set(SOURCES
   artifacts/bad_channels_lof.cpp
   artifacts/bridged_electrodes.cpp
   artifacts/eog_regression.cpp
+  artifacts/eog_regression_io.cpp
   artifacts/stim_artifact.cpp
   filter/cosine_filter.cpp
   filter/filter_chpi.cpp
@@ -83,6 +84,7 @@ set(HEADERS
   artifacts/bad_channels_lof.h
   artifacts/bridged_electrodes.h
   artifacts/eog_regression.h
+  artifacts/eog_regression_io.h
   artifacts/stim_artifact.h
   filter/cosine_filter.h
   filter/filter_chpi.h
