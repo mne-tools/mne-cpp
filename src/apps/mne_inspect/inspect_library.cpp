@@ -18,6 +18,7 @@
 
 #include <mne/base/base.h>
 #include <mne/core/core.h>
+#include <mne/io/eeglab/eeglab_reader.h>
 #include <mne/io/io.h>
 
 //=============================================================================================================
@@ -29,6 +30,7 @@
 #include <chrono>
 #include <cmath>
 #include <format>
+#include <optional>
 #include <set>
 #include <system_error>
 #include <utility>
@@ -179,10 +181,21 @@ std::optional<InspectFlag> mne::inspect_flag_from_name(std::string_view name) no
 Expected<void> mne::inspect_read_header(const std::filesystem::path& path, InspectRecordingInfo& info)
 {
     Expected<Raw> raw = read_raw(path);
+    const std::string extension = to_lower(utf8_from_path(path.extension()));
+    // An epoched EEGLAB file is no raw data: its trials, one after another
+    std::optional<EEGLABEpochs> epochs;
     if (!raw) {
-        return std::unexpected(raw.error());
+        if (raw.error().code != ErrorCode::Unsupported || extension != ".set") {
+            return std::unexpected(raw.error());
+        }
+        Expected<EEGLABEpochs> trials = read_epochs_eeglab(path);
+        if (!trials) {
+            return std::unexpected(trials.error());
+        }
+        epochs = std::move(*trials);
     }
-    const Info& header = raw->info;
+    const Info& header = raw ? raw->info : epochs->info;
+    const double samples = raw ? static_cast<double>(raw->last_samp - raw->first_samp) : static_cast<double>(epochs->epochs.size()) * static_cast<double>(epochs->times.size());
     const auto from_header = [&info](const std::string& field) {
         info.source[field] = "header";
     };
@@ -194,8 +207,8 @@ Expected<void> mne::inspect_read_header(const std::filesystem::path& path, Inspe
         info.line_freq = static_cast<double>(header.linefreq);
         from_header("line_freq");
     }
-    if (!info.duration && header.sfreq > 0.0f && raw->last_samp >= raw->first_samp) {
-        info.duration = static_cast<double>(raw->last_samp - raw->first_samp) / static_cast<double>(header.sfreq);
+    if (!info.duration && header.sfreq > 0.0f && samples >= 0.0) {
+        info.duration = samples / static_cast<double>(header.sfreq);
         from_header("duration");
     }
     if (info.channel_types.empty()) {
@@ -210,9 +223,12 @@ Expected<void> mne::inspect_read_header(const std::filesystem::path& path, Inspe
         info.digitized = !header.dig.empty();
         from_header("digitized");
     }
+    if (!info.events && epochs) {
+        info.events = static_cast<int>(epochs->epochs.size());
+        from_header("events");
+    }
     // The markers of a BrainVision recording are its events, but for the "New Segment" it starts with, as MNE-Python
     // reads them; EDF+ annotations and those of FIFF files are not read
-    const std::string extension = to_lower(utf8_from_path(path.extension()));
     if (!info.events && (extension == ".vhdr" || extension == ".ahdr")) {
         BrainVisionReader reader;
         if (reader.open(path)) {

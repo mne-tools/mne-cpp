@@ -677,6 +677,10 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             if (h5) {
                 if (analyze_is_cortical_pair(*estimate)) {
                     report.facts.emplace_back("Hemispheres", std::format("left {} and right {} vertices", estimate->spaceSizes[0], estimate->spaceSizes[1]));
+                } else if (estimate->sourceSpaceType == SourceSpaceType::Mixed && estimate->spaceSizes.size() > 2) {
+                    // The cortex and the volumes of a mixed source space, as MixedSourceEstimate.surface() and volume()
+                    const MixedSourceEstimate mixed(estimate->data, estimate->vertices, estimate->spaceSizes, estimate->tmin, estimate->tstep);
+                    report.facts.emplace_back("Source spaces", std::format("mixed: cortex {} and {} volume(s) {} vertices", mixed.surface().vertices.size(), estimate->spaceSizes.size() - 2, mixed.volume().vertices.size()));
                 } else {
                     std::vector<std::string> sizes;
                     for (const int size : estimate->spaceSizes) {

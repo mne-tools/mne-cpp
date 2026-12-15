@@ -1059,6 +1059,9 @@ void test_estimate_h5()
     }
     Expected<AnalyzeFileContent> volume = read_analyze_file(tests / "test_inv_source_estimate_h5_python" / "data" / "volume-stc.h5");
     CHECK(volume && volume->report.fact("Source spaces").starts_with("volume: 1 ("));
+    // A mixed estimate: its cortex and its volumes, as MixedSourceEstimate.surface() and volume()
+    Expected<AnalyzeFileContent> mixed = read_analyze_file(tests / "test_inv_source_estimate_h5_python" / "data" / "mixed-stc.h5");
+    CHECK(mixed && mixed->report.fact("Source spaces").starts_with("mixed: cortex "));
 
     AnalyzeSession session;
     CHECK(session.open_subject(data("mne-cpp-test-data/subjects"), "sample").has_value());

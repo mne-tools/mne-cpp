@@ -425,6 +425,12 @@ void TestInspectLibrary::readsHeadersOfAFolder()
     // A header that cannot be read is said, not hidden
     InspectRecordingInfo info;
     MNE_VERIFY(!inspect_read_header(folder / "notes.txt", info).has_value());
+    // An epoched EEGLAB file (MATLAB v7.3) is described by its trials, as mne.read_epochs_eeglab reads them: 4 of 8
+    // samples at 50 Hz (eeglab_oracle.json)
+    InspectRecordingInfo trials;
+    MNE_VERIFY(inspect_read_header(std::filesystem::path(DATA_DIR).parent_path().parent_path() / "test_io_eeglab_python" / "data" / "epochs-h5.set", trials).has_value());
+    MNE_VERIFY2(trials.events == 4 && trials.sfreq == 50.0 && std::abs(trials.duration.value_or(0.0) - 4 * 8 / 50.0) < 1e-9 && trials.source.at("events") == "header",
+                std::format("{} events, {} Hz, {} s", trials.events.value_or(-1), trials.sfreq.value_or(-1.0), trials.duration.value_or(-1.0)).c_str());
     MNE_COMPARE(InspectLibrary::open(folder / "missing").error().code, ErrorCode::NotFound);
 }
 

@@ -65,8 +65,8 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 73,
-      "tested": 71,
+      "classes": 75,
+      "tested": 73,
       "untested": [
         "BadChannelDetectorParams",
         "MaxwellFilterParams"
@@ -115,8 +115,8 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 49,
-      "tested": 33,
+      "classes": 51,
+      "tested": 35,
       "untested": [
         "DipoleFitFilterSettings",
         "DipoleFitSettings",
@@ -138,8 +138,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 48,
-      "tested": 30,
+      "classes": 53,
+      "tested": 35,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",
