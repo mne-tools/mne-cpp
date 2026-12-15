@@ -35,10 +35,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <map>
 #include <random>
 #include <span>
+#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -63,6 +65,7 @@ struct Outcome
     std::size_t opened = 0;
     std::size_t values = 0;
     std::map<ErrorCode, std::size_t> errors;
+    std::vector<std::string> exceptions; /**< What escaped the reader: none may (each would end a program). */
 };
 
 void note(Outcome& outcome, const Error& error)
@@ -151,16 +154,21 @@ void walk(const HDF5File& file, const HDF5Group& group, int depth, std::size_t& 
 void read_variant(std::vector<std::byte> bytes, Outcome& outcome)
 {
     ++outcome.variants;
-    auto file = HDF5File::fromBytes(std::move(bytes));
-    if (!file) {
-        note(outcome, file.error());
-        return;
+    try {
+        auto file = HDF5File::fromBytes(std::move(bytes));
+        if (!file) {
+            note(outcome, file.error());
+            return;
+        }
+        ++outcome.opened;
+        std::size_t budget = 400;
+        walk(*file, file->root(), 0, budget, outcome);
+        [[maybe_unused]] const bool soft = file->root().contains("/groups/soft");
+        [[maybe_unused]] const auto dotted = file->root().group("/a/b/c/../x");
+    } catch (const std::exception& e) {
+        // The reader reports errors as values; an exception would end the program that reads the file
+        outcome.exceptions.push_back(std::format("variant {}: {}", outcome.variants, e.what()));
     }
-    ++outcome.opened;
-    std::size_t budget = 400;
-    walk(*file, file->root(), 0, budget, outcome);
-    [[maybe_unused]] const bool soft = file->root().contains("/groups/soft");
-    [[maybe_unused]] const auto dotted = file->root().group("/a/b/c/../x");
 }
 
 std::size_t mutants_per_file()
@@ -348,6 +356,7 @@ void TestIOHDF5Fuzz::survivesDamagedFiles()
         MNE_VERIFY2(clean.opened == 1 && clean.errors.empty(), utf8_from_path(seeds[s].filename()).c_str());
     }
     std::printf("HDF5 mutation test: %zu variants of %zu files, %zu opened, %zu values read; errors: Format %zu, Unsupported %zu, NotFound %zu, InvalidArgument %zu, Io %zu\n", outcome.variants, seeds.size(), outcome.opened, outcome.values, outcome.errors[ErrorCode::Format], outcome.errors[ErrorCode::Unsupported], outcome.errors[ErrorCode::NotFound], outcome.errors[ErrorCode::InvalidArgument], outcome.errors[ErrorCode::Io]);
+    MNE_VERIFY2(outcome.exceptions.empty(), outcome.exceptions.empty() ? "" : outcome.exceptions.front().c_str());
     MNE_COMPARE(outcome.variants, seeds.size() * perFile);
     MNE_VERIFY(outcome.errors[ErrorCode::Format] > 0);
     MNE_VERIFY(outcome.opened > 0);
@@ -370,6 +379,9 @@ void TestIOHDF5Fuzz::survivesDamagedStructures()
     for (const std::filesystem::path& seed : seeds) {
         const std::vector<std::byte> original = read_file_bytes(seed).value_or(std::vector<std::byte>());
         MNE_VERIFY(!original.empty());
+        // Which file it is at, should a variant end the program on one platform only
+        std::printf("structures of %s\n", utf8_from_path(seed.filename()).c_str());
+        std::fflush(stdout);
         for (const Structure& structure : structures_of(original, 3)) {
             ++structures;
             checksummed += structure.checked > 0 ? 1 : 0;
@@ -396,6 +408,7 @@ void TestIOHDF5Fuzz::survivesDamagedStructures()
         }
     }
     std::printf("HDF5 structure test: %zu variants of %zu structures (%zu with a checksum), %zu opened, %zu values read; errors: Format %zu, Unsupported %zu, NotFound %zu, InvalidArgument %zu, Io %zu\n", outcome.variants, structures, checksummed, outcome.opened, outcome.values, outcome.errors[ErrorCode::Format], outcome.errors[ErrorCode::Unsupported], outcome.errors[ErrorCode::NotFound], outcome.errors[ErrorCode::InvalidArgument], outcome.errors[ErrorCode::Io]);
+    MNE_VERIFY2(outcome.exceptions.empty(), outcome.exceptions.empty() ? "" : outcome.exceptions.front().c_str());
     MNE_VERIFY(structures > 100 && checksummed > 20);
     MNE_VERIFY(outcome.errors[ErrorCode::Format] > 0 && outcome.errors[ErrorCode::Unsupported] > 0);
 }
