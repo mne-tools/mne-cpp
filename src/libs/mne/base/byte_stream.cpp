@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Definition of @ref mne::MemoryByteStream and @ref mne::FileByteStream.
+ * @brief    Definition of @ref mne::MemoryByteStream, @ref mne::FileByteStream and the file and zlib helpers.
  */
 
 //=============================================================================================================
@@ -35,6 +35,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <system_error>
 #include <utility>
 
@@ -353,6 +354,82 @@ Expected<std::vector<std::byte>> mne::read_file_bytes(const std::filesystem::pat
         used += before - strm.avail_out;
         // With all input consumed and output room left, a stream that has not ended is cut short
         const bool truncated = ret != Z_STREAM_END && strm.avail_in == 0 && strm.avail_out > 0;
+        if (ret == Z_STREAM_ERROR || ret == Z_DATA_ERROR || ret == Z_MEM_ERROR || ret == Z_NEED_DICT || truncated) {
+            inflateEnd(&strm);
+            return damaged(truncated ? Z_BUF_ERROR : ret);
+        }
+    } while (ret != Z_STREAM_END);
+    inflateEnd(&strm);
+    raw.resize(used);
+    return raw;
+}
+
+//=============================================================================================================
+
+std::vector<std::byte> mne::deflate_compress(std::span<const std::byte> data, int level)
+{
+    z_stream strm = {};
+    if (deflateInit(&strm, std::clamp(level, 0, 9)) != Z_OK) {
+        return {};
+    }
+    std::vector<std::byte> out(deflateBound(&strm, static_cast<uLong>(data.size())));
+    std::size_t consumed = 0;
+    int ret = Z_OK;
+    // zlib counts in uInt, so a buffer beyond 4 GiB goes in pieces
+    constexpr std::size_t kPiece = std::size_t{1} << 30;
+    do {
+        if (strm.total_out == out.size()) {
+            out.resize(out.size() * 2 + 64);
+        }
+        const std::size_t piece = std::min(data.size() - consumed, kPiece);
+        strm.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(data.data() + consumed));
+        strm.avail_in = static_cast<uInt>(piece);
+        strm.next_out = reinterpret_cast<Bytef*>(out.data() + strm.total_out);
+        strm.avail_out = static_cast<uInt>(std::min<std::size_t>(out.size() - strm.total_out, kPiece));
+        const uInt before = strm.avail_in;
+        const bool last = consumed + piece == data.size();
+        ret = deflate(&strm, last ? Z_FINISH : Z_NO_FLUSH);
+        consumed += before - strm.avail_in;
+    } while (ret == Z_OK || ret == Z_BUF_ERROR);
+    out.resize(strm.total_out);
+    deflateEnd(&strm);
+    return ret == Z_STREAM_END ? out : std::vector<std::byte>{};
+}
+
+//=============================================================================================================
+
+Expected<std::vector<std::byte>> mne::deflate_decompress(std::span<const std::byte> data, std::size_t expectedSize, std::size_t maxSize)
+{
+    const auto damaged = [](int code) {
+        return std::unexpected(Error(ErrorCode::Format, std::format("the deflate stream is damaged (zlib error {})", code)));
+    };
+    z_stream strm = {};
+    if (inflateInit(&strm) != Z_OK) {
+        return damaged(Z_MEM_ERROR);
+    }
+    std::vector<std::byte> raw(std::min(std::max<std::size_t>(expectedSize, 4096), std::max<std::size_t>(maxSize, 1)));
+    std::size_t used = 0;
+    std::size_t consumed = 0;
+    int ret = Z_OK;
+    do {
+        if (used == raw.size()) {
+            if (raw.size() >= maxSize) {
+                inflateEnd(&strm);
+                return std::unexpected(Error(ErrorCode::Format, std::format("the deflate stream inflates beyond {} bytes", maxSize)));
+            }
+            raw.resize(std::min(raw.size() * 2, maxSize));
+        }
+        strm.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(data.data() + consumed));
+        strm.avail_in = static_cast<uInt>(std::min<std::size_t>(data.size() - consumed, std::numeric_limits<uInt>::max()));
+        strm.next_out = reinterpret_cast<Bytef*>(raw.data() + used);
+        strm.avail_out = static_cast<uInt>(std::min<std::size_t>(raw.size() - used, std::numeric_limits<uInt>::max()));
+        const uInt inBefore = strm.avail_in;
+        const uInt outBefore = strm.avail_out;
+        ret = inflate(&strm, Z_NO_FLUSH);
+        consumed += inBefore - strm.avail_in;
+        used += outBefore - strm.avail_out;
+        // With all input consumed and output room left, a stream that has not ended is cut short
+        const bool truncated = ret != Z_STREAM_END && consumed == data.size() && strm.avail_out > 0;
         if (ret == Z_STREAM_ERROR || ret == Z_DATA_ERROR || ret == Z_MEM_ERROR || ret == Z_NEED_DICT || truncated) {
             inflateEnd(&strm);
             return damaged(truncated ? Z_BUF_ERROR : ret);

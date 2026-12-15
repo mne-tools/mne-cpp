@@ -339,6 +339,35 @@ BASESHARED_EXPORT Expected<std::vector<std::byte>> read_file_bytes(const std::fi
 
 //=============================================================================================================
 /**
+ * Compresses bytes into a zlib stream (RFC 1950: deflate with the zlib header and Adler-32 trailer), as HDF5's
+ * deflate filter and PNG store them.
+ *
+ * @param[in] data    The bytes to compress.
+ * @param[in] level   The zlib compression level, 0 (none) to 9 (best); out-of-range levels are clamped.
+ *
+ * @return The zlib stream.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::vector<std::byte> deflate_compress(std::span<const std::byte> data, int level = 6);
+
+//=============================================================================================================
+/**
+ * Decompresses a zlib stream (RFC 1950).
+ *
+ * @param[in] data           The zlib stream.
+ * @param[in] expectedSize   The expected size of the decompressed bytes, a first guess of the buffer size (0: unknown).
+ * @param[in] maxSize        The largest decompressed size accepted; a stream that inflates beyond it is an error, so a
+ *                           damaged or hostile stream cannot exhaust the memory.
+ *
+ * @return The decompressed bytes; a Format error if the stream is damaged, cut short or larger than @p maxSize.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT Expected<std::vector<std::byte>> deflate_decompress(std::span<const std::byte> data, std::size_t expectedSize, std::size_t maxSize);
+
+//=============================================================================================================
+/**
  * Reads a whole file as text, byte for byte (no line-ending or encoding conversion).
  *
  * @param[in] path   The file.

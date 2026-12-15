@@ -124,6 +124,7 @@ public:
     void fileStreamCloseWritesAndEnds();
     void fileStreamResizesTheFileItHasOpen();
     void readFileBytesPlainAndGzip();
+    void deflateRoundTripAndLimits();
     void textFilesRoundTripExactly();
     void benchmarkReadBigEndianFloats_data();
     void benchmarkReadBigEndianFloats();
@@ -431,6 +432,41 @@ void TestUtilsByteStream::readFileBytesPlainAndGzip()
 
 //=============================================================================================================
 
+void TestUtilsByteStream::deflateRoundTripAndLimits()
+{
+    // zlib.compress(b"hello") of Python: header 78 9c, the deflate block, the Adler-32 of "hello"
+    const std::vector<std::byte> hello = {std::byte{0x78}, std::byte{0x9c}, std::byte{0xcb}, std::byte{0x48}, std::byte{0xcd}, std::byte{0xc9}, std::byte{0xc9},
+                                          std::byte{0x07}, std::byte{0x00}, std::byte{0x06}, std::byte{0x2c}, std::byte{0x02}, std::byte{0x15}};
+    const auto text = [](const std::vector<std::byte>& bytes) {
+        return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    };
+    MNE_COMPARE(text(deflate_decompress(hello, 5, 1024).value()), std::string("hello"));
+
+    std::vector<std::byte> data(100000);
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        data[i] = static_cast<std::byte>((i * 7919u) % 251u);
+    }
+    for (const int level : {0, 1, 6, 9}) {
+        const std::vector<std::byte> packed = deflate_compress(data, level);
+        MNE_VERIFY(!packed.empty());
+        MNE_VERIFY(deflate_decompress(packed, 0, data.size()).value() == data);
+        // A stream that inflates beyond the limit is refused, not allocated
+        const auto tooLarge = deflate_decompress(packed, 0, data.size() - 1);
+        MNE_VERIFY(!tooLarge && tooLarge.error().code == ErrorCode::Format);
+    }
+    MNE_VERIFY(deflate_decompress(deflate_compress({}), 0, 16).value().empty());
+
+    const std::vector<std::byte> cut(hello.begin(), hello.begin() + 6);
+    const auto truncated = deflate_decompress(cut, 5, 1024);
+    MNE_VERIFY(!truncated && truncated.error().code == ErrorCode::Format);
+    std::vector<std::byte> flipped = hello;
+    flipped[11] ^= std::byte{0x01};
+    const auto badChecksum = deflate_decompress(flipped, 5, 1024);
+    MNE_VERIFY(!badChecksum && badChecksum.error().code == ErrorCode::Format);
+}
+
+//=============================================================================================================
+
 void TestUtilsByteStream::textFilesRoundTripExactly()
 {
     const TemporaryDirectory dir("test_base_byte_stream");
@@ -516,4 +552,4 @@ void TestUtilsByteStream::benchmarkReadBigEndianFloats()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestUtilsByteStream, MNE_TEST(byteSwapReversesBytes), MNE_TEST(bigEndianMatchesQDataStream), MNE_TEST(readsWhatQDataStreamWrote), MNE_TEST(readsWhatQDataStreamWroteLittleEndian), MNE_TEST(arraysSwapInPlace), MNE_TEST(memoryStreamSeeksAndReportsShortReads), MNE_TEST(memoryStreamOverwritesAndGrows), MNE_TEST(fileStreamRoundTripAndModes), MNE_TEST(fileStreamFailsOnMissingFile), MNE_TEST(fileStreamCloseWritesAndEnds), MNE_TEST(fileStreamResizesTheFileItHasOpen), MNE_TEST(readFileBytesPlainAndGzip), MNE_TEST(textFilesRoundTripExactly), MNE_TEST_DATA(benchmarkReadBigEndianFloats))
+MNE_TEST_MAIN(TestUtilsByteStream, MNE_TEST(byteSwapReversesBytes), MNE_TEST(bigEndianMatchesQDataStream), MNE_TEST(readsWhatQDataStreamWrote), MNE_TEST(readsWhatQDataStreamWroteLittleEndian), MNE_TEST(arraysSwapInPlace), MNE_TEST(memoryStreamSeeksAndReportsShortReads), MNE_TEST(memoryStreamOverwritesAndGrows), MNE_TEST(fileStreamRoundTripAndModes), MNE_TEST(fileStreamFailsOnMissingFile), MNE_TEST(fileStreamCloseWritesAndEnds), MNE_TEST(fileStreamResizesTheFileItHasOpen), MNE_TEST(readFileBytesPlainAndGzip), MNE_TEST(deflateRoundTripAndLimits), MNE_TEST(textFilesRoundTripExactly), MNE_TEST_DATA(benchmarkReadBigEndianFloats))
