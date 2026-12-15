@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 590,
-    "exported_free_functions": 506,
-    "registered_classes": 863,
+    "exported_classes": 605,
+    "exported_free_functions": 512,
+    "registered_classes": 878,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 773,
+    "registered_with_test": 788,
     "registered_test_unresolved": 0,
-    "registered_with_example": 634,
+    "registered_with_example": 638,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 143,
+    "registered_with_python_equiv": 144,
     "registered_without_api_page": 0,
-    "with_snippet": 678,
-    "public_api_units": 868,
-    "example_eligible": 636,
-    "example_exempt": 232,
-    "eligible_backed_by_registry_example": 631,
-    "eligible_used_by_some_example": 13,
+    "with_snippet": 685,
+    "public_api_units": 883,
+    "example_eligible": 640,
+    "example_exempt": 243,
+    "eligible_backed_by_registry_example": 635,
+    "eligible_used_by_some_example": 15,
     "examples_on_disk": 95,
     "examples_built": 95
   },
@@ -72,13 +72,13 @@
       "with_snippet": 31
     },
     "dsp": {
-      "public": 72,
-      "registered": 72,
-      "with_test": 70,
-      "eligible": 64,
-      "eligible_with_registry_example": 64,
+      "public": 73,
+      "registered": 73,
+      "with_test": 71,
+      "eligible": 65,
+      "eligible_with_registry_example": 65,
       "eligible_used_by_example": 0,
-      "with_snippet": 67
+      "with_snippet": 68
     },
     "engine": {
       "public": 112,
@@ -117,13 +117,13 @@
       "with_snippet": 47
     },
     "io": {
-      "public": 34,
-      "registered": 34,
-      "with_test": 16,
-      "eligible": 32,
-      "eligible_with_registry_example": 32,
-      "eligible_used_by_example": 0,
-      "with_snippet": 33
+      "public": 48,
+      "registered": 48,
+      "with_test": 30,
+      "eligible": 35,
+      "eligible_with_registry_example": 35,
+      "eligible_used_by_example": 2,
+      "with_snippet": 39
     },
     "math": {
       "public": 11,
@@ -461,6 +461,16 @@
     },
     {
       "name": "read_file_bytes",
+      "header": "base/byte_stream.h",
+      "library": "base"
+    },
+    {
+      "name": "deflate_compress",
+      "header": "base/byte_stream.h",
+      "library": "base"
+    },
+    {
+      "name": "deflate_decompress",
       "header": "base/byte_stream.h",
       "library": "base"
     },
@@ -2147,6 +2157,26 @@
     {
       "name": "write_trans_chain",
       "header": "io/fiff/fiff_trans_io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_h5io",
+      "header": "io/hdf5/h5io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_h5io",
+      "header": "io/hdf5/h5io.h",
+      "library": "io"
+    },
+    {
+      "name": "write_h5io",
+      "header": "io/hdf5/h5io.h",
+      "library": "io"
+    },
+    {
+      "name": "write_h5io",
+      "header": "io/hdf5/h5io.h",
       "library": "io"
     },
     {
@@ -8579,10 +8609,33 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#xdawn_fit"
+        "ex_dsp_preprocessing/main.cpp#xdawn_fit",
+        "ex_dsp_preprocessing/main.cpp#xdawn_transformer_files"
       ],
       "api_page": "doc/website/docs/api/dsp/xdawn.mdx",
       "python_equiv": "mne.preprocessing.Xdawn",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "XdawnTransformer",
+      "header": "dsp/xdawn.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_decoder_io_python",
+      "test_resolves": true,
+      "example": "ex_dsp_preprocessing",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#xdawn_fit",
+        "ex_dsp_preprocessing/main.cpp#xdawn_transformer_files"
+      ],
+      "api_page": "doc/website/docs/api/dsp/xdawn-transformer.mdx",
+      "python_equiv": "mne.decoding.XdawnTransformer",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -13766,6 +13819,299 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "H5ioValue",
+      "header": "io/hdf5/h5io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/h5io-value.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The Python objects of h5io (T29.2); exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files."
+    },
+    {
+      "name": "H5ioWriteOptions",
+      "header": "io/hdf5/h5io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_decoder_io_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/h5io-write-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain compression option of write_h5io(); exercised by test_io_hdf5 and test_dsp_decoder_io_python."
+    },
+    {
+      "name": "HDF5Dataspace",
+      "header": "io/hdf5/hdf5_datatype.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-dataspace.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The shape of HDF5 data. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Datatype",
+      "header": "io/hdf5/hdf5_datatype.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-datatype.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The element type of HDF5 data. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Attribute",
+      "header": "io/hdf5/hdf5_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect",
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-attribute.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: An attribute of an HDF5 group or dataset. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Dataset",
+      "header": "io/hdf5/hdf5_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect",
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-dataset.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HDF5File",
+      "header": "io/hdf5/hdf5_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect",
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-file.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HDF5Group",
+      "header": "io/hdf5/hdf5_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect",
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-group.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A group of an HDF5 file. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Object",
+      "header": "io/hdf5/hdf5_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect",
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-object.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Base of HDF5Group and HDF5Dataset (an object header with attributes). Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Value",
+      "header": "io/hdf5/hdf5_value.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "api_page": "doc/website/docs/api/io/hdf5-value.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HDF5DatasetOptions",
+      "header": "io/hdf5/hdf5_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-dataset-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain storage options of HDF5Writer's datasets. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5WriteDataset",
+      "header": "io/hdf5/hdf5_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-write-dataset.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A dataset of an HDF5 file being written. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5WriteGroup",
+      "header": "io/hdf5/hdf5_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-write-group.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A group of an HDF5 file being written. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+    },
+    {
+      "name": "HDF5Writer",
+      "header": "io/hdf5/hdf5_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_hdf5",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/hdf5-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Writes HDF5 files h5py reads. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
     },
     {
       "name": "RawReader",

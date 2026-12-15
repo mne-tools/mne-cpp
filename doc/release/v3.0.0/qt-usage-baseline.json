@@ -106,7 +106,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 94,
+      "files": 96,
       "modules": []
     },
     "engine": {
@@ -146,7 +146,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 76,
+      "files": 89,
       "modules": []
     },
     "math": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 369,
+      "units": 372,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3027,6 +3027,14 @@
         "modules": []
       },
       "test_dsp_cross_spectral_density": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_decoder_io_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4067,6 +4075,22 @@
         "modules": []
       },
       "test_io_dicom": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_hdf5": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_hdf5_fuzz": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

@@ -12,6 +12,8 @@
       "brainflow==5.23.0",
       "clang-tidy==22.1.8",
       "fastcov==1.17",
+      "h5io==0.2.6",
+      "h5py==3.16.0",
       "mne-bids==0.21.0",
       "mne==1.13.2",
       "nibabel==5.5.0",
@@ -26,29 +28,29 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 409,
+    "claims": 414,
     "by_evidence": {
-      "cross-validated-static": 231,
+      "cross-validated-static": 236,
       "cross-validated-live": 1,
       "tested": 175,
       "unverified": 2
     },
     "by_claim": {
-      "equivalent": 143,
+      "equivalent": 147,
       "exceeds": 0,
-      "implemented": 173,
+      "implemented": 174,
       "partial": 93
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 69,
+        "cross-validated-static": 70,
         "cross-validated-live": 0,
         "tested": 72,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 162,
+        "cross-validated-static": 166,
         "cross-validated-live": 1,
         "tested": 103,
         "unverified": 0
@@ -83,6 +85,7 @@
         "test_dsp_artifact_detector",
         "test_dsp_average_tfr",
         "test_dsp_cross_spectral_density",
+        "test_dsp_decoder_io_python",
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
         "test_dsp_filter_python",
@@ -183,13 +186,13 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **25.9 %",
+      "text": "parity: **26.3 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 25.9%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 26.3%",
       "status": "generated-with-denominator"
     },
     {
@@ -1629,6 +1632,16 @@
       "tolerance": "1e-08 to 0.01"
     },
     {
+      "source": "classes",
+      "mne_cpp": "XdawnTransformer",
+      "python": "mne.decoding.XdawnTransformer",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_decoder_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
       "source": "parity",
       "mne_cpp": "mne::Epochs",
       "python": "mne.BaseEpochs",
@@ -2302,6 +2315,46 @@
       "equivalence": null,
       "test": "test_dsp_xdawn",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_csp",
+      "python": "mne.decoding.read_csp",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_decoder_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_spoc",
+      "python": "mne.decoding.read_spoc",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_decoder_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_ssd",
+      "python": "mne.decoding.read_ssd",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_decoder_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_xdawn_transformer",
+      "python": "mne.decoding.read_xdawn_transformer",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_decoder_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",

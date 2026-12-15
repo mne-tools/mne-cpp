@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 369,
+    "directories": 372,
     "registration": {
-      "unconditional": 364,
+      "unconditional": 367,
       "conditional": 4,
       "unregistered": 1
     },
@@ -95,6 +95,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -165,6 +166,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -460,6 +463,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -530,6 +534,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -825,6 +831,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -895,6 +902,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -1190,6 +1199,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1260,6 +1270,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -1555,6 +1567,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1625,6 +1638,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -1920,6 +1935,7 @@
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
           "test_dsp_cross_spectral_density",
+          "test_dsp_decoder_io_python",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
           "test_dsp_find_blinks",
@@ -1990,6 +2006,8 @@
           "test_io_bids_copyfile_mef",
           "test_io_bids_participants",
           "test_io_dicom",
+          "test_io_hdf5",
+          "test_io_hdf5_fuzz",
           "test_io_read_raw",
           "test_launcher_background",
           "test_launcher_window",
@@ -5663,6 +5681,42 @@
       },
       "registry_classes": [
         "CrossSpectralDensity"
+      ]
+    },
+    {
+      "name": "test_dsp_decoder_io_python",
+      "cmake": "src/tests/test_dsp_decoder_io_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_decoder_io_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "H5ioWriteOptions",
+        "XdawnTransformer"
       ]
     },
     {
@@ -10389,6 +10443,84 @@
         "DICOMImage",
         "DICOMWriteOptions"
       ]
+    },
+    {
+      "name": "test_io_hdf5",
+      "cmake": "src/tests/test_io_hdf5/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_hdf5"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "H5ioValue",
+        "HDF5Attribute",
+        "HDF5Dataset",
+        "HDF5DatasetOptions",
+        "HDF5Dataspace",
+        "HDF5Datatype",
+        "HDF5File",
+        "HDF5Group",
+        "HDF5Object",
+        "HDF5Value",
+        "HDF5WriteDataset",
+        "HDF5WriteGroup",
+        "HDF5Writer"
+      ]
+    },
+    {
+      "name": "test_io_hdf5_fuzz",
+      "cmake": "src/tests/test_io_hdf5_fuzz/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_hdf5_fuzz"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 600,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_io_read_raw",
