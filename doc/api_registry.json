@@ -18538,8 +18538,11 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "An HDF5 file opened for reading without libhdf5 (TASK 29, D66). Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+      "example": "ex_decoding",
+      "example_snippet": [
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "HDF5Object",
@@ -18592,8 +18595,11 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "A dataset of an HDF5 file, read whole or in blocks. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+      "example": "ex_decoding",
+      "example_snippet": [
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "HDF5Attribute",
@@ -18664,8 +18670,11 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "The typed n-dimensional content of an HDF5 dataset or attribute. Exercised by test_io_hdf5 against h5py's and h5io's reading of generated fixtures (doc/website/docs/development/hdf5.mdx shows its use); an example with a published figure is not meaningful for a file container."
+      "example": "ex_decoding",
+      "example_snippet": [
+        "ex_decoding/main.cpp#hdf5_inspect"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "HDF5Writer",
@@ -18790,8 +18799,11 @@
       "guide": null,
       "python_equiv": "mne.decoding.XdawnTransformer",
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "The xDAWN of several classes as MNE-Python's XdawnTransformer holds them, made by read_xdawn_transformer(); its transform is compared with MNE-Python's by test_dsp_decoder_io_python. Xdawn itself has the example (ex_dsp_preprocessing)."
+      "example": "ex_dsp_preprocessing",
+      "example_snippet": [
+        "ex_dsp_preprocessing/main.cpp#xdawn_transformer_files"
+      ],
+      "example_mode": "run"
     }
   ],
   "parity": {

@@ -24,6 +24,8 @@
 
 #include <mne/channels/channels.h>
 #include <mne/core/core.h>
+#include <mne/base/base.h>
+#include <mne/dsp/decoder_io.h>
 #include <mne/dsp/dsp.h>
 #include <mne/viz/viz.h>
 
@@ -218,6 +220,17 @@ int main()
     const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();
     ok &= expect(xdawn.bValid && component.rows() == 1 && std::fabs(std::fabs(pattern(1) / pattern(0)) - 0.5) < 0.1 && std::fabs(pattern(2)) < 0.15,
                  std::format("xDAWN pattern ratio ch1/ch0 {:g} (0.5), ch2 {:g} (0)", pattern(1) / pattern(0), pattern(2)));
+
+    // The xDAWN filters as MNE-Python's XdawnTransformer holds them (one Xdawn per class), saved in its HDF5 format
+    //! [xdawn_transformer_files]
+    XdawnTransformer transformer;
+    transformer.classXdawns = {xdawn};
+    transformer.nComponents = 1;
+    const TemporaryDirectory dir("ex_dsp_preprocessing");
+    const Expected<void> saved = write_xdawn_transformer(dir.file_path("xdawn.h5"), transformer); // read_xdawn_transformer() of MNE-Python loads it
+    const Expected<XdawnTransformer> loaded = read_xdawn_transformer(dir.file_path("xdawn.h5"));
+    //! [xdawn_transformer_files]
+    ok &= expect(saved && loaded && loaded->transform(epochs[0].data).isApprox(component, 1e-12), "the xDAWN filters read back from their HDF5 file give the same component");
 
     //! [channel_derivation_usage]
     const StringList names = {"LH1", "LH2", "LH3", "RA1"};

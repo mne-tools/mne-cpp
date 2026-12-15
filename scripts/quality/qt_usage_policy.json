@@ -830,6 +830,9 @@
       "test_dsp_cross_spectral_density": {
         "qt_free": true
       },
+      "test_dsp_decoder_io_python": {
+        "qt_free": true
+      },
       "test_dsp_display_preprocessing": {
         "qt_free": true
       },
@@ -1197,6 +1200,12 @@
         "qt_free": true
       },
       "test_io_dicom": {
+        "qt_free": true
+      },
+      "test_io_hdf5": {
+        "qt_free": true
+      },
+      "test_io_hdf5_fuzz": {
         "qt_free": true
       },
       "test_io_read_raw": {

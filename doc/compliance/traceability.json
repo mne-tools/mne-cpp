@@ -65,8 +65,8 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 72,
-      "tested": 70,
+      "classes": 73,
+      "tested": 71,
       "untested": [
         "BadChannelDetectorParams",
         "MaxwellFilterParams"
@@ -138,8 +138,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 34,
-      "tested": 16,
+      "classes": 48,
+      "tested": 30,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",

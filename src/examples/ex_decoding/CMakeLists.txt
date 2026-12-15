@@ -8,6 +8,9 @@ project(ex_decoding LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  mne_dsp
+  mne_io
+  mne_base
   mne_ml
   mne_viz
   Eigen3::Eigen

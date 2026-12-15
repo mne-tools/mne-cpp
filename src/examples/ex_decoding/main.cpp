@@ -13,13 +13,17 @@
  * recover the source it was built for (CSP: a class-dependent variance, SPoC: a
  * variance that tracks a continuous target, SSD: a 10 Hz rhythm), and the ICA
  * labeller must tell ocular, cardiac, muscle and brain components apart. The
- * example exits non-zero otherwise.
+ * CSP and SSD are saved in MNE-Python's HDF5 format and read back. The example
+ * exits non-zero otherwise.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/dsp/decoder_io.h>
+#include <mne/io/hdf5/hdf5_file.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 
@@ -31,6 +35,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <print>
 #include <random>
@@ -293,6 +298,31 @@ int main()
     const double ssdCorr = std::fabs(correlation(rhythm.row(0).transpose(), ssdSources.row(3).transpose()));
     ok &= expect(ssdCorr > 0.9 && ssd.eigenvalues()(0) > ssd.eigenvalues()(1),
                  std::format("SSD component 0 recovers the 10 Hz source: |r| {:g} > 0.9", ssdCorr));
+
+    // Save the CSP and the SSD as MNE-Python saves them (HDF5 through h5io) and read them back
+    const TemporaryDirectory dir("ex_decoding");
+    //! [decoder_files]
+    const std::filesystem::path cspFile = dir.file_path("csp.h5");
+    const Expected<void> cspSaved = write_csp(cspFile, csp); // mne.decoding.read_csp() loads it
+    const Expected<CSP> cspLoaded = read_csp(cspFile);       // and read_csp() loads what CSP.save() wrote
+    const std::filesystem::path ssdFile = dir.file_path("ssd.h5");
+    const Expected<void> ssdSaved = write_ssd(ssdFile, ssd);
+    const Expected<SSD> ssdLoaded = read_ssd(ssdFile);
+    //! [decoder_files]
+    ok &= expect(cspSaved && cspLoaded && cspLoaded->transform(cspEpochs).isApprox(cspFeatures, 1e-12), "CSP read back from its HDF5 file transforms as before");
+    ok &= expect(ssdSaved && ssdLoaded && ssdLoaded->transform(continuous).isApprox(rhythm, 1e-12), "SSD read back from its HDF5 file transforms as before");
+
+    // The file is plain HDF5: h5io stores the CSP's attributes as members "key_<name>" of the group "mnepython"
+    //! [hdf5_inspect]
+    const Expected<HDF5File> file = HDF5File::open(cspFile);
+    const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
+    const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));
+    if (filters) {
+        std::println("filters_ in {}: {} of shape {} x {}", utf8_from_path(cspFile.filename()), filters->datatype().description(), filters->shape()[0], filters->shape()[1]);
+    }
+    //! [hdf5_inspect]
+    const Expected<MatrixXd> storedFilters = filters ? filters->toMatrix() : Expected<MatrixXd>(std::unexpected(filters.error()));
+    ok &= expect(storedFilters && *storedFilters == csp.allFilters(), "the HDF5 dataset holds the CSP's filters bit for bit");
 
     // ICA labelling: blink-like, heartbeat-like, white (muscle-like) and slow (brain-like) components
     const int n = 2000;
