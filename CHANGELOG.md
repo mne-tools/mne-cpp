@@ -1094,6 +1094,32 @@ names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_sc
 
 Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
 
+### HDF5 without libhdf5: the reader, the writer, h5io and MNE-Python's decoder files (D66, T29.1, T29.2)
+
+- **HDF5 reader** (`mne_io`, `<mne/io/hdf5/hdf5_file.h>`): `HDF5File`, `HDF5Group`, `HDF5Dataset`, `HDF5Attribute`,
+  `HDF5Datatype`, `HDF5Dataspace` and `HDF5Value`, after the HDF5 File Format Specification 3.0: superblocks 0-3,
+  object headers 1 and 2, groups by symbol table and by link messages (compact and dense), attributes compact and
+  dense, every datatype h5py and h5io write (integers, IEEE floats of 2, 4 and 8 bytes in both byte orders, strings of
+  fixed and variable length, compounds with h5py's complex numbers, enums with h5py's bool, opaque, references,
+  variable-length sequences, arrays), compact, contiguous and chunked layouts with every chunk index (version 1 and 2
+  B-trees, single chunk, implicit, fixed and extensible arrays), deflate, shuffle and Fletcher-32, and block reads.
+  Damaged files give an `mne::Error`, never a crash (`test_io_hdf5_fuzz`: 4800 mutations per run, 36000 under
+  AddressSanitizer and UndefinedBehaviorSanitizer).
+- **HDF5 writer** (`<mne/io/hdf5/hdf5_writer.h>`): `HDF5Writer` writes what h5py writes by default (superblock 0,
+  symbol-table groups, attributes, contiguous and chunked datasets with deflate and shuffle, variable-length strings,
+  h5py's complex and bool); h5py reads the files with identical values.
+- **h5io** (`<mne/io/hdf5/h5io.h>`): `read_h5io()` and `write_h5io()` map h5io's Python objects (dict, list, tuple,
+  None, bool, int, float, str, datetime, date, timezone, numpy arrays and scalars, scipy.sparse, JSON) to `H5ioValue`
+  and back; h5io reads what MNE-CPP writes as it reads its own files.
+- **Decoders** (`mne_dsp`, `<mne/dsp/decoder_io.h>`): `read_csp`, `read_spoc`, `read_ssd`, `read_xdawn_transformer`
+  and `write_csp`, `write_spoc`, `write_ssd`, `write_xdawn_transformer` for MNE-Python's decoder files;
+  `CSP::fromDecomposition`, `SPoC::fromDecomposition`, `SSD::fromDecomposition` and `XdawnTransformer` (`xdawn.h`)
+  transform as MNE-Python does (filters and patterns identical, transforms within 1e-15). The parity matrix counts
+  247 APIs at parity (243 before), 26.3 % of the 940 in scope; the decoding area 15.4 % (0 before).
+- `mne_base`: `deflate_compress()` and `deflate_decompress()` (`byte_stream.h`), on the zlib it already links; no new
+  dependency, the SOUP list is unchanged. h5py 3.16.0 and h5io 0.2.6 join the reference environment of the fixture
+  generators (`reference_lock.json`). Developer page: [HDF5](doc/website/docs/development/hdf5.mdx).
+
 ### SDL3 pinned, CI configurations by what they build, Qt vs SDL3 benchmark (D65)
 
 - External dependencies stay few and small: each needs a reason, is pinned, built from source where shipped, confined
@@ -1160,8 +1186,7 @@ ratchet floors with them.
   `Raw.reconstruct_proj` and `Epochs.reconstruct_proj` raise `AttributeError`; `reconstruct_proj(forward=...)`
   forms the field covariance in float32 (a few percent off at the estimated rank) and adds the ranks of all channel
   types of a rank dict, also of those it does not reconstruct.
-- Still open: `read_csp`, `read_spoc`, `read_ssd` and `read_xdawn_transformer` (no HDF5 reader),
-  `HEDAnnotations` (no HED schema), `read_raw_mef` (no MEF3 reader), `mne_bids.read_epochs_bids` (no `-epo.fif`
+- Still open: `HEDAnnotations` (no HED schema), `read_raw_mef` (no MEF3 reader), `mne_bids.read_epochs_bids` (no `-epo.fif`
   and EEGLAB epochs readers) and the interactive parts of `mne.gui.dipolefit` (partial: MNE Analyze's Dipoles
   step).
 
