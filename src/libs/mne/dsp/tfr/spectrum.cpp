@@ -242,3 +242,27 @@ Spectrum Spectrum::multitaper(const MatrixXd& matData,
 
     return result;
 }
+
+//=============================================================================================================
+
+Spectrum EpochsSpectrum::average() const
+{
+    Spectrum result;
+    result.vecFreqs = vecFreqs;
+    result.info = info;
+    result.method = method;
+    result.sfreq = sfreq;
+    result.instType = "Epochs";
+    result.dataType = "Averaged Power Spectrum";
+    result.nave = static_cast<int>(epochPsd.size());
+    if (epochPsd.empty()) {
+        return result;
+    }
+    // Summed epoch by epoch, then divided, as numpy's mean over the first axis
+    result.matPsd = epochPsd.front();
+    for (std::size_t e = 1; e < epochPsd.size(); ++e) {
+        result.matPsd += epochPsd[e];
+    }
+    result.matPsd /= static_cast<double>(epochPsd.size());
+    return result;
+}

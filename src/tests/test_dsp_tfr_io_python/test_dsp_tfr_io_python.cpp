@@ -1,0 +1,510 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_dsp_tfr_io_python.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Tests read_tfrs, read_spectrum, read_csd and their writers against MNE-Python 1.13.2.
+ *
+ * The expected values were generated with MNE-Python 1.13.2 (data/make_tfr_oracle.py, tfr_oracle.json): the
+ * AverageTFR, EpochsTFR, RawTFR, write_tfrs file, Spectrum, EpochsSpectrum and cross-spectral densities of
+ * channels of the MNE sample data saved by MNE-Python, what MNE-Python reads from them (values bit for bit by
+ * SHA-256, axes, the cross-spectral matrices as get_data gives them, the info with channel locations, frames, projectors and digitization points, the events) and
+ * MNE-Python's average() of the epochs objects. The files MNE-CPP writes were read back by MNE-Python
+ * (make_tfr_oracle.py --verify, mnecpp_written_oracle.json).
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
+#include <mne/base/sha256.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/core/info.h>
+#include <mne/core/projection.h>
+#include <mne/dsp/tfr/tfr_io.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <bit>
+#include <complex>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <format>
+#include <string>
+#include <variant>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+
+//=============================================================================================================
+
+namespace
+{
+
+const std::filesystem::path kData = TFR_TEST_DATA_DIR;
+
+JSONDocument load(const char* name)
+{
+    return JSONDocument::from_json(read_text_file(kData / name).value_or(std::string()));
+}
+
+/** SHA-256 of doubles as numpy's little-endian float64 (complex: real and imaginary part of each). */
+class Hash
+{
+public:
+    void add(double value)
+    {
+        const auto bits = std::bit_cast<std::uint64_t>(value);
+        std::array<std::byte, 8> bytes{};
+        for (std::size_t i = 0; i < 8; ++i) {
+            bytes[i] = static_cast<std::byte>((bits >> (8 * i)) & 0xFF);
+        }
+        m_sha.update(bytes);
+    }
+
+    void add(std::complex<double> value)
+    {
+        add(value.real());
+        add(value.imag());
+    }
+
+    void add(const Eigen::MatrixXd& m)
+    {
+        for (Eigen::Index r = 0; r < m.rows(); ++r) {
+            for (Eigen::Index c = 0; c < m.cols(); ++c) {
+                add(m(r, c));
+            }
+        }
+    }
+
+    std::string hex() const
+    {
+        std::string out;
+        for (const std::byte b : m_sha.digest()) {
+            out += std::format("{:02x}", static_cast<unsigned>(b));
+        }
+        return out;
+    }
+
+private:
+    SHA256 m_sha;
+};
+
+std::string sha_of(const std::vector<Eigen::MatrixXd>& channels)
+{
+    Hash h;
+    for (const Eigen::MatrixXd& m : channels) {
+        h.add(m);
+    }
+    return h.hex();
+}
+
+std::vector<double> doubles_of(const JSONValue& array)
+{
+    std::vector<double> out;
+    for (const JSONValue& v : array.to_array()) {
+        out.push_back(v.to_double());
+    }
+    return out;
+}
+
+bool same_row(const Eigen::RowVectorXd& row, const JSONValue& array)
+{
+    const std::vector<double> v = doubles_of(array);
+    if (std::ssize(v) != row.size()) {
+        return false;
+    }
+    for (Eigen::Index i = 0; i < row.size(); ++i) {
+        if (row[i] != v[static_cast<std::size_t>(i)]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** The info MNE-CPP holds (single precision, as FIFF) against MNE-Python's; empty if they agree. */
+std::string check_info(const Info& info, const JSONObject& o)
+{
+    if (info.sfreq != static_cast<float>(o["sfreq"].to_double()) || info.highpass != static_cast<float>(o["highpass"].to_double()) || info.lowpass != static_cast<float>(o["lowpass"].to_double())) {
+        return "sfreq, highpass or lowpass differ";
+    }
+    const JSONArray& names = o["ch_names"].to_array();
+    const JSONArray& chs = o["chs"].to_array();
+    if (std::ssize(info.chs) != std::ssize(names) || info.ch_names.size() != info.chs.size()) {
+        return "the channels differ";
+    }
+    for (std::size_t i = 0; i < info.chs.size(); ++i) {
+        const ChannelInfo& ch = info.chs[i];
+        const JSONObject& c = chs[i].to_object();
+        if (ch.ch_name != names[i].to_string() || ch.kind != c["kind"].to_integer() || ch.chpos.coil_type != c["coil_type"].to_integer() || ch.coord_frame != c["coord_frame"].to_integer() || ch.unit != c["unit"].to_integer() || ch.cal != static_cast<float>(c["cal"].to_double()) || ch.range != static_cast<float>(c["range"].to_double())) {
+            return std::format("channel {} differs", ch.ch_name);
+        }
+        const std::vector<double> loc = doubles_of(c["loc"]);
+        Eigen::Matrix<float, 12, 1> mine;
+        mine << ch.chpos.r0, ch.chpos.ex, ch.chpos.ey, ch.chpos.ez;
+        for (int k = 0; k < 12; ++k) {
+            if (mine[k] != static_cast<float>(loc[static_cast<std::size_t>(k)]) && !(std::isnan(mine[k]) && std::isnan(loc[static_cast<std::size_t>(k)]))) {
+                return std::format("the location of {} differs", ch.ch_name);
+            }
+        }
+    }
+    std::vector<std::string> bads;
+    for (const JSONValue& b : o["bads"].to_array()) {
+        bads.emplace_back(b.to_string());
+    }
+    if (bads != info.bads) {
+        return "bads differ";
+    }
+    const JSONArray& projs = o["projs"].to_array();
+    if (std::ssize(info.projs) != std::ssize(projs)) {
+        return "the projectors differ";
+    }
+    for (std::size_t i = 0; i < info.projs.size(); ++i) {
+        const JSONObject& p = projs[i].to_object();
+        Hash h;
+        h.add(info.projs[i].data.data);
+        if (info.projs[i].desc != p["desc"].to_string() || info.projs[i].active != p["active"].to_bool() || info.projs[i].kind != p["kind"].to_integer() || h.hex() != p["data"].to_object()["sha256"].to_string() || std::ssize(info.projs[i].data.col_names) != std::ssize(p["col_names"].to_array())) {
+            return std::format("projector {} differs", info.projs[i].desc);
+        }
+    }
+    if (o["dev_head_t"].is_array()) {
+        const std::vector<double> t = doubles_of(o["dev_head_t"]);
+        for (int k = 0; k < 16; ++k) {
+            if (info.dev_head_t.trans(k / 4, k % 4) != static_cast<float>(t[static_cast<std::size_t>(k)])) {
+                return "dev_head_t differs";
+            }
+        }
+    }
+    const JSONArray& dig = o["dig"].to_array();
+    if (std::ssize(info.dig) != std::ssize(dig)) {
+        return "the digitization points differ";
+    }
+    for (std::size_t i = 0; i < info.dig.size(); ++i) {
+        const JSONObject& d = dig[i].to_object();
+        const std::vector<double> r = doubles_of(d["r"]);
+        if (info.dig[i].kind != d["kind"].to_integer() || info.dig[i].ident != d["ident"].to_integer() || info.dig[i].coord_frame != d["coord_frame"].to_integer() || info.dig[i].r[0] != static_cast<float>(r[0]) || info.dig[i].r[1] != static_cast<float>(r[1]) || info.dig[i].r[2] != static_cast<float>(r[2])) {
+            return std::format("digitization point {} differs", i);
+        }
+    }
+    if (o["meas_date"].is_array()) {
+        const JSONArray& date = o["meas_date"].to_array();
+        if (info.meas_date[0] != date[0].to_integer() || info.meas_date[1] != date[1].to_integer()) {
+            return "meas_date differs";
+        }
+    }
+    return {};
+}
+
+template<class Epochs>
+std::string check_events(const Epochs& e, const JSONObject& o)
+{
+    const JSONArray& events = o["events"].to_array();
+    if (e.events.size() != std::ssize(events)) {
+        return "the events differ";
+    }
+    for (Eigen::Index i = 0; i < e.events.size(); ++i) {
+        if (e.events(i / 3, i % 3) != events[static_cast<std::size_t>(i)].to_integer()) {
+            return "the events differ";
+        }
+    }
+    const JSONObject& ids = o["event_id"].to_object();
+    if (e.eventId.size() != ids.size()) {
+        return "event_id differs";
+    }
+    for (const auto& [name, id] : e.eventId) {
+        if (!ids.contains(name) || ids[name].to_integer() != id) {
+            return "event_id differs";
+        }
+    }
+    const JSONArray& selection = o["selection"].to_array();
+    if (std::ssize(e.selection) != std::ssize(selection)) {
+        return "the selection differs";
+    }
+    for (std::size_t i = 0; i < e.selection.size(); ++i) {
+        if (e.selection[i] != selection[i].to_integer()) {
+            return "the selection differs";
+        }
+    }
+    const JSONArray& dropLog = o["drop_log"].to_array();
+    if (std::ssize(e.dropLog) != std::ssize(dropLog)) {
+        return "drop_log differs";
+    }
+    for (std::size_t i = 0; i < e.dropLog.size(); ++i) {
+        const JSONArray& reasons = dropLog[i].to_array();
+        if (std::ssize(e.dropLog[i]) != std::ssize(reasons) || (!reasons.empty() && e.dropLog[i].front() != reasons[0].to_string())) {
+            return "drop_log differs";
+        }
+    }
+    return {};
+}
+
+std::string check_tfr(const AverageTFR& tfr, const JSONObject& o)
+{
+    const char* klass = tfr.nave ? "AverageTFR" : "RawTFR";
+    if (o["class"].to_string() != klass || o["method"].to_string() != tfr.method || o["data_type"].to_string() != tfr.dataType || o["inst_type_str"].to_string() != tfr.instType || o["sfreq"].to_double() != tfr.sfreq) {
+        return std::format("{} {} {} {} {} differ", klass, tfr.method, tfr.dataType, tfr.instType, tfr.sfreq);
+    }
+    if (tfr.nave && (o["nave"].to_integer() != *tfr.nave || o["comment"].to_string() != tfr.comment)) {
+        return "nave or comment differ";
+    }
+    if (o["data"].to_object()["sha256"].to_string() != sha_of(tfr.tfrData) || !same_row(tfr.vecFreqs, o["freqs"]) || !same_row(tfr.vecTimes, o["times"])) {
+        return "the power, frequencies or times differ";
+    }
+    return tfr.info == nullptr ? "no info" : check_info(*tfr.info, o["info"].to_object());
+}
+
+std::string check_tfr(const EpochsTFR& tfr, const JSONObject& o)
+{
+    std::vector<Eigen::MatrixXd> all;
+    for (const auto& epoch : tfr.epochData) {
+        all.insert(all.end(), epoch.begin(), epoch.end());
+    }
+    if (o["class"].to_string() != "EpochsTFR" || o["method"].to_string() != tfr.method || o["data_type"].to_string() != tfr.dataType || o["sfreq"].to_double() != tfr.sfreq) {
+        return "class, method, data_type or sfreq differ";
+    }
+    if (o["data"].to_object()["sha256"].to_string() != sha_of(all) || !same_row(tfr.vecFreqs, o["freqs"]) || !same_row(tfr.vecTimes, o["times"])) {
+        return "the power, frequencies or times differ";
+    }
+    const std::string events = check_events(tfr, o);
+    if (!events.empty()) {
+        return events;
+    }
+    // MNE-CPP's average() is MNE-Python's
+    const AverageTFR avg = tfr.average();
+    const JSONObject& a = o["average"].to_object();
+    if (sha_of(avg.tfrData) != a["data"].to_object()["sha256"].to_string() || *avg.nave != a["nave"].to_integer() || avg.dataType != a["data_type"].to_string() || avg.comment != a["comment"].to_string()) {
+        return "average() differs from MNE-Python's";
+    }
+    return tfr.info == nullptr ? "no info" : check_info(*tfr.info, o["info"].to_object());
+}
+
+std::string check_spectrum(const Spectrum& s, const JSONObject& o)
+{
+    Hash h;
+    h.add(s.matPsd);
+    if (o["class"].to_string() != "Spectrum" || o["method"].to_string() != s.method || o["data_type"].to_string() != s.dataType || o["inst_type_str"].to_string() != s.instType || o["sfreq"].to_double() != s.sfreq) {
+        return "class, method, data_type, inst_type_str or sfreq differ";
+    }
+    if (o["nave"].is_null() != !s.nave.has_value() || (s.nave && o["nave"].to_integer() != *s.nave)) {
+        return "nave differs";
+    }
+    if (h.hex() != o["data"].to_object()["sha256"].to_string() || !same_row(s.vecFreqs, o["freqs"])) {
+        return "the PSD or frequencies differ";
+    }
+    return s.info == nullptr ? "no info" : check_info(*s.info, o["info"].to_object());
+}
+
+std::string check_spectrum(const EpochsSpectrum& s, const JSONObject& o)
+{
+    if (o["class"].to_string() != "EpochsSpectrum" || o["method"].to_string() != s.method || o["data_type"].to_string() != s.dataType || o["sfreq"].to_double() != s.sfreq) {
+        return "class, method, data_type or sfreq differ";
+    }
+    if (sha_of(s.epochPsd) != o["data"].to_object()["sha256"].to_string() || !same_row(s.vecFreqs, o["freqs"])) {
+        return "the PSD or frequencies differ";
+    }
+    const std::string events = check_events(s, o);
+    if (!events.empty()) {
+        return events;
+    }
+    const Spectrum avg = s.average();
+    Hash h;
+    h.add(avg.matPsd);
+    const JSONObject& a = o["average"].to_object();
+    if (h.hex() != a["data"].to_object()["sha256"].to_string() || *avg.nave != a["nave"].to_integer() || avg.dataType != a["data_type"].to_string()) {
+        return "average() differs from MNE-Python's";
+    }
+    return s.info == nullptr ? "no info" : check_info(*s.info, o["info"].to_object());
+}
+
+std::string check_csd(const CrossSpectralDensity& csd, const JSONObject& o)
+{
+    // The Hermitian matrix of each frequency, as MNE-Python's get_data
+    Hash h;
+    const auto n = static_cast<Eigen::Index>(csd.chNames.size());
+    for (const Eigen::MatrixXcd& m : csd.csdByFreq) {
+        for (Eigen::Index i = 0; i < n; ++i) {
+            for (Eigen::Index j = 0; j < n; ++j) {
+                h.add(m(i, j));
+            }
+        }
+    }
+    if (h.hex() != o["matrices"].to_object()["sha256"].to_string()) {
+        return "the cross-spectral matrices differ";
+    }
+    const JSONArray& names = o["ch_names"].to_array();
+    const JSONArray& freqs = o["frequencies"].to_array();
+    if (std::ssize(csd.chNames) != std::ssize(names) || std::ssize(freqs) != csd.vecFreqs.size() || csd.nFft != o["n_fft"].to_integer()) {
+        return "channels, frequencies or n_fft differ";
+    }
+    for (std::size_t f = 0; f < freqs.size(); ++f) {
+        if (freqs[f].is_array()) {
+            if (csd.frequencyBins.size() != freqs.size() || csd.frequencyBins[f] != doubles_of(freqs[f])) {
+                return "the frequency bins differ";
+            }
+        } else if (!csd.frequencyBins.empty() || csd.vecFreqs[static_cast<Eigen::Index>(f)] != freqs[f].to_double()) {
+            return "the frequencies differ";
+        }
+    }
+    if (csd.tmin.value_or(NAN) != o["tmin"].to_double(NAN) || csd.tmax.value_or(NAN) != o["tmax"].to_double(NAN)) {
+        if (!(o["tmin"].is_null() && !csd.tmin) || !(o["tmax"].is_null() && !csd.tmax)) {
+            return "tmin or tmax differ";
+        }
+    }
+    return {};
+}
+
+/** Checks an object read from a file (or a list of them) against an oracle entry. */
+std::string check_file(const std::filesystem::path& path, const JSONValue& o)
+{
+    const std::string name = utf8_from_path(path.filename());
+    if (name.ends_with("-tfr.h5")) {
+        const std::vector<TFR> tfrs = read_tfrs(path).value();
+        const JSONArray entries = o.is_array() ? o.to_array() : JSONArray{o};
+        if (tfrs.size() != entries.size()) {
+            return "the number of TFRs differs";
+        }
+        for (std::size_t i = 0; i < tfrs.size(); ++i) {
+            const std::string diff = std::visit([&](const auto& tfr) { return check_tfr(tfr, entries[i].to_object()); }, tfrs[i]);
+            if (!diff.empty()) {
+                return diff;
+            }
+        }
+        return {};
+    }
+    if (name.find("spectrum") != std::string::npos) {
+        return std::visit([&](const auto& s) { return check_spectrum(s, o.to_object()); }, read_spectrum(path).value());
+    }
+    return check_csd(read_csd(path).value(), o.to_object());
+}
+
+} // namespace
+
+//=============================================================================================================
+/**
+ * DECLARE CLASS TestDspTfrIOPython
+ *
+ * @brief Tests MNE-CPP's TFR, spectrum and CSD files against MNE-Python.
+ */
+class TestDspTfrIOPython
+{
+public:
+    void readsMNEPythonFiles();
+    void writesFilesMNEPythonReads();
+    void refusesOtherFiles();
+};
+
+//=============================================================================================================
+
+void TestDspTfrIOPython::readsMNEPythonFiles()
+{
+    try {
+        const JSONDocument oracle = load("tfr_oracle.json");
+        const JSONObject& files = oracle.object()["files"].to_object();
+        MNE_COMPARE(files.size(), std::size_t{8});
+        for (const auto& member : files) {
+            const std::string diff = check_file(kData / member.key(), member.value());
+            MNE_VERIFY2(diff.empty(), (member.key() + ": " + diff).c_str());
+        }
+        const std::vector<TFR> conditions = read_tfrs(kData / "conditions-tfr.h5").value();
+        MNE_COMPARE(std::get<AverageTFR>(conditions[1]).comment, std::string("visual"));
+        std::printf("MNE-Python's TFRs, spectra and CSDs: values, axes, info and events identical; average() bit for bit\n");
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestDspTfrIOPython::writesFilesMNEPythonReads()
+{
+    try {
+        const TemporaryDirectory dir("test_dsp_tfr_io_python");
+        const char* fixtures = std::getenv("MNE_CPP_TFR_FIXTURE_DIR");
+        const std::filesystem::path out = fixtures != nullptr ? std::filesystem::path(fixtures) : dir.path();
+        const AverageTFR average = std::get<AverageTFR>(read_tfrs(kData / "average-tfr.h5").value().front());
+        const EpochsTFR epochs = std::get<EpochsTFR>(read_tfrs(kData / "epochs-tfr.h5").value().front());
+        const AverageTFR raw = std::get<AverageTFR>(read_tfrs(kData / "raw-tfr.h5").value().front());
+        std::vector<AverageTFR> conditions;
+        const std::vector<TFR> read = read_tfrs(kData / "conditions-tfr.h5").value();
+        for (const TFR& tfr : read) {
+            conditions.push_back(std::get<AverageTFR>(tfr));
+        }
+        const auto rawSpectrum = std::get<Spectrum>(read_spectrum(kData / "raw-spectrum.h5").value());
+        const auto epochsSpectrum = std::get<EpochsSpectrum>(read_spectrum(kData / "epochs-spectrum.h5").value());
+        MNE_VERIFY(write_tfr(out / "mnecpp_average-tfr.h5", average).has_value());
+        MNE_VERIFY(write_tfr(out / "mnecpp_epochs-tfr.h5", epochs).has_value());
+        MNE_VERIFY(write_tfr(out / "mnecpp_epochs_average-tfr.h5", epochs.average()).has_value());
+        MNE_VERIFY(write_tfr(out / "mnecpp_raw-tfr.h5", raw).has_value());
+        MNE_VERIFY(write_tfrs(out / "mnecpp_conditions-tfr.h5", conditions).has_value());
+        MNE_VERIFY(write_spectrum(out / "mnecpp_raw-spectrum.h5", rawSpectrum).has_value());
+        MNE_VERIFY(write_spectrum(out / "mnecpp_epochs-spectrum.h5", epochsSpectrum).has_value());
+        MNE_VERIFY(write_spectrum(out / "mnecpp_epochs_average-spectrum.h5", epochsSpectrum.average()).has_value());
+        MNE_VERIFY(write_csd(out / "mnecpp_csd.h5", read_csd(kData / "csd.h5").value()).has_value());
+        MNE_VERIFY(write_csd(out / "mnecpp_csd_binned.h5", read_csd(kData / "csd_binned.h5").value()).has_value());
+
+        // MNE-CPP still writes the committed files, MNE-Python read from them what MNE-CPP holds, and MNE-CPP
+        // reads them back
+        const JSONDocument written = load("mnecpp_written_oracle.json");
+        const JSONObject& files = written.object()["files"].to_object();
+        MNE_COMPARE(files.size(), std::size_t{10});
+        for (const auto& member : files) {
+            const std::string& name = member.key();
+            MNE_VERIFY2(read_file_bytes(out / name).value() == read_file_bytes(kData / name).value(), (name + ": the bytes changed; rerun make_tfr_oracle.py --verify").c_str());
+            const std::string diff = check_file(out / name, member.value());
+            MNE_VERIFY2(diff.empty(), (name + ": " + diff).c_str());
+        }
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestDspTfrIOPython::refusesOtherFiles()
+{
+    try {
+        const auto spectrumAsTfr = read_tfrs(kData / "raw-spectrum.h5");
+        MNE_VERIFY(!spectrumAsTfr && spectrumAsTfr.error().code == ErrorCode::Format);
+        const auto tfrAsCsd = read_csd(kData / "average-tfr.h5");
+        MNE_VERIFY(!tfrAsCsd && tfrAsCsd.error().code == ErrorCode::NotFound);
+        const auto missing = read_spectrum(kData / "absent.h5");
+        MNE_VERIFY(!missing && missing.error().code == ErrorCode::Io);
+        const TemporaryDirectory dir("test_dsp_tfr_io_python");
+        AverageTFR noInfo;
+        const auto refused = write_tfr(dir.file_path("noinfo-tfr.h5"), noInfo);
+        MNE_VERIFY(!refused && refused.error().code == ErrorCode::InvalidArgument);
+        CrossSpectralDensity csd = read_csd(kData / "csd.h5").value();
+        csd.chNames.pop_back();
+        const auto names = write_csd(dir.file_path("csd.h5"), csd);
+        MNE_VERIFY(!names && names.error().code == ErrorCode::InvalidArgument);
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestDspTfrIOPython, MNE_TEST(readsMNEPythonFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherFiles))

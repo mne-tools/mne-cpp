@@ -52,6 +52,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -60,6 +65,8 @@
 
 namespace mne
 {
+
+class Info;
 
 //=============================================================================================================
 /**
@@ -153,6 +160,19 @@ public:
     Eigen::RowVectorXd vecFreqs;          ///< Frequency axis in Hz
     Eigen::RowVectorXd vecTimes;          ///< Time axis in seconds (sample times, or window centres)
 
+    //=========================================================================================================
+    // What MNE-Python's AverageTFR (and RawTFR) keeps with the power, read and written by read_tfrs() and
+    // write_tfr() (tfr_io.h)
+
+    std::shared_ptr<const mne::Info> info;            ///< Measurement info of the channels (tfr.info); null when not known. @since 3.0.0
+    std::optional<int> nave;                          ///< Number of averaged epochs; none for the TFR of continuous data (MNE-Python's RawTFR). @since 3.0.0
+    std::string comment;                              ///< Comment, e.g. the condition. @since 3.0.0
+    std::string method = "morlet";                    ///< The estimator ("morlet", "multitaper", "stockwell"). @since 3.0.0
+    std::string instType = "Evoked";                  ///< The data it was computed from ("Raw", "Epochs" or "Evoked"). @since 3.0.0
+    std::string dataType = "Average Power Estimates"; ///< MNE-Python's description of the values. @since 3.0.0
+    double sfreq = 0.0;                               ///< Sampling frequency of the time axis in Hz (after decimation). @since 3.0.0
+    int decim = 1;                                    ///< Decimation of the time axis. @since 3.0.0
+
 private:
     /** The Morlet power (n_freqs × n_samples) of one channel. */
     static Eigen::MatrixXd morletPower(const Eigen::RowVectorXd& vecData,
@@ -162,6 +182,33 @@ private:
 
     /** Return the smallest power of 2 ≥ n. */
     static int nextPow2(int n);
+};
+
+//=============================================================================================================
+/**
+ * @brief Time-frequency power of each epoch (epochs x channels x frequencies x times), as
+ * mne.time_frequency.EpochsTFR, with the events of the epochs; average() gives the AverageTFR.
+ *
+ * @since 3.0.0
+ */
+class DSPSHARED_EXPORT EpochsTFR
+{
+public:
+    /** @return The mean power over the epochs, as EpochsTFR.average(): nave the number of epochs. */
+    AverageTFR average() const;
+
+    std::vector<std::vector<Eigen::MatrixXd>> epochData;       ///< Per epoch, per channel n_freqs × n_times (power).
+    Eigen::RowVectorXd vecFreqs;                               ///< Frequency axis in Hz.
+    Eigen::RowVectorXd vecTimes;                               ///< Time axis in seconds.
+    std::shared_ptr<const mne::Info> info;                     ///< Measurement info of the channels; null when not known.
+    std::string method = "morlet";                             ///< The estimator.
+    std::string dataType = "Power Estimates";                  ///< MNE-Python's description of the values.
+    double sfreq = 0.0;                                        ///< Sampling frequency of the time axis in Hz.
+    int decim = 1;                                             ///< Decimation of the time axis.
+    Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events;     ///< Sample, previous value and event id of each epoch.
+    std::vector<std::pair<std::string, std::int64_t>> eventId; ///< Event names and their ids.
+    std::vector<std::int64_t> selection;                       ///< Index of each epoch among the events of the original data.
+    std::vector<std::vector<std::string>> dropLog;             ///< Why each event of the original data was dropped (empty: kept).
 };
 
 } // namespace mne

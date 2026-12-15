@@ -908,6 +908,9 @@
       "test_dsp_streaming_kernels": {
         "qt_free": true
       },
+      "test_dsp_tfr_io_python": {
+        "qt_free": true
+      },
       "test_dsp_universal_brain_preprocessor": {
         "qt_free": true
       },

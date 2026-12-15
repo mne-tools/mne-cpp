@@ -19,6 +19,8 @@
 #include "dpss.h"
 #include "average_tfr.h"
 
+#include <mne/core/projection.h>
+
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
@@ -49,6 +51,15 @@ constexpr double CSD_PI = 3.14159265358979323846;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
+//=============================================================================================================
+
+CrossSpectralDensity::CrossSpectralDensity() = default;
+CrossSpectralDensity::CrossSpectralDensity(const CrossSpectralDensity& other) = default;
+CrossSpectralDensity::CrossSpectralDensity(CrossSpectralDensity&& other) noexcept = default;
+CrossSpectralDensity& CrossSpectralDensity::operator=(const CrossSpectralDensity& other) = default;
+CrossSpectralDensity& CrossSpectralDensity::operator=(CrossSpectralDensity&& other) noexcept = default;
+CrossSpectralDensity::~CrossSpectralDensity() = default;
+
 //=============================================================================================================
 
 CrossSpectralDensity CrossSpectralDensity::multitaper(const MatrixXd& matData,

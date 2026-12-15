@@ -45,6 +45,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <optional>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -53,6 +55,8 @@
 
 namespace mne
 {
+
+class Projection;
 
 //=============================================================================================================
 /**
@@ -65,6 +69,13 @@ namespace mne
 class DSPSHARED_EXPORT CrossSpectralDensity
 {
 public:
+    CrossSpectralDensity();                                                 /**< An empty CSD. */
+    CrossSpectralDensity(const CrossSpectralDensity& other);                /**< @param[in] other   The CSD to copy. */
+    CrossSpectralDensity(CrossSpectralDensity&& other) noexcept;            /**< @param[in] other   The CSD to move. */
+    CrossSpectralDensity& operator=(const CrossSpectralDensity& other);     /**< @param[in] other   The CSD to copy. @return This CSD. */
+    CrossSpectralDensity& operator=(CrossSpectralDensity&& other) noexcept; /**< @param[in] other   The CSD to move. @return This CSD. */
+    ~CrossSpectralDensity();
+
     //=========================================================================================================
     /**
      * Compute CSD using multitaper (DPSS) spectral estimation.
@@ -125,7 +136,18 @@ public:
 
     Eigen::MatrixXcd matCsd;                 ///< n_channels × n_channels mean CSD across selected frequencies
     std::vector<Eigen::MatrixXcd> csdByFreq; ///< One n_ch × n_ch CSD matrix per selected frequency bin
-    Eigen::RowVectorXd vecFreqs;             ///< Frequency axis (Hz) for csdByFreq entries
+    Eigen::RowVectorXd vecFreqs;             ///< Frequency axis (Hz) for csdByFreq entries (the mean of each bin of frequencyBins)
+
+    //=========================================================================================================
+    // What MNE-Python's CrossSpectralDensity keeps with the matrices, read and written by read_csd() and write_csd()
+    // (tfr_io.h)
+
+    std::vector<std::string> chNames;               ///< The channel of each row and column. @since 3.0.0
+    std::vector<std::vector<double>> frequencyBins; ///< The frequencies summarised by each entry of csdByFreq (csd.mean()); empty when each entry is one frequency. @since 3.0.0
+    std::optional<double> tmin;                     ///< Start of the data in seconds; none when not known. @since 3.0.0
+    std::optional<double> tmax;                     ///< End of the data in seconds; none when not known. @since 3.0.0
+    int nFft = 0;                                   ///< Length of the FFT. @since 3.0.0
+    std::vector<Projection> projs;                  ///< The SSP projectors of the data. @since 3.0.0
 };
 
 } // namespace mne

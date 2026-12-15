@@ -44,11 +44,24 @@
 #include <Eigen/Core>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
 // DEFINE NAMESPACE mne
 //=============================================================================================================
 
 namespace mne
 {
+
+class Info;
 
 //=============================================================================================================
 /**
@@ -148,8 +161,44 @@ public:
     Eigen::MatrixXd matPsd;      ///< n_channels × n_freqs; one-sided PSD in unit²/Hz
     Eigen::RowVectorXd vecFreqs; ///< Frequency axis in Hz
 
+    //=========================================================================================================
+    // What MNE-Python's Spectrum keeps with the PSD, read and written by read_spectrum() and write_spectrum()
+    // (tfr_io.h)
+
+    std::shared_ptr<const mne::Info> info;   ///< Measurement info of the channels (spectrum.info); null when not known. @since 3.0.0
+    std::string method = "welch";            ///< The estimator ("welch" or "multitaper"). @since 3.0.0
+    std::string instType = "Raw";            ///< The data it was computed from ("Raw", "Epochs" or "Evoked"). @since 3.0.0
+    std::string dataType = "Power Spectrum"; ///< MNE-Python's description of the values. @since 3.0.0
+    std::optional<int> nave;                 ///< Number of averaged epochs; none for continuous data. @since 3.0.0
+    double sfreq = 0.0;                      ///< Sampling frequency of the data in Hz. @since 3.0.0
+
 private:
     static Eigen::VectorXd buildWindow(int iN, WindowType window);
+};
+
+//=============================================================================================================
+/**
+ * @brief Power spectral density of each epoch (epochs x channels x frequencies), as
+ * mne.time_frequency.EpochsSpectrum, with the events of the epochs; average() gives the Spectrum.
+ *
+ * @since 3.0.0
+ */
+class DSPSHARED_EXPORT EpochsSpectrum
+{
+public:
+    /** @return The mean PSD over the epochs, as EpochsSpectrum.average(): nave the number of epochs. */
+    Spectrum average() const;
+
+    std::vector<Eigen::MatrixXd> epochPsd;                     ///< Per epoch n_channels × n_freqs.
+    Eigen::RowVectorXd vecFreqs;                               ///< Frequency axis in Hz.
+    std::shared_ptr<const mne::Info> info;                     ///< Measurement info of the channels; null when not known.
+    std::string method = "welch";                              ///< The estimator.
+    std::string dataType = "Power Spectrum";                   ///< MNE-Python's description of the values.
+    double sfreq = 0.0;                                        ///< Sampling frequency of the data in Hz.
+    Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events;     ///< Sample, previous value and event id of each epoch.
+    std::vector<std::pair<std::string, std::int64_t>> eventId; ///< Event names and their ids.
+    std::vector<std::int64_t> selection;                       ///< Index of each epoch among the events of the original data.
+    std::vector<std::vector<std::string>> dropLog;             ///< Why each event of the original data was dropped (empty: kept).
 };
 
 } // namespace mne

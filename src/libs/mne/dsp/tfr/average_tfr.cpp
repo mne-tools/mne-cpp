@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <format>
 #include <numbers>
 #include <vector>
 
@@ -316,5 +317,37 @@ AverageTFR AverageTFR::multitaper(const MatrixXd& matData,
                 result.tfrData[ch].row(fi) *= 2.0 / weightSum;
     }
 
+    return result;
+}
+
+//=============================================================================================================
+
+AverageTFR EpochsTFR::average() const
+{
+    AverageTFR result;
+    result.vecFreqs = vecFreqs;
+    result.vecTimes = vecTimes;
+    result.info = info;
+    result.method = method;
+    result.sfreq = sfreq;
+    result.decim = decim;
+    result.instType = "Epochs";
+    result.dataType = "Average Power";
+    const auto nEpochs = static_cast<int>(epochData.size());
+    result.nave = nEpochs;
+    result.comment = std::format("mean of {} EpochsTFRs", nEpochs);
+    if (epochData.empty()) {
+        return result;
+    }
+    // Summed epoch by epoch, then divided, as numpy's mean over the first axis
+    result.tfrData = epochData.front();
+    for (std::size_t e = 1; e < epochData.size(); ++e) {
+        for (std::size_t ch = 0; ch < result.tfrData.size() && ch < epochData[e].size(); ++ch) {
+            result.tfrData[ch] += epochData[e][ch];
+        }
+    }
+    for (MatrixXd& power : result.tfrData) {
+        power /= static_cast<double>(nEpochs);
+    }
     return result;
 }

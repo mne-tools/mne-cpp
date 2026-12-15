@@ -55,6 +55,7 @@ set(SOURCES
   tfr/dpss.cpp
   tfr/spectrogram.cpp
   tfr/spectrum.cpp
+  tfr/tfr_io.cpp
 )
 
 set(HEADERS
@@ -107,6 +108,7 @@ set(HEADERS
   tfr/dpss.h
   tfr/spectrogram.h
   tfr/spectrum.h
+  tfr/tfr_io.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
