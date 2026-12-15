@@ -134,10 +134,11 @@ Expected<SharedMemorySegment> SharedMemorySegment::create(std::string_view name,
     if (bytes == 0) {
         return fail(ErrorCode::Format, "shared memory '{}' needs at least one byte", name);
     }
-    SharedMemorySegment segment;
 #if defined(__EMSCRIPTEN__)
     return fail(ErrorCode::Unsupported, "WebAssembly has no shared memory between processes ('{}')", name);
-#elif defined(_WIN32)
+#else
+    SharedMemorySegment segment;
+#if defined(_WIN32)
     const std::wstring wide = mapping_name(name);
     const auto size = static_cast<std::uint64_t>(bytes);
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, static_cast<DWORD>(size >> 32U),
@@ -183,6 +184,7 @@ Expected<SharedMemorySegment> SharedMemorySegment::create(std::string_view name,
     segment.m_owner = true;
     std::memset(segment.m_data, 0, bytes);
     return segment;
+#endif
 }
 
 //=============================================================================================================
@@ -192,10 +194,11 @@ Expected<SharedMemorySegment> SharedMemorySegment::open(std::string_view name)
     if (!valid_name(name)) {
         return fail(ErrorCode::Format, "'{}' is no shared-memory name (1 to {} letters, digits, '.', '_' or '-')", name, kMaxNameLength);
     }
-    SharedMemorySegment segment;
 #if defined(__EMSCRIPTEN__)
     return fail(ErrorCode::Unsupported, "WebAssembly has no shared memory between processes ('{}')", name);
-#elif defined(_WIN32)
+#else
+    SharedMemorySegment segment;
+#if defined(_WIN32)
     const std::wstring wide = mapping_name(name);
     HANDLE mapping = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, wide.c_str());
     if (mapping == nullptr) {
@@ -235,6 +238,7 @@ Expected<SharedMemorySegment> SharedMemorySegment::open(std::string_view name)
 #endif
     segment.m_name = std::string(name);
     return segment;
+#endif
 }
 
 //=============================================================================================================
