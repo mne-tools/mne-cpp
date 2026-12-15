@@ -9,19 +9,19 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 204,
-      "partial": 93,
-      "missing": 150,
+      "implemented": 217,
+      "partial": 97,
+      "missing": 133,
       "not-applicable": 8
     },
-    "equivalent": 125,
+    "equivalent": 138,
     "by_domain": {
       "io": {
-        "implemented": 18,
-        "partial": 2,
-        "missing": 41,
+        "implemented": 19,
+        "partial": 5,
+        "missing": 37,
         "not-applicable": 0,
-        "equivalent": 8
+        "equivalent": 9
       },
       "core": {
         "implemented": 42,
@@ -31,11 +31,11 @@
         "equivalent": 27
       },
       "preprocessing": {
-        "implemented": 18,
+        "implemented": 19,
         "partial": 9,
-        "missing": 17,
+        "missing": 16,
         "not-applicable": 1,
-        "equivalent": 10
+        "equivalent": 11
       },
       "filter": {
         "implemented": 0,
@@ -72,25 +72,25 @@
         "equivalent": 17
       },
       "inverse": {
-        "implemented": 31,
-        "partial": 13,
-        "missing": 16,
+        "implemented": 35,
+        "partial": 12,
+        "missing": 13,
         "not-applicable": 0,
-        "equivalent": 19
+        "equivalent": 23
       },
       "source_space": {
-        "implemented": 15,
+        "implemented": 16,
         "partial": 4,
-        "missing": 8,
+        "missing": 7,
         "not-applicable": 0,
-        "equivalent": 6
+        "equivalent": 7
       },
       "time_frequency": {
-        "implemented": 2,
-        "partial": 22,
-        "missing": 17,
+        "implemented": 8,
+        "partial": 24,
+        "missing": 9,
         "not-applicable": 0,
-        "equivalent": 2
+        "equivalent": 8
       },
       "connectivity": {
         "implemented": 0,
@@ -132,7 +132,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 56.0
+    "parity_percent": 59.4
   },
   "apis": [
     {
@@ -316,6 +316,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.io.read_raw_snirf",
+      "name": "read_raw_snirf",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "implemented",
+      "mne_cpp": "read_raw_snirf(), SNIRFReader",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.io.show_fiff",
       "name": "show_fiff",
       "submodule": "io",
@@ -364,6 +376,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.io.read_epochs_eeglab",
+      "name": "read_epochs_eeglab",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "partial",
+      "mne_cpp": "read_epochs_eeglab()",
+      "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
       "python": "mne.io.read_raw",
       "name": "read_raw",
       "submodule": "io",
@@ -372,6 +396,30 @@
       "status": "partial",
       "mne_cpp": "read_raw",
       "note": "dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.io.read_raw_eeglab",
+      "name": "read_raw_eeglab",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "partial",
+      "mne_cpp": "read_raw_eeglab(), EEGLABReader",
+      "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.read_epochs_eeglab",
+      "name": "read_epochs_eeglab",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "io",
+      "status": "partial",
+      "mne_cpp": "read_epochs_eeglab()",
+      "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -444,18 +492,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.io.read_epochs_eeglab",
-      "name": "read_epochs_eeglab",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "EEGLAB epochs reader not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -588,18 +624,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Curry reader not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.io.read_raw_eeglab",
-      "name": "read_raw_eeglab",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "EEGLAB .set reader not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -772,18 +796,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.io.read_raw_snirf",
-      "name": "read_raw_snirf",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "SNIRF fNIRS reader not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.match_channel_orders",
       "name": "match_channel_orders",
       "submodule": "(top-level)",
@@ -792,18 +804,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.read_epochs_eeglab",
-      "name": "read_epochs_eeglab",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "EEGLAB epochs reader not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -1816,6 +1816,18 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.preprocessing.read_eog_regression",
+      "name": "read_eog_regression",
+      "submodule": "preprocessing",
+      "kind": "function",
+      "domain": "preprocessing",
+      "status": "implemented",
+      "mne_cpp": "read_eog_regression()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.preprocessing.read_fine_calibration",
       "name": "read_fine_calibration",
       "submodule": "preprocessing",
@@ -1859,7 +1871,7 @@
       "domain": "preprocessing",
       "status": "partial",
       "mne_cpp": "mne::EOGRegression",
-      "note": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving",
+      "note": "matrix input; no Epochs/Evoked, picks argument or proj handling",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2112,18 +2124,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "OTP not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.preprocessing.read_eog_regression",
-      "name": "read_eog_regression",
-      "submodule": "preprocessing",
-      "kind": "function",
-      "domain": "preprocessing",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "EOG regression I/O not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -3400,6 +3400,18 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.MixedSourceEstimate",
+      "name": "MixedSourceEstimate",
+      "submodule": "(top-level)",
+      "kind": "class",
+      "domain": "inverse",
+      "status": "implemented",
+      "mne_cpp": "MixedSourceEstimate, read_source_estimate_h5()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.SourceEstimate",
       "name": "SourceEstimate",
       "submodule": "(top-level)",
@@ -3421,6 +3433,18 @@
       "mne_cpp": "VectorSourceEstimate",
       "note": "",
       "evidence": "registry-class",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.beamformer.Beamformer",
+      "name": "Beamformer",
+      "submodule": "beamformer",
+      "kind": "class",
+      "domain": "inverse",
+      "status": "implemented",
+      "mne_cpp": "mne::Beamformer, read_beamformer(), write_beamformer()",
+      "note": "",
+      "evidence": "parity-record",
       "equivalence": "equivalent"
     },
     {
@@ -3542,6 +3566,18 @@
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
+    },
+    {
+      "python": "mne.beamformer.read_beamformer",
+      "name": "read_beamformer",
+      "submodule": "beamformer",
+      "kind": "function",
+      "domain": "inverse",
+      "status": "implemented",
+      "mne_cpp": "read_beamformer()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
     },
     {
       "python": "mne.beamformer.trap_music",
@@ -3712,6 +3748,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.read_source_estimate",
+      "name": "read_source_estimate",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "inverse",
+      "status": "implemented",
+      "mne_cpp": "SourceEstimate::read, read_w, read_source_estimate_h5()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.spatial_src_adjacency",
       "name": "spatial_src_adjacency",
       "submodule": "(top-level)",
@@ -3760,6 +3808,18 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.MixedVectorSourceEstimate",
+      "name": "MixedVectorSourceEstimate",
+      "submodule": "(top-level)",
+      "kind": "class",
+      "domain": "inverse",
+      "status": "partial",
+      "mne_cpp": "MixedSourceEstimate (three rows per vertex)",
+      "note": "no magnitude or normal projection",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
       "python": "mne.VolSourceEstimate",
       "name": "VolSourceEstimate",
       "submodule": "(top-level)",
@@ -3768,18 +3828,6 @@
       "status": "partial",
       "mne_cpp": "mne::VolSourceEstimate",
       "note": "no NIfTI export",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.beamformer.Beamformer",
-      "name": "Beamformer",
-      "submodule": "beamformer",
-      "kind": "class",
-      "domain": "inverse",
-      "status": "partial",
-      "mne_cpp": "mne::Beamformer",
-      "note": "no save/read",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -3892,18 +3940,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.read_source_estimate",
-      "name": "read_source_estimate",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "inverse",
-      "status": "partial",
-      "mne_cpp": "SourceEstimate::read, read_w",
-      "note": ".stc/.w only; no .h5",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.stc_near_sensors",
       "name": "stc_near_sensors",
       "submodule": "(top-level)",
@@ -3928,30 +3964,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.MixedSourceEstimate",
-      "name": "MixedSourceEstimate",
-      "submodule": "(top-level)",
-      "kind": "class",
-      "domain": "inverse",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "mixed STC not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.MixedVectorSourceEstimate",
-      "name": "MixedVectorSourceEstimate",
-      "submodule": "(top-level)",
-      "kind": "class",
-      "domain": "inverse",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "mixed vector STC not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.VolVectorSourceEstimate",
       "name": "VolVectorSourceEstimate",
       "submodule": "(top-level)",
@@ -3972,18 +3984,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "TFR-epochs DICS not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.beamformer.read_beamformer",
-      "name": "read_beamformer",
-      "submodule": "beamformer",
-      "kind": "function",
-      "domain": "inverse",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "Beamformer has no I/O",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4152,6 +4152,18 @@
       "status": "implemented",
       "mne_cpp": "SourceSpace::gradeToVertices",
       "note": "Integer grade; grade=None and vertex lists need no computation.",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.read_source_morph",
+      "name": "read_source_morph",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "source_space",
+      "status": "implemented",
+      "mne_cpp": "read_source_morph()",
+      "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
     },
@@ -4384,18 +4396,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.read_source_morph",
-      "name": "read_source_morph",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "source_space",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.source_space.add_source_space_distances",
       "name": "add_source_space_distances",
       "submodule": "source_space",
@@ -4432,6 +4432,30 @@
       "equivalence": ""
     },
     {
+      "python": "mne.time_frequency.EpochsSpectrum",
+      "name": "EpochsSpectrum",
+      "submodule": "time_frequency",
+      "kind": "class",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "EpochsSpectrum, read_spectrum(), write_spectrum()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.time_frequency.EpochsTFR",
+      "name": "EpochsTFR",
+      "submodule": "time_frequency",
+      "kind": "class",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "EpochsTFR, read_tfrs(), write_tfr()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.time_frequency.dpss_windows",
       "name": "dpss_windows",
       "submodule": "time_frequency",
@@ -4444,6 +4468,42 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.time_frequency.read_csd",
+      "name": "read_csd",
+      "submodule": "time_frequency",
+      "kind": "function",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "read_csd()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.time_frequency.read_spectrum",
+      "name": "read_spectrum",
+      "submodule": "time_frequency",
+      "kind": "function",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "read_spectrum()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.time_frequency.read_tfrs",
+      "name": "read_tfrs",
+      "submodule": "time_frequency",
+      "kind": "function",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "read_tfrs()",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.time_frequency.stftfreq",
       "name": "stftfreq",
       "submodule": "time_frequency",
@@ -4451,6 +4511,18 @@
       "domain": "time_frequency",
       "status": "implemented",
       "mne_cpp": "mne::Multitaper::calculateFFTFreqs",
+      "note": "",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
+      "python": "mne.time_frequency.write_tfrs",
+      "name": "write_tfrs",
+      "submodule": "time_frequency",
+      "kind": "function",
+      "domain": "time_frequency",
+      "status": "implemented",
+      "mne_cpp": "write_tfrs()",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4499,7 +4571,31 @@
       "domain": "time_frequency",
       "status": "partial",
       "mne_cpp": "mne::CrossSpectralDensity",
-      "note": "no channel names/pick/IO",
+      "note": "no picking of channels or frequencies, no mean or sum over frequencies",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.time_frequency.EpochsSpectrumArray",
+      "name": "EpochsSpectrumArray",
+      "submodule": "time_frequency",
+      "kind": "class",
+      "domain": "time_frequency",
+      "status": "partial",
+      "mne_cpp": "EpochsSpectrum",
+      "note": "filled member by member, not from an array and an info in one call",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.time_frequency.EpochsTFRArray",
+      "name": "EpochsTFRArray",
+      "submodule": "time_frequency",
+      "kind": "class",
+      "domain": "time_frequency",
+      "status": "partial",
+      "mne_cpp": "EpochsTFR",
+      "note": "filled member by member, not from an array and an info in one call",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4510,8 +4606,8 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "AverageTFR::morlet",
-      "note": "result struct only",
+      "mne_cpp": "AverageTFR::morlet, read_tfrs()",
+      "note": "an AverageTFR without nave; no channel operations, cropping or baseline",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4720,54 +4816,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.time_frequency.EpochsSpectrum",
-      "name": "EpochsSpectrum",
-      "submodule": "time_frequency",
-      "kind": "class",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no per-epoch spectrum container",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.EpochsSpectrumArray",
-      "name": "EpochsSpectrumArray",
-      "submodule": "time_frequency",
-      "kind": "class",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no per-epoch spectrum container",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.EpochsTFR",
-      "name": "EpochsTFR",
-      "submodule": "time_frequency",
-      "kind": "class",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no per-epoch TFR container",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.EpochsTFRArray",
-      "name": "EpochsTFRArray",
-      "submodule": "time_frequency",
-      "kind": "class",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.time_frequency.combine_spectrum",
       "name": "combine_spectrum",
       "submodule": "time_frequency",
@@ -4852,42 +4900,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.time_frequency.read_csd",
-      "name": "read_csd",
-      "submodule": "time_frequency",
-      "kind": "function",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.read_spectrum",
-      "name": "read_spectrum",
-      "submodule": "time_frequency",
-      "kind": "function",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no spectrum file I/O",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.read_tfrs",
-      "name": "read_tfrs",
-      "submodule": "time_frequency",
-      "kind": "function",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.time_frequency.tfr_array_stockwell",
       "name": "tfr_array_stockwell",
       "submodule": "time_frequency",
@@ -4908,18 +4920,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Stockwell TFR not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.time_frequency.write_tfrs",
-      "name": "write_tfrs",
-      "submodule": "time_frequency",
-      "kind": "function",
-      "domain": "time_frequency",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "",
       "evidence": "parity-record",
       "equivalence": ""
     },

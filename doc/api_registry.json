@@ -18804,6 +18804,168 @@
         "ex_dsp_preprocessing/main.cpp#xdawn_transformer_files"
       ],
       "example_mode": "run"
+    },
+    {
+      "name": "EpochsTFR",
+      "module": "dsp",
+      "header": "dsp/tfr/average_tfr.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.time_frequency.EpochsTFR",
+      "sklearn": null,
+      "test": "test_dsp_tfr_io_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 101,
+      "guide": null,
+      "python_equiv": "mne.time_frequency.EpochsTFR",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+    },
+    {
+      "name": "EpochsSpectrum",
+      "module": "dsp",
+      "header": "dsp/tfr/spectrum.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.time_frequency.EpochsSpectrum",
+      "sklearn": null,
+      "test": "test_dsp_tfr_io_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 102,
+      "guide": null,
+      "python_equiv": "mne.time_frequency.EpochsSpectrum",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+    },
+    {
+      "name": "MixedSourceEstimate",
+      "module": "inv",
+      "header": "inv/mixed_source_estimate.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.MixedSourceEstimate",
+      "sklearn": null,
+      "test": "test_inv_source_estimate_h5_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 81,
+      "guide": null,
+      "python_equiv": "mne.MixedSourceEstimate",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "A source estimate of a mixed source space as MNE-Python's MixedSourceEstimate (T29.2), which read_source_estimate_h5() reads from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
+    },
+    {
+      "name": "EEGLABReader",
+      "module": "io",
+      "header": "io/eeglab/eeglab_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.io.read_raw_eeglab",
+      "sklearn": null,
+      "test": "test_io_eeglab_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 76,
+      "guide": null,
+      "python_equiv": "mne.io.read_raw_eeglab",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The RawReader of EEGLAB .set files in MATLAB v7.3 format (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+    },
+    {
+      "name": "EEGLABEpochs",
+      "module": "io",
+      "header": "io/eeglab/eeglab_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.read_epochs_eeglab",
+      "sklearn": null,
+      "test": "test_io_eeglab_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 77,
+      "guide": null,
+      "python_equiv": "mne.read_epochs_eeglab",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The epochs read_epochs_eeglab() returns of an epoched EEGLAB file in MATLAB v7.3 format (T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+    },
+    {
+      "name": "EEGLABOptions",
+      "module": "io",
+      "header": "io/eeglab/eeglab_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_io_eeglab_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 78,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Plain parameter record of read_raw_eeglab() and read_epochs_eeglab() (eog, montage_units of MNE-Python's readers); exercised by test_io_eeglab_python."
+    },
+    {
+      "name": "SNIRFReader",
+      "module": "io",
+      "header": "io/snirf/snirf_reader.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.io.read_raw_snirf",
+      "sklearn": null,
+      "test": "test_io_snirf_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 79,
+      "guide": null,
+      "python_equiv": "mne.io.read_raw_snirf",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
+    },
+    {
+      "name": "MATLABValue",
+      "module": "io",
+      "header": "io/matlab/matlab_file.h",
+      "origin": "pymatreader",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_io_eeglab_python",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 80,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "A variable of a MATLAB v7.3 MAT-file (T29.3), the values read_mat_v73() gives the EEGLAB reader; exercised by test_io_eeglab_python against pymatreader's reading of the same files."
+    },
+    {
+      "name": "SourceMorphSettings",
+      "module": "inv",
+      "header": "inv/morph/source_morph.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_inv_source_morph_io_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 82,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Plain parameter record of SourceMorph: MNE-Python's description of a morph that read_source_morph() and write_source_morph() keep; exercised by test_inv_source_morph_io_python."
     }
   ],
   "parity": {
@@ -18879,15 +19041,18 @@
       },
       {
         "python": "mne.MixedSourceEstimate",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "mixed STC not ported"
+        "status": "implemented",
+        "mne_cpp": "MixedSourceEstimate, read_source_estimate_h5()",
+        "note": "",
+        "test": "test_inv_source_estimate_h5_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.MixedVectorSourceEstimate",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "mixed vector STC not ported"
+        "status": "partial",
+        "mne_cpp": "MixedSourceEstimate (three rows per vertex)",
+        "note": "no magnitude or normal projection",
+        "test": "test_inv_source_estimate_h5_python"
       },
       {
         "python": "mne.Report",
@@ -18953,10 +19118,11 @@
       },
       {
         "python": "mne.beamformer.Beamformer",
-        "status": "partial",
-        "mne_cpp": "mne::Beamformer",
-        "note": "no save/read",
-        "test": "test_lcmv_python"
+        "status": "implemented",
+        "mne_cpp": "mne::Beamformer, read_beamformer(), write_beamformer()",
+        "note": "",
+        "test": "test_inv_beamformer_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.beamformer.apply_dics",
@@ -19042,9 +19208,11 @@
       },
       {
         "python": "mne.beamformer.read_beamformer",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "Beamformer has no I/O"
+        "status": "implemented",
+        "mne_cpp": "read_beamformer()",
+        "note": "",
+        "test": "test_inv_beamformer_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.channel_indices_by_type",
@@ -19916,9 +20084,10 @@
       },
       {
         "python": "mne.io.read_epochs_eeglab",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "EEGLAB epochs reader not ported"
+        "status": "partial",
+        "mne_cpp": "read_epochs_eeglab()",
+        "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+        "test": "test_io_eeglab_python"
       },
       {
         "python": "mne.io.read_epochs_fieldtrip",
@@ -20049,9 +20218,10 @@
       },
       {
         "python": "mne.io.read_raw_eeglab",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "EEGLAB .set reader not ported"
+        "status": "partial",
+        "mne_cpp": "read_raw_eeglab(), EEGLABReader",
+        "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+        "test": "test_io_eeglab_python"
       },
       {
         "python": "mne.io.read_raw_egi",
@@ -20162,9 +20332,11 @@
       },
       {
         "python": "mne.io.read_raw_snirf",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "SNIRF fNIRS reader not ported"
+        "status": "implemented",
+        "mne_cpp": "read_raw_snirf(), SNIRFReader",
+        "note": "",
+        "test": "test_io_snirf_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.io.show_fiff",
@@ -20505,7 +20677,7 @@
         "python": "mne.preprocessing.EOGRegression",
         "status": "partial",
         "mne_cpp": "mne::EOGRegression",
-        "note": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving",
+        "note": "matrix input; no Epochs/Evoked, picks argument or proj handling",
         "test": "test_dsp_eog_regression"
       },
       {
@@ -20736,9 +20908,11 @@
       },
       {
         "python": "mne.preprocessing.read_eog_regression",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "EOG regression I/O not ported"
+        "status": "implemented",
+        "mne_cpp": "read_eog_regression()",
+        "note": "",
+        "test": "test_dsp_eog_regression_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.preprocessing.read_ica",
@@ -20831,9 +21005,10 @@
       },
       {
         "python": "mne.read_epochs_eeglab",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "EEGLAB epochs reader not ported"
+        "status": "partial",
+        "mne_cpp": "read_epochs_eeglab()",
+        "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+        "test": "test_io_eeglab_python"
       },
       {
         "python": "mne.read_epochs_fieldtrip",
@@ -20941,16 +21116,19 @@
       },
       {
         "python": "mne.read_source_estimate",
-        "status": "partial",
-        "mne_cpp": "SourceEstimate::read, read_w",
-        "note": ".stc/.w only; no .h5",
-        "test": "test_source_estimate_io"
+        "status": "implemented",
+        "mne_cpp": "SourceEstimate::read, read_w, read_source_estimate_h5()",
+        "note": "",
+        "test": "test_inv_source_estimate_h5_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.read_source_morph",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)"
+        "status": "implemented",
+        "mne_cpp": "read_source_morph()",
+        "note": "",
+        "test": "test_inv_source_morph_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.read_source_spaces",
@@ -21389,38 +21567,42 @@
         "python": "mne.time_frequency.CrossSpectralDensity",
         "status": "partial",
         "mne_cpp": "mne::CrossSpectralDensity",
-        "note": "no channel names/pick/IO",
+        "note": "no picking of channels or frequencies, no mean or sum over frequencies",
         "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.EpochsSpectrum",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no per-epoch spectrum container"
+        "status": "implemented",
+        "mne_cpp": "EpochsSpectrum, read_spectrum(), write_spectrum()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.time_frequency.EpochsSpectrumArray",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no per-epoch spectrum container"
+        "status": "partial",
+        "mne_cpp": "EpochsSpectrum",
+        "note": "filled member by member, not from an array and an info in one call"
       },
       {
         "python": "mne.time_frequency.EpochsTFR",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no per-epoch TFR container"
+        "status": "implemented",
+        "mne_cpp": "EpochsTFR, read_tfrs(), write_tfr()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.time_frequency.EpochsTFRArray",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": ""
+        "status": "partial",
+        "mne_cpp": "EpochsTFR",
+        "note": "filled member by member, not from an array and an info in one call"
       },
       {
         "python": "mne.time_frequency.RawTFR",
         "status": "partial",
-        "mne_cpp": "AverageTFR::morlet",
-        "note": "result struct only",
+        "mne_cpp": "AverageTFR::morlet, read_tfrs()",
+        "note": "an AverageTFR without nave; no channel operations, cropping or baseline",
         "test": "test_dsp_average_tfr"
       },
       {
@@ -21559,21 +21741,27 @@
       },
       {
         "python": "mne.time_frequency.read_csd",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": ""
+        "status": "implemented",
+        "mne_cpp": "read_csd()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.time_frequency.read_spectrum",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no spectrum file I/O"
+        "status": "implemented",
+        "mne_cpp": "read_spectrum()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.time_frequency.read_tfrs",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": ""
+        "status": "implemented",
+        "mne_cpp": "read_tfrs()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.time_frequency.stft",
@@ -21632,9 +21820,11 @@
       },
       {
         "python": "mne.time_frequency.write_tfrs",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": ""
+        "status": "implemented",
+        "mne_cpp": "write_tfrs()",
+        "note": "",
+        "test": "test_dsp_tfr_io_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.transform_surface_to",

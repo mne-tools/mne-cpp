@@ -17,23 +17,23 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **247**, partial **266**, missing **427**, out of scope **250**.
-- Machine-rendered share at parity: **26.3 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **264**, partial **268**, missing **408**, out of scope **250**.
+- Machine-rendered share at parity: **28.1 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Data I/O | Data | 9 | 12 | 31 | 3 | 55 | 17.3 % |
+| Data I/O | Data | 10 | 14 | 28 | 3 | 55 | 19.2 % |
 | Info, channels and montages | Data | 21 | 18 | 13 | 4 | 56 | 40.4 % |
-| Preprocessing | Preprocessing | 86 | 22 | 37 | 10 | 155 | 59.3 % |
+| Preprocessing | Preprocessing | 87 | 22 | 36 | 10 | 155 | 60.0 % |
 | Events, epochs and evoked | Epochs and Evoked | 24 | 42 | 63 | 14 | 143 | 18.6 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
-| Time-frequency | Time-frequency | 2 | 25 | 40 | 5 | 72 | 3.0 % |
+| Time-frequency | Time-frequency | 10 | 27 | 30 | 5 | 72 | 14.9 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
 | Statistics | Statistics | 21 | 0 | 10 | 0 | 31 | 67.7 % |
 | Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
-| Source imaging | Source imaging | 25 | 33 | 40 | 6 | 104 | 25.5 % |
+| Source imaging | Source imaging | 32 | 31 | 35 | 6 | 104 | 32.7 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
 | Decoding | Decoding | 4 | 8 | 14 | 2 | 28 | 15.4 % |
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
@@ -45,7 +45,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 242 | 252 | 379 | 249 | 1122 | 27.7 % |
+| mne | 259 | 254 | 360 | 249 | 1122 | 29.7 % |
 | mne-bids | 5 | 6 | 27 | 1 | 39 | 13.2 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
@@ -55,10 +55,10 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 |---|---:|---:|
 | Visualisation | 69 | 35 |
 | Events, epochs and evoked | 63 | 42 |
-| Source imaging | 40 | 33 |
-| Time-frequency | 40 | 25 |
-| Preprocessing | 37 | 22 |
-| Data I/O | 31 | 12 |
+| Preprocessing | 36 | 22 |
+| Source imaging | 35 | 31 |
+| Time-frequency | 30 | 27 |
+| Data I/O | 28 | 14 |
 | BIDS | 27 | 6 |
 | Anatomy, coregistration and forward | 22 | 40 |
 
@@ -66,7 +66,7 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 
 Readers of the recording formats, FIFF measurement info and exports.
 
-9 at parity, 12 partial, 31 missing, 3 out of scope.
+10 at parity, 14 partial, 28 missing, 3 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -79,6 +79,7 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_edf` | parity | `mne_browse:browse.open`; `read_raw_edf()`, `EDFReader` | `test_io_read_raw` |  |
 | `mne.io.read_raw_eximia` | parity | `cli:mne_eximia2fiff` | `test_tool_data_pipeline` |  |
 | `mne.io.read_raw_fif` | parity | `mne_browse:browse.open`, `mne_analyze:analyze.file.open`; `read_raw_fif()` | `test_fiff_raw_formats_python` |  |
+| `mne.io.read_raw_snirf` | parity | `read_raw_snirf()`, `SNIRFReader` | `test_io_snirf_python` |  |
 | `mne.export.export_epochs` | partial | `cli:mne_epochs2mat` | — | differs: MATLAB .mat only; no EEGLAB export |
 | `mne.export.export_raw` | partial | `cli:mne_raw2mat` | — | differs: MATLAB .mat only; no EDF, BrainVision or EEGLAB writer |
 | `mne.io.BaseRaw` | partial | `Raw` | — |  |
@@ -86,10 +87,12 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.anonymize_info` | partial | `cli:mne_anonymize`, `mne_anonymize:anonymize.run` | — | anonymizes FIFF files (measurement info, subject info, dates) |
 | `mne.io.read_fiducials` | partial | `mne_analyze:analyze.coreg.fiducials`; `read_dig_fif()`, `read_digitizer_data()` | — |  |
 | `mne.io.read_raw` | partial | `read_raw()` | `test_io_read_raw` | differs: dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
+| `mne.io.read_raw_eeglab` | partial | `read_raw_eeglab()`, `EEGLABReader` | `test_io_eeglab_python` | differs: .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.io.read_raw_kit` | partial | `cli:mne_kit2fiff` | — |  |
 | `mne.io.show_fiff` | partial | `cli:mne_show_fiff` | — |  |
 | `mne.io.write_fiducials` | partial | `mne_analyze:analyze.coreg.fiducials.save`; `write_dig()` | — |  |
 | `mne.io.write_info` | partial | `FIFFStream::write_info_base` | — | differs: writes the info block of a FIFF stream; no stand-alone -info.fif writer |
+| `mne.read_epochs_eeglab` | partial | `read_epochs_eeglab()`, `EEGLABEpochs` | `test_io_eeglab_python` | differs: .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.what` | partial | `mne_analyze:analyze.file.inspect` | — | differs: the file inspector reports the kind of every file MNE Analyze opens; no function returns it |
 | `mne.concatenate_raws` | missing | — | — | no API joins recordings end to end |
 | `mne.export.export_evokeds` | missing | — | — |  |
@@ -100,7 +103,6 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_bti` | missing | — | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | — | Neuroscan CNT reader not ported |
 | `mne.io.read_raw_curry` | missing | — | — | Curry reader not ported |
-| `mne.io.read_raw_eeglab` | missing | — | — | EEGLAB .set reader not ported |
 | `mne.io.read_raw_egi` | missing | — | — | EGI-MFF reader not ported |
 | `mne.io.read_raw_eyelink` | missing | — | — | EyeLink eye-tracking reader not ported |
 | `mne.io.read_raw_fieldtrip` | missing | — | — | FieldTrip reader not ported |
@@ -115,8 +117,6 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_nirx` | missing | — | — | NIRx fNIRS reader not ported |
 | `mne.io.read_raw_nsx` | missing | — | — | Blackrock NSx reader not ported |
 | `mne.io.read_raw_persyst` | missing | — | — | Persyst reader not ported |
-| `mne.io.read_raw_snirf` | missing | — | — | SNIRF fNIRS reader not ported |
-| `mne.read_epochs_eeglab` | missing | — | — | EEGLAB epochs reader not ported |
 | `mne.read_epochs_fieldtrip` | missing | — | — | FieldTrip epochs reader not ported |
 | `mne.read_epochs_kit` | missing | — | — | KIT epochs reader not ported |
 | `mne.read_evoked_besa` | missing | — | — | BESA evoked reader not ported |
@@ -198,7 +198,7 @@ Out of scope:
 
 Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head movement and artefact detection.
 
-86 at parity, 22 partial, 37 missing, 10 out of scope.
+87 at parity, 22 partial, 36 missing, 10 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -281,6 +281,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.infomax` | parity | `infomax()`, `ExtendedInfomax`, `InfomaxParameters` | `test_dsp_ica_python` |  |
 | `mne.preprocessing.maxwell_filter` | parity | `mne_analyze:analyze.preprocess.maxwell`; `maxwell_filter()`, `MaxwellFilter`, `MovementCompensation` | `test_dsp_maxwell_python` | SSS and tSSS with fine calibration and cross-talk compared on the sample data; movement compensation (head_pos) is MovementCompensation |
 | `mne.preprocessing.peak_finder` | parity | `peak_finder_mne()`, `PeakFinder` | `test_dsp_artifact_detector` |  |
+| `mne.preprocessing.read_eog_regression` | parity | `read_eog_regression()` | `test_dsp_eog_regression_io_python` |  |
 | `mne.preprocessing.read_fine_calibration` | parity | `FineCalibration::read`, `FineCalibration` | `test_dsp_maxwell_python` |  |
 | `mne.preprocessing.remove_fmri_gradient_artifact` | parity | `remove_fmri_gradient_artifact()` | `test_dsp_gradient_remover` | TR onsets must increase and lie in the data (a negative onset is read from the end of the data by MNE-Python 1.13.2) |
 | `mne.preprocessing.write_fine_calibration` | parity | `FineCalibration::write` | `test_dsp_maxwell_python` |  |
@@ -303,7 +304,7 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.io.Raw.fix_mag_coil_types` | partial | `cli:mne_fix_mag_coil_types` | — |  |
 | `mne.io.Raw.interpolate_bads` | partial | `mne_analyze:analyze.preprocess.interpolate_bads`; `interpolate_bads()`, `make_interpolation_matrix()` | `test_dsp_preprocessing_python` | differs: EEG by spherical splines as MNE-Python; bad MEG channels are not interpolated by field mapping (maxwell_filter() reconstructs them) |
 | `mne.io.Raw.set_montage` | partial | `DigMontage` | — | differs: montages fill the digitization; no set_montage on a Raw |
-| `mne.preprocessing.EOGRegression` | partial | `EOGRegression` | `test_dsp_eog_regression` | differs: matrix input; no Epochs/Evoked, picks argument, proj handling or saving |
+| `mne.preprocessing.EOGRegression` | partial | `EOGRegression` | `test_dsp_eog_regression` | differs: matrix input; no Epochs/Evoked, picks argument or proj handling |
 | `mne.preprocessing.ICA.find_bads_muscle` | partial | `ICALabel` | — | differs: ICALabel labels muscle components; no spectral slope criterion |
 | `mne.preprocessing.Xdawn` | partial | `Xdawn` | — |  |
 | `mne.preprocessing.annotate_amplitude` | partial | `annotate_amplitude()`, `AnnotateArtifact` | `test_dsp_annotate_artifact` | differs: scalar thresholds for all data channels; BAD_ACQ_SKIP spans not skipped; a channel bad for both reasons listed once |
@@ -343,7 +344,6 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.preprocessing.nirs.source_detector_distances` | missing | — | — | fNIRS processing is not ported |
 | `mne.preprocessing.nirs.tddr` | missing | — | — | fNIRS processing is not ported |
 | `mne.preprocessing.oversampled_temporal_projection` | missing | — | — | OTP not ported |
-| `mne.preprocessing.read_eog_regression` | missing | — | — | EOG regression I/O not ported |
 | `mne.preprocessing.read_ica` | missing | — | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | — | raw realignment not ported |
@@ -533,20 +533,30 @@ Out of scope:
 
 Spectra, time-frequency representations and cross-spectral densities.
 
-2 at parity, 25 partial, 40 missing, 5 out of scope.
+10 at parity, 27 partial, 30 missing, 5 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
+| `mne.time_frequency.AverageTFR.save` | parity | `write_tfr()` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.EpochsSpectrum` | parity | `read_spectrum()`, `write_spectrum()`, `EpochsSpectrum` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.EpochsTFR` | parity | `read_tfrs()`, `write_tfr()`, `EpochsTFR` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.Spectrum.save` | parity | `write_spectrum()` | `test_dsp_tfr_io_python` |  |
 | `mne.time_frequency.dpss_windows` | parity | `DPSS::compute`, `DPSS` | `test_dsp_multitaper` |  |
+| `mne.time_frequency.read_csd` | parity | `read_csd()` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.read_spectrum` | parity | `read_spectrum()` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.read_tfrs` | parity | `read_tfrs()` | `test_dsp_tfr_io_python` |  |
 | `mne.time_frequency.stftfreq` | parity | `Multitaper::calculateFFTFreqs` | `test_math_multitaper` |  |
-| `mne.time_frequency.AverageTFR` | partial | `AverageTFR` | `test_dsp_average_tfr` | differs: result struct only; no info/average/IO |
+| `mne.time_frequency.write_tfrs` | parity | `write_tfrs()` | `test_dsp_tfr_io_python` |  |
+| `mne.time_frequency.AverageTFR` | partial | `AverageTFR` | `test_dsp_average_tfr` | differs: no channel operations, cropping, decimation or baseline |
 | `mne.time_frequency.AverageTFR.get_data` | partial | `AverageTFR` | — | differs: the power matrix |
 | `mne.time_frequency.AverageTFRArray` | partial | `AverageTFR` | — | differs: result struct only |
 | `mne.time_frequency.BaseTFR` | partial | `AverageTFR` | — | differs: no common TFR base class |
-| `mne.time_frequency.CrossSpectralDensity` | partial | `CrossSpectralDensity` | `test_dsp_cross_spectral_density` | differs: no channel names/pick/IO |
-| `mne.time_frequency.RawTFR` | partial | `AverageTFR::morlet` | — | differs: result struct only |
+| `mne.time_frequency.CrossSpectralDensity` | partial | `CrossSpectralDensity` | `test_dsp_cross_spectral_density` | differs: no picking of channels or frequencies, no mean or sum over frequencies |
+| `mne.time_frequency.EpochsSpectrumArray` | partial | `EpochsSpectrum` | — | differs: the EpochsSpectrum is filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.EpochsTFRArray` | partial | `EpochsTFR` | — | differs: the EpochsTFR is filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.RawTFR` | partial | `AverageTFR::morlet`, `read_tfrs()` | `test_dsp_tfr_io_python` | differs: an AverageTFR without nave; no channel operations, cropping or baseline |
 | `mne.time_frequency.RawTFRArray` | partial | `AverageTFR` | — | differs: result struct only |
-| `mne.time_frequency.Spectrum` | partial | `Spectrum` | `test_dsp_spectrum` | differs: PSD and frequencies only; no Info, plotting or I/O |
+| `mne.time_frequency.Spectrum` | partial | `Spectrum` | `test_dsp_spectrum` | differs: no channel operations or topographic plots |
 | `mne.time_frequency.Spectrum.get_data` | partial | `Spectrum` | — | differs: the PSD matrix and its frequencies |
 | `mne.time_frequency.SpectrumArray` | partial | `Spectrum` | — | differs: PSD and frequencies only; no Info, plotting or I/O |
 | `mne.time_frequency.csd_array_fourier` | partial | `CrossSpectralDensity::fourier` | `test_dsp_cross_spectral_density` | differs: 2-D input; no averaging over epochs |
@@ -575,12 +585,7 @@ Spectra, time-frequency representations and cross-spectral densities.
 | `mne.time_frequency.AverageTFR.pick_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures; deprecated in MNE-Python |
 | `mne.time_frequency.AverageTFR.pick_types` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures; deprecated in MNE-Python |
 | `mne.time_frequency.AverageTFR.reorder_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
-| `mne.time_frequency.AverageTFR.save` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
 | `mne.time_frequency.AverageTFR.shift_time` | missing | — | — | the TFR result is a matrix without baseline, cropping, decimation or figures |
-| `mne.time_frequency.EpochsSpectrum` | missing | — | — | no per-epoch spectrum container |
-| `mne.time_frequency.EpochsSpectrumArray` | missing | — | — | no per-epoch spectrum container |
-| `mne.time_frequency.EpochsTFR` | missing | — | — | no per-epoch TFR container |
-| `mne.time_frequency.EpochsTFRArray` | missing | — | — |  |
 | `mne.time_frequency.Spectrum.add_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
 | `mne.time_frequency.Spectrum.add_reference_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
 | `mne.time_frequency.Spectrum.drop_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
@@ -589,7 +594,6 @@ Spectra, time-frequency representations and cross-spectral densities.
 | `mne.time_frequency.Spectrum.pick_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures; deprecated in MNE-Python |
 | `mne.time_frequency.Spectrum.pick_types` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures; deprecated in MNE-Python |
 | `mne.time_frequency.Spectrum.reorder_channels` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
-| `mne.time_frequency.Spectrum.save` | missing | — | — | the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures |
 | `mne.time_frequency.Spectrum.units` | missing | — | — | no units of spectra |
 | `mne.time_frequency.combine_spectrum` | missing | — | — | no spectrum combination |
 | `mne.time_frequency.combine_tfr` | missing | — | — |  |
@@ -598,12 +602,8 @@ Spectra, time-frequency representations and cross-spectral densities.
 | `mne.time_frequency.fwhm` | missing | — | — | wavelet FWHM helper not ported |
 | `mne.time_frequency.istft` | missing | — | — | inverse STFT not ported |
 | `mne.time_frequency.pick_channels_csd` | missing | — | — |  |
-| `mne.time_frequency.read_csd` | missing | — | — |  |
-| `mne.time_frequency.read_spectrum` | missing | — | — | no spectrum file I/O |
-| `mne.time_frequency.read_tfrs` | missing | — | — |  |
 | `mne.time_frequency.tfr_array_stockwell` | missing | — | — | Stockwell TFR not ported |
 | `mne.time_frequency.tfr_stockwell` | missing | — | — | Stockwell TFR not ported; deprecated in MNE-Python |
-| `mne.time_frequency.write_tfrs` | missing | — | — |  |
 
 Out of scope:
 
@@ -798,23 +798,28 @@ Out of scope:
 
 Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing.
 
-25 at parity, 33 partial, 40 missing, 6 out of scope.
+32 at parity, 31 partial, 35 missing, 6 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Label` | parity | `Label` | `test_fs_annotation_labels` | cortical ROI |
 | `mne.Label.split` | parity | `LabelUtils` | `test_fs_annotation_labels` |  |
+| `mne.MixedSourceEstimate` | parity | `MixedSourceEstimate` | `test_inv_source_estimate_h5_python` |  |
 | `mne.SourceEstimate` | parity | `mne_analyze:analyze.results.show_estimate`; `SourceEstimate` | `test_source_estimate_types` |  |
 | `mne.SourceEstimate.extract_label_time_course` | parity | `mne_analyze:analyze.labels.time_courses`; `LabelTimeCourse` | `test_inv_sample_results` |  |
+| `mne.SourceEstimate.save` | parity | `SourceEstimate::write_hemisphere_pair`, `write_source_estimate_h5()` | `test_inv_source_estimate_h5_python` |  |
 | `mne.SourceMorph` | parity | `SourceMorph` | `test_inv_sample_results` |  |
 | `mne.SourceMorph.apply` | parity | `mne_analyze:analyze.morph.compute`; `SourceMorph::apply` | `test_inv_sample_results` |  |
+| `mne.SourceMorph.save` | parity | `write_source_morph()` | `test_inv_source_morph_io_python` |  |
 | `mne.VectorSourceEstimate` | parity | `VectorSourceEstimate` | `test_source_estimate_types` |  |
+| `mne.beamformer.Beamformer` | parity | `Beamformer`, `write_beamformer()` | `test_lcmv_python`, `test_inv_beamformer_io_python` |  |
 | `mne.beamformer.apply_dics` | parity | `DICS::applyDICS`, `DICS` | `test_lcmv_python` |  |
 | `mne.beamformer.apply_dics_csd` | parity | `DICS::applyDICSCsd` | `test_lcmv_python` |  |
 | `mne.beamformer.apply_lcmv` | parity | `LCMV` | `test_lcmv_python` |  |
 | `mne.beamformer.make_dics` | parity | `DICS` | `test_lcmv_python` |  |
 | `mne.beamformer.make_lcmv` | parity | `LCMV` | `test_lcmv_python` |  |
 | `mne.beamformer.make_lcmv_resolution_matrix` | parity | `LCMV::makeLCMVResolutionMatrix` | `test_lcmv_python` | builds the LCMV filter from fwd/info/cov itself |
+| `mne.beamformer.read_beamformer` | parity | `read_beamformer()` | `test_inv_beamformer_io_python` |  |
 | `mne.extract_label_time_course` | parity | `mne_analyze:analyze.labels.time_courses`; `LabelTimeCourse` | `test_inv_sample_results`, `test_analyze_core` |  |
 | `mne.label_sign_flip` | parity | `LabelTimeCourse::signFlip` | `test_inv_sample_results` | from the source normals as MNE-Python |
 | `mne.minimum_norm.apply_inverse` | parity | `mne_analyze:analyze.results.apply_inverse`, `cli:mne_compute_mne`; `MinimumNorm` | `test_compute_raw_inverse`, `test_inv_eloreta_python`, `test_inv_source_placement`, `test_analyze_core` |  |
@@ -827,15 +832,16 @@ Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing
 | `mne.minimum_norm.write_inverse_operator` | parity | `cli:mne_inverse_operator`; `InverseOperator::write` | `test_tool_inverse_operator` |  |
 | `mne.read_label` | parity | `Label::read`, `Label` | `test_mne_label_python` |  |
 | `mne.read_labels_from_annot` | parity | `cli:mne_annot2labels`, `mne_analyze:analyze.labels.list` | `test_fs_annotation_labels` |  |
+| `mne.read_source_estimate` | parity | `mne_analyze:analyze.file.open`; `SourceEstimate::read`, `read_w()`, `read_source_estimate_h5()` | `test_inv_source_estimate_h5_python` |  |
+| `mne.read_source_morph` | parity | `read_source_morph()` | `test_inv_source_morph_io_python` |  |
 | `mne.Label.get_tris` | partial | `Label::selectTris` | — |  |
 | `mne.Label.morph` | partial | `cli:mne_morph_labels` | — |  |
 | `mne.Label.save` | partial | `cli:mne_annot2labels`, `cli:mne_morph_labels` | — | differs: written by the tools; Label has no write |
+| `mne.MixedVectorSourceEstimate` | partial | `MixedSourceEstimate` | `test_inv_source_estimate_h5_python` | differs: a MixedSourceEstimate with three rows per vertex; no magnitude or normal projection |
 | `mne.SourceEstimate.estimate_snr` | partial | `SNREstimate` | — |  |
 | `mne.SourceEstimate.get_peak` | partial | `mne_analyze:analyze.results.peak` | — | differs: the peak after the stimulus of the estimate shown |
 | `mne.SourceEstimate.in_label` | partial | `LabelTimeCourse` | — | differs: label time courses; no restricted estimate |
-| `mne.SourceEstimate.save` | partial | `SourceEstimate::write_hemisphere_pair` | — |  |
 | `mne.VolSourceEstimate` | partial | `VolSourceEstimate` | `test_source_estimate_types` | differs: no NIfTI export |
-| `mne.beamformer.Beamformer` | partial | `Beamformer` | `test_lcmv_python` | differs: no save/read |
 | `mne.beamformer.apply_dics_epochs` | partial | `DICS::applyDICSEpochs` | — | epochs DICS |
 | `mne.beamformer.apply_lcmv_cov` | partial | `LCMV` | `test_lcmv_python` | differs: covariance source power |
 | `mne.beamformer.apply_lcmv_epochs` | partial | `LCMV::applyLCMVEpochs` | — |  |
@@ -855,7 +861,6 @@ Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing
 | `mne.minimum_norm.make_inverse_resolution_matrix` | partial | `ResolutionMatrix` | — |  |
 | `mne.minimum_norm.resolution_metrics` | partial | `ResolutionMatrix::peakLocalisationError` | `test_resolution_matrix` | differs: peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode |
 | `mne.morph_labels` | partial | `cli:mne_morph_labels` | — |  |
-| `mne.read_source_estimate` | partial | `mne_analyze:analyze.file.open`; `SourceEstimate::read`, `read_w()` | — | differs: .stc/.w only; no .h5 |
 | `mne.split_label` | partial | `LabelUtils` | — | differs: split limited |
 | `mne.stc_near_sensors` | partial | `IEEGSurfaceMap::weights`, `IEEGSurfaceMap` | — | differs: surface weights only; the caller multiplies them with the contact data |
 | `mne.stc_to_label` | partial | `LabelUtils::stcToLabel`, `LabelUtils` | — | differs: stc-&gt;label limited |
@@ -868,8 +873,6 @@ Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing
 | `mne.Label.get_vertices_used` | missing | — | — | no vertices-in-use helper |
 | `mne.Label.restrict` | missing | — | — | no restriction to a source space on the label |
 | `mne.Label.smooth` | missing | — | — | no label smoothing |
-| `mne.MixedSourceEstimate` | missing | — | — | mixed STC not ported |
-| `mne.MixedVectorSourceEstimate` | missing | — | — | mixed vector STC not ported |
 | `mne.SourceEstimate.apply_baseline` | missing | — | — | no baseline of source estimates |
 | `mne.SourceEstimate.apply_hilbert` | missing | — | — | no Hilbert transform of estimates |
 | `mne.SourceEstimate.bin` | missing | — | — | no time binning |
@@ -886,10 +889,8 @@ Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing
 | `mne.SourceEstimate.to_original_src` | missing | — | — | no mapping back from a morphed source space |
 | `mne.SourceEstimate.transform_data` | missing | — | — | no transformation by a kernel |
 | `mne.SourceMorph.compute_vol_morph_mat` | missing | — | — | no volume morphs |
-| `mne.SourceMorph.save` | missing | — | — | no writer of -morph.h5 files |
 | `mne.VolVectorSourceEstimate` | missing | — | — | volume vector STC not ported |
 | `mne.beamformer.apply_dics_tfr_epochs` | missing | — | — | TFR-epochs DICS not ported |
-| `mne.beamformer.read_beamformer` | missing | — | — | Beamformer has no I/O |
 | `mne.inverse_sparse.make_stc_from_dipoles` | missing | — | — | no dipole-list→STC conversion |
 | `mne.label.select_sources` | missing | — | — | no random source selection in a label |
 | `mne.minimum_norm.apply_inverse_tfr_epochs` | missing | — | — | TFR-epochs inverse convenience not ported |
@@ -897,7 +898,6 @@ Minimum norm, beamformers, sparse solvers, source estimates, labels and morphing
 | `mne.minimum_norm.source_band_induced_power` | missing | — | — | banded source power convenience |
 | `mne.minimum_norm.source_induced_power` | missing | — | — | source induced power convenience |
 | `mne.random_parcellation` | missing | — | — | random parcellation not ported |
-| `mne.read_source_morph` | missing | — | — | no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120) |
 | `mne.scale_labels` | missing | — | — | label scaling not ported |
 | `mne.write_labels_to_annot` | missing | — | — | no .annot writer |
 

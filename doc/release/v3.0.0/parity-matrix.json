@@ -126,22 +126,22 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 247,
-   "partial": 266,
-   "missing": 427,
+   "parity": 264,
+   "partial": 268,
+   "missing": 408,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 26.3,
+  "parity_share": 28.1,
   "by_area": {
    "io": {
-    "parity": 9,
-    "partial": 12,
-    "missing": 31,
+    "parity": 10,
+    "partial": 14,
+    "missing": 28,
     "out-of-scope": 3,
     "total": 55,
     "in_scope": 52,
-    "parity_share": 17.3
+    "parity_share": 19.2
    },
    "info": {
     "parity": 21,
@@ -153,13 +153,13 @@
     "parity_share": 40.4
    },
    "preprocessing": {
-    "parity": 86,
+    "parity": 87,
     "partial": 22,
-    "missing": 37,
+    "missing": 36,
     "out-of-scope": 10,
     "total": 155,
     "in_scope": 145,
-    "parity_share": 59.3
+    "parity_share": 60.0
    },
    "epochs": {
     "parity": 24,
@@ -180,13 +180,13 @@
     "parity_share": 50.0
    },
    "time_frequency": {
-    "parity": 2,
-    "partial": 25,
-    "missing": 40,
+    "parity": 10,
+    "partial": 27,
+    "missing": 30,
     "out-of-scope": 5,
     "total": 72,
     "in_scope": 67,
-    "parity_share": 3.0
+    "parity_share": 14.9
    },
    "connectivity": {
     "parity": 0,
@@ -216,13 +216,13 @@
     "parity_share": 33.3
    },
    "source_imaging": {
-    "parity": 25,
-    "partial": 33,
-    "missing": 40,
+    "parity": 32,
+    "partial": 31,
+    "missing": 35,
     "out-of-scope": 6,
     "total": 104,
     "in_scope": 98,
-    "parity_share": 25.5
+    "parity_share": 32.7
    },
    "dipoles": {
     "parity": 6,
@@ -299,13 +299,13 @@
   },
   "by_package": {
    "mne": {
-    "parity": 242,
-    "partial": 252,
-    "missing": 379,
+    "parity": 259,
+    "partial": 254,
+    "missing": 360,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 27.7
+    "parity_share": 29.7
    },
    "mne-bids": {
     "parity": 5,
@@ -615,6 +615,42 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_snirf",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_raw_snirf()",
+    "SNIRFReader"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_snirf_python",
+     "generators": [
+      "src/tests/test_io_snirf_python/data/make_snirf_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_snirf_python/data/kernel_hb.snirf",
+      "src/tests/test_io_snirf_python/data/kernel_td_moments.snirf",
+      "src/tests/test_io_snirf_python/data/labnirs_3wl_cw.snirf",
+      "src/tests/test_io_snirf_python/data/mne_nirs_cw.snirf",
+      "src/tests/test_io_snirf_python/data/mnecpp_kernel_hb.snirf",
+      "src/tests/test_io_snirf_python/data/mnecpp_labnirs_3wl_cw.snirf",
+      "src/tests/test_io_snirf_python/data/mnecpp_mne_nirs_cw.snirf",
+      "src/tests/test_io_snirf_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_io_snirf_python/data/snirf_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.export.export_epochs",
    "package": "mne",
    "kind": "function",
@@ -744,6 +780,40 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_eeglab",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "read_raw_eeglab()",
+    "EEGLABReader"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_eeglab_python",
+     "generators": [
+      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
+      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
+      "src/tests/test_io_eeglab_python/data/epochs.fdt",
+      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
+     ]
+    }
+   ],
+   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_kit",
    "package": "mne",
    "kind": "function",
@@ -808,6 +878,40 @@
    ],
    "oracles": [],
    "differences": "writes the info block of a FIFF stream; no stand-alone -info.fif writer",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs_eeglab",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "read_epochs_eeglab()",
+    "EEGLABEpochs"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_eeglab_python",
+     "generators": [
+      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
+      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
+      "src/tests/test_io_eeglab_python/data/epochs.fdt",
+      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
+     ]
+    }
+   ],
+   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
    "note": "",
    "view": "",
    "reason": "",
@@ -961,21 +1065,6 @@
    "oracles": [],
    "differences": "",
    "note": "Curry reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.read_raw_eeglab",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "EEGLAB .set reader not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -1186,36 +1275,6 @@
    "oracles": [],
    "differences": "",
    "note": "Persyst reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.read_raw_snirf",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "SNIRF fNIRS reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.read_epochs_eeglab",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "EEGLAB epochs reader not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -5012,6 +5071,39 @@
    "deprecated": false
   },
   {
+   "python": "mne.preprocessing.read_eog_regression",
+   "package": "mne",
+   "kind": "function",
+   "area": "preprocessing",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_eog_regression()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_eog_regression_io_python",
+     "generators": [
+      "src/tests/test_dsp_eog_regression_io_python/data/make_eog_regression_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eog_regression_io_python/data/eog_data.h5",
+      "src/tests/test_dsp_eog_regression_io_python/data/eog_oracle.json",
+      "src/tests/test_dsp_eog_regression_io_python/data/eog_regression.h5",
+      "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_eog_regression_fitted.h5",
+      "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_eog_regression_roundtrip.h5",
+      "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_written_applied.h5",
+      "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_written_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.preprocessing.read_fine_calibration",
    "package": "mne",
    "kind": "function",
@@ -5516,7 +5608,7 @@
      "fixtures": []
     }
    ],
-   "differences": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving",
+   "differences": "matrix input; no Epochs/Evoked, picks argument or proj handling",
    "note": "",
    "view": "",
    "reason": "",
@@ -6129,21 +6221,6 @@
    "oracles": [],
    "differences": "",
    "note": "OTP not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.preprocessing.read_eog_regression",
-   "package": "mne",
-   "kind": "function",
-   "area": "preprocessing",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "EOG regression I/O not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -9383,6 +9460,198 @@
    "deprecated": false
   },
   {
+   "python": "mne.time_frequency.AverageTFR.save",
+   "package": "mne",
+   "kind": "method",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "write_tfr()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrum",
+   "package": "mne",
+   "kind": "class",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_spectrum()",
+    "write_spectrum()",
+    "EpochsSpectrum"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFR",
+   "package": "mne",
+   "kind": "class",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_tfrs()",
+    "write_tfr()",
+    "EpochsTFR"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.Spectrum.save",
+   "package": "mne",
+   "kind": "method",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "write_spectrum()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.time_frequency.dpss_windows",
    "package": "mne",
    "kind": "function",
@@ -9398,6 +9667,147 @@
      "oracle": "test_dsp_multitaper",
      "generators": [],
      "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_csd",
+   "package": "mne",
+   "kind": "function",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_csd()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_spectrum",
+   "package": "mne",
+   "kind": "function",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_spectrum()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.read_tfrs",
+   "package": "mne",
+   "kind": "function",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_tfrs()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
     }
    ],
    "differences": "",
@@ -9430,6 +9840,53 @@
    "deprecated": false
   },
   {
+   "python": "mne.time_frequency.write_tfrs",
+   "package": "mne",
+   "kind": "function",
+   "area": "time_frequency",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "write_tfrs()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.time_frequency.AverageTFR",
    "package": "mne",
    "kind": "class",
@@ -9446,7 +9903,7 @@
      "fixtures": []
     }
    ],
-   "differences": "result struct only; no info/average/IO",
+   "differences": "no channel operations, cropping, decimation or baseline",
    "note": "",
    "view": "",
    "reason": "",
@@ -9520,7 +9977,41 @@
      "fixtures": []
     }
    ],
-   "differences": "no channel names/pick/IO",
+   "differences": "no picking of channels or frequencies, no mean or sum over frequencies",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsSpectrumArray",
+   "package": "mne",
+   "kind": "class",
+   "area": "time_frequency",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "EpochsSpectrum"
+   ],
+   "oracles": [],
+   "differences": "the EpochsSpectrum is filled member by member, not from an array and an info in one call",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.time_frequency.EpochsTFRArray",
+   "package": "mne",
+   "kind": "class",
+   "area": "time_frequency",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "EpochsTFR"
+   ],
+   "oracles": [],
+   "differences": "the EpochsTFR is filled member by member, not from an array and an info in one call",
    "note": "",
    "view": "",
    "reason": "",
@@ -9534,10 +10025,41 @@
    "status": "partial",
    "commands": [],
    "api": [
-    "AverageTFR::morlet"
+    "AverageTFR::morlet",
+    "read_tfrs()"
    ],
-   "oracles": [],
-   "differences": "result struct only",
+   "oracles": [
+    {
+     "oracle": "test_dsp_tfr_io_python",
+     "generators": [
+      "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/averages.h5",
+      "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5",
+      "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5",
+      "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json"
+     ]
+    }
+   ],
+   "differences": "an AverageTFR without nave; no channel operations, cropping or baseline",
    "note": "",
    "view": "",
    "reason": "",
@@ -9577,7 +10099,7 @@
      "fixtures": []
     }
    ],
-   "differences": "PSD and frequencies only; no Info, plotting or I/O",
+   "differences": "no channel operations or topographic plots",
    "note": "",
    "view": "",
    "reason": "",
@@ -10117,21 +10639,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.time_frequency.AverageTFR.save",
-   "package": "mne",
-   "kind": "method",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.time_frequency.AverageTFR.shift_time",
    "package": "mne",
    "kind": "method",
@@ -10142,66 +10649,6 @@
    "oracles": [],
    "differences": "",
    "note": "the TFR result is a matrix without baseline, cropping, decimation or figures",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.EpochsSpectrum",
-   "package": "mne",
-   "kind": "class",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no per-epoch spectrum container",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.EpochsSpectrumArray",
-   "package": "mne",
-   "kind": "class",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no per-epoch spectrum container",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.EpochsTFR",
-   "package": "mne",
-   "kind": "class",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no per-epoch TFR container",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.EpochsTFRArray",
-   "package": "mne",
-   "kind": "class",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -10313,21 +10760,6 @@
   },
   {
    "python": "mne.time_frequency.Spectrum.reorder_channels",
-   "package": "mne",
-   "kind": "method",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.Spectrum.save",
    "package": "mne",
    "kind": "method",
    "area": "time_frequency",
@@ -10462,51 +10894,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.time_frequency.read_csd",
-   "package": "mne",
-   "kind": "function",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.read_spectrum",
-   "package": "mne",
-   "kind": "function",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no spectrum file I/O",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.time_frequency.read_tfrs",
-   "package": "mne",
-   "kind": "function",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.time_frequency.tfr_array_stockwell",
    "package": "mne",
    "kind": "function",
@@ -10535,21 +10922,6 @@
    "view": "",
    "reason": "",
    "deprecated": true
-  },
-  {
-   "python": "mne.time_frequency.write_tfrs",
-   "package": "mne",
-   "kind": "function",
-   "area": "time_frequency",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
   },
   {
    "python": "mne.time_frequency.AverageTFR.copy",
@@ -14038,6 +14410,45 @@
    "deprecated": false
   },
   {
+   "python": "mne.MixedSourceEstimate",
+   "package": "mne",
+   "kind": "class",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "MixedSourceEstimate"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_estimate_h5_python",
+     "generators": [
+      "src/tests/test_inv_source_estimate_h5_python/data/make_stc_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/stc_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.SourceEstimate",
    "package": "mne",
    "kind": "class",
@@ -14082,6 +14493,46 @@
      ],
      "fixtures": [
       "src/tests/test_inv_sample_results/data/results_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.SourceEstimate.save",
+   "package": "mne",
+   "kind": "method",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "SourceEstimate::write_hemisphere_pair",
+    "write_source_estimate_h5()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_estimate_h5_python",
+     "generators": [
+      "src/tests/test_inv_source_estimate_h5_python/data/make_stc_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/stc_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5"
      ]
     }
    ],
@@ -14148,6 +14599,40 @@
    "deprecated": false
   },
   {
+   "python": "mne.SourceMorph.save",
+   "package": "mne",
+   "kind": "method",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "write_source_morph()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_morph_io_python",
+     "generators": [
+      "src/tests/test_inv_source_morph_io_python/data/make_morph_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_surface-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_volume-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_morph_io_python/data/morph_oracle.json",
+      "src/tests/test_inv_source_morph_io_python/data/sample-stc.h5",
+      "src/tests/test_inv_source_morph_io_python/data/surface-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/volume-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/volume-stc.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.VectorSourceEstimate",
    "package": "mne",
    "kind": "class",
@@ -14162,6 +14647,48 @@
      "oracle": "test_source_estimate_types",
      "generators": [],
      "fixtures": []
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.Beamformer",
+   "package": "mne",
+   "kind": "class",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "Beamformer",
+    "write_beamformer()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_lcmv_python",
+     "generators": [],
+     "fixtures": []
+    },
+    {
+     "oracle": "test_inv_beamformer_io_python",
+     "generators": [
+      "src/tests/test_inv_beamformer_io_python/data/make_beamformer_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_beamformer_io_python/data/beamformer_oracle.json",
+      "src/tests/test_inv_beamformer_io_python/data/csd.h5",
+      "src/tests/test_inv_beamformer_io_python/data/dics-dics.h5",
+      "src/tests/test_inv_beamformer_io_python/data/evoked-ave.fif",
+      "src/tests/test_inv_beamformer_io_python/data/lcmv-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/lcmv_vector-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_dics-dics.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv_vector-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_written_oracle.json"
+     ]
     }
    ],
    "differences": "",
@@ -14305,6 +14832,42 @@
    ],
    "differences": "",
    "note": "builds the LCMV filter from fwd/info/cov itself",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.beamformer.read_beamformer",
+   "package": "mne",
+   "kind": "function",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_beamformer()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_beamformer_io_python",
+     "generators": [
+      "src/tests/test_inv_beamformer_io_python/data/make_beamformer_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_beamformer_io_python/data/beamformer_oracle.json",
+      "src/tests/test_inv_beamformer_io_python/data/csd.h5",
+      "src/tests/test_inv_beamformer_io_python/data/dics-dics.h5",
+      "src/tests/test_inv_beamformer_io_python/data/evoked-ave.fif",
+      "src/tests/test_inv_beamformer_io_python/data/lcmv-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/lcmv_vector-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_dics-dics.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_lcmv_vector-lcmv.h5",
+      "src/tests/test_inv_beamformer_io_python/data/mnecpp_written_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -14720,6 +15283,83 @@
    "deprecated": false
   },
   {
+   "python": "mne.read_source_estimate",
+   "package": "mne",
+   "kind": "function",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.file.open"
+   ],
+   "api": [
+    "SourceEstimate::read",
+    "read_w()",
+    "read_source_estimate_h5()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_estimate_h5_python",
+     "generators": [
+      "src/tests/test_inv_source_estimate_h5_python/data/make_stc_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/stc_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_source_morph",
+   "package": "mne",
+   "kind": "function",
+   "area": "source_imaging",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_source_morph()"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_morph_io_python",
+     "generators": [
+      "src/tests/test_inv_source_morph_io_python/data/make_morph_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_surface-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_volume-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_morph_io_python/data/morph_oracle.json",
+      "src/tests/test_inv_source_morph_io_python/data/sample-stc.h5",
+      "src/tests/test_inv_source_morph_io_python/data/surface-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/volume-morph.h5",
+      "src/tests/test_inv_source_morph_io_python/data/volume-stc.h5"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.Label.get_tris",
    "package": "mne",
    "kind": "method",
@@ -14766,6 +15406,45 @@
    "api": [],
    "oracles": [],
    "differences": "written by the tools; Label has no write",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.MixedVectorSourceEstimate",
+   "package": "mne",
+   "kind": "class",
+   "area": "source_imaging",
+   "status": "partial",
+   "commands": [],
+   "api": [
+    "MixedSourceEstimate"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_inv_source_estimate_h5_python",
+     "generators": [
+      "src/tests/test_inv_source_estimate_h5_python/data/make_stc_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_mixed_unsorted-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_roundtrip_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_volume-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/mnecpp_written_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/stc_oracle.json",
+      "src/tests/test_inv_source_estimate_h5_python/data/surface-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/vector-stc.h5",
+      "src/tests/test_inv_source_estimate_h5_python/data/volume-stc.h5"
+     ]
+    }
+   ],
+   "differences": "a MixedSourceEstimate with three rows per vertex; no magnitude or normal projection",
    "note": "",
    "view": "",
    "reason": "",
@@ -14823,23 +15502,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.SourceEstimate.save",
-   "package": "mne",
-   "kind": "method",
-   "area": "source_imaging",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "SourceEstimate::write_hemisphere_pair"
-   ],
-   "oracles": [],
-   "differences": "",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.VolSourceEstimate",
    "package": "mne",
    "kind": "class",
@@ -14857,29 +15519,6 @@
     }
    ],
    "differences": "no NIfTI export",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.beamformer.Beamformer",
-   "package": "mne",
-   "kind": "class",
-   "area": "source_imaging",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "Beamformer"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_lcmv_python",
-     "generators": [],
-     "fixtures": []
-    }
-   ],
-   "differences": "no save/read",
    "note": "",
    "view": "",
    "reason": "",
@@ -15254,26 +15893,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.read_source_estimate",
-   "package": "mne",
-   "kind": "function",
-   "area": "source_imaging",
-   "status": "partial",
-   "commands": [
-    "mne_analyze:analyze.file.open"
-   ],
-   "api": [
-    "SourceEstimate::read",
-    "read_w()"
-   ],
-   "oracles": [],
-   "differences": ".stc/.w only; no .h5",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.split_label",
    "package": "mne",
    "kind": "function",
@@ -15460,36 +16079,6 @@
    "oracles": [],
    "differences": "",
    "note": "no label smoothing",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.MixedSourceEstimate",
-   "package": "mne",
-   "kind": "class",
-   "area": "source_imaging",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "mixed STC not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.MixedVectorSourceEstimate",
-   "package": "mne",
-   "kind": "class",
-   "area": "source_imaging",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "mixed vector STC not ported",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -15735,21 +16324,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.SourceMorph.save",
-   "package": "mne",
-   "kind": "method",
-   "area": "source_imaging",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no writer of -morph.h5 files",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.VolVectorSourceEstimate",
    "package": "mne",
    "kind": "class",
@@ -15775,21 +16349,6 @@
    "oracles": [],
    "differences": "",
    "note": "TFR-epochs DICS not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.beamformer.read_beamformer",
-   "package": "mne",
-   "kind": "function",
-   "area": "source_imaging",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "Beamformer has no I/O",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -15895,21 +16454,6 @@
    "oracles": [],
    "differences": "",
    "note": "random parcellation not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.read_source_morph",
-   "package": "mne",
-   "kind": "function",
-   "area": "source_imaging",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)",
    "view": "",
    "reason": "",
    "deprecated": false

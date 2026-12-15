@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **204**, of which **125** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
-- Partial: **93**
-- Missing: **150**
+- Implemented: **217**, of which **138** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Partial: **97**
+- Missing: **133**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **56.0%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **59.4%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -20,16 +20,16 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| I/O & Readers | 18 | 8 | 2 | 41 | 0 | 61 |
+| I/O & Readers | 19 | 9 | 5 | 37 | 0 | 61 |
 | Core Data Containers | 42 | 27 | 14 | 5 | 3 | 64 |
-| Preprocessing & Artifacts | 18 | 10 | 9 | 17 | 1 | 45 |
+| Preprocessing & Artifacts | 19 | 11 | 9 | 16 | 1 | 45 |
 | Channels & Montages | 16 | 9 | 10 | 16 | 1 | 43 |
 | Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
 | Covariance & Whitening | 6 | 2 | 1 | 0 | 0 | 7 |
 | Forward Modelling | 25 | 17 | 9 | 1 | 0 | 35 |
-| Inverse & Source Estimation | 31 | 19 | 13 | 16 | 0 | 60 |
-| Source Space & Morphing | 15 | 6 | 4 | 8 | 0 | 27 |
-| Time-Frequency | 2 | 2 | 22 | 17 | 0 | 41 |
+| Inverse & Source Estimation | 35 | 23 | 12 | 13 | 0 | 60 |
+| Source Space & Morphing | 16 | 7 | 4 | 7 | 0 | 27 |
+| Time-Frequency | 8 | 8 | 24 | 9 | 0 | 41 |
 | Decoding & Machine Learning | 8 | 4 | 4 | 14 | 2 | 28 |
 | Statistics | 11 | 11 | 0 | 6 | 0 | 17 |
 | Simulation | 0 | 0 | 3 | 7 | 0 | 10 |
@@ -43,14 +43,16 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
 | `mne.io.get_channel_type_constants` | partial | FIFFV_MEG_CH | macros only; no name→constants map |
+| `mne.io.read_epochs_eeglab` | partial | read_epochs_eeglab() | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.io.read_raw` | partial | read_raw | dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
+| `mne.io.read_raw_eeglab` | partial | read_raw_eeglab(), EEGLABReader | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
+| `mne.read_epochs_eeglab` | partial | read_epochs_eeglab() | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.concatenate_raws` | missing | — | no API joins recordings end to end |
 | `mne.export.export_epochs` | missing | — | only mne_epochs2mat (.mat output) |
 | `mne.export.export_evokeds` | missing | — |  |
 | `mne.export.export_evokeds_mff` | missing | — | EGI-MFF evoked export not ported |
 | `mne.export.export_raw` | missing | — | no EDF/BrainVision/EEGLAB writer |
 | `mne.io.match_channel_orders` | missing | — |  |
-| `mne.io.read_epochs_eeglab` | missing | — | EEGLAB epochs reader not ported |
 | `mne.io.read_epochs_fieldtrip` | missing | — | FieldTrip epochs reader not ported |
 | `mne.io.read_epochs_kit` | missing | — | KIT epochs reader not ported |
 | `mne.io.read_evoked_besa` | missing | — | BESA evoked reader not ported |
@@ -62,7 +64,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_raw_bti` | missing | — | BTi/4D reader not ported (mne_insert_4D_comp exists) |
 | `mne.io.read_raw_cnt` | missing | — | Neuroscan CNT reader not ported |
 | `mne.io.read_raw_curry` | missing | — | Curry reader not ported |
-| `mne.io.read_raw_eeglab` | missing | — | EEGLAB .set reader not ported |
 | `mne.io.read_raw_egi` | missing | — | EGI-MFF reader not ported |
 | `mne.io.read_raw_eyelink` | missing | — | EyeLink eye-tracking reader not ported |
 | `mne.io.read_raw_fieldtrip` | missing | — | FieldTrip reader not ported |
@@ -77,9 +78,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_raw_nirx` | missing | — | NIRx fNIRS reader not ported |
 | `mne.io.read_raw_nsx` | missing | — | Blackrock NSx reader not ported |
 | `mne.io.read_raw_persyst` | missing | — | Persyst reader not ported |
-| `mne.io.read_raw_snirf` | missing | — | SNIRF fNIRS reader not ported |
 | `mne.match_channel_orders` | missing | — |  |
-| `mne.read_epochs_eeglab` | missing | — | EEGLAB epochs reader not ported |
 | `mne.read_epochs_fieldtrip` | missing | — | FieldTrip epochs reader not ported |
 | `mne.read_epochs_kit` | missing | — | KIT epochs reader not ported |
 | `mne.read_evoked_besa` | missing | — | BESA evoked reader not ported |
@@ -114,7 +113,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.preprocessing.EOGRegression` | partial | mne::EOGRegression | matrix input; no Epochs/Evoked, picks argument, proj handling or saving |
+| `mne.preprocessing.EOGRegression` | partial | mne::EOGRegression | matrix input; no Epochs/Evoked, picks argument or proj handling |
 | `mne.preprocessing.ICA` | partial | mne::ICA::run/excludeComponents, ExtendedInfomax | stateless functions; no info-aware object or save |
 | `mne.preprocessing.create_ecg_epochs` | partial | detectEcg, Epochs::extractEpochs | no combined detect+epoch helper |
 | `mne.preprocessing.create_eog_epochs` | partial | detectEog, Epochs::extractEpochs | no combined detect+epoch helper |
@@ -136,7 +135,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.interpolate_bridged_electrodes` | missing | — | bridged electrode repair not ported |
 | `mne.preprocessing.maxwell_filter_prepare_emptyroom` | missing | — | empty-room Maxwell prep not ported |
 | `mne.preprocessing.oversampled_temporal_projection` | missing | — | OTP not ported |
-| `mne.preprocessing.read_eog_regression` | missing | — | EOG regression I/O not ported |
 | `mne.preprocessing.read_ica` | missing | — | ICA solution I/O not ported |
 | `mne.preprocessing.read_ica_eeglab` | missing | — | EEGLAB ICA reader not ported |
 | `mne.preprocessing.realign_raw` | missing | — | raw realignment not ported |
@@ -206,8 +204,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
+| `mne.MixedVectorSourceEstimate` | partial | MixedSourceEstimate (three rows per vertex) | no magnitude or normal projection |
 | `mne.VolSourceEstimate` | partial | mne::VolSourceEstimate | no NIfTI export |
-| `mne.beamformer.Beamformer` | partial | mne::Beamformer | no save/read |
 | `mne.beamformer.apply_lcmv_cov` | partial | Lcmv (partial) | covariance source power |
 | `mne.inverse_sparse.gamma_map` | partial | GammaMAP::compute | solver only; no evoked/forward/whitening wrapper |
 | `mne.inverse_sparse.mixed_norm` | partial | MxNE::compute | IRLS solver only; no whitening/depth/debias |
@@ -217,14 +215,10 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.minimum_norm.get_point_spread` | partial | mne::ResolutionMatrix::getPsf/getPsfs | raw columns only; no mode/n_comp/norm summaries or STC output |
 | `mne.minimum_norm.resolution_metrics` | partial | mne::ResolutionMatrix::peakLocalisationError/spatialSpread | peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode |
 | `mne.read_dipole` | partial | Dipole::read_dipoles_dip | .dip only; .bdip is write-only |
-| `mne.read_source_estimate` | partial | SourceEstimate::read, read_w | .stc/.w only; no .h5 |
 | `mne.stc_near_sensors` | partial | IEEGSurfaceMap::weights | surface weights only; the caller multiplies them with the contact data |
 | `mne.DipoleFixed` | missing | — |  |
-| `mne.MixedSourceEstimate` | missing | — | mixed STC not ported |
-| `mne.MixedVectorSourceEstimate` | missing | — | mixed vector STC not ported |
 | `mne.VolVectorSourceEstimate` | missing | — | volume vector STC not ported |
 | `mne.beamformer.apply_dics_tfr_epochs` | missing | — | TFR-epochs DICS not ported |
-| `mne.beamformer.read_beamformer` | missing | — | Beamformer has no I/O |
 | `mne.grade_to_tris` | missing | — | the icosahedron triangles are file-private (generateIcoVertices); no API returns them |
 | `mne.inverse_sparse.make_stc_from_dipoles` | missing | — | no dipole-list→STC conversion |
 | `mne.minimum_norm.apply_inverse_cov` | missing | — | covariance source power convenience |
@@ -248,7 +242,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.dig_mri_distances` | missing | — | dig<->MRI distance QA not ported |
 | `mne.get_volume_labels_from_src` | missing | — |  |
 | `mne.morph_source_spaces` | missing | — |  |
-| `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120) |
 | `mne.source_space.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.source_space.compute_distance_to_sensors` | missing | — | src-sensor distance not ported |
 | `mne.source_space.get_decimated_surfaces` | missing | — | SourceSpace stores use_itris; no helper extracts the decimated surfaces |
@@ -260,8 +253,10 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.time_frequency.AverageTFR` | partial | AverageTFR | result struct only; no info/average/IO |
 | `mne.time_frequency.AverageTFRArray` | partial | AverageTFR | result struct only |
 | `mne.time_frequency.BaseTFR` | partial | AverageTFR | no common TFR base class |
-| `mne.time_frequency.CrossSpectralDensity` | partial | mne::CrossSpectralDensity | no channel names/pick/IO |
-| `mne.time_frequency.RawTFR` | partial | AverageTFR::morlet | result struct only |
+| `mne.time_frequency.CrossSpectralDensity` | partial | mne::CrossSpectralDensity | no picking of channels or frequencies, no mean or sum over frequencies |
+| `mne.time_frequency.EpochsSpectrumArray` | partial | EpochsSpectrum | filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.EpochsTFRArray` | partial | EpochsTFR | filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.RawTFR` | partial | AverageTFR::morlet, read_tfrs() | an AverageTFR without nave; no channel operations, cropping or baseline |
 | `mne.time_frequency.RawTFRArray` | partial | AverageTFR | result struct only |
 | `mne.time_frequency.Spectrum` | partial | mne::Spectrum, Spectrum | PSD and frequencies only; no Info, plotting or I/O |
 | `mne.time_frequency.SpectrumArray` | partial | mne::Spectrum, Spectrum | PSD and frequencies only; no Info, plotting or I/O |
@@ -279,10 +274,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.time_frequency.tfr_array_multitaper` | partial | mne::AverageTFR::multitaper | power for one epoch; no complex/ITC/decim |
 | `mne.time_frequency.tfr_morlet` | partial | AverageTFR::morlet | no Epochs input, averaging or ITC |
 | `mne.time_frequency.tfr_multitaper` | partial | mne::AverageTFR::multitaper | matrix input; no Epochs/Evoked, averaging or ITC |
-| `mne.time_frequency.EpochsSpectrum` | missing | — | no per-epoch spectrum container |
-| `mne.time_frequency.EpochsSpectrumArray` | missing | — | no per-epoch spectrum container |
-| `mne.time_frequency.EpochsTFR` | missing | — | no per-epoch TFR container |
-| `mne.time_frequency.EpochsTFRArray` | missing | — |  |
 | `mne.time_frequency.combine_spectrum` | missing | — | no spectrum combination |
 | `mne.time_frequency.combine_tfr` | missing | — |  |
 | `mne.time_frequency.csd_tfr` | missing | — |  |
@@ -290,12 +281,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.time_frequency.fwhm` | missing | — | wavelet FWHM helper not ported |
 | `mne.time_frequency.istft` | missing | — | inverse STFT not ported |
 | `mne.time_frequency.pick_channels_csd` | missing | — |  |
-| `mne.time_frequency.read_csd` | missing | — |  |
-| `mne.time_frequency.read_spectrum` | missing | — | no spectrum file I/O |
-| `mne.time_frequency.read_tfrs` | missing | — |  |
 | `mne.time_frequency.tfr_array_stockwell` | missing | — | Stockwell TFR not ported |
 | `mne.time_frequency.tfr_stockwell` | missing | — | Stockwell TFR not ported |
-| `mne.time_frequency.write_tfrs` | missing | — |  |
 
 ### Decoding & Machine Learning
 
@@ -348,5 +335,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-204 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+217 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

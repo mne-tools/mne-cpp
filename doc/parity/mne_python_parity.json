@@ -1347,12 +1347,23 @@
   {
    "python": "mne.MixedSourceEstimate",
    "area": "source_imaging",
-   "note": "mixed STC not ported"
+   "api": [
+    "MixedSourceEstimate"
+   ],
+   "oracles": [
+    "test_inv_source_estimate_h5_python"
+   ]
   },
   {
    "python": "mne.MixedVectorSourceEstimate",
    "area": "source_imaging",
-   "note": "mixed vector STC not ported"
+   "api": [
+    "MixedSourceEstimate"
+   ],
+   "oracles": [
+    "test_inv_source_estimate_h5_python"
+   ],
+   "differences": "a MixedSourceEstimate with three rows per vertex; no magnitude or normal projection"
   },
   {
    "python": "mne.Projection",
@@ -1581,7 +1592,11 @@
   {
    "python": "mne.SourceEstimate.save",
    "api": [
-    "SourceEstimate::write_hemisphere_pair"
+    "SourceEstimate::write_hemisphere_pair",
+    "write_source_estimate_h5()"
+   ],
+   "oracles": [
+    "test_inv_source_estimate_h5_python"
    ]
   },
   {
@@ -1636,7 +1651,12 @@
   },
   {
    "python": "mne.SourceMorph.save",
-   "note": "no writer of -morph.h5 files"
+   "api": [
+    "write_source_morph()"
+   ],
+   "oracles": [
+    "test_inv_source_morph_io_python"
+   ]
   },
   {
    "python": "mne.SourceSpaces",
@@ -1767,12 +1787,13 @@
   {
    "python": "mne.beamformer.Beamformer",
    "api": [
-    "Beamformer"
+    "Beamformer",
+    "write_beamformer()"
    ],
    "oracles": [
-    "test_lcmv_python"
-   ],
-   "differences": "no save/read"
+    "test_lcmv_python",
+    "test_inv_beamformer_io_python"
+   ]
   },
   {
    "python": "mne.beamformer.apply_dics",
@@ -1869,7 +1890,12 @@
   },
   {
    "python": "mne.beamformer.read_beamformer",
-   "note": "Beamformer has no I/O"
+   "api": [
+    "read_beamformer()"
+   ],
+   "oracles": [
+    "test_inv_beamformer_io_python"
+   ]
   },
   {
    "python": "mne.beamformer.trap_music",
@@ -3718,7 +3744,13 @@
   },
   {
    "python": "mne.io.read_raw_eeglab",
-   "note": "EEGLAB .set reader not ported"
+   "api": [
+    "read_raw_eeglab()"
+   ],
+   "oracles": [
+    "test_io_eeglab_python"
+   ],
+   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read"
   },
   {
    "python": "mne.io.read_raw_egi",
@@ -3806,7 +3838,12 @@
   },
   {
    "python": "mne.io.read_raw_snirf",
-   "note": "SNIRF fNIRS reader not ported"
+   "api": [
+    "read_raw_snirf()"
+   ],
+   "oracles": [
+    "test_io_snirf_python"
+   ]
   },
   {
    "python": "mne.io.show_fiff",
@@ -4250,7 +4287,7 @@
    "oracles": [
     "test_dsp_eog_regression"
    ],
-   "differences": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving"
+   "differences": "matrix input; no Epochs/Evoked, picks argument or proj handling"
   },
   {
    "python": "mne.preprocessing.GradientRemover",
@@ -4728,7 +4765,12 @@
   },
   {
    "python": "mne.preprocessing.read_eog_regression",
-   "note": "EOG regression I/O not ported"
+   "api": [
+    "read_eog_regression()"
+   ],
+   "oracles": [
+    "test_dsp_eog_regression_io_python"
+   ]
   },
   {
    "python": "mne.preprocessing.read_fine_calibration",
@@ -4849,7 +4891,13 @@
   {
    "python": "mne.read_epochs_eeglab",
    "area": "io",
-   "note": "EEGLAB epochs reader not ported"
+   "api": [
+    "read_epochs_eeglab()"
+   ],
+   "oracles": [
+    "test_io_eeglab_python"
+   ],
+   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read"
   },
   {
    "python": "mne.read_epochs_fieldtrip",
@@ -4988,14 +5036,22 @@
    ],
    "api": [
     "SourceEstimate::read",
-    "read_w()"
+    "read_w()",
+    "read_source_estimate_h5()"
    ],
-   "differences": ".stc/.w only; no .h5"
+   "oracles": [
+    "test_inv_source_estimate_h5_python"
+   ]
   },
   {
    "python": "mne.read_source_morph",
    "area": "source_imaging",
-   "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)"
+   "api": [
+    "read_source_morph()"
+   ],
+   "oracles": [
+    "test_inv_source_morph_io_python"
+   ]
   },
   {
    "python": "mne.read_source_spaces",
@@ -5482,7 +5538,7 @@
    "oracles": [
     "test_dsp_average_tfr"
    ],
-   "differences": "result struct only; no info/average/IO"
+   "differences": "no channel operations, cropping, decimation or baseline"
   },
   {
    "python": "mne.time_frequency.AverageTFR.add_channels",
@@ -5553,7 +5609,12 @@
   },
   {
    "python": "mne.time_frequency.AverageTFR.save",
-   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+   "api": [
+    "write_tfr()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.AverageTFR.shift_time",
@@ -5581,29 +5642,52 @@
    "oracles": [
     "test_dsp_cross_spectral_density"
    ],
-   "differences": "no channel names/pick/IO"
+   "differences": "no picking of channels or frequencies, no mean or sum over frequencies"
   },
   {
    "python": "mne.time_frequency.EpochsSpectrum",
-   "note": "no per-epoch spectrum container"
+   "api": [
+    "read_spectrum()",
+    "write_spectrum()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.EpochsSpectrumArray",
-   "note": "no per-epoch spectrum container"
+   "api": [
+    "EpochsSpectrum"
+   ],
+   "differences": "the EpochsSpectrum is filled member by member, not from an array and an info in one call"
   },
   {
    "python": "mne.time_frequency.EpochsTFR",
-   "note": "no per-epoch TFR container"
+   "api": [
+    "read_tfrs()",
+    "write_tfr()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
-   "python": "mne.time_frequency.EpochsTFRArray"
+   "python": "mne.time_frequency.EpochsTFRArray",
+   "api": [
+    "EpochsTFR"
+   ],
+   "differences": "the EpochsTFR is filled member by member, not from an array and an info in one call"
   },
   {
    "python": "mne.time_frequency.RawTFR",
    "api": [
-    "AverageTFR::morlet"
+    "AverageTFR::morlet",
+    "read_tfrs()"
    ],
-   "differences": "result struct only"
+   "differences": "an AverageTFR without nave; no channel operations, cropping or baseline",
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.RawTFRArray",
@@ -5620,7 +5704,7 @@
    "oracles": [
     "test_dsp_spectrum"
    ],
-   "differences": "PSD and frequencies only; no Info, plotting or I/O"
+   "differences": "no channel operations or topographic plots"
   },
   {
    "python": "mne.time_frequency.Spectrum.add_channels",
@@ -5678,7 +5762,12 @@
   },
   {
    "python": "mne.time_frequency.Spectrum.save",
-   "note": "the spectrum and TFR results are matrices without Info, channel operations, I/O or topographic figures"
+   "api": [
+    "write_spectrum()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.Spectrum.units",
@@ -5816,14 +5905,31 @@
    "differences": "overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax"
   },
   {
-   "python": "mne.time_frequency.read_csd"
+   "python": "mne.time_frequency.read_csd",
+   "api": [
+    "read_csd()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.read_spectrum",
-   "note": "no spectrum file I/O"
+   "api": [
+    "read_spectrum()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
-   "python": "mne.time_frequency.read_tfrs"
+   "python": "mne.time_frequency.read_tfrs",
+   "api": [
+    "read_tfrs()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.time_frequency.stft",
@@ -5897,7 +6003,13 @@
    "note": "Stockwell TFR not ported"
   },
   {
-   "python": "mne.time_frequency.write_tfrs"
+   "python": "mne.time_frequency.write_tfrs",
+   "api": [
+    "write_tfrs()"
+   ],
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ]
   },
   {
    "python": "mne.transform_surface_to",
