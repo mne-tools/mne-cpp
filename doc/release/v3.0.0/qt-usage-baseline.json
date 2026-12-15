@@ -82,7 +82,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 22,
+      "files": 24,
       "modules": []
     },
     "connectivity": {
@@ -106,7 +106,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 90,
+      "files": 94,
       "modules": []
     },
     "engine": {
@@ -130,7 +130,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 61,
+      "files": 63,
       "modules": []
     },
     "inv": {
@@ -146,7 +146,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 70,
+      "files": 76,
       "modules": []
     },
     "math": {
@@ -186,7 +186,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 19,
       "modules": []
     },
     "network": {
@@ -210,7 +210,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 19,
       "modules": []
     },
     "viz": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 357,
+      "units": 369,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2714,6 +2714,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_channels_meg_canonical_info": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_channels_standard_montage": {
         "tokens": 0,
         "by_category": {},
@@ -2770,6 +2778,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_core_annotation_spans": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_core_annotations": {
         "tokens": 0,
         "by_category": {},
@@ -2811,6 +2827,14 @@
         "modules": []
       },
       "test_core_epoch_extraction": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_core_epochs_drop_log": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -3058,7 +3082,23 @@
         "qt_test": false,
         "modules": []
       },
+      "test_dsp_find_blinks": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_dsp_fir_filter": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_gradient_remover": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -3139,6 +3179,14 @@
         "modules": []
       },
       "test_dsp_preprocessing_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_reconstruct_proj": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -3714,6 +3762,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_fwd_label_adjacency": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_fwd_library": {
         "tokens": 0,
         "by_category": {},
@@ -3979,6 +4035,30 @@
         "modules": []
       },
       "test_inverse_rap_dipole": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_bci2000": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_bids_copyfile_mef": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_bids_participants": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4426,6 +4506,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_mri_deface": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_mri_io": {
         "tokens": 0,
         "by_category": {},
@@ -4726,6 +4814,14 @@
         "modules": []
       },
       "test_stats_covariance_estimator": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_stats_erp_measures": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

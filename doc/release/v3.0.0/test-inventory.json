@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 357,
+    "directories": 369,
     "registration": {
-      "unconditional": 352,
+      "unconditional": 364,
       "conditional": 4,
       "unregistered": 1
     },
@@ -19,8 +19,8 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 49,
-      "test-data": 130
+      "sample-data": 53,
+      "test-data": 131
     },
     "gui": 3,
     "with_qskip": 108,
@@ -68,16 +68,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -94,13 +97,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -134,6 +140,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -154,6 +161,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -174,6 +184,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -189,6 +200,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -421,16 +433,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -447,13 +462,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -487,6 +505,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -507,6 +526,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -527,6 +549,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -542,6 +565,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -774,16 +798,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -800,13 +827,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -840,6 +870,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -860,6 +891,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -880,6 +914,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -895,6 +930,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -1127,16 +1163,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -1153,13 +1192,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1193,6 +1235,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -1213,6 +1256,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -1233,6 +1279,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -1248,6 +1295,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -1480,16 +1528,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -1506,13 +1557,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1546,6 +1600,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -1566,6 +1621,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -1586,6 +1644,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -1601,6 +1660,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -1833,16 +1893,19 @@
           "test_browse_headless",
           "test_browse_window",
           "test_channels_channel_derivation",
+          "test_channels_meg_canonical_info",
           "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
+          "test_core_annotation_spans",
           "test_core_annotations",
           "test_core_covariance",
           "test_core_covariance_python",
           "test_core_dig_point_python",
           "test_core_digitizer",
           "test_core_epoch_extraction",
+          "test_core_epochs_drop_log",
           "test_core_evoked_python",
           "test_core_info",
           "test_core_position_set",
@@ -1859,13 +1922,16 @@
           "test_dsp_cross_spectral_density",
           "test_dsp_filter_kernel_file",
           "test_dsp_filter_python",
+          "test_dsp_find_blinks",
           "test_dsp_fir_filter",
+          "test_dsp_gradient_remover",
           "test_dsp_ica_python",
           "test_dsp_iir_filter",
           "test_dsp_maxwell_filter",
           "test_dsp_maxwell_python",
           "test_dsp_movement_compensation",
           "test_dsp_preprocessing_python",
+          "test_dsp_reconstruct_proj",
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_dsp_universal_brain_preprocessor",
@@ -1899,6 +1965,7 @@
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
           "test_fwd_head_to_mri_fit",
+          "test_fwd_label_adjacency",
           "test_fwd_sample_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
@@ -1919,6 +1986,9 @@
           "test_inv_raw_proj_comp",
           "test_inv_sample_results",
           "test_inv_source_placement",
+          "test_io_bci2000",
+          "test_io_bids_copyfile_mef",
+          "test_io_bids_participants",
           "test_io_dicom",
           "test_io_read_raw",
           "test_launcher_background",
@@ -1939,6 +2009,7 @@
           "test_mne_launcher",
           "test_mne_mcp",
           "test_mne_test",
+          "test_mri_deface",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -1954,6 +2025,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimation",
           "test_stats_covariance_estimator",
+          "test_stats_erp_measures",
           "test_tool_check_eeg_locations",
           "test_viz_application",
           "test_viz_backend_conformance",
@@ -4234,6 +4306,39 @@
       ]
     },
     {
+      "name": "test_channels_meg_canonical_info",
+      "cmake": "src/tests/test_channels_meg_canonical_info/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_channels_meg_canonical_info"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_channels_standard_montage",
       "cmake": "src/tests/test_channels_standard_montage/CMakeLists.txt",
       "registration": {
@@ -4482,6 +4587,39 @@
       ]
     },
     {
+      "name": "test_core_annotation_spans",
+      "cmake": "src/tests/test_core_annotation_spans/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_core_annotation_spans"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_core_annotations",
       "cmake": "src/tests/test_core_annotations/CMakeLists.txt",
       "registration": {
@@ -4679,6 +4817,42 @@
       ],
       "timeout": 60,
       "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_core_epochs_drop_log",
+      "cmake": "src/tests/test_core_epochs_drop_log/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_core_epochs_drop_log"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
       "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,
@@ -5699,6 +5873,41 @@
       "registry_classes": []
     },
     {
+      "name": "test_dsp_find_blinks",
+      "cmake": "src/tests/test_dsp_find_blinks/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_find_blinks"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "FindBlinksParams"
+      ]
+    },
+    {
       "name": "test_dsp_fir_filter",
       "cmake": "src/tests/test_dsp_fir_filter/CMakeLists.txt",
       "registration": {
@@ -5731,6 +5940,42 @@
       },
       "registry_classes": [
         "FIRFilter"
+      ]
+    },
+    {
+      "name": "test_dsp_gradient_remover",
+      "cmake": "src/tests/test_dsp_gradient_remover/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_gradient_remover"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "GradientRemover",
+        "GradientTemplateWindow"
       ]
     },
     {
@@ -6091,6 +6336,44 @@
       "registry_classes": [
         "AnnotateMovementParams",
         "HeadPositionTransforms"
+      ]
+    },
+    {
+      "name": "test_dsp_reconstruct_proj",
+      "cmake": "src/tests/test_dsp_reconstruct_proj/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_reconstruct_proj"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ReconstructionRank"
       ]
     },
     {
@@ -8697,6 +8980,44 @@
       ]
     },
     {
+      "name": "test_fwd_label_adjacency",
+      "cmake": "src/tests/test_fwd_label_adjacency/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_label_adjacency"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "VolumeLabelAdjacency"
+      ]
+    },
+    {
       "name": "test_fwd_library",
       "cmake": "src/tests/test_fwd_library/CMakeLists.txt",
       "registration": {
@@ -9929,6 +10250,108 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_io_bci2000",
+      "cmake": "src/tests/test_io_bci2000/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_bci2000"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "BCI2000Reader",
+        "BCI2000State"
+      ]
+    },
+    {
+      "name": "test_io_bids_copyfile_mef",
+      "cmake": "src/tests/test_io_bids_copyfile_mef/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_bids_copyfile_mef"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_io_bids_participants",
+      "cmake": "src/tests/test_io_bids_participants/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_bids_participants"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -11895,6 +12318,42 @@
       "registry_classes": []
     },
     {
+      "name": "test_mri_deface",
+      "cmake": "src/tests/test_mri_deface/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mri_deface"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_mri_io",
       "cmake": "src/tests/test_mri_io/CMakeLists.txt",
       "registration": {
@@ -13193,6 +13652,48 @@
         "CovarianceEstimator",
         "FactorAnalysisCovariance",
         "ShrunkCovariance"
+      ]
+    },
+    {
+      "name": "test_stats_erp_measures",
+      "cmake": "src/tests/test_stats_erp_measures/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_stats_erp_measures"
+      ],
+      "labels": [
+        "parity",
+        "requires-data",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ErpArea",
+        "ErpFractionalArea",
+        "ErpFractionalPeak",
+        "ErpPeak",
+        "ErpWindow"
       ]
     },
     {

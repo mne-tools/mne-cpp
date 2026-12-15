@@ -26,29 +26,29 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 395,
+    "claims": 409,
     "by_evidence": {
-      "cross-validated-static": 217,
+      "cross-validated-static": 231,
       "cross-validated-live": 1,
       "tested": 175,
       "unverified": 2
     },
     "by_claim": {
-      "equivalent": 137,
+      "equivalent": 143,
       "exceeds": 0,
-      "implemented": 165,
+      "implemented": 173,
       "partial": 93
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 61,
+        "cross-validated-static": 69,
         "cross-validated-live": 0,
         "tested": 72,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 156,
+        "cross-validated-static": 162,
         "cross-validated-live": 1,
         "tested": 103,
         "unverified": 0
@@ -66,10 +66,13 @@
         "test_bids",
         "test_browse_core",
         "test_browse_headless",
+        "test_channels_meg_canonical_info",
         "test_channels_standard_montage",
         "test_compute_raw_inverse",
+        "test_core_annotation_spans",
         "test_core_covariance_python",
         "test_core_dig_point_python",
+        "test_core_epochs_drop_log",
         "test_core_evoked_python",
         "test_core_info",
         "test_core_projection_python",
@@ -83,11 +86,14 @@
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
         "test_dsp_filter_python",
+        "test_dsp_find_blinks",
         "test_dsp_fir_filter",
+        "test_dsp_gradient_remover",
         "test_dsp_ica_python",
         "test_dsp_maxwell_python",
         "test_dsp_multitaper",
         "test_dsp_preprocessing_python",
+        "test_dsp_reconstruct_proj",
         "test_dsp_simulate",
         "test_dsp_spectrum",
         "test_dsp_universal_brain_python",
@@ -108,6 +114,7 @@
         "test_fwd_bem_driver_python",
         "test_fwd_ctf_comp_python",
         "test_fwd_head_to_mri_fit",
+        "test_fwd_label_adjacency",
         "test_fwd_python",
         "test_fwd_sample_forward",
         "test_fwd_source_space_ops_python",
@@ -120,6 +127,9 @@
         "test_inv_sample_results",
         "test_inv_source_placement",
         "test_inv_sparse",
+        "test_io_bci2000",
+        "test_io_bids_copyfile_mef",
+        "test_io_bids_participants",
         "test_io_read_raw",
         "test_lcmv_python",
         "test_math_multitaper",
@@ -131,6 +141,7 @@
         "test_mne_label_python",
         "test_mne_surf2bem",
         "test_mne_watershed_bem",
+        "test_mri_deface",
         "test_resolution_matrix",
         "test_scan_digitize",
         "test_scan_replay",
@@ -140,6 +151,7 @@
         "test_spectral_connectivity",
         "test_stats_cluster_permutation_test",
         "test_stats_covariance_estimation",
+        "test_stats_erp_measures",
         "test_surface_laplacian",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
@@ -171,19 +183,19 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **23.7 %",
+      "text": "parity: **25.9 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 23.7%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 25.9%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "MNE-Python APIs at parity, ratchet floor 23.7%",
+      "text": "MNE-Python APIs at parity, ratchet floor 25.9%",
       "status": "generated-with-denominator"
     },
     {
@@ -244,6 +256,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 792,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 792,
+      "text": "parity, 25.9 %",
       "status": "unsupported"
     },
     {
@@ -1204,6 +1222,46 @@
     },
     {
       "source": "classes",
+      "mne_cpp": "ErpPeak",
+      "python": "mne.stats.erp.compute_peak",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_erp_measures",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ErpArea",
+      "python": "mne.stats.erp.compute_area",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_erp_measures",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ErpFractionalPeak",
+      "python": "mne.stats.erp.compute_frac_peak_latency",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_erp_measures",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ErpFractionalArea",
+      "python": "mne.stats.erp.compute_frac_area_latency",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_erp_measures",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
       "mne_cpp": "CrossSpectralDensity",
       "python": "mne.time_frequency.CrossSpectralDensity",
       "claimed": "implemented",
@@ -1394,6 +1452,16 @@
     },
     {
       "source": "classes",
+      "mne_cpp": "BCI2000Reader",
+      "python": "mne.io.read_raw_bci2k",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_bci2000",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09 to 0.0002"
+    },
+    {
+      "source": "classes",
       "mne_cpp": "ForwardStream",
       "python": "mne.make_forward_solution",
       "claimed": "implemented",
@@ -1482,6 +1550,16 @@
     },
     {
       "source": "classes",
+      "mne_cpp": "VolumeLabelAdjacency",
+      "python": "mne.volume_label_adjacency",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fwd_label_adjacency",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
       "mne_cpp": "AnnotateMovementParams",
       "python": "mne.preprocessing.annotate_movement",
       "claimed": "implemented",
@@ -1529,6 +1607,26 @@
       "test": "test_dsp_ica_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FindBlinksParams",
+      "python": "mne.preprocessing.eyetracking.find_blinks",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_find_blinks",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "GradientRemover",
+      "python": "mne.preprocessing.GradientRemover",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_gradient_remover",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-08 to 0.01"
     },
     {
       "source": "parity",
@@ -1939,6 +2037,16 @@
       "equivalence": null,
       "test": "test_mne_library",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_meg_canonical_info",
+      "python": "mne.channels.read_meg_canonical_info",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_channels_meg_canonical_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.15"
     },
     {
       "source": "parity",
@@ -2534,6 +2642,16 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_raw_bci2k, BCI2000Reader",
+      "python": "mne.io.read_raw_bci2k",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_io_bci2000",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09 to 0.0002"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)",
       "python": "mne.io.read_raw_bdf",
       "claimed": "implemented",
@@ -2627,6 +2745,16 @@
       "equivalence": null,
       "test": "test_core_info",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "label_adjacency",
+      "python": "mne.label_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_label_adjacency",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",
@@ -2970,6 +3098,16 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "GradientRemover",
+      "python": "mne.preprocessing.GradientRemover",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_gradient_remover",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-08 to 0.01"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "mne::ICA::run/excludeComponents, ExtendedInfomax",
       "python": "mne.preprocessing.ICA",
       "claimed": "partial",
@@ -3150,6 +3288,16 @@
       "equivalence": null,
       "test": "test_dsp_eog_regression",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "remove_fmri_gradient_artifact",
+      "python": "mne.preprocessing.remove_fmri_gradient_artifact",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_gradient_remover",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-08 to 0.01"
     },
     {
       "source": "parity",
@@ -3902,6 +4050,16 @@
       "equivalence": null,
       "test": "test_fiff_core_python",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "volume_label_adjacency, VolumeLabelAdjacency",
+      "python": "mne.volume_label_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_label_adjacency",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",

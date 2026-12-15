@@ -18,9 +18,9 @@ tested, not that its output was compared with MNE-Python.
 
 | Claim | Count |
 |---|---:|
-| equivalent | 137 |
+| equivalent | 143 |
 | exceeds | 0 |
-| implemented | 165 |
+| implemented | 173 |
 | partial | 93 |
 
 Equivalence claims without static cross-validation: none
@@ -29,15 +29,15 @@ Equivalence claims without static cross-validation: none
 
 | Evidence | classes (`python_equiv`) | parity records (implemented/partial) | Total |
 |---|---:|---:|---:|
-| cross-validated-static | 61 | 156 | 217 |
+| cross-validated-static | 69 | 162 | 231 |
 | cross-validated-live | 0 | 1 | 1 |
 | tested | 72 | 103 | 175 |
 | unverified | 2 | 0 | 2 |
-| **all claims** | 135 | 260 | 395 |
+| **all claims** | 143 | 266 | 409 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
-Tests comparing against embedded MNE-Python values: `test_acq_fiff_head_digitization`, `test_analyze_core`, `test_analyze_dipoles`, `test_analyze_headless`, `test_analyze_view`, `test_anonymize_core`, `test_beamformer_python`, `test_bids`, `test_browse_core`, `test_browse_headless`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_digitize_core`, `test_dipole_fit_python`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detector`, `test_dsp_average_tfr`, `test_dsp_cross_spectral_density`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_filter_python`, `test_dsp_fir_filter`, `test_dsp_ica_python`, `test_dsp_maxwell_python`, `test_dsp_multitaper`, `test_dsp_preprocessing_python`, `test_dsp_simulate`, `test_dsp_spectrum`, `test_dsp_universal_brain_python`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_core_python`, `test_fiff_fs_library`, `test_fiff_io_evoked_info`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_anatomy_setup`, `test_fwd_bem_driver_python`, `test_fwd_ctf_comp_python`, `test_fwd_head_to_mri_fit`, `test_fwd_python`, `test_fwd_sample_forward`, `test_fwd_source_space_ops_python`, `test_fwd_source_space_python`, `test_inspect_library`, `test_inv_cov_python`, `test_inv_eloreta_python`, `test_inv_music_dipoles`, `test_inv_raw_data_python`, `test_inv_sample_results`, `test_inv_source_placement`, `test_inv_sparse`, `test_io_read_raw`, `test_lcmv_python`, `test_math_multitaper`, `test_ml_ubm_encoder_python`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_scan_digitize`, `test_scan_replay`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster_permutation_test`, `test_stats_covariance_estimation`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`, `test_viz_colormap_python`
+Tests comparing against embedded MNE-Python values: `test_acq_fiff_head_digitization`, `test_analyze_core`, `test_analyze_dipoles`, `test_analyze_headless`, `test_analyze_view`, `test_anonymize_core`, `test_beamformer_python`, `test_bids`, `test_browse_core`, `test_browse_headless`, `test_channels_meg_canonical_info`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_core_annotation_spans`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_epochs_drop_log`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_digitize_core`, `test_dipole_fit_python`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detector`, `test_dsp_average_tfr`, `test_dsp_cross_spectral_density`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_filter_python`, `test_dsp_find_blinks`, `test_dsp_fir_filter`, `test_dsp_gradient_remover`, `test_dsp_ica_python`, `test_dsp_maxwell_python`, `test_dsp_multitaper`, `test_dsp_preprocessing_python`, `test_dsp_reconstruct_proj`, `test_dsp_simulate`, `test_dsp_spectrum`, `test_dsp_universal_brain_python`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_core_python`, `test_fiff_fs_library`, `test_fiff_io_evoked_info`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_anatomy_setup`, `test_fwd_bem_driver_python`, `test_fwd_ctf_comp_python`, `test_fwd_head_to_mri_fit`, `test_fwd_label_adjacency`, `test_fwd_python`, `test_fwd_sample_forward`, `test_fwd_source_space_ops_python`, `test_fwd_source_space_python`, `test_inspect_library`, `test_inv_cov_python`, `test_inv_eloreta_python`, `test_inv_music_dipoles`, `test_inv_raw_data_python`, `test_inv_sample_results`, `test_inv_source_placement`, `test_inv_sparse`, `test_io_bci2000`, `test_io_bids_copyfile_mef`, `test_io_bids_participants`, `test_io_read_raw`, `test_lcmv_python`, `test_math_multitaper`, `test_ml_ubm_encoder_python`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_mri_deface`, `test_resolution_matrix`, `test_scan_digitize`, `test_scan_replay`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster_permutation_test`, `test_stats_covariance_estimation`, `test_stats_erp_measures`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`, `test_viz_colormap_python`
 
 Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack_export`, `test_acq_fiff_recorder`, `test_crossval_covariance`, `test_ml_model_trainer`, `test_mne_compute_raw_inverse`, `test_mne_launcher`, `test_pybridge_python_runner`, `test_tool_conversion_extended`
 
@@ -49,9 +49,9 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 
 | Location | Claim | Status |
 |---|---|---|
-| `doc/website/docs/development/parity-matrix.mdx:21` | parity: **23.7 % | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 23.7% | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 23.7% | generated-with-denominator |
+| `doc/website/docs/development/parity-matrix.mdx:21` | parity: **25.9 % | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 25.9% | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 25.9% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:119` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:388` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
@@ -62,6 +62,7 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | `doc/dev-notes/v3.0.0-requirements.md:309` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:684` | 2.4 % as MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:792` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:792` | parity, 25.9 % | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:795` | parity (57.9 % | unsupported |
 
 ## Equivalence claims
@@ -95,6 +96,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.channels.read_dig_fif` | `mne dig I/O` | equivalent | `test_core_dig_point_python` | 1e-06 |
 | `mne.channels.read_dig_localite` | `mne::read_dig_localite` | equivalent | `test_core_dig_point_python` | 1e-06 |
 | `mne.channels.read_dig_polhemus_isotrak` | `mne::read_dig_polhemus_isotrak` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_meg_canonical_info` | `read_meg_canonical_info` | equivalent | `test_channels_meg_canonical_info` | 1e-07 to 0.15 |
 | `mne.channels.read_polhemus_fastscan` | `mne::read_polhemus_fastscan` | equivalent | `test_core_dig_point_python` | 1e-06 |
 | `mne.channels.transform_to_head` | `DigPointSet::transform_to_head` | equivalent | `test_core_transform` | 1e-07 to 1e-06 |
 | `mne.combine_evoked` | `Evoked::combine` | equivalent | `test_fiff_io_evoked_info` | 1e-06 to 0.01 |
@@ -122,11 +124,13 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.io.Raw` | `Raw` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
 | `mne.io.fiff.FIFFStream` | `FIFFStream` | equivalent | `test_fiff_raw_io` | exact |
 | `mne.io.read_info` | `read_info` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
+| `mne.io.read_raw_bci2k` | `read_raw_bci2k, BCI2000Reader` | equivalent | `test_io_bci2000` | 1e-09 to 0.0002 |
 | `mne.io.read_raw_bdf` | `read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_brainvision` | `read_raw_brainvision (BrainVisionReader) / mne_brain_vision2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_edf` | `read_raw_edf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_eximia` | `mne_eximia2fiff (CLI)` | equivalent | `test_tool_data_pipeline` | 1e-07 to 1e-06 |
 | `mne.io.read_raw_fif` | `read_raw_fif` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
+| `mne.label_adjacency` | `label_adjacency` | equivalent | `test_fwd_label_adjacency` | exact |
 | `mne.label_sign_flip` | `LabelTimeCourse::signFlip` | equivalent | `test_inv_sample_results` | 1e-06 to 0.0001 |
 | `mne.make_bem_solution` | `mne_setup_forward_model (CLI)` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |
 | `mne.make_fixed_length_epochs` | `mne::Epochs::makeFixedLengthEpochs` | equivalent | `test_epochs` | 1e-10 |
@@ -152,6 +156,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.pick_info` | `Info::pick_info` | equivalent | `test_core_info` | 1e-10 |
 | `mne.pick_types_forward` | `Forward::pick_types` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.preprocessing.EOGRegression` | `EOGRegression` | equivalent | `test_dsp_eog_regression` | 1e-15 to 0.3 |
+| `mne.preprocessing.GradientRemover` | `GradientRemover` | equivalent | `test_dsp_gradient_remover` | 1e-08 to 0.01 |
 | `mne.preprocessing.annotate_amplitude` | `mne::annotate_amplitude` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
 | `mne.preprocessing.annotate_muscle_zscore` | `mne::annotate_muscle_zscore` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
 | `mne.preprocessing.annotate_muscle_zscore / annotate_amplitude` | `AnnotateArtifact` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
@@ -163,6 +168,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.preprocessing.find_ecg_events` | `ArtifactDetector::detectEcg` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
 | `mne.preprocessing.find_eog_events` | `ArtifactDetector::detectEog` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
 | `mne.preprocessing.peak_finder` | `mne::peak_finder_mne` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
+| `mne.preprocessing.remove_fmri_gradient_artifact` | `remove_fmri_gradient_artifact` | equivalent | `test_dsp_gradient_remover` | 1e-08 to 0.01 |
 | `mne.read_bem_surfaces` | `mne_list_bem (CLI) / mne` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
 | `mne.read_cov` | `read_cov` | equivalent | `test_core_covariance_python` | 1e-09 |
 | `mne.read_evokeds` | `read_evoked, read_evokeds` | equivalent | `test_core_evoked_python` | 1e-12 to 1e-06 |
@@ -200,6 +206,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.time_frequency.dpss_windows` | `mne::DPSS::compute` | equivalent | `test_dsp_multitaper` | 1e-06 |
 | `mne.time_frequency.stftfreq` | `mne::Multitaper::calculateFFTFreqs` | equivalent | `test_math_multitaper` | 1e-12 to 0.01 |
 | `mne.time_frequency.tfr_morlet` | `AverageTFR` | equivalent | `test_dsp_average_tfr` | 1e-10 to 0.1 |
+| `mne.volume_label_adjacency` | `volume_label_adjacency, VolumeLabelAdjacency` | equivalent | `test_fwd_label_adjacency` | exact |
 | `mne.write_bem_solution` | `ConductorModel::fwd_bem_save_model` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |
 | `mne.write_forward_solution` | `Forward::write` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.write_proj` | `Projection::write` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |

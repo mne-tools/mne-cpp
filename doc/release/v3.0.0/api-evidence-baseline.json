@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 578,
-    "exported_free_functions": 492,
-    "registered_classes": 851,
+    "exported_classes": 590,
+    "exported_free_functions": 506,
+    "registered_classes": 863,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 761,
+    "registered_with_test": 773,
     "registered_test_unresolved": 0,
-    "registered_with_example": 623,
+    "registered_with_example": 634,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 135,
+    "registered_with_python_equiv": 143,
     "registered_without_api_page": 0,
-    "with_snippet": 666,
-    "public_api_units": 856,
-    "example_eligible": 625,
-    "example_exempt": 231,
-    "eligible_backed_by_registry_example": 620,
+    "with_snippet": 678,
+    "public_api_units": 868,
+    "example_eligible": 636,
+    "example_exempt": 232,
+    "eligible_backed_by_registry_example": 631,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -72,13 +72,13 @@
       "with_snippet": 31
     },
     "dsp": {
-      "public": 68,
-      "registered": 68,
-      "with_test": 66,
-      "eligible": 60,
-      "eligible_with_registry_example": 60,
+      "public": 72,
+      "registered": 72,
+      "with_test": 70,
+      "eligible": 64,
+      "eligible_with_registry_example": 64,
       "eligible_used_by_example": 0,
-      "with_snippet": 63
+      "with_snippet": 67
     },
     "engine": {
       "public": 112,
@@ -99,13 +99,13 @@
       "with_snippet": 8
     },
     "fwd": {
-      "public": 34,
-      "registered": 34,
-      "with_test": 16,
-      "eligible": 24,
-      "eligible_with_registry_example": 24,
+      "public": 35,
+      "registered": 35,
+      "with_test": 17,
+      "eligible": 25,
+      "eligible_with_registry_example": 25,
       "eligible_used_by_example": 0,
-      "with_snippet": 26
+      "with_snippet": 27
     },
     "inv": {
       "public": 52,
@@ -117,13 +117,13 @@
       "with_snippet": 47
     },
     "io": {
-      "public": 32,
-      "registered": 32,
-      "with_test": 14,
-      "eligible": 31,
-      "eligible_with_registry_example": 31,
+      "public": 34,
+      "registered": 34,
+      "with_test": 16,
+      "eligible": 32,
+      "eligible_with_registry_example": 32,
       "eligible_used_by_example": 0,
-      "with_snippet": 31
+      "with_snippet": 33
     },
     "math": {
       "public": 11,
@@ -180,13 +180,13 @@
       "with_snippet": 3
     },
     "stats": {
-      "public": 12,
-      "registered": 12,
-      "with_test": 12,
-      "eligible": 8,
-      "eligible_with_registry_example": 8,
+      "public": 17,
+      "registered": 17,
+      "with_test": 17,
+      "eligible": 13,
+      "eligible_with_registry_example": 13,
       "eligible_used_by_example": 0,
-      "with_snippet": 8
+      "with_snippet": 13
     },
     "viz": {
       "public": 264,
@@ -1065,6 +1065,11 @@
       "library": "dsp"
     },
     {
+      "name": "find_blinks",
+      "header": "dsp/artifacts/annotate_artifact.h",
+      "library": "dsp"
+    },
+    {
       "name": "create_ecg_epochs",
       "header": "dsp/artifacts/artifact_detector.h",
       "library": "dsp"
@@ -1092,6 +1097,11 @@
     {
       "name": "compute_bridged_electrodes",
       "header": "dsp/artifacts/bridged_electrodes.h",
+      "library": "dsp"
+    },
+    {
+      "name": "remove_fmri_gradient_artifact",
+      "header": "dsp/artifacts/gradient_remover.h",
       "library": "dsp"
     },
     {
@@ -1237,6 +1247,36 @@
     {
       "name": "peak_finder_mne",
       "header": "dsp/peak_finder.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp"
+    },
+    {
+      "name": "reconstruct_proj",
+      "header": "dsp/projection_reconstruction.h",
       "library": "dsp"
     },
     {
@@ -1875,6 +1915,16 @@
       "library": "fwd"
     },
     {
+      "name": "label_adjacency",
+      "header": "fwd/source_space/label_adjacency.h",
+      "library": "fwd"
+    },
+    {
+      "name": "volume_label_adjacency",
+      "header": "fwd/source_space/label_adjacency.h",
+      "library": "fwd"
+    },
+    {
       "name": "setup_source_space",
       "header": "fwd/source_space/source_space_setup.h",
       "library": "fwd"
@@ -2168,6 +2218,26 @@
       "name": "parse_progress_line",
       "header": "pybridge/python_runner.h",
       "library": "pybridge"
+    },
+    {
+      "name": "compute_erp_peak",
+      "header": "stats/erp_measures.h",
+      "library": "stats"
+    },
+    {
+      "name": "compute_erp_area",
+      "header": "stats/erp_measures.h",
+      "library": "stats"
+    },
+    {
+      "name": "compute_erp_fractional_peak_latency",
+      "header": "stats/erp_measures.h",
+      "library": "stats"
+    },
+    {
+      "name": "compute_erp_fractional_area_latency",
+      "header": "stats/erp_measures.h",
+      "library": "stats"
     },
     {
       "name": "job_state_name",
@@ -6941,7 +7011,8 @@
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
-        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage"
+        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
+        "ex_dsp_artifacts/main.cpp#find_blinks_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/annotate-amplitude-params.mdx",
       "python_equiv": null,
@@ -6965,7 +7036,8 @@
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
-        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage"
+        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
+        "ex_dsp_artifacts/main.cpp#find_blinks_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/annotate-artifact.mdx",
       "python_equiv": "mne.preprocessing.annotate_muscle_zscore / annotate_amplitude",
@@ -6989,10 +7061,36 @@
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
-        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage"
+        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
+        "ex_dsp_artifacts/main.cpp#find_blinks_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/annotate-muscle-zscore-params.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FindBlinksParams",
+      "header": "dsp/artifacts/annotate_artifact.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_find_blinks",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
+        "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
+        "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
+        "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
+        "ex_dsp_artifacts/main.cpp#find_blinks_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/find-blinks-params.mdx",
+      "python_equiv": "mne.preprocessing.eyetracking.find_blinks",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7242,6 +7340,50 @@
       ],
       "api_page": "doc/website/docs/api/dsp/eog-regression.mdx",
       "python_equiv": "mne.preprocessing.EOGRegression",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "GradientRemover",
+      "header": "dsp/artifacts/gradient_remover.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_gradient_remover",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#gradient_remover_usage",
+        "ex_dsp_artifacts/main.cpp#gradient_remover_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/gradient-remover.mdx",
+      "python_equiv": "mne.preprocessing.GradientRemover",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "GradientTemplateWindow",
+      "header": "dsp/artifacts/gradient_remover.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_gradient_remover",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#gradient_remover_usage",
+        "ex_dsp_artifacts/main.cpp#gradient_remover_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/gradient-template-window.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7758,6 +7900,27 @@
         "ex_dsp_analysis/main.cpp#peak_finder_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/peak-finder-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ReconstructionRank",
+      "header": "dsp/projection_reconstruction.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_reconstruct_proj",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#reconstruct_proj_forward_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/reconstruction-rank.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -11440,6 +11603,29 @@
       "exempt_reason": null
     },
     {
+      "name": "VolumeLabelAdjacency",
+      "header": "fwd/source_space/label_adjacency.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_fwd_label_adjacency",
+      "test_resolves": true,
+      "example": "ex_bem_source_spaces",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_bem_source_spaces/main.cpp#volume_label_adjacency_usage",
+        "ex_bem_source_spaces/main.cpp#label_adjacency_usage",
+        "ex_bem_source_spaces/main.cpp#label_adjacency_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/volume-label-adjacency.mdx",
+      "python_equiv": "mne.volume_label_adjacency",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "NearestSource",
       "header": "fwd/source_space/nearest_source.h",
       "library": "fwd",
@@ -12891,6 +13077,48 @@
       "python_equiv": "mne.VolumeSourceEstimate",
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "BCI2000Reader",
+      "header": "io/bci2000/bci2000_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_bci2000",
+      "test_resolves": true,
+      "example": "ex_read_raw",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_read_raw/main.cpp#bci2000_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/bci2000-reader.mdx",
+      "python_equiv": "mne.io.read_raw_bci2k",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BCI2000State",
+      "header": "io/bci2000/bci2000_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_bci2000",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_read_raw/main.cpp#bci2000_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/bci2000-state.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A state of the BCI2000 state vector (name, bits, byte and bit position), listed by BCI2000Reader::states(); a plain struct."
     },
     {
       "name": "BIDSChannel",
@@ -15649,6 +15877,131 @@
       ],
       "api_page": "doc/website/docs/api/stats/shrunk-covariance.mdx",
       "python_equiv": "mne.cov (compute_covariance methods)",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ErpArea",
+      "header": "stats/erp_measures.h",
+      "library": "stats",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_stats_erp_measures",
+      "test_resolves": true,
+      "example": "ex_stats",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "api_page": "doc/website/docs/api/stats/erp-area.mdx",
+      "python_equiv": "mne.stats.erp.compute_area",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ErpFractionalArea",
+      "header": "stats/erp_measures.h",
+      "library": "stats",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_stats_erp_measures",
+      "test_resolves": true,
+      "example": "ex_stats",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "api_page": "doc/website/docs/api/stats/erp-fractional-area.mdx",
+      "python_equiv": "mne.stats.erp.compute_frac_area_latency",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ErpFractionalPeak",
+      "header": "stats/erp_measures.h",
+      "library": "stats",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_stats_erp_measures",
+      "test_resolves": true,
+      "example": "ex_stats",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "api_page": "doc/website/docs/api/stats/erp-fractional-peak.mdx",
+      "python_equiv": "mne.stats.erp.compute_frac_peak_latency",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ErpPeak",
+      "header": "stats/erp_measures.h",
+      "library": "stats",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_stats_erp_measures",
+      "test_resolves": true,
+      "example": "ex_stats",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "api_page": "doc/website/docs/api/stats/erp-peak.mdx",
+      "python_equiv": "mne.stats.erp.compute_peak",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ErpWindow",
+      "header": "stats/erp_measures.h",
+      "library": "stats",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_stats_erp_measures",
+      "test_resolves": true,
+      "example": "ex_stats",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage",
+        "ex_stats/main.cpp#erp_measures_usage"
+      ],
+      "api_page": "doc/website/docs/api/stats/erp-window.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
