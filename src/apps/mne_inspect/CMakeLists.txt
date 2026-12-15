@@ -15,7 +15,7 @@ add_library(mne_inspect_library STATIC
     inspect_library_commands.cpp inspect_library_commands.h
     inspect_previews.cpp inspect_previews.h)
 target_include_directories(mne_inspect_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(mne_inspect_library PUBLIC mne_analyze_core mne_viz mne_engine mne_inv mne_fs mne_mri mne_io mne_core mne_base)
+target_link_libraries(mne_inspect_library PUBLIC mne_analyze_core mne_viz mne_engine mne_inv mne_dsp mne_fs mne_mri mne_io mne_core mne_base)
 set_target_properties(mne_inspect_library PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(mne_inspect_library PUBLIC STATICBUILD)

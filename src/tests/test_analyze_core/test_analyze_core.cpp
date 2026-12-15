@@ -45,6 +45,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <cstdio>
@@ -1028,6 +1029,132 @@ void test_estimate_files()
     CHECK(session.to_json()["files"].to_array().empty());
 }
 
+/**
+ * A surface estimate MNE-Python saved as HDF5 (stc.save(..., ftype="h5"), the auditory dSPM estimate of
+ * test_inv_source_estimate_h5_python) opens with both hemispheres and peaks on the superior temporal gyrus, as it
+ * does in MNE-Python; a volume estimate opens in the file inspector, not on the cortex.
+ */
+void test_estimate_h5()
+{
+    const std::filesystem::path tests = std::filesystem::path(DATA_DIR).parent_path().parent_path();
+    const std::filesystem::path file = tests / "test_inv_source_estimate_h5_python" / "data" / "surface-stc.h5";
+    CHECK(detect_analyze_file_kind(file) == AnalyzeFileKind::SourceEstimate);
+    Expected<AnalyzeFileContent> content = read_analyze_file(file);
+    CHECK(content && content->hemisphere == -1 && content->report.format == "MNE-Python source estimate (-stc.h5)" && analyze_is_cortical_pair(*content->estimate));
+    if (!content) {
+        return;
+    }
+    CHECK(content->report.fact("Hemispheres") == std::format("left {} and right {} vertices", content->estimate->spaceSizes[0], content->estimate->spaceSizes[1]));
+    CHECK(content->report.fact("Subject") == "sample");
+    // The file inspector shows the groups and datasets of the HDF5 file
+    const AnalyzeTreeNode* dataset = find_node(content->report.structure, "key_data");
+    CHECK(dataset != nullptr && dataset->detail.starts_with("float64") && dataset->detail.ends_with(std::format("{} \xC3\x97 {}", content->estimate->data.rows(), content->estimate->data.cols())));
+    const std::array<SourceEstimate, 2> halves = analyze_split_hemispheres(*content->estimate);
+    CHECK(std::ssize(halves[0].vertices) == content->estimate->spaceSizes[0] && halves[0].data.rows() + halves[1].data.rows() == content->estimate->data.rows());
+
+    // A volume and a vector estimate are no estimates of the cortex
+    for (const std::string_view name : {"volume-stc.h5", "vector-stc.h5"}) {
+        Expected<AnalyzeFileContent> other = read_analyze_file(tests / "test_inv_source_estimate_h5_python" / "data" / std::string(name));
+        CHECK(other && !analyze_is_cortical_pair(*other->estimate));
+    }
+    Expected<AnalyzeFileContent> volume = read_analyze_file(tests / "test_inv_source_estimate_h5_python" / "data" / "volume-stc.h5");
+    CHECK(volume && volume->report.fact("Source spaces").starts_with("volume: 1 ("));
+
+    AnalyzeSession session;
+    CHECK(session.open_subject(data("mne-cpp-test-data/subjects"), "sample").has_value());
+    Expected<std::vector<std::string>> opened = session.open_file(file);
+    CHECK(opened && opened->size() == 1);
+    const AnalyzeEstimate* estimate = session.estimate();
+    CHECK(estimate != nullptr && estimate->left_rows == content->estimate->spaceSizes[0] && estimate->stc.data.rows() == content->estimate->data.rows());
+    const std::optional<AnalyzePeak> peak = session.peak();
+    CHECK(peak.has_value());
+    if (peak) {
+        std::printf("-stc.h5: peak at %.1f ms, vertex %d of hemisphere %d, %s\n", peak->time * 1000.0, peak->vertex, peak->hemisphere, peak->label.c_str());
+        CHECK(peak->label.starts_with("superiortemporal"));
+    }
+}
+
+/**
+ * MNE-Python's other HDF5 files open by their name and, named otherwise, by the keys h5io saved in them; the file
+ * inspector reports what MNE-Python wrote (tfr_oracle.json, beamformer_oracle.json, morph_oracle.json of the
+ * readers' tests, generated with MNE-Python); SNIRF and EEGLAB recordings in HDF5 are raw data with their structure.
+ */
+void test_hdf5_files(const std::filesystem::path& dir)
+{
+    const std::filesystem::path tests = std::filesystem::path(DATA_DIR).parent_path().parent_path();
+    const std::filesystem::path tfr = tests / "test_dsp_tfr_io_python" / "data";
+    const std::filesystem::path beamformer = tests / "test_inv_beamformer_io_python" / "data";
+    const std::filesystem::path morph = tests / "test_inv_source_morph_io_python" / "data";
+    const std::vector<std::pair<std::filesystem::path, AnalyzeFileKind>> files = {
+        {tfr / "average-tfr.h5", AnalyzeFileKind::TimeFrequency},
+        {tfr / "conditions-tfr.h5", AnalyzeFileKind::TimeFrequency},
+        {tfr / "epochs-tfr.h5", AnalyzeFileKind::TimeFrequency},
+        {tfr / "raw-spectrum.h5", AnalyzeFileKind::Spectrum},
+        {tfr / "epochs-spectrum.h5", AnalyzeFileKind::Spectrum},
+        {tfr / "csd.h5", AnalyzeFileKind::CrossSpectralDensity},
+        {beamformer / "lcmv-lcmv.h5", AnalyzeFileKind::Beamformer},
+        {beamformer / "dics-dics.h5", AnalyzeFileKind::Beamformer},
+        {morph / "surface-morph.h5", AnalyzeFileKind::SourceMorph},
+        {morph / "volume-morph.h5", AnalyzeFileKind::SourceMorph},
+        {tests / "test_inv_source_estimate_h5_python" / "data" / "mixed-stc.h5", AnalyzeFileKind::SourceEstimate},
+        {tests / "test_io_snirf_python" / "data" / "kernel_hb.snirf", AnalyzeFileKind::Raw},
+        {tests / "test_io_eeglab_python" / "data" / "raw-h5.set", AnalyzeFileKind::Raw},
+    };
+    for (const auto& [file, kind] : files) {
+        CHECK(detect_analyze_file_kind(file) == kind);
+        // Named otherwise, by what the file holds
+        if (file.extension() == ".h5") {
+            const std::filesystem::path renamed = dir / "renamed.h5";
+            std::filesystem::copy_file(file, renamed, std::filesystem::copy_options::overwrite_existing);
+            const AnalyzeFileKind found = detect_analyze_file_kind(renamed);
+            if (found != kind) {
+                std::fprintf(stderr, "%s renamed: %s instead of %s\n", utf8_from_path(file.filename()).c_str(), std::string(analyze_file_kind_name(found)).c_str(), std::string(analyze_file_kind_name(kind)).c_str());
+            }
+            CHECK(found == kind);
+        }
+        Expected<AnalyzeFileContent> content = read_analyze_file(file);
+        if (!content) {
+            std::fprintf(stderr, "%s: %s\n", utf8_from_path(file.filename()).c_str(), content.error().what());
+        }
+        CHECK(content && content->kind == kind && !content->report.structure.children.empty());
+        CHECK(analyze_view_of(kind) == (kind == AnalyzeFileKind::Raw ? "raw" : (kind == AnalyzeFileKind::SourceEstimate ? "brain" : "files")));
+    }
+    // Something else in HDF5 is no file MNE Analyze reads
+    CHECK(detect_analyze_file_kind(tfr / "averages.h5") == AnalyzeFileKind::Unknown);
+
+    const auto open = [](const std::filesystem::path& file) {
+        Expected<AnalyzeFileContent> content = read_analyze_file(file);
+        return content ? std::move(*content) : AnalyzeFileContent{};
+    };
+    const AnalyzeFileContent average = open(tfr / "average-tfr.h5");
+    CHECK(average.report.format == "MNE-Python time-frequency power (-tfr.h5)" && average.report.fact("Conditions") == "1" && average.report.channels.size() == 4);
+    CHECK(average.report.fact("Channels").starts_with("4 (") && average.tfrs && average.tfrs->size() == 1);
+    const AnalyzeFileContent conditions = open(tfr / "conditions-tfr.h5");
+    CHECK(conditions.report.fact("Conditions") == "2");
+    const AnalyzeFileContent epochs = open(tfr / "epochs-tfr.h5");
+    CHECK(epochs.report.fact("Epochs").starts_with("8 of morlet, 15 to 30 Hz (3 frequencies)"));
+    const AnalyzeFileContent raw = open(tfr / "raw-spectrum.h5");
+    CHECK(raw.report.fact("Power") == "welch of Raw (continuous data)" && raw.report.fact("Frequencies").ends_with("(137 frequencies)") && raw.report.channels.size() == 5);
+    const AnalyzeFileContent spectra = open(tfr / "epochs-spectrum.h5");
+    CHECK(spectra.report.fact("Epochs") == "8 of multitaper" && spectra.report.fact("Frequencies").ends_with("(21 frequencies)"));
+    const AnalyzeFileContent csd = open(tfr / "csd.h5");
+    CHECK(csd.report.format == "MNE-Python cross-spectral density (-csd.h5)" && csd.report.fact("Channels") == "4" && csd.report.fact("FFT length") == "301" && csd.report.fact("Projectors") == "2");
+    CHECK(csd.report.fact("Frequencies") == "9.97699 to 11.9724 Hz (2 frequencies)" && csd.report.channels.front().name == "MEG 0113");
+    const AnalyzeFileContent lcmv = open(beamformer / "lcmv-lcmv.h5");
+    CHECK(lcmv.report.format == "MNE-Python LCMV beamformer (-lcmv.h5)" && lcmv.report.fact("Subject") == "sample" && lcmv.report.fact("Sources") == "42 of a surface source space");
+    CHECK(lcmv.report.fact("Channels") == "52" && lcmv.report.fact("Orientation") == "fixed, max-power" && lcmv.report.fact("Weight normalization") == "unit-noise-gain");
+    const AnalyzeFileContent dics = open(beamformer / "dics-dics.h5");
+    CHECK(dics.report.fact("Kind") == "DICS" && !dics.report.fact("Frequencies").empty());
+    const AnalyzeFileContent surface = open(morph / "surface-morph.h5");
+    CHECK(surface.report.fact("Subjects") == "sample \xE2\x86\x92 fsaverage" && surface.report.fact("Sources") == "7498 \xE2\x86\x92 1284");
+    CHECK(surface.report.fact("Spacing") == "ico 3" && surface.report.fact("Smoothing") == "automatic" && surface.report.fact("Matrix") == "1284 \xC3\x97 7498, 41896 non-zero");
+    const AnalyzeFileContent volume = open(morph / "volume-morph.h5");
+    CHECK(volume.report.fact("Kind") == "volume" && volume.report.fact("Grid") == "17 \xC3\x97 17 \xC3\x97 17 voxels" && volume.report.fact("Voxel size") == "15 mm");
+    CHECK(volume.report.fact("Matrix") == "1582 \xC3\x97 392, 32028 non-zero");
+    const AnalyzeFileContent snirf = open(tests / "test_io_snirf_python" / "data" / "kernel_hb.snirf");
+    CHECK(find_node(snirf.report.structure, "nirs") != nullptr && !snirf.report.channels.empty());
+}
+
 /** The names of the files of the A4 steps and the frames of a movie. */
 void test_results_names()
 {
@@ -1070,6 +1197,8 @@ int main()
     test_projects(dir.path());
     test_mri_planes();
     test_estimate_files();
+    test_estimate_h5();
+    test_hdf5_files(dir.path());
     test_estimate_parts();
     test_sample(dir.path());
     test_bem_on_mri();

@@ -326,8 +326,9 @@ void AnalyzeCommands::register_file_commands()
         .menu_path = "File/Open File\xE2\x80\xA6",
         .default_shortcut = "Ctrl+Shift+O",
         .description = "Opens a file of any kind MNE Analyze reads - FIFF (raw, evoked, covariance, forward, inverse, source spaces, BEM, transforms, digitizer), "
-                       "MNA projects with every file they hold or name, FreeSurfer surfaces, parcellations, labels and volumes, source estimates, dipoles, "
-                       "electrodes and camera frames - and shows it in the file inspector and its view.",
+                       "raw data of EDF, BDF, BrainVision, EEGLAB and SNIRF, MNA projects with every file they hold or name, FreeSurfer surfaces, "
+                       "parcellations, labels and volumes, source estimates (.stc, -stc.h5), MNE-Python's time-frequency power, spectra, cross-spectral "
+                       "densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the file inspector and its view.",
         .kind = CommandKind::Dialog,
         .params = object_schema(JSONObject{{"file", JSONObject{{"type", "string"}, {"description", "The file."}}},
                                            {"kind", enum_schema(kind_names(), "Its kind; auto finds it from its name and content.", "auto")}},

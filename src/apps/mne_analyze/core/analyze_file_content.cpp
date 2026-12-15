@@ -16,6 +16,10 @@
 
 #include "analyze_file_content.h"
 
+#include <mne/inv/beamformer/beamformer_io.h>
+#include <mne/inv/morph/source_morph_io.h>
+#include <mne/inv/source_estimate_h5.h>
+#include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/io.h>
 
 //=============================================================================================================
@@ -36,6 +40,7 @@
 #include <limits>
 #include <numbers>
 #include <set>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -403,6 +408,122 @@ std::string extent_text(const Eigen::MatrixX3f& rr)
     return std::format("{:.0f} \xC3\x97 {:.0f} \xC3\x97 {:.0f} mm", (hi.x() - lo.x()) * 1000.0f, (hi.y() - lo.y()) * 1000.0f, (hi.z() - lo.z()) * 1000.0f);
 }
 
+/** @return Whether a file is named as an HDF5 file of MNE-Python. */
+bool is_hdf5_name(const std::filesystem::path& path)
+{
+    const std::string name = to_lower(utf8_from_path(path.filename()));
+    return name.ends_with(".h5") || name.ends_with(".hdf5");
+}
+
+/** @return Whether a file may be HDF5 by its name: MNE-Python's files, SNIRF and the MAT-files of MATLAB v7.3 (EEGLAB). */
+bool may_be_hdf5(const std::string& name)
+{
+    return std::ranges::any_of(std::array<std::string_view, 5>{".h5", ".hdf5", ".snirf", ".set", ".mat"}, [&name](std::string_view suffix) { return name.ends_with(suffix); });
+}
+
+/** @return The type of a source space as MNE-Python names it (src_type). */
+std::string space_type_text(SourceSpaceType type)
+{
+    switch (type) {
+        case SourceSpaceType::Surface:
+            return "surface";
+        case SourceSpaceType::Volume:
+            return "volume";
+        case SourceSpaceType::Mixed:
+            return "mixed";
+        case SourceSpaceType::Discrete:
+            return "discrete";
+        case SourceSpaceType::Unknown:
+            break;
+    }
+    return "unknown";
+}
+
+/** @return A frequency axis as "4 to 40 Hz (10 frequencies)". */
+std::string frequencies_text(const Eigen::RowVectorXd& freqs)
+{
+    if (freqs.size() == 0) {
+        return "none";
+    }
+    return std::format("{:g} to {:g} Hz ({} frequencies)", freqs(0), freqs(freqs.size() - 1), freqs.size());
+}
+
+/** @return The axes of a TFR as "4 to 40 Hz (10 frequencies), -100 to 400 ms". */
+std::string axes_text(const Eigen::RowVectorXd& freqs, const Eigen::RowVectorXd& times)
+{
+    if (times.size() == 0) {
+        return frequencies_text(freqs);
+    }
+    return std::format("{}, {:.0f} to {:.0f} ms", frequencies_text(freqs), times(0) * 1000.0, times(times.size() - 1) * 1000.0);
+}
+
+/** @return MNE-Python's name of a weight normalization (weight_norm). */
+std::string weight_norm_text(BeamformerWeightNorm norm)
+{
+    switch (norm) {
+        case BeamformerWeightNorm::UnitNoiseGain:
+            return "unit-noise-gain";
+        case BeamformerWeightNorm::NAI:
+            return "nai";
+        case BeamformerWeightNorm::UnitNoiseGainInv:
+            return "unit-noise-gain-invariant";
+        case BeamformerWeightNorm::None:
+            break;
+    }
+    return "none";
+}
+
+/** @return MNE-Python's name of an orientation pick (pick_ori). */
+std::string pick_ori_text(BeamformerPickOri pick)
+{
+    switch (pick) {
+        case BeamformerPickOri::Normal:
+            return "normal";
+        case BeamformerPickOri::MaxPower:
+            return "max-power";
+        case BeamformerPickOri::Vector:
+            return "vector";
+        case BeamformerPickOri::None:
+            break;
+    }
+    return "all orientations";
+}
+
+/** Adds the groups and datasets of an HDF5 group to @p out, at most @p budget nodes in all. */
+void add_hdf5_node(const HDF5Group& group, AnalyzeTreeNode& out, std::size_t& budget, int depth)
+{
+    Expected<std::vector<std::string>> names = group.linkNames();
+    if (!names) {
+        return;
+    }
+    out.detail = std::format("{} members", names->size());
+    for (const std::string& name : *names) {
+        if (budget == 0) {
+            out.children.push_back({"\xE2\x80\xA6", "more members", {}});
+            return;
+        }
+        --budget;
+        AnalyzeTreeNode node{name, {}, {}};
+        Expected<HDF5ObjectKind> kind = group.kindOf(name);
+        if (kind && *kind == HDF5ObjectKind::Group) {
+            if (Expected<HDF5Group> child = group.group(name); child && depth < 16) {
+                add_hdf5_node(*child, node, budget, depth + 1);
+            }
+        } else if (kind && *kind == HDF5ObjectKind::Dataset) {
+            if (Expected<HDF5Dataset> dataset = group.dataset(name)) {
+                std::vector<std::string> dims;
+                for (const std::uint64_t dim : dataset->dataspace().dims()) {
+                    dims.push_back(std::to_string(dim));
+                }
+                node.detail = std::format("{} \xC2\xB7 {}", dataset->datatype().description(), dims.empty() ? std::string("scalar") : join(dims, " \xC3\x97 "));
+            }
+        } else {
+            node.detail = "link";
+        }
+        out.children.push_back(std::move(node));
+    }
+}
+
 /** Reads the data of a kind into @p content and reports it. */
 Expected<void> read_kind(AnalyzeFileContent& content)
 {
@@ -546,24 +667,167 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             return {};
         }
         case AnalyzeFileKind::SourceEstimate: {
-            Expected<SourceEstimate> estimate = SourceEstimate::read(path);
+            Expected<SourceEstimate> estimate = read_analyze_estimate(path);
             if (!estimate) {
                 return std::unexpected(estimate.error());
             }
-            content.hemisphere = analyze_hemisphere_of(path);
-            report.format = "MNE source estimate (.stc)";
-            report.facts.emplace_back("Hemisphere", content.hemisphere == 0 ? "left" : (content.hemisphere == 1 ? "right" : "unknown"));
-            report.facts.emplace_back("Sources", std::to_string(estimate->data.rows()));
+            const bool h5 = is_hdf5_name(path);
+            content.hemisphere = h5 ? -1 : analyze_hemisphere_of(path);
+            report.format = h5 ? "MNE-Python source estimate (-stc.h5)" : "MNE source estimate (.stc)";
+            if (h5) {
+                if (analyze_is_cortical_pair(*estimate)) {
+                    report.facts.emplace_back("Hemispheres", std::format("left {} and right {} vertices", estimate->spaceSizes[0], estimate->spaceSizes[1]));
+                } else {
+                    std::vector<std::string> sizes;
+                    for (const int size : estimate->spaceSizes) {
+                        sizes.push_back(std::to_string(size));
+                    }
+                    report.facts.emplace_back("Source spaces", std::format("{}: {} ({} vertices)", space_type_text(estimate->sourceSpaceType), estimate->spaceSizes.size(), join(sizes, " + ")));
+                }
+                if (estimate->data.rows() == 3 * std::ssize(estimate->vertices)) {
+                    report.facts.emplace_back("Orientation", "vector (x, y, z of each source)");
+                }
+                if (!estimate->subject.empty()) {
+                    report.facts.emplace_back("Subject", estimate->subject);
+                }
+            } else {
+                report.facts.emplace_back("Hemisphere", content.hemisphere == 0 ? "left" : (content.hemisphere == 1 ? "right" : "unknown"));
+            }
+            report.facts.emplace_back("Sources", std::to_string(estimate->vertices.size()));
             report.facts.emplace_back("Samples", std::to_string(estimate->data.cols()));
             report.facts.emplace_back("Time", std::format("{:.1f} to {:.1f} ms, step {:.2f} ms", estimate->tmin * 1000.0f, (estimate->tmin + estimate->tstep * static_cast<float>(std::max<Eigen::Index>(estimate->data.cols() - 1, 0))) * 1000.0f, estimate->tstep * 1000.0f));
             if (estimate->data.size() > 0) {
                 report.facts.emplace_back("Values", std::format("{:.3g} to {:.3g}", estimate->data.minCoeff(), estimate->data.maxCoeff()));
             }
-            report.frames.emplace_back("Sources", "vertices of the subject's surfaces");
-            tree.text = utf8_from_path(path.filename());
-            tree.children = {{"vertices", std::to_string(estimate->vertices.size()), {}},
-                             {"data", std::format("{} \xC3\x97 {} float", estimate->data.rows(), estimate->data.cols()), {}}};
+            report.frames.emplace_back("Sources", estimate->sourceSpaceType == SourceSpaceType::Surface || !h5 ? "vertices of the subject's surfaces" : "points of the subject's source spaces");
+            if (!h5) {
+                tree.text = utf8_from_path(path.filename());
+                tree.children = {{"vertices", std::to_string(estimate->vertices.size()), {}},
+                                 {"data", std::format("{} \xC3\x97 {} float", estimate->data.rows(), estimate->data.cols()), {}}};
+            }
             content.estimate = std::make_shared<const SourceEstimate>(std::move(*estimate));
+            return {};
+        }
+        case AnalyzeFileKind::TimeFrequency: {
+            Expected<std::vector<TFR>> tfrs = read_tfrs(path);
+            if (!tfrs) {
+                return std::unexpected(tfrs.error());
+            }
+            report.format = "MNE-Python time-frequency power (-tfr.h5)";
+            report.facts.emplace_back("Conditions", std::to_string(tfrs->size()));
+            std::shared_ptr<const Info> info;
+            for (const TFR& tfr : *tfrs) {
+                if (const auto* average = std::get_if<AverageTFR>(&tfr)) {
+                    const std::string what = average->nave ? std::format("{} averaged", *average->nave) : std::string("continuous data");
+                    report.facts.emplace_back(average->comment.empty() ? std::string("Power") : average->comment,
+                                              std::format("{} of {} ({}), {}", average->method, average->instType, what, axes_text(average->vecFreqs, average->vecTimes)));
+                    info = info ? info : average->info;
+                } else if (const auto* epochs = std::get_if<EpochsTFR>(&tfr)) {
+                    report.facts.emplace_back("Epochs", std::format("{} of {}, {}", epochs->epochData.size(), epochs->method, axes_text(epochs->vecFreqs, epochs->vecTimes)));
+                    info = info ? info : epochs->info;
+                }
+            }
+            if (info) {
+                report_info(*info, report);
+                content.info = info;
+            }
+            content.tfrs = std::make_shared<const std::vector<TFR>>(std::move(*tfrs));
+            return {};
+        }
+        case AnalyzeFileKind::Spectrum: {
+            Expected<SpectrumOrEpochs> spectrum = read_spectrum(path);
+            if (!spectrum) {
+                return std::unexpected(spectrum.error());
+            }
+            report.format = "MNE-Python spectrum (-spectrum.h5)";
+            std::shared_ptr<const Info> info;
+            if (const auto* single = std::get_if<Spectrum>(&*spectrum)) {
+                const std::string what = single->nave ? std::format("{} averaged", *single->nave) : std::string("continuous data");
+                report.facts.emplace_back("Power", std::format("{} of {} ({})", single->method, single->instType, what));
+                report.facts.emplace_back("Frequencies", frequencies_text(single->vecFreqs));
+                info = single->info;
+            } else if (const auto* epochs = std::get_if<EpochsSpectrum>(&*spectrum)) {
+                report.facts.emplace_back("Epochs", std::format("{} of {}", epochs->epochPsd.size(), epochs->method));
+                report.facts.emplace_back("Frequencies", frequencies_text(epochs->vecFreqs));
+                info = epochs->info;
+            }
+            if (info) {
+                report_info(*info, report);
+                content.info = info;
+            }
+            content.spectrum = std::make_shared<const SpectrumOrEpochs>(std::move(*spectrum));
+            return {};
+        }
+        case AnalyzeFileKind::CrossSpectralDensity: {
+            Expected<CrossSpectralDensity> csd = read_csd(path);
+            if (!csd) {
+                return std::unexpected(csd.error());
+            }
+            report.format = "MNE-Python cross-spectral density (-csd.h5)";
+            report.facts.emplace_back("Channels", std::to_string(csd->chNames.size()));
+            report.facts.emplace_back("Frequencies", frequencies_text(csd->vecFreqs));
+            if (!csd->frequencyBins.empty()) {
+                report.facts.emplace_back("Frequency bins", std::to_string(csd->frequencyBins.size()));
+            }
+            if (csd->tmin && csd->tmax) {
+                report.facts.emplace_back("Time", std::format("{:.3g} to {:.3g} s", *csd->tmin, *csd->tmax));
+            }
+            report.facts.emplace_back("FFT length", std::to_string(csd->nFft));
+            report.facts.emplace_back("Projectors", std::to_string(csd->projs.size()));
+            for (const std::string& name : csd->chNames) {
+                report.channels.push_back(AnalyzeChannel{name, {}, {}, {}, false});
+            }
+            content.csd = std::make_shared<const CrossSpectralDensity>(std::move(*csd));
+            return {};
+        }
+        case AnalyzeFileKind::SourceMorph: {
+            Expected<SourceMorph> morph = read_source_morph(path);
+            if (!morph) {
+                return std::unexpected(morph.error());
+            }
+            const SourceMorphSettings& settings = morph->settings();
+            report.format = "MNE-Python source morph (-morph.h5)";
+            report.facts.emplace_back("Kind", settings.kind);
+            report.facts.emplace_back("Subjects", std::format("{} \xE2\x86\x92 {}", settings.subjectFrom, settings.subjectTo));
+            report.facts.emplace_back("Sources", std::format("{} \xE2\x86\x92 {}", morph->verticesFrom().size(), morph->nVerticesTo()));
+            if (settings.kind == "surface") {
+                report.facts.emplace_back("Spacing", settings.spacing ? std::format("ico {}", *settings.spacing) : std::string("the vertices given"));
+                report.facts.emplace_back("Smoothing", settings.smooth ? std::format("{} steps", *settings.smooth) : std::string("automatic"));
+                if (settings.xhemi) {
+                    report.facts.emplace_back("Hemispheres", "to the other one");
+                }
+            } else {
+                report.facts.emplace_back("Grid", std::format("{} \xC3\x97 {} \xC3\x97 {} voxels", settings.shape.x(), settings.shape.y(), settings.shape.z()));
+                if (settings.zooms) {
+                    report.facts.emplace_back("Voxel size", std::format("{:g} mm", settings.zooms->x()));
+                }
+            }
+            report.facts.emplace_back("Matrix", std::format("{} \xC3\x97 {}, {} non-zero", morph->matrix().rows(), morph->matrix().cols(), morph->matrix().nonZeros()));
+            report.frames.emplace_back("Sources", settings.kind == "surface" ? "vertices of the subjects' spheres" : "voxels of the subjects' MRI");
+            content.morph = std::make_shared<const SourceMorph>(std::move(*morph));
+            return {};
+        }
+        case AnalyzeFileKind::Beamformer: {
+            Expected<Beamformer> beamformer = read_beamformer(path);
+            if (!beamformer) {
+                return std::unexpected(beamformer.error());
+            }
+            report.format = std::format("MNE-Python {} beamformer (-{}.h5)", beamformer->kind, to_lower(beamformer->kind));
+            report.facts.emplace_back("Kind", beamformer->kind);
+            if (!beamformer->subject.empty()) {
+                report.facts.emplace_back("Subject", beamformer->subject);
+            }
+            report.facts.emplace_back("Sources", std::format("{} of a {} source space", beamformer->nSourcesTotal, beamformer->srcType));
+            report.facts.emplace_back("Channels", std::to_string(beamformer->chNames.size()));
+            report.facts.emplace_back("Orientation", std::format("{}, {}", beamformer->isFreOri ? "free" : "fixed", pick_ori_text(beamformer->pickOri)));
+            report.facts.emplace_back("Weight normalization", weight_norm_text(beamformer->weightNorm));
+            if (beamformer->frequencies.size() > 0) {
+                report.facts.emplace_back("Frequencies", frequencies_text(beamformer->frequencies.transpose()));
+            }
+            for (const std::string& name : beamformer->chNames) {
+                report.channels.push_back(AnalyzeChannel{name, {}, {}, {}, false});
+            }
+            content.beamformer = std::make_shared<const Beamformer>(std::move(*beamformer));
             return {};
         }
         case AnalyzeFileKind::Surface: {
@@ -975,6 +1239,60 @@ AnalyzeTreeNode mne::analyze_json_structure(const JSONValue& json, const std::st
 
 //=============================================================================================================
 
+Expected<SourceEstimate> mne::read_analyze_estimate(const std::filesystem::path& path)
+{
+    const std::string name = to_lower(utf8_from_path(path.filename()));
+    if (!name.ends_with(".h5")) {
+        return SourceEstimate::read(path);
+    }
+    return read_source_estimate_h5(path);
+}
+
+//=============================================================================================================
+
+bool mne::analyze_is_cortical_pair(const SourceEstimate& estimate)
+{
+    return estimate.sourceSpaceType == SourceSpaceType::Surface && estimate.spaceSizes.size() == 2 && estimate.data.rows() == std::ssize(estimate.vertices);
+}
+
+//=============================================================================================================
+
+Expected<AnalyzeTreeNode> mne::analyze_hdf5_structure(const std::filesystem::path& path)
+{
+    Expected<HDF5File> file = HDF5File::open(path);
+    if (!file) {
+        return std::unexpected(file.error());
+    }
+    AnalyzeTreeNode root;
+    std::size_t budget = 5000;
+    add_hdf5_node(file->root(), root, budget, 0);
+    root.text = utf8_from_path(path.filename());
+    return root;
+}
+
+//=============================================================================================================
+
+std::array<SourceEstimate, 2> mne::analyze_split_hemispheres(const SourceEstimate& whole)
+{
+    std::array<SourceEstimate, 2> halves;
+    const Eigen::Index left = whole.spaceSizes.empty() ? whole.nVerticesLh : whole.spaceSizes.front();
+    for (std::size_t h = 0; h < 2; ++h) {
+        SourceEstimate& half = halves.at(h);
+        const Eigen::Index begin = h == 0 ? 0 : left;
+        const Eigen::Index rows = h == 0 ? left : whole.data.rows() - left;
+        half.data = whole.data.middleRows(begin, rows);
+        half.vertices.assign(whole.vertices.begin() + begin, whole.vertices.begin() + begin + rows);
+        half.times = whole.times;
+        half.tmin = whole.tmin;
+        half.tstep = whole.tstep;
+        half.subject = whole.subject;
+        half.sourceSpaceType = whole.sourceSpaceType;
+    }
+    return halves;
+}
+
+//=============================================================================================================
+
 Expected<AnalyzeFileContent> mne::read_analyze_file(const std::filesystem::path& path, AnalyzeFileKind kind)
 {
     std::error_code error;
@@ -993,6 +1311,8 @@ Expected<AnalyzeFileContent> mne::read_analyze_file(const std::filesystem::path&
         if (!structure) {
             return std::unexpected(structure.error());
         }
+        content.report.structure = std::move(*structure);
+    } else if (Expected<AnalyzeTreeNode> structure = may_be_hdf5(name) ? analyze_hdf5_structure(path) : fail(ErrorCode::Format, "no HDF5 file")) {
         content.report.structure = std::move(*structure);
     } else {
         content.report.structure.text = utf8_from_path(path.filename());

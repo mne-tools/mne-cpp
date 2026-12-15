@@ -586,6 +586,23 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
     other.kind = AnalyzeFileKind::Covariance;
     MNE_VERIFY(!inspect_has_preview(other.kind));
     MNE_COMPARE(inspect_render_preview(other).error().code, ErrorCode::Unsupported);
+    // MNE-Python's spectra and time-frequency power (-spectrum.h5, -tfr.h5): the spectra of the channels over
+    // frequency, the mean power over frequency and time
+    const std::filesystem::path tfrData = std::filesystem::path(DATA_DIR).parent_path().parent_path() / "test_dsp_tfr_io_python" / "data";
+    for (const auto& [name, kind] : std::vector<std::pair<std::string, AnalyzeFileKind>>{{"raw-spectrum.h5", AnalyzeFileKind::Spectrum},
+                                                                                         {"epochs-spectrum.h5", AnalyzeFileKind::Spectrum},
+                                                                                         {"average-tfr.h5", AnalyzeFileKind::TimeFrequency},
+                                                                                         {"epochs-tfr.h5", AnalyzeFileKind::TimeFrequency}}) {
+        InspectLibraryItem item;
+        item.id = name;
+        item.path = tfrData / name;
+        item.kind = kind;
+        MNE_VERIFY(inspect_has_preview(kind));
+        const Expected<RasterImage> image = inspect_render_preview(item);
+        kept(image, name + ".png");
+        MNE_VERIFY2(image.has_value(), name.c_str());
+        MNE_VERIFY2(drawn_fraction(*image) > (kind == AnalyzeFileKind::Spectrum ? 0.01 : 0.2), name.c_str());
+    }
     const std::filesystem::path t1 = test_data("MNE-sample-data/subjects/sample/mri/T1.mgz");
     if (std::filesystem::exists(t1)) {
         InspectLibraryItem mri;
@@ -625,6 +642,25 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
             kept(fsaverage, "dspm_fsaverage.png");
             MNE_VERIFY(hot_fraction(*fsaverage) > 0.002);
         }
+        // MNE-Python's auditory dSPM saved as HDF5 (-stc.h5, both hemispheres in one file) on the hemisphere of its
+        // peak, the left one, hot on the superior temporal gyrus as the -lh.stc above
+        const std::filesystem::path h5 = m_dir.path() / "h5" / "MEG" / "sample" / "sample_audvis-meg-stc.h5";
+        std::filesystem::create_directories(h5.parent_path());
+        std::filesystem::create_directories(m_dir.path() / "h5" / "subjects" / "sample" / "surf");
+        std::filesystem::copy_file(std::filesystem::path(DATA_DIR).parent_path().parent_path() / "test_inv_source_estimate_h5_python" / "data" / "surface-stc.h5", h5);
+        std::filesystem::copy_file(test_data("MNE-sample-data/subjects/sample/surf/lh.inflated"), m_dir.path() / "h5" / "subjects" / "sample" / "surf" / "lh.inflated");
+        estimate.path = h5;
+        const Expected<RasterImage> fromH5 = inspect_render_preview(estimate);
+        MNE_VERIFY(fromH5.has_value());
+        kept(fromH5, "dspm_h5.png");
+        std::printf("  the -stc.h5 preview colours %.1f %% of its pixels hot\n", hot_fraction(*fromH5) * 100.0);
+        MNE_VERIFY(hot_fraction(*fromH5) > 0.002);
+        // A volume estimate in HDF5 is drawn as its course, not on the cortex
+        estimate.path = std::filesystem::path(DATA_DIR).parent_path().parent_path() / "test_inv_source_estimate_h5_python" / "data" / "volume-stc.h5";
+        const Expected<RasterImage> volume = inspect_render_preview(estimate);
+        MNE_VERIFY(volume.has_value());
+        kept(volume, "volume_h5.png");
+        MNE_COMPARE(hot_fraction(*volume), 0.0);
         // Sources beyond the cortex it would be drawn on are drawn as a course, not on the wrong vertices
         const std::filesystem::path foreign = m_dir.path() / "MEG" / "sample" / "x-lh.stc";
         std::filesystem::create_directories(foreign.parent_path());

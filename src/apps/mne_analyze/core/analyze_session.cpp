@@ -622,6 +622,18 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
 {
     std::array<const File*, 2> halves{nullptr, nullptr};
     const int hemi = file.content->hemisphere;
+    if (hemi < 0 && file.content->estimate && !file.content->estimate->spaceSizes.empty()) {
+        // Every source space in one file (MNE-Python's -stc.h5): a surface estimate of both hemispheres is shown
+        if (!analyze_is_cortical_pair(*file.content->estimate)) {
+            return fail(ErrorCode::Unsupported, "{} is no surface estimate of both hemispheres, which MNE Analyze shows on the cortex", utf8_from_path(file.content->path.filename()));
+        }
+        AnalyzeEstimate estimate;
+        estimate.method = "file";
+        estimate.files.at(0) = file.content->path;
+        estimate.left_rows = file.content->estimate->spaceSizes.front();
+        estimate.stc = *file.content->estimate;
+        return show_estimate_files(std::move(estimate));
+    }
     if (hemi < 0) {
         return fail(ErrorCode::InvalidArgument, "{} names no hemisphere", utf8_from_path(file.content->path.filename()));
     }
@@ -664,6 +676,13 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
         row += block->rows();
     }
     estimate.stc.vertices = std::move(vertices);
+    return show_estimate_files(std::move(estimate));
+}
+
+//=============================================================================================================
+
+Expected<void> AnalyzeSession::show_estimate_files(AnalyzeEstimate estimate)
+{
     m_estimate = std::move(estimate);
     m_labels.reset();
     m_network.reset();

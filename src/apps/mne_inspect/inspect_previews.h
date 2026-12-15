@@ -50,7 +50,8 @@ namespace mne
 /**
  * @param[in] kind  A kind of file.
  *
- * @return Whether the library draws a preview of it: raw data, evoked responses, source estimates and MRI volumes.
+ * @return Whether the library draws a preview of it: raw data, evoked responses, source estimates, MRI volumes,
+ *         spectra and time-frequency power.
  *
  * @since 3.0.0
  */

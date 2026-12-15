@@ -91,8 +91,10 @@ goes on:
 |---|---|
 | Raw data | The first 3 s of the good channels of up to three channel types, each type a band of its channels on top of each other in MNE-Python's colours |
 | Evoked responses | The butterfly of the first average per channel type, the stimulus at 0 ms |
-| Source estimate | Its hemisphere from the side on the inflated cortex at the time of its peak, with MNE-Python's automatic limits (96th, 97.5th and 99.95th percentile of both hemispheres); the subject is the one the file lies beside, or the one its name starts with (`fsaverage_audvis-meg-lh.stc`), else the course of the strongest source |
+| Source estimate | Its hemisphere from the side on the inflated cortex at the time of its peak, with MNE-Python's automatic limits (96th, 97.5th and 99.95th percentile of both hemispheres); the subject is the one the file lies beside, or the one its name starts with (`fsaverage_audvis-meg-lh.stc`), else the course of the strongest source; an `-stc.h5` file shows the hemisphere of its peak, a volume, mixed or vector estimate the course |
 | MRI volume | Its axial, coronal and sagittal slices through the centre |
+| Power spectrum | The spectra of the good channels in dB over frequency (the mean of the epochs), a band per channel type, as `Spectrum.plot` |
+| Time-frequency power | The mean power of the good channels of the first channel type in dB, frequency up and time to the right, in MNE-Python's `RdBu_r` (the mean of the epochs) |
 
 The previews are kept as PNG files in the cache folder of the library (`~/Library/Caches/MNE-CPP/mne_inspect/previews`
 on macOS, `%LOCALAPPDATA%\MNE-CPP\Cache` on Windows, `~/.cache/mne-cpp` on Linux; `MNE_CPP_CACHE_DIR` chooses

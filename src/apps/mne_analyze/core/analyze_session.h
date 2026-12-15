@@ -826,6 +826,7 @@ private:
     void swap_morph_sides();
     std::string add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project);
     Expected<void> load_estimate_files(const File& file);
+    Expected<void> show_estimate_files(AnalyzeEstimate estimate);
     [[nodiscard]] std::string label_of(int hemisphere, int vertex) const;
     [[nodiscard]] Expected<std::vector<Label>> parcellation_labels(const std::string& parcellation) const;
     [[nodiscard]] std::optional<Eigen::Vector3d> vertex_position(int hemisphere, int vertex, const std::string& surface) const;

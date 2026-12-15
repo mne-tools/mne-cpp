@@ -17,6 +17,7 @@
 #include "analyze_file_kind.h"
 
 #include <mne/base/base.h>
+#include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/io.h>
 
 //=============================================================================================================
@@ -25,6 +26,7 @@
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <fstream>
 #include <string>
 #include <utility>
@@ -49,7 +51,7 @@ struct KindNames
     std::string_view label;
 };
 
-constexpr std::array<KindNames, 21> kKinds = {{
+constexpr std::array<KindNames, 26> kKinds = {{
     {AnalyzeFileKind::Unknown, "unknown", "Other file"},
     {AnalyzeFileKind::Project, "project", "MNA project"},
     {AnalyzeFileKind::Raw, "raw", "Raw data"},
@@ -71,6 +73,11 @@ constexpr std::array<KindNames, 21> kKinds = {{
     {AnalyzeFileKind::Electrodes, "electrodes", "Electrode contacts"},
     {AnalyzeFileKind::ContactValues, "contact_values", "Contact values"},
     {AnalyzeFileKind::Image, "image", "Camera frame"},
+    {AnalyzeFileKind::TimeFrequency, "time_frequency", "Time-frequency power"},
+    {AnalyzeFileKind::Spectrum, "spectrum", "Power spectrum"},
+    {AnalyzeFileKind::CrossSpectralDensity, "cross_spectral_density", "Cross-spectral density"},
+    {AnalyzeFileKind::SourceMorph, "source_morph", "Source morph"},
+    {AnalyzeFileKind::Beamformer, "beamformer", "Beamformer"},
 }};
 
 /** The FreeSurfer surfaces of a subject's surf folder, as lh.<name> and rh.<name>. */
@@ -150,6 +157,72 @@ bool has_suffix(const std::string& name, std::initializer_list<std::string_view>
     return std::ranges::any_of(suffixes, [&name](std::string_view suffix) { return name.ends_with(suffix); });
 }
 
+/** @return Whether a group of an HDF5 file holds every key of h5io's mapping of a Python dict ("key_<name>"). */
+bool has_keys(const HDF5Group& group, std::initializer_list<std::string_view> keys)
+{
+    return std::ranges::all_of(keys, [&group](std::string_view key) { return group.contains(std::format("key_{}", key)); });
+}
+
+/** @return The kind of an object MNE-Python saved through h5io in a group, by the keys of its dict. */
+AnalyzeFileKind h5io_kind(const HDF5Group& group)
+{
+    if (has_keys(group, {"subject_from", "subject_to", "morph_mat"})) {
+        return AnalyzeFileKind::SourceMorph;
+    }
+    if (has_keys(group, {"kind", "weights", "ch_names", "n_sources"})) {
+        return AnalyzeFileKind::Beamformer;
+    }
+    if (has_keys(group, {"data", "vertices", "tmin", "tstep"})) {
+        return AnalyzeFileKind::SourceEstimate;
+    }
+    if (has_keys(group, {"data", "freqs", "times", "dims"})) {
+        return AnalyzeFileKind::TimeFrequency;
+    }
+    if (has_keys(group, {"data", "freqs", "dims"})) {
+        return AnalyzeFileKind::Spectrum;
+    }
+    return AnalyzeFileKind::Unknown;
+}
+
+/**
+ * @return The kind of an HDF5 file by what MNE-Python saved in it: h5io's group "mnepython" (or "h5io") with the
+ *         keys of the object or the conditions of mne.time_frequency.write_tfrs, or "conpy" for a CSD.
+ */
+AnalyzeFileKind hdf5_kind_by_content(const std::filesystem::path& path)
+{
+    Expected<HDF5File> file = HDF5File::open(path);
+    if (!file) {
+        return AnalyzeFileKind::Unknown;
+    }
+    const HDF5Group root = file->root();
+    if (root.contains("conpy")) {
+        Expected<HDF5Group> csd = root.group("conpy");
+        return csd && has_keys(*csd, {"data", "frequencies", "ch_names"}) ? AnalyzeFileKind::CrossSpectralDensity : AnalyzeFileKind::Unknown;
+    }
+    for (const std::string_view title : {"mnepython", "h5io"}) {
+        if (!root.contains(title)) {
+            continue;
+        }
+        Expected<HDF5Group> group = root.group(title);
+        if (!group) {
+            continue;
+        }
+        if (const AnalyzeFileKind kind = h5io_kind(*group); kind != AnalyzeFileKind::Unknown) {
+            return kind;
+        }
+        // The TFRs of several conditions (write_tfrs): a list of (comment, TFR) tuples, h5io's idx_<i> groups with
+        // the comment in idx_0 and the TFR in idx_1
+        Expected<std::vector<std::string>> names = group->linkNames();
+        if (names && !names->empty() && std::ranges::all_of(*names, [&group](const std::string& name) {
+                Expected<HDF5Group> condition = group->group(std::format("{}/idx_1", name));
+                return condition && h5io_kind(*condition) == AnalyzeFileKind::TimeFrequency;
+            })) {
+            return AnalyzeFileKind::TimeFrequency;
+        }
+    }
+    return AnalyzeFileKind::Unknown;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -201,6 +274,11 @@ std::string_view mne::analyze_view_of(AnalyzeFileKind kind) noexcept
         case AnalyzeFileKind::Project:
         case AnalyzeFileKind::Covariance:
         case AnalyzeFileKind::Digitizer:
+        case AnalyzeFileKind::TimeFrequency:
+        case AnalyzeFileKind::Spectrum:
+        case AnalyzeFileKind::CrossSpectralDensity:
+        case AnalyzeFileKind::SourceMorph:
+        case AnalyzeFileKind::Beamformer:
             break;
     }
     return "files";
@@ -256,8 +334,28 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     if (has_suffix(name, {".mna", ".mnx"})) {
         return AnalyzeFileKind::Project;
     }
-    if (has_suffix(name, {".stc"})) {
+    // MNE-Python's stc.save(fname, ftype="h5") names the file <stem>-stc.h5
+    if (has_suffix(name, {".stc", "-stc.h5", "_stc.h5"})) {
         return AnalyzeFileKind::SourceEstimate;
+    }
+    // The names mne.time_frequency.read_tfrs, Spectrum.save, SourceMorph.save and Beamformer.save use
+    if (has_suffix(name, {"-tfr.h5", "_tfr.h5", "-tfr.hdf5", "_tfr.hdf5"})) {
+        return AnalyzeFileKind::TimeFrequency;
+    }
+    if (has_suffix(name, {"-spectrum.h5", "_spectrum.h5"})) {
+        return AnalyzeFileKind::Spectrum;
+    }
+    if (has_suffix(name, {"-csd.h5", "_csd.h5"})) {
+        return AnalyzeFileKind::CrossSpectralDensity;
+    }
+    if (has_suffix(name, {"-morph.h5", "_morph.h5"})) {
+        return AnalyzeFileKind::SourceMorph;
+    }
+    if (has_suffix(name, {"-lcmv.h5", "-dics.h5"})) {
+        return AnalyzeFileKind::Beamformer;
+    }
+    if (has_suffix(name, {".h5", ".hdf5"})) {
+        return hdf5_kind_by_content(path);
     }
     if (has_suffix(name, {".dip", ".bdip"})) {
         return AnalyzeFileKind::Dipoles;
@@ -265,8 +363,8 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     if (has_suffix(name, {".mgz", ".mgh", ".nii", ".nii.gz"})) {
         return AnalyzeFileKind::MriVolume;
     }
-    // Raw data of EEG systems, which read_raw() reads beside FIFF
-    if (has_suffix(name, {".edf", ".bdf", ".vhdr", ".ahdr"})) {
+    // Raw data of EEG and fNIRS systems, which read_raw() reads beside FIFF
+    if (has_suffix(name, {".edf", ".bdf", ".vhdr", ".ahdr", ".set", ".snirf"})) {
         return AnalyzeFileKind::Raw;
     }
     if (has_suffix(name, {".annot"})) {

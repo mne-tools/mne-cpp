@@ -17,10 +17,12 @@
 #include "inspect_previews.h"
 
 #include <analyze_command_line.h>
+#include <analyze_file_content.h>
 #include <analyze_mri_planes.h>
 
 #include <mne/base/base.h>
 #include <mne/core/core.h>
+#include <mne/dsp/tfr/tfr_io.h>
 #include <mne/fs/fs.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
@@ -46,6 +48,7 @@
 #include <span>
 #include <system_error>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -294,15 +297,28 @@ int stc_hemisphere(const std::filesystem::path& file)
 /** A preview of a source estimate: its hemisphere on the subject's inflated cortex at its peak, or its course. */
 Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width, int height)
 {
-    Expected<SourceEstimate> own = SourceEstimate::read(item.path);
+    Expected<SourceEstimate> own = read_analyze_estimate(item.path);
     if (!own) {
         return std::unexpected(own.error());
     }
-    const int hemi = std::max(stc_hemisphere(item.path), 0);
+    int hemi = std::max(stc_hemisphere(item.path), 0);
+    Expected<SourceEstimate> partner = fail(ErrorCode::NotFound, "no partner");
+    // Every source space in one file (MNE-Python's -stc.h5): a volume, mixed or vector estimate is drawn as its course
+    const bool cortical = own->spaceSizes.empty() || analyze_is_cortical_pair(*own);
+    if (!own->spaceSizes.empty() && cortical) {
+        // Both hemispheres in one file: the one with the peak is shown
+        std::array<SourceEstimate, 2> halves = analyze_split_hemispheres(*own);
+        const double left = halves[0].data.size() > 0 ? halves[0].data.cwiseAbs().maxCoeff() : 0.0;
+        const double right = halves[1].data.size() > 0 ? halves[1].data.cwiseAbs().maxCoeff() : 0.0;
+        hemi = right > left ? 1 : 0;
+        own = std::move(halves.at(static_cast<std::size_t>(hemi)));
+        partner = std::move(halves.at(static_cast<std::size_t>(1 - hemi)));
+    }
     // MNE-Python's automatic limits come from both hemispheres, so they colour each the same
     std::vector<const SourceEstimate*> both{&*own};
-    Expected<SourceEstimate> partner = fail(ErrorCode::NotFound, "no partner");
-    if (const std::filesystem::path other = analyze_stc_partner(item.path); !other.empty()) {
+    if (partner) {
+        both.push_back(&*partner);
+    } else if (const std::filesystem::path other = analyze_stc_partner(item.path); !other.empty()) {
         std::error_code error;
         if (std::filesystem::exists(other, error)) {
             partner = SourceEstimate::read(other);
@@ -350,11 +366,11 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     const FreeSurferSurface surface = subject ? FreeSurferSurface(subject->subject, hemi, "inflated", subject->subjects_dir) : FreeSurferSurface();
     const auto largest = std::ranges::max_element(own->vertices);
     // The estimate's sources must be vertices of the surface it is drawn on, else it is drawn nowhere rather than wrong
-    const bool fits = surface.rr().rows() > 0 && (largest == own->vertices.end() || static_cast<Eigen::Index>(largest->value()) < surface.rr().rows());
+    const bool fits = cortical && surface.rr().rows() > 0 && (largest == own->vertices.end() || static_cast<Eigen::Index>(largest->value()) < surface.rr().rows());
     if (!fits) {
         // Without the cortex: the course of the strongest source over time
-        const std::string why = !subject ? std::string("no subject found") : std::format("not of {}", subject->subject);
-        Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {} \xC2\xB7 peak {:.0f} ms", hemisphere, why, peakMs));
+        const std::string why = !cortical ? std::string("not on the cortex") : (!subject ? std::string("no subject found") : std::format("not of {}", subject->subject));
+        Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {} \xC2\xB7 peak {:.0f} ms", cortical ? hemisphere : std::string("all sources"), why, peakMs));
         Band band{"max", Color{60, 60, 60, 255}, {}};
         band.traces.push_back(own->data.cwiseAbs().colwise().maxCoeff());
         draw_bands(canvas, Rect{2.0, 2.0, static_cast<double>(width) - 4.0, static_cast<double>(height) - 16.0}, {band}, std::nullopt, 1.0);
@@ -382,6 +398,134 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     auto picture = std::make_shared<Image>(snapshot.render(width, brainHeight, kScale));
     Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {} \xC2\xB7 peak {:.0f} ms", subject->subject, hemisphere, peakMs));
     canvas.draw_image(Rect{0.0, 0.0, static_cast<double>(width), static_cast<double>(brainHeight)}, std::move(picture), true);
+    return raster_of(canvas);
+}
+
+/** @return The rows of the good channels of a type, as bands_of() picks them. */
+std::vector<Eigen::Index> good_rows(const Info& info, std::string_view type, Eigen::Index rows)
+{
+    std::vector<Eigen::Index> picked;
+    for (std::int32_t row = 0; row < static_cast<std::int32_t>(info.chs.size()) && row < rows; ++row) {
+        if (info.channel_type(row) == type && std::ranges::find(info.bads, info.chs[static_cast<std::size_t>(row)].ch_name) == info.bads.end()) {
+            picked.push_back(row);
+        }
+    }
+    return picked;
+}
+
+/**
+ * A preview of a spectrum: the power of each channel in dB over frequency, a band per channel type, as
+ * Spectrum.plot draws it (the mean over the epochs of an EpochsSpectrum).
+ */
+Expected<RasterImage> spectrum_preview(const InspectLibraryItem& item, int width, int height)
+{
+    Expected<SpectrumOrEpochs> spectrum = read_spectrum(item.path);
+    if (!spectrum) {
+        return std::unexpected(spectrum.error());
+    }
+    Eigen::MatrixXd psd;
+    Eigen::RowVectorXd freqs;
+    std::shared_ptr<const Info> info;
+    std::string what;
+    if (const auto* single = std::get_if<Spectrum>(&*spectrum)) {
+        psd = single->matPsd;
+        freqs = single->vecFreqs;
+        info = single->info;
+        what = std::format("{} of {}", single->method, single->instType);
+    } else if (const auto* epochs = std::get_if<EpochsSpectrum>(&*spectrum); epochs != nullptr && !epochs->epochPsd.empty()) {
+        psd = Eigen::MatrixXd::Zero(epochs->epochPsd.front().rows(), epochs->epochPsd.front().cols());
+        for (const Eigen::MatrixXd& epoch : epochs->epochPsd) {
+            psd += epoch;
+        }
+        psd /= static_cast<double>(epochs->epochPsd.size());
+        freqs = epochs->vecFreqs;
+        info = epochs->info;
+        what = std::format("{} of {} epochs", epochs->method, epochs->epochPsd.size());
+    }
+    if (!info || psd.cols() < 2 || freqs.size() != psd.cols()) {
+        return fail(ErrorCode::Format, "{} has no channels to draw", utf8_from_path(item.path.filename()));
+    }
+    std::vector<Band> bands;
+    for (const auto& [type, color] : kTypeColors) {
+        Band band{std::string(type), color, {}};
+        for (const Eigen::Index row : good_rows(*info, type, psd.rows())) {
+            band.traces.emplace_back((10.0 * psd.row(row).array().max(1e-300).log10()).matrix());
+        }
+        if (band.traces.empty()) {
+            continue;
+        }
+        // The levels of the channels of a type stay apart: the band's mean is its middle
+        double mean = 0.0;
+        for (const Eigen::RowVectorXd& trace : band.traces) {
+            mean += trace.mean();
+        }
+        mean /= static_cast<double>(band.traces.size());
+        for (Eigen::RowVectorXd& trace : band.traces) {
+            trace.array() -= mean;
+        }
+        bands.push_back(std::move(band));
+        if (bands.size() == 3) {
+            break;
+        }
+    }
+    if (bands.empty()) {
+        return fail(ErrorCode::NotFound, "{} has no good channel to draw", utf8_from_path(item.path.filename()));
+    }
+    Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {:.3g}\xE2\x80\x93{:.3g} Hz \xC2\xB7 dB", what, freqs(0), freqs(freqs.size() - 1)));
+    draw_bands(canvas, Rect{2.0, 2.0, static_cast<double>(width) - 4.0, static_cast<double>(height) - 16.0}, bands, std::nullopt, 1.0);
+    return raster_of(canvas);
+}
+
+/**
+ * A preview of time-frequency power: the mean power of the good channels of the first type in dB, frequency up and
+ * time to the right, in MNE-Python's colours of AverageTFR.plot (RdBu_r); the mean over the epochs of an EpochsTFR.
+ */
+Expected<RasterImage> tfr_preview(const InspectLibraryItem& item, int width, int height)
+{
+    Expected<std::vector<TFR>> tfrs = read_tfrs(item.path);
+    if (!tfrs) {
+        return std::unexpected(tfrs.error());
+    }
+    if (tfrs->empty()) {
+        return fail(ErrorCode::Format, "{} holds no TFR", utf8_from_path(item.path.filename()));
+    }
+    const AverageTFR tfr = std::holds_alternative<AverageTFR>(tfrs->front()) ? std::get<AverageTFR>(tfrs->front()) : std::get<EpochsTFR>(tfrs->front()).average();
+    if (!tfr.info || tfr.tfrData.empty() || tfr.vecFreqs.size() == 0 || tfr.vecTimes.size() == 0) {
+        return fail(ErrorCode::Format, "{} has no channels to draw", utf8_from_path(item.path.filename()));
+    }
+    std::string type;
+    std::vector<Eigen::Index> rows;
+    for (const auto& [name, color] : kTypeColors) {
+        rows = good_rows(*tfr.info, name, std::ssize(tfr.tfrData));
+        if (!rows.empty()) {
+            type = name;
+            break;
+        }
+    }
+    if (rows.empty()) {
+        return fail(ErrorCode::NotFound, "{} has no good channel to draw", utf8_from_path(item.path.filename()));
+    }
+    Eigen::MatrixXd power = Eigen::MatrixXd::Zero(tfr.vecFreqs.size(), tfr.vecTimes.size());
+    for (const Eigen::Index row : rows) {
+        power += tfr.tfrData[static_cast<std::size_t>(row)];
+    }
+    const Eigen::MatrixXd decibels = 10.0 * (power / static_cast<double>(rows.size())).array().max(1e-300).log10();
+    const std::vector<double> values(decibels.data(), decibels.data() + decibels.size());
+    const double low = quantile(values, 0.02);
+    const double high = quantile(values, 0.98);
+    auto image = std::make_shared<Image>(Image::transparent(static_cast<int>(decibels.cols()), static_cast<int>(decibels.rows())));
+    for (Eigen::Index f = 0; f < decibels.rows(); ++f) {
+        for (Eigen::Index t = 0; t < decibels.cols(); ++t) {
+            const double position = high > low ? std::clamp((decibels(f, t) - low) / (high - low), 0.0, 1.0) : 0.5;
+            image->set_pixel(static_cast<int>(t), static_cast<int>(decibels.rows() - 1 - f), map_color(Colormap::RdBuR, position));
+        }
+    }
+    const std::string caption = std::format("{} \xC2\xB7 {}{:.3g}\xE2\x80\x93{:.3g} Hz \xC2\xB7 {:.0f}\xE2\x80\x93{:.0f} ms", label_of(type), tfr.comment.empty() ? std::string() : tfr.comment + " \xC2\xB7 ",
+                                            tfr.vecFreqs(0), tfr.vecFreqs(tfr.vecFreqs.size() - 1), tfr.vecTimes(0) * 1000.0, tfr.vecTimes(tfr.vecTimes.size() - 1) * 1000.0);
+    Canvas canvas = canvas_of(width, height, caption);
+    // A few frequencies or times are drawn as the bins they are, not blended into structure that is not there
+    const bool smooth = decibels.rows() > 32 && decibels.cols() > 32;
+    canvas.draw_image(Rect{2.0, 2.0, static_cast<double>(width) - 4.0, static_cast<double>(height) - 16.0}, std::move(image), smooth);
     return raster_of(canvas);
 }
 
@@ -421,7 +565,8 @@ Expected<RasterImage> mri_preview(const InspectLibraryItem& item, int width, int
 
 bool mne::inspect_has_preview(AnalyzeFileKind kind) noexcept
 {
-    return kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::SourceEstimate || kind == AnalyzeFileKind::MriVolume;
+    return kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::SourceEstimate || kind == AnalyzeFileKind::MriVolume ||
+        kind == AnalyzeFileKind::Spectrum || kind == AnalyzeFileKind::TimeFrequency;
 }
 
 //=============================================================================================================
@@ -437,6 +582,10 @@ Expected<RasterImage> mne::inspect_render_preview(const InspectLibraryItem& item
             return estimate_preview(item, width, height);
         case AnalyzeFileKind::MriVolume:
             return mri_preview(item, width, height);
+        case AnalyzeFileKind::Spectrum:
+            return spectrum_preview(item, width, height);
+        case AnalyzeFileKind::TimeFrequency:
+            return tfr_preview(item, width, height);
         default:
             break;
     }

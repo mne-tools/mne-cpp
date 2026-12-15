@@ -6,10 +6,12 @@ sidebar_label: Inspecting files
 
 MNE Analyze opens every file MNE reads and inspects it: **File › Open File** (`Ctrl+Shift+O`, the command
 `analyze.file.open`) finds the kind of a file from its name as MNE and FreeSurfer name their files, else, for a FIFF
-file, from the blocks it holds. The file inspector then shows
+file, from the blocks it holds, and for an HDF5 file (`.h5`, `.hdf5`) from the keys MNE-Python saved in it. The file
+inspector then shows
 
 - its **structure** in the file inspector tile: the tree of blocks and tags of a FIFF file as `mne_show_fiff` lists
-  them (with the values of small tags), the keys of an MNA document, or the parts of a file;
+  them (with the values of small tags), the groups and datasets of an HDF5 file (MNE-Python's `.h5` files, SNIRF,
+  EEGLAB `.set` files of MATLAB v7.3) with their type and shape, the keys of an MNA document, or the parts of a file;
 - its **metadata** and the **coordinate frame** of what it holds in the inspector;
 - its content in the **view** that suits it.
 
@@ -18,13 +20,18 @@ file, from the blocks it holds. The file inspector then shows
 | Kind | Files | Metadata | View |
 |---|---|---|---|
 | MNA project | `.mna` (JSON), `.mnx` (CBOR container) | Name, schema, subjects, sessions, recordings, files (embedded), pipeline nodes | Every file the project holds or names opens with it |
-| Raw data | `*_raw.fif`, `*_raw_sss.fif`, FIFF with raw data | Channels by type, sampling rate, filter, bad channels, projectors, digitizer points, duration, first sample; MEG sensors in device, EEG in head coordinates | Raw data tile; sensors and digitizer points in the brain |
+| Raw data | `*_raw.fif`, `*_raw_sss.fif`, FIFF with raw data, `.edf`, `.bdf`, `.vhdr`, EEGLAB `.set`, SNIRF `.snirf` | Channels by type, sampling rate, filter, bad channels, projectors, digitizer points, duration, first sample; MEG sensors in device, EEG in head coordinates | Raw data tile; sensors and digitizer points in the brain |
 | Evoked responses | `-ave.fif` | Conditions with their number of averages and time range, and the measurement info as for raw data | Evoked responses tile; the field on the helmet |
 | Noise covariance | `-cov.fif` | Channels, degrees of freedom, diagonal, projectors, bad channels, largest variance | File inspector |
 | Forward solution | `-fwd.fif` | Sources, channels, orientation, coordinate frame, clustering | File inspector; its head to MRI transform places head coordinates |
 | Inverse operator | `-inv.fif` | Channels, sources, orientation, coordinate frame, methods, its MRI to head transform | Results: source estimates |
 | Source spaces | `-src.fif` | Hemispheres with their used and all vertices | Source space in the brain (MRI coordinates) |
-| Source estimate | `-lh.stc`, `-rh.stc` | Hemisphere, sources, samples, time, values | The estimate on the cortex; the other hemisphere opens with it |
+| Source estimate | `-lh.stc`, `-rh.stc`, MNE-Python's `-stc.h5` | Hemisphere (both of an `-stc.h5`) or source spaces, subject, sources, samples, time, values | The estimate on the cortex; the other hemisphere opens with it; volume, mixed and vector estimates in the file inspector |
+| Time-frequency power | MNE-Python's `-tfr.h5` (`tfr.save`, `write_tfrs`) | Conditions or epochs with their method, averages, frequencies and times; the measurement info as for raw data | File inspector |
+| Power spectrum | MNE-Python's `-spectrum.h5` | Method, the data it was computed from, epochs, frequencies; the measurement info | File inspector |
+| Cross-spectral density | MNE-Python's `-csd.h5` | Channels, frequencies and bins, time, FFT length, projectors | File inspector |
+| Source morph | MNE-Python's `-morph.h5` | Kind, subjects, sources, spacing and smoothing or grid and voxel size, the morph matrix | File inspector |
+| Beamformer | MNE-Python's `-lcmv.h5`, `-dics.h5` | Kind, subject, sources, channels, orientation, weight normalization, frequencies | File inspector |
 | BEM surfaces, BEM solution | `-bem.fif`, `-head.fif`, `-bem-sol.fif` | Surfaces with their vertices and triangles, their coordinate frame; the solution | BEM surfaces in the brain |
 | Coordinate transform | `-trans.fif` | From, to, translation, rotation | Places sensors, digitizer points and dipoles on the MRI |
 | Digitizer points | FIFF with an Isotrak block | Points: cardinal, HPI coils, EEG, extra | Digitizer points in the brain |

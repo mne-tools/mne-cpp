@@ -24,6 +24,7 @@
 #include <mne/base/base.h>
 #include <mne/channels/channels.h>
 #include <mne/core/core.h>
+#include <mne/dsp/tfr/tfr_io.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
@@ -127,7 +128,7 @@ struct AnalyzeFileContent
     std::shared_ptr<const Forward> forward;                             /**< Forward. */
     std::shared_ptr<const InverseOperator> inverse;                     /**< Inverse. */
     std::shared_ptr<const SourceSpaces> source_spaces;                  /**< SourceSpace. */
-    std::shared_ptr<const SourceEstimate> estimate;                     /**< SourceEstimate: this hemisphere's estimate. */
+    std::shared_ptr<const SourceEstimate> estimate;                     /**< SourceEstimate: this hemisphere's estimate, every source space of an -stc.h5. */
     int hemisphere = -1;                                                /**< SourceEstimate, Surface, Annotation, Label: 0 left, 1 right, -1 unknown. */
     std::shared_ptr<const FreeSurferSurface> surface;                   /**< Surface. */
     std::shared_ptr<const FreeSurferAnnotation> annotation;             /**< Annotation. */
@@ -141,6 +142,11 @@ struct AnalyzeFileContent
     std::string electrode_frame;                                        /**< Electrodes: "mri" (surface RAS), "head" or "scanner" (scanner RAS of the T1). */
     std::shared_ptr<const std::map<std::string, float>> contact_values; /**< ContactValues. */
     std::shared_ptr<const RasterImage> image;                           /**< Image: the camera frame. */
+    std::shared_ptr<const std::vector<TFR>> tfrs;                       /**< TimeFrequency: one TFR per condition. @since 3.0.0 */
+    std::shared_ptr<const SpectrumOrEpochs> spectrum;                   /**< Spectrum. @since 3.0.0 */
+    std::shared_ptr<const CrossSpectralDensity> csd;                    /**< CrossSpectralDensity. @since 3.0.0 */
+    std::shared_ptr<const SourceMorph> morph;                           /**< SourceMorph. @since 3.0.0 */
+    std::shared_ptr<const Beamformer> beamformer;                       /**< Beamformer. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -159,6 +165,40 @@ Expected<AnalyzeFileContent> read_analyze_file(const std::filesystem::path& path
 
 //=============================================================================================================
 /**
+ * Reads a source estimate file: an .stc file of one hemisphere, or an estimate MNE-Python saved as HDF5
+ * (<stem>-stc.h5, read_source_estimate_h5()) with every source space in one file.
+ *
+ * @param[in] path  The file.
+ *
+ * @return The estimate; spaceSizes holds the vertex counts of the source spaces of an -stc.h5 file.
+ *
+ * @since 3.0.0
+ */
+Expected<SourceEstimate> read_analyze_estimate(const std::filesystem::path& path);
+
+//=============================================================================================================
+/**
+ * @param[in] estimate  A source estimate.
+ *
+ * @return Whether it is a surface estimate of both hemispheres with one row per vertex, which MNE Analyze shows on
+ *         the cortex from one file (an -stc.h5 file of a SourceEstimate of MNE-Python).
+ *
+ * @since 3.0.0
+ */
+bool analyze_is_cortical_pair(const SourceEstimate& estimate);
+
+//=============================================================================================================
+/**
+ * @param[in] whole  A surface estimate of both hemispheres (analyze_is_cortical_pair()).
+ *
+ * @return The estimates of the left and right hemisphere, as an -lh.stc and an -rh.stc file hold them.
+ *
+ * @since 3.0.0
+ */
+std::array<SourceEstimate, 2> analyze_split_hemispheres(const SourceEstimate& whole);
+
+//=============================================================================================================
+/**
  * @param[in] path      A FIFF file.
  * @param[in] values    Whether small tags show their value (numbers, strings, ids).
  *
@@ -167,6 +207,17 @@ Expected<AnalyzeFileContent> read_analyze_file(const std::filesystem::path& path
  * @since 3.0.0
  */
 Expected<AnalyzeTreeNode> analyze_fiff_structure(const std::filesystem::path& path, bool values = true);
+
+//=============================================================================================================
+/**
+ * @param[in] path  An HDF5 file: MNE-Python's -stc.h5, -tfr.h5, -spectrum.h5, ..., a SNIRF file or a MAT-file of
+ *                  MATLAB v7.3 (an EEGLAB .set file).
+ *
+ * @return The tree of its groups and datasets, each dataset with its type and shape; Format for no HDF5 file.
+ *
+ * @since 3.0.0
+ */
+Expected<AnalyzeTreeNode> analyze_hdf5_structure(const std::filesystem::path& path);
 
 //=============================================================================================================
 /**
