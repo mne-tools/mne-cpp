@@ -175,59 +175,107 @@ python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/wor
 
 ### Agent Runner
 
-`scripts/workflows/run_agent.py` tests the same workflows for agents (T23.3, D50): an LLM agent gets only what a
+`scripts/workflows/run_agent.py` tests the same workflows for agents (T23.3, D50, D56): an agent gets only what a
 person would say, the task of the scenario (`agent.goal`), the goal of each step and the files of `data.files`, never
-the reference commands. It reaches the goals with the tools of `mne_mcp`: `mne_command` (`search` the registry by
-words, `describe` a command with its parameters) and the application's tool (`mne_app_analyze`, which runs any
-command, the palette `ui.commands` included), and calls `step_done` when a goal is reached. A step ends there, or after
-`--max-turns` model turns (10) or `--max-calls` tool calls (16); then the replay expectations of the step decide.
+the reference commands. It reaches the goals with the tools of `mne_mcp` alone: `mne_command` (`search` the registry
+by words, `describe` a command with its parameters) and the application's tool (`mne_app_analyze`, which runs any
+command, the palette `ui.commands` included); `--tools all` offers every tool of `mne_mcp`. The agent is the
+**GitHub Copilot CLI** (`--backend copilot`, the npm package `@github/copilot` at the version the workflow pins),
+started once per step in its programmatic mode, every step of a run in the same Copilot session:
+
+```bash
+copilot -p "<task, files, what was done so far, goal of the step>" --model claude-sonnet-5 --output-format json \
+  --no-ask-user --no-auto-update --no-custom-instructions --disable-builtin-mcps \
+  --additional-mcp-config @<run>/mcp-config.json --allow-tool=mne --deny-tool=shell --deny-tool=write \
+  --deny-tool=read --deny-tool=url --deny-tool=memory --disallow-temp-dir --secret-env-vars=COPILOT_TOKEN,... \
+  --session-id <uuid> --share <transcript>.md --usage-output-file <usage>.json --log-dir <logs>
+```
+
+The MCP configuration of a run holds only the server `mne`: the built `mne_mcp` with `--log`, which writes one JSON
+line per tool call (tool, arguments, seconds, the result or the structured error), the read and write roots and the
+settings folder of the run, where the application the runner started has its instance file. A step ends when the CLI
+ends, or when its budgets run out: `--step-timeout` seconds (600) plus the step's `budget_s`, `--max-turns` model turns
+(12) or `--max-calls` tool calls (16); then the replay expectations of the step decide. `--backend replay-check` runs
+the same plumbing without a model: per step an `mne_mcp` of the run's MCP configuration runs the reference command,
+which checks the configuration, the call log, the metrics, the judging and the reports (every step passes).
 
 How each expectation is judged in agent mode:
 
 | Expectation | Judged on |
 |---|---|
-| `value`, `placement` | If the reference command only reads (registry effects `observe`, e.g. a file report), the runner runs it again with the reference parameters on the state the agent left. Otherwise the result of the agent's last successful call of the reference command (the result of its job for a job; the runner waits for jobs the agent did not wait for). If the agent reached the goal another way, or ran no command at all in a reading step, the value is **not judged**. |
+| `value`, `placement` | If the reference command only reads (registry effects `observe`, e.g. a file report), the runner runs it again with the reference parameters on the state the agent left. Otherwise the result of the agent's last successful call of the reference command, as `mne_mcp` logged it (the result of its job for a job; the runner waits for jobs the agent did not wait for). If the agent reached the goal another way, or ran no command at all in a reading step, the value is **not judged**. |
 | `ui`, `screenshot`, `error` | As in the replay, on the state the agent left. |
 | `undo_redo` | As in the replay when the agent made exactly one change in the step; after more or fewer changes one undo is not comparable: **not judged**. |
-| `budget_s` | The time the application worked for the step (the agent's MCP calls and its jobs, not the model's time); not judged if the agent did not run the reference command. |
+| `budget_s` | The time the application worked for the step (the agent's MCP calls and its jobs, not the agent's own time); not judged if the agent did not run the reference command. |
 | `[placement/...]` warnings | Logged during the step: the step fails. |
 
 A step **passes** only when every expectation was judged and met; *not judged* is reported as such and never counted
-as passed (the run of the reference commands, `--model reference`, passes every step).
+as passed.
 
-Each run measures per step: the verdict, tool calls against the shortest path (one reference command per step;
-`agent.shortest_path` of the scenario for the whole), rejected commands (structured errors) and whether the next call
-recovered, registry searches and describes, palette lookups, the time (model and application) and the tokens. The
-runner writes `report.json`, `report.md` with the screenshots and `summary.md` (the same without them, for the job
-summary). Every place where agents got stuck (a step budget ran out, a repeated call, a goal not reached, a rejected
-command not recovered) is written under *Stuck points* as a ready-to-file issue: the goal, the last calls with their
-errors and hints, the unmet expectations and the reference command for the maintainer. With `--file-issues` they are
-filed with `gh issue create` and the label `agent-workflow`, skipping titles that are open already.
+Each run measures per step, from `mne_mcp`'s call log: the verdict, tool calls against the shortest path (one
+reference command per step; `agent.shortest_path` of the scenario for the whole), rejected commands (structured
+errors) and whether the next call recovered, registry searches and describes, palette lookups and the time (the
+agent's and the application's); from the CLI's JSON events the model turns, the tokens and the tools the agent used
+outside `mne_mcp` (reported; the CLI's shell, file and URL tools are denied). The runner writes `report.json`,
+`report.md` with the screenshots and a link to each step's transcript, and `summary.md` (the same without them, for the
+job summary); every run folder keeps `mne_mcp-calls.jsonl`, `mcp-config.json` and `transcripts/` (the CLI's events,
+its markdown transcript and usage). Every place where agents got stuck (a step budget ran out, a repeated call, a goal
+not reached, a rejected command not recovered) is written under *Stuck points* as a ready-to-file issue: the goal, the
+last calls with their errors and hints, the unmet expectations and the reference command for the maintainer. With
+`--file-issues` they are filed with `gh issue create` and the label `agent-workflow`, skipping titles that are open
+already. When the CLI cannot work at all (no access, no model: not one model turn), the run stops and its steps are
+*not run*, never stuck points.
 
-```bash
-# No model: the reference commands through the agent's tools; checks the runner and the judging
-python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --model reference
+The `WorkflowAgent` job (`_reusable-workflow-agent.yml`) runs nightly on `staging` when it moved (1 run per scenario)
+and in the Release Candidate workflow (2 runs), headless. It needs the repository secret `COPILOT_TOKEN`: a
+fine-grained personal access token with the **Copilot Requests** permission (the CLI does not take a classic `ghp_`
+token). The runner hands it to the CLI alone, as `COPILOT_GITHUB_TOKEN` with an empty `COPILOT_HOME`, and keeps it
+from `mne_mcp` and the applications. Without the secret the job says so with a notice and passes.
 
-# GitHub Models (GITHUB_TOKEN, else `gh auth token`; a fine-grained token needs the models:read permission)
-python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --scenario mne-analyze/dipole-fitting --runs 2
-```
+#### Running the Agent Tests Locally
 
-The model is `openai/gpt-4.1` of GitHub Models (`--model` for another, `--endpoint` for another OpenAI-compatible
-chat completions URL). The free tiers of GitHub Models take 8000 input tokens per request and a few dozen requests a
-day, so the runner lists the application's commands by id and label (`--catalog compact`; `full` sends their
-descriptions as `mne_mcp` does), shortens long results, omits old tool results of a step before a request would get
-too large (`--max-input-tokens`, 7000), waits for rate limits up to `--max-wait` seconds and stops a run with *not
-run* steps when the model stops answering or `--max-requests` is spent. A network proxy that answers in place of the
-endpoint is reported as such.
+The same runs work on a development machine, also when GitHub Copilot in CI is not available (D56): headless as in
+CI, or with the application's window so you can watch the agent.
 
-The `WorkflowAgent` job (`_reusable-workflow-agent.yml`) runs nightly on `staging` when it moved and in the Release
-Candidate workflow. GitHub Models is retired, so until the agent runs on the GitHub Copilot runner the job only says so
-with a notice and passes; run `run_agent.py` locally against another OpenAI-compatible endpoint meanwhile.
+1. Install the Copilot CLI (Node.js 22 or later) and log in once: `npm install -g @github/copilot@1.0.127`, then
+   `copilot login` (or `/login` in an interactive `copilot`). Instead of the login, `COPILOT_TOKEN`,
+   `COPILOT_GITHUB_TOKEN` or `GH_TOKEN` may hold a fine-grained token with Copilot Requests; with none of them set the
+   runner takes the GitHub CLI's token (`gh auth token`), which the Copilot CLI accepts too. With a token the CLI gets an
+   empty home of its own for the run; with your login it keeps your home, and every other MCP server you configured
+   is disabled for the run.
+2. Build the applications of the scenarios and the gateway, and link the data:
+
+   ```bash
+   cmake --build build/dev -j3 --target mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_launcher_gui mne_mcp mne_raw_to_bids
+   python3 scripts/data/link_test_data.py --check
+   ```
+
+3. Run the scenarios, headless or with the window (`--mode window` starts the application with its window, allows
+   agents to act as its operator would and puts a screenshot of the window after every step into the report):
+
+   ```bash
+   # Headless, as the nightly job
+   python3 scripts/workflows/run_agent.py --backend copilot --mode headless --bin out/Release/bin --out build/agent \
+     --scenario mne-analyze/dipole-fitting --runs 2
+
+   # With the window, to watch the agent work
+   python3 scripts/workflows/run_agent.py --backend copilot --mode window --bin out/Release/bin --out build/agent-window \
+     --scenario mne-analyze/dipole-fitting --runs 1 --model claude-sonnet-5
+
+   # No model: the plumbing and the judging only
+   python3 scripts/workflows/run_agent.py --backend replay-check --bin out/Release/bin --out build/agent-check
+   ```
+
+4. Read `build/agent/report.md`: the table of the scenarios, every step with its verdict, calls, rejections, time,
+   tokens, notes and transcript, the screenshots and the stuck points. `--copilot <path>` names another CLI,
+   `--copilot-arg` passes one more option to it (e.g. `--copilot-arg=--reasoning-effort=low`), `--file-issues` files
+   the stuck points.
 
 Per release, `scripts/workflows/compare_agent_report.py` compares a report with the baseline of the previous release
 (the newest `doc/release/v<version>/agent-baseline.json`; `run_agent.py` adds the comparison to its report) and
-prints the change of every number. After the release candidate's agent runs, keep its report as the baseline of the
-release:
+prints the change of every number; it says so when the two were taken with different agents (`copilot/<model>`).
+After the release candidate's agent runs (in CI, or locally as above with `--runs 2` when CI has no Copilot), keep its
+report as the baseline of the release:
 
 ```bash
 python3 scripts/workflows/compare_agent_report.py --report build/agent/report.json

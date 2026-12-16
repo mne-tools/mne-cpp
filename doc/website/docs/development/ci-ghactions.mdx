@@ -70,7 +70,11 @@ dev builds run nightly, and only when `staging` moved since the last nightly, or
 - **SDLShaders**: the SDL shaders regenerated bit for bit with the pinned tools
 - **Onboarding** (G8): a clean runner of each OS follows the documented setup; the reports are pinned for the release
   with `scripts/release/evidence_bundle.py pin-onboarding`
-- **WorkflowAgent** (T23.3): skipped with a notice until the GitHub Copilot runner exists (GitHub Models is retired)
+- **WorkflowAgent** (T23.3): the GitHub Copilot CLI (`@github/copilot`, pinned) reaches the goals of every workflow
+  scenario over `mne_mcp` alone (`run_agent.py --backend copilot`, headless, 1 run; 2 runs in the Release Candidate),
+  the replay expectations decide, the stuck points are filed as issues (`agent-workflow`). Without the secret
+  `COPILOT_TOKEN` it is skipped with a notice before anything is built; see
+  [Running the Agent Tests Locally](./writingtest.mdx#running-the-agent-tests-locally)
 - Once every UI build (Qt backend) configuration compiled (failing tests do not block it): the **`dev_build`** pre-release with
   the Linux, macOS and Windows binaries (`_reusable-release-*.yml`), the SDK archives, the installers, the Doxygen qch
   and the WebAssembly pages, deployed to `mne-cpp.github.io/doxygen-api/dev/` and `mne-cpp/wasm`, then checksums and
@@ -136,6 +140,7 @@ Some workflows require GitHub repository secrets (configured in **Settings → S
 | `GIT_CREDENTIALS` | Website + Doxygen deploy | Authentication for pushing to `gh-pages` branches |
 | `CODECOV_TOKEN` | `staging.yml` (UI build (Qt backend)) | Token for uploading coverage to Codecov |
 | `COVERITY_TOKEN` | `static-analysis.yml` | Authentication token for Coverity Scan; without it the Coverity job is skipped with a notice |
+| `COPILOT_TOKEN` | `_reusable-workflow-agent.yml` (WorkflowAgent of `staging.yml` and `release-candidate.yml`) | A fine-grained personal access token with the **Copilot Requests** permission (a classic `ghp_` token is not accepted), billed to its owner's Copilot seat; it reaches only the Copilot CLI. Without it the agent runs are skipped with a notice |
 
 A fork runs the same pipelines without these secrets. Its Codecov upload authenticates with GitHub's OIDC token instead of `CODECOV_TOKEN` (the repository must be activated on codecov.io), and the steps that push to repositories of the `mne-cpp` organisation (dev website, WebAssembly) are skipped, because a fork has no token for them.
 
