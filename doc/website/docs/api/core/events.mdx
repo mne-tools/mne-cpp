@@ -263,7 +263,7 @@ Find the samples where all stimulus channels change at once, like mne.find_stim_
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 297"
+````cpp title="src/examples/ex_core_api/main.cpp, line 298"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
 const std::string eventPath = utf8_from_path(tmp.file_path("sample-eve.fif"));
 const bool eventsWritten = write_events(eventPath, events).has_value();

@@ -233,7 +233,7 @@ Compute a weighted grand-average covariance from multiple covariance matrices, w
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 289"
+````cpp title="src/examples/ex_core_api/main.cpp, line 290"
 Covariance cov = read_cov(dir + "/sample_audvis-cov.fif").value();
 const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
 // mne.read_cov: dim 366, nfree 15972, 2 bads, 4 projectors, C[0, 0] = 2.272355891906954e-23

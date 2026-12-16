@@ -199,7 +199,12 @@ public:
      */
     Annotations merged_with(const Annotations& other) const;
 
-    /** @return Whether both hold the same annotations, HED strings and schema version. */
+    //=========================================================================================================
+    /**
+     * @param[in] other   The annotations to compare with.
+     *
+     * @return Whether both hold the same annotations, HED strings and schema version.
+     */
     bool operator==(const HEDAnnotations& other) const;
 
 private:

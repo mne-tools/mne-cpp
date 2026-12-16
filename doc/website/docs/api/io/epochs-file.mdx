@@ -31,6 +31,29 @@ The epochs (each the channels x times in SI units with its event) keep selection
 
 No example of its own: The epochs read_epochs() and read_epochs_bids() return with their events, metadata and annotations; compared with MNE-Python's read_epochs and mne-bids' read_epochs_bids in test_io_epochs_python.
 
+## Used in examples
+
+### [ex_read_epochs](../../examples/core/ex_read_epochs.mdx)
+
+Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection, and epochs saved by MNE-Python (-epo.fif).
+
+````cpp title="src/examples/ex_read_epochs/main.cpp, line 153"
+// Epochs MNE-Python saved with mne.Epochs.save, read as mne.read_epochs reads them: data, events, event ids, metadata
+if (const Expected<EpochsFile> saved = read_epochs(path_from_utf8(parser.value("epo")))) {
+    std::string names;
+    for (const auto& [name, id] : saved->eventId) {
+        names += std::format("{}{} = {}", names.empty() ? "" : ", ", name, id);
+    }
+    Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->events.rows(), saved->info.nchan, saved->tmin, saved->tmax, names);
+} else {
+    Log::warning("{}", saved.error().what());
+}
+if (kept.empty()) {
+    return 0;
+}
+const Index nSamples = kept.front()->data.cols();
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

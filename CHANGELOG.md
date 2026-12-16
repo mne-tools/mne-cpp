@@ -1216,9 +1216,35 @@ ratchet floors with them.
   `Raw.reconstruct_proj` and `Epochs.reconstruct_proj` raise `AttributeError`; `reconstruct_proj(forward=...)`
   forms the field covariance in float32 (a few percent off at the estimated rank) and adds the ranks of all channel
   types of a rank dict, also of those it does not reconstruct.
-- Still open: `HEDAnnotations` (no HED schema), `read_raw_mef` (no MEF3 reader), `mne_bids.read_epochs_bids` (no `-epo.fif`
-  and EEGLAB epochs readers) and the interactive parts of `mne.gui.dipolefit` (partial: MNE Analyze's Dipoles
-  step).
+- **HED** (`core/hed_annotations.h`, `hed_schema.h`, `hed_string.h`): `HEDAnnotations` (`mne.HEDAnnotations`) keeps
+  annotations with a HED string each, validated against the HED 8.3.0 schema bundled in `resources/hed` (CC BY 4.0,
+  SOUP `hed-schema`) by `HEDSchema` and `HEDString` as hedtools 1.3.0 validates them (errors only, no definitions);
+  error codes, messages and the sorted short and long forms equal hedtools' on 4460 strings.
+- **MEF 3.0** (`io/mef/mef_reader.h`): `read_raw_mef` and `MEFReader` (`mne.io.read_raw_mef`) read MEF 3.0 sessions
+  natively - RED blocks, AES-128 (new `mne::AES128`, FIPS 197) of level 1 and level 2 - and `read_raw` opens
+  `.mefd`; native samples bit-exact with pymef 1.4.8.
+- **Epochs files** (`io/fiff/fiff_epochs_io.h`, `io/bids/bids_epochs.h`): `read_epochs` (`mne.read_epochs`) reads
+  `-epo.fif` with metadata, drop log, annotations and projectors into `EpochsFile`; `read_epochs_bids`
+  (`mne_bids.read_epochs_bids`) reads epoched BIDS recordings (FIFF and EEGLAB epochs, EDF, BDF and BrainVision cut
+  into trials). `ex_read_epochs --epo` shows it.
+- **MATLAB v5 to v7** (`io/matlab/matlab_file.h`): `read_mat_v5` (and `read_mat`, which chooses it or
+  `read_mat_v73`) reads level 5 MAT-files, so `read_raw_eeglab` and `read_epochs_eeglab` read EEGLAB files of every
+  MATLAB version (compared with `scipy.io.loadmat` and MNE-Python). Damaged files are refused before anything is
+  sized from them.
+- **EDF and BDF in double precision:** `EDFReader` scales samples in double, as `mne.io.read_raw_edf`, instead of
+  up to 1.3e-7 off in float.
+- **`mne.gui.dipolefit`:** MNE Analyze's Dipoles step fits to chosen channels (`meg_type`, Vectorview `selection`,
+  `channels`, `exclude`; bad channels left out) as `mne.fit_dipole(evoked.pick(...))`, keeps dipoles of several fits,
+  compares them (`analyze.dipoles.keep`, `.kept`, `.forget`) and refits them together as xfit's multi-dipole model
+  (`analyze.dipoles.refit`, `DipoleFit::calculateFixedFit`), in the panel, headless and for agents; within 0.14 mm of
+  MNE-Python on the same channel subsets.
+- With these (and `read_csp`, `read_spoc`, `read_ssd` and `read_xdawn_transformer` of TASK 29) all 27 new APIs in scope
+  are at parity; the parity share of all APIs rises from 28.1 % to 28.8 % of 940
+  (264 to 271 at parity, `read_raw_eeglab` and `read_epochs_eeglab` too), the gap analysis from 59.4 % to 60.3 %.
+- Where MNE-Python 1.13.2 deviates from the MEF 3 specification `read_raw_mef` follows the specification: a negative
+  units conversion factor inverts the values (MNE-Python takes 1.0), and records after a time discontinuity lie at
+  their sample (MNE-Python places them later and drops one beyond the end); pymef cannot open level-1 passwords.
+  `repr(mne.HEDAnnotations)` appends " ..." also to strings it did not shorten; `HEDAnnotations::summary()` does not.
 
 ### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
 

@@ -1,0 +1,43 @@
+---
+id: hed-tag-entry
+title: "mne::HEDTagEntry"
+sidebar_label: HEDTagEntry
+sidebar_position: 65
+---
+
+# HEDTagEntry
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/hed_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/hed_schema.h)
+
+`#include <mne/core/hed_schema.h>`
+
+```cpp
+struct mne::HEDTagEntry
+```
+
+One node of a HED schema: a tag, or the value node "#" of a tag that takes a value.
+
+---
+
+## Public Methods
+
+### has_attribute(attribute)
+
+**Parameters:**
+
+- **attribute** : *std::string_view*
+  Attribute name, e.g. "extensionAllowed".
+
+**Returns:**
+
+- *bool* — Whether the node has the attribute, itself or by inheritance.
+
+---
+
+## Example
+
+No example of its own: Plain record of one tag of a HEDSchema; exercised by test_core_hed_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

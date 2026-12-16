@@ -168,7 +168,7 @@ Adds a position at the end of the set.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 253"
+````cpp title="src/examples/ex_core_api/main.cpp, line 254"
 PositionSet electrodes(FIFFV_COORD_HEAD); // the EEG electrodes, in head coordinates
 for (const ChannelInfo& ch : info.chs) {
     if (ch.kind == FIFFV_EEG_CH && !electrodes.append(Position(ch.chpos.r0, ch.coord_frame))) {

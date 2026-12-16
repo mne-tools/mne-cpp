@@ -189,7 +189,7 @@ Refactored: select_dipole_fit_noise_cov (dipole_fit_setup.c)
 
 ---
 
-### setup_dipole_fit_data(mriname, measname, bemname, r0, eeg_model, accurate_coils, badname, noisename, grad_std, mag_std, eeg_std, mag_reg, grad_reg, eeg_reg, diagnoise, projnames, include_meg, include_eeg)
+### setup_dipole_fit_data(mriname, measname, bemname, r0, eeg_model, accurate_coils, badname, noisename, grad_std, mag_std, eeg_std, mag_reg, grad_reg, eeg_reg, diagnoise, projnames, include_meg, include_eeg, ch_names)
 
 Master setup: read all inputs and build a ready-to-use fit workspace.
 
@@ -252,6 +252,9 @@ Refactored: setup_dipole_fit_data (dipole_fit_setup.c)
 
 - **include_eeg** : *int*
   Include EEG channels in the fit.
+
+- **ch_names** : *const std::vector&lt; std::string &gt; &*
+  The MEG and EEG channels to fit to; empty for all of them (
 
 **Returns:**
 

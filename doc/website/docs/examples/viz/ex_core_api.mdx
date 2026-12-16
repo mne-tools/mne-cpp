@@ -73,6 +73,7 @@ The documented classes this example uses most:
 - [Events](../../api/core/events.mdx)
 - [EvokedSet](../../api/core/evoked-set.mdx)
 - [Evoked](../../api/core/evoked.mdx)
+- [HEDAnnotations](../../api/core/hed-annotations.mdx)
 - [InfoBase](../../api/core/info-base.mdx)
 - [Info](../../api/core/info.mdx)
 - [NamedMatrix](../../api/core/named-matrix.mdx)
@@ -420,8 +421,7 @@ int main(int argc, char* argv[])
     Annotations tones;
     tones.push_back(annotationsBack[0]);
     tones.push_back(annotationsBack[1]);
-    const Expected<HEDAnnotations> hed = HEDAnnotations::create(tones, std::vector<std::string>{"Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/550 Hz)",
-                                                                                                "Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/440 Hz)"});
+    const Expected<HEDAnnotations> hed = HEDAnnotations::create(tones, std::vector<std::string>{"Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/550 Hz)", "Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/440 Hz)"});
     const Expected<HEDAnnotations> misspelt = HEDAnnotations::create(tones, std::string("Sensory-event, (Tone, Frequency/550 khz)")); // unit case matters
     //! [hed_annotations_usage]
     // mne.HEDAnnotations: valid strings are kept as given and sorted for comparison; "khz" is no unit of frequencyUnits

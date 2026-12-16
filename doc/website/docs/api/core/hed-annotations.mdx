@@ -1,0 +1,290 @@
+---
+id: hed-annotations
+title: "mne::HEDAnnotations"
+sidebar_label: HEDAnnotations
+sidebar_position: 63
+---
+
+# HEDAnnotations
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/hed_annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/hed_annotations.h)
+
+:::info[Python equivalent]
+`mne.HEDAnnotations` in MNE-Python.
+:::
+
+`#include <mne/core/hed_annotations.h>`
+
+```cpp
+class mne::HEDAnnotations
+```
+
+[`Annotations`](/docs/api/core/annotations) with a HED string each, validated against a HED schema, like `mne.HEDAnnotations`.
+
+The annotations are kept sorted by onset and then duration, as `mne.Annotations` keeps them. Setting a HED string that fails validation fails with InvalidArgument and the message of `mne.HEDAnnotations` ("A HED string failed to
+validate: ..."), and leaves the object unchanged.
+
+```cpp title="src/examples/ex_core_api/main.cpp"
+// The first two annotations described with HED strings, validated against the bundled HED 8.3.0 schema
+Annotations tones;
+tones.push_back(annotationsBack[0]);
+tones.push_back(annotationsBack[1]);
+const Expected<HEDAnnotations> hed = HEDAnnotations::create(tones, std::vector<std::string>{"Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/550 Hz)", "Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/440 Hz)"});
+const Expected<HEDAnnotations> misspelt = HEDAnnotations::create(tones, std::string("Sensory-event, (Tone, Frequency/550 khz)")); // unit case matters
+```
+
+---
+
+## Public Methods
+
+### size()
+
+**Returns:**
+
+- *std::size_t* — The number of annotations.
+
+---
+
+### empty()
+
+**Returns:**
+
+- *bool* — Whether there is no annotation.
+
+---
+
+### annotations()
+
+**Returns:**
+
+- *const [Annotations](/docs/api/core/annotations) &* — The annotations without their HED strings.
+
+---
+
+### hed_strings()
+
+**Returns:**
+
+- *const std::vector&lt; std::string &gt; &* — The HED strings as given, one per annotation.
+
+---
+
+### sorted_hed_string(index)
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index below `size()`.
+
+**Returns:**
+
+- *const [HEDString](/docs/api/core/hed-string) &* — The HED string of annotation `index` parsed and sorted.
+
+---
+
+### hed_version()
+
+**Returns:**
+
+- *const std::string &* — The version of the HED schema the strings are validated against.
+
+---
+
+### set_hed_string(index, hed_string)
+
+Replaces the HED string of one annotation, like assigning hed_string[index].
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index below `size()`.
+
+- **hed_string** : *std::string*
+  The new HED string.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or an InvalidArgument error if the string fails to validate or the index is out of range.
+
+---
+
+### append(annotation, hed_string)
+
+Adds an annotation and keeps the annotations sorted, like `mne.HEDAnnotations.append`.
+
+**Parameters:**
+
+- **annotation** : *[Annotation](/docs/api/core/annotation)*
+  The annotation.
+
+- **hed_string** : *std::string*
+  Its HED string.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or an InvalidArgument error if the string fails to validate or an extra uses a reserved key.
+
+---
+
+### append(other)
+
+Adds the annotations of another [`HEDAnnotations`](/docs/api/core/hed-annotations), like [`HEDAnnotations`](/docs/api/core/hed-annotations) += [`HEDAnnotations`](/docs/api/core/hed-annotations).
+
+**Parameters:**
+
+- **other** : *const HEDAnnotations &*
+  HED annotations of the same schema version.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or an InvalidArgument error if the schema versions differ.
+
+---
+
+### erase(indices)
+
+Removes annotations, like mne.HEDAnnotations.delete.
+
+**Parameters:**
+
+- **indices** : *std::vector&lt; std::size_t &gt;*
+  Indices below `size()`; repeated indices are removed once.
+
+---
+
+### crop(tmin, tmax)
+
+Removes the annotations outside [tmin, tmax] and clips the others to it, like `mne.HEDAnnotations.crop`.
+
+**Parameters:**
+
+- **tmin** : *double*
+  Start time in seconds.
+
+- **tmax** : *double*
+  End time in seconds.
+
+---
+
+### count()
+
+**Returns:**
+
+- *std::map&lt; std::string, int, std::less&lt;&gt; &gt;* — How often each HED string occurs, like `mne.HEDAnnotations.count`.
+
+---
+
+### summary()
+
+**Returns:**
+
+- *std::string* — A summary like repr(`mne.HEDAnnotations`): the number of segments and up to five distinct sorted HED strings in short form with their counts, each shortened at a comma to fit 74 characters.
+
+---
+
+### to_annotations()
+
+**Returns:**
+
+- *[Annotations](/docs/api/core/annotations)* — The annotations with each HED string in the extra "HED", as [`HEDAnnotations`](/docs/api/core/hed-annotations) + [`Annotations`](/docs/api/core/annotations) keeps them.
+
+---
+
+### merged_with(other)
+
+**Parameters:**
+
+- **other** : *const [Annotations](/docs/api/core/annotations) &*
+  Plain annotations.
+
+**Returns:**
+
+- *[Annotations](/docs/api/core/annotations)* — Both sets of annotations sorted by onset, the HED strings in the extra "HED", like [`HEDAnnotations`](/docs/api/core/hed-annotations) + [`Annotations`](/docs/api/core/annotations) and [`Annotations`](/docs/api/core/annotations) + [`HEDAnnotations`](/docs/api/core/hed-annotations).
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const HEDAnnotations &*
+  The annotations to compare with.
+
+**Returns:**
+
+- *bool* — Whether both hold the same annotations, HED strings and schema version.
+
+---
+
+## Static Methods
+
+### create(annotations, hed_strings, hed_version)
+
+Creates HED annotations, like `mne.HEDAnnotations(onset, duration, description, hed_string, hed_version)`.
+
+**Parameters:**
+
+- **annotations** : *[Annotations](/docs/api/core/annotations)*
+  The annotations; their extras must not use the reserved keys onset, duration, description, ch_names and hed_string.
+
+- **hed_strings** : *std::vector&lt; std::string &gt;*
+  One HED string per annotation.
+
+- **hed_version** : *std::string_view*
+  The HED schema version (see `load_hed_schema()`).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; HEDAnnotations &gt;* — The annotations sorted by onset, or an InvalidArgument error if the numbers differ, an extra uses a reserved key or a HED string fails to validate, or the error of `load_hed_schema()`.
+
+---
+
+### create(annotations, hed_string, hed_version)
+
+Creates HED annotations with the same HED string for every annotation.
+
+**Parameters:**
+
+- **annotations** : *[Annotations](/docs/api/core/annotations)*
+  The annotations.
+
+- **hed_string** : *const std::string &*
+  The HED string of every annotation.
+
+- **hed_version** : *std::string_view*
+  The HED schema version.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; HEDAnnotations &gt;* — As `create()` with one string per annotation.
+
+---
+
+## Example
+
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_core_api/main.cpp, line 322"
+Annotations tones;
+tones.push_back(annotationsBack[0]);
+tones.push_back(annotationsBack[1]);
+const Expected<HEDAnnotations> hed = HEDAnnotations::create(tones, std::vector<std::string>{"Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/550 Hz)", "Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/440 Hz)"});
+const Expected<HEDAnnotations> misspelt = HEDAnnotations::create(tones, std::string("Sensory-event, (Tone, Frequency/550 khz)")); // unit case matters
+// mne.HEDAnnotations: valid strings are kept as given and sorted for comparison; "khz" is no unit of frequencyUnits
+ok &= expect(hed && hed->hed_strings()[1].ends_with("440 Hz)") && hed->sorted_hed_string(0).short_form() == "Auditory-presentation,Experimental-stimulus,Sensory-event,(Frequency/550 Hz,Tone)" && !misspelt &&
+                 std::string_view(misspelt.error().what()).find("UNITS_INVALID") != std::string_view::npos,
+             "HEDAnnotations: HED strings validated and sorted as mne.HEDAnnotations (hedtools) does, a wrong unit refused");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,127 @@
+---
+id: hed-schema
+title: "mne::HEDSchema"
+sidebar_label: HEDSchema
+sidebar_position: 64
+---
+
+# HEDSchema
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/hed_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/hed_schema.h)
+
+`#include <mne/core/hed_schema.h>`
+
+```cpp
+class mne::HEDSchema
+```
+
+The vocabulary of a standard HED schema, read from its XML form.
+
+Tags are found by any form (short, long or in between) without regard to case, as hedtools finds them. Only standard schemas of version 8.3.0 and later are read: older schemas follow other character rules and library schemas need a partner, which `mne.HEDAnnotations` never uses.
+
+---
+
+## Public Methods
+
+### version()
+
+**Returns:**
+
+- *const std::string &* — The version of the schema, e.g. "8.3.0".
+
+---
+
+### tags()
+
+**Returns:**
+
+- *const std::vector&lt; [HEDTagEntry](/docs/api/core/hed-tag-entry) &gt; &* — Every tag and value node in schema order.
+
+---
+
+### unit_classes()
+
+**Returns:**
+
+- *const std::vector&lt; [HEDUnitClass](/docs/api/core/hed-unit-class) &gt; &* — The unit classes in schema order.
+
+---
+
+### find_tag(form)
+
+**Parameters:**
+
+- **form** : *std::string_view*
+  A tag in any form without extension, e.g. "Sensory-event", "event/sensory-event" or "Frequency/#".
+
+**Returns:**
+
+- *int* — The index of the tag in `tags()`, -1 if the schema has no tag of that form.
+
+---
+
+### allowed_character_sets(value_class)
+
+**Parameters:**
+
+- **value_class** : *std::string_view*
+  A value class, e.g. "nameClass".
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the character sets a value of that class may use, as hedtools resolves them (hed/validator/data/character_sets.json): for schemas before 8.5.0 the defaults of the five standard value classes, otherwise the allowedCharacter names the class declares.
+
+---
+
+### tags_with_attribute(attribute)
+
+**Parameters:**
+
+- **attribute** : *std::string_view*
+  Attribute name, e.g. "unique".
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The long names of the tags that have the attribute themselves.
+
+---
+
+## Static Methods
+
+### read(path)
+
+Reads a standard HED schema in XML form.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The schema, e.g. HED8.3.0.xml.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HEDSchema](/docs/api/core/hed-schema) &gt;* — The schema, or an Io, Format or Unsupported error.
+
+---
+
+### parse(xml)
+
+Parses a standard HED schema in XML form.
+
+**Parameters:**
+
+- **xml** : *std::string_view*
+  The XML document.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [HEDSchema](/docs/api/core/hed-schema) &gt;* — The schema, or a Format or Unsupported error.
+
+---
+
+## Example
+
+No example of its own: The HED schema HEDAnnotations validates against, read from the bundled HED 8.3.0 XML (resources/hed) as hedtools reads it; exercised by test_core_hed_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

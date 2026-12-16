@@ -115,8 +115,8 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 51,
-      "tested": 35,
+      "classes": 52,
+      "tested": 36,
       "untested": [
         "DipoleFitFilterSettings",
         "DipoleFitSettings",

@@ -1,0 +1,31 @@
+---
+id: dipole-courses
+title: "mne::DipoleCourses"
+sidebar_label: DipoleCourses
+sidebar_position: 83
+---
+
+# DipoleCourses
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole_fit.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_fit.h)
+
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/dipole_fit/dipole_fit.h>`
+
+```cpp
+struct mne::DipoleCourses
+```
+
+The amplitudes of dipoles of fixed place and orientation fitted together to evoked responses, a multi-dipole model: what `DipoleFit::calculateFixedFit()` finds.
+
+---
+
+## Example
+
+No example of its own: The amplitudes and goodness of fit DipoleFit::calculateFixedFit() finds for dipoles of fixed place fitted together (xfit's multi-dipole model), which MNE Analyze's analyze.dipoles.refit shows; compared with MNE-Python's fixed-position fits and _split_gof in test_analyze_dipoles.
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

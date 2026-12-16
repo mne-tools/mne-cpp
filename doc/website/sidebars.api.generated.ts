@@ -57,7 +57,14 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/core/cov-definition',
         'api/core/cov-description',
         'api/core/position',
-        'api/core/position-set'
+        'api/core/position-set',
+        'api/core/hed-annotations',
+        'api/core/hed-schema',
+        'api/core/hed-tag-entry',
+        'api/core/hed-unit',
+        'api/core/hed-unit-class',
+        'api/core/hed-string',
+        'api/core/hed-issue'
       ],
     },
     {
@@ -226,7 +233,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/music-dipole',
         'api/inv/music-dipoles',
         'api/inv/mixed-source-estimate',
-        'api/inv/source-morph-settings'
+        'api/inv/source-morph-settings',
+        'api/inv/dipole-courses'
       ],
     },
     {

@@ -262,7 +262,7 @@ ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 139
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 281"
+````cpp title="src/examples/ex_core_api/main.cpp, line 282"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
 std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);

@@ -140,7 +140,7 @@ for (const ChannelInfo& ch : info.chs) {
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 95"
+````cpp title="src/examples/ex_core_api/main.cpp, line 96"
 eeg.reserve(info.chs.size());
 Eigen::Vector3f center = Eigen::Vector3f::Zero();
 int magnetometers = 0;

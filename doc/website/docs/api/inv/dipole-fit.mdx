@@ -81,6 +81,26 @@ Execute the dipole fit using the stored settings.
 
 ---
 
+### calculateFixedFit(dipoles, progress)
+
+Fits the amplitudes of dipoles of fixed place and orientation together to the averaged data at every time of the settings' window, as xfit's multi-dipole model: the data and the field of each dipole (through the model of the settings, along its orientation) are projected and whitened as for `calculateFit()`, and the amplitudes are the least-squares fit of the fields to the data.
+
+With one dipole the amplitudes and the goodness of fit are those of mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori).
+
+**Parameters:**
+
+- **dipoles** : *const [Dipole](/docs/api/inv/dipole) &*
+  The dipoles: positions in head coordinates, orientations along their moments.
+
+- **progress** : *const DipoleFitProgress &*
+  Told how far the fit is; returning false cancels. Empty for no reports.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [DipoleCourses](/docs/api/inv/dipole-courses) &gt;* — The courses; `ErrorCode::InvalidArgument` without dipoles, with a dipole without moment or for raw data, `ErrorCode::Format` when the inputs cannot be read or do not belong together, `ErrorCode::Cancelled`.
+
+---
+
 ## Static Methods
 
 ### fit_dipoles(dataname, data, fit, guess, tmin, tmax, tstep, integ, verbose, p_set, progress)

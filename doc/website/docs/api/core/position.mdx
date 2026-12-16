@@ -100,7 +100,7 @@ Constructs the origin of an unknown frame (FIFFV_COORD_UNKNOWN).
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 107"
+````cpp title="src/examples/ex_core_api/main.cpp, line 108"
         snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), MeshFactory::createPlate(head.block<3, 1>(0, 3), head, megColor, 0.014f));
         center += head.block<3, 1>(0, 3);
         ++magnetometers;

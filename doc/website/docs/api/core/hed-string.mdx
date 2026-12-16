@@ -1,0 +1,107 @@
+---
+id: hed-string
+title: "mne::HEDString"
+sidebar_label: HEDString
+sidebar_position: 68
+---
+
+# HEDString
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/hed_string.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/hed_string.h)
+
+`#include <mne/core/hed_string.h>`
+
+```cpp
+class mne::HEDString
+```
+
+A HED string split into tags and groups against a schema, the counterpart of hed.HedString.
+
+Validation covers what `mne.HEDAnnotations` asks hedtools for: characters, delimiters and parentheses, the tags and their extensions, values with their value and unit classes, placeholders (never allowed), the group rules of the reserved tags (Definition, Delay, Duration, Event-context, Inset, Offset, Onset), unique tags and repeated tags or groups. Definitions are never allowed and no definitions are known, so every Def and Def-expand is reported as unmatched, as hedtools does without definition dictionaries; warnings are not reported.
+
+---
+
+## Public Methods
+
+### HEDString(text, schema)
+
+Splits a HED string into tags and groups and finds its tags in the schema; strings with unbalanced parentheses have no tags.
+
+**Parameters:**
+
+- **text** : *std::string_view*
+  The HED string in UTF-8.
+
+- **schema** : *std::shared_ptr&lt; const [HEDSchema](/docs/api/core/hed-schema) &gt;*
+  The schema; must not be null.
+
+---
+
+### original()
+
+**Returns:**
+
+- *const std::string &* — The string as given.
+
+---
+
+### schema()
+
+**Returns:**
+
+- *const std::shared_ptr&lt; const [HEDSchema](/docs/api/core/hed-schema) &gt; &* — The schema the tags were found in.
+
+---
+
+### validate()
+
+Validates the string as hed.HedString.validate(allow_placeholders=False) with warnings left out.
+
+**Returns:**
+
+- *std::vector&lt; [HEDIssue](/docs/api/core/hed-issue) &gt;* — The errors in the order hedtools reports them; none if the string is valid.
+
+---
+
+### sort()
+
+Sorts the tags of every group by their short form and puts them before the groups, like hed.HedString.sort.
+
+---
+
+### short_form()
+
+**Returns:**
+
+- *std::string* — The string with every tag in its short form, like hed.HedString.get_as_short.
+
+---
+
+### long_form()
+
+**Returns:**
+
+- *std::string* — The string with every tag in its long form, like hed.HedString.get_as_long.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [HEDString](/docs/api/core/hed-string) &*
+  Another HED string.
+
+**Returns:**
+
+- *bool* — Whether both have the same tags and groups in the same order, tags compared by their short form or without regard to case, like hed.HedString.__eq__.
+
+---
+
+## Example
+
+No example of its own: A HED string split, validated and sorted as hed.HedString of hedtools, which mne.HEDAnnotations uses; compared with hedtools 1.3.0 on 4460 strings in test_core_hed_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

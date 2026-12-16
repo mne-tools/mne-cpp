@@ -1,0 +1,38 @@
+---
+id: hed-issue
+title: "mne::HEDIssue"
+sidebar_label: HEDIssue
+sidebar_position: 69
+---
+
+# HEDIssue
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/hed_string.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/hed_string.h)
+
+`#include <mne/core/hed_string.h>`
+
+```cpp
+struct mne::HEDIssue
+```
+
+One problem a HED string has, with the code and message hedtools reports.
+
+---
+
+## Public Methods
+
+### operator==()
+
+**Returns:**
+
+- *bool* — Whether both issues hold the same values.
+
+---
+
+## Example
+
+No example of its own: Plain record of one validation error of a HEDString (code and message as hedtools reports them); exercised by test_core_hed_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
