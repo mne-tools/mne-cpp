@@ -3771,6 +3771,32 @@ missing. One Qt-free core, which MNE Scan's Digitize step (T25.3) will share:
 | Qt usage `src/apps/mne_digitize`, `test_acq_fiff_head_digitization`, `test_digitize_core`, `test_digitize_window` | - | `qt_free` |
 | coverage floor `src/apps/mne_digitize/` | - | the G2 application floor (60 %) until measured |
 
+### The workflow agent on the GitHub Copilot CLI (TASK 23, T23.3, D56; N11)
+
+GitHub Models is retired (30 Jul 2026), so the agent runner of the workflow scenarios moves to GitHub Copilot.
+
+- `scripts/workflows/run_agent.py --backend copilot` (the default) drives the GitHub Copilot CLI (`@github/copilot`,
+  pinned to 1.0.127) in its programmatic mode: one `copilot -p` per step, all steps of a run in one session, given only
+  the task, the files, what it did so far and the goal of the step. Its only MCP server is the built `mne_mcp`
+  (`--additional-mcp-config`, `--disable-builtin-mcps`, other configured servers disabled, `--allow-tool=mne`, the
+  CLI's shell, write, read, url and memory tools denied); `--model` picks the model (`claude-sonnet-5` by default).
+  Each step has a time (`--step-timeout` plus its `budget_s`), turn (`--max-turns`) and call (`--max-calls`) budget;
+  the transcript, the CLI's JSON events and its usage stay with the report. The token comes from `COPILOT_TOKEN`,
+  `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` and reaches only the CLI; without one the CLI uses its own
+  login. `--backend replay-check` runs the same plumbing without a model. The GitHub Models client, `--model
+  reference`, `--endpoint`, `--catalog`, `--max-input-tokens`, `--max-wait` and `--max-requests` are gone.
+- `--mode window` starts the application with its window, lets agents act as its operator would and adds a screenshot of
+  the window after every step; `--mode headless` (the default) starts it headless as the replay does.
+- The metrics (success rate, calls against the shortest path, rejected commands and recovery, searches, time per step)
+  come from `mne_mcp --log`, a new option of the gateway that appends one JSON line per tool call (tool, arguments,
+  seconds, result or structured error, the instance and command that answered); turns and tokens from the CLI's
+  events. `report.json` (schema `mne-cpp.workflow-agent/2`) adds the backend, the mode, the CLI version and the
+  transcripts; `compare_agent_report.py` reads it unchanged.
+- The `WorkflowAgent` job installs the pinned Copilot CLI and runs the agent nightly on `staging` (1 run) and in the
+  Release Candidate (2 runs) when the repository secret `COPILOT_TOKEN` (a fine-grained personal access token with the
+  Copilot Requests permission) is set; otherwise it skips with a notice before building. The developer page *Writing
+  Tests* describes the local runs (headless and with the window) as the fallback.
+
 ### Agents on the workflow scenarios (TASK 23, T23.3; N11)
 
 - `scripts/workflows/run_agent.py` lets an LLM agent reach the goals of every workflow scenario over `mne_mcp` from
