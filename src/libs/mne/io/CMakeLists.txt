@@ -41,6 +41,8 @@ set(SOURCES
     hdf5/hdf5_value.cpp
     hdf5/hdf5_writer.cpp
     matlab/matlab_file.cpp
+    mef/aes128.cpp
+    mef/aes128_p.h
     mef/mef_reader.cpp
     snirf/snirf_reader.cpp
     raw_reader.cpp

@@ -18986,24 +18986,6 @@
       "example_exempt_reason": "Plain parameter record of SourceMorph: MNE-Python's description of a morph that read_source_morph() and write_source_morph() keep; exercised by test_inv_source_morph_io_python."
     },
     {
-      "name": "AES128",
-      "module": "base",
-      "header": "base/aes128.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_io_mef_python",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 112,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "The AES-128 block cipher (FIPS 197) MEF 3 encrypts its metadata, records and data with; checked against the known answer of FIPS 197 and used by MEFReader in test_io_mef_python."
-    },
-    {
       "name": "MEFReader",
       "module": "io",
       "header": "io/mef/mef_reader.h",

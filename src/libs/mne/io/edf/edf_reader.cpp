@@ -448,6 +448,20 @@ bool EDFReader::supports_extension(std::string_view extension) const
 }
 
 //=============================================================================================================
+
+const std::vector<EDFChannelInfo>& EDFReader::all_channel_infos() const
+{
+    return m_allChannels;
+}
+
+//=============================================================================================================
+
+const std::vector<EDFChannelInfo>& EDFReader::measurement_channel_infos() const
+{
+    return m_measChannels;
+}
+
+//=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 

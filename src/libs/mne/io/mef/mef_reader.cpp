@@ -19,7 +19,7 @@
 #include <mne/io/annotations_crop_p.h>
 #include <mne/io/channel_kinds_p.h>
 
-#include <mne/base/aes128.h>
+#include "aes128_p.h"
 #include <mne/base/endian.h>
 #include <mne/base/log.h>
 #include <mne/base/sha256.h>

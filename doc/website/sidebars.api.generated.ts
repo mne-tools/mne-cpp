@@ -537,8 +537,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/command-line-value-info',
         'api/base/sha512',
         'api/base/tar-extraction',
-        'api/base/running-process',
-        'api/base/aes128'
+        'api/base/running-process'
       ],
     },
     {

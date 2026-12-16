@@ -53,7 +53,6 @@ else()
 endif()
 
 set(SOURCES
-  aes128.cpp
   base_global.cpp
   byte_stream.cpp
   cbor.cpp
@@ -78,7 +77,6 @@ set(SOURCES
 )
 
 set(HEADERS
-  aes128.h
   base.h
   base_global.h
   byte_stream.h

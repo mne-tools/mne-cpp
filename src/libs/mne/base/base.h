@@ -20,7 +20,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "aes128.h"
 #include "base_global.h"
 #include "byte_stream.h"
 #include "cbor.h"

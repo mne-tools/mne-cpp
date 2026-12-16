@@ -3,21 +3,23 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     aes128.h
+ * @file     aes128_p.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    AES-128 (FIPS 197) block cipher in standard C++, which MEF 3 uses for its encrypted data.
+ * @brief    Private: the AES-128 (FIPS 197) block cipher in standard C++, which MEF 3 uses for its encrypted data.
+ *
+ * Not installed; MEFReader decrypts with it and test_io_mef_python checks it against the known answer of FIPS 197.
  */
 
-#ifndef BASE_AES128_H
-#define BASE_AES128_H
+#ifndef IO_AES128_P_H
+#define IO_AES128_P_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "base_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,7 +47,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-class BASESHARED_EXPORT AES128
+class IOSHARED_EXPORT AES128
 {
 public:
     /** A 16-byte block or key. */
@@ -81,4 +83,4 @@ private:
 
 } // namespace mne
 
-#endif // BASE_AES128_H
+#endif // IO_AES128_P_H

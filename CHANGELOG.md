@@ -1221,7 +1221,7 @@ ratchet floors with them.
   SOUP `hed-schema`) by `HEDSchema` and `HEDString` as hedtools 1.3.0 validates them (errors only, no definitions);
   error codes, messages and the sorted short and long forms equal hedtools' on 4460 strings.
 - **MEF 3.0** (`io/mef/mef_reader.h`): `read_raw_mef` and `MEFReader` (`mne.io.read_raw_mef`) read MEF 3.0 sessions
-  natively - RED blocks, AES-128 (new `mne::AES128`, FIPS 197) of level 1 and level 2 - and `read_raw` opens
+  natively - RED blocks, AES-128 (FIPS 197, private to the reader) of level 1 and level 2 - and `read_raw` opens
   `.mefd`; native samples bit-exact with pymef 1.4.8.
 - **Epochs files** (`io/fiff/fiff_epochs_io.h`, `io/bids/bids_epochs.h`): `read_epochs` (`mne.read_epochs`) reads
   `-epo.fif` with metadata, drop log, annotations and projectors into `EpochsFile`; `read_epochs_bids`

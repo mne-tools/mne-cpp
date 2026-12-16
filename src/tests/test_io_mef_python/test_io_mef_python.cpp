@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include <mne/base/aes128.h>
+#include <mne/io/mef/aes128_p.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
 #include <mne/base/sha256.h>

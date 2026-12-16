@@ -127,16 +127,10 @@ public:
     bool supports_extension(std::string_view extension) const override;
 
     /** @return Infos for every signal in the EDF header, including annotation/extra channels. */
-    const std::vector<EDFChannelInfo>& all_channel_infos() const
-    {
-        return m_allChannels;
-    }
+    const std::vector<EDFChannelInfo>& all_channel_infos() const;
 
     /** @return Infos for the measurement channels only, in channel order. */
-    const std::vector<EDFChannelInfo>& measurement_channel_infos() const
-    {
-        return m_measChannels;
-    }
+    const std::vector<EDFChannelInfo>& measurement_channel_infos() const;
 
 private:
     bool parse_header();
