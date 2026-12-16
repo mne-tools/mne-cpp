@@ -1,0 +1,10 @@
+{
+  "TaskName": "audvis",
+  "RecordingType": "epoched",
+  "PowerLineFrequency": 60,
+  "SamplingFrequency": 150.15,
+  "DewarPosition": "upright",
+  "SoftwareFilters": "n/a",
+  "DigitizedLandmarks": false,
+  "DigitizedHeadPoints": false
+}

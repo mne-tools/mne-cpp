@@ -1,0 +1,9 @@
+{
+  "TaskName": "fixed",
+  "RecordingType": "epoched",
+  "EpochLength": 0.5,
+  "PowerLineFrequency": 50,
+  "EEGReference": "Cz",
+  "SamplingFrequency": 200.0,
+  "SoftwareFilters": "n/a"
+}

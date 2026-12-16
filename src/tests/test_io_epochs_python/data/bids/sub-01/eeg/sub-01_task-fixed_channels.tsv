@@ -1,0 +1,5 @@
+name	type	units	status
+Fz	EEG	uV	good
+Cz	EEG	uV	bad
+Pz	EEG	uV	good
+EOG	HEOG	uV	good

@@ -1,0 +1,6 @@
+onset	duration	trial_type	value	sample
+0.5	0.5	go	1	100
+1.25	0.5	stop	2	250
+2.0	0.5	go	1	400
+4.0	0.5	go/fast	3	800
+5.75	0.5	stop	2	1150

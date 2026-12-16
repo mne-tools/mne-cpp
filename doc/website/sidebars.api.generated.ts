@@ -121,7 +121,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/snirf-reader',
         'api/io/matlab-value',
         'api/io/mef-reader',
-        'api/io/mef-subject'
+        'api/io/mef-subject',
+        'api/io/epochs-file'
       ],
     },
     {

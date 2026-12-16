@@ -19020,6 +19020,24 @@
       "python_url": null,
       "example_exempt": true,
       "example_exempt_reason": "Plain record of the subject of a MEF 3 session (subject_info of MNE-Python's read_raw_mef); exercised by test_io_mef_python."
+    },
+    {
+      "name": "EpochsFile",
+      "module": "io",
+      "header": "io/fiff/fiff_epochs_io.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.read_epochs",
+      "sklearn": null,
+      "test": "test_io_epochs_python",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 84,
+      "guide": null,
+      "python_equiv": "mne.Epochs",
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The epochs read_epochs() and read_epochs_bids() return with their events, metadata and annotations; compared with MNE-Python's read_epochs and mne-bids' read_epochs_bids in test_io_epochs_python."
     }
   ],
   "parity": {

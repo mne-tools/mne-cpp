@@ -25,6 +25,7 @@ set(SOURCES
     fiff/fiff_raw_io.cpp
     fiff/fiff_events_io.cpp
     fiff/fiff_cov_io.cpp
+    fiff/fiff_epochs_io.cpp
     edf/edf_reader.cpp
     dicom/dicom_file.cpp
     eeglab/eeglab_reader.cpp
@@ -55,6 +56,7 @@ set(SOURCES
     bids/bids_dataset.cpp
     bids/bids_participants.cpp
     bids/bids_dataset_description.cpp
+    bids/bids_epochs.cpp
     bids/bids_raw_data.cpp
 )
 
@@ -84,6 +86,7 @@ set(HEADERS
     fiff/fiff_raw_io.h
     fiff/fiff_events_io.h
     fiff/fiff_cov_io.h
+    fiff/fiff_epochs_io.h
     raw_reader.h
     edf/edf_reader.h
     dicom/dicom_file.h
@@ -110,6 +113,7 @@ set(HEADERS
     bids/bids_dataset.h
     bids/bids_participants.h
     bids/bids_dataset_description.h
+    bids/bids_epochs.h
     bids/bids_raw_data.h
 )
 

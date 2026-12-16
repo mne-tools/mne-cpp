@@ -1,0 +1,5 @@
+{
+  "Name": "MNE-CPP epoched recordings",
+  "BIDSVersion": "1.10.0",
+  "DatasetType": "raw"
+}

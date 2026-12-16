@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 778 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 780 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -536,6 +536,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_dig_polhemus_isotrak** `[fn]` in [mne](/docs/api/core/) — Reads a Polhemus Isotrak file, as mne.channels.read_dig_polhemus_isotrak does.
 - **read_digitizer_data** `[fn]` in [mne](/docs/api/core/) — Reads the digitizer data (points, MRI fiducials and the head -&gt; MRI transform) of a FIFF file.
 - **read_eog_regression** `[fn]` in [mne](/docs/api/core/) — Reads the EOG regression MNE-Python saved (EOGRegression.save, read by mne.preprocessing.read_eog_regression): coef_ with the data and artifact channels its picks, exclude and picks_artifact select from info_, which the regression keeps as its info().
+- **read_epochs** `[fn]` in [mne](/docs/api/core/) — Reads the epochs of a FIFF file of MNE-Python (-epo.fif), like `mne.read_epochs`(path, proj=proj): the measurement info, the data of FIFF_EPOCH (float or double) calibrated by cal, the events and their names (event_id), tmin and tmax from the first and last sample, the baseline, selection, drop_log, the metadata, the annotations, the rejection limits and the sampling frequency of the raw data.
+- **read_epochs_bids** `[fn]` in [mne](/docs/api/core/) — Reads an epoched recording of a BIDS dataset (RecordingType "epoched"), like mne_bids.read_epochs_bids(bids_path) (mne-bids 0.21): FIFF epochs (.fif) with `read_epochs()`, EEGLAB epochs (.set) with `read_epochs_eeglab()`, and continuous EDF, BDF or BrainVision files cut into trials of the sidecar's EpochLength, at the onsets of events.tsv (its sample, begSample or onset column; trials beyond the recording dropped) or one after another without one.
 - **read_epochs_eeglab** `[fn]` in [mne](/docs/api/core/) — Reads the epochs of an EEGLAB .set file, like mne.read_epochs_eeglab(path): the events from EEG.epoch and EEG.event (several events of an epoch joined with "/", the latency of the first), event ids in the order the names appear, tmin from EEG.xmin.
 - **read_events** `[fn]` in [mne](/docs/api/core/) — Reads an event file, like `mne.read_events`: a FIFF file if its name holds ".fif", text otherwise.
 - **read_events_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a text event file: one event per line as "sample [time] before after"; lines starting with '' or '#' are comments.

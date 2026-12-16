@@ -521,6 +521,33 @@
         "src/tests/test_io_eeglab_python/data/raw_fdt.fdt": "c72e2e71cde6bff0a503fa6f702ed431ccb329c4297da7d279f060497d724ed1"
       }
     },
+    "test_io_epochs_python": {
+      "generators": [
+        "src/tests/test_io_epochs_python/data/make_epochs_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_epochs_python/data/bids/dataset_description.json": "18f9504a8b5bb410d6539d8e6c3bad69faff87d2bddc2a5d7eae1493f30c778c",
+        "src/tests/test_io_epochs_python/data/bids/participants.tsv": "4a9bf503e6a2e86debed3c722abdfd252d5ab27ed2df5139d3ed6490de42db6d",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_channels.tsv": "c7f9e3a1450a423f83475b40921de416d3594a703a477959f9826ee71dd7053b",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.edf": "c97feebadc6d52c994bc5d893c8a5f53b82b6ad33ed0621a378e35f8f787b999",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.json": "002ddd65666a9659dff4fae97cd2b800baa4da0c5877fa395884670c69193449",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_channels.tsv": "c7f9e3a1450a423f83475b40921de416d3594a703a477959f9826ee71dd7053b",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.edf": "c97feebadc6d52c994bc5d893c8a5f53b82b6ad33ed0621a378e35f8f787b999",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.json": "b27626305f9d14f85ec8eba68d0b470ef1b2866b84fd1cb50ad41d2e065fbaef",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_events.tsv": "ca81767fc6286bd0528cfc0efb96fe9fca8db783106ac754094287df4d6d54f4",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_channels.tsv": "d67c5ec670baa9ac9663c515c75c1e311d47aa043e6603be04aed07240ef78bf",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.fdt": "42f06d049283bbf4cda4b54785bee916a8e09de87cf188c3bf1b6e329d6fe34c",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.json": "5c828c86658892f8942966a7b658b10ce28ae4405a468cf5da153c92d46dee88",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.set": "541cade9bdacd88ee6c099878066f608c6093ff64a8f356dad486ee6e2425ec2",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_channels.tsv": "cc3d132d5431c628d65bbd6fee7553e86e671b086b37eaa3999eb100ad8e1734",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.fif": "6c1b98167eb73e0905188e9673674022c8f09c9a26cc1a7be5fde7baafa7a6d2",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.json": "49b055983c4ffcd845109b4f0ba830088910544f218bac99c64fcacc7fdb5a87",
+        "src/tests/test_io_epochs_python/data/bids/sub-01/sub-01_scans.tsv": "742cc8852d052ec69fd246d34d7abe88a193d6813beca626c672a0e58d93cd0e",
+        "src/tests/test_io_epochs_python/data/epochs_oracle.json": "78752c62dba79eec592fa92ed93360827318c1f91ee70626e7d5b194b649a7ed",
+        "src/tests/test_io_epochs_python/data/noproj-epo.fif": "f422258ce665211898a07404c4761619192e7002bc676de4fb93976f1b08e895",
+        "src/tests/test_io_epochs_python/data/sample-epo.fif": "6c1b98167eb73e0905188e9673674022c8f09c9a26cc1a7be5fde7baafa7a6d2"
+      }
+    },
     "test_io_hdf5": {
       "generators": [
         "src/tests/test_io_hdf5/data/make_hdf5_fixtures.py"

@@ -1,0 +1,36 @@
+---
+id: epochs-file
+title: "mne::EpochsFile"
+sidebar_label: EpochsFile
+sidebar_position: 84
+---
+
+# EpochsFile
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_epochs_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_epochs_io.h)
+
+:::info[Python equivalent]
+`mne.Epochs` in MNE-Python.
+:::
+
+`#include <mne/io/fiff/fiff_epochs_io.h>`
+
+```cpp
+struct mne::EpochsFile
+```
+
+[`Epochs`](/docs/api/core/epochs) read from a file with what `mne.Epochs` holds beside their data: the measurement info, the events and event_id, the times, the baseline, the metadata, the annotations and the rejection limits.
+
+The epochs (each the channels x times in SI units with its event) keep selection and drop_log as `mne.Epochs.selection` and drop_log.
+
+[`Epochs`](/docs/api/core/epochs) of a file with their events, metadata and annotations.
+
+---
+
+## Example
+
+No example of its own: The epochs read_epochs() and read_epochs_bids() return with their events, metadata and annotations; compared with MNE-Python's read_epochs and mne-bids' read_epochs_bids in test_io_epochs_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

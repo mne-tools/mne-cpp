@@ -891,6 +891,7 @@ inline constexpr auto FIFFB_MNE_ENV = 358;
 inline constexpr auto FIFFB_MNE_BAD_CHANNELS = 359;
 inline constexpr auto FIFFB_MNE_VERTEX_MAP = 360;
 inline constexpr auto FIFFB_MNE_EVENTS = 361;
+inline constexpr auto FIFFB_MNE_EPOCHS = 373; /**< Epochs of MNE-Python (-epo.fif). @since 3.0.0 */
 inline constexpr auto FIFFB_MNE_MORPH_MAP = 362;
 
 /*
@@ -1023,7 +1024,11 @@ inline constexpr auto FIFFB_MNE_RT_MEAS_INFO = 3710; /**< Fiff Real-Time Measure
 /*
  * 3800... MNE-Python epochs and annotations
  */
-inline constexpr auto FIFF_MNE_EPOCHS_DROP_LOG = 3801; /**< Drop log; per-annotation channel names (JSON) in FIFFB_MNE_ANNOTATIONS*/
-inline constexpr auto FIFFB_MNE_ANNOTATIONS = 3810;    /**< MNE-Python annotations block*/
+inline constexpr auto FIFF_MNE_EPOCHS_SELECTION = 3800;   /**< The row of each epoch in the events it was cut from. @since 3.0.0 */
+inline constexpr auto FIFF_MNE_EPOCHS_DROP_LOG = 3801;    /**< Drop log; per-annotation channel names (JSON) in FIFFB_MNE_ANNOTATIONS*/
+inline constexpr auto FIFF_MNE_EPOCHS_REJECT_FLAT = 3802; /**< Rejection and flat limits (JSON). @since 3.0.0 */
+inline constexpr auto FIFF_MNE_EPOCHS_RAW_SFREQ = 3803;   /**< Sampling frequency of the raw data the epochs were cut from. @since 3.0.0 */
+inline constexpr auto FIFFB_MNE_METADATA = 3811;          /**< Metadata of epochs (the records of a DataFrame as JSON). @since 3.0.0 */
+inline constexpr auto FIFFB_MNE_ANNOTATIONS = 3810;       /**< MNE-Python annotations block*/
 
 #endif // IO_FIFF_CONSTANTS_H

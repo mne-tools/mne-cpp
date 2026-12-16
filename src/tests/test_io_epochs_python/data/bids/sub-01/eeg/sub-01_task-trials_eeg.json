@@ -1,0 +1,8 @@
+{
+  "TaskName": "trials",
+  "RecordingType": "epoched",
+  "PowerLineFrequency": 50,
+  "EEGReference": "n/a",
+  "SamplingFrequency": 128,
+  "SoftwareFilters": "n/a"
+}
