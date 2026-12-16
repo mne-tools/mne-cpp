@@ -7,17 +7,18 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Tests read_mat_v73, read_raw_eeglab and read_epochs_eeglab against MNE-Python 1.13.2.
+ * @brief    Tests read_mat_v73, read_mat_v5, read_raw_eeglab and read_epochs_eeglab against MNE-Python 1.13.2.
  *
- * The expected values were generated with MNE-Python 1.13.2 and pymatreader 1.3.2 (data/make_eeglab_oracle.py,
- * eeglab_oracle.json): what MNE-Python reads from EEGLAB .set files in MATLAB v7.3 format (channels, positions in
- * the head frame, digitization points, data bit for bit by SHA-256, annotations, events) and what h5py reads
- * from them as MAT-files. The committed files are written in MATLAB's v7.3 layout by the generator; the files of
- * MNE-Python's testing data (written by MATLAB) are read where MNE's testing data is (MNE_DATA, ~/mne_data).
+ * The expected values were generated with MNE-Python 1.13.2, pymatreader 1.3.2 and scipy 1.18.1
+ * (data/make_eeglab_oracle.py, eeglab_oracle.json): what MNE-Python reads from EEGLAB .set files in MATLAB v7.3 and
+ * v5 to v7 format (channels, positions in the head frame, digitization points, data bit for bit by SHA-256,
+ * annotations, events) and what h5py and scipy.io.loadmat read from them as MAT-files. The committed files are
+ * written in MATLAB's v7.3 layout and with scipy.io.savemat by the generator; the files of MNE-Python's testing data
+ * (written by MATLAB) are read where MNE's testing data is (MNE_DATA, ~/mne_data).
  *
  * MNE-Python behaviour not implemented here: MNE-Python 1.13 takes the fiducials of EEG.chaninfo.nodatchans as
  * stored (EEGLAB's X anterior, Y left, in the file's unit) while it turns the channel positions into its head
- * frame and metres; MNE-CPP turns both alike (fiducials-h5.set).
+ * frame and metres; MNE-CPP turns both alike (fiducials-h5.set, fiducials-v5.set, test_raw_chanloc_fids.set).
  */
 
 //=============================================================================================================
@@ -48,17 +49,20 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 #include <string>
 #include <vector>
@@ -297,6 +301,105 @@ std::string check_mat(const std::filesystem::path& path, const JSONObject& o)
     return {};
 }
 
+/** A variable read_mat_v5 reads against scipy.io.loadmat's (an oracle "mat_v5" value). */
+std::string check_value(const MATLABValue& v, const JSONObject& e, const std::string& where)
+{
+    if (v.className() != e["class"].to_string()) {
+        return std::format("{}: class {} instead of {}", where, v.className(), e["class"].to_string());
+    }
+    std::vector<std::uint64_t> dims;
+    for (const JSONValue& d : e["dims"].to_array()) {
+        dims.push_back(static_cast<std::uint64_t>(d.to_integer()));
+    }
+    if (v.dims() != dims) {
+        return std::format("{}: the dimensions differ", where);
+    }
+    if (e.contains("cells")) {
+        const JSONArray& cells = e["cells"].to_array();
+        if (v.cells().size() != cells.size()) {
+            return std::format("{}: {} cells instead of {}", where, v.cells().size(), cells.size());
+        }
+        for (std::size_t i = 0; i < cells.size(); ++i) {
+            if (std::string diff = check_value(v.cells()[i], cells[i].to_object(), std::format("{}{{{}}}", where, i + 1)); !diff.empty()) {
+                return diff;
+            }
+        }
+        return {};
+    }
+    if (e.contains("fields")) {
+        std::vector<std::string> names;
+        for (const JSONValue& f : e["fields"].to_array()) {
+            names.emplace_back(f.to_string());
+        }
+        if (names != v.fieldNames()) {
+            return std::format("{}: the fields differ", where);
+        }
+        const JSONArray& elements = e["elements"].to_array();
+        for (std::size_t i = 0; i < elements.size(); ++i) {
+            for (const auto& member : elements[i].to_object()) {
+                const MATLABValue* f = v.field(member.key(), i);
+                if (f == nullptr) {
+                    return std::format("{}({}).{} is missing", where, i + 1, member.key());
+                }
+                if (std::string diff = check_value(*f, member.value().to_object(), std::format("{}({}).{}", where, i + 1, member.key())); !diff.empty()) {
+                    return diff;
+                }
+            }
+        }
+        return {};
+    }
+    if (e.contains("rows")) {
+        std::vector<std::string> rows;
+        for (const JSONValue& r : e["rows"].to_array()) {
+            rows.emplace_back(r.to_string());
+        }
+        return rows == v.textRows() ? std::string() : std::format("{}: the text differs", where);
+    }
+    const JSONArray& values = e["values"].to_array();
+    if (v.numbers().size() != values.size() || v.isSparse() != e.contains("sparse")) {
+        return std::format("{}: {} values instead of {}", where, v.numbers().size(), values.size());
+    }
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        if (v.numbers()[i] != values[i].to_double()) {
+            return std::format("{}: value {} differs", where, i);
+        }
+    }
+    if (e.contains("imaginary")) {
+        const JSONArray& imaginary = e["imaginary"].to_array();
+        for (std::size_t i = 0; i < imaginary.size(); ++i) {
+            if (i >= v.imaginary().size() || v.imaginary()[i] != imaginary[i].to_double()) {
+                return std::format("{}: imaginary part {} differs", where, i);
+            }
+        }
+    } else if (v.isComplex()) {
+        return std::format("{}: complex", where);
+    }
+    return {};
+}
+
+/** The variables of a level 5 MAT-file against scipy's. */
+std::string check_mat5(const std::filesystem::path& path, const JSONObject& o)
+{
+    auto variables = read_mat(path);
+    if (!variables) {
+        return variables.error().what();
+    }
+    const JSONArray& names = o["variables"].to_array();
+    if (variables->size() != names.size()) {
+        return std::format("{} variables instead of {}", variables->size(), names.size());
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const auto& [name, value] = (*variables)[i];
+        if (name != names[i].to_string()) {
+            return std::format("variable {} is {}", i, name);
+        }
+        if (std::string diff = check_value(value, o["values"][name].to_object(), name); !diff.empty()) {
+            return diff;
+        }
+    }
+    return {};
+}
+
 /** A MATLAB array of @p rows x @p cols doubles (column-major), as MATLAB stores it: the HDF5 shape reversed. */
 void mat_double(HDF5WriteGroup& group, const std::string& name, std::vector<double> values, std::uint64_t rows, std::uint64_t cols)
 {
@@ -336,6 +439,96 @@ void eeglab_fields(HDF5WriteGroup& root, double srate, double trials)
     mat_double(root, "xmin", {-0.01}, 1, 1);
 }
 
+/** Writes MAT-files of level 5 by hand, in either byte order, for the cases scipy does not write. */
+class Mat5Writer
+{
+public:
+    explicit Mat5Writer(bool bigEndian = false)
+    : m_big(bigEndian)
+    {
+        std::string text = "MATLAB 5.0 MAT-file, written by test_io_eeglab_python";
+        text.resize(116, ' ');
+        m_bytes.assign(text.begin(), text.end());
+        m_bytes.resize(124, 0);
+        put(std::uint16_t{0x0100});
+        put(std::uint16_t{0x4D49}); // 'MI' as a number: "IM" in a little-endian file
+    }
+
+    template<typename T>
+    static std::vector<char> raw(T value, bool big)
+    {
+        std::vector<char> out(sizeof(T));
+        std::memcpy(out.data(), &value, sizeof(T));
+        if (big) {
+            std::reverse(out.begin(), out.end());
+        }
+        return out;
+    }
+
+    template<typename T>
+    void put(T value)
+    {
+        const auto r = raw(value, m_big);
+        m_bytes.insert(m_bytes.end(), r.begin(), r.end());
+    }
+
+    /** A data element: tag, data, padding to 8 bytes. */
+    std::vector<char> element(std::uint32_t type, const std::vector<char>& data) const
+    {
+        std::vector<char> out = raw(type, m_big);
+        const auto size = raw(static_cast<std::uint32_t>(data.size()), m_big);
+        out.insert(out.end(), size.begin(), size.end());
+        out.insert(out.end(), data.begin(), data.end());
+        out.resize((out.size() + 7) & ~std::size_t{7}, 0);
+        return out;
+    }
+
+    template<typename T>
+    std::vector<char> values(std::initializer_list<T> list) const
+    {
+        std::vector<char> out;
+        for (const T v : list) {
+            const auto r = raw(v, m_big);
+            out.insert(out.end(), r.begin(), r.end());
+        }
+        return out;
+    }
+
+    /** A miMATRIX of a class with flags, dimensions, a name and its data elements. */
+    std::vector<char> matrix(std::uint32_t flags, std::initializer_list<std::int32_t> dims, const std::string& name, const std::vector<std::vector<char>>& parts) const
+    {
+        std::vector<char> body = element(6, values<std::uint32_t>({flags, 0}));
+        const auto d = element(5, values(dims));
+        body.insert(body.end(), d.begin(), d.end());
+        const auto n = element(1, std::vector<char>(name.begin(), name.end()));
+        body.insert(body.end(), n.begin(), n.end());
+        for (const auto& part : parts) {
+            body.insert(body.end(), part.begin(), part.end());
+        }
+        return element(14, body);
+    }
+
+    void add(const std::vector<char>& e)
+    {
+        m_bytes.insert(m_bytes.end(), e.begin(), e.end());
+    }
+
+    void write(const std::filesystem::path& path) const
+    {
+        std::ofstream out(path, std::ios::binary);
+        out.write(m_bytes.data(), static_cast<std::streamsize>(m_bytes.size()));
+    }
+
+    std::vector<char>& bytes()
+    {
+        return m_bytes;
+    }
+
+private:
+    bool m_big;
+    std::vector<char> m_bytes;
+};
+
 } // namespace
 
 //=============================================================================================================
@@ -348,6 +541,8 @@ class TestIoEeglabPython
 {
 public:
     void readsMatV73LikeH5py();
+    void readsMatV5LikeScipy();
+    void refusesDamagedMatV5Files();
     void readsGeneratedEeglabFiles();
     void readsMNETestingEeglabFiles();
     void refusesOtherFiles();
@@ -380,12 +575,106 @@ void TestIoEeglabPython::readsMatV73LikeH5py()
 
 //=============================================================================================================
 
+void TestIoEeglabPython::readsMatV5LikeScipy()
+{
+    try {
+        const JSONDocument oracle = load("eeglab_oracle.json");
+        const std::filesystem::path testing = testing_data();
+        int checked = 0;
+        for (const auto& member : oracle.object()["mat_v5"].to_object()) {
+            const bool fromTesting = member.key().starts_with("test_");
+            if (fromTesting && testing.empty()) {
+                continue;
+            }
+            const std::string diff = check_mat5(fromTesting ? testing / member.key() : kData / member.key(), member.value().to_object());
+            MNE_VERIFY2(diff.empty(), (member.key() + ": " + diff).c_str());
+            ++checked;
+        }
+        MNE_VERIFY(checked >= 4);
+        std::printf("MAT-files of level 5: %d files read as scipy.io.loadmat reads them\n", checked);
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestIoEeglabPython::refusesDamagedMatV5Files()
+{
+    const TemporaryDirectory dir("test_io_eeglab_python");
+    // A big-endian file (written on a big-endian machine): a double, a function handle, an object of the old class
+    // system and an object of MATLAB's class system (a string)
+    Mat5Writer big(true);
+    big.add(big.matrix(6, {1, 1}, "x", {big.element(9, big.values({2.5}))}));
+    big.add(big.matrix(16, {1, 1}, "f", {}));
+    const auto fields = std::vector<std::vector<char>>{big.element(1, {'m', 'y', 'c', 'l', 'a', 's', 's'}), big.element(5, big.values<std::int32_t>({4})), big.element(1, {'a', 0, 0, 0}), big.matrix(6, {1, 1}, "", {big.element(9, big.values({1.0}))})};
+    big.add(big.matrix(3, {1, 1}, "o", fields));
+    {
+        std::vector<char> opaque = big.element(6, big.values<std::uint32_t>({17, 0}));
+        for (const std::string part : {"s", "MCOS", "string"}) {
+            const auto e = big.element(1, std::vector<char>(part.begin(), part.end()));
+            opaque.insert(opaque.end(), e.begin(), e.end());
+        }
+        big.add(big.element(14, opaque));
+    }
+    big.write(dir.file_path("big.mat"));
+    auto variables = read_mat_v5(dir.file_path("big.mat"));
+    MNE_VERIFY2(variables.has_value() && variables->size() == 4, variables ? std::format("{} variables", variables->size()).c_str() : variables.error().what());
+    if (variables && variables->size() == 4) {
+        MNE_COMPARE((*variables)[0].second.scalar(), 2.5);
+        MNE_COMPARE((*variables)[1].second.className(), std::string("function_handle"));
+        MNE_COMPARE((*variables)[2].second.className(), std::string("myclass"));
+        MNE_VERIFY((*variables)[2].second.matlabClass() == MATLABClass::Unsupported);
+        MNE_COMPARE((*variables)[3].first, std::string("s"));
+        MNE_COMPARE((*variables)[3].second.className(), std::string("string"));
+    }
+
+    // Damaged files: each refused with Format (or Unsupported for a sparse matrix too large to hold dense)
+    const auto refused = [&](const std::string& name, const std::function<void(Mat5Writer&)>& fill, ErrorCode code = ErrorCode::Format) {
+        Mat5Writer w;
+        fill(w);
+        w.write(dir.file_path(name));
+        const auto read = read_mat_v5(dir.file_path(name));
+        return !read && read.error().code == code;
+    };
+    MNE_VERIFY(refused("cut.mat", [](Mat5Writer& w) { w.add(w.matrix(6, {1, 1}, "x", {w.element(9, w.values({1.0}))})); w.bytes().resize(w.bytes().size() - 12); }));
+    MNE_VERIFY(refused("count.mat", [](Mat5Writer& w) { w.add(w.matrix(6, {1, 2}, "x", {w.element(9, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("class.mat", [](Mat5Writer& w) { w.add(w.matrix(99, {1, 1}, "x", {})); }));
+    MNE_VERIFY(refused("type.mat", [](Mat5Writer& w) { w.add(w.matrix(6, {1, 1}, "x", {w.element(8, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("negative.mat", [](Mat5Writer& w) { w.add(w.matrix(6, {-1, 1}, "x", {})); }));
+    MNE_VERIFY(refused("complex.mat", [](Mat5Writer& w) { w.add(w.matrix(6 | 0x0800, {1, 1}, "x", {w.element(9, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("cell.mat", [](Mat5Writer& w) { w.add(w.matrix(1, {1, 1}, "x", {w.element(9, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("struct.mat", [](Mat5Writer& w) { w.add(w.matrix(2, {1, 1}, "x", {})); }));
+    MNE_VERIFY(refused("field.mat", [](Mat5Writer& w) { w.add(w.matrix(2, {1, 1}, "x", {w.element(5, w.values<std::int32_t>({4})), w.element(1, {'a', 0, 0, 0}), w.element(9, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("sparse.mat", [](Mat5Writer& w) { w.add(w.matrix(5, {1 << 20, 1 << 20}, "x", {w.element(5, w.values<std::int32_t>({0})), w.element(5, w.values<std::int32_t>({0, 1})), w.element(9, w.values({1.0}))})); }, ErrorCode::Unsupported));
+    MNE_VERIFY(refused("sparse_cut.mat", [](Mat5Writer& w) { w.add(w.matrix(5, {2, 2}, "x", {w.element(5, w.values<std::int32_t>({0}))})); }));
+    MNE_VERIFY(refused("flags.mat", [](Mat5Writer& w) { w.add(w.element(14, w.element(6, w.values<std::uint32_t>({6})))); }));
+    MNE_VERIFY(refused("small.mat", [](Mat5Writer& w) { w.put(std::uint32_t{(8U << 16U) | 1U}); w.put(std::uint32_t{0}); }));
+    MNE_VERIFY(refused("inflate.mat", [](Mat5Writer& w) { w.add(w.element(15, {1, 2, 3, 4, 5, 6, 7, 8})); }));
+    MNE_VERIFY(refused("order.mat", [](Mat5Writer& w) { w.bytes()[126] = 'X'; }));
+    MNE_VERIFY(refused("v4.mat", [](Mat5Writer& w) { w.bytes()[0] = 'X'; }));
+    // A sparse logical matrix [0 1; 0 0] and an empty element in a cell (an empty double)
+    Mat5Writer ok;
+    ok.add(ok.matrix(5 | 0x0200, {2, 2}, "sp", {ok.element(5, ok.values<std::int32_t>({0})), ok.element(5, ok.values<std::int32_t>({0, 0, 1})), ok.element(2, {1})}));
+    ok.add(ok.matrix(1, {1, 1}, "c", {ok.element(14, {})}));
+    ok.write(dir.file_path("ok.mat"));
+    auto read = read_mat(dir.file_path("ok.mat"));
+    MNE_VERIFY(read.has_value() && read->size() == 2);
+    if (read && read->size() == 2) {
+        const MATLABValue& sp = (*read)[0].second;
+        MNE_VERIFY(sp.isSparse() && sp.className() == "logical" && sp.numbers() == std::vector<double>({0, 0, 1, 0}));
+        MNE_VERIFY((*read)[1].second.cells().size() == 1 && (*read)[1].second.cells()[0].isEmpty());
+    }
+}
+
+//=============================================================================================================
+
 void TestIoEeglabPython::readsGeneratedEeglabFiles()
 {
     try {
         const JSONDocument oracle = load("eeglab_oracle.json");
         const JSONObject& files = oracle.object()["generated"].to_object();
-        MNE_COMPARE(files.size(), std::size_t{4});
+        MNE_COMPARE(files.size(), std::size_t{8});
         for (const auto& member : files) {
             const std::string diff = check_file(kData / member.key(), member.value().to_object());
             MNE_VERIFY2(diff.empty(), (member.key() + ": " + diff).c_str());
@@ -393,6 +682,8 @@ void TestIoEeglabPython::readsGeneratedEeglabFiles()
         // read_raw() opens .set files
         auto raw = read_raw(kData / "raw-h5.set");
         MNE_VERIFY(raw.has_value() && raw->info.nchan == 8);
+        auto v5 = read_raw(kData / "raw-v5.set");
+        MNE_VERIFY(v5.has_value() && v5->info.nchan == 8);
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
@@ -409,12 +700,12 @@ void TestIoEeglabPython::readsMNETestingEeglabFiles()
         }
         const JSONDocument oracle = load("eeglab_oracle.json");
         const JSONObject& files = oracle.object()["testing"].to_object();
-        MNE_COMPARE(files.size(), std::size_t{5});
+        MNE_COMPARE(files.size(), std::size_t{14});
         for (const auto& member : files) {
             const std::string diff = check_file(testing / member.key(), member.value().to_object());
             MNE_VERIFY2(diff.empty(), (member.key() + ": " + diff).c_str());
         }
-        std::printf("MNE-Python's testing data %s: 5 EEGLAB v7.3 files read as MNE-Python reads them\n", std::string(oracle.object()["testing_version"].to_string()).c_str());
+        std::printf("MNE-Python's testing data %s: 14 EEGLAB files (5 of v7.3, 9 of v5) read as MNE-Python reads them\n", std::string(oracle.object()["testing_version"].to_string()).c_str());
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
@@ -432,12 +723,12 @@ void TestIoEeglabPython::refusesOtherFiles()
         MNE_VERIFY(!epochsAsRaw && epochsAsRaw.error().code == ErrorCode::Unsupported);
         const auto rawAsEpochs = read_epochs_eeglab(kData / "raw-h5.set");
         MNE_VERIFY(!rawAsEpochs && rawAsEpochs.error().code == ErrorCode::InvalidArgument);
-        const std::filesystem::path testing = testing_data();
-        if (!testing.empty()) {
-            // A .set file before v7.3 (MAT v5)
-            const auto v5 = read_raw_eeglab(testing / "test_raw.set");
-            MNE_VERIFY(!v5 && v5.error().code == ErrorCode::Unsupported);
-        }
+        // read_mat_v5 refuses v7.3 files and files that are no MAT-files; read_mat chooses the reader
+        MNE_COMPARE(read_mat_v5(kData / "raw-h5.set").error().code, ErrorCode::Unsupported);
+        MNE_COMPARE(read_mat_v5(kData / "raw_fdt.fdt").error().code, ErrorCode::Format);
+        MNE_COMPARE(read_mat(kData / "raw_fdt.fdt").error().code, ErrorCode::Format);
+        MNE_VERIFY(read_mat(kData / "raw-h5.set").has_value() && read_mat(kData / "raw-v5.set").has_value());
+        MNE_COMPARE(read_mat_v5(kData / "missing.mat").error().code, ErrorCode::Io);
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
@@ -511,7 +802,7 @@ void TestIoEeglabPython::readsMatlabValuesOfEveryClass()
     }
     MNE_VERIFY(!is_mat_v73(v5));
     MNE_COMPARE(read_mat_v73(v5).error().code, ErrorCode::Unsupported);
-    MNE_COMPARE(read_raw_eeglab(v5).error().code, ErrorCode::Unsupported);
+    MNE_COMPARE(read_raw_eeglab(v5).error().code, ErrorCode::Format); // a level 5 header without its endian indicator
 
     // Damaged sizes are not allocated: a sparse matrix of 2^40 rows (held dense), an empty array whose dimensions
     // multiply past 2^64 to zero
@@ -647,4 +938,4 @@ void TestIoEeglabPython::readsEeglabFieldsAndDataFiles()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoEeglabPython, MNE_TEST(readsMatV73LikeH5py), MNE_TEST(readsGeneratedEeglabFiles), MNE_TEST(readsMNETestingEeglabFiles), MNE_TEST(refusesOtherFiles), MNE_TEST(readsMatlabValuesOfEveryClass), MNE_TEST(readsEeglabFieldsAndDataFiles))
+MNE_TEST_MAIN(TestIoEeglabPython, MNE_TEST(readsMatV73LikeH5py), MNE_TEST(readsMatV5LikeScipy), MNE_TEST(refusesDamagedMatV5Files), MNE_TEST(readsGeneratedEeglabFiles), MNE_TEST(readsMNETestingEeglabFiles), MNE_TEST(refusesOtherFiles), MNE_TEST(readsMatlabValuesOfEveryClass), MNE_TEST(readsEeglabFieldsAndDataFiles))

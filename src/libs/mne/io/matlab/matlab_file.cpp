@@ -17,6 +17,8 @@
 
 #include "matlab_file.h"
 
+#include <mne/base/byte_stream.h>
+#include <mne/base/endian.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/hdf5/hdf5_value.h>
@@ -26,7 +28,9 @@
 //=============================================================================================================
 
 #include <array>
+#include <bit>
 #include <cmath>
+#include <cstring>
 #include <format>
 #include <fstream>
 #include <limits>
@@ -444,6 +448,353 @@ struct MATLABReader
     }
 };
 
+
+/**
+ * Reads the variables of a MAT-file of level 5 (MATLAB v5 to v7: the MAT-File Format of MathWorks, chapter 1): data
+ * elements of a type, a size and the data (small elements packed in 8 bytes), each variable a miMATRIX element,
+ * compressed ones in a miCOMPRESSED element (a zlib stream of the miMATRIX element).
+ */
+struct MATLABv5Reader
+{
+    bool swap = false;
+
+    /** A data element: its type and its data. */
+    struct Element
+    {
+        std::uint32_t type = 0;
+        std::span<const std::byte> data;
+    };
+
+    template<Swappable T>
+    T get(std::span<const std::byte> bytes, std::size_t offset) const
+    {
+        T value{};
+        std::memcpy(&value, bytes.data() + offset, sizeof(T));
+        return swap ? byte_swap(value) : value;
+    }
+
+    static std::unexpected<Error> v5_damaged(std::string what)
+    {
+        return std::unexpected(Error(ErrorCode::Format, "MAT-file (v5): " + std::move(what)));
+    }
+
+    /** The element at @p at, which is moved past it and its padding to 8 bytes. */
+    Expected<Element> element(std::span<const std::byte> bytes, std::size_t& at) const
+    {
+        if (at + 8 > bytes.size()) {
+            return v5_damaged("a data element is cut short");
+        }
+        const auto first = get<std::uint32_t>(bytes, at);
+        Element e;
+        if ((first >> 16U) != 0) {
+            // small data element: type and size in the first 4 bytes, up to 4 bytes of data in the next
+            e.type = first & 0xFFFFU;
+            const std::uint32_t size = first >> 16U;
+            if (size > 4) {
+                return v5_damaged("a small data element claims more than 4 bytes");
+            }
+            e.data = bytes.subspan(at + 4, size);
+            at += 8;
+            return e;
+        }
+        e.type = first;
+        const auto size = get<std::uint32_t>(bytes, at + 4);
+        if (size > bytes.size() - at - 8) {
+            return v5_damaged(std::format("a data element claims {} bytes, {} remain", size, bytes.size() - at - 8));
+        }
+        e.data = bytes.subspan(at + 8, size);
+        // compressed elements are not padded
+        at += 8 + (e.type == 15 ? size : ((static_cast<std::size_t>(size) + 7) & ~std::size_t{7}));
+        at = std::min(at, bytes.size());
+        return e;
+    }
+
+    /** The numbers of a numeric element of any type, as doubles. */
+    Expected<std::vector<double>> numbers(const Element& e) const
+    {
+        const auto convert = [&]<typename T>(std::type_identity<T>) {
+            std::vector<double> out(e.data.size() / sizeof(T));
+            for (std::size_t i = 0; i < out.size(); ++i) {
+                out[i] = static_cast<double>(get<T>(e.data, i * sizeof(T)));
+            }
+            return out;
+        };
+        switch (e.type) {
+            case 1:
+                return convert(std::type_identity<std::int8_t>{});
+            case 2:
+            case 16: // miUTF8 as bytes
+                return convert(std::type_identity<std::uint8_t>{});
+            case 3:
+                return convert(std::type_identity<std::int16_t>{});
+            case 4:
+            case 17: // miUTF16
+                return convert(std::type_identity<std::uint16_t>{});
+            case 5:
+                return convert(std::type_identity<std::int32_t>{});
+            case 6:
+            case 18: // miUTF32
+                return convert(std::type_identity<std::uint32_t>{});
+            case 7:
+                return convert(std::type_identity<float>{});
+            case 9:
+                return convert(std::type_identity<double>{});
+            case 12:
+                return convert(std::type_identity<std::int64_t>{});
+            case 13:
+                return convert(std::type_identity<std::uint64_t>{});
+            default:
+                return v5_damaged(std::format("a numeric element of type {}", e.type));
+        }
+    }
+
+    /** The characters of a char array: UTF-16 code units, or code points for UTF-8 and UTF-32 text. */
+    Expected<std::vector<double>> characters(const Element& e) const
+    {
+        auto values = numbers(e);
+        if (!values || (e.type != 16 && e.type != 18)) {
+            return values;
+        }
+        std::vector<std::uint32_t> codes;
+        if (e.type == 18) {
+            for (const double v : *values) {
+                codes.push_back(static_cast<std::uint32_t>(v));
+            }
+        } else {
+            // UTF-8 to code points
+            const std::vector<double>& b = *values;
+            for (std::size_t i = 0; i < b.size();) {
+                const auto c = static_cast<std::uint32_t>(b[i]);
+                const std::size_t length = c < 0x80 ? 1 : (c >> 5U) == 0x6 ? 2
+                    : (c >> 4U) == 0xE                                     ? 3
+                    : (c >> 3U) == 0x1E                                    ? 4
+                                                                           : 1;
+                std::uint32_t code = length == 1 ? (c < 0x80 ? c : 0xFFFD) : (c & (0x7FU >> length));
+                for (std::size_t k = 1; k < length; ++k) {
+                    code = i + k < b.size() ? (code << 6U) | (static_cast<std::uint32_t>(b[i + k]) & 0x3FU) : 0xFFFD;
+                }
+                codes.push_back(code);
+                i += length;
+            }
+        }
+        // code points: one element each (scipy counts the characters so), UTF-8 of them as MATLABValue::text() gives
+        std::vector<double> units(codes.begin(), codes.end());
+        return units;
+    }
+
+    static std::string ascii(const Element& e)
+    {
+        std::string out;
+        for (const std::byte b : e.data) {
+            if (b == std::byte{0}) {
+                break;
+            }
+            out += static_cast<char>(std::to_integer<unsigned char>(b));
+        }
+        return out;
+    }
+
+    /** The field names of a struct or object: their length, then the names padded to it. */
+    Expected<std::vector<std::string>> fieldNames(std::span<const std::byte> bytes, std::size_t& at) const
+    {
+        auto length = element(bytes, at);
+        auto names = length ? element(bytes, at) : length;
+        if (!length || !names || length->data.size() < 4) {
+            return v5_damaged("a struct without field names");
+        }
+        const auto width = static_cast<std::size_t>(get<std::int32_t>(length->data, 0));
+        std::vector<std::string> out;
+        if (width == 0) {
+            return out;
+        }
+        for (std::size_t f = 0; f + width <= names->data.size(); f += width) {
+            out.push_back(ascii(Element{1, names->data.subspan(f, width)}));
+        }
+        return out;
+    }
+
+    /** A miMATRIX element (its data), with its name. */
+    Expected<MATLABValue> matrix(std::span<const std::byte> bytes, std::string& name, int depth) const
+    {
+        if (depth > kMaxDepth) {
+            return v5_damaged("the variables nest too deep");
+        }
+        MATLABValue v;
+        if (bytes.empty()) {
+            return v; // an empty element is an empty double array
+        }
+        std::size_t at = 0;
+        auto flags = element(bytes, at);
+        if (!flags || flags->data.size() < 8) {
+            return v5_damaged("an array without its flags");
+        }
+        const auto word = get<std::uint32_t>(flags->data, 0);
+        const std::uint32_t mxClass = word & 0xFFU;
+        const bool complex = (word & 0x0800U) != 0;
+        const bool logical = (word & 0x0200U) != 0;
+        if (mxClass == 17) {
+            // an object of MATLAB's class system (string, table, ...): its name, "MCOS" and its class
+            v.m_class = MATLABClass::Unsupported;
+            v.m_className = "opaque";
+            v.m_dims = {1, 1};
+            auto n = element(bytes, at);
+            auto system = n ? element(bytes, at) : n;
+            auto cls = system ? element(bytes, at) : system;
+            if (n && cls) {
+                name = ascii(*n);
+                v.m_className = ascii(*cls);
+            }
+            return v;
+        }
+        auto dims = element(bytes, at);
+        auto label = dims ? element(bytes, at) : dims;
+        if (!dims || !label) {
+            return v5_damaged("an array without its dimensions or name");
+        }
+        name = ascii(*label);
+        auto shape = numbers(*dims);
+        if (!shape || shape->size() < 2) {
+            return v5_damaged(std::format("{} has no dimensions", name));
+        }
+        v.m_dims.clear();
+        for (const double d : *shape) {
+            if (d < 0) {
+                return v5_damaged(std::format("{} has a negative dimension", name));
+            }
+            v.m_dims.push_back(static_cast<std::uint64_t>(d));
+        }
+        const std::uint64_t n = v.numel();
+        if (mxClass == 16) {
+            v.m_class = MATLABClass::Unsupported;
+            v.m_className = "function_handle";
+            v.m_dims = {1, 1};
+            return v;
+        }
+        static constexpr std::array<std::string_view, 16> kNames{"", "cell", "struct", "object", "char", "sparse", "double", "single", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64"};
+        if (mxClass == 0 || mxClass >= kNames.size()) {
+            return v5_damaged(std::format("{} is of the unknown class {}", name, mxClass));
+        }
+        v.m_className = std::string(kNames[mxClass]);
+        v.m_class = class_of(v.m_className);
+        if (mxClass == 1) {
+            if (n > kMaxElements) {
+                return v5_damaged(std::format("{} is a cell array of {} elements", name, n));
+            }
+            for (std::uint64_t i = 0; i < n; ++i) {
+                auto cell = element(bytes, at);
+                if (!cell || cell->type != 14) {
+                    return v5_damaged(std::format("cell {} of {} is not an array", i, name));
+                }
+                std::string unused;
+                auto value = matrix(cell->data, unused, depth + 1);
+                if (!value) {
+                    return std::unexpected(value.error());
+                }
+                v.m_cells.push_back(*std::move(value));
+            }
+            return v;
+        }
+        if (mxClass == 2 || mxClass == 3) {
+            std::string objectClass;
+            if (mxClass == 3) {
+                auto cls = element(bytes, at);
+                if (!cls) {
+                    return std::unexpected(cls.error());
+                }
+                objectClass = ascii(*cls);
+            }
+            auto names = fieldNames(bytes, at);
+            if (!names) {
+                return std::unexpected(names.error());
+            }
+            if (n > kMaxElements || (!names->empty() && n > kMaxElements / names->size())) {
+                return v5_damaged(std::format("{} is a struct array of {} elements", name, n));
+            }
+            v.m_fieldNames = *names;
+            v.m_fields.assign(names->size(), {});
+            for (std::uint64_t i = 0; i < n; ++i) {
+                for (std::size_t f = 0; f < names->size(); ++f) {
+                    auto field = element(bytes, at);
+                    if (!field || field->type != 14) {
+                        return v5_damaged(std::format("field {} of {} is not an array", (*names)[f], name));
+                    }
+                    std::string unused;
+                    auto value = matrix(field->data, unused, depth + 1);
+                    if (!value) {
+                        return std::unexpected(value.error());
+                    }
+                    v.m_fields[f].push_back(*std::move(value));
+                }
+            }
+            if (mxClass == 3) {
+                // an object of a class of MATLAB's old class system: read as its class name only
+                v = MATLABValue();
+                v.m_class = MATLABClass::Unsupported;
+                v.m_className = objectClass;
+                v.m_dims = {1, 1};
+            }
+            return v;
+        }
+        if (mxClass == 5) {
+            auto ir = element(bytes, at);
+            auto jc = ir ? element(bytes, at) : ir;
+            auto pr = jc ? element(bytes, at) : jc;
+            if (!pr || v.m_dims.size() != 2) {
+                return v5_damaged(std::format("{} is a damaged sparse matrix", name));
+            }
+            const std::uint64_t rows = v.m_dims[0];
+            const std::uint64_t cols = v.m_dims[1];
+            if (cols > 0 && rows > kMaxElements / cols) {
+                return std::unexpected(Error(ErrorCode::Unsupported, std::format("MATLAB: {} is a sparse matrix of {} x {}, larger than MNE-CPP holds dense", name, rows, cols)));
+            }
+            auto rowIndex = numbers(*ir);
+            auto pointers = numbers(*jc);
+            auto values = numbers(*pr);
+            if (!rowIndex || !pointers || !values || pointers->size() < cols + 1) {
+                return v5_damaged(std::format("{} is a damaged sparse matrix", name));
+            }
+            v.m_className = logical ? "logical" : "double";
+            v.m_class = class_of(v.m_className);
+            v.m_sparse = true;
+            v.m_real.assign(rows * cols, 0.0);
+            for (std::uint64_t c = 0; c < cols; ++c) {
+                for (std::uint64_t k = whole_of((*pointers)[c], 0); k < whole_of((*pointers)[c + 1], 0) && k < values->size() && k < rowIndex->size(); ++k) {
+                    const std::uint64_t r = whole_of((*rowIndex)[k], rows);
+                    if (r < rows) {
+                        v.m_real[c * rows + r] = (*values)[k];
+                    }
+                }
+            }
+            return v;
+        }
+        // numeric, logical and char arrays: the real part, then the imaginary part
+        auto real = element(bytes, at);
+        if (!real) {
+            return std::unexpected(real.error());
+        }
+        auto values = mxClass == 4 ? characters(*real) : numbers(*real);
+        if (!values) {
+            return std::unexpected(values.error());
+        }
+        if (values->size() != n) {
+            return v5_damaged(std::format("{} holds {} values for {} elements", name, values->size(), n));
+        }
+        v.m_real = *std::move(values);
+        if (logical) {
+            v.m_className = "logical";
+            v.m_class = MATLABClass::Logical;
+        }
+        if (complex) {
+            auto imaginary = element(bytes, at);
+            auto parts = imaginary ? numbers(*imaginary) : Expected<std::vector<double>>(std::unexpected(imaginary.error()));
+            if (!parts || parts->size() != n) {
+                return v5_damaged(std::format("{} lacks its imaginary part", name));
+            }
+            v.m_imag = *std::move(parts);
+        }
+        return v;
+    }
+};
 } // namespace mne
 
 //=============================================================================================================
@@ -615,4 +966,80 @@ Expected<std::vector<std::pair<std::string, MATLABValue>>> mne::read_mat_v73(con
         variables.emplace_back(name, *std::move(value));
     }
     return variables;
+}
+
+//=============================================================================================================
+
+Expected<std::vector<std::pair<std::string, MATLABValue>>> mne::read_mat_v5(const std::filesystem::path& path)
+{
+    auto file = read_file_bytes(path);
+    if (!file) {
+        return std::unexpected(file.error());
+    }
+    const std::span<const std::byte> bytes(*file);
+    const std::string_view text(reinterpret_cast<const char*>(bytes.data()), std::min<std::size_t>(bytes.size(), 116));
+    if (bytes.size() < 128 || !text.starts_with("MATLAB 5.0 MAT-file")) {
+        if (text.starts_with("MATLAB 7.3 MAT-file")) {
+            return std::unexpected(Error(ErrorCode::Unsupported, std::format("{} is a MATLAB v7.3 MAT-file (HDF5); read it with read_mat_v73", utf8_from_path(path.filename()))));
+        }
+        return std::unexpected(Error(ErrorCode::Format, std::format("{} is not a MAT-file of level 5 (MATLAB v5 to v7; MAT v4 is not read)", utf8_from_path(path.filename()))));
+    }
+    MATLABv5Reader reader;
+    const auto order = std::to_integer<char>(bytes[126]);
+    if (order != 'I' && order != 'M') {
+        return MATLABv5Reader::v5_damaged("the header has no endian indicator");
+    }
+    // "IM" read in the order of the writer: the file is in the other byte order if it reads "MI"
+    reader.swap = (order == 'M') == (std::endian::native == std::endian::little);
+    std::vector<std::pair<std::string, MATLABValue>> variables;
+    std::size_t at = 128;
+    while (at + 8 <= bytes.size()) {
+        auto e = reader.element(bytes, at);
+        if (!e) {
+            return std::unexpected(e.error());
+        }
+        std::vector<std::byte> inflated;
+        MATLABv5Reader::Element matrix = *e;
+        if (e->type == 15) {
+            const std::size_t bound = std::min<std::size_t>(std::size_t{1} << 32, e->data.size() * 1032 + 1024);
+            auto out = deflate_decompress(e->data, 0, bound);
+            if (!out) {
+                return MATLABv5Reader::v5_damaged(std::format("a compressed variable cannot be inflated: {}", out.error().what()));
+            }
+            inflated = *std::move(out);
+            std::size_t inner = 0;
+            auto unpacked = reader.element(inflated, inner);
+            if (!unpacked) {
+                return std::unexpected(unpacked.error());
+            }
+            matrix = *unpacked;
+        }
+        if (matrix.type != 14) {
+            continue; // not a variable
+        }
+        std::string name;
+        auto value = reader.matrix(matrix.data, name, 0);
+        if (!value) {
+            return std::unexpected(value.error());
+        }
+        if (!name.empty()) { // the subsystem data has no name
+            variables.emplace_back(std::move(name), *std::move(value));
+        }
+    }
+    return variables;
+}
+
+//=============================================================================================================
+
+Expected<std::vector<std::pair<std::string, MATLABValue>>> mne::read_mat(const std::filesystem::path& path)
+{
+    // level 5 files name MATLAB 5.0 in their header; v7.3 files are HDF5 (with or without MATLAB's header)
+    std::ifstream in(path, std::ios::binary);
+    std::array<char, 128> header{};
+    in.read(header.data(), header.size());
+    const std::string_view text(header.data(), static_cast<std::size_t>(in.gcount()));
+    if (text.starts_with("MATLAB") && !text.starts_with("MATLAB 7.3")) {
+        return read_mat_v5(path);
+    }
+    return read_mat_v73(path);
 }

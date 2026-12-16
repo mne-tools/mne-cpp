@@ -7,8 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    read_raw_eeglab() and read_epochs_eeglab(): EEGLAB .set files in MATLAB v7.3 format, as MNE-Python's
- *           readers (TASK 29, T29.3).
+ * @brief    read_raw_eeglab() and read_epochs_eeglab(): EEGLAB .set files (MAT-files of MATLAB v5 to v7.3), as
+ *           MNE-Python's readers (TASK 29, T29.3).
  */
 
 #ifndef IO_EEGLAB_EEGLAB_READER_H
@@ -69,13 +69,12 @@ struct IOSHARED_EXPORT EEGLABEpochs
 
 //=============================================================================================================
 /**
- * Reads EEGLAB .set files saved in MATLAB v7.3 format (HDF5; EEGLAB uses it for large data sets), as
+ * Reads EEGLAB .set files, MAT-files of MATLAB v5 to v7 (EEGLAB's default) or of v7.3 (HDF5, for large data sets), as
  * mne.io.read_raw_eeglab: the channels of EEG.chanlocs (labels, type, positions X, Y, Z turned into MNE-Python's
  * head frame as (-Y, X, Z) and scaled by montageUnits), cal 1e-6 (EEGLAB stores µV), the data of EEG.data or of
- * the .fdt file it names, and the events of EEG.event as annotations. Older .set files (MAT v5 to v7) give
- * Unsupported.
+ * the .fdt file it names, and the events of EEG.event as annotations.
  *
- * @brief Raw data of EEGLAB .set files in MATLAB v7.3 format.
+ * @brief Raw data of EEGLAB .set files.
  *
  * @since 3.0.0
  */
@@ -119,26 +118,26 @@ private:
 
 //=============================================================================================================
 /**
- * Opens an EEGLAB .set file in MATLAB v7.3 format, like mne.io.read_raw_eeglab(path, preload=False).
+ * Opens an EEGLAB .set file, like mne.io.read_raw_eeglab(path, preload=False).
  *
  * @param[in] path      The .set file (its .fdt next to it).
  * @param[in] options   EOG channels and the unit of the positions.
  *
- * @return The raw data with its annotations; Unsupported for MAT-files before v7.3 and for epoched files.
+ * @return The raw data with its annotations; Unsupported for epoched files.
  *
  * @since 3.0.0
  */
 [[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> read_raw_eeglab(const std::filesystem::path& path, const EEGLABOptions& options = {});
 
 /**
- * Reads the epochs of an EEGLAB .set file in MATLAB v7.3 format, like mne.read_epochs_eeglab(path): the events
+ * Reads the epochs of an EEGLAB .set file, like mne.read_epochs_eeglab(path): the events
  * from EEG.epoch and EEG.event (several events of an epoch joined with "/", the latency of the first), event ids
  * in the order the names appear, tmin from EEG.xmin.
  *
  * @param[in] path      The .set file (its .fdt next to it).
  * @param[in] options   EOG channels and the unit of the positions.
  *
- * @return The epochs; Unsupported for MAT-files before v7.3, InvalidArgument for a file of one trial.
+ * @return The epochs; InvalidArgument for a file of one trial.
  *
  * @since 3.0.0
  */

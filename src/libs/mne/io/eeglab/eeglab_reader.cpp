@@ -391,11 +391,8 @@ Expected<std::filesystem::path> fdt_of(const std::filesystem::path& set, const s
 
 Expected<EEGStruct> load_set(const std::filesystem::path& path)
 {
-    auto variables = read_mat_v73(path);
+    auto variables = read_mat(path);
     if (!variables) {
-        if (variables.error().code == ErrorCode::Unsupported) {
-            return std::unexpected(Error(ErrorCode::Unsupported, std::format("{} is an EEGLAB file before MATLAB v7.3 (MAT v5), which MNE-CPP does not read yet; resave it in EEGLAB with the v7.3 option", utf8_from_path(path.filename()))));
-        }
         return std::unexpected(variables.error());
     }
     for (const auto& [name, value] : *variables) {

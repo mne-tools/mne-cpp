@@ -15,11 +15,11 @@ sidebar_position: 80
 class mne::MATLABValue
 ```
 
-A MATLAB variable of a v7.3 MAT-file: a numeric, logical or char array (its elements in MATLAB's column-major order, complex ones with their imaginary parts), a struct or struct array (the fields of each element) or a cell array, with MATLAB's dimensions.
+A MATLAB variable of a MAT-file (v5 to v7.3): a numeric, logical or char array (its elements in MATLAB's column-major order, complex ones with their imaginary parts), a struct or struct array (the fields of each element) or a cell array, with MATLAB's dimensions.
 
-Sparse matrices are read dense (`isSparse()`). Char arrays are UTF-16 in the file and UTF-8 here.
+Sparse matrices are read dense (`isSparse()`). Char arrays are UTF-16 (or UTF-8 in level 5 files) in the file and UTF-8 here.
 
-A variable of a MATLAB v7.3 MAT-file.
+A variable of a MATLAB MAT-file.
 
 ---
 

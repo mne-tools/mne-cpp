@@ -506,12 +506,18 @@
         "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_io_eeglab_python/data/eeglab_oracle.json": "98f731e1b107cdc5de401e998fe38b3f747d56be7592a39bc01c66000aa6da1f",
+        "src/tests/test_io_eeglab_python/data/classes-v5.mat": "bde937e755a66f1749878eefe31e46c3f788f44fc84ddfb053ebb1415ccd4284",
+        "src/tests/test_io_eeglab_python/data/classes-v5c.mat": "19f39f5fbe620a4a20951b6bd12560d0255682587f7531b04e7a6b836b48947f",
+        "src/tests/test_io_eeglab_python/data/eeglab_oracle.json": "7ac1a530b6e190a5f60c8d03b0f9164aca5b6aafda8d5d2d689759a12383a330",
         "src/tests/test_io_eeglab_python/data/epochs-h5.set": "bb4df6c8e4596e234610f1bf3e24a1976ee97c74b1ca6de2f8af7d4994348601",
+        "src/tests/test_io_eeglab_python/data/epochs-v5.set": "541cade9bdacd88ee6c099878066f608c6093ff64a8f356dad486ee6e2425ec2",
         "src/tests/test_io_eeglab_python/data/epochs.fdt": "42f06d049283bbf4cda4b54785bee916a8e09de87cf188c3bf1b6e329d6fe34c",
         "src/tests/test_io_eeglab_python/data/fiducials-h5.set": "b074eb9ad98d7f28e37e2d71fdf07f450dcbd7710ba439cafca0642e807b817f",
+        "src/tests/test_io_eeglab_python/data/fiducials-v5.set": "5f81ee15a324ddf2aa57217ca1d3495fac7ca3a0632a3bd87f0624247d6dfbf0",
         "src/tests/test_io_eeglab_python/data/raw-h5.set": "0d2d5b79d810e14ff41c26828b682422e2e120deca0933f0f4ec481392f6bf0c",
+        "src/tests/test_io_eeglab_python/data/raw-v5.set": "480e756e02e48dd8ea1ce94184edef5274748c20b10772524c3ed7c09532d6a0",
         "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set": "b01dedcc6c6b2b0573089e2bddde3162c4031b81556fd067d97e87f511c5f090",
+        "src/tests/test_io_eeglab_python/data/raw_fdt-v5.set": "7c386a7a585d15703a9e6c2671e640cb273c070372b082c6e8949de9ec987645",
         "src/tests/test_io_eeglab_python/data/raw_fdt.fdt": "c72e2e71cde6bff0a503fa6f702ed431ccb329c4297da7d279f060497d724ed1"
       }
     },

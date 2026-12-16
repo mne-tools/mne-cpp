@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 776 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 778 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -536,7 +536,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_dig_polhemus_isotrak** `[fn]` in [mne](/docs/api/core/) — Reads a Polhemus Isotrak file, as mne.channels.read_dig_polhemus_isotrak does.
 - **read_digitizer_data** `[fn]` in [mne](/docs/api/core/) — Reads the digitizer data (points, MRI fiducials and the head -&gt; MRI transform) of a FIFF file.
 - **read_eog_regression** `[fn]` in [mne](/docs/api/core/) — Reads the EOG regression MNE-Python saved (EOGRegression.save, read by mne.preprocessing.read_eog_regression): coef_ with the data and artifact channels its picks, exclude and picks_artifact select from info_, which the regression keeps as its info().
-- **read_epochs_eeglab** `[fn]` in [mne](/docs/api/core/) — Reads the epochs of an EEGLAB .set file in MATLAB v7.3 format, like mne.read_epochs_eeglab(path): the events from EEG.epoch and EEG.event (several events of an epoch joined with "/", the latency of the first), event ids in the order the names appear, tmin from EEG.xmin.
+- **read_epochs_eeglab** `[fn]` in [mne](/docs/api/core/) — Reads the epochs of an EEGLAB .set file, like mne.read_epochs_eeglab(path): the events from EEG.epoch and EEG.event (several events of an epoch joined with "/", the latency of the first), event ids in the order the names appear, tmin from EEG.xmin.
 - **read_events** `[fn]` in [mne](/docs/api/core/) — Reads an event file, like `mne.read_events`: a FIFF file if its name holds ".fif", text otherwise.
 - **read_events_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a text event file: one event per line as "sample [time] before after"; lines starting with '' or '#' are comments.
 - **read_events_fif** `[fn]` in [mne](/docs/api/core/) — Reads the event list of a FIFF file.
@@ -548,6 +548,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_head_surface** `[fn]` in [mne](/docs/api/core/) — Reads a head surface: the head surface of a BEM file (.fif), or a FreeSurfer surface in mm (lh.seghead, outer_skin.surf), as a BEM surface of the head (id 4) in MRI surface RAS, m.
 - **read_implantation_bids** `[fn]` in [mne](/docs/api/core/) — Read a BIDS iEEG `*_electrodes.tsv` into an implantation.
 - **read_info** `[fn]` in [mne](/docs/api/core/) — Reads the measurement info of a FIFF file, as mne.io.read_info: the FIFFB_MEAS_INFO block of its first measurement, without the data.
+- **read_mat** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of any version MATLAB writes since v5, as pymatreader.read_mat: `read_mat_v73()` for v7.3 files (HDF5), `read_mat_v5()` for the others.
+- **read_mat_v5** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of level 5, as MATLAB v5 to v7 save them (save -v6, -v7; the default before v7.3) and scipy.io.loadmat reads them: data elements in either byte order, compressed variables (zlib, v7), numeric arrays of every class, logical, char (UTF-16, UTF-8, UTF-32), sparse (read dense), struct (and struct arrays), cell arrays; function handles and objects are `MATLABClass::Unsupported` values with their class name.
 - **read_mat_v73** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MATLAB v7.3 MAT-file (MATLAB's save -v7.3), as pymatreader and h5py see them.
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix in the same text layout from a stream, e.g.
@@ -564,7 +566,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_raw_bdf** `[fn]` in [mne](/docs/api/core/) — Opens a BDF (BioSemi 24-bit) file, like mne.io.read_raw_bdf(path, preload=False).
 - **read_raw_brainvision** `[fn]` in [mne](/docs/api/core/) — Opens a BrainVision recording, like mne.io.read_raw_brainvision(path, preload=False): reads the header and marker files and keeps the binary data file for reading segments through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
 - **read_raw_edf** `[fn]` in [mne](/docs/api/core/) — Opens an EDF or EDF+ file, like mne.io.read_raw_edf(path, preload=False): reads the header and keeps the file for reading segments through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
-- **read_raw_eeglab** `[fn]` in [mne](/docs/api/core/) — Opens an EEGLAB .set file in MATLAB v7.3 format, like mne.io.read_raw_eeglab(path, preload=False).
+- **read_raw_eeglab** `[fn]` in [mne](/docs/api/core/) — Opens an EEGLAB .set file, like mne.io.read_raw_eeglab(path, preload=False).
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens a raw FIFF file, like mne.io.read_raw_fif(path, preload=False): reads the measurement info and the directory of data buffers, and keeps the file for reading segments.
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens raw FIFF data held in bytes that are not a file, e.g.
 - **read_raw_mef** `[fn]` in [mne](/docs/api/core/) — Opens a MEF 3.0 session, like mne.io.read_raw_mef(path, password=password, preload=False).

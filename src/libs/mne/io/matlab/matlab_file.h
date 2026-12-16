@@ -7,8 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    MATLABValue and read_mat_v73(): the variables of MATLAB v7.3 MAT-files, which are HDF5 files (TASK 29,
- *           T29.3).
+ * @brief    MATLABValue, read_mat_v73(), read_mat_v5() and read_mat(): the variables of MATLAB MAT-files, those of
+ *           v7.3 (HDF5 files, TASK 29, T29.3) and of level 5 (MATLAB v5 to v7).
  */
 
 #ifndef IO_MATLAB_MATLAB_FILE_H
@@ -68,12 +68,12 @@ enum class MATLABClass : std::uint8_t
 
 //=============================================================================================================
 /**
- * A MATLAB variable of a v7.3 MAT-file: a numeric, logical or char array (its elements in MATLAB's column-major
+ * A MATLAB variable of a MAT-file (v5 to v7.3): a numeric, logical or char array (its elements in MATLAB's column-major
  * order, complex ones with their imaginary parts), a struct or struct array (the fields of each element) or a
- * cell array, with MATLAB's dimensions. Sparse matrices are read dense (isSparse()). Char arrays are UTF-16 in
- * the file and UTF-8 here.
+ * cell array, with MATLAB's dimensions. Sparse matrices are read dense (isSparse()). Char arrays are UTF-16 (or
+ * UTF-8 in level 5 files) in the file and UTF-8 here.
  *
- * @brief A variable of a MATLAB v7.3 MAT-file.
+ * @brief A variable of a MATLAB MAT-file.
  *
  * @since 3.0.0
  */
@@ -107,6 +107,7 @@ public:
 
 private:
     friend struct MATLABReader;
+    friend struct MATLABv5Reader;
     MATLABClass m_class = MATLABClass::Double;
     std::string m_className = "double";
     std::vector<std::uint64_t> m_dims{0, 0};
@@ -143,6 +144,33 @@ IOSHARED_EXPORT bool is_mat_v73(const std::filesystem::path& path);
  * @since 3.0.0
  */
 IOSHARED_EXPORT Expected<std::vector<std::pair<std::string, MATLABValue>>> read_mat_v73(const std::filesystem::path& path);
+
+/**
+ * Reads the variables of a MAT-file of level 5, as MATLAB v5 to v7 save them (save -v6, -v7; the default before
+ * v7.3) and scipy.io.loadmat reads them: data elements in either byte order, compressed variables (zlib, v7), numeric
+ * arrays of every class, logical, char (UTF-16, UTF-8, UTF-32), sparse (read dense), struct (and struct arrays),
+ * cell arrays; function handles and objects are MATLABClass::Unsupported values with their class name.
+ *
+ * @param[in] path   The MAT-file.
+ *
+ * @return The variables in the order of the file; Format for a file that is not a level 5 MAT-file (MAT v4
+ *         included), Unsupported for a v7.3 MAT-file.
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT Expected<std::vector<std::pair<std::string, MATLABValue>>> read_mat_v5(const std::filesystem::path& path);
+
+/**
+ * Reads the variables of a MAT-file of any version MATLAB writes since v5, as pymatreader.read_mat: read_mat_v73()
+ * for v7.3 files (HDF5), read_mat_v5() for the others.
+ *
+ * @param[in] path   The MAT-file.
+ *
+ * @return The variables, or why the file cannot be read.
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT Expected<std::vector<std::pair<std::string, MATLABValue>>> read_mat(const std::filesystem::path& path);
 
 } // namespace mne
 

@@ -34,8 +34,8 @@ namespace mne::detail
 
 /**
  * Crops annotations to [0, end] as mne.Annotations.crop does when Raw.set_annotations sets them: in
- * datetime.timedelta, so onsets fall on whole microseconds, NaN durations count as zero, and a duration clipped
- * at the end is the difference of the two microsecond times; other durations are kept.
+ * datetime.timedelta, so onsets fall on whole microseconds, NaN durations become zero (crop rebinds them), and a
+ * duration clipped at the end is the difference of the two microsecond times; other durations are kept.
  *
  * @param[in] annotations   The annotations, onsets in seconds from the first sample.
  * @param[in] end           The end of the data in seconds (samples / sfreq).
@@ -49,14 +49,15 @@ inline Annotations crop_annotations_as_set(const Annotations& annotations, doubl
     for (std::size_t i = 0; i < annotations.size(); ++i) {
         const Annotation& a = annotations[i];
         double onsetUs = std::nearbyint(a.onset * 1e6);
-        const double offsetUs = onsetUs + std::nearbyint((std::isnan(a.duration) ? 0.0 : a.duration) * 1e6);
+        const double kept = std::isnan(a.duration) ? 0.0 : a.duration;
+        const double offsetUs = onsetUs + std::nearbyint(kept * 1e6);
         if (onsetUs > endUs || offsetUs < 0.0) {
             continue;
         }
         const bool left = onsetUs < 0.0;
         const bool right = offsetUs > endUs;
         onsetUs = left ? 0.0 : onsetUs;
-        const double duration = left || right ? ((right ? endUs : offsetUs) - onsetUs) / 1e6 : a.duration;
+        const double duration = left || right ? ((right ? endUs : offsetUs) - onsetUs) / 1e6 : kept;
         out.append(onsetUs / 1e6, duration, a.description, a.ch_names);
     }
     return out;

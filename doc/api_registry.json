@@ -18875,7 +18875,7 @@
       "python_equiv": "mne.io.read_raw_eeglab",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The RawReader of EEGLAB .set files in MATLAB v7.3 format (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+      "example_exempt_reason": "The RawReader of EEGLAB .set files (MAT-files of MATLAB v5 to v7.3, T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABEpochs",
@@ -18893,7 +18893,7 @@
       "python_equiv": "mne.read_epochs_eeglab",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The epochs read_epochs_eeglab() returns of an epoched EEGLAB file in MATLAB v7.3 format (T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+      "example_exempt_reason": "The epochs read_epochs_eeglab() returns of an epoched EEGLAB file (MATLAB v5 to v7.3, T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABOptions",
@@ -18947,7 +18947,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "A variable of a MATLAB v7.3 MAT-file (T29.3), the values read_mat_v73() gives the EEGLAB reader; exercised by test_io_eeglab_python against pymatreader's reading of the same files."
+      "example_exempt_reason": "A variable of a MATLAB MAT-file (level 5 or v7.3, T29.3), the values read_mat() gives the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
     },
     {
       "name": "SourceMorphSettings",
