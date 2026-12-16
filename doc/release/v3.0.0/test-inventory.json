@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 379,
+    "directories": 382,
     "registration": {
-      "unconditional": 374,
+      "unconditional": 377,
       "conditional": 4,
       "unregistered": 1
     },
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 4,
       "python": 17,
-      "sample-data": 56,
-      "test-data": 133
+      "sample-data": 57,
+      "test-data": 134
     },
     "gui": 3,
-    "with_qskip": 111,
+    "with_qskip": 112,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -82,6 +82,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -172,8 +173,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -457,6 +460,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -547,8 +551,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -832,6 +838,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -922,8 +929,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -1207,6 +1216,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -1297,8 +1307,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -1582,6 +1594,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -1672,8 +1685,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -1957,6 +1972,7 @@
           "test_core_epoch_extraction",
           "test_core_epochs_drop_log",
           "test_core_evoked_python",
+          "test_core_hed_python",
           "test_core_info",
           "test_core_position_set",
           "test_core_projection_python",
@@ -2047,8 +2063,10 @@
           "test_io_bids_participants",
           "test_io_dicom",
           "test_io_eeglab_python",
+          "test_io_epochs_python",
           "test_io_hdf5",
           "test_io_hdf5_fuzz",
+          "test_io_mef_python",
           "test_io_read_raw",
           "test_io_snirf_python",
           "test_launcher_background",
@@ -2923,7 +2941,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "DipoleCourses"
+      ]
     },
     {
       "name": "test_analyze_headless",
@@ -4962,6 +4982,47 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
+    },
+    {
+      "name": "test_core_hed_python",
+      "cmake": "src/tests/test_core_hed_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_core_hed_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "HEDAnnotations",
+        "HEDIssue",
+        "HEDSchema",
+        "HEDString",
+        "HEDTagEntry",
+        "HEDUnit",
+        "HEDUnitClass"
+      ]
     },
     {
       "name": "test_core_info",
@@ -10707,6 +10768,43 @@
       ]
     },
     {
+      "name": "test_io_epochs_python",
+      "cmake": "src/tests/test_io_epochs_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_epochs_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "EpochsFile"
+      ]
+    },
+    {
       "name": "test_io_hdf5",
       "cmake": "src/tests/test_io_hdf5/CMakeLists.txt",
       "registration": {
@@ -10783,6 +10881,44 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
+    },
+    {
+      "name": "test_io_mef_python",
+      "cmake": "src/tests/test_io_mef_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_mef_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "MEFReader",
+        "MEFSubject"
+      ]
     },
     {
       "name": "test_io_read_raw",

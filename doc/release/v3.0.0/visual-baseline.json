@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 115,
-    "referenced_images": 115,
+    "manifest_shots": 117,
+    "referenced_images": 117,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -268,6 +268,30 @@
       "size": [
         900,
         360
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/dipoles-refit-brain",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/dipoles-refit-courses",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        520
       ],
       "producer": "implemented",
       "consumers": [

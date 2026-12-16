@@ -15,13 +15,16 @@
       "fastcov==1.17",
       "h5io==0.2.6",
       "h5py==3.16.0",
+      "hedtools==1.3.0",
       "mne-bids==0.21.0",
       "mne==1.13.2",
       "nibabel==5.5.0",
       "numpy==2.5.5",
+      "pandas==3.1.2",
       "pip==26.2.1",
       "pylsl==1.18.6",
       "pymatreader==1.3.2",
+      "pymef==1.4.8",
       "scikit-learn==1.10.0",
       "scipy==1.18.1"
     ],
@@ -30,29 +33,29 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 437,
+    "claims": 443,
     "by_evidence": {
-      "cross-validated-static": 258,
+      "cross-validated-static": 264,
       "cross-validated-live": 1,
       "tested": 174,
       "unverified": 4
     },
     "by_claim": {
-      "equivalent": 160,
+      "equivalent": 165,
       "exceeds": 0,
-      "implemented": 180,
-      "partial": 97
+      "implemented": 183,
+      "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 76,
+        "cross-validated-static": 79,
         "cross-validated-live": 0,
         "tested": 72,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 182,
+        "cross-validated-static": 185,
         "cross-validated-live": 1,
         "tested": 102,
         "unverified": 2
@@ -78,6 +81,7 @@
         "test_core_dig_point_python",
         "test_core_epochs_drop_log",
         "test_core_evoked_python",
+        "test_core_hed_python",
         "test_core_info",
         "test_core_projection_python",
         "test_core_transform",
@@ -141,6 +145,8 @@
         "test_io_bids_copyfile_mef",
         "test_io_bids_participants",
         "test_io_eeglab_python",
+        "test_io_epochs_python",
+        "test_io_mef_python",
         "test_io_read_raw",
         "test_io_snirf_python",
         "test_lcmv_python",
@@ -195,19 +201,19 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **28.1 %",
+      "text": "parity: **28.8 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.1%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.8%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 79,
-      "text": "MNE-Python APIs at parity, ratchet floor 28.1%",
+      "text": "MNE-Python APIs at parity, ratchet floor 28.8%",
       "status": "generated-with-denominator"
     },
     {
@@ -232,6 +238,18 @@
       "path": "doc/website/docs/manual/analyze.mdx",
       "line": 490,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/website/docs/manual/analyze.mdx",
+      "line": 575,
+      "text": "48.3 % of the whitened data, as the same model in MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/website/docs/manual/analyze.mdx",
+      "line": 575,
+      "text": "0.3 % of their peak; with MNE-Python",
       "status": "unsupported"
     },
     {
@@ -274,6 +292,18 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 792,
       "text": "parity, 25.9 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 792,
+      "text": "parity, 28.8 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 792,
+      "text": "28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python",
       "status": "unsupported"
     },
     {
@@ -1717,6 +1747,36 @@
       "tolerance": "1e-14"
     },
     {
+      "source": "classes",
+      "mne_cpp": "MEFReader",
+      "python": "mne.io.read_raw_mef",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_mef_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EpochsFile",
+      "python": "mne.Epochs",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_io_epochs_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "HEDAnnotations",
+      "python": "mne.HEDAnnotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_core_hed_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
       "source": "parity",
       "mne_cpp": "mne::Epochs",
       "python": "mne.BaseEpochs",
@@ -1752,6 +1812,16 @@
       "equivalence": null,
       "test": "test_fiff_io_evoked_info",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "HEDAnnotations (HEDSchema, HEDString)",
+      "python": "mne.HEDAnnotations",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_core_hed_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",
@@ -2862,8 +2932,8 @@
       "source": "parity",
       "mne_cpp": "read_raw_eeglab(), EEGLABReader",
       "python": "mne.io.read_raw_eeglab",
-      "claimed": "partial",
-      "equivalence": null,
+      "claimed": "implemented",
+      "equivalence": "equivalent",
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-15 to 1e-12"
@@ -2896,6 +2966,16 @@
       "equivalence": null,
       "test": "test_tool_conversion_extended",
       "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "read_raw_mef() (MEFReader)",
+      "python": "mne.io.read_raw_mef",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_io_mef_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",
@@ -3555,10 +3635,20 @@
     },
     {
       "source": "parity",
+      "mne_cpp": "read_epochs() (EpochsFile)",
+      "python": "mne.read_epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_io_epochs_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
+    },
+    {
+      "source": "parity",
       "mne_cpp": "read_epochs_eeglab()",
       "python": "mne.read_epochs_eeglab",
-      "claimed": "partial",
-      "equivalence": null,
+      "claimed": "implemented",
+      "equivalence": "equivalent",
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-15 to 1e-12"

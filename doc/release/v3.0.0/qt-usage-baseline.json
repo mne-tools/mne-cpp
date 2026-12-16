@@ -98,7 +98,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 50,
+      "files": 56,
       "modules": []
     },
     "dsp": {
@@ -138,7 +138,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 102,
+      "files": 104,
       "modules": []
     },
     "io": {
@@ -146,7 +146,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 99,
+      "files": 107,
       "modules": []
     },
     "math": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 379,
+      "units": 382,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2843,6 +2843,14 @@
         "modules": []
       },
       "test_core_evoked_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_core_hed_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4130,6 +4138,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_io_epochs_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_io_hdf5": {
         "tokens": 0,
         "by_category": {},
@@ -4139,6 +4155,14 @@
         "modules": []
       },
       "test_io_hdf5_fuzz": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_mef_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

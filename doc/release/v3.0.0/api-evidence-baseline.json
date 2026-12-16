@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 614,
-    "exported_free_functions": 520,
-    "registered_classes": 887,
-    "exported_not_registered": 5,
+    "exported_classes": 626,
+    "exported_free_functions": 525,
+    "registered_classes": 898,
+    "exported_not_registered": 6,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 797,
+    "registered_with_test": 808,
     "registered_test_unresolved": 0,
-    "registered_with_example": 638,
+    "registered_with_example": 639,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 150,
+    "registered_with_python_equiv": 153,
     "registered_without_api_page": 0,
-    "with_snippet": 688,
-    "public_api_units": 892,
-    "example_eligible": 640,
-    "example_exempt": 252,
-    "eligible_backed_by_registry_example": 635,
-    "eligible_used_by_some_example": 15,
+    "with_snippet": 690,
+    "public_api_units": 904,
+    "example_eligible": 642,
+    "example_exempt": 262,
+    "eligible_backed_by_registry_example": 636,
+    "eligible_used_by_some_example": 16,
     "examples_on_disk": 95,
     "examples_built": 95
   },
@@ -63,13 +63,13 @@
       "with_snippet": 21
     },
     "core": {
-      "public": 32,
-      "registered": 32,
-      "with_test": 14,
-      "eligible": 30,
-      "eligible_with_registry_example": 30,
-      "eligible_used_by_example": 0,
-      "with_snippet": 31
+      "public": 39,
+      "registered": 39,
+      "with_test": 21,
+      "eligible": 31,
+      "eligible_with_registry_example": 31,
+      "eligible_used_by_example": 1,
+      "with_snippet": 32
     },
     "dsp": {
       "public": 75,
@@ -108,19 +108,19 @@
       "with_snippet": 27
     },
     "inv": {
-      "public": 54,
-      "registered": 51,
-      "with_test": 35,
+      "public": 55,
+      "registered": 52,
+      "with_test": 36,
       "eligible": 47,
       "eligible_with_registry_example": 44,
       "eligible_used_by_example": 0,
-      "with_snippet": 48
+      "with_snippet": 49
     },
     "io": {
-      "public": 53,
-      "registered": 53,
-      "with_test": 35,
-      "eligible": 35,
+      "public": 57,
+      "registered": 56,
+      "with_test": 38,
+      "eligible": 36,
       "eligible_with_registry_example": 35,
       "eligible_used_by_example": 2,
       "with_snippet": 39
@@ -1047,6 +1047,16 @@
     {
       "name": "channel_index",
       "header": "core/channel_name.h",
+      "library": "core"
+    },
+    {
+      "name": "load_hed_schema",
+      "header": "core/hed_schema.h",
+      "library": "core"
+    },
+    {
+      "name": "printable_hed_issues",
+      "header": "core/hed_string.h",
       "library": "core"
     },
     {
@@ -2050,6 +2060,11 @@
       "library": "inv"
     },
     {
+      "name": "split_gof",
+      "header": "inv/dipole_fit/detail/split_gof.h",
+      "library": "inv"
+    },
+    {
       "name": "apply_inverse_epochs",
       "header": "inv/inv_convenience.h",
       "library": "inv"
@@ -2216,6 +2231,16 @@
     },
     {
       "name": "read_mat_v73",
+      "header": "io/matlab/matlab_file.h",
+      "library": "io"
+    },
+    {
+      "name": "read_mat_v5",
+      "header": "io/matlab/matlab_file.h",
+      "library": "io"
+    },
+    {
+      "name": "read_mat",
       "header": "io/matlab/matlab_file.h",
       "library": "io"
     },
@@ -6807,6 +6832,143 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "HEDAnnotations",
+      "header": "core/hed_annotations.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": "ex_core_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_core_api"
+      ],
+      "snippets": [
+        "ex_core_api/main.cpp#hed_annotations_usage"
+      ],
+      "api_page": "doc/website/docs/api/core/hed-annotations.mdx",
+      "python_equiv": "mne.HEDAnnotations",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HEDSchema",
+      "header": "core/hed_schema.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-schema.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The HED schema HEDAnnotations validates against, read from the bundled HED 8.3.0 XML (resources/hed) as hedtools reads it; exercised by test_core_hed_python."
+    },
+    {
+      "name": "HEDTagEntry",
+      "header": "core/hed_schema.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-tag-entry.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain record of one tag of a HEDSchema; exercised by test_core_hed_python."
+    },
+    {
+      "name": "HEDUnit",
+      "header": "core/hed_schema.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-unit.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain record of one unit of a HEDSchema; exercised by test_core_hed_python."
+    },
+    {
+      "name": "HEDUnitClass",
+      "header": "core/hed_schema.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-unit-class.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain record of one unit class of a HEDSchema with its derived unit forms; exercised by test_core_hed_python."
+    },
+    {
+      "name": "HEDIssue",
+      "header": "core/hed_string.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-issue.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain record of one validation error of a HEDString (code and message as hedtools reports them); exercised by test_core_hed_python."
+    },
+    {
+      "name": "HEDString",
+      "header": "core/hed_string.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_core_hed_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/core/hed-string.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A HED string split, validated and sorted as hed.HedString of hedtools, which mne.HEDAnnotations uses; compared with hedtools 1.3.0 on 4460 strings in test_core_hed_python."
     },
     {
       "name": "DeviceInfo",
@@ -12257,6 +12419,27 @@
       "exempt_reason": null
     },
     {
+      "name": "DipoleCourses",
+      "header": "inv/dipole_fit/dipole_fit.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_analyze_dipoles",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/dipole-courses.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The amplitudes and goodness of fit DipoleFit::calculateFixedFit() finds for dipoles of fixed place fitted together (xfit's multi-dipole model), which MNE Analyze's analyze.dipoles.refit shows; compared with MNE-Python's fixed-position fits and _split_gof in test_analyze_dipoles."
+    },
+    {
       "name": "DipoleFit",
       "header": "inv/dipole_fit/dipole_fit.h",
       "library": "inv",
@@ -13686,7 +13869,7 @@
       "api_page": "doc/website/docs/api/io/eeglab-epochs.mdx",
       "python_equiv": "mne.read_epochs_eeglab",
       "example_eligible": false,
-      "exempt_reason": "registry: The epochs read_epochs_eeglab() returns of an epoched EEGLAB file in MATLAB v7.3 format (T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+      "exempt_reason": "registry: The epochs read_epochs_eeglab() returns of an epoched EEGLAB file (MATLAB v5 to v7.3, T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABOptions",
@@ -13724,7 +13907,7 @@
       "api_page": "doc/website/docs/api/io/eeglab-reader.mdx",
       "python_equiv": "mne.io.read_raw_eeglab",
       "example_eligible": false,
-      "exempt_reason": "registry: The RawReader of EEGLAB .set files in MATLAB v7.3 format (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+      "exempt_reason": "registry: The RawReader of EEGLAB .set files (MAT-files of MATLAB v5 to v7.3, T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
     },
     {
       "name": "FIFFDataRef",
@@ -13790,6 +13973,27 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "EpochsFile",
+      "header": "io/fiff/fiff_epochs_io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_epochs_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_read_epochs"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/epochs-file.mdx",
+      "python_equiv": "mne.Epochs",
+      "example_eligible": false,
+      "exempt_reason": "registry: The epochs read_epochs() and read_epochs_bids() return with their events, metadata and annotations; compared with MNE-Python's read_epochs and mne-bids' read_epochs_bids in test_io_epochs_python."
     },
     {
       "name": "FIFFExplain",
@@ -14309,7 +14513,64 @@
       "api_page": "doc/website/docs/api/io/matlab-value.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: A variable of a MATLAB v7.3 MAT-file (T29.3), the values read_mat_v73() gives the EEGLAB reader; exercised by test_io_eeglab_python against pymatreader's reading of the same files."
+      "exempt_reason": "registry: A variable of a MATLAB MAT-file (level 5 or v7.3, T29.3), the values read_mat() gives the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
+    },
+    {
+      "name": "AES128",
+      "header": "io/mef/aes128_p.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": false,
+      "registry_status": null,
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MEFReader",
+      "header": "io/mef/mef_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_mef_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/mef-reader.mdx",
+      "python_equiv": "mne.io.read_raw_mef",
+      "example_eligible": false,
+      "exempt_reason": "registry: The RawReader of MEF 3.0 sessions, which read_raw() opens like every other format; compared with MNE-Python's read_raw_mef (pymef) in test_io_mef_python."
+    },
+    {
+      "name": "MEFSubject",
+      "header": "io/mef/mef_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_mef_python",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/mef-subject.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain record of the subject of a MEF 3 session (subject_info of MNE-Python's read_raw_mef); exercised by test_io_mef_python."
     },
     {
       "name": "RawReader",
