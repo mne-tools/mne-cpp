@@ -25,14 +25,19 @@ MNE-Python stores, the annotations, reject and flat, and the data: its SHA-256 (
 it is computed (projected, or read from EDF), the values of the first three epochs and per channel the sum and the
 largest magnitude over all epochs.
 
+"bids_variants" holds what mne-bids reads from copies of bids/ with other sidecars (events.tsv, scans.tsv,
+channels.tsv; see VARIANTS), with the files that differ.
+
 Run from this directory with the pinned reference environment (with pandas and mne-bids):
 
-    python make_epochs_oracle.py
+    python make_epochs_oracle.py              # everything
+    python make_epochs_oracle.py --variants   # only the variants of the BIDS dataset
 """
 
 import hashlib
 import json
 import shutil
+import tempfile
 import sys
 from pathlib import Path
 
@@ -205,6 +210,78 @@ def write_bids():
         "5.75\t0.5\tstop\t2\t1150\n")
 
 
+# Variants of the BIDS dataset that exercise the sidecars: each replaces (or with None removes) files of a copy of bids/
+# and reads one recording; the test writes the same files into its own copy
+VARIANTS = {
+    # events.tsv: a type of several values becomes type/value, rows without onset or type are left out, a trial
+    # beyond the end of the recording is dropped
+    "events-values": ("eeg/tiles.edf", {"sub-01/eeg/sub-01_task-tiles_events.tsv":
+                      "onset\tduration\ttrial_type\tvalue\n0.5\t0.5\tgo\t1\n1.25\t0.5\tstop\t2\n2.0\t0.5\tgo\t3\n"
+                      "n/a\t0.5\tgo\t1\n4.0\t0.5\tn/a\t5\n5.75\t0.5\tstop\t2\n"}),
+    # stim_type instead of trial_type, no value
+    "events-stim-type": ("eeg/tiles.edf", {"sub-01/eeg/sub-01_task-tiles_events.tsv":
+                         "onset\tduration\tstim_type\n0.5\t0.5\tface\n1.5\t0.5\thouse\n3.0\t0.5\tface\n"}),
+    # trial_type without a value in any row: the value names the trials
+    "events-codes": ("eeg/tiles.edf", {"sub-01/eeg/sub-01_task-tiles_events.tsv":
+                     "onset\tduration\ttrial_type\tvalue\n0.5\t0.5\tn/a\t7\n2.5\t0.5\tn/a\t8\n"}),
+    # no column that names the trials
+    "events-unnamed": ("eeg/tiles.edf", {"sub-01/eeg/sub-01_task-tiles_events.tsv":
+                       "onset\tduration\n1.0\t0.5\n2.0\t0.5\n"}),
+    # FieldTrip's begSample (1-based) instead of sample
+    "events-begsample": ("eeg/tiles.edf", {"sub-01/eeg/sub-01_task-tiles_events.tsv":
+                         "onset\tduration\ttrial_type\tbegSample\n0.5\t0.5\tgo\t101\n2.0\t0.5\tstop\t401\n"}),
+    # scans.tsv: an acquisition time with an offset from UTC, an impossible date, a recording it does not list
+    "scans-offset": ("meg/audvis.fif", {"sub-01/sub-01_scans.tsv":
+                     "filename\tacq_time\nmeg/sub-01_task-audvis_meg.fif\t2021-03-04T07:06:07.25+02:00\n"}),
+    "scans-invalid": ("meg/audvis.fif", {"sub-01/sub-01_scans.tsv":
+                      "filename\tacq_time\nmeg/sub-01_task-audvis_meg.fif\t2021-02-30T05:06:07\n"}),
+    "scans-unlisted": ("meg/audvis.fif", {"sub-01/sub-01_scans.tsv":
+                       "filename\tacq_time\neeg/sub-01_task-tiles_eeg.edf\t2021-03-04T05:06:07Z\n"}),
+    # channels.tsv without the stimulus channel (dropped from the data), with a type and a unit BIDS does not know;
+    # the same in another order, which mne-bids refuses (on_ch_mismatch="raise")
+    "channels-no-stim": ("meg/audvis.fif", {"sub-01/meg/sub-01_task-audvis_channels.tsv": "no-stim"}),
+    "channels-other-order": ("meg/audvis.fif", {"sub-01/meg/sub-01_task-audvis_channels.tsv": "other-order"}),
+}
+
+
+def variant_channels(root, order):
+    """A channels.tsv made from the one of bids/: without STI 014, EOG 061 of type BLINK in volt, reversed or not."""
+    rows = (root / "sub-01" / "meg" / "sub-01_task-audvis_channels.tsv").read_text().splitlines()
+    body = [r for r in rows[1:] if not r.startswith("STI 014")]
+    body = [r.replace("VEOG", "BLINK").replace("\tV\t", "\tvolt\t") if r.startswith("EOG 061") else r for r in body]
+    if order == "other-order":
+        body = body[::-1]
+    return "\n".join([rows[0]] + body) + "\n"
+
+
+def read_variants():
+    out = {}
+    for key, (recording, files) in VARIANTS.items():
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "bids"
+            shutil.copytree(HERE / "bids", root)
+            written = {}
+            for rel, content in files.items():
+                if content in ("no-stim", "other-order"):
+                    content = variant_channels(HERE / "bids", content)
+                (root / rel).write_text(content)
+                written[rel] = content
+            datatype, rest = recording.split("/")
+            task, ext = rest.split(".")
+            path = BIDSPath(root=root, subject="01", task=task, datatype=datatype, suffix=datatype,
+                            extension="." + ext)
+            try:
+                expected = describe(read_epochs_bids(path), with_values=True)
+                if ext == "fif":  # the values of these epochs are checked with bids/; here their sums suffice
+                    expected["data_head"] = []
+            except Exception as error:  # mne-bids refuses the recording
+                expected = {"error": type(error).__name__, "message": str(error)}
+            out[key] = {"recording": recording, "files": written, "expected": expected}
+            print(key, expected.get("error", f"{len(expected.get('events', [])) // 3} epochs, event_id "
+                                             f"{expected.get('event_id')}, meas_date {expected.get('meas_date_us')}"))
+    return out
+
+
 def main():
     make_epochs(True).save(HERE / "sample-epo.fif", overwrite=True)
     make_epochs(False).save(HERE / "noproj-epo.fif", overwrite=True, fmt="double")
@@ -219,8 +296,14 @@ def main():
         path = BIDSPath(root=HERE / "bids", subject="01", task=task, datatype=datatype, suffix=datatype,
                         extension=ext)
         oracle["bids"][f"{datatype}/{task}{ext}"] = describe(read_epochs_bids(path), with_values=True)
+    oracle["bids_variants"] = read_variants()
     (HERE / "epochs_oracle.json").write_text(json.dumps(oracle, indent=None) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--variants"]:  # only the variants, the committed files and the rest of the oracle kept
+        current = json.loads((HERE / "epochs_oracle.json").read_text(encoding="utf-8"))
+        current["bids_variants"] = read_variants()
+        (HERE / "epochs_oracle.json").write_text(json.dumps(current, indent=None) + "\n", encoding="utf-8")
+    else:
+        main()

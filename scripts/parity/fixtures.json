@@ -551,7 +551,7 @@
         "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.fif": "6c1b98167eb73e0905188e9673674022c8f09c9a26cc1a7be5fde7baafa7a6d2",
         "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.json": "49b055983c4ffcd845109b4f0ba830088910544f218bac99c64fcacc7fdb5a87",
         "src/tests/test_io_epochs_python/data/bids/sub-01/sub-01_scans.tsv": "742cc8852d052ec69fd246d34d7abe88a193d6813beca626c672a0e58d93cd0e",
-        "src/tests/test_io_epochs_python/data/epochs_oracle.json": "78752c62dba79eec592fa92ed93360827318c1f91ee70626e7d5b194b649a7ed",
+        "src/tests/test_io_epochs_python/data/epochs_oracle.json": "bdcb77eeb286d8ac2fcbbd34a0c5ff0816a38705f13f626497a1c83eb22ec186",
         "src/tests/test_io_epochs_python/data/noproj-epo.fif": "f422258ce665211898a07404c4761619192e7002bc676de4fb93976f1b08e895",
         "src/tests/test_io_epochs_python/data/sample-epo.fif": "6c1b98167eb73e0905188e9673674022c8f09c9a26cc1a7be5fde7baafa7a6d2"
       }

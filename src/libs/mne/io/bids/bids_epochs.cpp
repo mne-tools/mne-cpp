@@ -185,14 +185,8 @@ Expected<void> apply_channels(EpochsFile& epochs, const std::filesystem::path& p
     if (names.size() != info.ch_names.size()) {
         Log::warning("{} lists {} channels, the data has {}", utf8_from_path(path.filename()), names.size(), info.ch_names.size());
     } else if (!std::ranges::equal(names, info.ch_names)) {
-        // mne-bids with on_ch_mismatch="raise": the names must be the same set; then the sidecar's are kept by name
-        std::vector<std::string> a = names;
-        std::vector<std::string> b(info.ch_names.begin(), info.ch_names.end());
-        std::ranges::sort(a);
-        std::ranges::sort(b);
-        if (a != b) {
-            return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("the channels of {} are not those of the data", utf8_from_path(path.filename()))));
-        }
+        // mne-bids with on_ch_mismatch="raise": the same names in the same order
+        return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("the channels of {} are not those of the data in their order", utf8_from_path(path.filename()))));
     }
     const std::vector<std::string> types = tsv.column("type");
     for (std::size_t i = 0; i < names.size(); ++i) {

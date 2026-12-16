@@ -32,7 +32,11 @@
 #include <mne/core/info.h>
 #include <mne/io/bids/bids_epochs.h>
 #include <mne/io/bids/bids_path.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
 #include <mne/io/fiff/fiff_epochs_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -49,10 +53,13 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -317,6 +324,61 @@ std::string check(const EpochsFile& e, const JSONObject& o, bool exactData)
     return {};
 }
 
+/**
+ * A copy of the FIFF file @p from in which @p change gives what replaces each tag: the tag itself, others, or nothing.
+ * Blocks are tags too; the copy has no directory, so it is read tag by tag.
+ */
+void rewrite(const std::filesystem::path& from, const std::filesystem::path& to, const std::function<std::vector<FIFFTag>(FIFFTag&)>& change)
+{
+    auto in = FIFFStream::open(from);
+    auto out = FIFFStream::start_file(to);
+    if (!in || !out) {
+        return;
+    }
+    for (const FIFFDirEntry& entry : in->dir()) {
+        if (entry.kind == FIFF_FILE_ID || entry.kind == FIFF_DIR_POINTER || entry.kind == FIFF_DIR || entry.kind == FIFF_FREE_LIST) {
+            continue;
+        }
+        std::optional<FIFFTag> tag = in->read_tag(entry.pos);
+        if (!tag) {
+            continue;
+        }
+        for (const FIFFTag& written : change(*tag)) {
+            out->write_tag(written);
+        }
+    }
+    out->end_file();
+}
+
+/** A tag of one 32-bit integer. */
+FIFFTag int_tag(fiff_int_t kind, std::int32_t value)
+{
+    FIFFTag tag;
+    tag.kind = kind;
+    tag.type = FIFFT_INT;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.resize(4);
+    std::memcpy(tag.data(), &value, 4);
+    return tag;
+}
+
+/** A tag of a string. */
+FIFFTag string_tag(fiff_int_t kind, std::string_view text)
+{
+    FIFFTag tag;
+    tag.kind = kind;
+    tag.type = FIFFT_STRING;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.assign(std::as_bytes(std::span(text.data(), text.size())));
+    return tag;
+}
+
+/** Whether @p tag starts or ends a block of @p block. */
+bool bounds(const FIFFTag& tag, fiff_int_t block)
+{
+    return (tag.kind == FIFF_BLOCK_START || tag.kind == FIFF_BLOCK_END) && tag.size() >= 4 && *tag.to_int() == block;
+}
+
 BIDSPath bids_path(const std::string& key)
 {
     // "datatype/task.ext"
@@ -371,6 +433,168 @@ public:
         }
     }
 
+    void readsBidsVariantsLikeMneBids()
+    {
+        // Copies of bids/ with other events.tsv, scans.tsv and channels.tsv, read as mne-bids reads them (or refused)
+        const JSONObject& variants = oracle()["bids_variants"].to_object();
+        MNE_VERIFY(variants.size() >= std::size_t{10});
+        for (const auto& member : variants) {
+            const std::string key(member.key());
+            const JSONObject& variant = member.value().to_object();
+            const TemporaryDirectory dir;
+            std::filesystem::copy(kData / "bids", dir.path() / "bids", std::filesystem::copy_options::recursive);
+            for (const auto& file : variant["files"].to_object()) {
+                std::ofstream(dir.path() / "bids" / path_from_utf8(std::string(file.key())), std::ios::binary) << file.value().to_string();
+            }
+            BIDSPath path = bids_path(variant["recording"].to_std_string());
+            path.set_root(dir.path() / "bids");
+            auto read = read_epochs_bids(path);
+            const JSONObject& expected = variant["expected"].to_object();
+            if (expected.contains("error")) {
+                MNE_VERIFY2(!read.has_value(), (key + ": read, mne-bids refuses it: " + expected["message"].to_std_string()).c_str());
+                continue;
+            }
+            MNE_VERIFY2(read.has_value(), (key + ": " + (read ? std::string() : read.error().what())).c_str());
+            if (read) {
+                const std::string diff = check(*read, expected, false);
+                MNE_VERIFY2(diff.empty(), (key + ": " + diff).c_str());
+            }
+        }
+    }
+
+    void readsAndRefusesChangedFiffFiles()
+    {
+        // sample-epo.fif rewritten tag by tag: the forms MNE-Python reads (old block kinds, no event names, no
+        // selection or drop log, events with negative samples) and damaged files
+        const TemporaryDirectory dir;
+        const std::filesystem::path original = kData / "sample-epo.fif";
+        const auto want = read_epochs(original);
+        MNE_VERIFY(want.has_value());
+        int n = 0;
+        const auto changed = [&](const std::function<std::vector<FIFFTag>(FIFFTag&)>& change) {
+            const std::filesystem::path path = dir.file_path(std::format("changed{}-epo.fif", n++));
+            rewrite(original, path, change);
+            return read_epochs(path);
+        };
+        const auto keep = [](FIFFTag& tag) {
+            return std::vector<FIFFTag>{tag};
+        };
+        // The same epochs: the data, calibrated and projected by MNE-CPP, within 1e-12 of the largest magnitude
+        const auto same = [&want](const Expected<EpochsFile>& got) {
+            if (!got || got->epochs.size() != want->epochs.size() || got->info.ch_names != want->info.ch_names || got->events != want->events || got->eventId != want->eventId || got->times != want->times || got->epochs.selection != want->epochs.selection) {
+                return false;
+            }
+            const std::vector<double> mine = flat_data(*got);
+            const std::vector<double> theirs = flat_data(*want);
+            double largest = 0.0;
+            double worst = 0.0;
+            for (std::size_t i = 0; i < mine.size() && i < theirs.size(); ++i) {
+                largest = std::max(largest, std::abs(theirs[i]));
+                worst = std::max(worst, std::abs(mine[i] - theirs[i]));
+            }
+            return mine.size() == theirs.size() && worst <= 1e-12 * largest;
+        };
+        MNE_VERIFY(same(changed(keep)));
+
+        // MNE-Python before 0.11: the epochs block 122 and the baseline tags 304 and 305
+        const auto read122 = changed([](FIFFTag& tag) {
+            if (bounds(tag, FIFFB_MNE_EPOCHS)) {
+                return std::vector<FIFFTag>{int_tag(tag.kind, 122)};
+            }
+            if (tag.kind == FIFF_MNE_BASELINE_MIN || tag.kind == FIFF_MNE_BASELINE_MAX) {
+                tag.kind = tag.kind == FIFF_MNE_BASELINE_MIN ? 304 : 305;
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_VERIFY(same(read122) && read122->baselineMin == want->baselineMin && read122->baselineMax == want->baselineMax);
+
+        // Without names the ids name the events (str(id), sorted); without selection and drop log: every epoch kept
+        bool inEvents = false;
+        const auto plain = changed([&inEvents](FIFFTag& tag) {
+            if (bounds(tag, FIFFB_MNE_EVENTS)) {
+                inEvents = tag.kind == FIFF_BLOCK_START;
+            }
+            if ((inEvents && tag.kind == FIFF_DESCRIPTION) || tag.kind == FIFF_MNE_EPOCHS_SELECTION || tag.kind == FIFF_MNE_EPOCHS_DROP_LOG) {
+                return std::vector<FIFFTag>{};
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_VERIFY(plain.has_value());
+        if (plain) {
+            std::vector<std::pair<std::string, int>> ids;
+            for (const auto& [name, id] : want->eventId) {
+                ids.emplace_back(std::to_string(id), id);
+            }
+            std::ranges::sort(ids, {}, &std::pair<std::string, int>::second);
+            MNE_VERIFY(plain->eventId == ids);
+            MNE_COMPARE(plain->epochs.selection.size(), want->epochs.size());
+            MNE_COMPARE(plain->epochs.selection.back(), static_cast<int>(want->epochs.size()) - 1);
+            MNE_VERIFY(std::ranges::all_of(plain->epochs.drop_log, [](const auto& reasons) { return reasons.empty(); }));
+        }
+
+        // Events with a negative sample: numbered 1, 2, ... as MNE-Python does ("Incorrect events detected on disk")
+        const auto negative = changed([](FIFFTag& tag) {
+            if (tag.kind == FIFF_MNE_EVENT_LIST && tag.size() >= 12) {
+                const std::int32_t below = -5;
+                std::memcpy(tag.data(), &below, 4);
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_VERIFY(negative.has_value());
+        if (negative) {
+            for (Eigen::Index i = 0; i < negative->events.rows(); ++i) {
+                MNE_COMPARE(negative->events(i, 0), static_cast<int>(i) + 1);
+            }
+        }
+
+        // Damaged or not read: no measurement info, continued in another file, a broken event list, metadata or drop
+        // log, no epochs block, no first sample, complex or integer epochs, fewer samples than the epochs need
+        int skip = 0;
+        const auto noInfo = changed([&skip](FIFFTag& tag) {
+            if (bounds(tag, FIFFB_MEAS_INFO)) {
+                skip += tag.kind == FIFF_BLOCK_START ? 1 : -1;
+                return std::vector<FIFFTag>{};
+            }
+            return skip > 0 ? std::vector<FIFFTag>{} : std::vector<FIFFTag>{tag};
+        });
+        MNE_COMPARE(noInfo.error().code, ErrorCode::Format);
+        bool referenced = false;
+        const auto continued = changed([&referenced](FIFFTag& tag) {
+            if (!referenced && bounds(tag, FIFFB_MEAS) && tag.kind == FIFF_BLOCK_START) {
+                referenced = true;
+                return std::vector<FIFFTag>{tag, int_tag(FIFF_BLOCK_START, FIFFB_REF), int_tag(FIFF_REF_ROLE, FIFFV_ROLE_NEXT_FILE), int_tag(FIFF_BLOCK_END, FIFFB_REF)};
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_COMPARE(continued.error().code, ErrorCode::Unsupported);
+        const auto broken = [&](fiff_int_t kind, const std::function<void(FIFFTag&)>& damage) {
+            return changed([kind, &damage](FIFFTag& tag) {
+                if (tag.kind == kind) {
+                    damage(tag);
+                }
+                return std::vector<FIFFTag>{tag};
+            });
+        };
+        MNE_COMPARE(broken(FIFF_MNE_EVENT_LIST, [](FIFFTag& tag) { tag.resize(8); }).error().code, ErrorCode::Format);
+        MNE_COMPARE(broken(FIFF_MNE_EPOCHS_DROP_LOG, [](FIFFTag& tag) { tag = string_tag(tag.kind, "{}"); }).error().code, ErrorCode::Format);
+        MNE_COMPARE(broken(FIFF_FIRST_SAMPLE, [](FIFFTag& tag) { tag.kind = FIFF_NOP; }).error().code, ErrorCode::Format);
+        MNE_COMPARE(broken(FIFF_LAST_SAMPLE, [](FIFFTag& tag) { *reinterpret_cast<std::int32_t*>(tag.data()) += 1; }).error().code, ErrorCode::Format);
+        MNE_COMPARE(broken(FIFF_EPOCH, [](FIFFTag& tag) { tag.type = FIFFT_MATRIX | FIFFT_COMPLEX_FLOAT; }).error().code, ErrorCode::Unsupported);
+        MNE_COMPARE(broken(FIFF_EPOCH, [](FIFFTag& tag) { tag.type = FIFFT_MATRIX | FIFFT_INT; }).error().code, ErrorCode::Format);
+        bool inMetadata = false;
+        const auto metadata = changed([&inMetadata](FIFFTag& tag) {
+            if (bounds(tag, FIFFB_MNE_METADATA)) {
+                inMetadata = tag.kind == FIFF_BLOCK_START;
+            } else if (inMetadata && tag.kind == FIFF_DESCRIPTION) {
+                return std::vector<FIFFTag>{string_tag(FIFF_DESCRIPTION, "{\"trial\": 1}")};
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_COMPARE(metadata.error().code, ErrorCode::Format);
+        const auto noEpochs = changed([](FIFFTag& tag) { return bounds(tag, FIFFB_MNE_EPOCHS) ? std::vector<FIFFTag>{int_tag(tag.kind, 999)} : std::vector<FIFFTag>{tag}; });
+        MNE_COMPARE(noEpochs.error().code, ErrorCode::Format);
+    }
+
     void refusesOtherFiles()
     {
         const TemporaryDirectory dir;
@@ -416,4 +640,4 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoEpochsPython, MNE_TEST(readsEpochsLikeMnePython), MNE_TEST(readsBidsEpochsLikeMneBids), MNE_TEST(refusesOtherFiles))
+MNE_TEST_MAIN(TestIoEpochsPython, MNE_TEST(readsEpochsLikeMnePython), MNE_TEST(readsBidsEpochsLikeMneBids), MNE_TEST(readsBidsVariantsLikeMneBids), MNE_TEST(readsAndRefusesChangedFiffFiles), MNE_TEST(refusesOtherFiles))
