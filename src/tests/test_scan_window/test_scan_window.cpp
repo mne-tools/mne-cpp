@@ -1234,7 +1234,9 @@ void TestScanWindow::recordsReviewsAndAsksBeforeClosing()
         MNE_SKIP("no running setup");
     }
     m_window->trigger("record.toggle");
-    MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
+    const bool recording = pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s);
+    // What the window knows when the recording does not start (seen once on Windows CI)
+    MNE_VERIFY2(recording, recording ? "" : JSONDocument(m_window->status()).to_json(JSONDocument::Compact).substr(0, 3000).c_str());
     MNE_COMPARE(m_window->shell().recording(), RecordingState::Recording);
     // Without a digitization and a head position the recording is made and says so (D36, D59)
     const std::vector<std::string> toasts = m_window->shell().toasts();
