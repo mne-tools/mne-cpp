@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **217**, of which **138** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
-- Partial: **97**
-- Missing: **133**
+- Implemented: **222**, of which **143** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Partial: **95**
+- Missing: **130**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **59.4%** of 447 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **60.3%** of 447 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -20,11 +20,11 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| I/O & Readers | 19 | 9 | 5 | 37 | 0 | 61 |
-| Core Data Containers | 42 | 27 | 14 | 5 | 3 | 64 |
+| I/O & Readers | 22 | 12 | 3 | 36 | 0 | 61 |
+| Core Data Containers | 43 | 28 | 14 | 4 | 3 | 64 |
 | Preprocessing & Artifacts | 19 | 11 | 9 | 16 | 1 | 45 |
 | Channels & Montages | 16 | 9 | 10 | 16 | 1 | 43 |
-| Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
+| Epochs & Evoked | 13 | 11 | 2 | 1 | 0 | 16 |
 | Covariance & Whitening | 6 | 2 | 1 | 0 | 0 | 7 |
 | Forward Modelling | 25 | 17 | 9 | 1 | 0 | 35 |
 | Inverse & Source Estimation | 35 | 23 | 12 | 13 | 0 | 60 |
@@ -45,8 +45,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.get_channel_type_constants` | partial | FIFFV_MEG_CH | macros only; no name→constants map |
 | `mne.io.read_epochs_eeglab` | partial | read_epochs_eeglab() | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.io.read_raw` | partial | read_raw | dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
-| `mne.io.read_raw_eeglab` | partial | read_raw_eeglab(), EEGLABReader | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
-| `mne.read_epochs_eeglab` | partial | read_epochs_eeglab() | .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.concatenate_raws` | missing | — | no API joins recordings end to end |
 | `mne.export.export_epochs` | missing | — | only mne_epochs2mat (.mat output) |
 | `mne.export.export_evokeds` | missing | — |  |
@@ -70,7 +68,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.io.read_raw_fil` | missing | — | FIL OPM reader not ported |
 | `mne.io.read_raw_gdf` | missing | — | GDF reader not ported |
 | `mne.io.read_raw_hitachi` | missing | — | Hitachi fNIRS reader not ported |
-| `mne.io.read_raw_mef` | missing | — | MEF3 reader not ported |
 | `mne.io.read_raw_nedf` | missing | — | NEDF reader not ported |
 | `mne.io.read_raw_neuralynx` | missing | — | Neuralynx reader not ported |
 | `mne.io.read_raw_nicolet` | missing | — | Nicolet reader not ported |
@@ -104,7 +101,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.vertex_to_mni` | partial | TransformSet::headToMni | head points only; no vertex/surface-RAS input |
 | `mne.write_label` | partial | writeLabel | tool-private writer; Label has no write |
 | `mne.BiHemiLabel` | missing | — | Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170) |
-| `mne.HEDAnnotations` | missing | — | no HED tags on annotations |
 | `mne.random_parcellation` | missing | — | random parcellation not ported |
 | `mne.read_lta` | missing | — | FreeSurfer LTA transform reader not ported |
 | `mne.write_labels_to_annot` | missing | — | no .annot writer |
@@ -177,7 +173,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.BaseEpochs` | partial | mne::Epochs | no crop/resample/save/metadata |
 | `mne.EpochsArray` | partial | mne::EpochData, mne::Epochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
 | `mne.AcqParserFIF` | missing | — | Elekta acquisition-parameter parser not ported |
-| `mne.read_epochs` | missing | — | no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data |
 
 ### Covariance & Whitening
 
@@ -335,5 +330,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-217 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+222 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

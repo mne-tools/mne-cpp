@@ -126,22 +126,22 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 264,
-   "partial": 268,
-   "missing": 408,
+   "parity": 271,
+   "partial": 265,
+   "missing": 404,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 28.1,
+  "parity_share": 28.8,
   "by_area": {
    "io": {
-    "parity": 10,
-    "partial": 14,
-    "missing": 28,
+    "parity": 13,
+    "partial": 12,
+    "missing": 27,
     "out-of-scope": 3,
     "total": 55,
     "in_scope": 52,
-    "parity_share": 19.2
+    "parity_share": 25.0
    },
    "info": {
     "parity": 21,
@@ -162,13 +162,13 @@
     "parity_share": 60.0
    },
    "epochs": {
-    "parity": 24,
+    "parity": 26,
     "partial": 42,
-    "missing": 63,
+    "missing": 61,
     "out-of-scope": 14,
     "total": 143,
     "in_scope": 129,
-    "parity_share": 18.6
+    "parity_share": 20.2
    },
    "covariance": {
     "parity": 8,
@@ -207,13 +207,13 @@
     "parity_share": 67.7
    },
    "anatomy": {
-    "parity": 31,
-    "partial": 40,
+    "parity": 32,
+    "partial": 39,
     "missing": 22,
     "out-of-scope": 12,
     "total": 105,
     "in_scope": 93,
-    "parity_share": 33.3
+    "parity_share": 34.4
    },
    "source_imaging": {
     "parity": 32,
@@ -270,13 +270,13 @@
     "parity_share": 0.0
    },
    "bids": {
-    "parity": 5,
+    "parity": 6,
     "partial": 6,
-    "missing": 27,
+    "missing": 26,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 13.2
+    "parity_share": 15.8
    },
    "datasets": {
     "parity": 0,
@@ -299,22 +299,22 @@
   },
   "by_package": {
    "mne": {
-    "parity": 259,
-    "partial": 254,
-    "missing": 360,
+    "parity": 265,
+    "partial": 251,
+    "missing": 357,
     "out-of-scope": 249,
     "total": 1122,
     "in_scope": 873,
-    "parity_share": 29.7
+    "parity_share": 30.4
    },
    "mne-bids": {
-    "parity": 5,
+    "parity": 6,
     "partial": 6,
-    "missing": 27,
+    "missing": 26,
     "out-of-scope": 1,
     "total": 39,
     "in_scope": 38,
-    "parity_share": 13.2
+    "parity_share": 15.8
    },
    "mne-connectivity": {
     "parity": 0,
@@ -548,6 +548,46 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_eeglab",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_raw_eeglab()",
+    "EEGLABReader"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_eeglab_python",
+     "generators": [
+      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_eeglab_python/data/classes-v5.mat",
+      "src/tests/test_io_eeglab_python/data/classes-v5c.mat",
+      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
+      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
+      "src/tests/test_io_eeglab_python/data/epochs-v5.set",
+      "src/tests/test_io_eeglab_python/data/epochs.fdt",
+      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
+      "src/tests/test_io_eeglab_python/data/fiducials-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_eximia",
    "package": "mne",
    "kind": "function",
@@ -615,6 +655,66 @@
    "deprecated": false
   },
   {
+   "python": "mne.io.read_raw_mef",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_raw_mef()",
+    "MEFReader"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_mef_python",
+     "generators": [
+      "src/tests/test_io_mef_python/data/make_mef_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tdat",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tidx",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tmet",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tdat",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tidx",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tmet",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/encrypted.rdat",
+      "src/tests/test_io_mef_python/data/encrypted.mefd/encrypted.ridx",
+      "src/tests/test_io_mef_python/data/mef_oracle.json",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.rdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.ridx",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tidx",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tmet",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2.rdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2.ridx",
+      "src/tests/test_io_mef_python/data/plain.mefd/plain.rdat",
+      "src/tests/test_io_mef_python/data/plain.mefd/plain.ridx"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "native MEF 3.0 (no pymef): RED blocks, AES-128 levels 1 and 2. Where MNE-Python 1.13.2 deviates from the MEF 3 specification MNE-CPP follows it: a negative units conversion factor inverts the values, records after a time discontinuity lie at their sample; pymef cannot open level-1 passwords, MNE-CPP decrypts them",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.io.read_raw_snirf",
    "package": "mne",
    "kind": "function",
@@ -641,6 +741,46 @@
       "src/tests/test_io_snirf_python/data/mnecpp_mne_nirs_cw.snirf",
       "src/tests/test_io_snirf_python/data/mnecpp_written_oracle.json",
       "src/tests/test_io_snirf_python/data/snirf_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs_eeglab",
+   "package": "mne",
+   "kind": "function",
+   "area": "io",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_epochs_eeglab()",
+    "EEGLABEpochs"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_eeglab_python",
+     "generators": [
+      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_eeglab_python/data/classes-v5.mat",
+      "src/tests/test_io_eeglab_python/data/classes-v5c.mat",
+      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
+      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
+      "src/tests/test_io_eeglab_python/data/epochs-v5.set",
+      "src/tests/test_io_eeglab_python/data/epochs.fdt",
+      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
+      "src/tests/test_io_eeglab_python/data/fiducials-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt-v5.set",
+      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
      ]
     }
    ],
@@ -780,40 +920,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.io.read_raw_eeglab",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "read_raw_eeglab()",
-    "EEGLABReader"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_io_eeglab_python",
-     "generators": [
-      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
-     ],
-     "fixtures": [
-      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
-      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
-      "src/tests/test_io_eeglab_python/data/epochs.fdt",
-      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
-     ]
-    }
-   ],
-   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.io.read_raw_kit",
    "package": "mne",
    "kind": "function",
@@ -878,40 +984,6 @@
    ],
    "oracles": [],
    "differences": "writes the info block of a FIFF stream; no stand-alone -info.fif writer",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.read_epochs_eeglab",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "partial",
-   "commands": [],
-   "api": [
-    "read_epochs_eeglab()",
-    "EEGLABEpochs"
-   ],
-   "oracles": [
-    {
-     "oracle": "test_io_eeglab_python",
-     "generators": [
-      "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"
-     ],
-     "fixtures": [
-      "src/tests/test_io_eeglab_python/data/eeglab_oracle.json",
-      "src/tests/test_io_eeglab_python/data/epochs-h5.set",
-      "src/tests/test_io_eeglab_python/data/epochs.fdt",
-      "src/tests/test_io_eeglab_python/data/fiducials-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw_fdt-h5.set",
-      "src/tests/test_io_eeglab_python/data/raw_fdt.fdt"
-     ]
-    }
-   ],
-   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
    "note": "",
    "view": "",
    "reason": "",
@@ -1155,21 +1227,6 @@
    "oracles": [],
    "differences": "",
    "note": "Hitachi fNIRS reader not ported",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.io.read_raw_mef",
-   "package": "mne",
-   "kind": "function",
-   "area": "io",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "MEF3 reader not ported (BIDS lists the extension)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -6464,7 +6521,8 @@
    "api": [
     "Epochs",
     "EpochParameters",
-    "EpochGroup"
+    "EpochGroup",
+    "EpochsFile"
    ],
    "oracles": [
     {
@@ -6805,6 +6863,35 @@
    "deprecated": false
   },
   {
+   "python": "mne.HEDAnnotations",
+   "package": "mne",
+   "kind": "class",
+   "area": "epochs",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "HEDAnnotations",
+    "HEDSchema",
+    "HEDString"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_core_hed_python",
+     "generators": [
+      "src/tests/test_core_hed_python/data/make_hed_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_core_hed_python/data/hed_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "HED 8.3.0 schema bundled (validation as hedtools 1.3.0: errors only, no definitions). repr(mne.HEDAnnotations) appends ' ...' also to strings it did not shorten; HEDAnnotations::summary() marks only shortened ones",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.combine_evoked",
    "package": "mne",
    "kind": "function",
@@ -7016,6 +7103,53 @@
    ],
    "differences": "",
    "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
+   "python": "mne.read_epochs",
+   "package": "mne",
+   "kind": "function",
+   "area": "epochs",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_epochs()",
+    "EpochsFile"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_epochs_python",
+     "generators": [
+      "src/tests/test_io_epochs_python/data/make_epochs_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_epochs_python/data/bids/dataset_description.json",
+      "src/tests/test_io_epochs_python/data/bids/participants.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.edf",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.edf",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_events.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.fdt",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.set",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.fif",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/sub-01_scans.tsv",
+      "src/tests/test_io_epochs_python/data/epochs_oracle.json",
+      "src/tests/test_io_epochs_python/data/noproj-epo.fif",
+      "src/tests/test_io_epochs_python/data/sample-epo.fif"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "-epo.fif with metadata, drop log, annotations and projectors (proj applied as EpochsFIF does); Epochs::readEpochs cuts epochs from raw data",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -8677,21 +8811,6 @@
    "deprecated": false
   },
   {
-   "python": "mne.HEDAnnotations",
-   "package": "mne",
-   "kind": "class",
-   "area": "epochs",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no HED tags on annotations",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne.epochs.EpochsFIF",
    "package": "mne",
    "kind": "class",
@@ -8822,21 +8941,6 @@
    "oracles": [],
    "differences": "",
    "note": "no event time shift",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.read_epochs",
-   "package": "mne",
-   "kind": "function",
-   "area": "epochs",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no reader of -epo.fif files; MNE-CPP cuts epochs from raw data (Epochs::readEpochs)",
    "view": "",
    "reason": "",
    "deprecated": false
@@ -12449,6 +12553,38 @@
    "deprecated": false
   },
   {
+   "python": "mne.gui.dipolefit",
+   "package": "mne",
+   "kind": "function",
+   "area": "anatomy",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.dipoles.fit",
+    "mne_analyze:analyze.dipoles.select",
+    "mne_analyze:analyze.dipoles.inspect",
+    "mne_analyze:analyze.dipoles.save",
+    "mne_analyze:analyze.dipoles.keep",
+    "mne_analyze:analyze.dipoles.kept",
+    "mne_analyze:analyze.dipoles.forget",
+    "mne_analyze:analyze.dipoles.refit"
+   ],
+   "api": [],
+   "oracles": [
+    {
+     "oracle": "scenario:mne-analyze/dipole-fitting",
+     "generators": [],
+     "fixtures": [
+      "src/tests/workflows/mne-analyze/dipole-fitting.scenario.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "fits mne.fit_dipole's dipoles of a time window to chosen channels (types, Vectorview regions, names; bads left out), keeps dipoles of several fits, compares them and refits them together as a multi-dipole model (test_analyze_dipoles against MNE-Python on the same channel subsets)",
+   "view": "MNE Analyze: the Dipoles step (fit, keep, compare, refit; sources on the brain, the MRI and their courses)",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne.make_bem_model",
    "package": "mne",
    "kind": "function",
@@ -13409,26 +13545,6 @@
    "differences": "no MRI scaling",
    "note": "",
    "view": "MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits)",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne.gui.dipolefit",
-   "package": "mne",
-   "kind": "function",
-   "area": "anatomy",
-   "status": "partial",
-   "commands": [
-    "mne_analyze:analyze.dipoles.fit",
-    "mne_analyze:analyze.dipoles.select",
-    "mne_analyze:analyze.dipoles.inspect",
-    "mne_analyze:analyze.dipoles.save"
-   ],
-   "api": [],
-   "oracles": [],
-   "differences": "fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit",
-   "note": "",
-   "view": "MNE Analyze: the Dipoles step (fit, list, sources on the brain)",
    "reason": "",
    "deprecated": false
   },
@@ -20619,6 +20735,53 @@
    "deprecated": false
   },
   {
+   "python": "mne_bids.read_epochs_bids",
+   "package": "mne-bids",
+   "kind": "function",
+   "area": "bids",
+   "status": "parity",
+   "commands": [],
+   "api": [
+    "read_epochs_bids()",
+    "EpochsFile"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_io_epochs_python",
+     "generators": [
+      "src/tests/test_io_epochs_python/data/make_epochs_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_io_epochs_python/data/bids/dataset_description.json",
+      "src/tests/test_io_epochs_python/data/bids/participants.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.edf",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-fixed_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.edf",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-tiles_events.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.fdt",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/eeg/sub-01_task-trials_eeg.set",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_channels.tsv",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.fif",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/meg/sub-01_task-audvis_meg.json",
+      "src/tests/test_io_epochs_python/data/bids/sub-01/sub-01_scans.tsv",
+      "src/tests/test_io_epochs_python/data/epochs_oracle.json",
+      "src/tests/test_io_epochs_python/data/noproj-epo.fif",
+      "src/tests/test_io_epochs_python/data/sample-epo.fif"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "FIFF and EEGLAB epochs and continuous EDF, BDF and BrainVision cut at the onsets of events.tsv, with channels.tsv, the sidecar and scans.tsv applied",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_bids.read_participants",
    "package": "mne-bids",
    "kind": "function",
@@ -21052,21 +21215,6 @@
    "oracles": [],
    "differences": "",
    "note": "no directory tree printing",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
-   "python": "mne_bids.read_epochs_bids",
-   "package": "mne-bids",
-   "kind": "function",
-   "area": "bids",
-   "status": "missing",
-   "commands": [],
-   "api": [],
-   "oracles": [],
-   "differences": "",
-   "note": "no epochs read from BIDS",
    "view": "",
    "reason": "",
    "deprecated": false

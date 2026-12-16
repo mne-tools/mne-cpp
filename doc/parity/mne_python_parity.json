@@ -1179,7 +1179,15 @@
   {
    "python": "mne.HEDAnnotations",
    "area": "epochs",
-   "note": "no HED tags on annotations"
+   "api": [
+    "HEDAnnotations",
+    "HEDSchema",
+    "HEDString"
+   ],
+   "oracles": [
+    "test_core_hed_python"
+   ],
+   "note": "HED 8.3.0 schema bundled (validation as hedtools 1.3.0: errors only, no definitions). repr(mne.HEDAnnotations) appends ' ...' also to strings it did not shorten; HEDAnnotations::summary() marks only shortened ones"
   },
   {
    "python": "mne.Info",
@@ -3053,10 +3061,17 @@
     "mne_analyze:analyze.dipoles.fit",
     "mne_analyze:analyze.dipoles.select",
     "mne_analyze:analyze.dipoles.inspect",
-    "mne_analyze:analyze.dipoles.save"
+    "mne_analyze:analyze.dipoles.save",
+    "mne_analyze:analyze.dipoles.keep",
+    "mne_analyze:analyze.dipoles.kept",
+    "mne_analyze:analyze.dipoles.forget",
+    "mne_analyze:analyze.dipoles.refit"
    ],
-   "differences": "fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit",
-   "view": "MNE Analyze: the Dipoles step (fit, list, sources on the brain)"
+   "oracles": [
+    "scenario:mne-analyze/dipole-fitting"
+   ],
+   "note": "fits mne.fit_dipole's dipoles of a time window to chosen channels (types, Vectorview regions, names; bads left out), keeps dipoles of several fits, compares them and refits them together as a multi-dipole model (test_analyze_dipoles against MNE-Python on the same channel subsets)",
+   "view": "MNE Analyze: the Dipoles step (fit, keep, compare, refit; sources on the brain, the MRI and their courses)"
   },
   {
    "python": "mne.head_to_mni",
@@ -3749,8 +3764,7 @@
    ],
    "oracles": [
     "test_io_eeglab_python"
-   ],
-   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read"
+   ]
   },
   {
    "python": "mne.io.read_raw_egi",
@@ -3806,7 +3820,14 @@
   },
   {
    "python": "mne.io.read_raw_mef",
-   "note": "MEF3 reader not ported (BIDS lists the extension)"
+   "api": [
+    "read_raw_mef()",
+    "MEFReader"
+   ],
+   "oracles": [
+    "test_io_mef_python"
+   ],
+   "note": "native MEF 3.0 (no pymef): RED blocks, AES-128 levels 1 and 2. Where MNE-Python 1.13.2 deviates from the MEF 3 specification MNE-CPP follows it: a negative units conversion factor inverts the values, records after a time discontinuity lie at their sample; pymef cannot open level-1 passwords, MNE-CPP decrypts them"
   },
   {
    "python": "mne.io.read_raw_nedf",
@@ -4886,7 +4907,14 @@
   {
    "python": "mne.read_epochs",
    "area": "epochs",
-   "note": "no reader of -epo.fif files; MNE-CPP cuts epochs from raw data (Epochs::readEpochs)"
+   "api": [
+    "read_epochs()",
+    "EpochsFile"
+   ],
+   "oracles": [
+    "test_io_epochs_python"
+   ],
+   "note": "-epo.fif with metadata, drop log, annotations and projectors (proj applied as EpochsFIF does); Epochs::readEpochs cuts epochs from raw data"
   },
   {
    "python": "mne.read_epochs_eeglab",
@@ -4896,8 +4924,7 @@
    ],
    "oracles": [
     "test_io_eeglab_python"
-   ],
-   "differences": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read"
+   ]
   },
   {
    "python": "mne.read_epochs_fieldtrip",
@@ -6781,7 +6808,14 @@
   },
   {
    "python": "mne_bids.read_epochs_bids",
-   "note": "no epochs read from BIDS"
+   "api": [
+    "read_epochs_bids()",
+    "EpochsFile"
+   ],
+   "oracles": [
+    "test_io_epochs_python"
+   ],
+   "note": "FIFF and EEGLAB epochs and continuous EDF, BDF and BrainVision cut at the onsets of events.tsv, with channels.tsv, the sidecar and scans.tsv applied"
   },
   {
    "python": "mne_bids.read_participants",

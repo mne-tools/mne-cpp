@@ -19231,9 +19231,11 @@
       },
       {
         "python": "mne.HEDAnnotations",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no HED tags on annotations"
+        "status": "implemented",
+        "mne_cpp": "HEDAnnotations (HEDSchema, HEDString)",
+        "note": "HED 8.3.0 schema bundled; validation as hedtools 1.3.0 (errors only, no definitions)",
+        "test": "test_core_hed_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.Label",
@@ -20422,10 +20424,11 @@
       },
       {
         "python": "mne.io.read_raw_eeglab",
-        "status": "partial",
+        "status": "implemented",
         "mne_cpp": "read_raw_eeglab(), EEGLABReader",
-        "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
-        "test": "test_io_eeglab_python"
+        "note": "MATLAB v5 to v7.3 .set files",
+        "test": "test_io_eeglab_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.io.read_raw_egi",
@@ -20488,9 +20491,11 @@
       },
       {
         "python": "mne.io.read_raw_mef",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "MEF3 reader not ported"
+        "status": "implemented",
+        "mne_cpp": "read_raw_mef() (MEFReader)",
+        "note": "native MEF 3.0 with RED decoding and AES-128; follows the MEF 3 specification where MNE-Python 1.13.2 does not (negative units conversion factors, records after discontinuities)",
+        "test": "test_io_mef_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.io.read_raw_nedf",
@@ -21203,16 +21208,19 @@
       },
       {
         "python": "mne.read_epochs",
-        "status": "missing",
-        "mne_cpp": "",
-        "note": "no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data"
+        "status": "implemented",
+        "mne_cpp": "read_epochs() (EpochsFile)",
+        "note": "-epo.fif with metadata, drop log, annotations and projectors",
+        "test": "test_io_epochs_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.read_epochs_eeglab",
-        "status": "partial",
+        "status": "implemented",
         "mne_cpp": "read_epochs_eeglab()",
-        "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
-        "test": "test_io_eeglab_python"
+        "note": "MATLAB v5 to v7.3 .set files",
+        "test": "test_io_eeglab_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.read_epochs_fieldtrip",

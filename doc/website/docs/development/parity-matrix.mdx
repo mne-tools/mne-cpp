@@ -17,36 +17,36 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 ## Summary
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **264**, partial **268**, missing **408**, out of scope **250**.
-- Machine-rendered share at parity: **28.1 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **271**, partial **265**, missing **404**, out of scope **250**.
+- Machine-rendered share at parity: **28.8 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
 | Area | Workspace section | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Data I/O | Data | 10 | 14 | 28 | 3 | 55 | 19.2 % |
+| Data I/O | Data | 13 | 12 | 27 | 3 | 55 | 25.0 % |
 | Info, channels and montages | Data | 21 | 18 | 13 | 4 | 56 | 40.4 % |
 | Preprocessing | Preprocessing | 87 | 22 | 36 | 10 | 155 | 60.0 % |
-| Events, epochs and evoked | Epochs and Evoked | 24 | 42 | 63 | 14 | 143 | 18.6 % |
+| Events, epochs and evoked | Epochs and Evoked | 26 | 42 | 61 | 14 | 143 | 20.2 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 10 | 27 | 30 | 5 | 72 | 14.9 % |
 | Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
 | Statistics | Statistics | 21 | 0 | 10 | 0 | 31 | 67.7 % |
-| Anatomy, coregistration and forward | Source imaging | 31 | 40 | 22 | 12 | 105 | 33.3 % |
+| Anatomy, coregistration and forward | Source imaging | 32 | 39 | 22 | 12 | 105 | 34.4 % |
 | Source imaging | Source imaging | 32 | 31 | 35 | 6 | 104 | 32.7 % |
 | Dipoles | Dipoles | 6 | 2 | 4 | 2 | 14 | 50.0 % |
 | Decoding | Decoding | 4 | 8 | 14 | 2 | 28 | 15.4 % |
 | Simulation | Source imaging | 0 | 3 | 16 | 0 | 19 | 0.0 % |
 | Visualisation | Views | 5 | 35 | 69 | 36 | 145 | 4.6 % |
 | Reports | Reports | 0 | 6 | 19 | 1 | 26 | 0.0 % |
-| BIDS | Data and Batch | 5 | 6 | 27 | 1 | 39 | 13.2 % |
+| BIDS | Data and Batch | 6 | 6 | 26 | 1 | 39 | 15.8 % |
 | Datasets |  | 0 | 1 | 0 | 77 | 78 | 0.0 % |
 | Python utilities |  | 0 | 0 | 0 | 76 | 76 | — |
 
 | Package | Parity | Partial | Missing | Out of scope | Total | Share at parity |
 |---|---:|---:|---:|---:|---:|---:|
-| mne | 259 | 254 | 360 | 249 | 1122 | 29.7 % |
-| mne-bids | 5 | 6 | 27 | 1 | 39 | 13.2 % |
+| mne | 265 | 251 | 357 | 249 | 1122 | 30.4 % |
+| mne-bids | 6 | 6 | 26 | 1 | 39 | 15.8 % |
 | mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
 
 ## Largest gaps
@@ -54,19 +54,19 @@ To change a verdict, edit the data and run `python3 scripts/parity/parity_matrix
 | Area | Missing | Partial |
 |---|---:|---:|
 | Visualisation | 69 | 35 |
-| Events, epochs and evoked | 63 | 42 |
+| Events, epochs and evoked | 61 | 42 |
 | Preprocessing | 36 | 22 |
 | Source imaging | 35 | 31 |
 | Time-frequency | 30 | 27 |
-| Data I/O | 28 | 14 |
-| BIDS | 27 | 6 |
-| Anatomy, coregistration and forward | 22 | 40 |
+| Data I/O | 27 | 12 |
+| BIDS | 26 | 6 |
+| Anatomy, coregistration and forward | 22 | 39 |
 
 ## Data I/O
 
 Readers of the recording formats, FIFF measurement info and exports.
 
-10 at parity, 14 partial, 28 missing, 3 out of scope.
+13 at parity, 12 partial, 27 missing, 3 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -77,9 +77,12 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_brainvision` | parity | `mne_browse:browse.open`; `read_raw_brainvision()`, `BrainVisionReader` | `test_io_read_raw` |  |
 | `mne.io.read_raw_ctf` | parity | `cli:mne_ctf2fiff` | `test_tool_conversion_extended` |  |
 | `mne.io.read_raw_edf` | parity | `mne_browse:browse.open`; `read_raw_edf()`, `EDFReader` | `test_io_read_raw` |  |
+| `mne.io.read_raw_eeglab` | parity | `read_raw_eeglab()`, `EEGLABReader` | `test_io_eeglab_python` |  |
 | `mne.io.read_raw_eximia` | parity | `cli:mne_eximia2fiff` | `test_tool_data_pipeline` |  |
 | `mne.io.read_raw_fif` | parity | `mne_browse:browse.open`, `mne_analyze:analyze.file.open`; `read_raw_fif()` | `test_fiff_raw_formats_python` |  |
+| `mne.io.read_raw_mef` | parity | `read_raw_mef()`, `MEFReader` | `test_io_mef_python` | native MEF 3.0 (no pymef): RED blocks, AES-128 levels 1 and 2. Where MNE-Python 1.13.2 deviates from the MEF 3 specification MNE-CPP follows it: a negative units conversion factor inverts the values, records after a time discontinuity lie at their sample; pymef cannot open level-1 passwords, MNE-CPP decrypts them |
 | `mne.io.read_raw_snirf` | parity | `read_raw_snirf()`, `SNIRFReader` | `test_io_snirf_python` |  |
+| `mne.read_epochs_eeglab` | parity | `read_epochs_eeglab()`, `EEGLABEpochs` | `test_io_eeglab_python` |  |
 | `mne.export.export_epochs` | partial | `cli:mne_epochs2mat` | — | differs: MATLAB .mat only; no EEGLAB export |
 | `mne.export.export_raw` | partial | `cli:mne_raw2mat` | — | differs: MATLAB .mat only; no EDF, BrainVision or EEGLAB writer |
 | `mne.io.BaseRaw` | partial | `Raw` | — |  |
@@ -87,12 +90,10 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.anonymize_info` | partial | `cli:mne_anonymize`, `mne_anonymize:anonymize.run` | — | anonymizes FIFF files (measurement info, subject info, dates) |
 | `mne.io.read_fiducials` | partial | `mne_analyze:analyze.coreg.fiducials`; `read_dig_fif()`, `read_digitizer_data()` | — |  |
 | `mne.io.read_raw` | partial | `read_raw()` | `test_io_read_raw` | differs: dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
-| `mne.io.read_raw_eeglab` | partial | `read_raw_eeglab()`, `EEGLABReader` | `test_io_eeglab_python` | differs: .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.io.read_raw_kit` | partial | `cli:mne_kit2fiff` | — |  |
 | `mne.io.show_fiff` | partial | `cli:mne_show_fiff` | — |  |
 | `mne.io.write_fiducials` | partial | `mne_analyze:analyze.coreg.fiducials.save`; `write_dig()` | — |  |
 | `mne.io.write_info` | partial | `FIFFStream::write_info_base` | — | differs: writes the info block of a FIFF stream; no stand-alone -info.fif writer |
-| `mne.read_epochs_eeglab` | partial | `read_epochs_eeglab()`, `EEGLABEpochs` | `test_io_eeglab_python` | differs: .set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read |
 | `mne.what` | partial | `mne_analyze:analyze.file.inspect` | — | differs: the file inspector reports the kind of every file MNE Analyze opens; no function returns it |
 | `mne.concatenate_raws` | missing | — | — | no API joins recordings end to end |
 | `mne.export.export_evokeds` | missing | — | — |  |
@@ -109,7 +110,6 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.read_raw_fil` | missing | — | — | FIL OPM reader not ported |
 | `mne.io.read_raw_gdf` | missing | — | — | GDF reader not ported |
 | `mne.io.read_raw_hitachi` | missing | — | — | Hitachi fNIRS reader not ported |
-| `mne.io.read_raw_mef` | missing | — | — | MEF3 reader not ported (BIDS lists the extension) |
 | `mne.io.read_raw_nedf` | missing | — | — | NEDF reader not ported |
 | `mne.io.read_raw_neuralynx` | missing | — | — | Neuralynx reader not ported |
 | `mne.io.read_raw_nicolet` | missing | — | — | Nicolet reader not ported |
@@ -360,12 +360,12 @@ Out of scope:
 
 Events, annotations, epochs, averaging and evoked responses.
 
-24 at parity, 42 partial, 63 missing, 14 out of scope.
+26 at parity, 42 partial, 61 missing, 14 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne.Annotations` | parity | `mne_browse:browse.annotations.add`, `mne_browse:browse.annotations.list`; `Annotations`, `BadSpan` | `test_browse_core` |  |
-| `mne.Epochs` | parity | `mne_browse:browse.average.parameters`, `mne_analyze:analyze.evoked.average`; `Epochs`, `EpochParameters`, `EpochGroup` | `test_epochs`, `test_browse_core` |  |
+| `mne.Epochs` | parity | `mne_browse:browse.average.parameters`, `mne_analyze:analyze.evoked.average`; `Epochs`, `EpochParameters`, `EpochGroup`, `EpochsFile` | `test_epochs`, `test_browse_core` |  |
 | `mne.Epochs.average` | parity | `mne_browse:browse.average`, `mne_analyze:analyze.evoked.average`; `Epochs::average` | `test_browse_core`, `test_analyze_core`, `test_stats_covariance_estimation` |  |
 | `mne.Epochs.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | one mapping for all epochs. mne.Epochs.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of every epoch |
 | `mne.Epochs.reset_drop_log_selection` | parity | `Epochs::resetIndex` | `test_core_epochs_drop_log` | legacy name of reset_index in MNE-Python 1.13; one function in MNE-CPP (no alias, D28); deprecated in MNE-Python |
@@ -376,6 +376,7 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.get_data` | parity | `mne_browse:browse.average.list`; `Evoked` | `test_browse_core` |  |
 | `mne.Evoked.pick_channels` | parity | `Evoked::pick_channels` | `test_compute_raw_inverse`, `test_inv_cov_python` | deprecated in MNE-Python |
 | `mne.Evoked.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | geometry-based (accurate, fast, origin auto or given) and through a forward solution (rank estimated, info or per type); with a forward solution the field covariance is formed in float64 (MNE-Python 1.13.2: float32) and a rank dict counts only the types reconstructed (MNE-Python 1.13.2 adds all types of the dict) |
+| `mne.HEDAnnotations` | parity | `HEDAnnotations`, `HEDSchema`, `HEDString` | `test_core_hed_python` | HED 8.3.0 schema bundled (validation as hedtools 1.3.0: errors only, no definitions). repr(mne.HEDAnnotations) appends ' ...' also to strings it did not shorten; HEDAnnotations::summary() marks only shortened ones |
 | `mne.combine_evoked` | parity | `Evoked::combine` | `test_fiff_io_evoked_info` | weights="nave", "equal" or explicit weights; nave rounded to an integer as written to FIFF. |
 | `mne.concatenate_epochs` | parity | `Epochs::concatenateEpochs` | `test_epochs` |  |
 | `mne.concatenate_events` | parity | `Events::concatenate` | `test_fiff_core_python` |  |
@@ -384,6 +385,7 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.make_fixed_length_events` | parity | `Events::make_fixed_length` | `test_fiff_core_python` |  |
 | `mne.merge_events` | parity | `Events::merge` | `test_fiff_core_python` |  |
 | `mne.pick_events` | parity | `Events::pick` | `test_fiff_core_python` |  |
+| `mne.read_epochs` | parity | `read_epochs()`, `EpochsFile` | `test_io_epochs_python` | -epo.fif with metadata, drop log, annotations and projectors (proj applied as EpochsFIF does); Epochs::readEpochs cuts epochs from raw data |
 | `mne.read_events` | parity | `mne_browse:browse.events.load`; `read_events()`, `read_events_fif()`, `read_events_ascii()` | `test_fiff_core_python` |  |
 | `mne.read_evokeds` | parity | `mne_browse:browse.average.load`, `mne_analyze:analyze.file.open`; `read_evoked()`, `read_evokeds()` | `test_core_evoked_python` |  |
 | `mne.write_events` | parity | `mne_browse:browse.events.save`; `write_events()`, `write_events_fif()`, `write_events_ascii()` | `test_fiff_core_python` |  |
@@ -482,7 +484,6 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.Evoked.set_meas_date` | missing | — | — | no change of dates |
 | `mne.Evoked.set_montage` | missing | — | — | no montage on evoked data |
 | `mne.Evoked.shift_time` | missing | — | — | no time shift |
-| `mne.HEDAnnotations` | missing | — | — | no HED tags on annotations |
 | `mne.epochs.EpochsFIF` | missing | — | — | no reader of -epo.fif files |
 | `mne.epochs.average_movements` | missing | — | — | no movement-compensated averaging |
 | `mne.epochs.bootstrap` | missing | — | — | no bootstrap of epochs |
@@ -492,7 +493,6 @@ Events, annotations, epochs, averaging and evoked responses.
 | `mne.event.define_target_events` | missing | — | — | no target/reference event definitions |
 | `mne.event.match_event_names` | missing | — | — | event names are not matched with tags |
 | `mne.event.shift_time_events` | missing | — | — | no event time shift |
-| `mne.read_epochs` | missing | — | — | no reader of -epo.fif files; MNE-CPP cuts epochs from raw data (Epochs::readEpochs) |
 
 Out of scope:
 
@@ -690,7 +690,7 @@ Parametric tests, cluster permutation tests, multiple comparisons and adjacency.
 
 Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forward solution.
 
-31 at parity, 40 partial, 22 missing, 12 out of scope.
+32 at parity, 39 partial, 22 missing, 12 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
@@ -706,6 +706,7 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.forward.compute_depth_prior` | parity | `Forward::compute_depth_prior` | `test_mne_forward_ops` |  |
 | `mne.forward.is_fixed_orient` | parity | `Forward::isFixedOrient` | `test_mne_forward_ops` |  |
 | `mne.get_meg_helmet_surf` | parity | `BrainDataLoader::loadHelmetSurface` | `test_field_map` |  |
+| `mne.gui.dipolefit` | parity | `mne_analyze:analyze.dipoles.fit`, `mne_analyze:analyze.dipoles.select`, `mne_analyze:analyze.dipoles.inspect`, `mne_analyze:analyze.dipoles.save`, `mne_analyze:analyze.dipoles.keep`, `mne_analyze:analyze.dipoles.kept`, `mne_analyze:analyze.dipoles.forget`, `mne_analyze:analyze.dipoles.refit`; view: MNE Analyze: the Dipoles step (fit, keep, compare, refit; sources on the brain, the MRI and their courses) | `scenario:mne-analyze/dipole-fitting` | fits mne.fit_dipole's dipoles of a time window to chosen channels (types, Vectorview regions, names; bads left out), keeps dipoles of several fits, compares them and refits them together as a multi-dipole model (test_analyze_dipoles against MNE-Python on the same channel subsets) |
 | `mne.make_bem_model` | parity | `cli:mne_surf2bem`, `mne_analyze:analyze.anatomy.bem_model`; `BEMSurfaceSet`, `ConductorModel`, `BEMModelSetup`, `BEMModel` | `test_fwd_anatomy_setup` |  |
 | `mne.make_bem_solution` | parity | `cli:mne_setup_forward_model`, `mne_analyze:analyze.anatomy.bem_solution`; `ConductorModel` | `test_fwd_bem_driver_python` |  |
 | `mne.make_forward_solution` | parity | `cli:mne_forward_solution`, `mne_analyze:analyze.forward.compute`; `ForwardSolver`, `ForwardStream` | `test_fwd_python`, `test_fwd_sample_forward`, `test_analyze_core` | forward pipeline |
@@ -742,7 +743,6 @@ Surfaces, BEM, source spaces, coordinate transforms, coregistration and the forw
 | `mne.get_volume_labels_from_aseg` | partial | `AtlasLookup::load` | — | differs: loads aseg; no listing of present labels |
 | `mne.grade_to_vertices` | partial | `SourceSpace::gradeToVertices` | `test_fwd_source_space_ops_python` | differs: Integer grade; grade=None and vertex lists need no computation. |
 | `mne.gui.coregistration` | partial | `mne_analyze:analyze.coreg.fiducials`, `mne_analyze:analyze.coreg.fit_icp`, `mne_analyze:analyze.coreg.nudge`, `mne_analyze:analyze.coreg.save`; view: MNE Analyze: the Alignment step (head, MRI fiducials, digitized points, fits) | — | differs: no MRI scaling |
-| `mne.gui.dipolefit` | partial | `mne_analyze:analyze.dipoles.fit`, `mne_analyze:analyze.dipoles.select`, `mne_analyze:analyze.dipoles.inspect`, `mne_analyze:analyze.dipoles.save`; view: MNE Analyze: the Dipoles step (fit, list, sources on the brain) | — | differs: fits mne.fit_dipole's dipoles of a time window and lists, selects and saves them; no interactive channel selection or multi-dipole refit |
 | `mne.head_to_mni` | partial | `TransformSet::headToMni` | `test_fiff_core_python` | differs: head points only; MNI transform from talairach.xfm |
 | `mne.head_to_mri` | partial | `Transform::apply_inverse_trans` | `test_core_transform` | differs: kind='mri' only; kind='ras' and unscale are not ported. |
 | `mne.make_field_map` | partial | `mne_analyze:analyze.view.field`; `FieldMap::computeMegMapping`, `FieldMap::computeEegMapping` | `test_field_map` | differs: mapping matrices; no evoked/trans/subject wrapper |
@@ -1167,13 +1167,14 @@ Out of scope:
 
 mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 
-5 at parity, 6 partial, 27 missing, 1 out of scope.
+6 at parity, 6 partial, 26 missing, 1 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
 | `mne_bids.BIDSPath` | parity | `mne_digitize:digitize.save_bids`; `BIDSPath` | `test_bids` |  |
 | `mne_bids.copyfiles.copyfile_mef` | parity | `copyfile_mef()` | `test_io_bids_copyfile_mef` | a MEF3 session is a directory that is copied as it is (no internal links to rename); MNE-CPP does not read MEF3 |
 | `mne_bids.deface_mri` | parity | `deface_mri()` | `test_mri_deface` | returns the defaced voxels of an MRIVolume (MNE-BIDS returns a nibabel image) |
+| `mne_bids.read_epochs_bids` | parity | `read_epochs_bids()`, `EpochsFile` | `test_io_epochs_python` | FIFF and EEGLAB epochs and continuous EDF, BDF and BrainVision cut at the onsets of events.tsv, with channels.tsv, the sidecar and scans.tsv applied |
 | `mne_bids.read_participants` | parity | `read_participants()`, `BIDSDataset::participants` | `test_io_bids_participants` |  |
 | `mne_bids.read_raw_bids` | parity | `BIDSRawData`, `BIDSRecording` | `test_bids` |  |
 | `mne_bids.events_file_to_annotation_kwargs` | partial | `BIDSEvent::read_tsv` | — | differs: reads events.tsv into events, not annotation arguments |
@@ -1200,7 +1201,6 @@ mne-bids: BIDS paths, reading, writing and inspecting BIDS datasets.
 | `mne_bids.inspect_dataset` | missing | — | — | no interactive inspection of a BIDS dataset |
 | `mne_bids.make_report` | missing | — | — | no BIDS dataset report |
 | `mne_bids.print_dir_tree` | missing | — | — | no directory tree printing |
-| `mne_bids.read_epochs_bids` | missing | — | — | no epochs read from BIDS |
 | `mne_bids.search_folder_for_text` | missing | — | — | no text search in a dataset |
 | `mne_bids.stats.count_events` | missing | — | — | no event counts over a dataset |
 | `mne_bids.template_to_head` | missing | — | — | no template montage to head conversion |

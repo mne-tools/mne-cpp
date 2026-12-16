@@ -9,26 +9,26 @@
   "summary": {
     "total": 455,
     "by_status": {
-      "implemented": 217,
-      "partial": 97,
-      "missing": 133,
+      "implemented": 222,
+      "partial": 95,
+      "missing": 130,
       "not-applicable": 8
     },
-    "equivalent": 138,
+    "equivalent": 143,
     "by_domain": {
       "io": {
-        "implemented": 19,
-        "partial": 5,
-        "missing": 37,
+        "implemented": 22,
+        "partial": 3,
+        "missing": 36,
         "not-applicable": 0,
-        "equivalent": 9
+        "equivalent": 12
       },
       "core": {
-        "implemented": 42,
+        "implemented": 43,
         "partial": 14,
-        "missing": 5,
+        "missing": 4,
         "not-applicable": 3,
-        "equivalent": 27
+        "equivalent": 28
       },
       "preprocessing": {
         "implemented": 19,
@@ -51,11 +51,11 @@
         "equivalent": 9
       },
       "epochs": {
-        "implemented": 12,
+        "implemented": 13,
         "partial": 2,
-        "missing": 2,
+        "missing": 1,
         "not-applicable": 0,
-        "equivalent": 10
+        "equivalent": 11
       },
       "cov": {
         "implemented": 6,
@@ -132,7 +132,7 @@
       }
     },
     "denominator_excludes_not_applicable": 447,
-    "parity_percent": 59.4
+    "parity_percent": 60.3
   },
   "apis": [
     {
@@ -280,6 +280,18 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.io.read_raw_eeglab",
+      "name": "read_raw_eeglab",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "implemented",
+      "mne_cpp": "read_raw_eeglab(), EEGLABReader",
+      "note": "MATLAB v5 to v7.3 .set files",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.io.read_raw_eximia",
       "name": "read_raw_eximia",
       "submodule": "io",
@@ -314,6 +326,18 @@
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
+    },
+    {
+      "python": "mne.io.read_raw_mef",
+      "name": "read_raw_mef",
+      "submodule": "io",
+      "kind": "function",
+      "domain": "io",
+      "status": "implemented",
+      "mne_cpp": "read_raw_mef() (MEFReader)",
+      "note": "native MEF 3.0 with RED decoding and AES-128; follows the MEF 3 specification where MNE-Python 1.13.2 does not (negative units conversion factors, records after discontinuities)",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
     },
     {
       "python": "mne.io.read_raw_snirf",
@@ -364,6 +388,18 @@
       "equivalence": ""
     },
     {
+      "python": "mne.read_epochs_eeglab",
+      "name": "read_epochs_eeglab",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "io",
+      "status": "implemented",
+      "mne_cpp": "read_epochs_eeglab()",
+      "note": "MATLAB v5 to v7.3 .set files",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.io.get_channel_type_constants",
       "name": "get_channel_type_constants",
       "submodule": "io",
@@ -396,30 +432,6 @@
       "status": "partial",
       "mne_cpp": "read_raw",
       "note": "dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.io.read_raw_eeglab",
-      "name": "read_raw_eeglab",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "partial",
-      "mne_cpp": "read_raw_eeglab(), EEGLABReader",
-      "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.read_epochs_eeglab",
-      "name": "read_epochs_eeglab",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "io",
-      "status": "partial",
-      "mne_cpp": "read_epochs_eeglab()",
-      "note": ".set files in MATLAB v7.3 (HDF5) format only; those of MATLAB v5 to v7 are not read",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -700,18 +712,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.io.read_raw_mef",
-      "name": "read_raw_mef",
-      "submodule": "io",
-      "kind": "function",
-      "domain": "io",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "MEF3 reader not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.io.read_raw_nedf",
       "name": "read_raw_nedf",
       "submodule": "io",
@@ -902,6 +902,18 @@
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
+    },
+    {
+      "python": "mne.HEDAnnotations",
+      "name": "HEDAnnotations",
+      "submodule": "(top-level)",
+      "kind": "class",
+      "domain": "core",
+      "status": "implemented",
+      "mne_cpp": "HEDAnnotations (HEDSchema, HEDString)",
+      "note": "HED 8.3.0 schema bundled; validation as hedtools 1.3.0 (errors only, no definitions)",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
     },
     {
       "python": "mne.Info",
@@ -1548,18 +1560,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170)",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.HEDAnnotations",
-      "name": "HEDAnnotations",
-      "submodule": "(top-level)",
-      "kind": "class",
-      "domain": "core",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no HED tags on annotations",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2812,6 +2812,18 @@
       "equivalence": "equivalent"
     },
     {
+      "python": "mne.read_epochs",
+      "name": "read_epochs",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "epochs",
+      "status": "implemented",
+      "mne_cpp": "read_epochs() (EpochsFile)",
+      "note": "-epo.fif with metadata, drop log, annotations and projectors",
+      "evidence": "parity-record",
+      "equivalence": "equivalent"
+    },
+    {
       "python": "mne.read_events",
       "name": "read_events",
       "submodule": "(top-level)",
@@ -2868,18 +2880,6 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Elekta acquisition-parameter parser not ported",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
-      "python": "mne.read_epochs",
-      "name": "read_epochs",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "epochs",
-      "status": "missing",
-      "mne_cpp": "",
-      "note": "no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data",
       "evidence": "parity-record",
       "equivalence": ""
     },
