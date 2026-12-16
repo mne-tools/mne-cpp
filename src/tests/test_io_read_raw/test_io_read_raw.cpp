@@ -183,7 +183,7 @@ void TestIoReadRaw::testReadRawEdf()
     MNE_VERIFY2(raw.has_value(), raw ? "" : raw.error().what());
     compareWithReference(*raw, ref, 1e-6);
 
-    // The source reads the samples of the reader, which keeps its file open
+    // The source reads the samples of the reader in double precision, which keeps its file open
     const Expected<Raw> edf = read_raw_edf(m_edf);
     MNE_VERIFY(edf.has_value());
     const auto* source = dynamic_cast<const RawReaderSource*>(edf->source.get());
@@ -192,7 +192,7 @@ void TestIoReadRaw::testReadRawEdf()
     MatrixXd data;
     MatrixXd times;
     MNE_VERIFY(edf->read_raw_segment(data, times, 100, 199));
-    MNE_COMPARE(data, MatrixXd(source->reader().read_raw_segment(100, 200).cast<double>()));
+    MNE_COMPARE(data, source->reader().read_raw_segment_double(100, 200));
     MNE_COMPARE(times(0, 0), 100.0 / 128.0);
 }
 

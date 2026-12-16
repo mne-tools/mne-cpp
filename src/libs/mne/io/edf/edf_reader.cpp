@@ -191,20 +191,20 @@ ChannelInfo EDFChannelInfo::to_channel_info() const
 
 //=============================================================================================================
 
-float EDFChannelInfo::to_si() const
+double EDFChannelInfo::to_si() const
 {
     // mne read_raw_edf: µV (micro sign, Greek mu, Shift-JIS mu) and uV are 1e-6, mV 1e-3, anything else 1
     if (isAutoStimLabel(label)) {
-        return 1.0f;
+        return 1.0;
     }
     const std::string_view d = physicalDimension;
     if (d == "\xC2\xB5V" || d == "\xCE\xBCV" || d == "\xC2\x83\xC3\x8AV" || d == "uV") {
-        return 1.0e-6f;
+        return 1.0e-6;
     }
     if (d == "mV") {
-        return 1.0e-3f;
+        return 1.0e-3;
     }
-    return 1.0f;
+    return 1.0;
 }
 
 //=============================================================================================================
@@ -286,8 +286,8 @@ bool EDFReader::parse_header()
     column(16, [](EDFChannelInfo& ch, std::string_view v) { ch.label = headerText(v); });
     column(80, [](EDFChannelInfo& ch, std::string_view v) { ch.transducerType = headerText(v); });
     column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalDimension = headerText(v); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMin = static_cast<float>(mne::to_double(v).value_or(0.0)); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMax = static_cast<float>(mne::to_double(v).value_or(0.0)); });
+    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMin = mne::to_double(v).value_or(0.0); });
+    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMax = mne::to_double(v).value_or(0.0); });
     column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.digitalMin = mne::to_int(v).value_or(0); });
     column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.digitalMax = mne::to_int(v).value_or(0); });
     column(80, [](EDFChannelInfo& ch, std::string_view v) { ch.prefiltering = headerText(v); });
@@ -342,20 +342,27 @@ Info EDFReader::info() const
 
 MatrixXf EDFReader::read_raw_segment(long first, long last) const
 {
+    return read_raw_segment_double(first, last).cast<float>();
+}
+
+//=============================================================================================================
+
+MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
+{
     if (!m_file) {
         mne::Log::warning("[EDFReader::read_raw_segment] File not open");
-        return MatrixXf();
+        return MatrixXd();
     }
 
     const long total = sample_count();
     if (first < 0 || first >= total || last < 0 || last > total) {
         mne::Log::warning("[EDFReader::read_raw_segment] Index out of bounds: {} - {}", first, last);
-        return MatrixXf();
+        return MatrixXd();
     }
     const long numSamples = last - first;
     const long perRecord = m_measChannels.front().samplesPerRecord;
     if (numSamples <= 0 || perRecord <= 0) {
-        return MatrixXf();
+        return MatrixXd();
     }
 
     // Read the data records that hold the segment in one go
@@ -370,13 +377,13 @@ MatrixXf EDFReader::read_raw_segment(long first, long last) const
     }
 
     // Channels are interleaved per record; demultiplex and scale the measurement channels
-    MatrixXf result(static_cast<Index>(m_measChannels.size()), numSamples);
+    MatrixXd result(static_cast<Index>(m_measChannels.size()), numSamples);
     Index row = 0;
     long channelOffset = 0;
     for (const EDFChannelInfo& ch : m_allChannels) {
         if (ch.isMeasurement) {
             const double digRange = static_cast<double>(ch.digitalMax - ch.digitalMin);
-            const double physRange = static_cast<double>(ch.physicalMax) - ch.physicalMin;
+            const double physRange = ch.physicalMax - ch.physicalMin;
             const double si = ch.to_si();
             const bool stim = isAutoStimLabel(ch.label);
             for (long s = 0; s < numSamples; ++s) {
@@ -393,9 +400,9 @@ MatrixXf EDFReader::read_raw_segment(long first, long last) const
                 const double physical = (raw - ch.digitalMin) / digRange * physRange + ch.physicalMin;
                 // mne read_raw_bdf keeps the raw stim value; both readers keep its low 17 bits
                 if (stim) {
-                    result(row, s) = static_cast<float>(static_cast<int>(m_bytesPerSample == 3 ? raw : physical) & 0x1FFFF);
+                    result(row, s) = static_cast<double>(static_cast<int>(m_bytesPerSample == 3 ? raw : physical) & 0x1FFFF);
                 } else {
-                    result(row, s) = static_cast<float>(physical * si);
+                    result(row, s) = physical * si;
                 }
             }
             ++row;

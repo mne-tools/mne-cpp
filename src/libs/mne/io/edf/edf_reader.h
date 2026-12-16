@@ -84,8 +84,8 @@ struct IOSHARED_EXPORT EDFChannelInfo
     std::string transducerType;    /**< Transducer type. */
     std::string physicalDimension; /**< Physical dimension (e.g. "uV"), Latin-1 bytes as stored. */
     std::string prefiltering;      /**< Prefiltering description. */
-    float physicalMin{0.0f};
-    float physicalMax{0.0f};
+    double physicalMin{0.0};       /**< Physical minimum (in double precision, as MNE-Python reads it). */
+    double physicalMax{0.0};       /**< Physical maximum. */
     long digitalMin{0};
     long digitalMax{0};
     long samplesPerRecord{0};
@@ -97,7 +97,7 @@ struct IOSHARED_EXPORT EDFChannelInfo
     mne::ChannelInfo to_channel_info() const;
 
     /** @return Factor from the physical dimension to SI (µV/uV 1e-6, mV 1e-3, otherwise 1; 1 for a "Status"/"Trigger" stim channel), as in mne read_raw_edf. */
-    float to_si() const;
+    double to_si() const;
 };
 
 //=============================================================================================================
@@ -119,6 +119,7 @@ public:
     bool open(const std::filesystem::path& path) override;
     mne::Info info() const override;
     Eigen::MatrixXf read_raw_segment(long first, long last) const override;
+    Eigen::MatrixXd read_raw_segment_double(long first, long last) const override;
     long sample_count() const override;
     float sfreq() const override;
     int channel_count() const override;
