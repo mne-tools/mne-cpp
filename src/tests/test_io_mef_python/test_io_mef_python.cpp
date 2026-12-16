@@ -400,7 +400,8 @@ public:
         MNE_VERIFY(refused("noindex.mefd", [&](const auto& s) { std::filesystem::remove(s / "LA1.timd" / "LA1-000000.segd" / "LA1-000000.tidx"); }, ErrorCode::Io));
 
         // A block whose CRC fails is read as NaN, the others as before; damaged records are skipped
-        const auto s = copy_session(dir, "crc.mefd");
+        std::filesystem::create_directory(dir.path() / "crc");
+        const auto s = copy_session(dir, "crc/plain.mefd");
         const auto tdat = s / "LA2.timd" / "LA2-000000.segd" / "LA2-000000.tdat";
         const std::uint8_t garbage = 0x55;
         poke(tdat, 1024 + 310, &garbage, 1);
@@ -410,7 +411,58 @@ public:
         const std::vector<double> damaged = reader.readNativeSamples(2, 0, 256);
         MNE_VERIFY(MEFReader().readNativeSamples(2, 0, 256).empty());
         MNE_VERIFY(std::isnan(damaged[0]) && std::isnan(damaged[127]) && !std::isnan(damaged[128]));
-        MNE_VERIFY(reader.annotations().size() < 10);
+        // the session's records file cut in its second record: the first of its eight records is left
+        MEFReader whole;
+        MNE_VERIFY(whole.load(kData / "plain.mefd", "").has_value());
+        MNE_COMPARE(reader.annotations().size() + 7, whole.annotations().size());
+    }
+
+    void readsUnitsPasswordsAndRecordsAsMnePython()
+    {
+        // Units as MNE-Python's _get_mef_units_scale, times the units conversion factor of ECG (0.001, in mV): the
+        // micro sign is u; a description it does not know (here after decoding the UTF-8 with errors="ignore":
+        // invalid bytes dropped) scales by 1. cal is computed: within 1e-6 relative (single precision)
+        const TemporaryDirectory dir;
+        const auto with_units = [&](const std::string& name, std::string_view units) {
+            const auto s = copy_session(dir, name);
+            for (const char* segment : {"ECG-000000", "ECG-000001"}) {
+                const std::string field = std::string(units) + std::string(1, '\0');
+                poke(s / "ECG.timd" / (std::string(segment) + ".segd") / (std::string(segment) + ".tmet"), 8768, field.data(), field.size());
+            }
+            return read_raw_mef(s);
+        };
+        const auto micro = with_units("micro.mefd", "\xC2\xB5V");
+        MNE_VERIFY(micro.has_value() && std::abs(micro->info.chs[0].cal / 1e-9F - 1.0F) < 1e-6F);
+        const auto unknown = with_units("unknown.mefd", "\xFF\xE2\x82\xACm\xF0\x9F\x98\x80V");
+        MNE_VERIFY(unknown.has_value() && std::abs(unknown->info.chs[0].cal / 1e-3F - 1.0F) < 1e-6F);
+
+        // Passwords are taken character by character (the low byte of each): none of these opens the session
+        for (const char* password : {"p\xC3\xA4ss", "\xE2\x82\xACuro", "\xF0\x9D\x84\x9E-clef"}) {
+            MNE_COMPARE(read_raw_mef(kData / "encrypted.mefd", password).error().code, ErrorCode::InvalidArgument);
+        }
+
+        // Records: one of a type MEF 3 does not define, one encrypted without the password, and a header that
+        // promises more records than the file holds are each left out, the others read as before
+        MEFReader original;
+        MNE_VERIFY(original.load(kData / "plain.mefd", "").has_value());
+        const Annotations& all = original.annotations();
+        const auto records = [&](const std::string& name, std::streamoff offset, const std::string& bytes) {
+            // the session keeps its name, which its records file carries
+            std::filesystem::create_directory(dir.path() / name);
+            const auto s = copy_session(dir, name + "/plain.mefd");
+            poke(s / "plain.rdat", offset, bytes.data(), bytes.size());
+            MEFReader reader;
+            if (!reader.load(s, "")) {
+                return -2L;
+            }
+            const Annotations kept = reader.annotations();
+            const bool subset = std::ranges::all_of(kept, [&all](const Annotation& a) { return std::ranges::find(all, a) != all.end(); });
+            return subset ? static_cast<long>(all.size()) - static_cast<long>(kept.size()) : -1L;
+        };
+        MNE_COMPARE(records("unknown-record", 1024 + 4, "Xyzw"), 1L);
+        MNE_COMPARE(records("encrypted-record", 1024 + 11, std::string(1, '\1')), 1L);
+        const std::int64_t more = 1000;
+        MNE_COMPARE(records("more-records", 32, std::string(reinterpret_cast<const char*>(&more), 8)), 0L);
     }
 
     void decodesScaledAndDetrendedBlocks()
@@ -448,4 +500,4 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoMefPython, MNE_TEST(aes128MatchesFips197), MNE_TEST(readsGeneratedSessions), MNE_TEST(differsFromMnePythonWhereItIsWrong), MNE_TEST(readsMNETestingSession), MNE_TEST(readsThroughReadRaw), MNE_TEST(refusesDamagedSessions), MNE_TEST(decodesScaledAndDetrendedBlocks))
+MNE_TEST_MAIN(TestIoMefPython, MNE_TEST(aes128MatchesFips197), MNE_TEST(readsGeneratedSessions), MNE_TEST(differsFromMnePythonWhereItIsWrong), MNE_TEST(readsMNETestingSession), MNE_TEST(readsThroughReadRaw), MNE_TEST(refusesDamagedSessions), MNE_TEST(readsUnitsPasswordsAndRecordsAsMnePython), MNE_TEST(decodesScaledAndDetrendedBlocks))

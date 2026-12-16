@@ -653,10 +653,26 @@ void TestIoEeglabPython::refusesDamagedMatV5Files()
     MNE_VERIFY(refused("inflate.mat", [](Mat5Writer& w) { w.add(w.element(15, {1, 2, 3, 4, 5, 6, 7, 8})); }));
     MNE_VERIFY(refused("order.mat", [](Mat5Writer& w) { w.bytes()[126] = 'X'; }));
     MNE_VERIFY(refused("v4.mat", [](Mat5Writer& w) { w.bytes()[0] = 'X'; }));
+    // An array without its name, with one dimension, cell and struct arrays too large to hold, a sparse matrix without
+    // its values and cells nested deeper than any MATLAB file
+    MNE_VERIFY(refused("noname.mat", [](Mat5Writer& w) { w.add(w.element(14, w.element(6, w.values<std::uint32_t>({6, 0})))); }));
+    MNE_VERIFY(refused("onedim.mat", [](Mat5Writer& w) { w.add(w.matrix(6, {1}, "x", {w.element(9, w.values({1.0}))})); }));
+    MNE_VERIFY(refused("cells.mat", [](Mat5Writer& w) { w.add(w.matrix(1, {1 << 20, 1 << 20}, "x", {})); }));
+    MNE_VERIFY(refused("structs.mat", [](Mat5Writer& w) { w.add(w.matrix(2, {1 << 20, 1 << 20}, "x", {w.element(5, w.values<std::int32_t>({4})), w.element(1, {'a', 0, 0, 0})})); }));
+    MNE_VERIFY(refused("sparse_values.mat", [](Mat5Writer& w) { w.add(w.matrix(5, {2, 2}, "x", {w.element(5, w.values<std::int32_t>({0})), w.element(5, w.values<std::int32_t>({0, 0, 1}))})); }));
+    MNE_VERIFY(refused("deep.mat", [](Mat5Writer& w) {
+        std::vector<char> inner = w.matrix(6, {1, 1}, "", {w.element(9, w.values({1.0}))});
+        for (int level = 0; level < 200; ++level) {
+            inner = w.matrix(1, {1, 1}, level == 199 ? "x" : "", {inner});
+        }
+        w.add(inner);
+    }));
     // A sparse logical matrix [0 1; 0 0] and an empty element in a cell (an empty double)
     Mat5Writer ok;
     ok.add(ok.matrix(5 | 0x0200, {2, 2}, "sp", {ok.element(5, ok.values<std::int32_t>({0})), ok.element(5, ok.values<std::int32_t>({0, 0, 1})), ok.element(2, {1})}));
     ok.add(ok.matrix(1, {1, 1}, "c", {ok.element(14, {})}));
+    // a data element at the top level that is no array is skipped
+    ok.add(ok.element(9, ok.values({7.0})));
     ok.write(dir.file_path("ok.mat"));
     auto read = read_mat(dir.file_path("ok.mat"));
     MNE_VERIFY(read.has_value() && read->size() == 2);

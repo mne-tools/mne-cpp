@@ -188,7 +188,7 @@ double unit_scale(const std::string& units)
 }
 
 /** The CRC-32 of MEF 3 (Koopman's polynomial, reflected 0xEB31D82E, start 0xFFFFFFFF, no final xor). */
-constexpr std::array<std::uint32_t, 256> make_crc_table()
+consteval std::array<std::uint32_t, 256> make_crc_table()
 {
     std::array<std::uint32_t, 256> table{};
     for (std::uint32_t i = 0; i < 256; ++i) {

@@ -48,7 +48,7 @@ constexpr std::uint8_t gf_mul(std::uint8_t a, std::uint8_t b)
 }
 
 /** The S-box (FIPS 197, 5.1.1): the multiplicative inverse (a^254, 0 for 0) followed by the affine transform. */
-constexpr std::array<std::uint8_t, 256> make_sbox()
+consteval std::array<std::uint8_t, 256> make_sbox()
 {
     std::array<std::uint8_t, 256> box{};
     for (int x = 0; x < 256; ++x) {
@@ -73,7 +73,7 @@ constexpr std::array<std::uint8_t, 256> make_sbox()
 
 constexpr std::array<std::uint8_t, 256> kSBox = make_sbox();
 
-constexpr std::array<std::uint8_t, 256> make_inverse_sbox()
+consteval std::array<std::uint8_t, 256> make_inverse_sbox()
 {
     std::array<std::uint8_t, 256> box{};
     for (std::size_t x = 0; x < 256; ++x) {
