@@ -234,7 +234,10 @@ if not defined EXPECTED_SHA256 (
     echo Notice: no SHA-256 recorded for %ASSET_NAME% in scripts\ci\toolchain_checksums.sha256; not verified.
     exit /b 0
 )
-for /f "usebackq delims=" %%h in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 -LiteralPath '%DOWNLOAD_DIR%\%ASSET_NAME%').Hash"`) do set "ACTUAL_SHA256=%%h"
+rem certutil, not PowerShell's Get-FileHash: Windows PowerShell started from PowerShell 7 (as GitHub's pwsh steps do)
+rem inherits its module path and does not find Get-FileHash. findstr keeps only the hash line of certutil's output.
+for /f "delims=" %%h in ('certutil -hashfile "%DOWNLOAD_DIR%\%ASSET_NAME%" SHA256 ^| findstr /r /i "^[0-9a-f ]*$"') do if not defined ACTUAL_SHA256 set "ACTUAL_SHA256=%%h"
+if defined ACTUAL_SHA256 set "ACTUAL_SHA256=%ACTUAL_SHA256: =%"
 if /I not "%ACTUAL_SHA256%"=="%EXPECTED_SHA256%" (
     echo ERROR: %ASSET_NAME% has SHA-256 %ACTUAL_SHA256%, but scripts\ci\toolchain_checksums.sha256 records %EXPECTED_SHA256%. 1>&2
     exit /b 1
