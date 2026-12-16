@@ -49,12 +49,12 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Position`](../../api/core/position.mdx) | Data Model |
+| [`Expected`](../../api/base/expected.mdx) | Base |
 | [`FIFFStream`](../../api/io/fiff-stream.mdx) | File I/O |
 | [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
 | [`Transform`](../../api/core/transform.mdx) | Data Model |
+| [`Annotations`](../../api/core/annotations.mdx) | Data Model |
 | [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
-| [`Info`](../../api/core/info.mdx) | Data Model |
-| [`Projection`](../../api/core/projection.mdx) | Data Model |
 
 ## Used in the API reference
 
@@ -121,6 +121,7 @@ The documented classes this example uses most:
 #include <mne/base/base.h>
 #include <mne/channels/channels.h>
 #include <mne/core/core.h>
+#include <mne/core/hed_annotations.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 
@@ -413,6 +414,20 @@ int main(int argc, char* argv[])
     // Event 13988 (code 2) is (13988 - 12900) / 300.307 s = 3.6230 s after the first sample; code 3 has no description and stays "3"; the CSV keeps onsets to well within half a sample
     ok &= expect(annotationsWritten && annotationsBack.size() == 4 && std::fabs(annotationsBack.select("auditory/right")[0].onset - (13988 - 12900) / info.sfreq) < 0.5 / info.sfreq && eventsAgain.rows() == 2 && eventsAgain(0, 0) == 13988 && eventsAgain(1, 0) == 14385 && eventsAgain(1, 2) == 1 && annotationsBack.select("3").size() == 1,
                  "Annotations: events become onsets in seconds and back, with descriptions as codes");
+
+    //! [hed_annotations_usage]
+    // The first two annotations described with HED strings, validated against the bundled HED 8.3.0 schema
+    Annotations tones;
+    tones.push_back(annotationsBack[0]);
+    tones.push_back(annotationsBack[1]);
+    const Expected<HEDAnnotations> hed = HEDAnnotations::create(tones, std::vector<std::string>{"Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/550 Hz)",
+                                                                                                "Sensory-event, Experimental-stimulus, Auditory-presentation, (Tone, Frequency/440 Hz)"});
+    const Expected<HEDAnnotations> misspelt = HEDAnnotations::create(tones, std::string("Sensory-event, (Tone, Frequency/550 khz)")); // unit case matters
+    //! [hed_annotations_usage]
+    // mne.HEDAnnotations: valid strings are kept as given and sorted for comparison; "khz" is no unit of frequencyUnits
+    ok &= expect(hed && hed->hed_strings()[1].ends_with("440 Hz)") && hed->sorted_hed_string(0).short_form() == "Auditory-presentation,Experimental-stimulus,Sensory-event,(Frequency/550 Hz,Tone)" && !misspelt &&
+                     std::string_view(misspelt.error().what()).find("UNITS_INVALID") != std::string_view::npos,
+                 "HEDAnnotations: HED strings validated and sorted as mne.HEDAnnotations (hedtools) does, a wrong unit refused");
 
     //! [fiff_evoked_set_usage]
     EvokedSet evokedSet = read_evokeds(path_from_utf8(dir + "/sample_audvis-ave.fif")).value(); // all conditions of an -ave.fif file

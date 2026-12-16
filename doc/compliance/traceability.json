@@ -9,8 +9,8 @@
       "missing_tests": []
     },
     "base": {
-      "classes": 46,
-      "tested": 46,
+      "classes": 47,
+      "tested": 47,
       "untested": [],
       "missing_tests": []
     },
@@ -40,8 +40,8 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 32,
-      "tested": 14,
+      "classes": 39,
+      "tested": 21,
       "untested": [
         "Annotation",
         "AverageCategory",
@@ -138,8 +138,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 53,
-      "tested": 35,
+      "classes": 56,
+      "tested": 38,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",

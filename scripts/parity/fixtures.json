@@ -104,6 +104,14 @@
         "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },
+    "test_core_hed_python": {
+      "generators": [
+        "src/tests/test_core_hed_python/data/make_hed_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_core_hed_python/data/hed_oracle.json": "bbfbbf03852047de6ecb3d8c7ff94710063cdd473cb94529c3e65ead58da3f25"
+      }
+    },
     "test_dsp_decoder_io_python": {
       "generators": [
         "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"

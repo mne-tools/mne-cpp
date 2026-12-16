@@ -207,6 +207,27 @@
           "url": "https://github.com/adobe-fonts"
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "hed-schema",
+      "name": "HED standard schema",
+      "version": "8.3.0",
+      "supplier": {
+        "name": "HED Working Group (hed-standard)"
+      },
+      "licenses": [
+        {
+          "expression": "CC-BY-4.0"
+        }
+      ],
+      "description": "The vocabulary of Hierarchical Event Descriptors that HEDAnnotations validates HED strings against, the default schema of mne.HEDAnnotations.",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/hed-standard/hed-schemas"
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -219,7 +240,8 @@
         "onnxruntime",
         "sdl3",
         "dlpack",
-        "source-fonts"
+        "source-fonts",
+        "hed-schema"
       ]
     }
   ]

@@ -38,6 +38,11 @@
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it."
     },
+    "mne_core": {
+      "hed_annotations.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
+      "hed_schema.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
+      "hed_string.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling."
+    },
     "mne_dsp": {
       "artifacts/eog_regression_io.h": "Opt-in EOG regression files (TASK 29, T29.2): MNE-Python's EOGRegression in HDF5, which only the programs that read or write it include; it keeps the access header within its ceiling (66 headers).",
       "decoder_io.h": "Opt-in decoder files (TASK 29, T29.2): MNE-Python's CSP, SPoC, SSD and XdawnTransformer in HDF5, which only the programs that read or write them include; it keeps the access header within its ceiling (66 headers).",

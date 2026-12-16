@@ -712,6 +712,9 @@
       "test_core_annotations": {
         "qt_free": true
       },
+      "test_core_hed_python": {
+        "qt_free": true
+      },
       "test_core_covariance": {
         "qt_free": true
       },

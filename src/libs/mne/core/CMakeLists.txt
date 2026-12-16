@@ -22,6 +22,9 @@ set(SOURCES
     info.cpp
     annotations.cpp
     annotation_event_utils.cpp
+    hed_schema.cpp
+    hed_string.cpp
+    hed_annotations.cpp
     evoked.cpp
     epochs.cpp
     raw.cpp
@@ -51,6 +54,9 @@ set(HEADERS
     info.h
     annotations.h
     annotation_event_utils.h
+    hed_schema.h
+    hed_string.h
+    hed_annotations.h
     evoked.h
     epochs.h
     raw.h
