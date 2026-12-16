@@ -121,12 +121,13 @@ def resolve_pointer(document: Any, pointer: str) -> Tuple[bool, Any]:
 class McpSession:
     """One mne_mcp process speaking MCP over standard input and output."""
 
-    def __init__(self, mcp: Path, work: Path, out: Path, timeout_s: float, variables: Optional[Dict[str, str]] = None) -> None:
+    def __init__(self, mcp: Path, work: Path, out: Path, timeout_s: float, variables: Optional[Dict[str, str]] = None,
+                 extra_arguments: Optional[List[str]] = None) -> None:
         self.settings = work / "settings"
         self.settings.mkdir(parents=True, exist_ok=True)
         # The applications mne_mcp starts inherit its environment, with the scenario's variables
         environment = dict(os.environ, MNE_CPP_UPDATE_CHECK="0", MNE_CPP_SETTINGS_DIR=str(self.settings), **(variables or {}))
-        arguments = [str(mcp), "--no-tools", "--read-root", str(REPO_ROOT), "--write-root", str(out), "--timeout", str(int(timeout_s))]
+        arguments = [str(mcp), "--no-tools", "--read-root", str(REPO_ROOT), "--write-root", str(out), "--timeout", str(int(timeout_s)), *(extra_arguments or [])]
         self.stderr = open(work / "mne_mcp.err", "w", encoding="utf-8")
         self.process = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, env=environment)
         self.counter = 0

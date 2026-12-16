@@ -11,12 +11,16 @@
 # @brief    Tests of the agent runner of the workflow scenarios (scripts/workflows/run_agent.py, T23.3).
 """Tests of ``scripts/workflows/run_agent.py`` and ``compare_agent_report.py`` (TASK 23, T23.3).
 
-A fake model plays a scripted sequence of tool calls and a fake MCP transport plays mne_mcp with a tiny MNE Analyze,
-so no token, network or application is needed.
+No network, no model and no application: a fake mne_mcp plays a tiny MNE Analyze, a scripted agent plays tool calls
+through it and logs them as ``mne_mcp --log`` does, the replay-check backend drives it through a fake MCP client, and
+the Copilot backend runs against a fake process that writes the CLI's JSON events. ``fixtures/agent_runner`` holds a
+call log recorded from the real mne_mcp (``mne_mcp-calls.jsonl``) and Copilot CLI events written after the
+session-events schema of the pinned CLI version (``copilot-events.jsonl``; not recorded: that needs a login).
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import copy
 import importlib.util
@@ -26,10 +30,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+from unittest import mock
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOWS = _REPO_ROOT / "scripts" / "workflows"
+_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "agent_runner"
 sys.path.insert(0, str(_WORKFLOWS))
 
 
@@ -69,6 +75,7 @@ REGISTRY = {
     "analyze.dipoles.fit": ["configure"], "app.job": ["observe"], "app.about": ["observe"], "edit.undo": ["configure"],
     "edit.redo": ["configure"], "ui.commands": ["observe"],
 }
+MCP = Path("/opt/mne/bin/mne_mcp")
 
 
 class FakeSession(replay.McpSession):
@@ -76,21 +83,13 @@ class FakeSession(replay.McpSession):
 
     def __init__(self, folder: Path) -> None:  # noqa: D107 - no process
         self.folder = folder
+        self.settings = folder / "settings"
         self.files: List[str] = []
         self.undone: List[str] = []
         self.calls: List[Tuple[str, Dict[str, Any]]] = []
         self.variables: Dict[str, str] = {}
 
     def request(self, method: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        if method == "tools/list":
-            return {"tools": [
-                {"name": "mne_command", "description": "Searches, describes and runs any entry of an application's command registry.",
-                 "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["search", "describe", "run"]},
-                                                                  "query": {"type": "string"}, "command": {"type": "string"}, "params": {"type": "object"}}}},
-                {"name": "mne_app_analyze", "description": "Runs a command of MNE Analyze.\n\nCommands:\n- analyze.file.open: Open file.",
-                 "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}, "params": {"type": "object", "description": "Its parameters."}}}},
-                {"name": "mne_instances", "description": "Lists the running applications.", "inputSchema": {"type": "object"}},
-            ]}
         assert method == "tools/call"
         name, arguments = params["name"], params["arguments"]
         if name == "mne_command" and arguments.get("action") == "search":
@@ -130,6 +129,9 @@ class FakeSession(replay.McpSession):
             return self.reply({"result": {"files": list(self.files), "step": "data"}})
         if command == "ui.inspect":
             return self.reply({"result": {"state": {"step": "data"}, "tiles": [{"id": "files"}]}})
+        if command == "ui.screenshot":
+            Path(params["file"]).write_bytes(b"\x89PNG")
+            return self.reply({"result": {"file": params["file"]}})
         if command == "edit.undo":
             if not self.files:
                 return self.error("invalid_state", "nothing to undo", "")
@@ -155,46 +157,71 @@ class FakeSession(replay.McpSession):
         pass
 
 
-class FakeModel:
-    """Plays a scripted turn after turn per step; the last turn repeats when the script ends (a stuck agent)."""
+def log_entry(name: str, arguments: Dict[str, Any], reply: Dict[str, Any]) -> Dict[str, Any]:
+    """A line of mne_mcp's call log for a reply (the format of mne_mcp --log)."""
+    structured = reply.get("structuredContent") or {}
+    failed = bool(reply.get("isError")) or "error" in structured
+    entry: Dict[str, Any] = {"time": "2026-12-16T12:00:00.000Z", "tool": name, "arguments": arguments, "seconds": 0.01, "ok": not failed}
+    if failed:
+        entry["error"] = structured["error"]
+    elif "result" in structured:
+        entry["result"] = structured["result"]
+    return entry
 
-    model = "fake/model"
 
-    def __init__(self, script: Dict[str, List[Any]]) -> None:
+def call_log_of(config: Dict[str, Any]) -> Path:
+    args = config["mcpServers"]["mne"]["args"]
+    return Path(args[args.index("--log") + 1])
+
+
+class ScriptedBackend:
+    """An agent playing scripted tool calls per step through the fake mne_mcp and logging them as mne_mcp --log does;
+    it stops when the runner's watch says a budget ran out."""
+
+    name = "scripted"
+    model = "scripted/agent"
+
+    def __init__(self, sessions: List[FakeSession], script: Dict[str, List[Tuple[str, Dict[str, Any]]]]) -> None:
+        self.sessions = sessions
         self.script = script
-        self.turns: List[Any] = []
         self.requests = 0
-        self.prompts: List[List[Dict[str, Any]]] = []
+        self.prompts: List[str] = []
+        self.configs: List[Dict[str, Any]] = []
 
-    def begin_step(self, step: Dict[str, Any]) -> None:
-        self.turns = list(self.script.get(step["id"], [[("step_done", {"summary": "done"})]]))
+    def begin_scenario(self, scenario: Dict[str, Any], out: Path) -> None:
+        pass
 
-    def complete(self, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
-        self.requests += 1
-        self.prompts.append([dict(message) for message in messages])
-        turn = self.turns.pop(0) if len(self.turns) > 1 else self.turns[0]
-        if isinstance(turn, str):
-            return {"message": {"role": "assistant", "content": turn}, "usage": {"prompt_tokens": 100, "completion_tokens": 10}}
-        calls = [{"id": f"c{self.requests}-{index}", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
-                 for index, (name, arguments) in enumerate(turn)]
-        return {"message": {"role": "assistant", "content": None, "tool_calls": calls}, "usage": {"prompt_tokens": 100, "completion_tokens": 10}}
+    def run_step(self, context: Any) -> Any:
+        self.prompts.append(context.prompt)
+        self.configs.append(context.config)
+        log = call_log_of(context.config)
+        calls = self.script.get(context.step["id"], [])
+        for number, (name, arguments) in enumerate(calls, start=1):
+            reply = self.sessions[-1].request("tools/call", {"name": name, "arguments": arguments})
+            with open(log, "a", encoding="utf-8") as stream:
+                stream.write(json.dumps(log_entry(name, arguments, reply)) + "\n")
+            limit = context.watch()
+            if limit:
+                return agent.BackendStep(limit=limit, turns=number)
+        self.requests += len(calls) + 1
+        return agent.BackendStep(declared_done=True, summary="done", turns=len(calls) + 1, prompt_tokens=100 * (len(calls) + 1),
+                                 completion_tokens=10 * (len(calls) + 1))
 
 
 def app(command: str, params: Dict[str, Any] | None = None) -> Tuple[str, Dict[str, Any]]:
     return ("mne_app_analyze", {"command": command, "params": params or {}})
 
 
-DONE = [("step_done", {"summary": "done"})]
 RAW = str(_REPO_ROOT / DATA)
 GOOD_SCRIPT = {
-    "open": [[("mne_command", {"action": "search", "query": "file open"})], [("mne_command", {"action": "describe", "command": "analyze.file.open"})],
-             [app("analyze.file.open", {"file": RAW})], DONE],
-    "inspect": [[app("analyze.file.inspect")], DONE],
-    "fit": [[app("analyze.dipoles.fit", {"condition": 0})], [app("app.job", {"job": "1"})], DONE],
+    "open": [("mne_command", {"action": "search", "query": "file open"}), ("mne_command", {"action": "describe", "command": "analyze.file.open"}),
+             app("analyze.file.open", {"file": RAW})],
+    "inspect": [app("analyze.file.inspect")],
+    "fit": [app("analyze.dipoles.fit", {"condition": 0}), app("app.job", {"job": "1"})],
 }
 
 
-class AgentRunnerTest(unittest.TestCase):
+class RunnerTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name)
@@ -203,44 +230,42 @@ class AgentRunnerTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.folder.cleanup()
 
-    def run_scenario(self, script: Dict[str, List[Any]], options: Any = None) -> Tuple[Any, FakeModel]:
-        model = FakeModel(script)
+    def factory(self, work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
+        session = FakeSession(work)
+        session.variables = variables
+        self.sessions.append(session)
+        return session
 
-        def factory(work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
-            session = FakeSession(work)
-            session.variables = variables
-            self.sessions.append(session)
-            return session
+    def run_scenario(self, backend: Any, options: Any = None, scenario: Optional[Dict[str, Any]] = None, number: int = 1) -> Any:
+        return agent.run_agent_scenario(scenario or SCENARIO, number, self.root, self.factory, backend, options or agent.Options(), MCP)
 
-        return agent.run_agent_scenario(SCENARIO, 1, self.root, factory, model, options or agent.Options()), model
+    def scripted(self, script: Dict[str, List[Any]], options: Any = None) -> Tuple[Any, ScriptedBackend]:
+        backend = ScriptedBackend(self.sessions, script)
+        return self.run_scenario(backend, options), backend
 
+
+class AgentRunnerTest(RunnerTestCase):
     def test_prepared_data_and_environment(self) -> None:
-        """The data is prepared as the replay does it, the application gets the scenario's environment; a failed
-        preparation is a failed step and starts nothing."""
+        """The data is prepared as the replay does it, the application and the agent's mne_mcp get the scenario's
+        environment; a failed preparation is a failed step and starts nothing."""
         scenario = copy.deepcopy(SCENARIO)
         scenario["application"]["environment"] = {"MNE_LAUNCHER_ROOT": "${out}/root"}
         scenario["data"] = {"prepare": [{"script": "scripts/release/make_manifest.py", "args": ["demo", "--out", "${out}/channels", "--installable", "runtime"]}]}
-        sessions: List[FakeSession] = []
-
-        def factory(work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
-            session = FakeSession(work)
-            session.variables = variables
-            sessions.append(session)
-            return session
-
-        agent.run_agent_scenario(scenario, 1, self.root, factory, FakeModel(GOOD_SCRIPT), agent.Options())
+        backend = ScriptedBackend(self.sessions, GOOD_SCRIPT)
+        self.run_scenario(backend, scenario=scenario)
         out = self.root / SCENARIO["id"] / "run-1"
-        self.assertEqual(sessions[0].variables, {"MNE_LAUNCHER_ROOT": str(out / "root")})
+        self.assertEqual(self.sessions[0].variables, {"MNE_LAUNCHER_ROOT": str(out / "root")})
+        self.assertEqual(backend.configs[0]["mcpServers"]["mne"]["env"]["MNE_LAUNCHER_ROOT"], str(out / "root"))
         self.assertTrue((out / "channels" / "policy.json").is_file())
         scenario["data"]["prepare"][0]["args"] = ["nothing"]
-        failed = agent.run_agent_scenario(scenario, 2, self.root, factory, FakeModel(GOOD_SCRIPT), agent.Options())
-        self.assertEqual(len(sessions), 1)
+        failed = self.run_scenario(ScriptedBackend(self.sessions, GOOD_SCRIPT), scenario=scenario, number=2)
+        self.assertEqual(len(self.sessions), 1)
         self.assertEqual(failed.steps[0].id, "prepare")
         self.assertIn("failed (2)", failed.steps[0].failures[0])
         self.assertFalse(failed.passed)
 
     def test_success_with_registry_search(self) -> None:
-        run, model = self.run_scenario(GOOD_SCRIPT)
+        run, backend = self.scripted(GOOD_SCRIPT)
         self.assertTrue(run.passed, [(step.id, step.verdict, step.expectations, step.failures) for step in run.steps])
         opened, inspected, fitted = run.steps
         self.assertEqual((opened.tool_calls, opened.shortest, opened.searches, opened.describes, opened.commands), (3, 1, 1, 1, 1))
@@ -249,13 +274,17 @@ class AgentRunnerTest(unittest.TestCase):
         self.assertEqual([item["status"] for item in opened.expectations], ["passed", "passed", "passed"])
         self.assertEqual([item["kind"] for item in inspected.expectations], ["value", "budget_s"])
         self.assertEqual(fitted.tool_calls, 2)
-        self.assertEqual(agent.stuck_points([run], model.model, "abc"), [])
+        self.assertEqual(agent.stuck_points([run], backend.model, "abc"), [])
         # the read-only reference was asked again by the runner, the job's result came from the agent's own wait
         self.assertIn(("analyze.file.inspect", {"structure": False}), self.sessions[0].calls)
+        # the call log and the MCP configuration stay with the report
+        out = self.root / SCENARIO["id"] / "run-1"
+        self.assertEqual(len((out / "mne_mcp-calls.jsonl").read_text(encoding="utf-8").splitlines()), 6)
+        self.assertEqual(list(json.loads((out / "mcp-config.json").read_text(encoding="utf-8"))["mcpServers"]), ["mne"])
 
     def test_rejected_command_then_recovery(self) -> None:
-        script = dict(GOOD_SCRIPT, open=[[app("analyze.file.open", {"path": RAW})], [app("analyze.file.open", {"file": RAW})], DONE])
-        run, _ = self.run_scenario(script)
+        script = dict(GOOD_SCRIPT, open=[app("analyze.file.open", {"path": RAW}), app("analyze.file.open", {"file": RAW})])
+        run, _ = self.scripted(script)
         opened = run.steps[0]
         self.assertEqual(opened.verdict, "passed")
         self.assertEqual(len(opened.rejected), 1)
@@ -266,12 +295,12 @@ class AgentRunnerTest(unittest.TestCase):
         self.assertEqual(metrics["rejected_per_run"], 1.0)
         self.assertEqual(metrics["recovery_rate"], 1.0)
 
-    def test_stuck_at_the_turn_limit_is_never_passed(self) -> None:
-        script = dict(GOOD_SCRIPT, open=[[("mne_command", {"action": "search", "query": "load recording"})]])
-        run, model = self.run_scenario(script, agent.Options(max_turns=4))
+    def test_stuck_at_the_call_limit_is_never_passed(self) -> None:
+        script = dict(GOOD_SCRIPT, open=[("mne_command", {"action": "search", "query": "load recording"})] * 8)
+        run, backend = self.scripted(script, agent.Options(max_calls=4))
         opened = run.steps[0]
-        self.assertEqual(opened.limit, "turns")
-        self.assertEqual(opened.turns, 4)
+        self.assertEqual(opened.limit, "calls")
+        self.assertEqual(opened.tool_calls, 5)
         self.assertTrue(opened.looped)
         self.assertFalse(opened.declared_done)
         statuses = {item["kind"]: item["status"] for item in opened.expectations}
@@ -279,7 +308,7 @@ class AgentRunnerTest(unittest.TestCase):
         self.assertEqual(opened.verdict, "not_judged")
         self.assertFalse(run.passed)
         self.assertEqual(run.steps[1].verdict, "failed")  # nothing was opened to inspect
-        points = agent.stuck_points([run], model.model, "abc")
+        points = agent.stuck_points([run], backend.model, "abc")
         self.assertEqual(points[0]["title"], "Agents get stuck in mne-analyze/fake at 'open': the step budget ran out")
         self.assertIn("Open the raw recording", points[0]["body"])
         self.assertIn('mne_command search "load recording"', points[0]["body"])
@@ -289,108 +318,408 @@ class AgentRunnerTest(unittest.TestCase):
         self.assertIn("open", metrics["stuck_steps"])
 
     def test_another_way_is_not_judged_and_two_changes_skip_undo(self) -> None:
-        script = dict(GOOD_SCRIPT, open=[[app("analyze.file.open", {"file": RAW}), app("analyze.file.open", {"file": RAW, "kind": "raw"})], DONE])
-        run, _ = self.run_scenario(script)
+        script = dict(GOOD_SCRIPT, open=[app("analyze.file.open", {"file": RAW}), app("analyze.file.open", {"file": RAW, "kind": "raw"})])
+        run, _ = self.scripted(script)
         undo = [item for item in run.steps[0].expectations if item["kind"] == "undo_redo"][0]
         self.assertEqual(undo["status"], "not_judged")
         self.assertIn("2 changes", undo["reason"])
-        script = dict(GOOD_SCRIPT, fit=[[app("ui.commands")], DONE])
-        run, _ = self.run_scenario(script)
+        script = dict(GOOD_SCRIPT, fit=[app("ui.commands")])
+        run, _ = self.scripted(script)
         value = run.steps[2].expectations[0]
         self.assertEqual((value["status"], run.steps[2].palette), ("not_judged", 1))
         self.assertIn("did not run analyze.dipoles.fit", value["reason"])
 
-    def test_a_model_that_stops_answering_stops_the_run(self) -> None:
-        model = FakeModel(GOOD_SCRIPT)
+    def test_an_agent_that_cannot_work_stops_the_run(self) -> None:
+        backend = ScriptedBackend(self.sessions, GOOD_SCRIPT)
 
-        def unavailable(messages: Any, tools: Any) -> Any:
-            raise agent.ModelUnavailable("HTTP 429, retry after 86400 s")
+        def unavailable(context: Any) -> Any:
+            raise agent.BackendUnavailable("the Copilot CLI ended with exit code 1: not authorized")
 
-        model.complete = unavailable  # type: ignore[method-assign]
-        run = agent.run_agent_scenario(SCENARIO, 1, self.root, lambda work, out, variables: FakeSession(work), model, agent.Options())
+        backend.run_step = unavailable  # type: ignore[method-assign]
+        run = self.run_scenario(backend)
         self.assertEqual(run.steps[0].limit, "model")
-        self.assertIn("86400", run.stopped)
+        self.assertIn("not authorized", run.stopped)
         self.assertEqual([step.verdict for step in run.steps], ["not_run", "not_run", "not_run"])
         self.assertFalse(run.passed)
-        self.assertEqual(agent.stuck_points([run], model.model, "abc"), [])
+        self.assertEqual(agent.stuck_points([run], backend.model, "abc"), [])
 
+    def test_window_mode_screenshots_every_step(self) -> None:
+        """In window mode the runner starts the application with its window and grants agents as its operator (here
+        stubbed); a screenshot of the window after every step goes into the report."""
+        with mock.patch.object(agent.AgentScenarioRun, "start_window") as start:
+            run, _ = self.scripted(GOOD_SCRIPT, agent.Options(mode=agent.WINDOW))
+        start.assert_called_once()
+        self.assertTrue(run.passed)
+        shots = [shot for step in run.steps for shot in step.screenshots]
+        self.assertEqual([shot["name"] for shot in shots], ["after open", "after inspect", "after fit"])
+        self.assertTrue((self.root / shots[0]["file"]).is_file())
+        headless, _ = self.scripted(GOOD_SCRIPT)
+        self.assertEqual([shot for step in headless.steps for shot in step.screenshots], [])
+
+
+class PromptAndConfigurationTest(RunnerTestCase):
     def test_goals_only_prompt(self) -> None:
-        run, model = self.run_scenario(GOOD_SCRIPT)
+        _, backend = self.scripted(GOOD_SCRIPT)
         references = {step["command"] for step in SCENARIO["steps"]}
-        first = model.prompts[0]
-        self.assertEqual([message["role"] for message in first], ["system", "user"])
-        for message in first:
-            for reference in references:
-                self.assertNotIn(reference, message["content"])
-        self.assertIn(RAW, first[0]["content"])
-        self.assertIn("Open the raw recording", first[1]["content"])
+        first = backend.prompts[0]
+        for reference in references:
+            self.assertNotIn(reference, first)
+        self.assertIn(RAW, first)
+        self.assertIn("Step 1 of 3: Open the raw recording", first)
+        self.assertIn("mne_app_analyze", first)
         for path in sorted(replay.SCENARIO_DIR.rglob("*.scenario.json")):
             scenario = json.loads(path.read_text(encoding="utf-8"))
             names = {step["command"] for step in scenario["steps"]} | {check["command"] for step in scenario["steps"]
                                                                         for check in step.get("expect", []) if "command" in check}
-            text = agent.system_prompt(scenario, "mne_app_analyze", Path("out"))
-            text += "".join(agent.step_prompt(step, 1, 1, []) for step in scenario["steps"])
+            text = "".join(agent.agent_prompt(scenario, step, number, [], "mne_app_analyze", Path("out"))
+                           for number, step in enumerate(scenario["steps"], start=1))
             leaked = sorted(name for name in names if name in text)
             self.assertEqual(leaked, [], f"{path.name} tells the agent its reference commands")
 
-    def test_compact_catalog_and_tool_results(self) -> None:
-        listed = FakeSession(self.root).request("tools/list", {})["tools"]
-        registry = {key: {"id": key, "label": key, "effects": effects} for key, effects in REGISTRY.items()}
-        tools = agent.build_tools(listed, "mne_app_analyze", registry, "compact")
-        self.assertEqual([tool["function"]["name"] for tool in tools], ["mne_command", "mne_app_analyze", "step_done"])
-        description = tools[1]["function"]["description"]
-        self.assertIn("- analyze.file.inspect: analyze.file.inspect (reads only)", description)
-        self.assertNotIn("Open file.", description)
-        long = agent.tool_text({"structuredContent": {"result": {"text": "x" * 5000, "items": list(range(100))}}}, 2500)
-        self.assertLess(len(long), 2600)
-        self.assertIn("70 more", long)
-
-    def test_trim_keeps_the_request_within_the_limit(self) -> None:
-        messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
-        messages += [{"role": "tool", "tool_call_id": str(index), "content": "y" * 4000} for index in range(6)]
-        agent.trim(messages, [], 4000)
-        self.assertLessEqual(agent.estimate_tokens(messages, []), 4000)
-        self.assertEqual(messages[-1]["content"], "y" * 4000)
-        self.assertEqual(messages[2]["content"], agent.OMITTED)
+    def test_mcp_configuration_has_only_mne_mcp(self) -> None:
+        environment = {"PATH": "/usr/bin", "HOME": "/home/me", "QT_QPA_PLATFORM": "offscreen", "COPILOT_TOKEN": "secret",
+                       "GH_TOKEN": "secret", "GITHUB_TOKEN": "secret", "UNRELATED": "x"}
+        config = agent.mcp_config(MCP, Path("/w/settings"), Path("/w/out"), Path("/w/out/calls.jsonl"), {"MNE_CPP_POLICY": "/w/policy.json"}, 120,
+                                  ["mne_command", "mne_app_analyze"], environment)
+        self.assertEqual(list(config["mcpServers"]), ["mne"])
+        server = config["mcpServers"]["mne"]
+        self.assertEqual((server["type"], server["command"], server["tools"]), ("local", str(MCP), ["mne_command", "mne_app_analyze"]))
+        self.assertEqual(server["args"][server["args"].index("--log") + 1], "/w/out/calls.jsonl")
+        self.assertEqual(server["args"][server["args"].index("--write-root") + 1], "/w/out")
+        self.assertIn("--no-tools", server["args"])
+        self.assertEqual(server["env"], {"PATH": "/usr/bin", "HOME": "/home/me", "QT_QPA_PLATFORM": "offscreen", "MNE_CPP_UPDATE_CHECK": "0",
+                                         "MNE_CPP_SETTINGS_DIR": "/w/settings", "MNE_CPP_POLICY": "/w/policy.json"})
+        _, backend = self.scripted(GOOD_SCRIPT)
+        self.assertEqual(backend.configs[0]["mcpServers"]["mne"]["tools"], ["mne_command", "mne_app_analyze"])
+        _, everything = self.scripted(GOOD_SCRIPT, agent.Options(tools="all"))
+        self.assertEqual(everything.configs[0]["mcpServers"]["mne"]["tools"], ["*"])
 
 
-class ChatModelTest(unittest.TestCase):
-    class Response:
-        def __init__(self, body: str, kind: str = "application/json") -> None:
-            self.body = body.encode()
-            self.headers = {"Content-Type": kind}
+class RecordedLogTest(unittest.TestCase):
+    """The call log recorded from the real mne_mcp --log on a headless MNE Analyze it started (16 Dec 2026; the path of
+    the repository replaced by /repo): app.about, a registry search and describe, analyze.file.open refused for a
+    wrong parameter, then opened, app.quit - read as the runner reads it."""
 
-        def __enter__(self) -> "ChatModelTest.Response":
-            return self
+    RECORDED = _FIXTURES / "mne_mcp-calls.jsonl"
 
-        def __exit__(self, *args: Any) -> None:
-            pass
+    def test_metrics_from_the_recorded_log(self) -> None:
+        entries, offset = agent.read_json_lines(self.RECORDED, 0)
+        self.assertEqual(offset, self.RECORDED.stat().st_size)
+        for entry in entries:
+            self.assertTrue({"time", "tool", "arguments", "seconds", "ok"} <= set(entry), entry)
+            self.assertEqual("error" in entry, not entry["ok"])
+        calls = [agent.call_from_log(entry, "mne_app_analyze") for entry in entries]
+        step = agent.AgentStep("open", "Open the raw recording", "analyze.file.open")
+        agent.measure(step, calls)
+        self.assertEqual(step.tool_calls, len(entries))
+        self.assertEqual((step.searches, step.describes), (1, 1))
+        self.assertEqual(step.commands, sum(1 for call in calls if call.kind == "command"))
+        self.assertEqual(len(step.rejected), 1)
+        self.assertEqual(step.rejected[0]["code"], "invalid_params")
+        self.assertTrue(step.rejected[0]["next_call_succeeded"])
+        self.assertEqual(step.recovered, 1)
+        self.assertAlmostEqual(step.app_seconds, sum(entry["seconds"] for entry in entries))
+        opened = [call for call in calls if call.command == "analyze.file.open" and call.ok]
+        self.assertTrue(opened and isinstance(opened[-1].result, dict))
 
-        def read(self) -> bytes:
-            return self.body
+    def test_a_line_being_written_waits(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "calls.jsonl"
+            log.write_text('{"tool": "a", "ok": true}\n{"tool": "b", "o', encoding="utf-8")
+            entries, offset = agent.read_json_lines(log, 0)
+            self.assertEqual([entry["tool"] for entry in entries], ["a"])
+            with open(log, "a", encoding="utf-8") as stream:
+                stream.write('k": false}\n')
+            entries, _ = agent.read_json_lines(log, offset)
+            self.assertEqual([entry["tool"] for entry in entries], ["b"])
 
-    def test_request_and_a_proxy_that_is_no_model(self) -> None:
-        sent: List[Any] = []
 
-        def opener(request: Any, timeout: float) -> Any:
-            sent.append(json.loads(request.data))
-            return self.Response(json.dumps({"choices": [{"message": {"role": "assistant", "content": "OK"}}], "usage": {"prompt_tokens": 3}}))
+class FakeClient:
+    """An MCP client on the fake mne_mcp: started with the command, arguments and environment of the MCP
+    configuration, logging its calls where --log says."""
 
-        model = agent.ChatModel("openai/gpt-4.1", agent.DEFAULT_ENDPOINT, "token", 0.2, 10, opener=opener)
-        answer = model.complete([{"role": "user", "content": "hi"}], [{"type": "function", "function": {"name": "f"}}])
-        self.assertEqual(answer["message"]["content"], "OK")
-        self.assertEqual((sent[0]["model"], sent[0]["tool_choice"]), ("openai/gpt-4.1", "auto"))
-        proxy = agent.ChatModel("openai/gpt-4.1", agent.DEFAULT_ENDPOINT, "token", 0.2, 10, opener=lambda request, timeout: self.Response("OK", "text/plain"))
-        with self.assertRaisesRegex(agent.ModelUnavailable, "proxy"):
-            proxy.complete([{"role": "user", "content": "hi"}], [])
+    started: List[Tuple[str, List[str], Dict[str, str]]] = []
+
+    def __init__(self, session: FakeSession, command: str, args: List[str], env: Dict[str, str], cwd: Path) -> None:
+        FakeClient.started.append((command, args, env))
+        self.session = session
+        self.log = Path(args[args.index("--log") + 1])
+        self.closed = False
+
+    def call_tool(self, name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        reply = self.session.request("tools/call", {"name": name, "arguments": arguments})
+        with open(self.log, "a", encoding="utf-8") as stream:
+            stream.write(json.dumps(log_entry(name, arguments, reply)) + "\n")
+        return reply
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class ReplayCheckTest(RunnerTestCase):
+    def test_reference_commands_through_the_agents_configuration(self) -> None:
+        FakeClient.started = []
+        backend = agent.ReplayCheckBackend(lambda command, args, env, cwd: FakeClient(self.sessions[-1], command, args, env, cwd))
+        run = self.run_scenario(backend)
+        self.assertTrue(run.passed, [(step.id, step.verdict, step.expectations, step.failures) for step in run.steps])
+        self.assertEqual([step.tool_calls for step in run.steps], [1, 1, 2])
+        self.assertEqual(len(FakeClient.started), 3)
+        command, args, env = FakeClient.started[0]
+        self.assertEqual(command, str(MCP))
+        self.assertEqual(env["MNE_CPP_SETTINGS_DIR"], str(self.sessions[0].settings))
+        self.assertFalse(set(env) & set(agent.SECRET_VARIABLES))
+        self.assertEqual([call[0] for call in self.sessions[0].calls if call[0] in ("analyze.file.open", "analyze.dipoles.fit", "app.job")],
+                         ["analyze.file.open", "analyze.dipoles.fit", "app.job", "analyze.dipoles.fit"])  # the last one: the error check
+        self.assertEqual(backend.requests, 3)
+        metrics = agent.scenario_metrics([run])
+        self.assertEqual((metrics["success_rate"], metrics["calls_per_shortest"], metrics["searches_per_run"]), (1.0, 1.33, 0.0))
+
+    def test_a_configuration_without_the_applications_tool(self) -> None:
+        context = agent.StepContext(SCENARIO, SCENARIO["steps"][0], 1, "", "mne_app_analyze", self.root, self.root,
+                                    {"mcpServers": {"mne": {"command": "x", "args": [], "env": {}, "tools": ["mne_command"]}}}, self.root / "c.json",
+                                    self.root, 10, 10, lambda: "")
+        outcome = agent.ReplayCheckBackend(lambda *args: self.fail("no client may start")).run_step(context)
+        self.assertEqual(outcome.limit, "model")
+        self.assertIn("does not offer mne_app_analyze", outcome.failure)
+
+
+class FakeProcess:
+    """The Copilot CLI: writes the recorded events to its standard output and ends with @p code, or runs until stopped."""
+
+    def __init__(self, events: str, code: Optional[int], stderr_text: str = "", **kwargs: Any) -> None:
+        kwargs["stdout"].write(events)
+        kwargs["stdout"].flush()
+        kwargs["stderr"].write(stderr_text)
+        kwargs["stderr"].flush()
+        self.code = code
+        self.terminated = False
+
+    def poll(self) -> Optional[int]:
+        return self.code
+
+    def wait(self, timeout: Optional[float] = None) -> int:
+        return self.code if self.code is not None else -15
+
+    def terminate(self) -> None:
+        self.terminated = True
+        self.code = -15
+
+    def kill(self) -> None:
+        self.code = -9
+
+
+class CopilotBackendTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = Path(self.folder.name)
+        self.config_file = self.root / "work" / "mcp-config.json"
+        self.config_file.parent.mkdir()
+        self.config_file.write_text("{}", encoding="utf-8")
+        (self.root / "work" / "agent").mkdir()
+
+    def tearDown(self) -> None:
+        self.folder.cleanup()
+
+    def context(self, timeout_s: float = 60, watch: Any = lambda: "") -> Any:
+        return agent.StepContext(SCENARIO, SCENARIO["steps"][0], 1, "Step 1 of 3: Open the raw recording", "mne_app_analyze", self.root / "out",
+                                 self.root / "work" / "agent", {"mcpServers": {"mne": {}}}, self.config_file, self.root / "out" / "transcripts",
+                                 timeout_s, 12, watch)
+
+    def backend(self, popen: Any = None, token: str = "github_pat_secret", environment: Optional[Dict[str, str]] = None) -> Any:
+        home = self.root / "home"
+        home.mkdir(exist_ok=True)
+        environment = environment or {"PATH": "/usr/bin", "GH_TOKEN": "other", "GITHUB_TOKEN": "workflow", "COPILOT_TOKEN": token}
+        backend = agent.CopilotBackend("/usr/local/bin/copilot", "claude-sonnet-5", token, home, ["--reasoning-effort=low"], popen=popen or FakeProcess,
+                                       poll_s=0.01, environment=environment)
+        backend.begin_scenario(SCENARIO, self.root / "out")
+        return backend
+
+    def test_command_line_offers_only_mne_mcp(self) -> None:
+        backend = self.backend()
+        (self.root / "home" / "mcp-config.json").write_text(json.dumps({"mcpServers": {"github": {}, "mne": {}, "jira": {}}}), encoding="utf-8")
+        command = backend.command(self.context(), self.root / "out" / "transcripts" / "01-open")
+        self.assertEqual(command[:3], ["/usr/local/bin/copilot", "-p", "Step 1 of 3: Open the raw recording"])
+        self.assertEqual(command[command.index("--model") + 1], "claude-sonnet-5")
+        self.assertEqual(command[command.index("--output-format") + 1], "json")
+        self.assertEqual(command[command.index("--additional-mcp-config") + 1], f"@{self.config_file}")
+        self.assertEqual(command[command.index("--session-id") + 1], backend.session_id)
+        for flag in ("--disable-builtin-mcps", "--no-ask-user", "--no-custom-instructions", "--no-auto-update", "--allow-tool=mne",
+                     "--deny-tool=shell", "--deny-tool=write", "--deny-tool=read", "--deny-tool=url", "--disable-mcp-server=github",
+                     "--disable-mcp-server=jira", "--reasoning-effort=low"):
+            self.assertIn(flag, command)
+        self.assertNotIn("--disable-mcp-server=mne", command)
+        for broad in ("--allow-all", "--yolo", "--allow-all-tools", "--allow-all-paths", "--allow-all-urls", "--trust-folder"):
+            self.assertNotIn(broad, command)
+        self.assertEqual([argument for argument in command if argument.startswith("--allow-tool")], ["--allow-tool=mne"])
+        self.assertFalse(any("github_pat_secret" in argument for argument in command))
+
+    def test_environment_carries_only_the_copilot_token(self) -> None:
+        env = self.backend().environment()
+        self.assertEqual(env["COPILOT_GITHUB_TOKEN"], "github_pat_secret")
+        self.assertEqual(env["COPILOT_HOME"], str(self.root / "home"))
+        self.assertEqual(env["COPILOT_AUTO_UPDATE"], "false")
+        for name in ("GH_TOKEN", "GITHUB_TOKEN", "COPILOT_TOKEN"):
+            self.assertNotIn(name, env)
+
+    def test_events_give_turns_tokens_and_the_answer(self) -> None:
+        events = (_FIXTURES / "copilot-events.jsonl").read_text(encoding="utf-8")
+        started: List[Dict[str, Any]] = []
+
+        def popen(command: List[str], **kwargs: Any) -> FakeProcess:
+            started.append({"command": command, **kwargs})
+            return FakeProcess(events, 0, **kwargs)
+
+        backend = self.backend(popen)
+        outcome = backend.run_step(self.context())
+        self.assertTrue(outcome.declared_done)
+        self.assertEqual((outcome.turns, outcome.prompt_tokens, outcome.completion_tokens), (3, 17600, 250))
+        self.assertAlmostEqual(outcome.model_seconds, 5.0)
+        self.assertEqual(outcome.summary, "I opened the raw recording in MNE Analyze.")
+        self.assertEqual(outcome.other_tools, ["report_intent"])
+        self.assertEqual(backend.requests, 3)
+        self.assertEqual(started[0]["cwd"], str(self.root / "work" / "agent"))
+        self.assertTrue((self.root / "out" / "transcripts" / "01-open.jsonl").is_file())
+
+    def test_a_cli_without_access_is_an_outage(self) -> None:
+        backend = self.backend(lambda command, **kwargs: FakeProcess("", 1, "Error: not authorized for github_pat_secret\n", **kwargs))
+        outcome = backend.run_step(self.context())
+        self.assertEqual(outcome.limit, "model")
+        self.assertIn("exit code 1", outcome.failure)
+        self.assertIn("not authorized", outcome.failure)
+        self.assertNotIn("github_pat_secret", outcome.failure)
+        self.assertFalse(outcome.declared_done)
+
+    def test_budgets_stop_the_cli(self) -> None:
+        processes: List[FakeProcess] = []
+
+        def popen(command: List[str], **kwargs: Any) -> FakeProcess:
+            processes.append(FakeProcess("", None, **kwargs))
+            return processes[-1]
+
+        outcome = self.backend(popen).run_step(self.context(timeout_s=0.05))
+        self.assertEqual(outcome.limit, "time")
+        self.assertTrue(processes[0].terminated)
+        self.assertFalse(outcome.declared_done)
+        outcome = self.backend(popen).run_step(self.context(watch=lambda: "calls"))
+        self.assertEqual(outcome.limit, "calls")
+        self.assertTrue(processes[1].terminated)
+
+    def test_events_of_a_failing_tool_and_a_session_error(self) -> None:
+        summary = agent.summarize_copilot_events([
+            {"type": "assistant.turn_start", "data": {}}, {"type": "assistant.turn_start", "agentId": "sub", "data": {}},
+            {"type": "tool.execution_start", "data": {"toolName": "bash", "shellToolInfo": {}}},
+            {"type": "session.error", "data": {"message": "quota exceeded"}}])
+        self.assertEqual((summary["turns"], summary["other_tools"], summary["errors"]), (1, ["bash"], ["quota exceeded"]))
+
+
+class SelectionAndTokenTest(unittest.TestCase):
+    def test_token_sources_in_order(self) -> None:
+        class Done:
+            def __init__(self, stdout: str, returncode: int) -> None:
+                self.stdout, self.returncode = stdout, returncode
+
+        self.assertEqual(agent.copilot_token({"GH_TOKEN": "b", "COPILOT_TOKEN": "a"}, lambda *a, **k: Done("c", 0)), ("a", "COPILOT_TOKEN"))
+        self.assertEqual(agent.copilot_token({"GH_TOKEN": " b "}, lambda *a, **k: Done("c", 0)), ("b", "GH_TOKEN"))
+        # GITHUB_TOKEN is the workflow's own token: never taken for Copilot
+        self.assertEqual(agent.copilot_token({"GITHUB_TOKEN": "w"}, lambda *a, **k: Done("c\n", 0)), ("c", "gh auth token"))
+        self.assertEqual(agent.copilot_token({}, lambda *a, **k: Done("", 1)), ("", ""))
+
+        def missing(*args: Any, **kwargs: Any) -> Any:
+            raise OSError("no gh")
+
+        self.assertEqual(agent.copilot_token({}, missing), ("", ""))
+
+    def test_backend_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertIsInstance(agent.make_backend(argparse.Namespace(backend="replay-check"), "", root), agent.ReplayCheckBackend)
+            arguments = argparse.Namespace(backend="copilot", copilot=sys.executable, model="gpt-6-astra", copilot_arg=[])
+            with_token = agent.make_backend(arguments, "github_pat_x", root)
+            self.assertIsInstance(with_token, agent.CopilotBackend)
+            self.assertEqual((with_token.model, with_token.home), ("copilot/gpt-6-astra", root / ".copilot-home"))
+            # Without a token the CLI keeps its own login and home
+            self.assertIsNone(agent.make_backend(arguments, "", root).home)
+            arguments.copilot = str(root / "no-copilot")
+            with self.assertRaisesRegex(agent.BackendUnavailable, "npm install -g @github/copilot@"):
+                agent.make_backend(arguments, "github_pat_x", root)
+
+    def test_skip_without_token(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(agent, "copilot_token", return_value=("", "")):
+            out = Path(folder) / "agent"
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                code = agent.main(["--bin", str(Path(folder) / "no-build"), "--out", str(out), "--skip-without-token"])
+            self.assertEqual(code, 0)
+            self.assertIn("COPILOT_TOKEN", (out / "summary.md").read_text(encoding="utf-8"))
+            self.assertIn("Skipped", printed.getvalue())
+            self.assertFalse((out / "report.json").exists())
+
+    def test_no_copilot_cli_cannot_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(agent, "copilot_token", return_value=("github_pat_x", "COPILOT_TOKEN")):
+            bin_dir = Path(folder) / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "mne_mcp").write_text("", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                code = agent.main(["--bin", str(bin_dir), "--out", str(Path(folder) / "agent"), "--copilot", str(Path(folder) / "no-copilot"),
+                                   "--scenario", "mne-analyze/inspect-files"])
+            self.assertEqual(code, 2)
+            self.assertIn("no Copilot CLI", printed.getvalue())
+
+
+class GrantTest(unittest.TestCase):
+    def test_grant_as_the_operator(self) -> None:
+        class Connection:
+            def __init__(self) -> None:
+                self.written = io.BytesIO()
+                self.replies = io.BytesIO(b'{"jsonrpc":"2.0","method":"registry.changed"}\n{"jsonrpc":"2.0","id":1,"result":{}}\n'
+                                          b'{"jsonrpc":"2.0","id":2,"result":{"agents_may_act":true}}\n')
+
+            def makefile(self, mode: str) -> Any:
+                connection = self
+
+                class Stream:
+                    def write(self, data: bytes) -> None:
+                        connection.written.write(data)
+
+                    def flush(self) -> None:
+                        pass
+
+                    def readline(self) -> bytes:
+                        return connection.replies.readline()
+
+                return Stream()
+
+            def __enter__(self) -> "Connection":
+                return self
+
+            def __exit__(self, *args: Any) -> None:
+                pass
+
+        connections: List[Any] = []
+
+        def connect(address: Tuple[str, int], timeout: float) -> Connection:
+            connections.append((address, Connection()))
+            return connections[-1][1]
+
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Path(folder)
+            (settings / "instances").mkdir()
+            (settings / "instances" / "mne_analyze-4242.json").write_text(json.dumps({"host": "127.0.0.1", "port": 5000, "token": "t0k"}), encoding="utf-8")
+            agent.grant_agents(settings, 4242, connect)
+            with self.assertRaises(replay.RunnerError):
+                agent.grant_agents(settings, 1, connect)
+        self.assertEqual(connections[0][0], ("127.0.0.1", 5000))
+        sent = [json.loads(line) for line in connections[0][1].written.getvalue().splitlines()]
+        self.assertEqual([message["method"] for message in sent], ["control.hello", "control.grant"])
+        self.assertEqual(sent[0]["params"]["client"]["kind"], "operator")
+        self.assertEqual(sent[0]["params"]["token"], "t0k")
 
 
 class BaselineTest(unittest.TestCase):
-    NOW = {"model": "openai/gpt-4.1", "scenarios": {
+    NOW = {"model": "copilot/claude-sonnet-5", "scenarios": {
         "app/a": {"success_rate": 1.0, "step_success_rate": 0.9, "steps_not_judged": 1, "calls_per_shortest": 2.5, "rejected_per_run": 1.0,
                   "recovery_rate": 1.0, "searches_per_run": 4.0, "seconds_per_step": 3.0, "tokens_per_run": 9000, "stuck_steps": ["b"]},
         "app/new": {"success_rate": 0.5, "stuck_steps": []}}}
-    THEN = {"version": "3.0.0", "model": "openai/gpt-4.1", "runs": 2, "scenarios": {
+    THEN = {"version": "3.0.0", "model": "copilot/claude-sonnet-5", "runs": 2, "scenarios": {
         "app/a": {"success_rate": 0.5, "step_success_rate": 0.9, "steps_not_judged": 0, "calls_per_shortest": 3.0, "rejected_per_run": 2.0,
                   "recovery_rate": 0.5, "searches_per_run": 4.0, "seconds_per_step": 2.0, "tokens_per_run": 8000, "stuck_steps": ["c"]}}}
 
@@ -424,6 +753,25 @@ class BaselineTest(unittest.TestCase):
                 self.assertEqual(comparison.main(["--report", str(root / "report.json"), "--write-baseline", str(target)]), 0)
             written = json.loads(target.read_text(encoding="utf-8"))
             self.assertEqual((written["schema"], written["version"], written["scenarios"]["app/a"]["success_rate"]), (comparison.SCHEMA, "3.11.0", 1.0))
+
+    def test_a_written_report_compares(self) -> None:
+        """The report of a run is what compare_agent_report.py reads."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sessions: List[FakeSession] = []
+
+            def factory(work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
+                sessions.append(FakeSession(work))
+                return sessions[-1]
+
+            backend = ScriptedBackend(sessions, GOOD_SCRIPT)
+            run = agent.run_agent_scenario(SCENARIO, 1, root, factory, backend, agent.Options(), MCP)
+            meta = {"backend": backend.name, "model": backend.model, "mode": agent.HEADLESS, "runs": 1, "date": "d", "commit": "c", "platform": "p"}
+            agent.write_reports([run], root, meta, agent.stuck_points([run], backend.model, "c"), "")
+            report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+            metrics = comparison.metrics_of_report(report)
+            self.assertEqual((metrics["model"], metrics["scenarios"]["mne-analyze/fake"]["success_rate"]), ("scripted/agent", 1.0))
+            self.assertIn("(scripted, headless mode)", (root / "report.md").read_text(encoding="utf-8"))
 
 
 class IssuesTest(unittest.TestCase):

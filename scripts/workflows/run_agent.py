@@ -9,13 +9,47 @@
 #
 #
 # @brief    Agent runner of the workflow scenarios (TASK 23, T23.3, D56).
-"""Let an LLM agent reach the goals of the workflow scenarios over MCP (TASK 23, T23.3, D56).
+"""Let an agent reach the goals of the workflow scenarios over MCP (TASK 23, T23.3, D56).
 
 The agent gets only what a person would say: the task of the scenario, the goal of each step in plain words and the
-files the person has. It never sees the reference commands. It reaches the goals with the tools ``mne_mcp`` offers:
-``mne_command`` (search and describe the registry) and the application's tool (``mne_app_analyze``: run a command,
-the palette included), and calls ``step_done`` when a goal is reached. The replay expectations of the step decide
-success, judged on what the agent did (see ``judge`` and the developer page *Writing Tests*):
+files the person has. It never sees the reference commands. It reaches the goals with the tools of ``mne_mcp`` alone
+(the MCP server ``mne``: ``mne_command`` to search and describe the registry, the application's tool, e.g.
+``mne_app_analyze``, to run a command, the palette included); no shell, no files of its own.
+
+Backends (``--backend``)
+------------------------
+- ``copilot`` (default): the GitHub Copilot CLI (``copilot``, npm package ``@github/copilot``) in its programmatic mode,
+  one invocation per step, all steps of a run in one Copilot session (``--session-id``)::
+
+      copilot -p "<task, files, what was done so far, the goal of the step>" --model <model> --output-format json
+              --no-ask-user --no-auto-update --no-custom-instructions --disable-builtin-mcps
+              --additional-mcp-config @<run>/mcp-config.json --allow-tool=mne --deny-tool=shell --deny-tool=write
+              --deny-tool=read --deny-tool=url --deny-tool=memory --disallow-temp-dir --secret-env-vars=...
+              --session-id <uuid> --share <transcript>.md --usage-output-file <usage>.json --log-dir <logs>
+
+  The MCP configuration holds only the server ``mne``: the built ``mne_mcp`` with ``--log`` (one JSON line per tool
+  call) and the folders and environment of the run. The token comes from ``COPILOT_TOKEN`` (the repository secret in
+  Actions), ``COPILOT_GITHUB_TOKEN``, ``GH_TOKEN`` or ``gh auth token``, and reaches only the Copilot CLI (as
+  ``COPILOT_GITHUB_TOKEN``, with an empty ``COPILOT_HOME`` of the run); the CLI accepts a fine-grained personal
+  access token with the "Copilot Requests" permission or an OAuth token of the Copilot CLI or the GitHub CLI, not a
+  classic one (``ghp_``). Without a token the CLI uses its own login (``copilot login``) and every other MCP server
+  it knows is disabled for the run. Each step has a time budget (``--step-timeout`` plus the step's ``budget_s``),
+  a turn budget (``--max-turns``) and a call budget (``--max-calls``); the CLI is stopped when one runs out.
+- ``replay-check``: no model. Per step it starts the ``mne_mcp`` of the same MCP configuration as a client would,
+  runs the step's reference command (and waits for its job) and ends. It checks the plumbing deterministically: the
+  configuration, the call log, the metrics, the judging and the reports.
+
+Modes (``--mode``)
+------------------
+- ``headless`` (default): the runner's own ``mne_mcp`` starts the application headless, as the replay does.
+- ``window``: the runner starts the application with its window (``--control``), lets agents act as its operator would
+  (``control.grant``) and attaches a screenshot of the window after every step to the report. Windows appear on the
+  screen: meant for the maintainer's local run; set ``QT_QPA_PLATFORM=offscreen`` to keep them off screen.
+
+What is measured
+----------------
+The calls come from ``mne_mcp``'s call log (``mne_mcp --log``), whichever agent made them. The replay expectations of
+the step decide success, judged on what the agent did (see ``judge`` and the developer page *Writing Tests*):
 
 - ``value`` and ``placement``: when the reference command only reads (its registry effects are ``observe``), the
   runner runs it again with the reference parameters on the state the agent left; otherwise against the result of
@@ -23,33 +57,30 @@ success, judged on what the agent did (see ``judge`` and the developer page *Wri
   goal another way, there is no result to compare: *not judged*;
 - ``ui``, ``screenshot`` and ``error``: as in the replay, on the state the agent left;
 - ``undo_redo``: as in the replay when the agent made exactly one change in the step; otherwise *not judged*;
-- ``budget_s``: the time the application worked for the step (its MCP calls and jobs, not the model's time);
+- ``budget_s``: the time the application worked for the step (its MCP calls and jobs, not the agent's time);
 - ``[placement/...]`` warnings logged during the step fail it.
 
 A step passes when every expectation was judged and met; *not judged* is never counted as passed. Each run reports
 per step: the verdict, the tool calls against the shortest path (one reference command per step), rejected commands
-and whether the next call recovered, registry searches, the time and the tokens. ``report.json``, ``report.md`` (with
-the screenshots and the comparison with the baseline of the previous release, ``compare_agent_report.py``) and
-``summary.md`` go to ``--out``; every place where agents got stuck is written as a ready-to-file issue, filed with
-``--file-issues`` (label ``agent-workflow``, deduplicated by title).
-
-The model is one of GitHub Models (OpenAI-compatible chat completions with tool calling), ``openai/gpt-4.1`` by
-default. The token is ``GITHUB_TOKEN`` (in Actions: ``permissions: models: read``), else ``gh auth token``; a
-fine-grained personal access token needs the ``models:read`` permission. ``--model reference`` runs the reference
-commands through the same tools instead (no model, no token): it checks the runner and the judging.
+and whether the next call recovered, registry searches, the time and the tokens, and the agent's transcript.
+``report.json``, ``report.md`` (with the screenshots and the comparison with the baseline of the previous release,
+``compare_agent_report.py``) and ``summary.md`` go to ``--out``; every place where agents got stuck is written as a
+ready-to-file issue, filed with ``--file-issues`` (label ``agent-workflow``, deduplicated by title).
 
 Usage
 -----
     python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --scenario mne-analyze/inspect-files
-    python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --runs 2 --model openai/gpt-4.1
-    python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --model reference
+    python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --runs 2 --model claude-sonnet-5
+    python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --mode window --runs 1
+    python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --backend replay-check
     python3 scripts/workflows/run_agent.py --file-issues-from build/agent/report.json
 
 Exit codes
 ----------
-    0   the runs ended (agents may have failed steps: see the report), or with --strict every step passed
+    0   the runs ended (agents may have failed steps: see the report), with --skip-without-token and no token, or with
+        --strict every step passed
     1   with --strict: a step did not pass
-    2   the runner could not run (no mne_mcp, no token, the model cannot be reached)
+    2   the runner could not run (no mne_mcp, no Copilot CLI, the model cannot be reached)
 """
 
 from __future__ import annotations
@@ -59,152 +90,47 @@ import json
 import os
 import platform
 import shutil
+import socket
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
+import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare_agent_report as baseline  # noqa: E402
 import run_scenarios as replay  # noqa: E402
 
-DEFAULT_MODEL = "openai/gpt-4.1"
-DEFAULT_ENDPOINT = "https://models.github.ai/inference/chat/completions"
+BACKENDS = ("copilot", "replay-check")
+DEFAULT_MODEL = "claude-sonnet-5"
+# The Copilot CLI the workflow installs (npm install -g @github/copilot@<version>); its JSON events were read against it
+COPILOT_VERSION = "1.0.127"
+MCP_SERVER = "mne"
+HEADLESS, WINDOW = "headless", "window"
 ISSUE_LABEL = "agent-workflow"
-REFERENCE_MODEL = "reference"
 READ_ONLY_EFFECTS = {"observe"}
 PALETTE_COMMANDS = {"ui.commands", "ui.menus", "view.palette"}
-CONTROL_TOOLS = ("mne_command",)
-DONE_TOOL = "step_done"
-OMITTED = "[omitted to stay within the model's input limit]"
+CONTROL_TOOL = "mne_command"
+# The runner's gateway keeps the application it started for the whole scenario, while the agent's gateways come and go
+IDLE_S = 86400
+# Where the Copilot token comes from, in this order (then gh auth token); none of them reaches mne_mcp or the applications
+TOKEN_VARIABLES = ("COPILOT_TOKEN", "COPILOT_GITHUB_TOKEN", "GH_TOKEN")
+SECRET_VARIABLES = ("COPILOT_TOKEN", "COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
+# The Copilot CLI's own tools the agent may not use: it works through mne_mcp only
+DENIED_TOOLS = ("shell", "write", "read", "url", "memory")
+# What mne_mcp and the applications it may start need of the runner's environment; the MCP configuration names it
+PASSTHROUGH = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "QT_QPA_PLATFORM", "SDL_VIDEODRIVER",
+               "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DYLD_FRAMEWORK_PATH", "DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH")
+# The executable of an application of a scenario and the name its instance file gives, where they differ
+EXECUTABLES = {"mne_anonymize": "mne_anonymize_gui", "mne_launcher": "mne_launcher_gui"}
+INSTANCE_NAMES = {"mne_anonymize": "mne_anonymize_gui"}
 
 
-class ModelUnavailable(Exception):
-    """The model cannot answer (no access, rate limit beyond the wait, an endpoint that is not one)."""
-
-
-class ContextTooLarge(Exception):
-    """The request is larger than the model takes."""
-
-
-# ----------------------------------------------------------------------------------------------------------------
-# Models
-# ----------------------------------------------------------------------------------------------------------------
-
-
-def github_token() -> str:
-    """GITHUB_TOKEN, else the token of the GitHub CLI; empty if there is none."""
-    token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if token:
-        return token
-    try:
-        completed = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=30, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return completed.stdout.strip() if completed.returncode == 0 else ""
-
-
-class ChatModel:
-    """An OpenAI-compatible chat completions endpoint with tool calling (GitHub Models by default)."""
-
-    def __init__(self, model: str, endpoint: str, token: str, temperature: float, max_wait_s: float,
-                 opener: Callable[..., Any] = urllib.request.urlopen, sleep: Callable[[float], None] = time.sleep) -> None:
-        self.model = model
-        self.endpoint = endpoint
-        self.token = token
-        self.temperature = temperature
-        self.max_wait_s = max_wait_s
-        self.opener = opener
-        self.sleep = sleep
-        self.requests = 0
-
-    def complete(self, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """One completion: {"message": the assistant message, "usage": its token counts}."""
-        body = {"model": self.model, "messages": messages, "temperature": self.temperature, "max_tokens": 1024}
-        if tools:
-            body.update({"tools": tools, "tool_choice": "auto"})
-        data = json.dumps(body).encode("utf-8")
-        for attempt in range(6):
-            request = urllib.request.Request(self.endpoint, data=data, method="POST", headers={
-                "Authorization": f"Bearer {self.token}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            })
-            self.requests += 1
-            try:
-                with self.opener(request, timeout=300) as response:
-                    kind = response.headers.get("Content-Type", "")
-                    text = response.read().decode("utf-8", errors="replace")
-            except urllib.error.HTTPError as error:
-                detail = error.read().decode("utf-8", errors="replace")[:400]
-                if error.code == 413 or "tokens_limit_reached" in detail:
-                    raise ContextTooLarge(detail) from error
-                if error.code == 429 or error.code >= 500:
-                    wait = float(error.headers.get("Retry-After", "0") or 0) if error.headers else 0.0
-                    wait = wait or min(60.0, 5.0 * 2 ** attempt)
-                    if wait > self.max_wait_s or attempt == 5:
-                        raise ModelUnavailable(f"HTTP {error.code} from {self.endpoint}, retry after {wait:.0f} s: {detail}") from error
-                    self.sleep(wait)
-                    continue
-                hint = " (a token needs models:read)" if error.code in (401, 403) else ""
-                raise ModelUnavailable(f"HTTP {error.code} from {self.endpoint}{hint}: {detail}") from error
-            except (urllib.error.URLError, OSError) as error:
-                raise ModelUnavailable(f"{self.endpoint} cannot be reached: {error}") from error
-            try:
-                answer = json.loads(text)
-                message = answer["choices"][0]["message"]
-            except (ValueError, KeyError, IndexError, TypeError) as error:
-                raise ModelUnavailable(f"{self.endpoint} did not answer with a chat completion ({kind or 'no type'}: "
-                                       f"{text[:80]!r}); a proxy may block it") from error
-            return {"message": message, "usage": answer.get("usage") or {}}
-        raise ModelUnavailable(f"{self.endpoint} kept failing")
-
-
-class ReferenceModel:
-    """No model: runs each step's reference command through the agent's tools, waits for its job, ends the step.
-
-    It takes the shortest path an agent can take and checks the runner and the judging without a token.
-    """
-
-    model = REFERENCE_MODEL
-    requests = 0
-
-    def __init__(self) -> None:
-        self.app_tool = ""
-        self.data: Dict[str, str] = {}
-        self.out = Path()
-        self.step: Dict[str, Any] = {}
-        self.phase = 0
-
-    def begin_scenario(self, scenario: Dict[str, Any], app_tool: str, out: Path) -> None:
-        self.app_tool = app_tool
-        self.data = scenario.get("data", {}).get("files", {})
-        self.out = out
-
-    def begin_step(self, step: Dict[str, Any]) -> None:
-        self.step = step
-        self.phase = 0
-
-    def complete(self, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
-        self.phase += 1
-        name, arguments = DONE_TOOL, {"summary": "ran the reference command"}
-        if self.phase == 1:
-            name, arguments = self.app_tool, {"command": self.step["command"], "params": replay.substitute(self.step.get("params", {}), self.data, self.out)}
-        elif self.phase == 2 and self.step.get("wait"):
-            try:
-                job = (json.loads(messages[-1]["content"]).get("result") or {}).get("job")
-            except (ValueError, AttributeError):
-                job = None
-            if job is not None:
-                name, arguments = self.app_tool, {"command": "app.job", "params": {"job": str(job), "wait_s": 3600}}
-        call = {"id": f"reference-{self.phase}", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
-        return {"message": {"role": "assistant", "content": None, "tool_calls": [call]}, "usage": {}}
+class BackendUnavailable(Exception):
+    """The agent cannot work at all (no Copilot CLI, no access, no mne_mcp to start)."""
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -213,20 +139,20 @@ class ReferenceModel:
 
 
 def application_title(scenario: Dict[str, Any]) -> str:
-    return {"mne_analyze": "MNE Analyze", "mne_browse": "MNE Browse", "mne_anonymize": "MNE Anonymize",
+    return {"mne_analyze": "MNE Analyze", "mne_inspect": "MNE Inspect", "mne_browse": "MNE Browse", "mne_anonymize": "MNE Anonymize",
             "mne_scan": "MNE Scan", "mne_digitize": "MNE Digitize", "mne_launcher": "MNE Launcher"}.get(scenario["application"]["name"], scenario["application"]["name"])
 
 
 def system_prompt(scenario: Dict[str, Any], app_tool: str, out: Path) -> str:
     """The task in user words, the files the person has and how to work; never a command of the scenario."""
     lines = [
-        f"You operate {application_title(scenario)} for a person through the tools of its MCP server. "
+        f"You operate {application_title(scenario)} for a person through the tools of the MCP server '{MCP_SERVER}'. "
         "The person gives you one step at a time in their own words.",
-        f"Find the commands with mne_command (action 'search' with words, then 'describe' for the parameters) and run "
+        f"Find the commands with {CONTROL_TOOL} (action 'search' with words, then 'describe' for the parameters) and run "
         f"them with {app_tool} ('command' and 'params'). A long command returns a job: wait for it before you say the "
         "step is done. When an error comes back, read its hint and try again.",
-        f"When the goal of the step is reached, call {DONE_TOOL} with one sentence on what you did. The person is not "
-        "there to answer questions; do only what the step asks.",
+        "Use only the tools of that MCP server: no shell and no files of your own. The person is not there to answer "
+        "questions; do only what the step asks, and when its goal is reached, stop and say in one sentence what you did.",
     ]
     goal = scenario.get("agent", {}).get("goal")
     if goal:
@@ -248,80 +174,349 @@ def step_prompt(step: Dict[str, Any], number: int, total: int, memory: List[str]
     return "\n".join(lines)
 
 
-def compact(value: Any, text_chars: int = 400, list_items: int = 30) -> Any:
-    """A result small enough for the model's input: long texts and lists shortened, saying so."""
-    if isinstance(value, str):
-        return value if len(value) <= text_chars else value[:text_chars] + f"... ({len(value)} characters)"
-    if isinstance(value, list):
-        kept = [compact(item, text_chars, list_items) for item in value[:list_items]]
-        return kept + ([f"... {len(value) - list_items} more"] if len(value) > list_items else [])
-    if isinstance(value, dict):
-        return {key: compact(item, text_chars, list_items) for key, item in value.items()}
-    return value
+def agent_prompt(scenario: Dict[str, Any], step: Dict[str, Any], number: int, memory: List[str], app_tool: str, out: Path) -> str:
+    """Everything the agent is told for one step: the task, the files, what it did so far and the goal of the step."""
+    return system_prompt(scenario, app_tool, out) + "\n\n" + step_prompt(step, number, len(scenario["steps"]), memory)
 
 
-def tool_text(reply: Dict[str, Any], max_chars: int) -> str:
-    """What an MCP client shows the model of a tools/call reply, shortened to @p max_chars."""
-    if reply.get("isError"):
-        texts = [item.get("text", "") for item in reply.get("content", []) if item.get("type") == "text"]
-        text = " ".join(texts) or json.dumps(reply.get("structuredContent", {}).get("error", {}))
-    else:
-        content = reply.get("structuredContent")
-        if content is None:
-            texts = [item.get("text", "") for item in reply.get("content", []) if item.get("type") == "text"]
-            text = " ".join(texts)
-        else:
-            text = json.dumps(compact(content), ensure_ascii=False, separators=(",", ":"))
-    return text if len(text) <= max_chars else text[:max_chars] + f"... (shortened from {len(text)} characters)"
+# ----------------------------------------------------------------------------------------------------------------
+# The MCP configuration and the call log of mne_mcp
+# ----------------------------------------------------------------------------------------------------------------
 
 
-def build_tools(listed: List[Dict[str, Any]], app_tool: str, registry: Dict[str, Dict[str, Any]], catalog: str) -> List[Dict[str, Any]]:
-    """The agent's tools as chat-completion functions: mne_command and the application's tool of mne_mcp, step_done.
-
-    ``compact`` lists the application's commands by id and label (GitHub Models takes 8000 input tokens per request on
-    the free tiers); ``full`` keeps the description mne_mcp gives, every command with its description.
-    """
-    by_name = {tool["name"]: tool for tool in listed}
-    functions: List[Dict[str, Any]] = []
-    for name in CONTROL_TOOLS:
-        if name in by_name:
-            functions.append({"type": "function", "function": {"name": name, "description": by_name[name]["description"],
-                                                                "parameters": by_name[name]["inputSchema"]}})
-    tool = by_name.get(app_tool)
-    if tool is None:
-        raise replay.RunnerError(f"mne_mcp offers no tool {app_tool}")
-    description = tool["description"]
-    if catalog == "compact":
-        head = description.split("\n\nCommands:")[0]
-        rows = [f"- {entry_id}: {entry.get('label', '')}{' (reads only)' if is_read_only(entry) else ''}" for entry_id, entry in sorted(registry.items())]
-        description = head + "\n\nCommands:\n" + "\n".join(rows)
-    properties = tool["inputSchema"].get("properties", {})
-    parameters = {"type": "object", "additionalProperties": False, "required": ["command"], "properties": {
-        "command": {"type": "string", "description": "The command to run; see the description."},
-        "params": {"type": "object", "description": properties.get("params", {}).get("description", "Its parameters.")},
-        "detail": properties.get("detail", {"type": "string", "enum": ["summary", "normal", "full"]}),
-    }}
-    functions.append({"type": "function", "function": {"name": app_tool, "description": description, "parameters": parameters}})
-    functions.append({"type": "function", "function": {"name": DONE_TOOL, "description": "Say that the goal of the current step is reached.",
-                                                        "parameters": {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]}}})
-    return functions
+def mcp_config(mcp: Path, settings: Path, out: Path, log: Path, variables: Mapping[str, str], timeout_s: float, tools: List[str],
+               environment: Mapping[str, str] = os.environ) -> Dict[str, Any]:
+    """The MCP configuration of the agent: only the server ``mne``, the built mne_mcp writing its call log to @p log,
+    reading in the repository, writing into @p out, with the settings folder of the run (where the application's
+    instance file is) and the scenario's variables; the environment it gets is named in full, without any token."""
+    env = {name: environment[name] for name in PASSTHROUGH if environment.get(name)}
+    env.update({"MNE_CPP_UPDATE_CHECK": "0", "MNE_CPP_SETTINGS_DIR": str(settings), **variables})
+    args = ["--no-tools", "--read-root", str(replay.REPO_ROOT), "--write-root", str(out), "--timeout", str(int(timeout_s)),
+            "--idle", str(IDLE_S), "--log", str(log)]
+    return {"mcpServers": {MCP_SERVER: {"type": "local", "command": str(mcp), "args": args, "env": env, "tools": tools}}}
 
 
-def is_read_only(entry: Optional[Dict[str, Any]]) -> bool:
-    return bool(entry) and set(entry.get("effects", ["unknown"])) <= READ_ONLY_EFFECTS
+def read_json_lines(path: Path, offset: int) -> Tuple[List[Dict[str, Any]], int]:
+    """The complete JSON lines of @p path from byte @p offset on, and the offset after the last of them; a line still
+    being written stays for the next read."""
+    if not path.exists():
+        return [], offset
+    with open(path, "rb") as stream:
+        stream.seek(offset)
+        data = stream.read()
+    end = data.rfind(b"\n")
+    if end < 0:
+        return [], offset
+    entries = []
+    for line in data[:end].splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+    return entries, offset + end + 1
 
 
-def estimate_tokens(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> int:
-    return int(len(json.dumps(messages, ensure_ascii=False)) / 3.5 + len(json.dumps(tools, ensure_ascii=False)) / 3.5)
+def file_size(path: Path) -> int:
+    return path.stat().st_size if path.exists() else 0
 
 
-def trim(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]], max_tokens: int, keep_last: int = 2) -> None:
-    """Omits the oldest tool results of the step until the request fits."""
-    for message in messages[:-keep_last] if keep_last else messages:
-        if estimate_tokens(messages, tools) <= max_tokens:
-            return
-        if message.get("role") == "tool" and message.get("content") != OMITTED:
-            message["content"] = OMITTED
+def with_ending(stem: Path, ending: str) -> Path:
+    """@p stem with @p ending appended (a step id may hold dots, which Path.with_suffix would take for a suffix)."""
+    return stem.parent / (stem.name + ending)
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Backends
+# ----------------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class StepContext:
+    """What a backend needs to let its agent work on one step."""
+
+    scenario: Dict[str, Any]
+    step: Dict[str, Any]
+    number: int
+    prompt: str
+    app_tool: str
+    out: Path
+    cwd: Path
+    config: Dict[str, Any]
+    config_file: Path
+    transcripts: Path
+    timeout_s: float
+    max_turns: int
+    watch: Callable[[], str]
+    data: Dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
+class BackendStep:
+    """What the agent said and spent in a step; its tool calls are in mne_mcp's call log."""
+
+    declared_done: bool = False
+    summary: str = ""
+    limit: str = ""  # turns, calls, time, model
+    failure: str = ""
+    turns: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    model_seconds: float = 0.0
+    other_tools: List[str] = field(default_factory=list)
+    transcript: str = ""
+    exit_code: Optional[int] = None
+
+
+def copilot_token(environment: Mapping[str, str] = os.environ, runner: Callable[..., Any] = subprocess.run) -> Tuple[str, str]:
+    """The token for the Copilot CLI and where it came from: COPILOT_TOKEN, COPILOT_GITHUB_TOKEN, GH_TOKEN, else the
+    GitHub CLI's (gh auth token); empty when there is none."""
+    for name in TOKEN_VARIABLES:
+        value = environment.get(name, "").strip()
+        if value:
+            return value, name
+    try:
+        completed = runner(["gh", "auth", "token"], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "", ""
+    token = completed.stdout.strip() if completed.returncode == 0 else ""
+    return (token, "gh auth token") if token else ("", "")
+
+
+def configured_servers(home: Path, cwd: Path) -> List[str]:
+    """The MCP servers the Copilot CLI would also load: those of <home>/mcp-config.json and of the workspace files from
+    @p cwd up to the repository root (read only when the folder is trusted); ``mne`` excepted."""
+    files = [home / "mcp-config.json"]
+    for folder in [cwd, *cwd.parents]:
+        files += [folder / ".mcp.json", folder / ".github" / "mcp.json"]
+        if (folder / ".git").exists():
+            break
+    names = set()
+    for file in files:
+        try:
+            servers = json.loads(file.read_text(encoding="utf-8")).get("mcpServers", {})
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(servers, dict):
+            names.update(servers)
+    return sorted(name for name in names if name != MCP_SERVER)
+
+
+def stop_process(process: Any) -> None:
+    process.terminate()
+    try:
+        process.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=15)
+
+
+def summarize_copilot_events(events: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Turns, tokens, model time, the last message, tools outside mne_mcp and errors of the Copilot CLI's JSON events
+    (``--output-format json``: ``assistant.turn_start``, ``assistant.usage``, ``assistant.message``,
+    ``tool.execution_start``, ``session.error``; read against the CLI version of COPILOT_VERSION)."""
+    summary: Dict[str, Any] = {"turns": 0, "prompt_tokens": 0, "completion_tokens": 0, "model_seconds": 0.0, "message": "", "other_tools": [], "errors": []}
+    for event in events:
+        kind = event.get("type")
+        data = event.get("data") if isinstance(event.get("data"), dict) else {}
+        if kind == "assistant.turn_start" and not event.get("agentId"):
+            summary["turns"] += 1
+        elif kind == "assistant.usage":
+            summary["prompt_tokens"] += int(data.get("inputTokens") or 0)
+            summary["completion_tokens"] += int(data.get("outputTokens") or 0)
+            summary["model_seconds"] += float(data.get("duration") or 0) / 1000.0
+        elif kind == "assistant.message" and isinstance(data.get("content"), str) and data["content"].strip() and not event.get("agentId"):
+            summary["message"] = data["content"].strip()
+        elif kind == "tool.execution_start" and data.get("mcpServerName") != MCP_SERVER:
+            name = str(data.get("toolName") or "?")
+            if name not in summary["other_tools"]:
+                summary["other_tools"].append(name)
+        elif kind == "session.error":
+            summary["errors"].append(str(data.get("message") or data)[:300])
+    return summary
+
+
+class CopilotBackend:
+    """The GitHub Copilot CLI in its programmatic mode (``copilot -p``), one invocation per step in one session per run."""
+
+    name = "copilot"
+
+    def __init__(self, executable: str, model: str, token: str = "", home: Optional[Path] = None, extra_arguments: Optional[List[str]] = None,
+                 popen: Callable[..., Any] = subprocess.Popen, poll_s: float = 0.25, environment: Mapping[str, str] = os.environ) -> None:
+        self.executable = executable
+        self.model_name = model
+        self.model = f"copilot/{model}"
+        self.token = token
+        self.home = home
+        self.extra_arguments = list(extra_arguments or [])
+        self.popen = popen
+        self.poll_s = poll_s
+        self.base_environment = dict(environment)
+        self.requests = 0
+        self.session_id = ""
+
+    def version(self) -> str:
+        try:
+            completed = subprocess.run([self.executable, "--version"], capture_output=True, text=True, timeout=60, check=False, env=self.environment())
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        return completed.stdout.strip().splitlines()[0] if completed.returncode == 0 and completed.stdout.strip() else ""
+
+    def environment(self) -> Dict[str, str]:
+        """The CLI's environment: the runner's without any token, the token as COPILOT_GITHUB_TOKEN, its own home."""
+        env = {name: value for name, value in self.base_environment.items() if name not in SECRET_VARIABLES}
+        if self.token:
+            env["COPILOT_GITHUB_TOKEN"] = self.token
+        if self.home is not None:
+            env["COPILOT_HOME"] = str(self.home)
+        env["COPILOT_AUTO_UPDATE"] = "false"
+        return env
+
+    def begin_scenario(self, scenario: Dict[str, Any], out: Path) -> None:
+        self.session_id = str(uuid.uuid4())
+
+    def command(self, context: StepContext, stem: Path) -> List[str]:
+        """The command line of one step: the prompt, the model, JSON events, only the MCP server mne, its tools allowed and
+        the CLI's shell, file, URL and memory tools denied, the run's session, a transcript and the usage."""
+        arguments = [self.executable, "-p", context.prompt, "--model", self.model_name, "--output-format", "json",
+                     "--no-ask-user", "--no-auto-update", "--no-custom-instructions", "--disable-builtin-mcps",
+                     "--additional-mcp-config", f"@{context.config_file}", f"--allow-tool={MCP_SERVER}",
+                     *[f"--deny-tool={tool}" for tool in DENIED_TOOLS], "--disallow-temp-dir", f"--secret-env-vars={','.join(SECRET_VARIABLES)}",
+                     "--session-id", self.session_id, "--share", str(with_ending(stem, ".md")), "--usage-output-file", str(with_ending(stem, ".usage.json")),
+                     "--log-dir", str(stem.parent / "copilot-logs")]
+        home = self.home or Path(self.base_environment.get("COPILOT_HOME") or Path.home() / ".copilot")
+        arguments += [f"--disable-mcp-server={name}" for name in configured_servers(home, context.cwd)]
+        return arguments + self.extra_arguments
+
+    def redact(self, text: str) -> str:
+        return text.replace(self.token, "***") if self.token else text
+
+    def run_step(self, context: StepContext) -> BackendStep:
+        stem = context.transcripts / f"{context.number:02d}-{context.step['id']}"
+        stem.parent.mkdir(parents=True, exist_ok=True)
+        events_file, errors_file = with_ending(stem, ".jsonl"), with_ending(stem, ".stderr.txt")
+        started = time.monotonic()
+        limit = ""
+        events: List[Dict[str, Any]] = []
+        offset = 0
+        with open(events_file, "w", encoding="utf-8") as stdout, open(errors_file, "w", encoding="utf-8") as stderr:
+            try:
+                process = self.popen(self.command(context, stem), cwd=str(context.cwd), env=self.environment(), stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr)
+            except OSError as error:
+                raise BackendUnavailable(f"{self.executable} cannot be started: {error}") from error
+            while process.poll() is None:
+                time.sleep(self.poll_s)
+                read, offset = read_json_lines(events_file, offset)
+                events += read
+                turns = summarize_copilot_events(events)["turns"]
+                if time.monotonic() - started > context.timeout_s:
+                    limit = "time"
+                else:
+                    limit = context.watch() or ("turns" if context.max_turns and turns > context.max_turns else "")
+                if limit:
+                    stop_process(process)
+                    break
+            exit_code = process.wait()
+        read, offset = read_json_lines(events_file, offset)
+        events += read
+        summary = summarize_copilot_events(events)
+        self.requests += summary["turns"]
+        outcome = BackendStep(declared_done=exit_code == 0 and not limit, summary=summary["message"][:300], limit=limit, turns=summary["turns"],
+                              prompt_tokens=summary["prompt_tokens"], completion_tokens=summary["completion_tokens"], model_seconds=summary["model_seconds"],
+                              other_tools=summary["other_tools"], transcript=str(with_ending(stem, ".md")), exit_code=exit_code)
+        if exit_code != 0 and not limit:
+            said = summary["errors"][-1:] or [line for line in errors_file.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()][-3:]
+            reason = self.redact(f"the Copilot CLI ended with exit code {exit_code}: {' '.join(said)[:400] or 'no message'}")
+            if summary["turns"] == 0:
+                # Not one model turn: no access, no model, no network - not the agent's doing
+                outcome.limit, outcome.failure = "model", reason
+            else:
+                outcome.failure = reason
+        return outcome
+
+
+class StdioMcpClient:
+    """An MCP client of its own on an mne_mcp process, started with exactly the command, arguments and environment of an
+    MCP configuration (what the Copilot CLI does with it)."""
+
+    def __init__(self, command: str, args: List[str], env: Dict[str, str], cwd: Path) -> None:
+        self.stderr = open(cwd / "mcp-client.stderr.txt", "a", encoding="utf-8")
+        try:
+            self.process = subprocess.Popen([command, *args], cwd=str(cwd), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True)
+        except OSError as error:
+            self.stderr.close()
+            raise BackendUnavailable(f"{command} cannot be started: {error}") from error
+        self.counter = 0
+        self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "mne-cpp-replay-check", "version": "1"}})
+        assert self.process.stdin is not None
+        self.process.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+        self.process.stdin.flush()
+
+    def request(self, method: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        assert self.process.stdin is not None and self.process.stdout is not None
+        self.counter += 1
+        try:
+            self.process.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.counter, "method": method, "params": params}) + "\n")
+            self.process.stdin.flush()
+        except OSError as error:
+            raise BackendUnavailable(f"mne_mcp ended: {error}") from error
+        while True:
+            line = self.process.stdout.readline()
+            if not line:
+                raise BackendUnavailable("mne_mcp ended")
+            message = json.loads(line)
+            if message.get("id") == self.counter:
+                if "error" in message:
+                    raise BackendUnavailable(f"{method}: {message['error']}")
+                return message["result"]
+
+    def call_tool(self, name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        return self.request("tools/call", {"name": name, "arguments": arguments})
+
+    def close(self) -> None:
+        try:
+            if self.process.stdin:
+                self.process.stdin.close()
+            self.process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=30)
+        self.stderr.close()
+
+
+class ReplayCheckBackend:
+    """No model: runs each step's reference command through an mne_mcp of the agent's MCP configuration and waits for
+    its job. It takes the shortest path and checks the plumbing (configuration, call log, metrics, judging, reports)."""
+
+    name = "replay-check"
+    model = "replay-check"
+
+    def __init__(self, client_factory: Optional[Callable[[str, List[str], Dict[str, str], Path], Any]] = None) -> None:
+        self.client_factory = client_factory or StdioMcpClient
+        self.requests = 0
+
+    def begin_scenario(self, scenario: Dict[str, Any], out: Path) -> None:
+        pass
+
+    def run_step(self, context: StepContext) -> BackendStep:
+        server = context.config["mcpServers"][MCP_SERVER]
+        if "*" not in server.get("tools", ["*"]) and context.app_tool not in server["tools"]:
+            return BackendStep(limit="model", failure=f"the MCP configuration does not offer {context.app_tool}")
+        step = context.step
+        client = self.client_factory(server["command"], server["args"], server["env"], context.cwd)
+        try:
+            reply = client.call_tool(context.app_tool, {"command": step["command"], "params": replay.substitute(step.get("params", {}), context.data, context.out)})
+            result = (reply.get("structuredContent") or {}).get("result")
+            job = result.get("job") if step.get("wait") and isinstance(result, dict) else None
+            if job is not None and not context.watch():
+                client.call_tool(context.app_tool, {"command": "app.job", "params": {"job": str(job), "wait_s": min(3600, step.get("budget_s", 900))}})
+        except BackendUnavailable as error:
+            return BackendStep(limit="model", failure=str(error))
+        finally:
+            client.close()
+        self.requests += 1
+        return BackendStep(declared_done=True, summary="ran the reference command (replay-check)", turns=1)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -331,11 +526,11 @@ def trim(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]], max_tokens
 
 @dataclass
 class Call:
-    """One tool call of the agent."""
+    """One tool call of the agent, as mne_mcp logged it."""
 
     tool: str
     arguments: Dict[str, Any]
-    kind: str  # search, describe, command, done, invalid
+    kind: str  # search, describe, command, other
     command: str = ""
     ok: bool = True
     error: Dict[str, Any] = field(default_factory=dict)
@@ -346,7 +541,7 @@ class Call:
 
     def short(self) -> str:
         if self.kind in ("search", "describe"):
-            shown = f"mne_command {self.kind} {json.dumps(self.arguments.get('query', self.arguments.get('command', '')))}"
+            shown = f"{CONTROL_TOOL} {self.kind} {json.dumps(self.arguments.get('query', self.arguments.get('command', '')))}"
         elif self.kind == "command":
             shown = f"{self.command} {json.dumps(self.arguments.get('params', {}), ensure_ascii=False)}"
         else:
@@ -355,6 +550,22 @@ class Call:
         if not self.ok:
             shown += f" -> {self.error.get('code')}: {self.error.get('message')} (hint: {self.error.get('hint')})"
         return shown
+
+
+def call_from_log(entry: Dict[str, Any], app_tool: str) -> Call:
+    """A call of mne_mcp's call log: what kind it is for the metrics, its command, outcome and time."""
+    tool = str(entry.get("tool", ""))
+    arguments = entry.get("arguments") if isinstance(entry.get("arguments"), dict) else {}
+    if tool == CONTROL_TOOL:
+        kind = {"search": "search", "describe": "describe", "run": "command"}.get(str(arguments.get("action", "")), "other")
+    elif tool == app_tool:
+        kind = "command"
+    else:
+        kind = "other"
+    command = str(arguments.get("command") or entry.get("command") or "") if kind == "command" else ""
+    error = entry.get("error") if isinstance(entry.get("error"), dict) else {}
+    return Call(tool, arguments, kind, command=command, ok=bool(entry.get("ok")), error=error, result=entry.get("result"),
+                seconds=float(entry.get("seconds") or 0.0))
 
 
 @dataclass
@@ -372,7 +583,7 @@ class AgentStep:
     reference: str
     verdict: str = "not_run"  # passed, failed, not_judged, not_run
     declared_done: bool = False
-    limit: str = ""  # turns, calls, requests, context, model
+    limit: str = ""  # turns, calls, time, model
     looped: bool = False
     turns: int = 0
     tool_calls: int = 0
@@ -381,7 +592,7 @@ class AgentStep:
     searches: int = 0
     describes: int = 0
     palette: int = 0
-    invalid: int = 0
+    other: int = 0
     rejected: List[Dict[str, Any]] = field(default_factory=list)
     recovered: int = 0
     seconds: float = 0.0
@@ -390,6 +601,8 @@ class AgentStep:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     summary: str = ""
+    other_tools: List[str] = field(default_factory=list)
+    transcript: str = ""
     expectations: List[Dict[str, Any]] = field(default_factory=list)
     failures: List[str] = field(default_factory=list)
     screenshots: List[Dict[str, str]] = field(default_factory=list)
@@ -413,83 +626,128 @@ class AgentRun:
 
 @dataclass
 class Options:
-    max_turns: int = 10
+    mode: str = HEADLESS
+    max_turns: int = 12
     max_calls: int = 16
-    max_requests: int = 0
-    max_input_tokens: int = 7000
-    max_result_chars: int = 2500
-    catalog: str = "compact"
+    step_timeout_s: float = 600.0
+    timeout_s: float = 120.0
+    tools: str = "scenario"  # scenario: mne_command and the application's tool; all: every tool of mne_mcp
+    step_screenshots: Optional[bool] = None  # None: in window mode
+
+
+def measure(report: AgentStep, calls: List[Call]) -> None:
+    """The numbers of a step from the agent's calls: calls by kind, application time, rejected commands and whether
+    the next command recovered, the last calls."""
+    report.tool_calls = len(calls)
+    report.commands = sum(1 for call in calls if call.kind == "command")
+    report.searches = sum(1 for call in calls if call.kind == "search")
+    report.describes = sum(1 for call in calls if call.kind == "describe")
+    report.palette = sum(1 for call in calls if call.kind == "command" and call.command in PALETTE_COMMANDS)
+    report.other = sum(1 for call in calls if call.kind == "other")
+    report.app_seconds = sum(call.seconds for call in calls)
+    commands = [call for call in calls if call.kind == "command"]
+    for index, call in enumerate(commands):
+        if call.ok:
+            continue
+        following = commands[index + 1:]
+        rejected = {"command": call.command, "code": call.error.get("code"), "message": str(call.error.get("message"))[:300],
+                    "hint": str(call.error.get("hint"))[:300], "next_call_succeeded": bool(following) and following[0].ok,
+                    "recovered_in_step": any(later.ok for later in following)}
+        report.recovered += int(rejected["next_call_succeeded"])
+        report.rejected.append(rejected)
+    report.last_calls = [call.short() for call in calls[-6:]]
+
+
+def is_read_only(entry: Optional[Dict[str, Any]]) -> bool:
+    return bool(entry) and set(entry.get("effects", ["unknown"])) <= READ_ONLY_EFFECTS
+
+
+def grant_agents(settings: Path, pid: int, connect: Callable[..., Any] = socket.create_connection) -> None:
+    """Lets agents act in the application of process @p pid, as its operator: control.hello as an operator client with
+    the token of its instance file, then control.grant."""
+    files = sorted((settings / "instances").glob(f"*-{pid}.json"))
+    if not files:
+        raise replay.RunnerError(f"no instance file of process {pid} in {settings / 'instances'}")
+    instance = json.loads(files[0].read_text(encoding="utf-8"))
+    with connect((instance["host"], instance["port"]), timeout=30) as connection:
+        stream = connection.makefile("rwb")
+        requests = [("control.hello", {"token": instance["token"], "client": {"name": "run_agent.py (operator)", "kind": "operator"}}), ("control.grant", {})]
+        for number, (method, params) in enumerate(requests, start=1):
+            stream.write((json.dumps({"jsonrpc": "2.0", "id": number, "method": method, "params": params}) + "\n").encode("utf-8"))
+            stream.flush()
+            while True:
+                line = stream.readline()
+                if not line:
+                    raise replay.RunnerError(f"{method}: the application closed the control channel")
+                reply = json.loads(line)
+                if reply.get("id") == number:
+                    break
+            if "error" in reply:
+                raise replay.RunnerError(f"{method}: {reply['error']}")
 
 
 class AgentScenarioRun(replay.ScenarioRun):
     """The steps of one scenario reached by an agent on one application session; judged by the replay's checks."""
 
-    def __init__(self, scenario: Dict[str, Any], session: Any, out: Path, out_root: Path, model: Any, options: Options) -> None:
+    def __init__(self, scenario: Dict[str, Any], session: Any, out: Path, out_root: Path, backend: Any, options: Options, work: Path, mcp: Path,
+                 variables: Dict[str, str], bin_dir: Optional[Path] = None) -> None:
         super().__init__(scenario, session, out, out_root)
-        self.model = model
+        self.backend = backend
         self.options = options
+        self.work = work
+        self.bin_dir = bin_dir or mcp.parent
+        self.variables = variables
         self.app_tool = replay.TOOLS[self.application]
         self.registry: Dict[str, Dict[str, Any]] = {}
-        self.tools: List[Dict[str, Any]] = []
         self.memory: List[str] = []
-        self.system = system_prompt(scenario, self.app_tool, out)
+        self.service: Optional[Any] = None
+        self.cwd = work / "agent"
+        self.cwd.mkdir(parents=True, exist_ok=True)
+        self.call_log = out / "mne_mcp-calls.jsonl"
+        self.transcripts = out / "transcripts"
+        tools = ["*"] if options.tools == "all" else [CONTROL_TOOL, self.app_tool]
+        settings = getattr(session, "settings", work / "settings")
+        self.config = mcp_config(mcp, settings, out, self.call_log, variables, options.timeout_s, tools)
+        self.config_file = work / "mcp-config.json"
+        self.config_file.write_text(json.dumps(self.config, indent=2) + "\n", encoding="utf-8")
+        self.watch_offset = 0
+        self.watched = 0
+
+    @property
+    def step_screenshots(self) -> bool:
+        return self.options.mode == WINDOW if self.options.step_screenshots is None else self.options.step_screenshots
 
     def prepare(self) -> None:
-        """Starts the application (not counted), reads its registry and the tools of mne_mcp."""
+        """Starts the application (not counted): headless through the runner's mne_mcp, or with its window and agents
+        granted; reads its registry."""
+        if self.options.mode == WINDOW:
+            self.start_window()
         started = self.call("app.about")
         if "error" in started:
             raise replay.RunnerError(f"{self.application} did not start: {started['error'].get('message')}")
-        reply = self.session.request("tools/call", {"name": "mne_command", "arguments": {"action": "search", "query": "", "detail": "full"}})
+        reply = self.session.request("tools/call", {"name": CONTROL_TOOL, "arguments": {"action": "search", "query": "", "detail": "full"}})
         entries = ((reply.get("structuredContent") or {}).get("result") or {}).get("entries", [])
         self.registry = {entry["id"]: entry for entry in entries if "id" in entry}
-        listed: List[Dict[str, Any]] = []
-        cursor: Optional[str] = None
-        while True:
-            page = self.session.request("tools/list", {"cursor": cursor} if cursor else {})
-            listed += page.get("tools", [])
-            cursor = page.get("nextCursor")
-            if not cursor:
-                break
-        self.tools = build_tools(listed, self.app_tool, self.registry, self.options.catalog)
-        if hasattr(self.model, "begin_scenario"):
-            self.model.begin_scenario(self.scenario, self.app_tool, self.out)
+        self.backend.begin_scenario(self.scenario, self.out)
 
-    # -- the agent's turns -------------------------------------------------------------------------------------
+    def start_window(self) -> None:
+        name = EXECUTABLES.get(self.application, self.application)
+        program = replay.find_program(self.bin_dir, name)
+        if program is None:
+            raise replay.RunnerError(f"{name} is not in {self.bin_dir}: build it with the applications")
+        options = ["--control", "--size", f"{self.size[0]}x{self.size[1]}"] + (["--dark"] if self.theme == "dark" else [])
+        self.service = replay.Service(program, options, self.session, INSTANCE_NAMES.get(self.application, self.application), self.variables, 120.0)
+        grant_agents(self.session.settings, self.service.process.pid)
 
-    def execute(self, name: str, raw_arguments: str) -> Tuple[Call, str]:
-        """Runs one tool call of the agent through mne_mcp; returns the call and what the model is shown."""
-        try:
-            arguments = json.loads(raw_arguments or "{}")
-            if not isinstance(arguments, dict):
-                raise ValueError("not an object")
-        except ValueError as error:
-            call = Call(name, {}, "invalid", ok=False, error={"code": "invalid_arguments", "message": f"the arguments are not a JSON object: {error}", "hint": ""})
-            return call, call.error["message"]
-        if name == DONE_TOOL:
-            return Call(name, arguments, "done"), "Noted."
-        if name == "mne_command":
-            action = arguments.get("action", "")
-            kind = {"search": "search", "describe": "describe", "run": "command"}.get(action, "invalid")
-        elif name == self.app_tool:
-            kind = "command"
-        else:
-            call = Call(name, arguments, "invalid", ok=False, error={"code": "unknown_tool", "message": f"there is no tool {name}", "hint": ""})
-            return call, f"There is no tool {name}; use {', '.join(tool['function']['name'] for tool in self.tools)}."
-        call = Call(name, arguments, kind, command=str(arguments.get("command", "")) if kind == "command" else "")
-        started = time.monotonic()
-        try:
-            reply = self.session.request("tools/call", {"name": name, "arguments": arguments})
-        except replay.RunnerError as error:
-            reply = {"isError": True, "content": [{"type": "text", "text": str(error)}],
-                     "structuredContent": {"error": {"code": "invalid_request", "message": str(error), "hint": ""}}}
-        call.seconds = time.monotonic() - started
-        structured = reply.get("structuredContent") or {}
-        if reply.get("isError") or structured.get("error"):
-            call.ok = False
-            call.error = structured.get("error") or {"code": "error", "message": tool_text(reply, 300), "hint": ""}
-        else:
-            call.result = structured.get("result")
-        return call, tool_text(reply, self.options.max_result_chars)
+    def finish(self) -> None:
+        if self.service is not None:
+            self.service.stop(lambda: self.call("app.quit"))
+
+    def watch(self) -> str:
+        """Called while the agent works: "calls" once it made more tool calls than a step may take."""
+        entries, self.watch_offset = read_json_lines(self.call_log, self.watch_offset)
+        self.watched += len(entries)
+        return "calls" if self.options.max_calls and self.watched > self.options.max_calls else ""
 
     def run_step(self, step: Dict[str, Any], number: int = 1, total: int = 1) -> AgentStep:  # type: ignore[override]
         report = AgentStep(step["id"], step["goal"], step["command"])
@@ -499,80 +757,62 @@ class AgentScenarioRun(replay.ScenarioRun):
         before = {check.get("state_command", self.state_command): None for check in expectations if check["kind"] == "undo_redo"}
         for command in before:
             before[command] = self.state(command)
-        if hasattr(self.model, "begin_step"):
-            self.model.begin_step(step)
 
-        calls: List[Call] = []
-        messages: List[Dict[str, Any]] = [{"role": "system", "content": self.system},
-                                          {"role": "user", "content": step_prompt(step, number, total, self.memory)}]
+        offset = file_size(self.call_log)
+        self.watch_offset, self.watched = offset, 0
+        context = StepContext(self.scenario, step, number, agent_prompt(self.scenario, step, number, self.memory, self.app_tool, self.out), self.app_tool,
+                              self.out, self.cwd, self.config, self.config_file, self.transcripts, self.options.step_timeout_s + float(step.get("budget_s", 0)),
+                              self.options.max_turns, self.watch, self.data)
         started = time.monotonic()
+        try:
+            outcome = self.backend.run_step(context)
+        except BackendUnavailable as error:
+            outcome = BackendStep(limit="model", failure=str(error))
+        entries, _ = read_json_lines(self.call_log, offset)
+        calls = [call_from_log(entry, self.app_tool) for entry in entries]
+        report.declared_done, report.summary, report.limit, report.turns = outcome.declared_done, outcome.summary, outcome.limit, outcome.turns
+        report.prompt_tokens, report.completion_tokens, report.other_tools = outcome.prompt_tokens, outcome.completion_tokens, outcome.other_tools
+        if outcome.transcript and Path(outcome.transcript).exists():
+            report.transcript = str(Path(outcome.transcript).relative_to(self.out_root))
+        if outcome.failure:
+            report.failures.append(outcome.failure)
         seen: Dict[str, int] = {}
-        while not report.declared_done and not report.limit:
-            if report.turns >= self.options.max_turns:
-                report.limit = "turns"
-                break
-            if self.options.max_requests and self.model.requests >= self.options.max_requests:
-                report.limit = "requests"
-                break
-            trim(messages, self.tools, self.options.max_input_tokens)
-            asked = time.monotonic()
-            try:
-                answer = self.model.complete(messages, self.tools)
-            except ContextTooLarge:
-                trim(messages, self.tools, self.options.max_input_tokens // 2, keep_last=0)
-                try:
-                    answer = self.model.complete(messages, self.tools)
-                except ContextTooLarge as error:
-                    report.limit = "context"
-                    report.failures.append(f"the request is larger than the model takes: {str(error)[:200]}")
-                    break
-            except ModelUnavailable as error:
-                report.limit = "model"
-                report.failures.append(f"the model did not answer: {error}")
-                break
-            finally:
-                report.model_seconds += time.monotonic() - asked
-            report.turns += 1
-            usage = answer.get("usage") or {}
-            report.prompt_tokens += int(usage.get("prompt_tokens", 0) or 0)
-            report.completion_tokens += int(usage.get("completion_tokens", 0) or 0)
-            message = answer["message"]
-            tool_calls = message.get("tool_calls") or []
-            messages.append({key: value for key, value in message.items() if key in ("role", "content", "tool_calls")} | {"role": "assistant"})
-            if not tool_calls:
-                report.declared_done = True
-                report.summary = (message.get("content") or "").strip()[:300]
-                break
-            for tool_call in tool_calls:
-                function = tool_call.get("function", {})
-                call, shown = self.execute(function.get("name", ""), function.get("arguments", "{}"))
-                messages.append({"role": "tool", "tool_call_id": tool_call.get("id", ""), "content": shown})
-                if call.kind == "done":
-                    report.declared_done = True
-                    report.summary = str(call.arguments.get("summary", ""))[:300]
-                    continue
-                calls.append(call)
-                key = f"{call.tool} {json.dumps(call.arguments, sort_keys=True)}"
-                seen[key] = seen.get(key, 0) + 1
-                report.looped = report.looped or seen[key] >= 3
-            if not report.declared_done and len(calls) >= self.options.max_calls:
-                report.limit = "calls"
+        for call in calls:
+            key = f"{call.tool} {json.dumps(call.arguments, sort_keys=True)}"
+            seen[key] = seen.get(key, 0) + 1
+            report.looped = report.looped or seen[key] >= 3
         self.wait_for_jobs(calls, step)
         report.seconds = time.monotonic() - started
-        self.measure(report, calls)
+        measure(report, calls)
+        report.model_seconds = outcome.model_seconds
+        if not report.model_seconds and outcome.exit_code is not None:
+            # A CLI that reports no model time: the agent's own time is what the application did not take
+            report.model_seconds = max(0.0, report.seconds - report.app_seconds)
         report.failures += replay.placement_warnings(log, log_offset)
-        for expectation in expectations:
-            try:
-                judgement = self.judge(expectation, step, calls, before, report)
-            except replay.RunnerError as error:
-                judgement = Judgement(expectation["kind"], "failed", [str(error)])
-            report.expectations.append(asdict(judgement))
-        if "budget_s" in step:
-            report.expectations.append(asdict(self.judge_budget(step, calls, report)))
-        report.verdict = "not_run" if report.limit in ("model", "requests") else verdict(report)
+        if report.limit != "model":
+            for expectation in expectations:
+                try:
+                    judgement = self.judge(expectation, step, calls, before, report)
+                except replay.RunnerError as error:
+                    judgement = Judgement(expectation["kind"], "failed", [str(error)])
+                report.expectations.append(asdict(judgement))
+            if "budget_s" in step:
+                report.expectations.append(asdict(self.judge_budget(step, calls, report)))
+        report.verdict = "not_run" if report.limit == "model" else verdict(report)
+        if self.step_screenshots and report.limit != "model":
+            self.screenshot_step(step, number, report)
         done = [call.short() for call in calls if call.kind == "command" and call.ok and not is_read_only(self.registry.get(call.command))]
         self.memory.append(f"{step['goal']}: " + ("; ".join(done[-3:]) if done else "no change"))
         return report
+
+    def screenshot_step(self, step: Dict[str, Any], number: int, report: AgentStep) -> None:
+        file = self.out / "screenshots" / f"step-{number:02d}-{step['id']}.png"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        shot = self.call("ui.screenshot", {"file": str(file), "width": self.size[0], "height": self.size[1]})
+        if "error" in shot:
+            report.failures.append(f"the screenshot after the step failed: {shot['error'].get('message')}")
+            return
+        report.screenshots.append({"name": f"after {step['id']}", "file": str(file.relative_to(self.out_root)), "expected_anatomy": "The window after the agent's step."})
 
     def wait_for_jobs(self, calls: List[Call], step: Dict[str, Any]) -> None:
         """Waits for the jobs the agent started and did not see end; their results are what it computed."""
@@ -593,26 +833,6 @@ class AgentScenarioRun(replay.ScenarioRun):
                 call.job_result = status.get("result")
             else:
                 call.job_error = f"the job of {call.command} is {status.get('state')}: {replay.describe(status.get('error') or status.get('message'))}"
-
-    def measure(self, report: AgentStep, calls: List[Call]) -> None:
-        report.tool_calls = len(calls)
-        report.commands = sum(1 for call in calls if call.kind == "command")
-        report.searches = sum(1 for call in calls if call.kind == "search")
-        report.describes = sum(1 for call in calls if call.kind == "describe")
-        report.palette = sum(1 for call in calls if call.kind == "command" and call.command in PALETTE_COMMANDS)
-        report.invalid = sum(1 for call in calls if call.kind == "invalid")
-        report.app_seconds = sum(call.seconds for call in calls)
-        commands = [call for call in calls if call.kind == "command"]
-        for index, call in enumerate(commands):
-            if call.ok:
-                continue
-            following = commands[index + 1:]
-            rejected = {"command": call.command, "code": call.error.get("code"), "message": str(call.error.get("message"))[:300],
-                        "hint": str(call.error.get("hint"))[:300], "next_call_succeeded": bool(following) and following[0].ok,
-                        "recovered_in_step": any(later.ok for later in following)}
-            report.recovered += int(rejected["next_call_succeeded"])
-            report.rejected.append(rejected)
-        report.last_calls = [call.short() for call in calls[-6:]]
 
     # -- judging -----------------------------------------------------------------------------------------------
 
@@ -686,9 +906,10 @@ def verdict(report: AgentStep) -> str:
 
 
 def run_agent_scenario(scenario: Dict[str, Any], run_number: int, out_root: Path, session_factory: Callable[[Path, Path, Dict[str, str]], Any],
-                       model: Any, options: Options, bin_dir: Optional[Path] = None) -> AgentRun:
+                       backend: Any, options: Options, mcp: Path, bin_dir: Optional[Path] = None) -> AgentRun:
     """One run of the agent on a scenario: its data prepared as the replay does (data.prepare from @p bin_dir), the
-    application started through the session of @p session_factory(work, out, environment of the application)."""
+    runner's session of @p session_factory(work, out, environment of the application) for starting and judging, the
+    agent's own mne_mcp (@p mcp) from the MCP configuration of the run."""
     report = AgentRun(scenario["id"], scenario["title"], run_number,
                       shortest_path=scenario.get("agent", {}).get("shortest_path", len(scenario["steps"])))
     if scenario["application"]["name"] not in replay.TOOLS:
@@ -705,37 +926,47 @@ def run_agent_scenario(scenario: Dict[str, Any], run_number: int, out_root: Path
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     if scenario.get("data", {}).get("prepare"):
-        prepared = replay.prepare_data(scenario, bin_dir or Path(), out)
+        prepared = replay.prepare_data(scenario, bin_dir or mcp.parent, out)
         if prepared.failures:
             report.steps.append(AgentStep("prepare", prepared.goal, prepared.command, verdict="failed", failures=prepared.failures))
             return report
     files = scenario.get("data", {}).get("files", {})
-    session = session_factory(work, out, replay.substitute(scenario["application"].get("environment", {}), files, out))
-    run = AgentScenarioRun(scenario, session, out, out_root, model, options)
+    variables = replay.substitute(scenario["application"].get("environment", {}), files, out)
+    session = session_factory(work, out, variables)
+    run = AgentScenarioRun(scenario, session, out, out_root, backend, options, work, mcp, variables, bin_dir)
     try:
-        run.prepare()
+        try:
+            run.prepare()
+        except replay.RunnerError as error:
+            report.steps.append(AgentStep("start", f"Start {scenario['application']['name']}", "app.about", verdict="failed", failures=[str(error)]))
+            return report
         for number, step in enumerate(scenario["steps"], start=1):
             if report.stopped:
                 report.steps.append(AgentStep(step["id"], step["goal"], step["command"], failures=[f"not run: {report.stopped}"]))
                 continue
             step_report = run.run_step(step, number, len(scenario["steps"]))
             report.steps.append(step_report)
-            if step_report.limit in ("model", "requests"):
-                report.stopped = step_report.failures[-1] if step_report.limit == "model" else "the request budget (--max-requests) is spent"
+            if step_report.limit == "model":
+                report.stopped = step_report.failures[0] if step_report.failures else "the agent cannot work"
     finally:
-        session.close()
-        log = session.log_file(run.application)
-        if log.exists():
-            shutil.copy(log, out / f"{run.application}.log")
-        shutil.rmtree(work, ignore_errors=True)
+        try:
+            run.finish()
+        finally:
+            session.close()
+            log = session.log_file(run.application)
+            if log.exists():
+                shutil.copy(log, out / f"{run.application}.log")
+            # The configuration without the work folder's paths stays with the report, to repeat a step by hand
+            (out / "mcp-config.json").write_text(json.dumps(run.config, indent=2) + "\n", encoding="utf-8")
+            shutil.rmtree(work, ignore_errors=True)
     return report
 
 
 def stuck_reason(step: AgentStep) -> str:
-    """Why agents got stuck at a step, or empty; the model's outages and the request budget are not the agent's."""
-    if step.verdict == "not_run" or step.limit in ("model", "requests"):
+    """Why agents got stuck at a step, or empty; outages of the model or the CLI are not the agent's."""
+    if step.verdict == "not_run" or step.limit == "model":
         return ""
-    if step.limit in ("turns", "calls"):
+    if step.limit in ("turns", "calls", "time"):
         return "the step budget ran out"
     if step.looped:
         return "the agent repeated a call"
@@ -843,7 +1074,7 @@ def write_reports(runs: List[AgentRun], out: Path, meta: Dict[str, Any], points:
     for run in runs:
         scenarios.setdefault(run.scenario, []).append(run)
     document = {
-        "schema": "mne-cpp.workflow-agent/1",
+        "schema": "mne-cpp.workflow-agent/2",
         **meta,
         "scenarios": [{"id": scenario_id, "title": group[0].title, "metrics": scenario_metrics(group),
                        "runs": [asdict(run) | {"passed": run.passed} for run in group]} for scenario_id, group in scenarios.items()],
@@ -860,9 +1091,10 @@ def markdown(document: Dict[str, Any], comparison: str, screenshots: bool) -> st
         return str(text).replace("|", "\\|").replace("\n", " ")
 
     lines = ["# Workflow scenarios (agent)", "",
-             f"Model `{document['model']}`, {document['runs']} run(s) per scenario, {document['date']}, commit `{document['commit']}`, "
-             f"{document['platform']}. The agent got only the goals; the replay expectations decided (judged in agent mode as "
-             "the developer page *Writing Tests* describes; *not judged* is never counted as passed).", "",
+             f"Agent `{document['model']}` ({document['backend']}, {document['mode']} mode), {document['runs']} run(s) per scenario, "
+             f"{document['date']}, commit `{document['commit']}`, {document['platform']}. The agent got only the goals and the tools of "
+             "`mne_mcp`; the replay expectations decided (judged in agent mode as the developer page *Writing Tests* describes; "
+             "*not judged* is never counted as passed).", "",
              "| Scenario | Runs passed | Steps passed | Not judged | Calls / shortest path | Rejected per run (recovery) | Searches per run | s per step | Tokens per run |",
              "|---|---|---|---|---|---|---|---|---|"]
     for scenario in document["scenarios"]:
@@ -881,7 +1113,7 @@ def markdown(document: Dict[str, Any], comparison: str, screenshots: bool) -> st
                 continue
             if run["stopped"]:
                 lines += [f"Stopped: {run['stopped']}.", ""]
-            lines += ["| Step | Goal | Verdict | Calls (shortest) | Rejected (next call recovered) | Searches | s (model, app) | Tokens | Notes |",
+            lines += ["| Step | Goal | Verdict | Calls (shortest) | Rejected (next call recovered) | Searches | s (agent, app) | Tokens | Notes |",
                       "|---|---|---|---|---|---|---|---|---|"]
             for step in run["steps"]:
                 notes = list(step["failures"])
@@ -891,6 +1123,10 @@ def markdown(document: Dict[str, Any], comparison: str, screenshots: bool) -> st
                     notes.insert(0, f"{step['limit']} limit")
                 if step["looped"]:
                     notes.insert(0, "repeated a call")
+                if step["other_tools"]:
+                    notes.append(f"tools outside mne_mcp: {', '.join(step['other_tools'])}")
+                if step["transcript"] and screenshots:
+                    notes.append(f"[transcript]({step['transcript']})")
                 lines.append(f"| `{step['id']}` | {cell(step['goal'])} | {step['verdict']} | {step['tool_calls']} ({step['shortest']}) | "
                              f"{len(step['rejected'])} ({sum(item['next_call_succeeded'] for item in step['rejected'])}) | "
                              f"{step['searches'] + step['describes']} | {step['seconds']:.1f} ({step['model_seconds']:.1f}, {step['app_seconds']:.1f}) | "
@@ -928,22 +1164,55 @@ def select_scenarios(ids: List[str]) -> List[Dict[str, Any]]:
     return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
 
+def notice(message: str) -> None:
+    print(f"::notice::{message}" if os.environ.get("GITHUB_ACTIONS") else f"NOTE: {message}")
+
+
+def skip_without_token(out: Optional[Path]) -> int:
+    message = ("Skipped: no token for the GitHub Copilot CLI (the repository secret COPILOT_TOKEN, a fine-grained personal access "
+               "token with the Copilot Requests permission). The agent runs of the workflow scenarios (T23.3) need one; locally "
+               "they run with the maintainer's Copilot login (doc/website/docs/development/writingtest.mdx).")
+    notice(message)
+    if out is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "summary.md").write_text(f"# Workflow scenarios (agent)\n\n{message}\n", encoding="utf-8")
+    return 0
+
+
+def make_backend(arguments: argparse.Namespace, token: str, out_root: Path) -> Any:
+    if arguments.backend == "replay-check":
+        return ReplayCheckBackend()
+    executable = shutil.which(arguments.copilot)
+    if executable is None:
+        raise BackendUnavailable(f"no Copilot CLI '{arguments.copilot}': npm install -g @github/copilot@{COPILOT_VERSION} (or --copilot <path>)")
+    # With a token the CLI gets a home of its own, so nothing of a local configuration (other MCP servers, plugins,
+    # saved approvals) reaches the agent; without one it keeps its login
+    home = None
+    if token:
+        home = out_root / ".copilot-home"
+        shutil.rmtree(home, ignore_errors=True)
+        home.mkdir(parents=True)
+    return CopilotBackend(executable, arguments.model, token, home, arguments.copilot_arg)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--bin", type=Path, help="the folder of mne_mcp and the applications")
-    parser.add_argument("--out", type=Path, help="where the reports, screenshots and outputs go")
+    parser.add_argument("--out", type=Path, help="where the reports, transcripts, screenshots and outputs go")
     parser.add_argument("--scenario", action="append", default=[], help="only this scenario id; may be repeated")
     parser.add_argument("--runs", type=int, default=1, help="runs per scenario (default 1)")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"the model (default {DEFAULT_MODEL}); '{REFERENCE_MODEL}' runs the reference commands")
-    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="an OpenAI-compatible chat completions URL (default GitHub Models)")
-    parser.add_argument("--temperature", type=float, default=0.2)
-    parser.add_argument("--max-turns", type=int, default=10, help="model turns per step (default 10)")
+    parser.add_argument("--backend", choices=BACKENDS, default="copilot", help="copilot (the GitHub Copilot CLI, default) or replay-check (no model)")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"the model of the Copilot CLI (default {DEFAULT_MODEL}; copilot's /model lists them)")
+    parser.add_argument("--mode", choices=(HEADLESS, WINDOW), default=HEADLESS, help="the application headless (default) or with its window")
+    parser.add_argument("--copilot", default="copilot", help="the Copilot CLI executable (default: copilot on the PATH)")
+    parser.add_argument("--copilot-arg", action="append", default=[], help="one more argument for the Copilot CLI, e.g. --copilot-arg=--reasoning-effort=low; may be repeated")
+    parser.add_argument("--tools", choices=("scenario", "all"), default="scenario", help="the tools of mne_mcp the agent sees: mne_command and the application's (default) or all")
+    parser.add_argument("--max-turns", type=int, default=12, help="model turns per step (default 12)")
     parser.add_argument("--max-calls", type=int, default=16, help="tool calls per step (default 16)")
-    parser.add_argument("--max-requests", type=int, default=0, help="model requests of the whole invocation; 0 for no limit")
-    parser.add_argument("--max-input-tokens", type=int, default=7000, help="estimated input tokens per request (GitHub Models free tiers: 8000)")
-    parser.add_argument("--max-wait", type=float, default=120, help="longest wait for a rate limit, s")
-    parser.add_argument("--catalog", choices=("compact", "full"), default="compact", help="the application's commands by id and label, or as mne_mcp describes them")
+    parser.add_argument("--step-timeout", type=float, default=600, help="seconds per step, plus the step's own budget (default 600)")
     parser.add_argument("--timeout", type=float, default=120, help="seconds mne_mcp waits for a reply of an application")
+    parser.add_argument("--step-screenshots", action=argparse.BooleanOptionalAction, default=None, help="a screenshot after every step (default: in window mode)")
+    parser.add_argument("--skip-without-token", action="store_true", help="with the copilot backend: say so and exit 0 when there is no token")
     parser.add_argument("--baseline", default="auto", help="baseline to compare with: a file, 'auto' (newest doc/release/*/agent-baseline.json) or 'none'")
     parser.add_argument("--file-issues", action="store_true", help="file the stuck points as issues (gh, label agent-workflow)")
     parser.add_argument("--file-issues-from", type=Path, help="only file the stuck points of this report.json as issues (no run)")
@@ -961,23 +1230,28 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if arguments.bin is None or arguments.out is None:
         parser.error("--bin and --out are required unless --file-issues-from is given")
-    options = Options(arguments.max_turns, arguments.max_calls, arguments.max_requests, arguments.max_input_tokens, catalog=arguments.catalog)
+    token, source = copilot_token() if arguments.backend == "copilot" else ("", "")
+    if arguments.backend == "copilot" and not token:
+        if arguments.skip_without_token:
+            return skip_without_token(arguments.out)
+        notice("no Copilot token (COPILOT_TOKEN, COPILOT_GITHUB_TOKEN, GH_TOKEN, gh auth token): the Copilot CLI uses its own login")
+    if token.startswith("ghp_"):
+        print("WARNING: the Copilot CLI does not take a classic personal access token (ghp_); use a fine-grained one with Copilot Requests")
+    # No child but the Copilot CLI gets a token: not mne_mcp, not the applications
+    hidden = {name: os.environ.pop(name) for name in SECRET_VARIABLES if name in os.environ}
+    options = Options(arguments.mode, arguments.max_turns, arguments.max_calls, arguments.step_timeout, arguments.timeout, arguments.tools, arguments.step_screenshots)
     try:
-        mcp = replay.find_mcp(arguments.bin)
+        mcp = replay.find_mcp(arguments.bin).resolve()
         scenarios = select_scenarios(arguments.scenario)
-        if arguments.model == REFERENCE_MODEL:
-            model: Any = ReferenceModel()
-        else:
-            token = github_token()
-            if not token:
-                raise replay.RunnerError("no token: set GITHUB_TOKEN (a fine-grained token needs models:read) or log in with gh")
-            model = ChatModel(arguments.model, arguments.endpoint, token, arguments.temperature, arguments.max_wait)
-            model.complete([{"role": "user", "content": "Reply with OK."}], [])
         out_root = arguments.out.resolve()
         out_root.mkdir(parents=True, exist_ok=True)
+        backend = make_backend(arguments, token, out_root)
+        agent_version = backend.version() if hasattr(backend, "version") else ""
+        if source:
+            print(f"Copilot token from {source}")
 
         def factory(work: Path, out: Path, variables: Dict[str, str]) -> Any:
-            return replay.McpSession(mcp, work, out, arguments.timeout, variables)
+            return replay.McpSession(mcp, work, out, arguments.timeout, variables, ["--idle", str(IDLE_S)])
 
         runs: List[AgentRun] = []
         halted = ""
@@ -986,7 +1260,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if halted:
                     runs.append(AgentRun(scenario["id"], scenario["title"], number, skipped=f"not run: {halted}"))
                     continue
-                run = run_agent_scenario(scenario, number, out_root, factory, model, options, mcp.parent)
+                run = run_agent_scenario(scenario, number, out_root, factory, backend, options, mcp)
                 runs.append(run)
                 if run.stopped:
                     halted = run.stopped
@@ -998,26 +1272,30 @@ def main(argv: Optional[List[str]] = None) -> int:
                     if step.verdict != "passed":
                         print(f"  {step.id}: {step.verdict}{' (' + step.limit + ' limit)' if step.limit else ''}")
         shutil.rmtree(out_root / ".work", ignore_errors=True)
+        shutil.rmtree(out_root / ".copilot-home", ignore_errors=True)
         commit = current_commit()
-        meta = {"model": model.model, "endpoint": "" if arguments.model == REFERENCE_MODEL else arguments.endpoint, "runs": arguments.runs,
+        meta = {"backend": backend.name, "model": backend.model, "mode": arguments.mode, "runs": arguments.runs,
+                "agent_version": agent_version, "tools": arguments.tools,
                 "date": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "commit": commit,
-                "platform": f"{platform.system()} {platform.machine()}", "requests": model.requests, "catalog": arguments.catalog}
-        points = stuck_points(runs, model.model, commit)
+                "platform": f"{platform.system()} {platform.machine()}", "requests": backend.requests}
+        points = stuck_points(runs, backend.model, commit)
         reference = baseline.find_baseline(arguments.baseline)
-        document_metrics = {"model": model.model, "scenarios": {}}
         grouped: Dict[str, List[AgentRun]] = {}
         for run in runs:
             grouped.setdefault(run.scenario, []).append(run)
-        document_metrics["scenarios"] = {scenario_id: scenario_metrics(group) for scenario_id, group in grouped.items()}
+        document_metrics = {"model": backend.model, "scenarios": {scenario_id: scenario_metrics(group) for scenario_id, group in grouped.items()}}
         comparison = baseline.compare_markdown(document_metrics, reference)
         write_reports(runs, out_root, meta, points, comparison)
         print(comparison)
+        os.environ.update(hidden)
         if arguments.file_issues:
             for message in file_issues(points, arguments.repo):
                 print(message)
-    except (replay.RunnerError, ModelUnavailable, OSError, ValueError) as error:
+    except (replay.RunnerError, BackendUnavailable, OSError, ValueError) as error:
         print(f"ERROR: {error}")
         return 2
+    finally:
+        os.environ.update(hidden)
     print(f"report: {arguments.out / 'report.md'}")
     return 1 if arguments.strict and any(not run.passed for run in runs if not run.skipped) else 0
 

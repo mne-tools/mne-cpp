@@ -1,0 +1,17 @@
+{"type": "session.start", "timestamp": "2026-12-16T12:00:00.000Z", "data": {"sessionId": "0cb916db-26aa-40f2-86b5-1ba81b225fd2"}}
+{"type": "user.message", "timestamp": "2026-12-16T12:00:00.000Z", "data": {"content": "Step 1 of 3: Open the raw recording"}}
+{"type": "assistant.turn_start", "timestamp": "2026-12-16T12:00:01.000Z", "data": {"turnId": "0", "model": "claude-sonnet-5"}}
+{"type": "assistant.message", "timestamp": "2026-12-16T12:00:01.000Z", "data": {"messageId": "m1", "content": "", "toolRequests": [{"toolCallId": "c1", "name": "mne-mne_command"}]}}
+{"type": "tool.execution_start", "timestamp": "2026-12-16T12:00:01.000Z", "data": {"toolCallId": "c1", "toolName": "mne-mne_command", "mcpServerName": "mne", "mcpToolName": "mne_command", "arguments": {"action": "search", "query": "open file"}}}
+{"type": "tool.execution_complete", "timestamp": "2026-12-16T12:00:02.000Z", "data": {"toolCallId": "c1", "success": true}}
+{"type": "assistant.usage", "ephemeral": true, "timestamp": "2026-12-16T12:00:02.000Z", "data": {"model": "claude-sonnet-5", "inputTokens": 5200, "outputTokens": 120, "duration": 2100}}
+{"type": "assistant.turn_start", "timestamp": "2026-12-16T12:00:02.000Z", "data": {"turnId": "1", "model": "claude-sonnet-5"}}
+{"type": "tool.execution_start", "timestamp": "2026-12-16T12:00:03.000Z", "data": {"toolCallId": "c2", "toolName": "mne-mne_app_analyze", "mcpServerName": "mne", "mcpToolName": "mne_app_analyze", "arguments": {"command": "analyze.file.open", "params": {"file": "raw.fif"}}}}
+{"type": "tool.execution_complete", "timestamp": "2026-12-16T12:00:04.000Z", "data": {"toolCallId": "c2", "success": true}}
+{"type": "assistant.usage", "ephemeral": true, "timestamp": "2026-12-16T12:00:04.000Z", "data": {"model": "claude-sonnet-5", "inputTokens": 6100, "outputTokens": 90, "duration": 1900}}
+{"type": "assistant.turn_start", "timestamp": "2026-12-16T12:00:05.000Z", "data": {"turnId": "2", "model": "claude-sonnet-5"}}
+{"type": "tool.execution_start", "timestamp": "2026-12-16T12:00:05.000Z", "data": {"toolCallId": "c3", "toolName": "report_intent", "arguments": {"intent": "Opening the recording"}}}
+{"type": "assistant.message", "timestamp": "2026-12-16T12:00:06.000Z", "data": {"messageId": "m3", "content": "I opened the raw recording in MNE Analyze."}}
+{"type": "assistant.usage", "ephemeral": true, "timestamp": "2026-12-16T12:00:06.000Z", "data": {"model": "claude-sonnet-5", "inputTokens": 6300, "outputTokens": 40, "duration": 1000}}
+{"type": "assistant.turn_end", "timestamp": "2026-12-16T12:00:06.000Z", "data": {"turnId": "2"}}
+{"type": "session.shutdown", "timestamp": "2026-12-16T12:00:07.000Z", "data": {}}
