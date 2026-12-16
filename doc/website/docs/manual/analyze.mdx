@@ -540,6 +540,41 @@ subspace correlations and the explained variance (47.24 %) within 10⁻⁷ relat
 `test_analyze_dipoles`, the scenario `mne-analyze/dipole-fitting`). With two dipoles TRAP-MUSIC truncates nothing yet, as
 in MNE-Python; with three it finds a third source on the left middle temporal gyrus.
 
+### Channels and several dipoles
+
+A fit (and a refit) uses the channels `mne.fit_dipole(evoked.pick(channels), ...)` would: those of the types asked for
+(`meg`, `eeg`, and `meg_type` `grad` or `mag` for the gradiometers or the magnetometers alone), in the regions of the
+Vectorview channel selections named in `selection` (`Left-temporal`, `Right-parietal`, ..., as
+`mne.read_vectorview_selection` names them; a part of a name picks every region it is in) and among `channels`, the bad
+channels and those in `exclude` left out. The parameters of the fit report the choice and the number of channels. A fit
+to one region finds the source under it on its own: the right temporal channels of the left-ear response find the right
+auditory cortex, the left temporal channels the left one, which the whole helmet sees only together.
+
+`analyze.dipoles.keep` (or `keep` of `analyze.dipoles.fit`, which keeps the best dipole of the fit) keeps a dipole -
+fitted at a chosen time or window to chosen channels - among the kept dipoles, which stay when other dipoles are fitted,
+found with MUSIC or loaded, and with the session. `analyze.dipoles.kept` compares them: each one's name (its condition,
+channels and time), place in the head and the MRI with its label, orientation, amplitude and goodness of fit, the
+distances between them and the angles between their orientations; the panel lists them. `analyze.dipoles.refit` (a job)
+fits their amplitudes together at every sample of a window, their places and orientations fixed - xfit's multi-dipole
+model: the data and each dipole's field are whitened and projected as for a fit, the amplitudes are the least-squares
+fit of the fields to the data, each dipole's share of the goodness of fit is MNE-Python's `_split_gof`; with one dipole
+the amplitudes and the goodness of fit are those of `mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori)`. The
+**Dipoles** tile draws the course of each, the inspector the model's explained variance. `analyze.dipoles.forget`
+removes kept dipoles. Keeping, forgetting and refitting are undone and redone.
+
+![Two kept dipoles of the left-ear tones from above: the right auditory cortex (blue, fitted to the right temporal channels) and the left one (orange, to the left temporal channels)](/img/manual/auto/mne-analyze/dipoles-refit-brain.png)
+
+![The two dipoles refitted together over 50 to 150 ms: the right one peaks at 77 ms, the left one at 100 ms](/img/manual/auto/mne-analyze/dipoles-refit-courses.png)
+
+For the sample data the fits to the gradiometers (203 channels) and to the 39 channels of the right or left temporal
+region agree with MNE-Python's on the same channels: every dipole within 0.14 mm, its orientation within 1°, its
+amplitude within 1 % of the window's largest, its goodness of fit within 0.2 % points; the best dipole of each lies on
+the superior temporal gyrus of the hemisphere of the region, on MNE-Python's white matter vertex - the left-ear response
+seen by the right temporal channels on the right one (81.3 % at 69.9 ms), by the left temporal channels on the left one
+(87.1 % at 104.9 ms). These two dipoles, kept and refitted together over 50 to 150 ms of all MEG channels, explain
+48.3 % of the whitened data, as the same model in MNE-Python (amplitudes within 0.3 % of their peak; with MNE-Python's
+own dipoles within 0.03 %) (`test_analyze_dipoles`, the scenario `mne-analyze/dipole-fitting`).
+
 The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dipoles in scripts.
 
 ## Commands, scripts and agents
@@ -581,6 +616,7 @@ headless.
 | `analyze.dipoles.music` | Finds dipoles that explain a window together with RAP-MUSIC or TRAP-MUSIC, as `mne.beamformer.rap_music` and `trap_music` (a job; undoable) |
 | `analyze.dipoles.list`, `.inspect`, `.select` | The dipoles with their place in the head and the MRI; one in detail; selects one (undoable) |
 | `analyze.dipoles.save`, `.load` | Writes and reads `.dip` and `.bdip` files (loading undoable) |
+| `analyze.dipoles.keep`, `.kept`, `.forget`, `.refit` | Keeps dipoles of different fits, compares them, forgets them, fits their amplitudes together (a job); all undoable |
 | `analyze.pick` | Picks a vertex: label, position in the MRI, value |
 | `analyze.view.surface`, `.hemisphere`, `.shading`, `.preset`, `.views`, `.viewport` | The cortical surface, hemispheres, shading, direction and the views (undoable) |
 | `analyze.view.time`, `.playback`, `.thresholds`, `.colormap`, `.condition` | The time, playback, thresholds and colour map of the estimate, the condition of the evoked responses (undoable) |

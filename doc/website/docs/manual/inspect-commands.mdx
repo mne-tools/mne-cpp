@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Inspect commands
 
-Every action of [MNE Inspect](inspect.mdx) is one of these 48 commands of its registry: the menus, the command palette (`Ctrl+K`), the library and the views run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_inspect --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Inspect](inspect.mdx) is one of these 51 commands of its registry: the menus, the command palette (`Ctrl+K`), the library and the views run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_inspect --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -25,7 +25,10 @@ The `analyze.*` commands are those of the views and the file inspector of MNE An
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
+| `analyze.dipoles.forget` | - | command, configures | `index` (integer, default `-1`) | Removes a kept dipole, or all of them. |
 | `analyze.dipoles.inspect` | - | query | `index` (integer, default `-1`) | One dipole in detail: its fit and where it lies in the head, in the MRI (surface RAS, scanner RAS and voxel of the T1) and next to which white matter vertex and label. |
+| `analyze.dipoles.keep` | - | command, configures | `index` (integer, default `-1`)<br/>`name` (string) | Keeps a dipole of the step - fitted at a chosen time or window, to chosen channels - among the kept dipoles, which stay when other dipoles are fitted: compare them (analyze.dipoles.kept) or fit their amplitudes together (analyze.dipoles.refit). |
+| `analyze.dipoles.kept` | - | query | - | The kept dipoles compared: each one's name, condition and channels, time, position in head and MRI coordinates, orientation, amplitude and goodness of fit, the white matter vertex nearest to it and its aparc label; the distances between them (mm) and the angles between their orientations (degrees). |
 | `analyze.dipoles.list` | - | query | - | The dipoles of the Dipoles step: each one's time, position in head and MRI coordinates (MRI surface RAS through the session's head to MRI transform), orientation, amplitude, goodness of fit, khi^2, degrees of freedom and confidence volume, with the nearest vertex of the white matter surface and its aparc label; the selected and the best one. |
 | `analyze.dipoles.load` | Dipoles › Load Dipoles… | dialog, configures | `file` (string, required) | Reads dipoles of MNE-C, xfit or MNE-Python (.dip or .bdip, positions in head coordinates) into the Dipoles step and selects the best; shown in the MRI through the session's head to MRI transform. |
 | `analyze.dipoles.select` | - | command, configures | `index` (integer, required) | Selects a dipole: the brain marks it, the MRI crosshair goes to where it lies and the views to its time. |

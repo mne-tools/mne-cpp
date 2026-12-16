@@ -557,7 +557,8 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
                                                     int diagnoise,
                                                     const std::vector<std::string>& projnames,
                                                     int include_meg,
-                                                    int include_eeg)
+                                                    int include_eeg,
+                                                    const std::vector<std::string>& ch_names)
 {
     auto res = std::make_unique<DipoleFitData>();
     StringList badlist;
@@ -644,6 +645,24 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
                                res->neeg))
         return nullptr;
 
+    if (!ch_names.empty()) {
+        // Only the channels asked for, MEG before EEG as read, as mne.fit_dipole fits evoked.pick(ch_names)
+        std::vector<ChannelInfo> chosen;
+        int nmeg = 0;
+        for (int i = 0; i < res->nmeg + res->neeg; ++i) {
+            if (std::ranges::find(ch_names, res->chs[static_cast<std::size_t>(i)].ch_name) != ch_names.end()) {
+                chosen.push_back(res->chs[static_cast<std::size_t>(i)]);
+                nmeg += i < res->nmeg ? 1 : 0;
+            }
+        }
+        res->neeg = static_cast<int>(chosen.size()) - nmeg;
+        res->nmeg = nmeg;
+        res->chs = std::move(chosen);
+        if (res->chs.empty()) {
+            mne::Log::critical("None of the {} channels asked for is a good MEG or EEG channel of {}", ch_names.size(), measname);
+            return nullptr;
+        }
+    }
     if (res->nmeg > 0)
         mne::Log::info("Will use {:3} MEG channels from {}", res->nmeg, measname);
     if (res->neeg > 0)

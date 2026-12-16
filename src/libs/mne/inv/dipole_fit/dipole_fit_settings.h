@@ -127,6 +127,7 @@ public:
     std::string measname;                /**< Data file. */
     bool is_raw;                         /**< Is this a raw data file. */
     std::string badname;                 /**< Bad channel list file. */
+    std::vector<std::string> ch_names;   /**< The channels to fit to, e.g. those of a selection; empty for every MEG and EEG channel include_meg and include_eeg ask for. Bad channels are left out either way. @since 3.0.0 */
     bool include_meg;                    /**< Use MEG? */
     bool include_eeg;                    /**< Use EEG? */
     float tmin;                          /**< Fit start time (s). */

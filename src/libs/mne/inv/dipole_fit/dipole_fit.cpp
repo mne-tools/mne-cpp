@@ -30,7 +30,14 @@
 #include <mne/core/evoked.h>
 #include "detail/evoked_values.h"
 #include "detail/filtered_raw_reader.h"
+#include "detail/split_gof.h"
 #include <mne/io/fiff/fiff_evoked_io.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/QR>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -40,6 +47,7 @@
 #include <cmath>
 #include <format>
 #include <memory>
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -152,39 +160,9 @@ Dipole DipoleFit::calculateFit(const DipoleFitProgress& progress) const
         return set;
 
     mne::Log::info("---- Setting up...\n");
-    std::unique_ptr<EEGSphereModel> eeg_model;
-    if (settings->include_eeg) {
-        eeg_model = EEGSphereModel::setup_eeg_sphere_model(mne::path_from_utf8(settings->eeg_model_file), settings->eeg_model_name, settings->eeg_sphere_rad);
-        if (!eeg_model)
-            return set;
-    }
-
-    std::unique_ptr<DipoleFitData> fit_data(DipoleFitData::setup_dipole_fit_data(
-        settings->mriname,
-        settings->measname,
-        settings->bemname,
-        &settings->r0,
-        eeg_model.get(),
-        settings->accurate,
-        settings->badname,
-        settings->noisename,
-        settings->grad_std,
-        settings->mag_std,
-        settings->eeg_std,
-        settings->mag_reg,
-        settings->grad_reg,
-        settings->eeg_reg,
-        settings->diagnoise,
-        settings->projnames,
-        settings->include_meg,
-        settings->include_eeg));
+    std::unique_ptr<DipoleFitData> fit_data = setupFitData();
     if (!fit_data)
         return set;
-
-    eeg_model.release(); // ownership transferred to fit_data->eeg_model
-
-    fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
-    fit_data->fit_tol = settings->fit_tol;
 
     std::unique_ptr<detail::FilteredRawReader> raw;
     Evoked data;
@@ -279,6 +257,143 @@ Dipole DipoleFit::calculateFit(const DipoleFitProgress& progress) const
     return set;
 }
 
+//=============================================================================================================
+
+std::unique_ptr<DipoleFitData> DipoleFit::setupFitData() const
+{
+    std::unique_ptr<EEGSphereModel> eeg_model;
+    if (settings->include_eeg) {
+        eeg_model = EEGSphereModel::setup_eeg_sphere_model(mne::path_from_utf8(settings->eeg_model_file), settings->eeg_model_name, settings->eeg_sphere_rad);
+        if (!eeg_model)
+            return nullptr;
+    }
+
+    std::unique_ptr<DipoleFitData> fit_data(DipoleFitData::setup_dipole_fit_data(
+        settings->mriname,
+        settings->measname,
+        settings->bemname,
+        &settings->r0,
+        eeg_model.get(),
+        settings->accurate,
+        settings->badname,
+        settings->noisename,
+        settings->grad_std,
+        settings->mag_std,
+        settings->eeg_std,
+        settings->mag_reg,
+        settings->grad_reg,
+        settings->eeg_reg,
+        settings->diagnoise,
+        settings->projnames,
+        settings->include_meg,
+        settings->include_eeg,
+        settings->ch_names));
+    if (!fit_data)
+        return nullptr;
+
+    eeg_model.release(); // ownership transferred to fit_data->eeg_model
+
+    fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
+    fit_data->fit_tol = settings->fit_tol;
+    return fit_data;
+}
+
+//=============================================================================================================
+
+Expected<DipoleCourses> DipoleFit::calculateFixedFit(const Dipole& dipoles, const DipoleFitProgress& progress) const
+{
+    const auto report = [&progress](float fraction, const char* message) {
+        return !progress || progress(fraction, message);
+    };
+    if (dipoles.empty()) {
+        return fail(ErrorCode::InvalidArgument, "no dipoles to fit");
+    }
+    for (const ECD& ecd : dipoles) {
+        if (!(ecd.Q.norm() > 0.0f)) {
+            return fail(ErrorCode::InvalidArgument, "the dipole at {:.1f} ms has no moment, so no orientation", ecd.time * 1000.0f);
+        }
+    }
+    if (settings->is_raw) {
+        return fail(ErrorCode::InvalidArgument, "dipoles of fixed place are fitted to averaged data, not to the raw data of {}", settings->measname);
+    }
+    if (!report(0.0f, "Setting up the forward model and the noise covariance"))
+        return fail(ErrorCode::Cancelled, "cancelled");
+    std::unique_ptr<DipoleFitData> fit = setupFitData();
+    if (!fit)
+        return fail(ErrorCode::Format, "the forward model, the channels or the noise covariance of {} cannot be set up; see the log", settings->measname);
+    auto read = read_evoked(mne::path_from_utf8(settings->measname), settings->setno - 1, {}, false);
+    if (!read)
+        return std::unexpected(read.error());
+    Evoked data = std::move(*read);
+    const auto fitChannels = std::span(fit->ch_names).first(static_cast<std::size_t>(fit->nmeg) + static_cast<std::size_t>(fit->neeg));
+    if (settings->do_baseline)
+        detail::adjust_baseline(data, settings->bmin, settings->bmax);
+    const auto values = detail::EvokedValues::pick(data, fitChannels);
+    if (!values)
+        return fail(ErrorCode::Format, "{} lacks channels of the fit", settings->measname);
+    if (!settings->noisename.empty() && DipoleFitData::scale_noise_cov(fit.get(), values->nave) < 0)
+        return fail(ErrorCode::Format, "the noise covariance of {} cannot be scaled", settings->noisename);
+    const Eigen::Index nchan = fit->nmeg + fit->neeg;
+    if (fit->whitener.cols() != nchan)
+        return fail(ErrorCode::Format, "the noise covariance does not match the {} channels of the fit", nchan);
+
+    // The whitened field of every dipole along its orientation
+    const auto nDipoles = static_cast<Eigen::Index>(dipoles.size());
+    Eigen::MatrixXd gain(fit->whitener.rows(), nDipoles);
+    Eigen::MatrixXf field(nchan, 3);
+    for (Eigen::Index d = 0; d < nDipoles; ++d) {
+        const ECD& ecd = dipoles[static_cast<int>(d)];
+        if (DipoleFitData::compute_dipole_field(*fit, ecd.rd, 0, field) != 0)
+            return fail(ErrorCode::Format, "the field of the dipole at {:.1f} ms cannot be computed", ecd.time * 1000.0f);
+        const Eigen::Vector3d orientation = ecd.Q.cast<double>().normalized();
+        gain.col(d) = fit->whitener * (field.cast<double>() * orientation);
+    }
+
+    // The whitened data at every time of the window, as calculateFit() takes it
+    const float tmin = std::max(settings->tmin, values->tmin + settings->integ / 2.0f);
+    const float tmax = std::min(settings->tmax, values->tmin + (values->np - 1) * values->tstep - settings->integ / 2.0f);
+    const float tstep = settings->tstep > 0.0f ? settings->tstep : values->tstep;
+    std::vector<double> times;
+    std::vector<Eigen::VectorXd> columns;
+    Eigen::VectorXf one(values->data.cols());
+    for (int s = 0; tmin + static_cast<float>(s) * tstep < tmax; ++s) {
+        const float time = tmin + static_cast<float>(s) * tstep;
+        if (values->values_at_time(time, settings->integ, false, one) < 0)
+            continue;
+        // Projected in single precision, as calculateFit() projects
+        if (fit->proj.size() > 0) {
+            const Eigen::VectorXf projected = (fit->proj * one.cast<double>()).cast<float>();
+            one = projected;
+        }
+        times.push_back(time);
+        columns.push_back(fit->whitener * one.cast<double>());
+    }
+    if (times.empty())
+        return fail(ErrorCode::InvalidArgument, "no sample of {} lies between {:.1f} and {:.1f} ms", settings->measname, tmin * 1000.0f, tmax * 1000.0f);
+    if (!report(0.5f, "Fitting the amplitudes"))
+        return fail(ErrorCode::Cancelled, "cancelled");
+
+    DipoleCourses courses;
+    courses.channels = StringList(fitChannels.begin(), fitChannels.end());
+    courses.times = Eigen::Map<const Eigen::RowVectorXd>(times.data(), static_cast<Eigen::Index>(times.size()));
+    Eigen::MatrixXd measured(gain.rows(), static_cast<Eigen::Index>(columns.size()));
+    for (std::size_t t = 0; t < columns.size(); ++t) {
+        measured.col(static_cast<Eigen::Index>(t)) = columns[t];
+    }
+    // Least squares, the minimum-norm solution where fields coincide, as numpy.linalg.lstsq
+    courses.amplitude = gain.completeOrthogonalDecomposition().solve(measured);
+    const Eigen::MatrixXd residual = measured - gain * courses.amplitude;
+    courses.gof = detail::split_gof(measured, courses.amplitude, gain);
+    courses.total_gof.resize(measured.cols());
+    for (Eigen::Index t = 0; t < measured.cols(); ++t) {
+        const double power = measured.col(t).squaredNorm();
+        courses.total_gof(t) = power > 0.0 ? 100.0 * (1.0 - residual.col(t).squaredNorm() / power) : 0.0;
+    }
+    const double total = measured.squaredNorm();
+    courses.explained = total > 0.0 ? 100.0 * (1.0 - residual.squaredNorm() / total) : 0.0;
+    report(1.0f, "Done");
+    return courses;
+}
 //=============================================================================================================
 
 bool DipoleFit::fit_dipoles(const std::string& dataname, const Evoked& data, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set,

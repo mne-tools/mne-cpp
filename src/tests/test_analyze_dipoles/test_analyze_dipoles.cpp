@@ -462,6 +462,167 @@ public:
         expect_error("analyze.dipoles.save", JSONObject{{"file", utf8_from_path(m_dir->path() / "fit.txt")}}, "invalid_params", ".dip or .bdip");
     }
 
+    void fitsChannelSubsetsLikeMnePython_data()
+    {
+        mne::test::add_column<std::string>("subset");
+        mne::test::add_column<std::string>("hemisphere");
+        mne::test::new_row("left auditory, gradiometers") << std::string("left_grad") << std::string("rh");
+        mne::test::new_row("left auditory, right temporal") << std::string("left_right_temporal") << std::string("rh");
+        mne::test::new_row("left auditory, left temporal") << std::string("left_left_temporal") << std::string("lh");
+        mne::test::new_row("right auditory, left temporal") << std::string("right_left_temporal") << std::string("lh");
+    }
+
+    void fitsChannelSubsetsLikeMnePython()
+    {
+        // mne.fit_dipole(evoked.pick(channels), cov, bem, trans): the gradiometers, or the channels of a region
+        MNE_FETCH(std::string, subset);
+        MNE_FETCH(std::string, hemisphere);
+        const JSONValue want = m_oracle["subsets"][subset];
+        MNE_VERIFY(want.is_object());
+        const std::string channels = want["channels"].to_std_string();
+        JSONObject params{{"condition", want["comment"].to_std_string() == "Left Auditory" ? 0 : 1}, {"tmin", want["tmin"].to_double()}, {"tmax", want["tmax"].to_double()}};
+        if (channels == "grad") {
+            params.insert("meg_type", "grad");
+        } else {
+            params.insert("selection", JSONArray{channels});
+        }
+        const std::optional<JSONValue> fit = run_job("analyze.dipoles.fit", params);
+        MNE_VERIFY(fit.has_value());
+        MNE_COMPARE((*fit)["parameters"]["channel_selection"]["count"].to_integer(), want["n_channels"].to_integer());
+        const JSONArray dipoles = (*fit)["dipoles"].to_array(JSONArray());
+        MNE_COMPARE(dipoles.size(), want["times_ms"].to_array().size());
+        // With a region's 39 channels the depth of a dipole and its amplitude trade off on a flat goodness of fit (0.14 mm
+        // deeper, 1 % stronger): amplitudes are compared within 1 % of the window's largest
+        double largest = 0.0;
+        for (const JSONValue& amplitude : want["amplitude_nam"].to_array(JSONArray())) {
+            largest = std::max(largest, std::abs(amplitude.to_double()));
+        }
+        double worst = 0.0;
+        for (std::size_t i = 0; i < dipoles.size(); ++i) {
+            const JSONValue& dip = dipoles.at(i);
+            const double headError = (vector_of(dip["head_mm"]) - vector_of(want["pos_head_mm"].to_array().at(i))).norm();
+            const double angle = angle_deg(vector_of(dip["orientation"]), vector_of(want["ori"].to_array().at(i)));
+            const double wantAmplitude = want["amplitude_nam"].to_array().at(i).to_double();
+            std::printf("  %6.2f ms  |head| %.3f mm  ori %.2f deg  %7.2f nAm (%7.2f)  GOF %6.2f %% (%6.2f)\n", dip["time_ms"].to_double(), headError, angle,
+                        dip["amplitude_nam"].to_double(), wantAmplitude, dip["gof"].to_double(), want["gof"].to_array().at(i).to_double());
+            MNE_CHECK(std::abs(dip["time_ms"].to_double() - want["times_ms"].to_array().at(i).to_double()) < 1e-3);
+            MNE_CHECK(headError < 0.5);
+            MNE_CHECK(angle < 1.0);
+            MNE_CHECK(std::abs(dip["amplitude_nam"].to_double() - wantAmplitude) < 0.01 * largest);
+            MNE_CHECK(std::abs(dip["gof"].to_double() - want["gof"].to_array().at(i).to_double()) < 0.2);
+            worst = std::max(worst, headError);
+        }
+        // Where the best dipole lies: the auditory cortex of the hemisphere of the region (opposite to the ear for the N100)
+        const JSONValue& best = (*fit)["best"];
+        MNE_COMPARE(best["index"].to_integer(), want["best"]["index"].to_integer());
+        MNE_COMPARE(best["hemisphere"].to_std_string(), hemisphere);
+        MNE_COMPARE(best["hemisphere"].to_std_string(), std::string(want["best"]["nearest_white"]["hemi"].to_integer() == 0 ? "lh" : "rh"));
+        MNE_COMPARE(best["label"].to_std_string(), want["best"]["nearest_white"]["label"].to_std_string());
+        MNE_VERIFY((vector_of(best["position_mm"]) - vector_of(want["best"]["pos_mri_mm"])).norm() < 0.5);
+        std::printf("%s: %lld channels, best %.2f ms GOF %.2f %% (MNE-Python %.2f %%), %s %s, largest position difference %.3f mm\n", subset.c_str(),
+                    static_cast<long long>((*fit)["parameters"]["channel_selection"]["count"].to_integer()), best["time_ms"].to_double(), best["gof"].to_double(),
+                    want["best"]["gof"].to_double(), best["hemisphere"].to_std_string().c_str(), best["label"].to_std_string().c_str(), worst);
+    }
+
+    void refitsKeptDipolesLikeMnePython()
+    {
+        // The right auditory cortex from the right temporal channels at 70-90 ms and the left one from the left temporal channels at
+        // 95-110 ms, both of the left-ear response, kept and fitted together over 50-150 ms of all MEG channels
+        static_cast<void>(call("analyze.dipoles.forget", JSONObject{{"index", -1}}));
+        const JSONValue& refit = m_oracle["refit"];
+        std::vector<JSONValue> kept;
+        for (const JSONValue& from : refit["dipoles"].to_array(JSONArray())) {
+            const JSONValue want = m_oracle["subsets"][from["from"].to_std_string()];
+            const std::optional<JSONValue> fit = run_job("analyze.dipoles.fit", JSONObject{{"condition", 0}, {"tmin", want["tmin"].to_double()}, {"tmax", want["tmax"].to_double()}, {"selection", JSONArray{want["channels"].to_std_string()}}, {"keep", true}});
+            MNE_VERIFY(fit.has_value());
+            kept.push_back((*fit)["best"]);
+        }
+        const JSONValue compared = *call("analyze.dipoles.kept");
+        MNE_COMPARE(compared["count"].to_integer(), std::int64_t{2});
+        MNE_COMPARE(compared["dipoles"][0]["hemisphere"].to_std_string(), std::string("rh"));
+        MNE_COMPARE(compared["dipoles"][1]["hemisphere"].to_std_string(), std::string("lh"));
+        MNE_VERIFY(compared["dipoles"][0]["name"].to_std_string().contains("Right-temporal"));
+        const double apart = (vector_of(kept[0]["head_mm"]) - vector_of(kept[1]["head_mm"])).norm();
+        MNE_VERIFY(std::abs(compared["distances_mm"][0][1].to_double() - apart) < 1e-3 && compared["distances_mm"][0][0].to_double() == 0.0);
+        std::printf("kept: %s and %s, %.1f mm apart, orientations %.1f deg apart\n", compared["dipoles"][0]["name"].to_std_string().c_str(),
+                    compared["dipoles"][1]["name"].to_std_string().c_str(), apart, compared["angles_deg"][0][1].to_double());
+
+        const JSONValue before = *call("analyze.status");
+        const std::optional<JSONValue> own = run_job("analyze.dipoles.refit", JSONObject{{"condition", 0}, {"tmin", refit["tmin"].to_double()}, {"tmax", refit["tmax"].to_double()}});
+        MNE_VERIFY(own.has_value());
+        MNE_COMPARE((*own)["method"].to_std_string(), std::string("refit"));
+        // The dipoles MNE-CPP fitted lie within 0.5 mm of MNE-Python's: their amplitudes agree within 1 % of the peak
+        compare_refit(*own, refit, 0.01, 0.2, 0.1);
+        MNE_COMPARE((*own)["dipoles"][0]["hemisphere"].to_std_string(), std::string("rh"));
+        MNE_COMPARE((*own)["dipoles"][1]["hemisphere"].to_std_string(), std::string("lh"));
+        MNE_COMPARE((*own)["dipoles"][0]["label"].to_std_string(), std::string("superiortemporal"));
+        MNE_COMPARE((*own)["dipoles"][1]["label"].to_std_string(), std::string("superiortemporal"));
+        for (const char* tile : {"brain", "dipoles"}) {
+            const std::filesystem::path shot = m_shots / std::format("mne_analyze_refit_{}.png", tile);
+            const std::optional<JSONValue> drawn = call("ui.screenshot", JSONObject{{"tile", tile}, {"width", 900}, {"height", 700}, {"file", utf8_from_path(shot)}});
+            MNE_VERIFY(drawn.has_value());
+        }
+        const JSONValue after = *call("analyze.status");
+        MNE_VERIFY(call("edit.undo").has_value());
+        MNE_VERIFY(*call("analyze.status") == before);
+        MNE_VERIFY(call("edit.redo").has_value());
+        MNE_VERIFY(*call("analyze.status") == after);
+
+        // MNE-Python's own dipoles (a .dip file of them), kept and refitted: the same amplitudes and goodness of fit
+        Dipole python;
+        for (const JSONValue& from : refit["dipoles"].to_array(JSONArray())) {
+            ECD ecd;
+            ecd.valid = true;
+            ecd.time = static_cast<float>(from["peak_time_ms"].to_double() / 1000.0);
+            ecd.rd = (vector_of(from["pos_head_mm"]) / 1000.0).cast<float>();
+            ecd.Q = (vector_of(from["ori"]) * 1e-8).cast<float>();
+            ecd.good = 0.5f;
+            python.push_back(ecd);
+        }
+        const std::filesystem::path file = m_dir->path() / "mne_python_dipoles.bdip";
+        MNE_VERIFY(python.save_dipoles_bdip(file));
+        MNE_VERIFY(call("analyze.dipoles.forget", JSONObject{{"index", -1}}).has_value());
+        MNE_VERIFY(call("analyze.dipoles.load", JSONObject{{"file", utf8_from_path(file)}}).has_value());
+        MNE_VERIFY(call("analyze.dipoles.keep", JSONObject{{"index", 0}}).has_value());
+        MNE_VERIFY(call("analyze.dipoles.keep", JSONObject{{"index", 1}, {"name", "left auditory cortex"}}).has_value());
+        const std::optional<JSONValue> same = run_job("analyze.dipoles.refit", JSONObject{{"condition", 0}, {"tmin", refit["tmin"].to_double()}, {"tmax", refit["tmax"].to_double()}});
+        MNE_VERIFY(same.has_value());
+        MNE_COMPARE((*same)["dipoles"][1]["name"].to_std_string(), std::string("left auditory cortex"));
+        // The goodness of fit within 0.2 % points, as of the fits (analyze.dipoles.fit), the amplitudes within 10^-3 of the peak
+        compare_refit(*same, refit, 1e-3, 0.2, 0.1);
+        // One dipole alone is mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori)
+        MNE_VERIFY(call("analyze.dipoles.forget", JSONObject{{"index", 1}}).has_value());
+        const std::optional<JSONValue> alone = run_job("analyze.dipoles.refit", JSONObject{{"condition", 0}, {"tmin", refit["tmin"].to_double()}, {"tmax", refit["tmax"].to_double()}});
+        MNE_VERIFY(alone.has_value());
+        const JSONArray amplitude = (*alone)["dipoles"][0]["course"]["amplitude_nam"].to_array(JSONArray());
+        const JSONArray gof = (*alone)["dipoles"][0]["course"]["gof"].to_array(JSONArray());
+        const JSONArray wantAmplitude = refit["alone"][0]["amplitude_nam"].to_array(JSONArray());
+        const JSONArray wantGof = refit["alone"][0]["gof"].to_array(JSONArray());
+        MNE_COMPARE(amplitude.size(), wantAmplitude.size());
+        double peak = 0.0;
+        for (std::size_t t = 0; t < wantAmplitude.size(); ++t) {
+            peak = std::max(peak, std::abs(wantAmplitude.at(t).to_double()));
+        }
+        for (std::size_t t = 0; t < amplitude.size() && t < wantAmplitude.size(); ++t) {
+            MNE_CHECK(std::abs(amplitude.at(t).to_double() - wantAmplitude.at(t).to_double()) < 1e-3 * peak);
+            MNE_CHECK(std::abs(gof.at(t).to_double() - wantGof.at(t).to_double()) < 0.2);
+        }
+        // Refused: nothing kept
+        MNE_VERIFY(call("analyze.dipoles.forget", JSONObject{{"index", -1}}).has_value());
+        expect_error("analyze.dipoles.refit", JSONObject{}, "not_found", "keep");
+        expect_error("analyze.dipoles.forget", JSONObject{}, "not_found", "keep");
+    }
+
+    void refusesBadChannelChoices()
+    {
+        expect_error("analyze.dipoles.fit", JSONObject{{"selection", JSONArray{"Nowhere"}}}, "invalid_params", "Left-temporal");
+        expect_error("analyze.dipoles.fit", JSONObject{{"channels", JSONArray{"MEG 9999"}}}, "invalid_params", "MEG 1332");
+        expect_error("analyze.dipoles.fit", JSONObject{{"meg_type", "axial"}}, "invalid_params", "grad");
+        expect_error("analyze.dipoles.fit", JSONObject{{"selection", JSONArray{"EEG 1-32"}}}, "invalid_params", "share good channels");
+        expect_error("analyze.dipoles.fit", JSONObject{{"channels", JSONArray{"MEG 1332"}}, {"exclude", JSONArray{"MEG 1332"}}}, "invalid_params", "share good channels");
+        expect_error("analyze.dipoles.keep", JSONObject{{"index", 99}}, "invalid_params", "analyze.dipoles.list");
+    }
+
     void reproducesMneC()
     {
         // MNE-C's sample_audvis_set1.dip: mne_dipole_fit --meas sample_audvis-ave.fif --set 1 --meg --tmin 40 --tmax 96
@@ -534,6 +695,44 @@ private:
         return (*status)["result"];
     }
 
+    /** A refit against MNE-Python's: amplitudes relative to each course's peak, goodness of fit in % points. */
+    void compare_refit(const JSONValue& got, const JSONValue& want, double amplitudeTol, double gofTol, double explainedTol)
+    {
+        const JSONArray dipoles = got["dipoles"].to_array(JSONArray());
+        MNE_COMPARE(dipoles.size(), want["amplitude_nam"].to_array().size());
+        const JSONArray times = want["times_ms"].to_array(JSONArray());
+        double worstAmplitude = 0.0;
+        double worstGof = 0.0;
+        for (std::size_t d = 0; d < dipoles.size(); ++d) {
+            const JSONArray amplitude = dipoles.at(d)["course"]["amplitude_nam"].to_array(JSONArray());
+            const JSONArray gof = dipoles.at(d)["course"]["gof"].to_array(JSONArray());
+            const JSONArray wantAmplitude = want["amplitude_nam"][d].to_array(JSONArray());
+            const JSONArray wantGof = want["gof"][d].to_array(JSONArray());
+            MNE_COMPARE(amplitude.size(), times.size());
+            double peak = 0.0;
+            for (std::size_t t = 0; t < wantAmplitude.size(); ++t) {
+                peak = std::max(peak, std::abs(wantAmplitude.at(t).to_double()));
+            }
+            for (std::size_t t = 0; t < amplitude.size() && t < times.size(); ++t) {
+                MNE_CHECK(std::abs(dipoles.at(d)["course"]["times_ms"][t].to_double() - times.at(t).to_double()) < 1e-3);
+                worstAmplitude = std::max(worstAmplitude, std::abs(amplitude.at(t).to_double() - wantAmplitude.at(t).to_double()) / peak);
+                worstGof = std::max(worstGof, std::abs(gof.at(t).to_double() - wantGof.at(t).to_double()));
+            }
+            MNE_CHECK(std::abs(dipoles.at(d)["time_ms"].to_double() - want["dipoles"][d]["peak_time_ms"].to_double()) < 1e-3);
+        }
+        const JSONArray model = got["model"]["gof"].to_array(JSONArray());
+        double worstModel = 0.0;
+        for (std::size_t t = 0; t < model.size() && t < times.size(); ++t) {
+            worstModel = std::max(worstModel, std::abs(model.at(t).to_double() - want["total_gof"][t].to_double()));
+        }
+        std::printf("refit: amplitudes within %.2e of the peak, shares of the goodness of fit within %.3f, the model's within %.3f %%, explained %.3f %% (MNE-Python %.3f %%)\n",
+                    worstAmplitude, worstGof, worstModel, got["explained_percent"].to_double(), want["explained_percent"].to_double());
+        MNE_CHECK(worstAmplitude < amplitudeTol);
+        MNE_CHECK(worstGof < gofTol);
+        MNE_CHECK(worstModel < gofTol);
+        MNE_CHECK(std::abs(got["explained_percent"].to_double() - want["explained_percent"].to_double()) < explainedTol);
+    }
+
     void expect_error(const std::string& method, const JSONObject& params, const std::string& code, const std::string& hint)
     {
         const JSONValue before = *call("analyze.status");
@@ -557,4 +756,4 @@ private:
 
 MNE_TEST_MAIN(TestAnalyzeDipoles, MNE_TEST_DATA(fitMatchesMnePython), MNE_TEST(selectUndoRedo), MNE_TEST(fitUndoRedo), MNE_TEST(saveAndLoad), MNE_TEST(sessionDocument),
               MNE_TEST_DATA(musicMatchesMnePython), MNE_TEST(musicRefusesBadInput), MNE_TEST(musicUsesOpenedFiles), MNE_TEST(refusesBadInput),
-              MNE_TEST(reproducesMneC))
+              MNE_TEST_DATA(fitsChannelSubsetsLikeMnePython), MNE_TEST(refitsKeptDipolesLikeMnePython), MNE_TEST(refusesBadChannelChoices), MNE_TEST(reproducesMneC))

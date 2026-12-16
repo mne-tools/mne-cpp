@@ -34,6 +34,7 @@ set(SOURCES
     dipole_fit/detail/evoked_values.cpp
     dipole_fit/detail/noise_covariance.cpp
     dipole_fit/detail/fit_projections.cpp
+    dipole_fit/detail/split_gof.cpp
     beamformer/lcmv.cpp
     beamformer/dics.cpp
     sparse/mxne.cpp
@@ -115,6 +116,7 @@ set(PRIVATE_HEADERS
     dipole_fit/detail/filtered_raw_reader.h
     dipole_fit/detail/fit_projections.h
     dipole_fit/detail/noise_covariance.h
+    dipole_fit/detail/split_gof.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})

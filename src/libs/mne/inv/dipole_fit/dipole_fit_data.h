@@ -254,6 +254,7 @@ public:
      * @param[in] projnames       SSP projection file paths.
      * @param[in] include_meg     Include MEG channels in the fit.
      * @param[in] include_eeg     Include EEG channels in the fit.
+     * @param[in] ch_names        The MEG and EEG channels to fit to; empty for all of them (@since 3.0.0).
      *
      * @return Fully initialised fit data, or nullptr on error. Caller takes ownership.
      */
@@ -275,7 +276,8 @@ public:
         int diagnoise,
         const std::vector<std::string>& projnames,
         int include_meg,
-        int include_eeg);
+        int include_eeg,
+        const std::vector<std::string>& ch_names = {});
 
     //=========================================================================================================
     /**

@@ -61,21 +61,38 @@ struct AnalyzeDipoleCourse
 
 //=============================================================================================================
 /**
- * @brief The dipoles of the Dipoles step: fitted (mne.fit_dipole, RAP-MUSIC, TRAP-MUSIC) or read from a file.
+ * @brief A dipole kept for comparison and for a multi-dipole refit: one of a fit, with what it was fitted to.
+ *
+ * @since 3.0.0
+ */
+struct AnalyzeKeptDipole
+{
+    ECD dipole;            /**< The dipole: time, position (head coordinates), moment, goodness of fit. */
+    std::string name;      /**< Its name, e.g. "Left Auditory, Right-temporal, 69.9 ms". */
+    std::string condition; /**< The condition it was fitted to; empty for a file. */
+    JSONObject channels;   /**< The channels of its fit (meg_type, selection, channels, exclude, count); empty for a file. */
+};
+
+//=============================================================================================================
+/**
+ * @brief The dipoles of the Dipoles step: fitted (mne.fit_dipole, RAP-MUSIC, TRAP-MUSIC), refitted together or read
+ * from a file.
  *
  * @since 3.0.0
  */
 struct AnalyzeDipoles
 {
     Dipole set;                               /**< The dipoles, positions and moments in head coordinates. */
-    std::string method;                       /**< "ecd" (sequential single dipoles), "rap_music", "trap_music" or "file". */
+    std::string method;                       /**< "ecd" (sequential single dipoles), "rap_music", "trap_music", "refit" (the kept dipoles fitted together) or "file". */
     std::string condition;                    /**< The condition of the evoked responses they were fitted to; empty for a file. */
     std::filesystem::path file;               /**< The file they were read from or saved to last; empty for none. */
     int nave = 0;                             /**< The number of averages of the responses fitted; 0 for a file. */
     JSONObject parameters;                    /**< The parameters of the fit: model, channels, window, guess grid, noise. */
     int selected = -1;                        /**< The dipole selected; -1 for none. */
-    std::vector<AnalyzeDipoleCourse> courses; /**< Of RAP-MUSIC and TRAP-MUSIC: each dipole over time, its moment in set at its largest amplitude; else empty. */
-    std::optional<double> explained;          /**< Of RAP-MUSIC and TRAP-MUSIC: the variance of the whitened data the dipoles explain together, %. */
+    std::vector<AnalyzeDipoleCourse> courses; /**< Of RAP-MUSIC, TRAP-MUSIC and a refit: each dipole over time, its moment in set at its largest amplitude; else empty. */
+    std::optional<double> explained;          /**< Of RAP-MUSIC, TRAP-MUSIC and a refit: the variance of the whitened data the dipoles explain together, %. */
+    Eigen::RowVectorXd model_gof;             /**< Of a refit: the goodness of fit of the dipoles together at every time of the courses, %; else empty. */
+    std::vector<AnalyzeKeptDipole> kept;      /**< The dipoles kept (analyze.dipoles.keep); they stay when other dipoles are fitted, refitted or loaded. */
 
     /** @return The dipole of the best goodness of fit; -1 without dipoles. */
     [[nodiscard]] int best() const;

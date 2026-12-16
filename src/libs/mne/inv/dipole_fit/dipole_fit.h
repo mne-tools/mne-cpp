@@ -32,12 +32,15 @@
 #include "dipole.h"
 #include "dipole_fit_settings.h"
 #include "dipole_fit_data.h"
+#include <mne/base/error.h>
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <functional>
+#include <memory>
 #include <string>
 
 //=============================================================================================================
@@ -61,6 +64,23 @@ class Evoked;
  * @since 3.0.0
  */
 using DipoleFitProgress = std::function<bool(float fraction, const std::string& message)>;
+
+//=============================================================================================================
+/**
+ * @brief The amplitudes of dipoles of fixed place and orientation fitted together to evoked responses, a multi-dipole
+ * model: what DipoleFit::calculateFixedFit() finds.
+ *
+ * @since 3.0.0
+ */
+struct INVSHARED_EXPORT DipoleCourses
+{
+    StringList channels;          /**< The channels fitted to. */
+    Eigen::RowVectorXd times;     /**< The time of every sample fitted, s. */
+    Eigen::MatrixXd amplitude;    /**< Each dipole's amplitude at every time, Am, signed along its orientation (dipoles x times). */
+    Eigen::MatrixXd gof;          /**< Each dipole's share of the goodness of fit at every time, % (dipoles x times), as MNE-Python's _split_gof. */
+    Eigen::RowVectorXd total_gof; /**< The goodness of fit of all dipoles together at every time, %. */
+    double explained = 0.0;       /**< The variance of the whitened data the dipoles explain together over all times, %. */
+};
 
 //=============================================================================================================
 /**
@@ -103,6 +123,24 @@ public:
      */
     Dipole calculateFit(const DipoleFitProgress& progress = {}) const;
 
+    //=========================================================================================================
+    /**
+     * Fits the amplitudes of dipoles of fixed place and orientation together to the averaged data at every time of
+     * the settings' window, as xfit's multi-dipole model: the data and the field of each dipole (through the model of
+     * the settings, along its orientation) are projected and whitened as for calculateFit(), and the amplitudes are
+     * the least-squares fit of the fields to the data. With one dipole the amplitudes and the goodness of fit are those
+     * of mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori).
+     *
+     * @param[in] dipoles    The dipoles: positions in head coordinates, orientations along their moments.
+     * @param[in] progress   Told how far the fit is; returning false cancels. Empty for no reports.
+     *
+     * @return The courses; ErrorCode::InvalidArgument without dipoles, with a dipole without moment or for raw data,
+     *         ErrorCode::Format when the inputs cannot be read or do not belong together, ErrorCode::Cancelled.
+     *
+     * @since 3.0.0
+     */
+    Expected<DipoleCourses> calculateFixedFit(const Dipole& dipoles, const DipoleFitProgress& progress = {}) const;
+
 public:
     //=========================================================================================================
     /**
@@ -128,6 +166,12 @@ public:
                             const DipoleFitProgress& progress = {});
 
 private:
+    //=========================================================================================================
+    /**
+     * @return The forward model, channels, projection and noise covariance of the settings; nullptr on an error.
+     */
+    std::unique_ptr<DipoleFitData> setupFitData() const;
+
     DipoleFitSettings* settings; /**< Non-owning pointer to the dipole fit settings. */
 };
 

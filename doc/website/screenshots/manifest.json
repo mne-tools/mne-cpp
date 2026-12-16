@@ -659,6 +659,46 @@
             }
         },
         {
+            "id": "mne-analyze/dipoles-refit-brain",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif"}},
+                    {"run": "analyze.dipoles.fit", "params": {"condition": 0, "tmin": 0.07, "tmax": 0.09, "selection": ["Right-temporal"], "keep": true}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.dipoles.fit", "params": {"condition": 0, "tmin": 0.095, "tmax": 0.11, "selection": ["Left-temporal"], "keep": true}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.dipoles.refit", "params": {"condition": 0, "tmin": 0.05, "tmax": 0.15}},
+                    {"wait_for": "jobs"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/dipoles-refit-courses",
+            "kind": "mne_analyze_window",
+            "size": [900, 520],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "dipoles",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif"}},
+                    {"run": "analyze.dipoles.fit", "params": {"condition": 0, "tmin": 0.07, "tmax": 0.09, "selection": ["Right-temporal"], "keep": true}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.dipoles.fit", "params": {"condition": 0, "tmin": 0.095, "tmax": 0.11, "selection": ["Left-temporal"], "keep": true}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.dipoles.refit", "params": {"condition": 0, "tmin": 0.05, "tmax": 0.15}},
+                    {"wait_for": "jobs"}
+                ]
+            }
+        },
+        {
             "id": "mne-analyze/brain",
             "kind": "mne_analyze_window",
             "size": [900, 700],

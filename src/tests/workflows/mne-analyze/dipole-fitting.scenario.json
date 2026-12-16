@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-analyze/dipole-fitting",
   "title": "Equivalent current dipoles of the auditory N100 of the MNE sample data",
-  "description": "Sequential single dipoles fitted to the left and right auditory responses from 70 to 80 ms through the one-layer BEM with the noise covariance, as the MNE-Python tutorial 'Source localization with equivalent current dipole (ECD) fit' does (TASK 16 A5, the mne_dipole_fit GUI absorbed). Each tone is answered strongest in the auditory cortex of the other hemisphere: the best dipole of the left-ear tones lies on the right superior temporal gyrus, that of the right-ear tones at the left superior temporal sulcus, as in MNE-Python and in MNE-C's own fit of the left-ear response (sample_audvis_set1.dip). RAP-MUSIC and TRAP-MUSIC find two dipoles of the left-ear response together from 50 to 150 ms, as MNE-Python's examples: one in the auditory cortex of each hemisphere, at the source-space vertices MNE-Python finds.",
+  "description": "Sequential single dipoles fitted to the left and right auditory responses from 70 to 80 ms through the one-layer BEM with the noise covariance, as the MNE-Python tutorial 'Source localization with equivalent current dipole (ECD) fit' does (TASK 16 A5, the mne_dipole_fit GUI absorbed). Each tone is answered strongest in the auditory cortex of the other hemisphere: the best dipole of the left-ear tones lies on the right superior temporal gyrus, that of the right-ear tones at the left superior temporal sulcus, as in MNE-Python and in MNE-C's own fit of the left-ear response (sample_audvis_set1.dip). RAP-MUSIC and TRAP-MUSIC find two dipoles of the left-ear response together from 50 to 150 ms, as MNE-Python's examples: one in the auditory cortex of each hemisphere, at the source-space vertices MNE-Python finds. Fits to the channels of one region find each auditory cortex on its own: the right temporal channels the right superior temporal gyrus at 70 ms, the left temporal channels the left one at 105 ms; kept, the two are refitted together over 50 to 150 ms as a two-dipole model (xfit's multi-dipole refit), whose amplitudes MNE-Python finds with the same dipoles.",
   "application": {"name": "mne_analyze", "theme": "light", "size": [1440, 900]},
   "data": {
     "requires": ["MNE-sample-data"],
@@ -25,7 +25,7 @@
     }
   },
   "agent": {
-    "goal": "Find the generators of the auditory N100 of the MNE sample subject as single equivalent current dipoles: fit them to the responses to the left-ear and to the right-ear tones between 70 and 80 ms, say in which hemisphere and on which gyrus the best one of each lies, look at one of them in the MRI, keep the fits in a file and compare with the fit MNE-C made of the left-ear response."
+    "goal": "Find the generators of the auditory N100 of the MNE sample subject as single equivalent current dipoles: fit them to the responses to the left-ear and to the right-ear tones between 70 and 80 ms, say in which hemisphere and on which gyrus the best one of each lies, look at one of them in the MRI, keep the fits in a file and compare with the fit MNE-C made of the left-ear response. Then fit with the right and the left temporal channels alone to find each auditory cortex, keep both dipoles, compare them and fit them together as a two-dipole model of the left-ear response."
   },
   "steps": [
     {
@@ -329,6 +329,98 @@
           "name": "trap-music-mri",
           "tile": "mri",
           "expected_anatomy": "The right auditory dipole (the best) at the crosshair at (50.3, -18.7, 29.4) mm in the right superior temporal region at the upper end of the lateral sulcus, in the grey matter beside the white matter, its arrow pointing inward and down, in axial, coronal and sagittal slices"
+        }
+      ]
+    },
+    {
+      "id": "fit-right-temporal",
+      "goal": "Fit dipoles to the right temporal channels of the left-ear response from 70 to 90 ms and keep the best",
+      "command": "analyze.dipoles.fit",
+      "params": {"condition": 0, "tmin": 0.07, "tmax": 0.09, "selection": ["Right-temporal"], "keep": true},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/count", "equals": 13},
+        {"kind": "value", "pointer": "/kept", "equals": 1},
+        {"kind": "value", "pointer": "/parameters/channel_selection/count", "equals": {"oracle": "dipoles:/subsets/left_right_temporal/n_channels"}},
+        {"kind": "value", "pointer": "/best/time_ms", "equals": {"oracle": "dipoles:/subsets/left_right_temporal/best/time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/best/gof", "equals": {"oracle": "dipoles:/subsets/left_right_temporal/best/gof"}, "abs_tol": 0.2},
+        {
+          "kind": "placement",
+          "pointer": "/best",
+          "frame": "mri_surface_ras",
+          "hemisphere": "rh",
+          "label": {"oracle": "dipoles:/subsets/left_right_temporal/best/nearest_white/label"},
+          "position_mm": {"oracle": "dipoles:/subsets/left_right_temporal/best/pos_mri_mm"},
+          "position_tol_mm": 0.5
+        },
+        {"kind": "error", "params": {"condition": 0, "selection": ["Nowhere"]}, "code": "invalid_params", "hint_contains": "Right-temporal"}
+      ]
+    },
+    {
+      "id": "fit-left-temporal",
+      "goal": "Fit dipoles to the left temporal channels of the same response from 95 to 110 ms and keep the best",
+      "command": "analyze.dipoles.fit",
+      "params": {"condition": 0, "tmin": 0.095, "tmax": 0.11, "selection": ["Left-temporal"], "keep": true},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/count", "equals": 10},
+        {"kind": "value", "pointer": "/kept", "equals": 2},
+        {"kind": "value", "pointer": "/best/gof", "equals": {"oracle": "dipoles:/subsets/left_left_temporal/best/gof"}, "abs_tol": 0.2},
+        {
+          "kind": "placement",
+          "pointer": "/best",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "label": {"oracle": "dipoles:/subsets/left_left_temporal/best/nearest_white/label"},
+          "position_mm": {"oracle": "dipoles:/subsets/left_left_temporal/best/pos_mri_mm"},
+          "position_tol_mm": 0.5
+        }
+      ]
+    },
+    {
+      "id": "compare-kept",
+      "goal": "Compare the two kept dipoles: where each lies and how far apart they are",
+      "command": "analyze.dipoles.kept",
+      "budget_s": 30,
+      "expect": [
+        {"kind": "value", "pointer": "/count", "equals": 2},
+        {"kind": "placement", "pointer": "/dipoles/0", "frame": "mri_surface_ras", "hemisphere": "rh", "label": "superiortemporal"},
+        {"kind": "placement", "pointer": "/dipoles/1", "frame": "mri_surface_ras", "hemisphere": "lh", "label": "superiortemporal"}
+      ]
+    },
+    {
+      "id": "refit",
+      "goal": "Fit the amplitudes of both kept dipoles together over 50 to 150 ms of all MEG channels, a two-dipole model of the left-ear response",
+      "command": "analyze.dipoles.refit",
+      "params": {"condition": 0, "tmin": 0.05, "tmax": 0.15},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/method", "equals": "refit"},
+        {"kind": "value", "pointer": "/count", "equals": 2},
+        {"kind": "value", "pointer": "/explained_percent", "equals": {"oracle": "dipoles:/refit/explained_percent"}, "abs_tol": 0.1},
+        {"kind": "value", "pointer": "/dipoles/0/time_ms", "equals": {"oracle": "dipoles:/refit/dipoles/0/peak_time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/1/time_ms", "equals": {"oracle": "dipoles:/refit/dipoles/1/peak_time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/0/amplitude_nam", "equals": {"oracle": "dipoles:/refit/dipoles/0/peak_amplitude_nam"}, "abs_tol": 1.0},
+        {"kind": "value", "pointer": "/dipoles/1/amplitude_nam", "equals": {"oracle": "dipoles:/refit/dipoles/1/peak_amplitude_nam"}, "abs_tol": 1.0},
+        {"kind": "placement", "pointer": "/dipoles/0", "frame": "mri_surface_ras", "hemisphere": "rh", "label": "superiortemporal"},
+        {"kind": "placement", "pointer": "/dipoles/1", "frame": "mri_surface_ras", "hemisphere": "lh", "label": "superiortemporal"},
+        {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
+        {"kind": "error", "params": {"condition": 0, "tmin": 0.15, "tmax": 0.05}, "code": "invalid_params", "hint_contains": "tmin <= tmax"},
+        {"kind": "ui", "step": "dipoles", "panel": "cookbook.dipoles", "tiles_visible": ["brain", "mri", "dipoles"]},
+        {
+          "kind": "screenshot",
+          "name": "refit-brain",
+          "tile": "brain",
+          "expected_anatomy": "Both hemispheres from above in the X-ray cortex, anterior up: the two kept dipoles at the lateral edge of each hemisphere over the Sylvian region, the right one (blue, 76.6 ms, the best, ringed) on the superior temporal gyrus, the left one (orange, 99.9 ms) a little further back"
+        },
+        {
+          "kind": "screenshot",
+          "name": "refit-courses",
+          "tile": "dipoles",
+          "expected_anatomy": "The two-dipole model of the left-ear response over 50 to 150 ms: the right auditory dipole (blue) peaks first (65 nAm at 77 ms, goodness of fit up to about 52 %), the left one (orange) later (46 nAm at 100 ms, up to about 53 % at 110 ms)"
         }
       ]
     }

@@ -253,6 +253,8 @@ bool DipoleFitSettings::checkIntegrity()
     }
     if (!badname.empty())
         mne::Log::info("Bad channels     : {}", badname);
+    if (!ch_names.empty())
+        mne::Log::info("Channels         : {} chosen", ch_names.size());
     if (do_baseline)
         mne::Log::info("Baseline         : {:10.2f} ... {:10.2f} ms", 1000 * bmin, 1000 * bmax);
     if (!noisename.empty()) {

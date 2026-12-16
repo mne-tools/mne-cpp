@@ -1320,7 +1320,13 @@ std::optional<AnalyzeDipolePlace> AnalyzeSession::dipole_place(int index) const
     if (!m_dipoles || index < 0 || index >= m_dipoles->set.size()) {
         return std::nullopt;
     }
-    const ECD& ecd = m_dipoles->set[index];
+    return place_of(m_dipoles->set[index]);
+}
+
+//=============================================================================================================
+
+AnalyzeDipolePlace AnalyzeSession::place_of(const ECD& ecd) const
+{
     AnalyzeDipolePlace place;
     place.head = ecd.rd.cast<double>();
     const std::optional<Transform> headToMri = head_to_mri();
@@ -1716,6 +1722,15 @@ JSONObject AnalyzeSession::to_json() const
         saved.insert("parameters", m_dipoles->parameters);
         saved.insert("selected", m_dipoles->selected);
         saved.insert("rows", rows);
+        JSONArray kept;
+        for (const AnalyzeKeptDipole& dipole : m_dipoles->kept) {
+            const ECD& ecd = dipole.dipole;
+            kept.append(JSONObject{{"name", dipole.name},
+                                   {"condition", dipole.condition},
+                                   {"channels", dipole.channels},
+                                   {"row", JSONArray{static_cast<double>(ecd.time), static_cast<double>(ecd.rd.x()), static_cast<double>(ecd.rd.y()), static_cast<double>(ecd.rd.z()), static_cast<double>(ecd.Q.x()), static_cast<double>(ecd.Q.y()), static_cast<double>(ecd.Q.z()), static_cast<double>(ecd.good), static_cast<double>(ecd.khi2), static_cast<double>(ecd.nfree), static_cast<double>(ecd.conf_vol)}}});
+        }
+        saved.insert("kept", kept);
         json.insert("dipoles", saved);
     }
     return json;
@@ -1768,11 +1783,12 @@ std::vector<std::string> AnalyzeSession::from_json(const JSONObject& json)
         restored.file = path_from_utf8(saved["file"].to_std_string());
         restored.nave = static_cast<int>(saved["nave"].to_integer(0));
         restored.parameters = saved["parameters"].to_object(JSONObject());
-        for (const JSONValue& row : saved["rows"].to_array(JSONArray())) {
+        // Each dipole as a row of 11 values, as to_json writes it
+        const auto dipole_of = [&problems](const JSONValue& row) -> std::optional<ECD> {
             const JSONArray values = row.to_array(JSONArray());
             if (values.size() != 11) {
                 problems.emplace_back("dipoles: a row has not 11 values");
-                continue;
+                return std::nullopt;
             }
             const auto value = [&values](std::size_t i) {
                 return static_cast<float>(values.at(i).to_double());
@@ -1786,7 +1802,17 @@ std::vector<std::string> AnalyzeSession::from_json(const JSONObject& json)
             ecd.khi2 = value(8);
             ecd.nfree = static_cast<int>(std::lround(values.at(9).to_double()));
             ecd.conf_vol = value(10);
-            restored.set.push_back(ecd);
+            return ecd;
+        };
+        for (const JSONValue& row : saved["rows"].to_array(JSONArray())) {
+            if (const std::optional<ECD> ecd = dipole_of(row)) {
+                restored.set.push_back(*ecd);
+            }
+        }
+        for (const JSONValue& entry : saved["kept"].to_array(JSONArray())) {
+            if (const std::optional<ECD> ecd = dipole_of(entry["row"])) {
+                restored.kept.push_back(AnalyzeKeptDipole{.dipole = *ecd, .name = entry["name"].to_std_string(), .condition = entry["condition"].to_std_string(), .channels = entry["channels"].to_object(JSONObject())});
+            }
         }
         const int selected = static_cast<int>(saved["selected"].to_integer(-1));
         restored.selected = selected >= -1 && selected < restored.set.size() ? selected : -1;
@@ -1835,7 +1861,7 @@ JSONObject AnalyzeSession::status() const
     }
     if (m_dipoles) {
         const int best = m_dipoles->best();
-        json.insert("dipoles", JSONObject{{"method", m_dipoles->method}, {"condition", m_dipoles->condition}, {"count", m_dipoles->set.size()}, {"selected", m_dipoles->selected}, {"best", best}, {"best_gof", best >= 0 ? JSONValue(100.0 * m_dipoles->set[best].good) : JSONValue(nullptr)}, {"file", utf8_from_path(m_dipoles->file)}});
+        json.insert("dipoles", JSONObject{{"method", m_dipoles->method}, {"condition", m_dipoles->condition}, {"count", m_dipoles->set.size()}, {"selected", m_dipoles->selected}, {"best", best}, {"best_gof", best >= 0 ? JSONValue(100.0 * m_dipoles->set[best].good) : JSONValue(nullptr)}, {"file", utf8_from_path(m_dipoles->file)}, {"kept", static_cast<std::int64_t>(m_dipoles->kept.size())}});
     }
     return json;
 }

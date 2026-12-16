@@ -20,6 +20,7 @@
 #include <mne/core/evoked.h>
 #include <mne/fwd/forward.h>
 #include <mne/inv/noise_whitener.h>
+#include <mne/inv/dipole_fit/detail/split_gof.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -84,44 +85,6 @@ Eigen::MatrixXd orthogonal_projector(const Eigen::MatrixXd& topographies)
 {
     const Eigen::JacobiSVD<Eigen::MatrixXd> svd(topographies, Eigen::ComputeThinU);
     return Eigen::MatrixXd::Identity(topographies.rows(), topographies.rows()) - svd.matrixU() * svd.matrixU().transpose();
-}
-
-/**
- * Each column's share of the variance of @p data that @p gain @p x explains, at every time, %, as MNE-Python's
- * _split_gof: the data and the residual in an orthonormal basis of the gain, weighted by the columns' parts in it.
- */
-Eigen::MatrixXd split_gof(const Eigen::MatrixXd& data, const Eigen::MatrixXd& x, const Eigen::MatrixXd& gain)
-{
-    const Eigen::Index times = data.cols();
-    const Eigen::Index columns = gain.cols();
-    const Eigen::MatrixXd residual = data - gain * x;
-    const Eigen::JacobiSVD<Eigen::MatrixXd> svd(gain, Eigen::ComputeThinU);
-    const Eigen::VectorXd& s = svd.singularValues();
-    Eigen::Index kept = 0;
-    while (kept < s.size() && s(kept) >= s(0) * 1e-6) {
-        ++kept;
-    }
-    const Eigen::MatrixXd basis = svd.matrixU().leftCols(kept);
-    const Eigen::MatrixXd fit = basis.transpose() * data;
-    const Eigen::MatrixXd rest = basis.transpose() * residual;
-    const Eigen::MatrixXd parts = basis.transpose() * gain;
-    Eigen::MatrixXd gof = Eigen::MatrixXd::Zero(columns, times);
-    for (Eigen::Index t = 0; t < times; ++t) {
-        const double norm = data.col(t).squaredNorm();
-        for (Eigen::Index i = 0; i < kept; ++i) {
-            // The weights of the columns in this direction of the basis, of unit norm
-            Eigen::VectorXd w = parts.row(i).transpose().cwiseProduct(x.col(t));
-            const double wNorm = w.norm();
-            w /= wNorm == 0.0 ? 1.0 : wNorm;
-            for (Eigen::Index j = 0; j < columns; ++j) {
-                const double f = fit(i, t) * w(j);
-                const double r = rest(i, t) * w(j);
-                gof(j, t) += f * f - r * r;
-            }
-        }
-        gof.col(t) *= norm == 0.0 ? 0.0 : 100.0 / norm;
-    }
-    return gof;
 }
 
 } // namespace
@@ -232,7 +195,7 @@ Expected<MusicDipoles> mne::fit_music_dipoles(const Forward& fwd, const Evoked& 
             moments.row(k) = amplitudes.row(k);
         }
     }
-    const Eigen::MatrixXd gof = split_gof(data, moments, activeGain);
+    const Eigen::MatrixXd gof = detail::split_gof(data, moments, activeGain);
     for (int k = 0; k < n_dipoles; ++k) {
         MusicDipole& dipole = found.dipoles[static_cast<std::size_t>(k)];
         dipole.amplitude = amplitudes.row(k);

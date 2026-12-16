@@ -1590,11 +1590,22 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
             form.add_info("dipoles.fwd", "Forward solution", "For MUSIC: the one opened last, else <stem>-meg-eeg-oct-6-fwd.fif next to the responses", inputs);
         }
         const AnalyzeDipoles* dipoles = m_session.dipoles();
-        const bool scanned = dipoles != nullptr && !dipoles->courses.empty();
+        const bool scanned = dipoles != nullptr && !dipoles->courses.empty() && dipoles->method != "refit";
         const std::string fitted = dipoles ? m_dipoleFigure->title() : std::string();
-        add_command_controls(form, "analyze.dipoles.fit", "Fit", scanned ? std::string() : fitted, evoked != nullptr);
+        add_command_controls(form, "analyze.dipoles.fit", "Fit", scanned || (dipoles && dipoles->method == "refit") ? std::string() : fitted, evoked != nullptr);
         add_command_controls(form, "analyze.dipoles.music", "MUSIC", scanned ? fitted : std::string(), evoked != nullptr);
         add_command_controls(form, "analyze.dipoles.select", "Select", {}, dipoles != nullptr);
+        // The kept dipoles, compared and refitted together
+        const std::size_t keptCount = dipoles != nullptr ? dipoles->kept.size() : 0;
+        add_command_controls(form, "analyze.dipoles.keep", "Kept dipoles", {}, dipoles != nullptr);
+        for (std::size_t k = 0; k < keptCount; ++k) {
+            const AnalyzeKeptDipole& kept = dipoles->kept[k];
+            const AnalyzeDipolePlace place = m_session.place_of(kept.dipole);
+            const std::string where = place.vertex >= 0 ? std::format(" \xC2\xB7 {} {}", place.hemisphere == 0 ? "lh" : "rh", place.label) : std::string();
+            form.add_info(std::format("dipoles.kept.{}", k), std::format("{}", k + 1), std::format("{} \xC2\xB7 {:.1f} %{}", kept.name, kept.dipole.good * 100.0f, where), "Kept dipoles");
+        }
+        add_command_controls(form, "analyze.dipoles.refit", "Refit", dipoles != nullptr && dipoles->method == "refit" ? fitted : std::string(), keptCount > 0);
+        add_command_controls(form, "analyze.dipoles.forget", "Forget", {}, keptCount > 0);
         add_command_controls(form, "analyze.dipoles.save", "Save", dipoles && !dipoles->file.empty() ? utf8_from_path(dipoles->file.filename()) : std::string(), dipoles != nullptr);
         add_command_controls(form, "analyze.dipoles.load", "Load", {}, true);
     } else if (step == "movie") {
@@ -2199,7 +2210,17 @@ void AnalyzeWindow::update_inspector()
                                                 StatusSeverity::Neutral, true, -1.0});
             section.rows.push_back(InspectorRow{"Label (aparc)", place->label, StatusSeverity::Neutral, false, -1.0});
         }
-        section.rows.push_back(InspectorRow{"khi\xC2\xB2 / dof", std::format("{:.1f} / {}", ecd.khi2, ecd.nfree), StatusSeverity::Neutral, true, -1.0});
+        // MUSIC and a refit fit amplitudes only: no khi^2 of a free dipole
+        if (ecd.nfree > 0) {
+            section.rows.push_back(InspectorRow{"khi\xC2\xB2 / dof", std::format("{:.1f} / {}", ecd.khi2, ecd.nfree), StatusSeverity::Neutral, true, -1.0});
+        }
+        if (dipoles->method == "refit") {
+            const std::size_t selected = static_cast<std::size_t>(dipoles->selected);
+            section.rows.push_back(InspectorRow{"Kept as", dipoles->parameters["names"][selected].to_std_string(), StatusSeverity::Neutral, false, -1.0});
+            if (dipoles->explained) {
+                section.rows.push_back(InspectorRow{"Model", std::format("{:.1f} % of {} dipoles", *dipoles->explained, dipoles->set.size()), StatusSeverity::Neutral, true, -1.0});
+            }
+        }
         section.rows.push_back(InspectorRow{"Confidence volume", ecd.conf_vol > 0.0f ? std::format("{:.1f} mm\xC2\xB3 (95 %)", ecd.conf_vol * 1e9f) : std::string("not computed"), StatusSeverity::Neutral,
                                             ecd.conf_vol > 0.0f, -1.0});
         section.rows.push_back(InspectorRow{"Fit", dipoles->method == "file" ? utf8_from_path(dipoles->file.filename()) : std::format("{} of {} (nave {})", dipoles->method, dipoles->condition, dipoles->nave),

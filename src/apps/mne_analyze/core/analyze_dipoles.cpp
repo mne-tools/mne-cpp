@@ -22,6 +22,7 @@
 #include "analyze_schema.h"
 #include "analyze_session.h"
 
+#include <mne/channels/channels.h>
 #include <mne/core/core.h>
 #include <mne/engine/engine.h>
 #include <mne/fwd/fwd.h>
@@ -39,6 +40,7 @@
 #include <format>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <utility>
 
 //=============================================================================================================
@@ -180,10 +182,14 @@ JSONObject dipoles_json(const AnalyzeSession& session, const std::vector<double>
             entry.insert("inner_skull_mm", inner_skull_mm[static_cast<std::size_t>(i)]);
         }
         if (static_cast<std::size_t>(i) < dipoles->courses.size()) {
-            // A dipole of RAP-MUSIC or TRAP-MUSIC: where its scan found it and its course
+            // A dipole of RAP-MUSIC or TRAP-MUSIC: where its scan found it and its course; of a refit: its course
             const AnalyzeDipoleCourse& course = dipoles->courses[static_cast<std::size_t>(i)];
-            entry.insert("source", course.source);
-            entry.insert("correlation", course.correlation);
+            if (dipoles->method == "refit") {
+                entry.insert("name", dipoles->parameters["names"][static_cast<std::size_t>(i)].to_std_string());
+            } else {
+                entry.insert("source", course.source);
+                entry.insert("correlation", course.correlation);
+            }
             JSONObject courses;
             courses.insert("times_ms", scaled(course.times, 1000.0));
             courses.insert("amplitude_nam", scaled(course.amplitude, 1e9));
@@ -207,6 +213,10 @@ JSONObject dipoles_json(const AnalyzeSession& session, const std::vector<double>
     if (dipoles->explained) {
         json.insert("explained_percent", *dipoles->explained);
     }
+    if (dipoles->model_gof.size() > 0 && !dipoles->courses.empty()) {
+        json.insert("model", JSONObject{{"times_ms", scaled(dipoles->courses.front().times, 1000.0)}, {"gof", scaled(dipoles->model_gof, 1.0)}});
+    }
+    json.insert("kept", static_cast<std::int64_t>(dipoles->kept.size()));
     return json;
 }
 
@@ -262,6 +272,176 @@ std::optional<std::pair<Eigen::Index, Eigen::Index>> window_of(const Eigen::RowV
     }
     return std::make_pair(first, last);
 }
+
+/** The channels a fit uses, as MNE-Python picks them from evoked before mne.fit_dipole. */
+struct ChannelChoice
+{
+    StringList names;        /**< The channels in the order of the responses, the bad ones left out. */
+    JSONObject json;         /**< meg_type, selection, channels, exclude and the count, for the parameters. */
+    bool restricted = false; /**< Whether they are fewer than every channel of the types fitted. */
+};
+
+/** @return The groups of the Vectorview selection file (mne.read_vectorview_selection), empty if it cannot be read. */
+std::vector<ChannelSelection> vectorview_selections()
+{
+    return ChannelSelectionFile::read_sel(resource_path("general/selectionGroups/mne_browse_raw_vv.sel")).value_or(std::vector<ChannelSelection>{});
+}
+
+/** The channels of @p params: of the types asked for, in the selections and channels given, the bad and excluded ones left out. */
+std::expected<ChannelChoice, CommandError> channels_of(const Info& info, const JSONObject& params)
+{
+    const auto list_of = [&params](const char* key) {
+        const JSONValue& value = params[key];
+        return value.is_string() ? (value.to_string().empty() ? StringList{} : StringList{value.to_std_string()}) : value.to_array(JSONArray()).to_string_list();
+    };
+    const bool meg = params["meg"].to_bool(true);
+    const bool eeg = params["eeg"].to_bool(false);
+    const std::string megType(params["meg_type"].to_string("all"));
+    if (megType != "all" && megType != "grad" && megType != "mag") {
+        return std::unexpected(CommandError{"invalid_params", std::format("meg_type '{}' is none of all, grad and mag", megType), "meg_type all, grad or mag"});
+    }
+    StringList types;
+    if (meg) {
+        types.push_back(megType == "all" ? "meg" : megType);
+    }
+    if (eeg) {
+        types.emplace_back("eeg");
+    }
+    StringList names;
+    for (const std::string& type : types) {
+        if (const Expected<Eigen::RowVectorXi> picked = info.pick(StringList{type}, true)) {
+            for (const int index : *picked) {
+                names.push_back(info.ch_names[static_cast<std::size_t>(index)]);
+            }
+        }
+    }
+    // In channel order, as mne.pick keeps it for types
+    std::ranges::sort(names, {}, [&info](const std::string& name) { return index_of(info.ch_names, name); });
+    const StringList selections = list_of("selection");
+    const StringList explicitChannels = list_of("channels");
+    const StringList excluded = list_of("exclude");
+    if (!selections.empty()) {
+        const std::vector<ChannelSelection> groups = vectorview_selections();
+        StringList inGroups;
+        for (const std::string& selection : selections) {
+            bool found = false;
+            for (const ChannelSelection& group : groups) {
+                if (group.name.find(selection) != std::string::npos) {
+                    found = true;
+                    inGroups.insert(inGroups.end(), group.channels.begin(), group.channels.end());
+                }
+            }
+            if (!found) {
+                std::string known;
+                for (const ChannelSelection& group : groups) {
+                    known += (known.empty() ? "" : ", ") + group.name;
+                }
+                return std::unexpected(CommandError{"invalid_params", std::format("no channel selection is named like '{}'", selection), std::format("selection is one of {} or a part of a name", known)});
+            }
+        }
+        std::erase_if(names, [&inGroups](const std::string& name) { return !has_channel(inGroups, name); });
+    }
+    if (!explicitChannels.empty()) {
+        for (const std::string& name : explicitChannels) {
+            if (!has_channel(info.ch_names, name)) {
+                return std::unexpected(CommandError{"invalid_params", std::format("the responses have no channel {}", name), "channels are names of the responses' channels, e.g. MEG 1332"});
+            }
+        }
+        std::erase_if(names, [&explicitChannels](const std::string& name) { return !has_channel(explicitChannels, name); });
+    }
+    std::erase_if(names, [&excluded](const std::string& name) { return has_channel(excluded, name); });
+    if (names.empty()) {
+        return std::unexpected(CommandError{"invalid_params", "no good channel is left to fit to", "choose channel types, selections and channels that share good channels"});
+    }
+    ChannelChoice choice;
+    choice.restricted = megType != "all" || !selections.empty() || !explicitChannels.empty() || !excluded.empty();
+    choice.json = JSONObject{{"meg_type", megType},
+                             {"selection", JSONArray::from_string_list(selections)},
+                             {"channels", JSONArray::from_string_list(explicitChannels)},
+                             {"exclude", JSONArray::from_string_list(excluded)},
+                             {"count", static_cast<std::int64_t>(names.size())}};
+    choice.names = std::move(names);
+    return choice;
+}
+
+/** @return A kept dipole's name: its condition, its channels and its time, e.g. "Left Auditory, Right-temporal, 69.9 ms". */
+std::string kept_name(const std::string& condition, const JSONObject& channels, const ECD& ecd)
+{
+    std::string what;
+    const StringList selections = channels["selection"].to_array(JSONArray()).to_string_list();
+    if (!selections.empty()) {
+        what = join(selections, "+");
+    } else if (!channels["channels"].to_array(JSONArray()).empty()) {
+        what = std::format("{} channels", channels["count"].to_integer());
+    }
+    if (channels["meg_type"].to_string("all") != "all") {
+        what += std::string(what.empty() ? "" : " ") + channels["meg_type"].to_std_string();
+    }
+    std::string name = condition.empty() ? std::string("file") : condition;
+    if (!what.empty()) {
+        name += ", " + what;
+    }
+    return std::format("{}, {:.1f} ms", name, ecd.time * 1000.0f);
+}
+
+/** What a fit and a refit share: the settings of DipoleFit and what the step shows of them. */
+struct PreparedFit
+{
+    std::shared_ptr<DipoleFitSettings> settings;
+    std::string condition;
+    int nave = 0;
+    JSONObject channels;
+    JSONObject parameters;
+    double first_ms = 0.0;
+    double last_ms = 0.0;
+    std::filesystem::path bem;
+    std::optional<Transform> head_to_mri;
+};
+
+/** The session's head to MRI transform written for DipoleFit to read; the file goes with it. */
+class TransformFile
+{
+public:
+    /**
+     * @return The file, named in @p settings mriname; nothing without a transform or if it cannot be written.
+     */
+    static std::optional<TransformFile> write(const std::optional<Transform>& head_to_mri, const void* owner, DipoleFitSettings& settings)
+    {
+        if (!head_to_mri) {
+            return std::nullopt;
+        }
+        static std::atomic<int> counter{0};
+        std::error_code error;
+        TransformFile file;
+        file.m_path = std::filesystem::temp_directory_path(error) / path_from_utf8(std::format("mne_analyze_dipoles_{}_{}-trans.fif", reinterpret_cast<std::uintptr_t>(owner), counter++));
+        if (Expected<void> written = write_trans(file.m_path, *head_to_mri); !written) {
+            Log::warning("{}", written.error().what());
+            file.m_path.clear();
+            return std::nullopt;
+        }
+        settings.mriname = utf8_from_path(file.m_path);
+        return file;
+    }
+
+    TransformFile() = default;
+    TransformFile(const TransformFile&) = delete;
+    TransformFile& operator=(const TransformFile&) = delete;
+    TransformFile(TransformFile&& other) noexcept
+    : m_path(std::exchange(other.m_path, {}))
+    {
+    }
+    TransformFile& operator=(TransformFile&&) = delete;
+    ~TransformFile()
+    {
+        std::error_code error;
+        if (!m_path.empty()) {
+            std::filesystem::remove(m_path, error);
+        }
+    }
+
+private:
+    std::filesystem::path m_path;
+};
 
 } // namespace
 
@@ -386,48 +566,23 @@ void AnalyzeCommands::register_dipole_commands()
         return m_session.subject().empty() ? std::filesystem::path() : m_session.subject().subjects_dir / path_from_utf8(m_session.subject().name) / "bem";
     };
 
-    //=========================================================================================================
-    // Fit
-    //=========================================================================================================
-
-    CommandEntry fit;
-    fit.id = "analyze.dipoles.fit";
-    fit.label = "Fit dipoles";
-    fit.group = "Dipoles";
-    fit.menu_path = "Dipoles/Fit Dipoles\xE2\x80\xA6";
-    fit.description = "Fits an equivalent current dipole to the evoked responses at every sample of a time window, as mne.fit_dipole(evoked, cov, bem, trans) "
-                      "and MNE-C's mne_dipole_fit do: the data and the fields whitened with the noise covariance (scaled by the number of averages) "
-                      "and projected with the projectors of the responses, the best point of a guess grid inside the inner skull refined by simplex "
-                      "searches until the position is accurate to tol; the moment, goodness of fit, khi^2 and the volume of the 95 % confidence "
-                      "ellipsoid. The BEM model needs the head to MRI transform of the session (Alignment step or a -trans.fif). Shows the dipoles "
-                      "in the brain and the MRI and their time courses, the best one selected.";
-    fit.params = analyze_object_schema(JSONObject{
-        {"evoked", analyze_file_property("Evoked responses", "An opened file's id or an -ave.fif; empty for the one opened last.")},
-        {"condition", JSONObject{{"type", "integer"}, {"title", "Condition"}, {"minimum", 0}, {"default", 0}, {"description", "The index of the condition, e.g. 0 for 'Left Auditory' of the sample data."}}},
-        {"tmin", analyze_number_property("Start", "Start of the window, s: every sample from it to tmax is fitted.", 0.07, -10.0, 60.0, "s")},
-        {"tmax", analyze_number_property("End", "End of the window, s.", 0.08, -10.0, 60.0, "s")},
-        {"baseline", analyze_bool_property("Baseline", "Subtract the mean before the stimulus, as baseline=(None, 0).", true)},
-        {"covariance", analyze_file_property("Noise covariance", "An opened file's id or a -cov.fif; empty for the one opened last or <stem>-cov.fif next to the responses.")},
-        {"model", analyze_enum_schema({"bem", "sphere"}, "The head model: the BEM solution, or a sphere around origin.", "bem")},
-        {"bem_solution",
-         analyze_file_property("BEM solution", "An opened file's id or a -bem-sol.fif; empty for the one opened last or the subject's 5120 solution (three layers with EEG).")},
-        {"origin", JSONObject{{"type", "array"}, {"title", "Sphere origin"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 3}, {"maxItems", 3}, {"default", JSONArray{0.0, 0.0, 40.0}}, {"x-unit", "mm"}, {"description", "The origin of the sphere model in head coordinates, mm."}}},
+    // The channel choice of a fit or refit, as MNE-Python picks the channels of evoked before mne.fit_dipole
+    const JSONObject channelProperties{
         {"meg", analyze_bool_property("MEG", "Fit to the MEG channels.", true)},
         {"eeg", analyze_bool_property("EEG", "Fit to the EEG channels (the BEM needs three layers).", false)},
-        {"guess_grid", analyze_number_property("Guess grid", "Spacing of the grid of first guesses inside the inner skull, mm (mne.fit_dipole: 20, MNE-C: 10).", 20.0, 2.0, 50.0, "mm")},
-        {"guess_mindist", analyze_number_property("Guess distance", "Leave out guesses closer than this to the inner skull, mm.", 5.0, 0.0, 30.0, "mm")},
-        {"guess_exclude", analyze_number_property("Guess exclusion", "Leave out guesses closer than this to the centre of the inner skull, mm.", 20.0, 0.0, 60.0, "mm")},
-        {"mag_reg", analyze_number_property("Magnetometer regularisation", "Fraction of the mean magnetometer variance added to the noise covariance (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
-        {"grad_reg", analyze_number_property("Gradiometer regularisation", "Fraction of the mean gradiometer variance added (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
-        {"eeg_reg", analyze_number_property("EEG regularisation", "Fraction of the mean EEG variance added (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
-        {"tol", analyze_number_property("Accuracy", "Accuracy of the positions, mm (the tol of mne.fit_dipole, 0.05); 0 for MNE-C's two simplex passes alone.", 0.05, 0.0, 5.0, "mm")}});
-    fit.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"condition\", \"nave\", \"count\", \"selected\", \"best\", \"parameters\", \"dipoles\": "
-                                       "[{\"index\", \"time_ms\", \"head_mm\", \"orientation\", \"amplitude_nam\", \"gof\", \"khi2\", \"nfree\", \"conf_vol_mm3\", \"frame\", "
-                                       "\"position_mm\", \"orientation_mri\", \"hemisphere\", \"vertex\", \"label\", \"white_distance_mm\", \"inner_skull_mm\"}]}");
-    fit.effects = EffectConfigure;
-    fit.examples = {JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.08}},
-                    JSONObject{{"condition", 1}, {"model", "sphere"}, {"origin", JSONArray{0.0, 0.0, 40.0}}, {"meg", true}, {"eeg", true}}};
-    add_job(std::move(fit), [this, bem_folder](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        {"meg_type", [] {
+             JSONObject schema = analyze_enum_schema({"all", "grad", "mag"}, "The MEG sensors: all, the gradiometers or the magnetometers (evoked.pick(\"grad\")).", "all");
+             schema.insert("title", "MEG sensors");
+             return schema;
+         }()},
+        {"selection", JSONObject{{"type", "array"}, {"title", "Selection"}, {"items", JSONObject{{"type", "string"}}}, {"description", "Regions of the Vectorview channel selections, as mne.read_vectorview_selection names them (Vertex, Left-temporal, Right-temporal, "
+                                                                                                                                       "Left-parietal, Right-parietal, Left-occipital, Right-occipital, Left-frontal, Right-frontal, EEG 1-32, ...; a part of a name picks "
+                                                                                                                                       "every region it is in, e.g. temporal); empty for all channels."}}},
+        {"channels", JSONObject{{"type", "array"}, {"title", "Channels"}, {"items", JSONObject{{"type", "string"}}}, {"description", "Only these channels, e.g. MEG 1332; empty for all."}}},
+        {"exclude", JSONObject{{"type", "array"}, {"title", "Exclude"}, {"items", JSONObject{{"type", "string"}}}, {"description", "Channels to leave out besides the bad ones, which are always left out."}}}};
+
+    // What a fit and a refit share: the responses, the window, the channels, the noise covariance, the head model
+    const auto prepare = [this, bem_folder](const JSONObject& params, double defaultTmin, double defaultTmax) -> std::expected<PreparedFit, CommandError> {
         std::expected<DipoleResponses, CommandError> chosen = responses_of(m_session, params);
         if (!chosen) {
             return std::unexpected(chosen.error());
@@ -435,8 +590,8 @@ void AnalyzeCommands::register_dipole_commands()
         const DipoleInput* evoked = &chosen->evoked;
         const int condition = chosen->condition;
         const Evoked& responses = chosen->responses();
-        const double tmin = params["tmin"].to_double(0.07);
-        const double tmax = params["tmax"].to_double(0.08);
+        const double tmin = params["tmin"].to_double(defaultTmin);
+        const double tmax = params["tmax"].to_double(defaultTmax);
         if (tmax < tmin) {
             return std::unexpected(CommandError{"invalid_params", std::format("the window ends at {:g} s before it starts at {:g} s", tmax, tmin),
                                                 "tmin <= tmax, in seconds, e.g. 0.07 and 0.08 for the auditory N100"});
@@ -451,6 +606,10 @@ void AnalyzeCommands::register_dipole_commands()
         const bool eeg = params["eeg"].to_bool(false);
         if (!meg && !eeg) {
             return std::unexpected(CommandError{"invalid_params", "neither MEG nor EEG", "fit to at least one of them"});
+        }
+        std::expected<ChannelChoice, CommandError> channels = channels_of(responses.info, params);
+        if (!channels) {
+            return std::unexpected(channels.error());
         }
         const std::optional<DipoleInput> cov =
             input_of(m_session, params, "covariance", {AnalyzeFileKind::Covariance}, {evoked->path.parent_path() / path_from_utf8(analyze_fiff_stem(evoked->path) + "-cov.fif")});
@@ -482,11 +641,16 @@ void AnalyzeCommands::register_dipole_commands()
             }
         }
 
+        PreparedFit prepared;
         auto settings = std::make_shared<DipoleFitSettings>();
+        prepared.settings = settings;
         settings->measname = utf8_from_path(evoked->path);
         settings->setno = condition + 1;
         settings->include_meg = meg;
         settings->include_eeg = eeg;
+        if (channels->restricted) {
+            settings->ch_names = channels->names;
+        }
         // Every sample of the window: from the first one to just after the last
         const float sfreq = static_cast<float>(responses.info.sfreq);
         settings->tstep = 1.0f / sfreq;
@@ -495,6 +659,7 @@ void AnalyzeCommands::register_dipole_commands()
         if (params["baseline"].to_bool(true) && responses.times(0) < 0.0f) {
             settings->bmin = responses.times(0);
             settings->bmax = 0.0f;
+            settings->do_baseline = true;
         }
         settings->noisename = utf8_from_path(cov->path);
         settings->bemname = bem ? utf8_from_path(bem->path) : std::string();
@@ -509,52 +674,107 @@ void AnalyzeCommands::register_dipole_commands()
         // mne.fit_dipole uses the normal coil definitions
         settings->accurate = false;
 
+        prepared.condition = responses.comment;
+        prepared.nave = responses.nave;
+        prepared.channels = channels->json;
+        prepared.first_ms = static_cast<double>(responses.times(window->first)) * 1000.0;
+        prepared.last_ms = static_cast<double>(responses.times(window->second)) * 1000.0;
+        prepared.parameters = JSONObject{{"evoked", utf8_from_path(evoked->path)},
+                                         {"condition", condition},
+                                         {"tmin", static_cast<double>(settings->tmin)},
+                                         {"tmax", static_cast<double>(responses.times(window->second))},
+                                         {"samples", static_cast<std::int64_t>(window->second - window->first + 1)},
+                                         {"baseline", settings->bmax < BIG_TIME},
+                                         {"covariance", utf8_from_path(cov->path)},
+                                         {"model", model},
+                                         {"bem_solution", bem ? JSONValue(utf8_from_path(bem->path)) : JSONValue(nullptr)},
+                                         {"origin_mm", model == "sphere" ? JSONValue(JSONArray{origin[0], origin[1], origin[2]}) : JSONValue(nullptr)},
+                                         {"transform", m_session.head_to_mri_source()},
+                                         {"meg", meg},
+                                         {"eeg", eeg},
+                                         {"channel_selection", channels->json},
+                                         {"guess_grid_mm", params["guess_grid"].to_double(20.0)},
+                                         {"guess_mindist_mm", params["guess_mindist"].to_double(5.0)},
+                                         {"guess_exclude_mm", params["guess_exclude"].to_double(20.0)},
+                                         {"regularization", JSONObject{{"mag", static_cast<double>(settings->mag_reg)}, {"grad", static_cast<double>(settings->grad_reg)}, {"eeg", static_cast<double>(settings->eeg_reg)}}},
+                                         {"tol_mm", params["tol"].to_double(0.05)}};
+        prepared.bem = bem ? bem->path : std::filesystem::path();
+        prepared.head_to_mri = headToMri;
+        return prepared;
+    };
+
+    //=========================================================================================================
+    // Fit
+    //=========================================================================================================
+
+    CommandEntry fit;
+    fit.id = "analyze.dipoles.fit";
+    fit.label = "Fit dipoles";
+    fit.group = "Dipoles";
+    fit.menu_path = "Dipoles/Fit Dipoles\xE2\x80\xA6";
+    fit.description = "Fits an equivalent current dipole to the evoked responses at every sample of a time window, as mne.fit_dipole(evoked, cov, bem, trans) "
+                      "and MNE-C's mne_dipole_fit do: the data and the fields whitened with the noise covariance (scaled by the number of averages) "
+                      "and projected with the projectors of the responses, the best point of a guess grid inside the inner skull refined by simplex "
+                      "searches until the position is accurate to tol; the moment, goodness of fit, khi^2 and the volume of the 95 % confidence "
+                      "ellipsoid. The channels are those of the types asked for (meg, eeg, meg_type), in the selections and channels given, the bad and "
+                      "excluded ones left out, as mne.fit_dipole(evoked.pick(channels), ...). The BEM model needs the head to MRI transform of the "
+                      "session (Alignment step or a -trans.fif). Shows the dipoles in the brain and the MRI and their time courses, the best one "
+                      "selected; keep keeps the best one for comparison and refits (analyze.dipoles.kept, analyze.dipoles.refit).";
+    JSONObject fitProperties{
+        {"evoked", analyze_file_property("Evoked responses", "An opened file's id or an -ave.fif; empty for the one opened last.")},
+        {"condition", JSONObject{{"type", "integer"}, {"title", "Condition"}, {"minimum", 0}, {"default", 0}, {"description", "The index of the condition, e.g. 0 for 'Left Auditory' of the sample data."}}},
+        {"tmin", analyze_number_property("Start", "Start of the window, s: every sample from it to tmax is fitted.", 0.07, -10.0, 60.0, "s")},
+        {"tmax", analyze_number_property("End", "End of the window, s.", 0.08, -10.0, 60.0, "s")},
+        {"baseline", analyze_bool_property("Baseline", "Subtract the mean before the stimulus, as baseline=(None, 0).", true)},
+        {"covariance", analyze_file_property("Noise covariance", "An opened file's id or a -cov.fif; empty for the one opened last or <stem>-cov.fif next to the responses.")},
+        {"model", analyze_enum_schema({"bem", "sphere"}, "The head model: the BEM solution, or a sphere around origin.", "bem")},
+        {"bem_solution",
+         analyze_file_property("BEM solution", "An opened file's id or a -bem-sol.fif; empty for the one opened last or the subject's 5120 solution (three layers with EEG).")},
+        {"origin", JSONObject{{"type", "array"}, {"title", "Sphere origin"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 3}, {"maxItems", 3}, {"default", JSONArray{0.0, 0.0, 40.0}}, {"x-unit", "mm"}, {"description", "The origin of the sphere model in head coordinates, mm."}}},
+        {"guess_grid", analyze_number_property("Guess grid", "Spacing of the grid of first guesses inside the inner skull, mm (mne.fit_dipole: 20, MNE-C: 10).", 20.0, 2.0, 50.0, "mm")},
+        {"guess_mindist", analyze_number_property("Guess distance", "Leave out guesses closer than this to the inner skull, mm.", 5.0, 0.0, 30.0, "mm")},
+        {"guess_exclude", analyze_number_property("Guess exclusion", "Leave out guesses closer than this to the centre of the inner skull, mm.", 20.0, 0.0, 60.0, "mm")},
+        {"mag_reg", analyze_number_property("Magnetometer regularisation", "Fraction of the mean magnetometer variance added to the noise covariance (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
+        {"grad_reg", analyze_number_property("Gradiometer regularisation", "Fraction of the mean gradiometer variance added (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
+        {"eeg_reg", analyze_number_property("EEG regularisation", "Fraction of the mean EEG variance added (mne.fit_dipole: 0, MNE-C: 0.1).", 0.0, 0.0, 1.0)},
+        {"tol", analyze_number_property("Accuracy", "Accuracy of the positions, mm (the tol of mne.fit_dipole, 0.05); 0 for MNE-C's two simplex passes alone.", 0.05, 0.0, 5.0, "mm")},
+        {"keep", analyze_bool_property("Keep the best", "Keep the best dipole of the fit for comparison and refits (analyze.dipoles.keep).", false)}};
+    for (const auto& [key, value] : channelProperties) {
+        fitProperties.insert(key, value);
+    }
+    fit.params = analyze_object_schema(fitProperties);
+    fit.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"condition\", \"nave\", \"count\", \"selected\", \"best\", \"parameters\", \"kept\", \"dipoles\": "
+                                       "[{\"index\", \"time_ms\", \"head_mm\", \"orientation\", \"amplitude_nam\", \"gof\", \"khi2\", \"nfree\", \"conf_vol_mm3\", \"frame\", "
+                                       "\"position_mm\", \"orientation_mri\", \"hemisphere\", \"vertex\", \"label\", \"white_distance_mm\", \"inner_skull_mm\"}]}");
+    fit.effects = EffectConfigure;
+    fit.examples = {JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.08}},
+                    JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.09}, {"selection", JSONArray{"Right-temporal"}}, {"keep", true}},
+                    JSONObject{{"condition", 1}, {"model", "sphere"}, {"origin", JSONArray{0.0, 0.0, 40.0}}, {"meg", true}, {"eeg", true}}};
+    add_job(std::move(fit), [this, prepare](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        std::expected<PreparedFit, CommandError> prepared = prepare(params, 0.07, 0.08);
+        if (!prepared) {
+            return std::unexpected(prepared.error());
+        }
+        const std::shared_ptr<DipoleFitSettings> settings = prepared->settings;
         auto outcome = std::make_shared<FitOutcome>();
         AnalyzeDipoles& dipoles = outcome->dipoles;
         dipoles.method = "ecd";
-        dipoles.condition = responses.comment;
-        dipoles.nave = responses.nave;
-        dipoles.parameters = JSONObject{{"evoked", utf8_from_path(evoked->path)},
-                                        {"condition", condition},
-                                        {"tmin", static_cast<double>(settings->tmin)},
-                                        {"tmax", static_cast<double>(responses.times(window->second))},
-                                        {"samples", static_cast<std::int64_t>(window->second - window->first + 1)},
-                                        {"baseline", settings->bmax < BIG_TIME},
-                                        {"covariance", utf8_from_path(cov->path)},
-                                        {"model", model},
-                                        {"bem_solution", bem ? JSONValue(utf8_from_path(bem->path)) : JSONValue(nullptr)},
-                                        {"origin_mm", model == "sphere" ? JSONValue(JSONArray{origin[0], origin[1], origin[2]}) : JSONValue(nullptr)},
-                                        {"transform", m_session.head_to_mri_source()},
-                                        {"meg", meg},
-                                        {"eeg", eeg},
-                                        {"guess_grid_mm", params["guess_grid"].to_double(20.0)},
-                                        {"guess_mindist_mm", params["guess_mindist"].to_double(5.0)},
-                                        {"guess_exclude_mm", params["guess_exclude"].to_double(20.0)},
-                                        {"regularization", JSONObject{{"mag", static_cast<double>(settings->mag_reg)}, {"grad", static_cast<double>(settings->grad_reg)}, {"eeg", static_cast<double>(settings->eeg_reg)}}},
-                                        {"tol_mm", params["tol"].to_double(0.05)}};
-        const std::filesystem::path bemFile = bem ? bem->path : std::filesystem::path();
+        dipoles.condition = prepared->condition;
+        dipoles.nave = prepared->nave;
+        dipoles.parameters = prepared->parameters;
+        const std::optional<Transform> headToMri = prepared->head_to_mri;
+        const std::filesystem::path bemFile = prepared->bem;
+        const bool keep = params["keep"].to_bool(false);
+        const JSONObject channels = prepared->channels;
         viz::JobPlan plan;
-        plan.label = std::format("Fitting dipoles to '{}' from {:.1f} to {:.1f} ms", responses.comment, responses.times(window->first) * 1000.0f, responses.times(window->second) * 1000.0f);
+        plan.label = std::format("Fitting dipoles to '{}' from {:.1f} to {:.1f} ms", prepared->condition, prepared->first_ms, prepared->last_ms);
         plan.work = [settings, outcome, headToMri, bemFile](const viz::JobContext& job) -> Outcome {
             // The session's transform, whatever it comes from (the Alignment step, a -trans.fif or an operator), for the fit to read
-            std::filesystem::path transFile;
-            if (headToMri) {
-                std::error_code error;
-                static std::atomic<int> counter{0};
-                transFile = std::filesystem::temp_directory_path(error) / path_from_utf8(std::format("mne_analyze_dipoles_{}_{}-trans.fif", reinterpret_cast<std::uintptr_t>(outcome.get()), counter++));
-                if (Expected<void> written = write_trans(transFile, *headToMri); !written) {
-                    return std::unexpected(analyze_error_of(written.error()));
-                }
-                settings->mriname = utf8_from_path(transFile);
+            const std::optional<TransformFile> trans = TransformFile::write(headToMri, outcome.get(), *settings);
+            if (headToMri && !trans) {
+                return std::unexpected(CommandError{"io_error", "the head to MRI transform cannot be written for the fit", "see the log"});
             }
-            const auto removeTrans = [&transFile]() {
-                std::error_code error;
-                if (!transFile.empty()) {
-                    std::filesystem::remove(transFile, error);
-                }
-            };
             if (!settings->checkIntegrity()) {
-                removeTrans();
                 return std::unexpected(CommandError{"invalid_params", "the fit's settings are incomplete", "see the log"});
             }
             DipoleFit fitter(settings.get());
@@ -562,7 +782,6 @@ void AnalyzeCommands::register_dipole_commands()
                 job.progress(0.02 + 0.93 * static_cast<double>(fraction), message);
                 return !job.cancelled();
             });
-            removeTrans();
             if (job.cancelled()) {
                 return std::unexpected(CommandError{"cancelled", "cancelled", {}});
             }
@@ -586,18 +805,22 @@ void AnalyzeCommands::register_dipole_commands()
             outcome->dipoles.set = std::move(fitted);
             return JSONValue(JSONObject{{"count", outcome->dipoles.set.size()}});
         };
-        plan.finish = [this, outcome](const JSONValue&) -> Outcome {
+        plan.finish = [this, outcome, keep, channels](const JSONValue&) -> Outcome {
             std::optional<AnalyzeDipoles> before;
             if (const AnalyzeDipoles* shown = m_session.dipoles()) {
                 before = *shown;
             }
             const AnalyzeViewState viewBefore = m_session.view();
             AnalyzeDipoles after = outcome->dipoles;
+            after.kept = before ? before->kept : std::vector<AnalyzeKeptDipole>{};
             const int best = after.best();
+            if (keep && best >= 0) {
+                after.kept.push_back(AnalyzeKeptDipole{.dipole = after.set[best], .name = kept_name(after.condition, channels, after.set[best]), .condition = after.condition, .channels = channels});
+            }
             m_session.set_dipoles(std::move(after));
             show_dipole(best, true);
             m_session.set_step("dipoles");
-            push_dipoles_undo("analyze.dipoles.fit", "Fit dipoles", std::move(before), viewBefore);
+            push_dipoles_undo("analyze.dipoles.fit", keep ? "Fit dipoles and keep the best" : "Fit dipoles", std::move(before), viewBefore);
             return JSONValue(dipoles_json(m_session, outcome->inner_skull_mm));
         };
         return plan;
@@ -793,6 +1016,7 @@ void AnalyzeCommands::register_dipole_commands()
             }
             const AnalyzeViewState viewBefore = m_session.view();
             AnalyzeDipoles after = outcome->dipoles;
+            after.kept = before ? before->kept : std::vector<AnalyzeKeptDipole>{};
             const int best = after.best();
             const int count = after.set.size();
             m_session.set_dipoles(std::move(after));
@@ -919,6 +1143,265 @@ void AnalyzeCommands::register_dipole_commands()
     add(std::move(select));
 
     //=========================================================================================================
+    // Keep, compare and refit together
+    //=========================================================================================================
+
+    const auto kept_entry = [this](const AnalyzeKeptDipole& kept, int index) {
+        JSONObject entry = analyze_dipole_json(kept.dipole, index);
+        for (const auto& [key, value] : m_session.place_of(kept.dipole).to_json()) {
+            if (key != "head_mm") {
+                entry.insert(key, value);
+            }
+        }
+        entry.insert("name", kept.name);
+        entry.insert("condition", kept.condition);
+        entry.insert("channels", kept.channels);
+        return entry;
+    };
+    const auto kept_json = [this, kept_entry]() {
+        const AnalyzeDipoles* dipoles = m_session.dipoles();
+        const std::vector<AnalyzeKeptDipole> none;
+        const std::vector<AnalyzeKeptDipole>& kept = dipoles != nullptr ? dipoles->kept : none;
+        JSONArray entries;
+        JSONArray distances;
+        JSONArray angles;
+        for (std::size_t i = 0; i < kept.size(); ++i) {
+            entries.append(kept_entry(kept[i], static_cast<int>(i)));
+            Eigen::RowVectorXd distanceRow(static_cast<Eigen::Index>(kept.size()));
+            Eigen::RowVectorXd angleRow(static_cast<Eigen::Index>(kept.size()));
+            for (std::size_t j = 0; j < kept.size(); ++j) {
+                const auto at = static_cast<Eigen::Index>(j);
+                distanceRow(at) = (kept[i].dipole.rd - kept[j].dipole.rd).cast<double>().norm() * 1000.0;
+                const double cosine = kept[i].dipole.Q.cast<double>().normalized().dot(kept[j].dipole.Q.cast<double>().normalized());
+                angleRow(at) = std::acos(std::clamp(cosine, -1.0, 1.0)) * 180.0 / std::numbers::pi;
+            }
+            distances.append(scaled(distanceRow, 1.0));
+            angles.append(scaled(angleRow, 1.0));
+        }
+        return JSONObject{{"count", static_cast<std::int64_t>(kept.size())}, {"dipoles", entries}, {"distances_mm", distances}, {"angles_deg", angles}};
+    };
+
+    CommandEntry keepDipole;
+    keepDipole.id = "analyze.dipoles.keep";
+    keepDipole.label = "Keep a dipole";
+    keepDipole.group = "Dipoles";
+    keepDipole.description = "Keeps a dipole of the step - fitted at a chosen time or window, to chosen channels - among the kept dipoles, which stay when other "
+                             "dipoles are fitted: compare them (analyze.dipoles.kept) or fit their amplitudes together (analyze.dipoles.refit).";
+    keepDipole.kind = CommandKind::Command;
+    keepDipole.params = analyze_object_schema(JSONObject{
+        {"index", JSONObject{{"type", "integer"}, {"minimum", -1}, {"default", -1}, {"description", "The dipole (analyze.dipoles.list); -1 for the selected one, else the best."}}},
+        {"name", JSONObject{{"type", "string"}, {"title", "Name"}, {"description", "Its name; empty for its condition, channels and time, e.g. 'Left Auditory, Right-temporal, 69.9 ms'."}}}});
+    keepDipole.result = analyze_result_schema("{\"count\", \"dipoles\": [{\"index\", \"name\", \"condition\", \"channels\", \"time_ms\", ..., \"position_mm\", \"hemisphere\", \"label\"}], "
+                                              "\"distances_mm\", \"angles_deg\"}: the kept dipoles");
+    keepDipole.effects = EffectConfigure;
+    keepDipole.examples = {JSONObject{{"index", -1}}, JSONObject{{"index", 2}, {"name", "right auditory"}}};
+    keepDipole.handler = [this, kept_json](const JSONObject& params) -> Outcome {
+        const AnalyzeDipoles* dipoles = m_session.dipoles();
+        if (dipoles == nullptr || dipoles->set.empty()) {
+            return std::unexpected(CommandError{"not_found", "no dipoles", "fit them (analyze.dipoles.fit) or load a .dip or .bdip file (analyze.dipoles.load)"});
+        }
+        int index = static_cast<int>(params["index"].to_integer(-1));
+        if (index < 0) {
+            index = dipoles->selected >= 0 ? dipoles->selected : dipoles->best();
+        }
+        if (index >= dipoles->set.size()) {
+            return std::unexpected(CommandError{"invalid_params", std::format("there is no dipole {}", index), std::format("index is 0 to {} (analyze.dipoles.list)", dipoles->set.size() - 1)});
+        }
+        const std::optional<AnalyzeDipoles> before = *dipoles;
+        const AnalyzeViewState viewBefore = m_session.view();
+        AnalyzeDipoles after = *dipoles;
+        const JSONObject channels = after.method == "file" ? JSONObject() : after.parameters["channel_selection"].to_object(JSONObject());
+        const std::string given = params["name"].to_std_string();
+        after.kept.push_back(AnalyzeKeptDipole{.dipole = after.set[index], .name = given.empty() ? kept_name(after.condition, channels, after.set[index]) : given, .condition = after.condition, .channels = channels});
+        const std::string name = after.kept.back().name;
+        m_session.set_dipoles(std::move(after));
+        push_dipoles_undo("analyze.dipoles.keep", std::format("Keep {}", name), before, viewBefore);
+        return JSONValue(kept_json());
+    };
+    add(std::move(keepDipole));
+
+    CommandEntry listKept;
+    listKept.id = "analyze.dipoles.kept";
+    listKept.label = "Kept dipoles";
+    listKept.group = "Dipoles";
+    listKept.description = "The kept dipoles compared: each one's name, condition and channels, time, position in head and MRI coordinates, orientation, "
+                           "amplitude and goodness of fit, the white matter vertex nearest to it and its aparc label; the distances between them (mm) and the "
+                           "angles between their orientations (degrees).";
+    listKept.kind = CommandKind::Status;
+    listKept.params = analyze_object_schema();
+    listKept.result = analyze_result_schema("{\"count\", \"dipoles\": [...], \"distances_mm\": [[...]], \"angles_deg\": [[...]]}");
+    listKept.effects = EffectObserve;
+    listKept.handler = [kept_json](const JSONObject&) -> Outcome {
+        return JSONValue(kept_json());
+    };
+    add(std::move(listKept));
+
+    CommandEntry forget;
+    forget.id = "analyze.dipoles.forget";
+    forget.label = "Forget kept dipoles";
+    forget.group = "Dipoles";
+    forget.description = "Removes a kept dipole, or all of them.";
+    forget.kind = CommandKind::Command;
+    forget.params = analyze_object_schema(
+        JSONObject{{"index", JSONObject{{"type", "integer"}, {"minimum", -1}, {"default", -1}, {"description", "The kept dipole (analyze.dipoles.kept); -1 for all."}}}});
+    forget.result = analyze_result_schema("{\"count\", \"dipoles\": [...], \"distances_mm\", \"angles_deg\"}: the dipoles still kept");
+    forget.effects = EffectConfigure;
+    forget.examples = {JSONObject{{"index", 0}}, JSONObject{{"index", -1}}};
+    forget.handler = [this, kept_json](const JSONObject& params) -> Outcome {
+        const AnalyzeDipoles* dipoles = m_session.dipoles();
+        if (dipoles == nullptr || dipoles->kept.empty()) {
+            return std::unexpected(CommandError{"not_found", "no dipoles are kept", "keep one (analyze.dipoles.keep, or analyze.dipoles.fit with keep)"});
+        }
+        const std::int64_t index = params["index"].to_integer(-1);
+        if (index >= std::ssize(dipoles->kept)) {
+            return std::unexpected(CommandError{"invalid_params", std::format("there is no kept dipole {}", index), std::format("index is -1 for all or 0 to {} (analyze.dipoles.kept)", dipoles->kept.size() - 1)});
+        }
+        const std::optional<AnalyzeDipoles> before = *dipoles;
+        const AnalyzeViewState viewBefore = m_session.view();
+        AnalyzeDipoles after = *dipoles;
+        if (index < 0) {
+            after.kept.clear();
+        } else {
+            after.kept.erase(after.kept.begin() + index);
+        }
+        m_session.set_dipoles(std::move(after));
+        push_dipoles_undo("analyze.dipoles.forget", index < 0 ? std::string("Forget the kept dipoles") : std::format("Forget kept dipole {}", index), before, viewBefore);
+        return JSONValue(kept_json());
+    };
+    add(std::move(forget));
+
+    CommandEntry refit;
+    refit.id = "analyze.dipoles.refit";
+    refit.label = "Refit the kept dipoles";
+    refit.group = "Dipoles";
+    refit.menu_path = "Dipoles/Refit Kept Dipoles\xE2\x80\xA6";
+    refit.description = "Fits the amplitudes of the kept dipoles together, their places and orientations fixed, at every sample of a window of the evoked "
+                        "responses: a multi-dipole model as xfit's. The data and each dipole's field are whitened and projected as for analyze.dipoles.fit "
+                        "(the channels chosen the same way), and the amplitudes are the least-squares fit of the fields to the data; with one dipole they are "
+                        "those of mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori). Shows each dipole at its largest amplitude, its amplitude and "
+                        "share of the goodness of fit over the window (MNE-Python's _split_gof), the goodness of fit of the model at every time and the "
+                        "variance it explains.";
+    JSONObject refitProperties{
+        {"evoked", analyze_file_property("Evoked responses", "An opened file's id or an -ave.fif; empty for the one opened last.")},
+        {"condition", JSONObject{{"type", "integer"}, {"title", "Condition"}, {"minimum", 0}, {"default", 0}, {"description", "The index of the condition, e.g. 0 for 'Left Auditory' of the sample data."}}},
+        {"tmin", analyze_number_property("Start", "Start of the window, s.", 0.05, -10.0, 60.0, "s")},
+        {"tmax", analyze_number_property("End", "End of the window, s.", 0.15, -10.0, 60.0, "s")},
+        {"baseline", analyze_bool_property("Baseline", "Subtract the mean before the stimulus, as baseline=(None, 0).", true)},
+        {"covariance", analyze_file_property("Noise covariance", "An opened file's id or a -cov.fif; empty for the one opened last or <stem>-cov.fif next to the responses.")},
+        {"model", analyze_enum_schema({"bem", "sphere"}, "The head model: the BEM solution, or a sphere around origin.", "bem")},
+        {"bem_solution", analyze_file_property("BEM solution", "An opened file's id or a -bem-sol.fif; empty for the one opened last or the subject's 5120 solution.")},
+        {"origin", JSONObject{{"type", "array"}, {"title", "Sphere origin"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 3}, {"maxItems", 3}, {"default", JSONArray{0.0, 0.0, 40.0}}, {"x-unit", "mm"}, {"description", "The origin of the sphere model in head coordinates, mm."}}}};
+    for (const auto& [key, value] : channelProperties) {
+        refitProperties.insert(key, value);
+    }
+    refit.params = analyze_object_schema(refitProperties);
+    refit.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\": \"refit\", \"condition\", \"count\", \"best\", \"parameters\", \"explained_percent\", "
+                                         "\"model\": {\"times_ms\", \"gof\"}, \"dipoles\": [{\"index\", \"name\", \"time_ms\", \"amplitude_nam\", \"gof\", \"position_mm\", "
+                                         "\"hemisphere\", \"label\", \"course\": {\"times_ms\", \"amplitude_nam\", \"gof\"}}]}");
+    refit.effects = EffectConfigure;
+    refit.examples = {JSONObject{{"condition", 0}, {"tmin", 0.05}, {"tmax", 0.15}}, JSONObject{{"condition", 0}, {"meg_type", "grad"}}};
+    add_job(std::move(refit), [this, prepare](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const AnalyzeDipoles* shown = m_session.dipoles();
+        if (shown == nullptr || shown->kept.empty()) {
+            return std::unexpected(CommandError{"not_found", "no dipoles are kept", "fit dipoles and keep them (analyze.dipoles.fit with keep, analyze.dipoles.keep)"});
+        }
+        std::expected<PreparedFit, CommandError> prepared = prepare(params, 0.05, 0.15);
+        if (!prepared) {
+            return std::unexpected(prepared.error());
+        }
+        const std::shared_ptr<DipoleFitSettings> settings = prepared->settings;
+        auto kept = std::make_shared<const std::vector<AnalyzeKeptDipole>>(shown->kept);
+        auto outcome = std::make_shared<FitOutcome>();
+        AnalyzeDipoles& dipoles = outcome->dipoles;
+        dipoles.method = "refit";
+        dipoles.condition = prepared->condition;
+        dipoles.nave = prepared->nave;
+        dipoles.parameters = prepared->parameters;
+        JSONArray names;
+        for (const AnalyzeKeptDipole& dipole : *kept) {
+            names.append(dipole.name);
+        }
+        dipoles.parameters.insert("names", names);
+        const std::optional<Transform> headToMri = prepared->head_to_mri;
+        viz::JobPlan plan;
+        plan.label = std::format("Refitting {} dipole{} to '{}' from {:.1f} to {:.1f} ms", kept->size(), kept->size() == 1 ? "" : "s", prepared->condition, prepared->first_ms, prepared->last_ms);
+        plan.work = [settings, outcome, kept, headToMri](const viz::JobContext& job) -> Outcome {
+            const std::optional<TransformFile> trans = TransformFile::write(headToMri, outcome.get(), *settings);
+            if (headToMri && !trans) {
+                return std::unexpected(CommandError{"io_error", "the head to MRI transform cannot be written for the fit", "see the log"});
+            }
+            Dipole fixed;
+            for (const AnalyzeKeptDipole& dipole : *kept) {
+                fixed.push_back(dipole.dipole);
+            }
+            const DipoleFit fitter(settings.get());
+            const Expected<DipoleCourses> courses = fitter.calculateFixedFit(fixed, [&job](float fraction, const std::string& message) {
+                job.progress(0.02 + 0.95 * static_cast<double>(fraction), message);
+                return !job.cancelled();
+            });
+            if (!courses) {
+                if (courses.error().code == ErrorCode::Cancelled) {
+                    return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+                }
+                return std::unexpected(analyze_error_of(courses.error(), "the responses, the noise covariance and the BEM must belong together; see the log"));
+            }
+            // Each dipole at its largest amplitude, its course kept
+            for (Eigen::Index d = 0; d < courses->amplitude.rows(); ++d) {
+                Eigen::Index peak = 0;
+                for (Eigen::Index t = 1; t < courses->amplitude.cols(); ++t) {
+                    if (std::abs(courses->amplitude(d, t)) > std::abs(courses->amplitude(d, peak))) {
+                        peak = t;
+                    }
+                }
+                ECD ecd = fixed[static_cast<int>(d)];
+                ecd.valid = true;
+                ecd.time = static_cast<float>(courses->times(peak));
+                ecd.Q = (ecd.Q.cast<double>().normalized() * courses->amplitude(d, peak)).cast<float>();
+                ecd.good = static_cast<float>(courses->gof(d, peak) / 100.0);
+                ecd.khi2 = 0.0f;
+                ecd.nfree = 0;
+                ecd.conf_vol = 0.0f;
+                outcome->dipoles.set.push_back(ecd);
+                outcome->dipoles.courses.push_back(AnalyzeDipoleCourse{.source = -1, .correlation = 0.0, .times = courses->times, .amplitude = courses->amplitude.row(d), .gof = courses->gof.row(d)});
+            }
+            outcome->dipoles.model_gof = courses->total_gof;
+            outcome->dipoles.explained = courses->explained;
+            outcome->dipoles.parameters.insert("channels", static_cast<std::int64_t>(courses->channels.size()));
+            return JSONValue(JSONObject{{"count", outcome->dipoles.set.size()}});
+        };
+        plan.finish = [this, outcome](const JSONValue&) -> Outcome {
+            std::optional<AnalyzeDipoles> before;
+            if (const AnalyzeDipoles* now = m_session.dipoles()) {
+                before = *now;
+            }
+            const AnalyzeViewState viewBefore = m_session.view();
+            AnalyzeDipoles after = outcome->dipoles;
+            after.kept = before ? before->kept : std::vector<AnalyzeKeptDipole>{};
+            const int best = after.best();
+            const int count = after.set.size();
+            m_session.set_dipoles(std::move(after));
+            // Dipoles in both hemispheres are seen together from above, one hemisphere's from its side
+            std::array<bool, 2> sides{false, false};
+            for (int i = 0; i < count; ++i) {
+                if (const std::optional<AnalyzeDipolePlace> place = m_session.dipole_place(i); place && place->vertex >= 0) {
+                    sides.at(place->hemisphere == 0 ? 0 : 1) = true;
+                }
+            }
+            show_dipole(best, !(sides[0] && sides[1]));
+            if (sides[0] && sides[1]) {
+                AnalyzeViewState view = m_session.view();
+                view.hemisphere = "both";
+                view.preset = "dorsal";
+                m_session.set_view(std::move(view));
+            }
+            m_session.set_step("dipoles");
+            push_dipoles_undo("analyze.dipoles.refit", std::format("Refit {} kept dipole{}", count, count == 1 ? "" : "s"), std::move(before), viewBefore);
+            return JSONValue(dipoles_json(m_session));
+        };
+        return plan;
+    });
+
+    //=========================================================================================================
     // Files
     //=========================================================================================================
 
@@ -996,6 +1479,7 @@ void AnalyzeCommands::register_dipole_commands()
             before = *shown;
         }
         const AnalyzeViewState viewBefore = m_session.view();
+        read.kept = before ? before->kept : std::vector<AnalyzeKeptDipole>{};
         const int best = read.best();
         m_session.set_dipoles(std::move(read));
         show_dipole(best, true);

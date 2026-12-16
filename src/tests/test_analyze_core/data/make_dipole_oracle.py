@@ -15,6 +15,19 @@ orientation, amplitude (nAm), goodness of fit (%), khi^2, degrees of freedom and
 the best goodness of fit with its distance to the inner skull, the white-matter vertex nearest to it (hemisphere,
 vertex, distance, aparc label) and its volume label in aparc+aseg and aparc.a2009s+aseg, as the tutorial names it.
 
+"subsets" holds the same fits on subsets of the MEG channels (analyze.dipoles.fit with meg_type and selection), as
+
+    evoked.pick("grad")                                                     # gradiometers only
+    evoked.pick(mne.read_vectorview_selection("Right-temporal", info=evoked.info))   # a region
+
+and "refit" a multi-dipole model of the 'Left Auditory' response (analyze.dipoles.refit): the best dipole of the
+Right-temporal fit from 70 to 90 ms and that of the Left-temporal fit from 95 to 110 ms, their amplitudes fitted together
+to every sample from 50 to 150 ms of all MEG channels. MNE-Python fits one dipole of fixed place and orientation with
+mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori) (kept here for each dipole alone); for both together the
+whitened data and the whitened field of each dipole are taken from inside those fixed fits (mne.dipole._fit_dipole_fixed)
+and the amplitudes are their least-squares fit (numpy.linalg.lstsq), each dipole's share of the goodness of fit
+MNE-Python's _split_gof.
+
 Run from this directory with the pinned reference environment and the MNE sample data in
 resources/data/MNE-sample-data: python make_dipole_oracle.py
 """
@@ -68,6 +81,51 @@ def aparc_names(subject):
     return names
 
 
+SUBSETS = {
+    # key: (condition, channels, tmin, tmax)
+    "left_grad": ("Left Auditory", "grad", 0.07, 0.08),
+    "left_right_temporal": ("Left Auditory", "Right-temporal", 0.07, 0.09),
+    "left_left_temporal": ("Left Auditory", "Left-temporal", 0.095, 0.11),
+    "right_left_temporal": ("Right Auditory", "Left-temporal", 0.07, 0.08),
+}
+REFIT = ("Left Auditory", ["left_right_temporal", "left_left_temporal"], 0.05, 0.15)
+
+
+def subset_evoked(condition, channels):
+    evoked = mne.read_evokeds(AVE, condition=condition, baseline=(None, 0)).pick("meg")
+    if channels == "grad":
+        return evoked.pick("grad")
+    return evoked.pick(mne.read_vectorview_selection(channels, info=evoked.info))
+
+
+def place(pos_head, head_mri, white, labels):
+    mri = apply_trans(head_mri, pos_head)
+    nearest = []
+    for hemi in (0, 1):
+        d = np.linalg.norm(white[hemi] - mri, axis=1)
+        nearest.append((float(d.min()), hemi, int(d.argmin())))
+    dist, hemi, vertex = min(nearest)
+    return mri, {"hemi": hemi, "vertex": vertex, "distance_mm": number(dist * 1000.0), "label": labels[hemi][vertex]}
+
+
+def fixed_fit(evoked, pos, ori):
+    """mne.fit_dipole with a fixed place and orientation, with the whitened data and field it fits."""
+    captured = {"B": []}
+    original = mne.dipole._fit_dipole_fixed
+
+    def spy(min_dist, B_orig, t, guess_rrs, guess_data, *, whitener, **kwargs):
+        captured["G"] = ori @ guess_data["fwd"]
+        captured["B"].append(whitener @ B_orig)
+        return original(min_dist, B_orig, t, guess_rrs, guess_data, whitener=whitener, **kwargs)
+
+    mne.dipole._fit_dipole_fixed = spy
+    try:
+        fixed = mne.fit_dipole(evoked, COV, BEM, TRANS, pos=pos, ori=ori)[0]
+    finally:
+        mne.dipole._fit_dipole_fixed = original
+    return fixed, captured["G"], np.array(captured["B"]).T
+
+
 def main():
     trans = mne.read_trans(TRANS)
     head_mri = trans if trans["from"] == mne.io.constants.FIFF.FIFFV_COORD_HEAD else invert_transform(trans)
@@ -112,7 +170,63 @@ def main():
         }
         print(condition, "best", dip.times[best] * 1000.0, "ms gof", dip.gof[best], "mri", mri[best] * 1000.0, conditions[key]["best"]["nearest_white"], volume)
 
-    oracle = {"mne_version": mne.__version__, "numpy_version": np.__version__, "tmin": TMIN, "tmax": TMAX, "conditions": conditions}
+    from mne.inverse_sparse.mxne_inverse import _split_gof
+
+    subsets = {}
+    fitted = {}
+    for key, (condition, channels, tmin, tmax) in SUBSETS.items():
+        evoked = subset_evoked(condition, channels)
+        good = [c for c in evoked.ch_names if c not in evoked.info["bads"]]
+        dip = mne.fit_dipole(evoked.copy().crop(tmin, tmax), COV, BEM, TRANS)[0]
+        best = int(np.argmax(dip.gof))
+        mri, nearest = place(dip.pos[best], head_mri, white, labels)
+        fitted[key] = dip[best]
+        subsets[key] = {
+            "comment": condition, "channels": channels, "tmin": tmin, "tmax": tmax, "n_channels": len(good),
+            "times_ms": numbers(dip.times * 1000.0),
+            "pos_head_mm": [numbers(p * 1000.0) for p in dip.pos],
+            "ori": [numbers(o) for o in dip.ori],
+            "amplitude_nam": numbers(dip.amplitude * 1e9),
+            "gof": numbers(dip.gof),
+            "best": {"index": best, "time_ms": number(dip.times[best] * 1000.0), "gof": number(dip.gof[best]),
+                     "pos_mri_mm": numbers(mri * 1000.0), "nearest_white": nearest},
+        }
+        print(key, len(good), "channels, best", dip.times[best] * 1000.0, "ms gof", dip.gof[best], "mri", mri * 1000.0, nearest)
+
+    condition, keys, tmin, tmax = REFIT
+    evoked = mne.read_evokeds(AVE, condition=condition, baseline=(None, 0)).pick("meg").crop(tmin, tmax)
+    gains, data, alone = [], None, []
+    for key in keys:
+        dip = fitted[key]
+        fixed, gain, data = fixed_fit(evoked, dip.pos[0], dip.ori[0])
+        gains.append(gain)
+        alone.append({"amplitude_nam": numbers(fixed.data[0] * 1e9), "gof": numbers(fixed.data[1])})
+    gain = np.array(gains).T
+    x = np.linalg.lstsq(gain, data, rcond=None)[0]
+    residual = data - gain @ x
+    total = 100.0 * (1.0 - (residual * residual).sum(0) / (data * data).sum(0))
+    share = _split_gof(data, x, gain)
+    peaks = []
+    for k, key in enumerate(keys):
+        peak = int(np.argmax(np.abs(x[k])))
+        mri, nearest = place(fitted[key].pos[0], head_mri, white, labels)
+        peaks.append({"from": key, "pos_head_mm": numbers(fitted[key].pos[0] * 1000.0), "ori": numbers(fitted[key].ori[0]),
+                      "peak_time_ms": number(evoked.times[peak] * 1000.0), "peak_amplitude_nam": number(x[k, peak] * 1e9),
+                      "pos_mri_mm": numbers(mri * 1000.0), "nearest_white": nearest})
+        print("refit", key, "peak", evoked.times[peak] * 1000.0, "ms", x[k, peak] * 1e9, "nAm", nearest)
+    refit = {
+        "comment": condition, "tmin": tmin, "tmax": tmax, "times_ms": numbers(evoked.times * 1000.0),
+        "dipoles": peaks,
+        "amplitude_nam": [numbers(row * 1e9) for row in x],
+        "gof": [numbers(row) for row in share],
+        "total_gof": numbers(total),
+        "explained_percent": number(100.0 * (1.0 - (residual * residual).sum() / (data * data).sum())),
+        "alone": alone,
+    }
+    print("refit explained", refit["explained_percent"], "% , total gof max", total.max())
+
+    oracle = {"mne_version": mne.__version__, "numpy_version": np.__version__, "tmin": TMIN, "tmax": TMAX, "conditions": conditions,
+              "subsets": subsets, "refit": refit}
     (HERE / "dipole_oracle.json").write_text(json.dumps(oracle) + "\n", encoding="utf-8")
 
 

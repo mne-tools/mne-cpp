@@ -665,6 +665,15 @@ public:
      */
     [[nodiscard]] std::optional<AnalyzeDipolePlace> dipole_place(int index) const;
 
+    /**
+     * @param[in] ecd       A dipole in head coordinates, e.g. a kept one.
+     *
+     * @return Where it lies, as dipole_place() gives it for the dipoles of the step.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] AnalyzeDipolePlace place_of(const ECD& ecd) const;
+
     //=========================================================================================================
     /**
      * Picks a vertex of the subject's cortex: its label, position and MRI voxel; the crosshair moves there.
