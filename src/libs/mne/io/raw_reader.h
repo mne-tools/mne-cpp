@@ -244,6 +244,7 @@ private:
  * | .dat              | read_raw_bci2k()         |
  * | .set              | read_raw_eeglab()        |
  * | .snirf            | read_raw_snirf()         |
+ * | .mefd (directory) | read_raw_mef()           |
  *
  * @param[in] path   The raw data file (for BrainVision its header file).
  *

@@ -1,0 +1,246 @@
+---
+id: mef-reader
+title: "mne::MEFReader"
+sidebar_label: MEFReader
+sidebar_position: 81
+---
+
+# MEFReader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/mef/mef_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/mef/mef_reader.h)
+
+:::info[Python equivalent]
+`mne.io.read_raw_mef` in MNE-Python.
+:::
+
+`#include <mne/io/mef/mef_reader.h>`
+
+```cpp
+class mne::MEFReader
+```
+
+Reads MEF 3.0 sessions: a directory (.mefd) of time series channels (.timd) of segments (.segd), each segment with its metadata (.tmet: sections 1, 2 and 3), its data (.tdat: RED-compressed blocks of range-encoded differences) and the index of its blocks (.tidx), and records (.rdat) of the session, of channels and of segments.
+
+As mne.io.read_raw_mef: the time series channels sorted by name, all sEEG, which must have one sampling frequency and one number of samples; cal is the units conversion factor times the scale of the units to V (uV, mV, ...); meas_date is the earliest start time, utc_offset the GMT offset, description the session description; the records become annotations ("&lt;type&gt;: &lt;text&gt;", with the channel of records of a channel or a segment). The data of the segments follow one another, sample by sample.
+
+Unlike MNE-Python 1.13 (whose values differ there):
+
+- a negative units conversion factor inverts the values, as the MEF 3 specification states (MNE-Python takes it as missing);
+- a record after a time discontinuity is placed at the sample it belongs to: its time from the start of its contiguous run of blocks added to the first sample of that run (MNE-Python counts the gap as if it were data).
+
+Encrypted sessions (AES-128, levels 1 and 2) are read with a level 1 password (technical data: usually section 2 and the data) or a level 2 password (everything: also section 3 with the subject and the recording time offset). Without access to section 3 the times stay offset (de-identified) and the subject is unknown. Blocks whose CRC does not match are read as NaN, as pymef reads them. Video channels are not read.
+
+[`Raw`](/docs/api/core/raw) data of MEF 3.0 sessions.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawReader <|-- MEFReader
+    click RawReader href "../../io/raw-reader/"
+```
+
+---
+
+## Public Methods
+
+### MEFReader()
+
+---
+
+### ~MEFReader()
+
+---
+
+### MEFReader()
+
+---
+
+### operator=()
+
+---
+
+### open(path)
+
+Open and parse the file header.
+
+Must be called before reading data.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Path to the primary data file.
+
+**Returns:**
+
+- *bool* — True if the file was opened and parsed successfully.
+
+---
+
+### info()
+
+**Returns:**
+
+- *[Info](/docs/api/core/info)* — Measurement metadata populated from the native format header.
+
+---
+
+### read_raw_segment(first, last)
+
+Read a segment of raw data.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXf* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### read_raw_segment_double(first, last)
+
+Read a segment of raw data in double precision, which [`RawReaderSource`](/docs/api/io/raw-reader-source) gives its callers.
+
+Formats that store doubles, or whose scaling to SI units MNE-Python does in double precision (EEGLAB, SNIRF), override it so the values are MNE-Python's; the default widens `read_raw_segment()`.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *long* — Number of samples per channel in the whole recording.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *float* — Sampling frequency in Hz.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — Number of measurement channels (rows returned by read_raw_segment).
+
+---
+
+### format_name()
+
+**Returns:**
+
+- *std::string_view* — Human-readable format name (e.g. "EDF", "BrainVision").
+
+---
+
+### supports_extension(extension)
+
+**Parameters:**
+
+- **extension** : *std::string_view*
+  File extension including the dot (e.g. ".edf", ".vhdr"), in any letter case.
+
+**Returns:**
+
+- *bool* — True if this reader supports the extension.
+
+---
+
+### load(path, password)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The session directory (.mefd).
+
+- **password** : *std::string_view*
+  Empty for an unencrypted session, else its level 1 or level 2 password.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the session cannot be read: Io if it is no directory, Format if it is damaged, InvalidArgument for a wrong password or for channels of different sampling frequencies or lengths, Unsupported for parts encrypted beyond the access of the password.
+
+---
+
+### annotations()
+
+**Returns:**
+
+- *const [Annotations](/docs/api/core/annotations) &* — The records of the session as annotations (onsets from the first sample).
+
+---
+
+### subject()
+
+**Returns:**
+
+- *const [MEFSubject](/docs/api/io/mef-subject) &* — The subject of section 3.
+
+---
+
+### accessLevel()
+
+**Returns:**
+
+- *int* — The access level of the password: 0 (none), 1 or 2.
+
+---
+
+### calibrations()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The calibration of each channel in double precision ([`Info`](/docs/api/core/info) holds it as float).
+
+---
+
+### readNativeSamples(channel, first, last)
+
+The samples of a channel as the file stores them (pymef's read_ts_channels_sample): the decoded integers, NaN for RED NaN and for blocks that cannot be read.
+
+**Parameters:**
+
+- **channel** : *int*
+  The channel (an index of `info()`.chs).
+
+- **first** : *long*
+  The first sample (0-based, inclusive).
+
+- **last** : *long*
+  The last sample (exclusive).
+
+**Returns:**
+
+- *std::vector&lt; double &gt;* — The samples; empty for an invalid channel or range.
+
+---
+
+## Example
+
+No example of its own: The RawReader of MEF 3.0 sessions, which read_raw() opens like every other format; compared with MNE-Python's read_raw_mef (pymef) in test_io_mef_python.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

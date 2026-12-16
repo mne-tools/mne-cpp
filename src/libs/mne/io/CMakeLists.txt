@@ -40,6 +40,7 @@ set(SOURCES
     hdf5/hdf5_value.cpp
     hdf5/hdf5_writer.cpp
     matlab/matlab_file.cpp
+    mef/mef_reader.cpp
     snirf/snirf_reader.cpp
     raw_reader.cpp
     bci2000/bci2000_reader.cpp
@@ -94,6 +95,7 @@ set(HEADERS
     hdf5/hdf5_value.h
     hdf5/hdf5_writer.h
     matlab/matlab_file.h
+    mef/mef_reader.h
     snirf/snirf_reader.h
     bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h

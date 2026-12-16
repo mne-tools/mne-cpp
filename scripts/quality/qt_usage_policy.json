@@ -1226,6 +1226,9 @@
       "test_io_hdf5_fuzz": {
         "qt_free": true
       },
+      "test_io_mef_python": {
+        "qt_free": true
+      },
       "test_io_read_raw": {
         "qt_free": true
       },

@@ -538,6 +538,46 @@
         "src/tests/test_io_hdf5/data/mnecpp_written_oracle.json": "7b5c11bd449c583d477934b68928b80752e2e637e8e3d9f8a9e21b98b58c324b"
       }
     },
+    "test_io_mef_python": {
+      "generators": [
+        "src/tests/test_io_mef_python/data/make_mef_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tdat": "d5c14a0984fb627148d5f877393b6a700b6af0bc26fcc52b93f7de19fe29005d",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tidx": "64100e3ea4e2738235b0c55bb2c27be52b30d489f95339af44b0718d8e9db880",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH1.timd/RH1-000000.segd/RH1-000000.tmet": "075cf9202a0cbb025fbc38cf09eaf02f3cafbdaeb62a33af9efc9b0b52e34777",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tdat": "13207707e3c8a7343f9d29d46ae6ab9d2226b7333f461d134163ec613051f2cf",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tidx": "9692f766edf11101f075990fbd2b8bea4342e354f1c14e5ecf98ea14bf2d5a7e",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/RH2.timd/RH2-000000.segd/RH2-000000.tmet": "753e29960d8d1b15d04f0dd9eb2dab587cf118eb597d39b5c6b59f97c8a8043a",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/encrypted.rdat": "5bcc07c754dba264d77ea4024adf0134b2770c49c35e9dc3d412be06b8b8905a",
+        "src/tests/test_io_mef_python/data/encrypted.mefd/encrypted.ridx": "445e393bc947227ec6fd2ec4e49a7b2bdc84fa96a535302556b0f1c0303734e2",
+        "src/tests/test_io_mef_python/data/mef_oracle.json": "3788ae505112cf418a857a156ecab41922f103528da9a9e7e0d706b771315356",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tdat": "63e0350af3f8152ef7c8fb12c13c4acc2bfb912511711a9bc38d67a203948745",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tidx": "e7b6e8b3ed39220872836e1c048c544801578d52798dc689f59e9b11349de482",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000000.segd/ECG-000000.tmet": "cca7012e95d104d3585851d757629b8e2b921581cb599a17df8310e980530df1",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tdat": "8a8154cb9b378e355c4ae7a096d98608f01408f51bb0defb38f7d36eaaac3a0c",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tidx": "bc21a928d42b75e36619a46391136ced13b82c923ead47d33b919902399dad81",
+        "src/tests/test_io_mef_python/data/plain.mefd/ECG.timd/ECG-000001.segd/ECG-000001.tmet": "c61ee03928e2d4d861807a1c8ec1560ddaf4d26a1f5bbe443a9b39993b0a8d63",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tdat": "1032efc9747caa11ad32cc8b9a8faf992a19fd2d77eaa759a023ac93da989b1d",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tidx": "1dbc5d45ef8126c29872e40372a576cdb8811d89731d0d9e9666fd16d15dab9c",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000000.segd/LA1-000000.tmet": "c545fe76f14a9f8135d282b5a3441461a6e1ac777d6fa8b59864e71c02d0c561",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.rdat": "6ac74f1d249db2586333ff15d460d271cfee84763c13d2235394eae895e093f2",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.ridx": "4c81cae23b4d28828719e708331f78b8d0caba7bba72cc701265ae135eafab93",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tdat": "9e3cb1a1c7ed24698ef92260a1f3487d417a750ea493538172e2d145f9e1a408",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tidx": "98b3c8fe5a27cc9272fb57961086a178fed15dce5aa342d6d7c3d74e8479b7e6",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA1.timd/LA1-000001.segd/LA1-000001.tmet": "db9b8b77fbdcbc95e3ff43aa279fcc9707deec14904202453453dd305ab731ca",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tdat": "d37b035d91fb678343bdc9c0b2da186ebea64b4d1cf68e88b72fcc60f3243a65",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tidx": "598be29efaacc0e5f9e159fb7d0cb02fe74ddb6a953232b6c498265b5e944055",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000000.segd/LA2-000000.tmet": "4140335da95e02e86c1ccf71560db0531735bf561016906c06e34ac7221e136b",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tdat": "5a1270c1687156211d449ede11c9f427ddc424185a5712e58b186b90b0e26315",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tidx": "4de09c47f45893122dc52bec192fb7cd8daf8b167c2aba201d56c803d41e9544",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2-000001.segd/LA2-000001.tmet": "f7ae69d2a8e18fa60393ef8da13c8f88b7fa45017c5ecf97419987cc62fdc2b5",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2.rdat": "2a3fcd5de2625ef020ee531e4941a7ab364203dbb05b0583f97d77f7202307ab",
+        "src/tests/test_io_mef_python/data/plain.mefd/LA2.timd/LA2.ridx": "fc7ca851a1a5c49e1dce3762d061dcbff1c104639f518ec46fa5119a98706744",
+        "src/tests/test_io_mef_python/data/plain.mefd/plain.rdat": "59ced0acff841766eec3f6747936c4f648f20694da5e9339d768b5e4b7557402",
+        "src/tests/test_io_mef_python/data/plain.mefd/plain.ridx": "bdfa70191b411b1d4c6e15cbfd22f98eb4164d1abb474646e237e319c456e8f7"
+      }
+    },
     "test_io_snirf_python": {
       "generators": [
         "src/tests/test_io_snirf_python/data/make_snirf_oracle.py"

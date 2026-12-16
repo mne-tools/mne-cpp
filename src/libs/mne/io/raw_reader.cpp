@@ -20,6 +20,7 @@
 #include "edf/edf_reader.h"
 #include "eeglab/eeglab_reader.h"
 #include "fiff/fiff_raw_io.h"
+#include "mef/mef_reader.h"
 #include "snirf/snirf_reader.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -160,7 +161,9 @@ mne::Expected<Raw> mne::open_raw(std::unique_ptr<RawReader> reader, const std::f
 
 mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
 {
-    const std::string extension = mne::utf8_from_path(path.extension());
+    // a directory (a MEF 3 session) may be named with a trailing separator
+    const std::filesystem::path named = path.has_filename() ? path : path.parent_path();
+    const std::string extension = mne::utf8_from_path(named.extension());
     if (mne::iequals(extension, ".fif")) {
         return mne::read_raw_fif(path);
     }
@@ -182,5 +185,8 @@ mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
     if (mne::iequals(extension, ".snirf")) {
         return mne::read_raw_snirf(path);
     }
-    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set, .snirf)", mne::utf8_from_path(path));
+    if (mne::iequals(extension, ".mefd")) {
+        return mne::read_raw_mef(path);
+    }
+    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set, .snirf, .mefd)", mne::utf8_from_path(path));
 }

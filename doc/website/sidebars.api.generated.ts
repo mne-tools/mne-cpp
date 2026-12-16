@@ -119,7 +119,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/eeglab-epochs',
         'api/io/eeglab-options',
         'api/io/snirf-reader',
-        'api/io/matlab-value'
+        'api/io/matlab-value',
+        'api/io/mef-reader',
+        'api/io/mef-subject'
       ],
     },
     {
@@ -526,7 +528,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/command-line-value-info',
         'api/base/sha512',
         'api/base/tar-extraction',
-        'api/base/running-process'
+        'api/base/running-process',
+        'api/base/aes128'
       ],
     },
     {

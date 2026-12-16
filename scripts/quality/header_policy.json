@@ -57,6 +57,7 @@
       "hdf5/hdf5_value.h": "Opt-in HDF5 (TASK 29, D66): the typed values of HDF5 datasets and attributes, which only the programs that read or write HDF5 include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_writer.h": "Opt-in HDF5 (TASK 29, D66): the writer of HDF5 files, which only the programs that write HDF5 include; it keeps the access header within its ceiling.",
       "matlab/matlab_file.h": "Opt-in MATLAB v7.3 MAT-files (TASK 29, T29.3): the variables of MAT-files in HDF5, which only the programs that read them include; it keeps the access header within its ceiling.",
+      "mef/mef_reader.h": "Opt-in MEF 3 reader (mne.io.read_raw_mef): MEF 3.0 sessions, which read_raw() opens for every program and only the programs that read their records, subject or native samples include; it keeps the access header within its ceiling.",
       "snirf/snirf_reader.h": "Opt-in SNIRF (TASK 29, T29.3): fNIRS recordings in SNIRF files, which read_raw() opens for every program and only the programs that write SNIRF include; it keeps the access header within its ceiling."
     },
     "mne_ml": {
