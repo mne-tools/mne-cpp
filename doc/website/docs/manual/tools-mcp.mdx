@@ -35,7 +35,7 @@ roots the user gives the gateway.
 ```bash
 mne_mcp [--name <text>] [--read-root <dir>]... [--write-root <dir>]... [--idle <s>] [--tool-timeout <s>]
         [--tools-dir <dir> | --no-tools] [--tool <file>]... [--manifest <file>] [--apps-dir <dir>]... [--no-apps]
-        [--scan <mne_scan>] [--poll <ms>] [--timeout <s>] [--no-cache]
+        [--scan <mne_scan>] [--poll <ms>] [--timeout <s>] [--no-cache] [--log <file>]
 mne_mcp --list-tools
 mne_mcp --clients
 mne_mcp --add-to <client>... [--read-root <dir>]... [--write-root <dir>]... [--dry-run]
@@ -66,6 +66,7 @@ closes. Logs go to standard error.
 | `--no-apps` | Neither describes nor starts the applications of the manifest |
 | `--list-tools` | Writes the tools, as `tools/list` returns them, as JSON to standard output and exits |
 | `--no-cache` | Neither reads nor writes the remembered registries and tool descriptions (see [Tools](#tools)) |
+| `--log <file>` | Appends one JSON line per tool call to the file: `time`, `tool`, `arguments`, `seconds`, `ok` and the `error` (`code`, `message`, `hint`) or the structured `result`, with the `instance` and `command` that answered. The agent runner of the workflow scenarios reads its metrics from it |
 | `--clients` | Writes the MCP clients (their configuration files and whether they have the server `mne`) and the agent consent as JSON and exits |
 | `--add-to <client>` | Writes the server `mne` (this `mne_mcp`, with the `--read-root` and `--write-root` given) into the configuration file of a client and exits: `claude-desktop`, `claude-code`, `vscode`, `cursor`, `lmstudio` or `all` (every client found); may be repeated |
 | `--remove-from <client>` | Removes the server `mne` of MNE-CPP from the configuration file of a client and exits; may be repeated |

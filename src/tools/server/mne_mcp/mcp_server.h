@@ -23,6 +23,12 @@
  * 2026-07-28 client declares it in its per-request capabilities: tools/call returns a task at once, and tasks/get,
  * tasks/update and tasks/cancel follow it. Otherwise the call answers when it is done; a request with a progressToken
  * receives notifications/progress meanwhile, in both eras.
+ *
+ * With a call log (Options::call_log, `mne_mcp --log <file>`) every tools/call appends one JSON line when it ends:
+ * {"time": its start (ISO 8601), "tool", "arguments", "seconds", "ok", and "error" {"code", "message", "hint"} when it
+ * failed or "result" (the structured result) when it did not; "instance" and "command" when an application answered,
+ * "cancelled" when the client cancelled it or went away before the answer}. The agent runner of the workflow
+ * scenarios reads its metrics from it.
  */
 
 #ifndef MNE_MCP_MCP_SERVER_H
@@ -42,6 +48,8 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <istream>
 #include <map>
 #include <memory>
@@ -71,9 +79,10 @@ public:
     /** @brief How the server introduces itself. */
     struct Options
     {
-        std::string name{"mne-mcp"};  /**< serverInfo name. */
-        std::string title{"MNE-CPP"}; /**< serverInfo title. */
-        std::string version{};        /**< serverInfo version. */
+        std::string name{"mne-mcp"};      /**< serverInfo name. */
+        std::string title{"MNE-CPP"};     /**< serverInfo title. */
+        std::string version{};            /**< serverInfo version. */
+        std::filesystem::path call_log{}; /**< When set, one JSON line per tools/call is appended to it (log_call()). */
     };
 
     //=========================================================================================================
@@ -100,6 +109,9 @@ public:
      * @param[in] out   Standard output.
      */
     void run(std::istream& in, std::FILE* out);
+
+    /** @return Whether the call log of Options::call_log could be opened; false without one. */
+    [[nodiscard]] bool logs_calls() const;
 
     /** @return The protocol revisions the server speaks, newest first. */
     [[nodiscard]] static std::vector<std::string> supported_versions();
@@ -149,6 +161,7 @@ private:
     void send_error(const mne::JSONValue& id, int code, std::string_view message, const mne::JSONObject& data = {});
     void notify(const Subscription& subscription, std::string_view method, mne::JSONObject params);
     void reap_workers(bool all);
+    void log_call(const mne::JSONObject& entry);
     [[nodiscard]] mne::JSONObject capabilities() const;
     [[nodiscard]] mne::JSONObject server_info() const;
 
@@ -158,6 +171,9 @@ private:
 
     std::mutex m_outMutex;
     std::FILE* m_out = nullptr;
+
+    std::mutex m_logMutex; /**< m_log. */
+    std::ofstream m_log;   /**< The call log, when Options::call_log is set. */
 
     std::mutex m_mutex; /**< The members below. */
     std::map<std::string, Subscription> m_subscriptions;

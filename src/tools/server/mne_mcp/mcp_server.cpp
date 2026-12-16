@@ -22,7 +22,10 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <expected>
 #include <format>
+#include <ios>
 #include <string>
 #include <utility>
 
@@ -93,6 +96,42 @@ std::string text_of(const JSONArray& array)
     return JSONDocument(array).to_json(JSONDocument::Compact);
 }
 
+/**
+ * @return The line of the call log for a tools/call that started at @p started and took @p seconds: whether it
+ * failed and why, or its structured result.
+ */
+JSONObject call_log_entry(const std::string& started, const std::string& name, const JSONObject& arguments, double seconds,
+                          const std::expected<JSONObject, MCPProtocolError>& called, bool cancelled)
+{
+    JSONObject entry{{"time", started}, {"tool", name}, {"arguments", arguments}, {"seconds", seconds}};
+    if (!called) {
+        entry.insert("ok", false);
+        entry.insert("error", JSONObject{{"code", std::format("rpc_{}", called.error().code)}, {"message", called.error().message}, {"hint", ""}});
+    } else {
+        const JSONObject structured = (*called)["structuredContent"].to_object(JSONObject());
+        const bool failed = (*called)["isError"].to_bool(false) || structured.contains("error");
+        entry.insert("ok", !failed);
+        if (failed) {
+            JSONObject error = structured["error"].to_object(JSONObject());
+            if (error.empty()) {
+                error = JSONObject{{"code", "error"}, {"message", (*called)["content"][0]["text"].to_std_string()}, {"hint", ""}};
+            }
+            entry.insert("error", error);
+        } else if (structured.contains("result")) {
+            entry.insert("result", structured["result"]);
+        }
+        for (const char* key : {"instance", "command", "truncated"}) {
+            if (structured.contains(key)) {
+                entry.insert(key, structured[key]);
+            }
+        }
+    }
+    if (cancelled) {
+        entry.insert("cancelled", true);
+    }
+    return entry;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -106,6 +145,9 @@ MCPServer::MCPServer(MCPInstanceHub& hub, MCPToolCatalog& catalog, Options optio
 {
     m_toolsText = text_of(m_catalog.tools());
     m_resourcesText = text_of(m_catalog.resources());
+    if (!m_options.call_log.empty()) {
+        m_log.open(m_options.call_log, std::ios::binary | std::ios::app);
+    }
     m_hub.set_listener([this](MCPHubEvent event, const std::string& instance) { on_hub(event, instance); });
 }
 
@@ -115,6 +157,13 @@ MCPServer::~MCPServer()
 {
     m_hub.set_listener(nullptr);
     reap_workers(true);
+}
+
+//=============================================================================================================
+
+bool MCPServer::logs_calls() const
+{
+    return m_log.is_open();
 }
 
 //=============================================================================================================
@@ -383,6 +432,8 @@ void MCPServer::call_tool(const JSONValue& id, const JSONObject& params)
         m_active[key] = cancelled;
     }
     std::thread thread([this, id, name, params, progressToken, cancelled, done, key, taskId] {
+        const std::string started = now_text();
+        const auto clock = std::chrono::steady_clock::now();
         MCPCallContext context;
         context.cancelled = cancelled.get();
         context.progress = [this, &progressToken, &taskId](double progress, double total, std::string_view message) {
@@ -399,7 +450,12 @@ void MCPServer::call_tool(const JSONValue& id, const JSONObject& params)
                 }
             }
         };
-        const auto called = m_catalog.call(name, params["arguments"].to_object(JSONObject()), context);
+        const JSONObject arguments = params["arguments"].to_object(JSONObject());
+        const auto called = m_catalog.call(name, arguments, context);
+        if (logs_calls()) {
+            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - clock).count();
+            log_call(call_log_entry(started, name, arguments, seconds, called, cancelled->load()));
+        }
         if (!taskId.empty()) {
             const std::lock_guard lock(m_mutex);
             if (const auto it = m_tasks.find(taskId); it != m_tasks.end() && it->second.status == "working") {
@@ -562,6 +618,15 @@ void MCPServer::notify(const Subscription& subscription, std::string_view method
         params.insert("_meta", JSONObject{{kSubscriptionKey, subscription.id}});
     }
     send(JSONObject{{"jsonrpc", "2.0"}, {"method", method}, {"params", std::move(params)}});
+}
+
+//=============================================================================================================
+
+void MCPServer::log_call(const JSONObject& entry)
+{
+    const std::lock_guard lock(m_logMutex);
+    m_log << text_of(entry) << '\n';
+    m_log.flush();
 }
 
 //=============================================================================================================

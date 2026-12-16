@@ -557,6 +557,7 @@ public:
     void servesTheInitializeHandshake();
     void generatesToolsFromTheRegistry();
     void observesAndIsRefusedUntilGranted();
+    void logsToolCalls();
     void addressesControlsParametersAndCommands();
     void reportsRegistryChangesAndResourceUpdates();
     void waitsAndCancels();
@@ -968,6 +969,56 @@ void TestMneMcp::observesAndIsRefusedUntilGranted()
     MNE_COMPARE(changes.front().client.name, std::string("assistant"));
     MNE_COMPARE(changes.back().params["label"].to_std_string(), std::string("agent says"));
     MNE_COMPARE(gateway.finish(), 0);
+}
+
+//=============================================================================================================
+
+void TestMneMcp::logsToolCalls()
+{
+    // A folder that does not exist cannot hold the log
+    MNE_COMPARE(run_tool({"--no-cache", "--log", utf8_from_path(m_dir.path() / "missing" / "calls.jsonl")}).exit_code, 2);
+
+    FakeApplication application("mne_fake");
+    MNE_VERIFY(application.ok());
+    const std::filesystem::path log = m_dir.path() / "calls.jsonl";
+    std::error_code error;
+    std::filesystem::remove(log, error);
+    Gateway gateway;
+    MNE_VERIFY(gateway.start({"--no-cache", "--log", utf8_from_path(log)}));
+    MNE_COMPARE(gateway.call("mne_observe", JSONObject{{"action", "status"}})["isError"].to_bool(true), false);
+    MNE_COMPARE(error_code(gateway.call("mne_acquisition", JSONObject{{"action", "start"}})), std::string("forbidden"));
+    MNE_COMPARE(error_code(gateway.call("mne_instances", JSONObject{{"action", "nothing"}})), std::string("invalid_params"));
+    MNE_COMPARE(gateway.finish(), 0);
+
+    // One line per call, in the order they ended: the first answered with its result, the others with their errors
+    const StringList lines = split(read_text_file(log).value_or(""), '\n', true);
+    MNE_COMPARE(lines.size(), std::size_t{3});
+    std::vector<JSONObject> entries;
+    for (const std::string& line : lines) {
+        entries.push_back(JSONDocument::from_json(line).object());
+    }
+    MNE_COMPARE(entries[0]["tool"].to_std_string(), std::string("mne_observe"));
+    MNE_COMPARE(entries[0]["arguments"]["action"].to_std_string(), std::string("status"));
+    MNE_COMPARE(entries[0]["ok"].to_bool(false), true);
+    MNE_COMPARE(entries[0]["result"]["state"].to_std_string(), std::string("ready"));
+    MNE_COMPARE(entries[0]["instance"].to_std_string(), application.id());
+    MNE_COMPARE(entries[0]["command"].to_std_string(), std::string("observe.status"));
+    MNE_VERIFY(entries[0]["seconds"].to_double(-1.0) >= 0.0);
+    MNE_VERIFY(!entries[0]["time"].to_string().empty());
+    MNE_VERIFY(!entries[0].contains("error"));
+    MNE_COMPARE(entries[1]["ok"].to_bool(true), false);
+    MNE_COMPARE(entries[1]["error"]["code"].to_std_string(), std::string("forbidden"));
+    MNE_VERIFY(!entries[1]["error"]["message"].to_string().empty());
+    MNE_VERIFY(!entries[1].contains("result"));
+    MNE_COMPARE(entries[2]["tool"].to_std_string(), std::string("mne_instances"));
+    MNE_COMPARE(entries[2]["error"]["code"].to_std_string(), std::string("invalid_params"));
+
+    // A second gateway on the same log appends
+    Gateway again;
+    MNE_VERIFY(again.start({"--no-cache", "--log", utf8_from_path(log)}));
+    MNE_COMPARE(again.call("mne_observe", JSONObject{{"action", "status"}})["isError"].to_bool(true), false);
+    MNE_COMPARE(again.finish(), 0);
+    MNE_COMPARE(split(read_text_file(log).value_or(""), '\n', true).size(), std::size_t{4});
 }
 
 //=============================================================================================================
@@ -1659,4 +1710,4 @@ void TestMneMcp::reportsBrokenToolsAndApplications()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMneMcp, MNE_TEST(commandLine), MNE_TEST(configuresClients), MNE_TEST(listsToolsWithoutApplications), MNE_TEST(checksProtocolVersionsAndMessages), MNE_TEST(servesTheInitializeHandshake), MNE_TEST(generatesToolsFromTheRegistry), MNE_TEST(observesAndIsRefusedUntilGranted), MNE_TEST(addressesControlsParametersAndCommands), MNE_TEST(reportsRegistryChangesAndResourceUpdates), MNE_TEST(waitsAndCancels), MNE_TEST(choosesAmongSeveralApplications), MNE_TEST(remembersRegistries), MNE_TEST(agentControlsTheScanService), MNE_TEST(describesItselfAndOffersTheTools), MNE_TEST(refusesToolsWithoutConsent), MNE_TEST(reportsProgressAndServesTasks), MNE_TEST(startsApplicationsOnDemand), MNE_TEST(leavesTheUsersInstanceAlone), MNE_TEST(reportsBrokenToolsAndApplications))
+MNE_TEST_MAIN(TestMneMcp, MNE_TEST(commandLine), MNE_TEST(configuresClients), MNE_TEST(listsToolsWithoutApplications), MNE_TEST(checksProtocolVersionsAndMessages), MNE_TEST(servesTheInitializeHandshake), MNE_TEST(generatesToolsFromTheRegistry), MNE_TEST(observesAndIsRefusedUntilGranted), MNE_TEST(logsToolCalls), MNE_TEST(addressesControlsParametersAndCommands), MNE_TEST(reportsRegistryChangesAndResourceUpdates), MNE_TEST(waitsAndCancels), MNE_TEST(choosesAmongSeveralApplications), MNE_TEST(remembersRegistries), MNE_TEST(agentControlsTheScanService), MNE_TEST(describesItselfAndOffersTheTools), MNE_TEST(refusesToolsWithoutConsent), MNE_TEST(reportsProgressAndServesTasks), MNE_TEST(startsApplicationsOnDemand), MNE_TEST(leavesTheUsersInstanceAlone), MNE_TEST(reportsBrokenToolsAndApplications))

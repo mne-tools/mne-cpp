@@ -229,6 +229,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"write-root"}, "Folder command-line tools may write in; may be repeated. Without one no tool that writes runs.", "dir", "", CommandLineValueInfo{.type = CommandLineType::Path, .path = CommandLinePathRole::Input, .repeatable = true}});
     parser.add_option({{"idle"}, "Seconds after which an idle application the gateway started is stopped (default 600).", "s", "600", CommandLineValueInfo::number(0)});
     parser.add_option({{"tool-timeout"}, "Seconds a command-line tool may run (default 3600).", "s", "3600", CommandLineValueInfo::number(0)});
+    parser.add_option({{"log"}, "Append one JSON line per tool call to this file: the tool, its arguments, the seconds it took and its result or its error (code, message, hint).", "file", "", CommandLineValueInfo::output_file()});
     parser.add_option({{"clients"}, "Write the MCP clients (their configuration files and whether they have the server \"mne\") and the agent consent as JSON and exit.", "", ""});
     CommandLineValueInfo clientNames = CommandLineValueInfo::one_of({"claude-desktop", "claude-code", "vscode", "cursor", "lmstudio", "all"});
     clientNames.repeatable = true;
@@ -401,7 +402,11 @@ int main(int argc, char* argv[])
     }
 
     {
-        MCPServer server(hub, catalog, MCPServer::Options{.name = "mne-mcp", .title = "MNE-CPP", .version = MNE_CPP_VERSION});
+        MCPServer server(hub, catalog,
+                         MCPServer::Options{.name = "mne-mcp", .title = "MNE-CPP", .version = MNE_CPP_VERSION, .call_log = path_from_utf8(parser.value("log"))});
+        if (parser.is_set("log") && !server.logs_calls()) {
+            return usage_error(std::format("--log '{}' cannot be written", parser.value("log")));
+        }
         hub.start_watching(std::chrono::milliseconds(poll));
         applications.start_reaper(std::min(std::chrono::milliseconds(std::chrono::seconds(1)), milliseconds(idle) / 2));
         std::ios::sync_with_stdio(false);
