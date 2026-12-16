@@ -9,7 +9,8 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     July, 2012
- * @brief    Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection.
+ * @brief    Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection, and epochs
+ *           saved by MNE-Python (-epo.fif).
  */
 
 //=============================================================================================================
@@ -19,6 +20,7 @@
 #include <math.h>
 #include <mne/base/base.h>
 #include <mne/core/core.h>
+#include <mne/io/fiff/fiff_epochs_io.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 
@@ -67,6 +69,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"pickAll"}, "Pick all channels.", "pickAll", "false"});
     parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
     parser.add_option({{"destComps"}, "<Destination> of the compensator which is to be calculated.", "destination", "0"});
+    parser.add_option({{"epo"}, "Epochs saved by MNE-Python (an -epo.fif <file>).", "file", MNE_EPOCHS_FILE});
 
     parser.process(argc, argv, "ex_read_epochs", MNE_CPP_VERSION);
 
@@ -146,6 +149,17 @@ int main(int argc, char* argv[])
         }
     }
     Log::info("Read {} epochs of event {}, {} rejected.", data.size(), event, data.size() - kept.size());
+
+    // Epochs MNE-Python saved with mne.Epochs.save, read as mne.read_epochs reads them: data, events, event ids, metadata
+    if (const Expected<EpochsFile> saved = read_epochs(path_from_utf8(parser.value("epo")))) {
+        std::string names;
+        for (const auto& [name, id] : saved->eventId) {
+            names += std::format("{}{} = {}", names.empty() ? "" : ", ", name, id);
+        }
+        Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->events.rows(), saved->info.nchan, saved->tmin, saved->tmax, names);
+    } else {
+        Log::warning("{}", saved.error().what());
+    }
     if (kept.empty()) {
         return 0;
     }

@@ -1878,7 +1878,7 @@
     {
       "name": "ex_read_epochs",
       "title": "Read epochs from a raw recording",
-      "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection",
+      "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection, and epochs saved by MNE-Python (-epo.fif)",
       "url": "/docs/examples/core/ex_read_epochs/",
       "library": "core",
       "libraries": [
@@ -2443,7 +2443,7 @@
           "name": "ex_read_epochs",
           "start": false,
           "title": "Read epochs from a raw recording",
-          "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection",
+          "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection, and epochs saved by MNE-Python (-epo.fif)",
           "url": "/docs/examples/core/ex_read_epochs/"
         },
         {

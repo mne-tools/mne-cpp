@@ -30,6 +30,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    MNE_EPOCHS_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_io_epochs_python/data/sample-epo.fif")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE
     WIN32_EXECUTABLE FALSE
