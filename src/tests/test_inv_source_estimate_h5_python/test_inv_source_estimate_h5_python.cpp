@@ -58,6 +58,8 @@
 #include <format>
 #include <functional>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -241,6 +243,25 @@ std::vector<std::pair<std::string, SourceEstimate>> written_estimates()
     return out;
 }
 
+/**
+ * Row and column of the largest value, the first in column order as Eigen's maxCoeff(&row, &col); GCC 14 at -O3 takes
+ * that one on a dynamic matrix for reading an uninitialised result (-Wmaybe-uninitialized).
+ */
+std::pair<Eigen::Index, Eigen::Index> largest_at(const Eigen::MatrixXd& m)
+{
+    Eigen::Index row = 0;
+    Eigen::Index col = 0;
+    for (Eigen::Index c = 0; c < m.cols(); ++c) {
+        for (Eigen::Index r = 0; r < m.rows(); ++r) {
+            if (m(r, c) > m(row, col)) {
+                row = r;
+                col = c;
+            }
+        }
+    }
+    return {row, col};
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -292,9 +313,7 @@ void TestInvSourceEstimateH5Python::peakLandsOnSuperiorTemporalGyrus()
         const JSONDocument oracle = load("stc_oracle.json");
         const JSONObject& peak = oracle.object()["estimates"].to_object()["surface-stc.h5"].to_object()["peak"].to_object();
         const SourceEstimate stc = read_source_estimate_h5(kData / "surface-stc.h5").value();
-        Eigen::Index row = 0;
-        Eigen::Index col = 0;
-        stc.data.cwiseAbs().maxCoeff(&row, &col);
+        auto [row, col] = largest_at(stc.data.cwiseAbs());
         const int vertex = stc.vertices[static_cast<std::size_t>(row)].value();
         MNE_COMPARE(vertex, static_cast<int>(peak["vertex"].to_integer()));
         MNE_COMPARE(static_cast<std::int64_t>(row), peak["row"].to_integer());
@@ -315,7 +334,7 @@ void TestInvSourceEstimateH5Python::peakLandsOnSuperiorTemporalGyrus()
         for (Eigen::Index v = 0; v < norm.rows(); ++v) {
             norm.row(v) = vector.data.middleRows(3 * v, 3).colwise().norm();
         }
-        norm.maxCoeff(&row, &col);
+        std::tie(row, col) = largest_at(norm);
         MNE_COMPARE(vector.vertices[static_cast<std::size_t>(row)].value(), static_cast<int>(magnitude["vertex"].to_integer()));
         MNE_COMPARE(static_cast<std::int64_t>(col), magnitude["time_index"].to_integer());
         MNE_VERIFY(std::abs(norm(row, col) - magnitude["value"].to_double()) <= 1e-12 * magnitude["value"].to_double());
