@@ -605,7 +605,19 @@ void TestLauncherBackground::sleepsWithoutCpuAndStopsCleanly()
             const UpdateSchedule schedule = LauncherBackgroundState::read(stateFile).schedule;
             return schedule.last_check != UpdateSchedule::Clock::time_point{} || schedule.last_error == "offline";
         };
-        MNE_TRY_VERIFY_WITH_TIMEOUT(background.pid() > 0 && LauncherBackgroundState::read(stateFile).pid == background.pid(), 30000);
+        const auto started = [&background, &stateFile]() {
+            return background.pid() > 0 && LauncherBackgroundState::read(stateFile).pid == background.pid();
+        };
+        const auto takenOver = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+        while (!started() && std::chrono::steady_clock::now() < takenOver) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!started()) {
+            const std::string state = read_text_file(stateFile).value_or("(no state file)");
+            const std::int64_t pid = background.pid();
+            const ProcessResult& ended = background.stop();
+            MNE_FAIL(std::format("the background process (pid {}) did not take over within 30 s; state: {}; output: {}; errors: {}", pid, state, ended.std_out, ended.std_err));
+        }
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
         while (!checked() && std::chrono::steady_clock::now() < until) {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));

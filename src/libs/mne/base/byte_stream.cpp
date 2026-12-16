@@ -22,6 +22,11 @@
 #ifdef _WIN32
 #include <io.h>
 #include <share.h>
+// std::min and std::max of this file, not the macros of windows.h
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #else
 #include <unistd.h>
 #endif
@@ -83,6 +88,49 @@ std::FILE* openFile(const std::filesystem::path& path, FileByteStream::Mode mode
 #else
     const auto* flags = mode == FileByteStream::Mode::Read ? "rb" : (mode == FileByteStream::Mode::Write ? "w+b" : "r+b");
     return std::fopen(path.c_str(), flags);
+#endif
+}
+
+/**
+ * The whole content of @p path. On Windows the file is opened with every sharing mode, delete included, so that a
+ * writer can replace it (write a temporary file, rename it over) while it is read, as on POSIX systems.
+ */
+Expected<std::vector<std::byte>> read_whole_file(const std::filesystem::path& path)
+{
+#ifdef _WIN32
+    HANDLE handle = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return std::unexpected(Error(ErrorCode::Io, std::format("cannot open {}", utf8_from_path(path))));
+    }
+    std::vector<std::byte> content;
+    LARGE_INTEGER size{};
+    bool ok = GetFileSizeEx(handle, &size) != 0 && size.QuadPart >= 0;
+    if (ok) {
+        content.resize(static_cast<std::size_t>(size.QuadPart));
+        std::size_t done = 0;
+        while (ok && done < content.size()) {
+            const DWORD wanted = static_cast<DWORD>(std::min<std::size_t>(content.size() - done, 1u << 30));
+            DWORD got = 0;
+            ok = ReadFile(handle, content.data() + done, wanted, &got, nullptr) != 0 && got > 0;
+            done += got;
+        }
+    }
+    CloseHandle(handle);
+    if (!ok) {
+        return std::unexpected(Error(ErrorCode::Io, std::format("cannot read {}", utf8_from_path(path))));
+    }
+    return content;
+#else
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file) {
+        return std::unexpected(Error(ErrorCode::Io, std::format("cannot open {}", utf8_from_path(path))));
+    }
+    std::vector<std::byte> content(static_cast<std::size_t>(std::max<std::streamoff>(file.tellg(), 0)));
+    file.seekg(0);
+    if (!file.read(reinterpret_cast<char*>(content.data()), static_cast<std::streamsize>(content.size()))) {
+        return std::unexpected(Error(ErrorCode::Io, std::format("cannot read {}", utf8_from_path(path))));
+    }
+    return content;
 #endif
 }
 
@@ -308,15 +356,11 @@ bool FileByteStream::resize(std::uint64_t size)
 
 Expected<std::vector<std::byte>> mne::read_file_bytes(const std::filesystem::path& path, Compression compression)
 {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) {
-        return std::unexpected(Error(ErrorCode::Io, std::format("cannot open {}", utf8_from_path(path))));
+    auto read = read_whole_file(path);
+    if (!read) {
+        return std::unexpected(read.error());
     }
-    std::vector<std::byte> content(static_cast<std::size_t>(std::max<std::streamoff>(file.tellg(), 0)));
-    file.seekg(0);
-    if (!file.read(reinterpret_cast<char*>(content.data()), static_cast<std::streamsize>(content.size()))) {
-        return std::unexpected(Error(ErrorCode::Io, std::format("cannot read {}", utf8_from_path(path))));
-    }
+    std::vector<std::byte> content = std::move(*read);
     if (compression == Compression::None) {
         return content;
     }
@@ -457,15 +501,11 @@ Expected<std::vector<std::byte>> mne::deflate_decompress(std::span<const std::by
 
 Expected<std::string> mne::read_text_file(const std::filesystem::path& path)
 {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) {
-        return std::unexpected(Error(ErrorCode::Io, std::format("cannot open {}", utf8_from_path(path))));
+    auto read = read_whole_file(path);
+    if (!read) {
+        return std::unexpected(read.error());
     }
-    std::string text(std::istreambuf_iterator<char>(file), {});
-    if (file.bad()) {
-        return std::unexpected(Error(ErrorCode::Io, std::format("cannot read {}", utf8_from_path(path))));
-    }
-    return text;
+    return std::string(reinterpret_cast<const char*>(read->data()), read->size());
 }
 
 //=============================================================================================================
