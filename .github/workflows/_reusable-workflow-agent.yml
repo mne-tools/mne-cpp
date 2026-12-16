@@ -3,29 +3,240 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: agents reach the workflow scenarios from the goals alone (TASK 23, T23.3, D56).
-# scripts/workflows/run_agent.py lets a model reach the goals of every scenario over MCP, the replay expectations
-# decide, and files the stuck points as issues (label agent-workflow); compare_agent_report.py compares the report
-# with the previous release's baseline. Its model came from GitHub Models, which is retired: until the agent runs
-# on the GitHub Copilot runner, this job only says so and passes, so the nightly and the Release Candidate are not
-# held up. Called nightly by staging.yml and by release-candidate.yml (not a gate there).
+# Reusable workflow: agents reach the workflow scenarios from the goals alone
+# (TASK 23, T23.3, D56).
+# Builds the applications on the shared frame and mne_mcp as the replay job
+# does (_reusable-browser-docs.yml), then lets the GitHub Copilot CLI
+# (@github/copilot, pinned below) reach the goals of every scenario with only
+# the MCP server of mne_mcp (scripts/workflows/run_agent.py --backend copilot,
+# headless); the replay expectations decide, the metrics come from mne_mcp's
+# call log. The CLI authenticates with the repository secret COPILOT_TOKEN: a
+# fine-grained personal access token with the "Copilot Requests" permission
+# (classic tokens are not accepted). Without the secret the job says so and
+# passes, so the nightly and the Release Candidate are not held up. Uploads
+# report.json, report.md, the transcripts and the call logs as the
+# `workflow-agent` artifact, publishes the summary with the comparison against
+# the previous release's baseline and, when asked, files every stuck point as
+# an issue (label agent-workflow, deduplicated by title). Called nightly by
+# staging.yml (1 run) and by release-candidate.yml (2 runs).
 # ---------------------------------------------------------------------------
 name: Reusable Workflow Agent
 
 on:
   workflow_call:
+    inputs:
+      runs:
+        description: "Runs per scenario"
+        type: number
+        default: 1
+      model:
+        description: "Model of the Copilot CLI (copilot's /model lists them)"
+        type: string
+        default: claude-sonnet-5
+      file_issues:
+        description: "File the stuck points as issues"
+        type: boolean
+        default: false
+    secrets:
+      COPILOT_TOKEN:
+        description: "Fine-grained personal access token with the Copilot Requests permission"
+        required: false
+      GH_PAT:
+        description: "Token for the toolchain downloads (else the workflow's token)"
+        required: false
 
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # The Copilot CLI the runner was written against (its JSON events); raise it together with COPILOT_VERSION in run_agent.py
+  COPILOT_CLI_VERSION: '1.0.127'
+
 jobs:
   WorkflowAgent:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 240
+    outputs:
+      ran: ${{ steps.token.outputs.present }}
 
     steps:
-    - name: The agent runner is not available
+    # Only whether the secret exists reaches the log, never its value
+    - name: Check for the Copilot token
+      id: token
+      env:
+        COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
       run: |
-        message="Skipped: GitHub Models is retired and the GitHub Copilot runner of the workflow agent (scripts/workflows/run_agent.py, T23.3) does not exist yet."
-        echo "::notice::$message"
-        echo "$message" >> "$GITHUB_STEP_SUMMARY"
+        if [ -n "$COPILOT_TOKEN" ]; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=false" >> "$GITHUB_OUTPUT"
+          message="Skipped: the repository secret COPILOT_TOKEN (a fine-grained personal access token with the Copilot Requests permission) is not set, so the agent runs of the workflow scenarios (T23.3) do not run here; the maintainer runs them locally (doc/website/docs/development/writingtest.mdx)."
+          echo "::notice::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Clone repository
+      if: steps.token.outputs.present == 'true'
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14 (Linux)
+      if: steps.token.outputs.present == 'true'
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Install system dependencies
+      if: steps.token.outputs.present == 'true'
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        sudo apt-get update -q
+        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
+
+    - name: Clone mne-cpp test data
+      if: steps.token.outputs.present == 'true'
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    - name: Install Python 3.11
+      if: steps.token.outputs.present == 'true'
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+
+    # The same cross-OS cache entry as the test jobs (_reusable-tests.yml); it holds fsaverage
+    - name: Cache MNE sample data
+      if: steps.token.outputs.present == 'true'
+      id: cache-mne-data
+      uses: actions/cache@v6
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.token.outputs.present == 'true' && steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: |
+        pip install mne==1.13.2
+        ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
+        python -c "import mne; mne.datasets.sample.data_path()"
+
+    - name: Link the MNE sample data for the scenarios
+      if: steps.token.outputs.present == 'true'
+      run: ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+
+    - name: Load external dependency versions
+      if: steps.token.outputs.present == 'true'
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    - name: Download Qt toolchain
+      if: steps.token.outputs.present == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind qt \
+          --version "$QT_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/qt"
+
+    - name: Download Eigen package
+      if: steps.token.outputs.present == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Download ONNX Runtime
+      if: steps.token.outputs.present == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind onnxruntime \
+          --version "$ONNXRUNTIME_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+
+    # Only the applications of the scenarios and the gateway that starts them
+    - name: Build the applications and mne_mcp
+      if: steps.token.outputs.present == 'true'
+      run: |
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON -DBUILD_TESTS=OFF
+        cmake --build build --parallel "$(nproc)" --target \
+          mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_launcher_gui mne_mcp mne_raw_to_bids
+
+    - name: Set up Node.js
+      if: steps.token.outputs.present == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+
+    - name: Install the Copilot CLI
+      if: steps.token.outputs.present == 'true'
+      run: |
+        npm install -g "@github/copilot@$COPILOT_CLI_VERSION"
+        COPILOT_AUTO_UPDATE=false copilot --version
+
+    # The token reaches only the Copilot CLI (run_agent.py hands it over as COPILOT_GITHUB_TOKEN and keeps it from
+    # mne_mcp and the applications); the CLI masks it in its output
+    - name: Let the agent reach the goals
+      if: steps.token.outputs.present == 'true'
+      env:
+        COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+        COPILOT_AUTO_UPDATE: 'false'
+        QT_QPA_PLATFORM: offscreen
+        MNE_CPP_UPDATE_CHECK: '0'
+        RUNS: ${{ inputs.runs }}
+        MODEL: ${{ inputs.model }}
+      run: |
+        python3 scripts/workflows/run_agent.py --backend copilot --mode headless --bin out/Release/bin \
+          --out "$RUNNER_TEMP/workflow-agent" --runs "$RUNS" --model "$MODEL" --timeout 900 --skip-without-token
+
+    - name: Publish the summary
+      if: always() && steps.token.outputs.present == 'true'
+      run: |
+        if [ -f "$RUNNER_TEMP/workflow-agent/summary.md" ]; then
+          cat "$RUNNER_TEMP/workflow-agent/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Upload the report, transcripts and screenshots
+      if: always() && steps.token.outputs.present == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: workflow-agent
+        path: ${{ runner.temp }}/workflow-agent
+        if-no-files-found: warn
+        retention-days: 30
+
+  # Only this job may write issues, and only when the caller asks for it and the agent ran
+  FileIssues:
+    needs: WorkflowAgent
+    if: ${{ inputs.file_issues && !cancelled() && needs.WorkflowAgent.result == 'success' && needs.WorkflowAgent.outputs.ran == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Download the report
+      uses: actions/download-artifact@v8
+      with:
+        name: workflow-agent
+        path: workflow-agent
+
+    - name: File the stuck points (deduplicated by title)
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: python3 scripts/workflows/run_agent.py --file-issues-from workflow-agent/report.json --repo "$GH_REPO"

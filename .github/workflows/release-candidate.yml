@@ -134,10 +134,20 @@ jobs:
   # report is compared with the previous release's baseline and becomes
   # doc/release/v<version>/agent-baseline.json
   # (scripts/workflows/compare_agent_report.py --write-baseline). Not a gate;
-  # skipped with a notice until the GitHub Copilot runner exists.
+  # the GitHub Copilot CLI over mne_mcp, 2 runs per scenario, skipped with a
+  # notice while the secret COPILOT_TOKEN is not set.
   WorkflowAgent:
     if: github.ref == 'refs/heads/staging'
     uses: ./.github/workflows/_reusable-workflow-agent.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      runs: 2
+      file_issues: true
+    secrets:
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+      GH_PAT: ${{ secrets.GH_PAT }}
 
   Approve:
     needs: [Gates, SDKPackages]

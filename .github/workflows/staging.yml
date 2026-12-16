@@ -325,14 +325,23 @@ jobs:
         retention-days: 90
 
   # ── Agents on the workflow scenarios (TASK 23, T23.3) ─────────────────────
-  # Skipped with a notice until the GitHub Copilot runner exists (GitHub Models
-  # is retired); see _reusable-workflow-agent.yml.
+  # The GitHub Copilot CLI reaches the goals of every scenario over mne_mcp
+  # (1 run); stuck points become issues (agent-workflow). Skipped with a
+  # notice while the secret COPILOT_TOKEN is not set; see
+  # _reusable-workflow-agent.yml.
   WorkflowAgent:
     needs: Nightly
     if: needs.Nightly.outputs.run == 'true'
     uses: ./.github/workflows/_reusable-workflow-agent.yml
     permissions:
       contents: read
+      issues: write
+    with:
+      runs: 1
+      file_issues: true
+    secrets:
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+      GH_PAT: ${{ secrets.GH_PAT }}
 
   # ── Create / update the dev_build pre-release ────────────────────────────
   # Only once every UI build (Qt backend) configuration compiled - the
