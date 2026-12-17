@@ -1001,7 +1001,9 @@ Expected<std::vector<std::pair<std::string, MATLABValue>>> mne::read_mat_v5(cons
         std::vector<std::byte> inflated;
         MATLABv5Reader::Element matrix = *e;
         if (e->type == 15) {
-            const std::size_t bound = std::min<std::size_t>(std::size_t{1} << 32, e->data.size() * 1032 + 1024);
+            // computed in 64 bits, so 32-bit targets (WebAssembly) neither shift nor multiply past size_t
+            const std::uint64_t limit = std::min<std::uint64_t>(std::uint64_t{1} << 32, std::numeric_limits<std::size_t>::max());
+            const auto bound = static_cast<std::size_t>(std::min<std::uint64_t>(limit, (static_cast<std::uint64_t>(e->data.size()) * 1032) + 1024));
             auto out = deflate_decompress(e->data, 0, bound);
             if (!out) {
                 return MATLABv5Reader::v5_damaged(std::format("a compressed variable cannot be inflated: {}", out.error().what()));
