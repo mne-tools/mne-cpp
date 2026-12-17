@@ -13,8 +13,8 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G2 | Applications >= 70.0% line | 60.77% | **open** |
 | G2 | Tools >= 85.0% line | 92.29% | met |
 | G2 | Libraries >= 70.0% branch | 70.52% | met |
-| G3 | Eligible APIs have an executable example | 99.07% of 642; 690 snippets | **open** |
-| G3 | Exported API is registered | 6 exported classes unregistered | **open** |
+| G3 | Eligible APIs have an executable example | 99.22% of 641; 690 snippets | **open** |
+| G3 | Exported API is registered | 5 exported classes unregistered | **open** |
 | G4 | Documentation images generated in CI | 117 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 0 golden comparisons | **open** |
 | G5 | Zero compiler warnings | enforced by -Werror on every matrix entry | met |

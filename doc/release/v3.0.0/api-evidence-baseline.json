@@ -3,10 +3,10 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 626,
+    "exported_classes": 625,
     "exported_free_functions": 525,
     "registered_classes": 898,
-    "exported_not_registered": 6,
+    "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
@@ -17,8 +17,8 @@
     "registered_with_python_equiv": 153,
     "registered_without_api_page": 0,
     "with_snippet": 690,
-    "public_api_units": 904,
-    "example_eligible": 642,
+    "public_api_units": 903,
+    "example_eligible": 641,
     "example_exempt": 262,
     "eligible_backed_by_registry_example": 636,
     "eligible_used_by_some_example": 16,
@@ -117,10 +117,10 @@
       "with_snippet": 49
     },
     "io": {
-      "public": 57,
+      "public": 56,
       "registered": 56,
       "with_test": 38,
-      "eligible": 36,
+      "eligible": 35,
       "eligible_with_registry_example": 35,
       "eligible_used_by_example": 2,
       "with_snippet": 39
@@ -14514,25 +14514,6 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: A variable of a MATLAB MAT-file (level 5 or v7.3, T29.3), the values read_mat() gives the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
-    },
-    {
-      "name": "AES128",
-      "header": "io/mef/aes128_p.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
     },
     {
       "name": "MEFReader",
