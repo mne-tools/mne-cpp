@@ -394,6 +394,8 @@ public:
         MNE_VERIFY(refused("endian.mefd", [&](const auto& s) { poke(tmet(s), 15, &bigEndian, 1); }, ErrorCode::Unsupported));
         MNE_VERIFY(refused("sfreq.mefd", [&](const auto& s) { poke(tmet(s), 8720, &sfreq, 8); }, ErrorCode::InvalidArgument));
         MNE_VERIFY(refused("samples.mefd", [&](const auto& s) { poke(tmet(s), 8920, &samples, 8); }, ErrorCode::InvalidArgument));
+        const std::int64_t unheld = std::int64_t{1} << 39;
+        MNE_VERIFY(refused("unheld.mefd", [&](const auto& s) { poke(tmet(s), 8920, &unheld, 8); }, ErrorCode::Format));
         MNE_VERIFY(refused("blocks.mefd", [&](const auto& s) { poke(tmet(s), 8944, &noBlocks, 4); }, ErrorCode::Format));
         MNE_VERIFY(refused("indices.mefd", [&](const auto& s) { poke(s / "LA1.timd" / "LA1-000000.segd" / "LA1-000000.tidx", 32, &tooMany, 8); }, ErrorCode::Format));
         MNE_VERIFY(refused("nosegments.mefd", [&](const auto& s) { std::filesystem::remove_all(s / "ECG.timd" / "ECG-000000.segd"); std::filesystem::remove_all(s / "ECG.timd" / "ECG-000001.segd"); }, ErrorCode::Format));

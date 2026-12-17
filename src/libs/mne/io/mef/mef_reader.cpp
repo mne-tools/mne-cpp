@@ -799,6 +799,14 @@ Expected<void> MEFReader::load(const std::filesystem::path& path, std::string_vi
             if (!blocks) {
                 return std::unexpected(blocks.error());
             }
+            // the samples a segment claims must be in its blocks, so a damaged count cannot size the data read
+            std::int64_t held = 0;
+            for (const BlockIndex& block : *blocks) {
+                held += static_cast<std::int64_t>(std::min(block.samples, segment->maxBlockSamples));
+            }
+            if (segment->samples > held) {
+                return damaged(segmentDirectory / path_from_utf8(base + ".tmet"), std::format("it claims {} samples, its blocks hold {}", segment->samples, held));
+            }
             segment->blocks = *std::move(blocks);
             segment->data = segmentDirectory / path_from_utf8(base + ".tdat");
             channel.segments.push_back(*std::move(segment));
