@@ -1246,6 +1246,37 @@ ratchet floors with them.
   their sample (MNE-Python places them later and drops one beyond the end); pymef cannot open level-1 passwords.
   `repr(mne.HEDAnnotations)` appends " ..." also to strings it did not shorten; `HEDAnnotations::summary()` does not.
 
+### Release gates before 3.0
+
+- **Damaged files:** `read_raw_mef` refuses a segment that claims more samples than its blocks hold; FIFF matrix tags
+  are byte-swapped only within the tag (a damaged matrix tag of a big-endian file swapped past its end);
+  `read_mat_v5` bounds the inflated size in 64 bits (WebAssembly).
+- **Connectivity (FIX):** `GrangerCausality`, `PartialDirectedCoherence` and `DirectedTransferFunction` fit their
+  MVAR model to all trials (`MVARModel::fit(std::span<const Eigen::MatrixXd>, int)`, each trial demeaned, no sample
+  predicted from another trial) instead of to the trial average, which kept only the phase-locked part; Granger
+  causality fits the two-channel model of each pair, as mne-connectivity does for one seed and one target, instead
+  of using the model of all channels in Geweke's two-channel formula. `test_connectivity_directed` compares them
+  with the closed forms of simulated VAR(1) processes (GC within 4e-4 nats, PDC 8e-3, DTF 5e-3) and Granger
+  causality with `mne_connectivity.spectral_connectivity_epochs(method='gc')` 0.9.0 (within 0.02). PDC and DTF no
+  longer claim a mne-connectivity counterpart, which has none.
+- **Evidence (G6):** `InfoId` is compared with `info["meas_id"]` and `info["file_id"]`, `ConnectivityData` with
+  `spectral_connectivity_epochs` (seven methods, within 2e-16), `EpochsSpectrum::fromArray` and
+  `EpochsTFR::fromArray` (new, as `EpochsSpectrumArray` and `EpochsTFRArray`; `EpochsSpectrum::instType`) with
+  MNE-Python 1.13.2, and `test_tool_conversion_extended` with MNE-Python's reading of the tool outputs stored in the
+  tree, so CI no longer runs Python for it: 0 unverified claims and none compared live (270 cross-validated, 171
+  tested).
+- **Public API (G3):** `mne::BrainFlowStreamer` (`acq/devices/brainflow/brainflow_streamer.h`) is public, with a
+  test and the BrainFlow round trip of `ex_acq_devices --brainflow`; `SharedLibrary`, `BeamformerCompute`,
+  `EvokedValues`, `FilteredRawReader` and `AES128`, used only inside their libraries, are no longer exported. Every
+  exported class is registered and every eligible API has an example.
+- **Gallery (G11):** `ex_viz_sdl` publishes its views (raw browser, average layout, Welch spectra in 0.2 Hz bins,
+  projectors panel) through the software renderer; every example publishes a figure.
+- **Screenshots (G4):** 23 documentation screenshots are compared with goldens rendered in CI
+  (`doc/website/screenshots/goldens`).
+- **Evidence re-pinned (G1, G2)** from Staging run 50243551682: 92.41 % line and 70.16 % branch coverage
+  (libraries 93.04 %, applications 89.78 %, tools 92.94 %), every registered test run on Linux, macOS and Windows;
+  the coverage floors rose with it.
+
 ### Update round before 3.0: Qt 6.12.1, ONNX Runtime 1.32.0, the website and CI actions
 
 - Qt 6.12.1, built by the Toolchain workflow with only qtbase and qtshadertools (D64); ONNX Runtime 1.32.0 built
