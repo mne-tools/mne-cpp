@@ -242,8 +242,10 @@ private:
 
 //=============================================================================================================
 /**
- * @brief The frequency response of the session's filter (magnitude in dB over frequency, its edges marked) with
- * its design in the title.
+ * @brief The response of the session's filters as applied (FilterResponseFigure::set_filters()): the magnitude of
+ * the band filter and the notch in dB re 1 with the pass-band edges and line frequencies (solid), the stop-band edges
+ * (dashed) and the -3 and -6 dB levels, their group delay in ms and their impulse response, with the band, family,
+ * length or order and phase in the title.
  *
  * @since 3.0.0
  */
@@ -265,6 +267,7 @@ private:
     const BrowseSession& m_session;
     viz::Theme m_theme;
     int m_taps = 0;
+    std::string m_problem; /**< Why the session's filter cannot be realised; empty if it can. */
 };
 
 //=============================================================================================================

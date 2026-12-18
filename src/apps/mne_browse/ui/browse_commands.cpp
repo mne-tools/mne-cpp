@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "browse_commands.h"
+#include "browse_filter_step.h"
 
 #include <mne/core/core.h>
 #include <mne/io/io.h>
@@ -251,26 +252,6 @@ JSONObject limits_json(const std::map<std::string, double>& limits)
     return json;
 }
 
-// GCC 14 with --coverage -O1 reports moving a JSONValue into a JSONArray as reading the uninitialized storage of the
-// variant's inactive vector alternatives (a false positive);
-// no other compiler or optimisation level does
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
-#endif
-/** @return The filter as JSON. */
-JSONObject filter_json(const RawFilter& filter)
-{
-    JSONArray notch;
-    for (const double f : filter.notch) {
-        notch.append(f);
-    }
-    return JSONObject{{"highpass", filter.highpass}, {"lowpass", filter.lowpass}, {"notch", notch}, {"active", filter.active}};
-}
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
-
 /** @return The projectors as JSON. */
 JSONArray projectors_json(const std::vector<Projection>& projs)
 {
@@ -335,7 +316,7 @@ const std::vector<BrowseStep>& mne::browse_steps()
     static const std::vector<BrowseStep> steps{
         {"data", "Data", "raw", "Open a raw data file and look at the recording."},
         {"channels", "Channels", "raw", "Mark bad channels: a click on a channel name, or browse.bads.set."},
-        {"filter", "Filter", "filter", "High-pass, low-pass and notch filter (MNE-Python's FIR defaults)."},
+        {"filter", "Filter", "filter", "Band and notch filter of an explicit design family with its characteristics."},
         {"events", "Events", "events", "Find the events of the stimulus channel, add, edit and save events and annotations."},
         {"ssp", "SSP", "raw", "Turn projectors on and off, compute new ones from the data and see their effect."},
         {"average", "Average", "averages", "Average the epochs around events with a baseline and rejection."},
@@ -444,7 +425,9 @@ void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::Undoable
 
 //=============================================================================================================
 
-// The JSON arrays of the data read below: the same false positive of GCC 14 as filter_json()
+// GCC 14 with --coverage -O1 reports moving a JSONValue into a JSONArray as reading the uninitialized storage of the
+// variant's inactive vector alternatives (a false positive; no other compiler or optimisation level does), here for
+// the JSON arrays of the data read below
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
@@ -558,7 +541,7 @@ void BrowseCommands::add_recording_commands()
                                            {"samples", m_session.samples()},
                                            {"duration", m_session.samples() / m_session.sfreq()},
                                            {"bads", bads},
-                                           {"filter", filter_json(m_session.filter())},
+                                           {"filter", raw_filter_json(m_session.filter())},
                                            {"projectors", projectors_json(m_session.projectors())},
                                            {"events", JSONObject{{"count", static_cast<int>(m_session.events().rows())}, {"by_id", byId}}},
                                            {"annotations", static_cast<int>(m_session.annotations().size())},
@@ -1029,38 +1012,36 @@ void BrowseCommands::add_filter_commands()
                               .group = "Filter",
                               .menu_path = "Adjust/Filter\xE2\x80\xA6",
                               .default_shortcut = "Ctrl+Shift+F",
-                              .description = "High-pass, low-pass and notch filter of the traces, averages, covariances and saved data: MNE-Python's FIR filter with "
-                                             "its defaults (raw.filter: firwin, Hamming window, zero phase, automatic transition bands and length; "
-                                             "raw.notch_filter: stop bands of f/200 with 1 Hz transitions). 0 turns a band edge off.",
+                              .description = "Low-pass, high-pass, band-pass or band-stop filter and notch filter of the traces, averages, covariances and saved "
+                                             "data, as raw.filter(l_freq=highpass, h_freq=lowpass, ...) and raw.notch_filter(notch, ...): the design family "
+                                             "with its parameters (FIR window method: firwin or firwin2, Hamming, Hann, Blackman or Kaiser window, length, "
+                                             "transition bandwidths; FIR equiripple: ripple and attenuation targets; IIR Butterworth, Chebyshev I and II, "
+                                             "elliptic, Bessel: order or the least order for gpass and gstop), the phase (zero, zero-double, linear, minimum, "
+                                             "minimum-half; IIR zero or forward), the notch (fir: notch width and transition; iir: Q). Unchanged parameters keep "
+                                             "their value; 0 turns a band edge off; the defaults are MNE-Python's.",
                               .kind = CommandKind::Command,
-                              .params = params_of({{"highpass", number("High-pass", "High-pass edge; 0 for none.", "Hz", 0.0)},
-                                                   {"lowpass", number("Low-pass", "Low-pass edge; 0 for none.", "Hz", 0.0)},
-                                                   {"notch", list_of("Notch", "Line frequencies to remove, e.g. [60, 120, 180].", JSONObject{{"type", "number"}, {"minimum", 0.0}})},
-                                                   {"active", boolean("Active", "Whether the filter applies.")}}),
+                              .params = browse_filter_parameters(),
                               .enabled = open,
                               .effects = EffectConfigure,
-                              .examples = {JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"active", true}}}},
+                              .examples = {JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"active", true}},
+                                           JSONObject{{"band", "lowpass"}, {"lowpass", 40.0}, {"family", "butter"}, {"order", 4}, {"phase", "zero"}},
+                                           JSONObject{{"family", "fir_window"}, {"window", "kaiser"}, {"kaiser_beta", 8.6}, {"phase", "minimum"}},
+                                           JSONObject{{"notch", JSONArray{60.0, 120.0, 180.0}}, {"notch_method", "iir"}, {"notch_quality", 30.0}}}},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
-                     RawFilter filter = m_session.filter();
-                     RawFilter before = filter;
-                     filter.highpass = params["highpass"].to_double(filter.highpass);
-                     filter.lowpass = params["lowpass"].to_double(filter.lowpass);
-                     if (params.contains("notch")) {
-                         filter.notch.clear();
-                         for (const JSONValue& f : params["notch"].to_array()) {
-                             if (f.to_double() > 0.0) {
-                                 filter.notch.push_back(f.to_double());
-                             }
-                         }
+                     RawFilter before = m_session.filter();
+                     Expected<RawFilter> filter = apply_browse_filter_params(before, params, m_session.sfreq());
+                     if (!filter) {
+                         return std::unexpected(failed(filter.error(), "Use the names of the parameter schema."));
                      }
-                     filter.active = params.contains("active") ? params["active"].to_bool() : (filter.active || !params.empty());
-                     if (Expected<void> set = m_session.set_filter(filter); !set) {
-                         return std::unexpected(failed(set.error(), "Keep the edges between 0 and Nyquist and the high-pass below the low-pass."));
+                     if (Expected<void> set = m_session.set_filter(*filter); !set) {
+                         return std::unexpected(failed(set.error(), "Keep the edges between 0 and Nyquist, the transitions inside the band and the FIR length "
+                                                                    "long enough for the transitions."));
                      }
                      const RawFilter& now = m_session.filter();
                      std::string label = now.active ? "Filter" : "Filter (off)";
                      label += now.highpass > 0.0 ? std::format(" {:g}", now.highpass) : std::string(" DC");
                      label += now.lowpass > 0.0 ? std::format("-{:g} Hz", now.lowpass) : std::string(" Hz high-pass");
+                     label += std::format(", {}", filter_family_name(now.design.family));
                      if (!now.notch.empty()) {
                          label += std::format(", notch {:g} Hz", now.notch.front());
                      }
@@ -1089,40 +1070,43 @@ void BrowseCommands::add_filter_commands()
     add(CommandEntry{.id = "browse.filter.response",
                      .label = "Filter Response",
                      .group = "Filter",
-                     .description = "The design of the filter: its kernel length, delay, edges and the gain of its frequency response at the edges.",
+                     .description = "The designed filters and their characteristics computed from the coefficients: for the band filter and the notch the "
+                                    "design, pass and stop bands, transition bandwidths, taps and length or order, poles and sections, the -3 dB and -6 dB "
+                                    "frequencies, pass-band ripple, stop-band attenuation, group delay, causality, largest pole radius, ringing and "
+                                    "warnings; the gain of both at the edges and line frequencies; with coefficients the taps or second-order sections.",
                      .kind = CommandKind::Status,
-                     .result = result_of("{highpass, lowpass, notch, active, taps, design, gain_db}"),
+                     .params = params_of({{"coefficients", boolean("Coefficients", "Include the FIR taps or the second-order sections [b0, b1, b2, 1, a1, a2].", false)}}),
+                     .result = result_of("{filter, sfreq, band, notch, gain_db} or {filter, sfreq, problem}"),
                      .enabled = open,
                      .effects = EffectObserve,
-                     .handler = [this](const JSONObject&) -> CommandOutcome {
-                         const RawFilter& filter = m_session.filter();
-                         const Eigen::RowVectorXd h = raw_filter_kernel(m_session.sfreq(), filter);
-                         // The gain of the zero-phase kernel at a frequency: |sum h[n] e^{-i w n}|
-                         const auto gain_db = [&](double f) {
-                             double re = 0.0;
-                             double im = 0.0;
-                             const double w = 2.0 * 3.14159265358979323846 * f / m_session.sfreq();
-                             for (Eigen::Index n = 0; n < h.size(); ++n) {
-                                 re += h(n) * std::cos(w * static_cast<double>(n));
-                                 im -= h(n) * std::sin(w * static_cast<double>(n));
-                             }
-                             return 20.0 * std::log10(std::max(std::hypot(re, im), 1e-12));
-                         };
-                         JSONObject gains;
-                         for (const double f : {filter.highpass, filter.lowpass}) {
-                             if (f > 0.0) {
-                                 gains.insert(std::format("{:g}", f), gain_db(f));
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         JSONObject report = browse_filter_report(m_session);
+                         if (params["coefficients"].to_bool(false)) {
+                             if (const Expected<RawFilterDesign> designed = design_raw_filter(m_session.sfreq(), m_session.filter())) {
+                                 for (const auto& [key, part] : {std::pair{"band", &designed->band}, {"notch", &designed->notch}}) {
+                                     if (!*part || !report[key].is_object()) {
+                                         continue;
+                                     }
+                                     const DesignedFilter& designedPart = **part;
+                                     JSONObject entry = report[key].to_object();
+                                     if (designedPart.is_fir()) {
+                                         JSONArray taps;
+                                         for (Eigen::Index i = 0; i < designedPart.fir.size(); ++i) {
+                                             taps.append(designedPart.fir(i));
+                                         }
+                                         entry.insert("coefficients", taps);
+                                     } else {
+                                         JSONArray sos;
+                                         for (const IIRBiquad& section : designedPart.sos) {
+                                             sos.append(JSONArray{section.b0, section.b1, section.b2, 1.0, section.a1, section.a2});
+                                         }
+                                         entry.insert("sos", sos);
+                                     }
+                                     report[key] = JSONValue(entry);
+                                 }
                              }
                          }
-                         for (const double f : filter.notch) {
-                             gains.insert(std::format("{:g}", f), gain_db(f));
-                         }
-                         JSONObject result = filter_json(filter);
-                         result.insert("taps", static_cast<int>(h.size()));
-                         result.insert("length_s", static_cast<double>(h.size()) / m_session.sfreq());
-                         result.insert("design", "FIR, firwin with a Hamming window, zero phase, MNE-Python's automatic transition bands and length");
-                         result.insert("gain_db", gains);
-                         return JSONValue(result);
+                         return JSONValue(report);
                      }});
 }
 
@@ -2032,7 +2016,7 @@ void BrowseCommands::add_session_handlers()
                 annotations.append(JSONObject{{"onset", annotation.onset}, {"duration", annotation.duration}, {"description", annotation.description}});
             }
             const BrowseView& view = m_session.view();
-            document.set_section("browse", JSONObject{{"file", utf8_from_path(m_session.file())}, {"bads", bads}, {"filter", filter_json(m_session.filter())}, {"events", events_json(m_session.events())}, {"annotations", annotations}, {"projectors", on}, {"view", JSONObject{{"start", view.start}, {"duration", view.duration}, {"selection", view.selection}}}});
+            document.set_section("browse", JSONObject{{"file", utf8_from_path(m_session.file())}, {"bads", bads}, {"filter", raw_filter_json(m_session.filter())}, {"events", events_json(m_session.events())}, {"annotations", annotations}, {"projectors", on}, {"view", JSONObject{{"start", view.start}, {"duration", view.duration}, {"selection", view.selection}}}});
         },
         [this](viz::ApplicationSession& document) {
             const JSONObject section = document.section("browse");
@@ -2041,15 +2025,11 @@ void BrowseCommands::add_session_handlers()
                 return;
             }
             std::ignore = m_session.set_bads(strings_of(section["bads"]));
-            const JSONValue& filter = section["filter"];
-            RawFilter restored;
-            restored.highpass = filter["highpass"].to_double();
-            restored.lowpass = filter["lowpass"].to_double();
-            for (const JSONValue& f : filter["notch"].to_array(JSONArray())) {
-                restored.notch.push_back(f.to_double());
+            // A filter stored before 3.0.0 holds no design: MNE-Python's FIR defaults, what it meant
+            const Expected<RawFilter> restored = raw_filter_from_json(section["filter"]);
+            if (restored) {
+                std::ignore = m_session.set_filter(*restored);
             }
-            restored.active = filter["active"].to_bool();
-            std::ignore = m_session.set_filter(restored);
             m_session.set_events(events_of(section["events"]));
             Annotations annotations;
             for (const JSONValue& annotation : section["annotations"].to_array(JSONArray())) {

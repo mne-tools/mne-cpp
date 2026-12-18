@@ -34,10 +34,13 @@ set(SOURCES
   artifacts/stim_artifact.cpp
   filter/cosine_filter.cpp
   filter/filter_chpi.cpp
+  filter/filter_design.cpp
   filter/filter_kernel.cpp
   filter/filter_kernel_file.cpp
+  filter/fir_design.cpp
   filter/fir_filter.cpp
   filter/fir_stream_filter.cpp
+  filter/iir_design.cpp
   filter/iir_filter.cpp
   filter/overlap_add_filter.cpp
   filter/parks_mcclellan.cpp
@@ -88,10 +91,13 @@ set(HEADERS
   artifacts/stim_artifact.h
   filter/cosine_filter.h
   filter/filter_chpi.h
+  filter/filter_design.h
   filter/filter_kernel.h
   filter/filter_kernel_file.h
+  filter/fir_design.h
   filter/fir_filter.h
   filter/fir_stream_filter.h
+  filter/iir_design.h
   filter/iir_filter.h
   filter/overlap_add_filter.h
   filter/parks_mcclellan.h

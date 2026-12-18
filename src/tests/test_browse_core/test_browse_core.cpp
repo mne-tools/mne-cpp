@@ -188,12 +188,40 @@ void test_processing()
     CHECK((filtered.row(0).segment(mid, len) - data.row(0).segment(mid, len)).cwiseAbs().maxCoeff() < 0.01);
     CHECK(filtered.row(1).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
     CHECK(filtered.row(2).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
-    const Eigen::RowVectorXd kernel = raw_filter_kernel(sfreq, filter);
+    const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
+    CHECK(designed.has_value() && designed->band && designed->notch);
+    const Eigen::RowVectorXd kernel = designed->band->fir;
     CHECK(kernel.size() % 2 == 1 && kernel.size() > 1000);
     CHECK((kernel - kernel.reverse()).cwiseAbs().maxCoeff() < 1e-15); // zero phase
+    CHECK(raw_filter_margin(sfreq, filter) == static_cast<int>(kernel.size() + designed->notch->fir.size()));
+
+    // A band-stop (high-pass edge above the low-pass edge, as raw.filter): the 5 Hz sine passes, 25 Hz is removed
+    RawFilter bandStop;
+    bandStop.highpass = 40.0;
+    bandStop.lowpass = 10.0;
+    CHECK(raw_filter_problem(sfreq, bandStop).empty());
+    Eigen::MatrixXd tones(2, n);
+    for (int k = 0; k < n; ++k) {
+        tones(0, k) = std::sin(2.0 * std::numbers::pi * 5.0 * k / sfreq);
+        tones(1, k) = std::sin(2.0 * std::numbers::pi * 25.0 * k / sfreq);
+    }
+    const Eigen::MatrixXd withoutBand = filter_raw(tones, sfreq, bandStop);
+    CHECK((withoutBand.row(0).segment(mid, len) - tones.row(0).segment(mid, len)).cwiseAbs().maxCoeff() < 0.01);
+    CHECK(withoutBand.row(1).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
+
+    // An IIR design: a causal Butterworth delays, so its margin covers three times its ringing
+    RawFilter iir = filter;
+    iir.design.family = FilterFamily::Butterworth;
+    iir.design.phase = FilterPhase::Forward;
+    const Expected<RawFilterDesign> iirDesign = design_raw_filter(sfreq, iir);
+    CHECK(iirDesign.has_value() && !iirDesign->band->is_fir());
+    CHECK(raw_filter_margin(sfreq, iir) == 3 * iirDesign->band->padlen + static_cast<int>(iirDesign->notch->fir.size()));
 
     // What cannot be realised
-    CHECK(!raw_filter_problem(sfreq, RawFilter{.highpass = 40.0, .lowpass = 10.0}).empty());
+    RawFilter swallowed;
+    swallowed.highpass = 52.0;
+    swallowed.lowpass = 48.0;
+    CHECK(!raw_filter_problem(sfreq, swallowed).empty());
     CHECK(!raw_filter_problem(sfreq, RawFilter{.lowpass = 600.0}).empty());
     CHECK(!raw_filter_problem(sfreq, RawFilter{.notch = {700.0}}).empty());
     CHECK(raw_filter_problem(sfreq, RawFilter{}).empty());
@@ -327,15 +355,35 @@ void test_commands(const std::filesystem::path& dir)
     // Filter: set, toggle, response, undo, what cannot be realised
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}});
     CHECK(session.filter().active && session.filter().notch.size() == 1);
-    const JSONValue response = run(application, "browse.filter.response");
-    CHECK(response["taps"].to_integer() > 100 && std::abs(response["gain_db"]["40"].to_double()) < 0.1);
+    JSONValue response = run(application, "browse.filter.response");
+    CHECK(response["band"]["taps"].to_integer() > 100 && std::abs(response["gain_db"]["40"].to_double()) < 0.1);
+    // MNE-Python's FIR defaults: zero phase, the -6 dB points half a transition outside the edges (1 Hz: 0.5 Hz, 40 Hz: 45 Hz)
+    CHECK(response["band"]["zero_phase"].to_bool() && response["band"]["cutoff_6db"].to_array().size() == 2);
+    CHECK(std::abs(response["band"]["cutoff_6db"][1].to_double() - 45.0) < 0.1);
+    CHECK(response["notch"]["notch_attenuation_db"][0].to_double() > 40.0);
     run(application, "browse.filter.toggle");
     CHECK(!session.filter().active);
     run(application, "edit.undo");
     CHECK(session.filter().active);
-    CHECK(fails(application, "browse.filter", JSONObject{{"highpass", 40.0}, {"lowpass", 10.0}}));
-    run(application, "browse.filter", JSONObject{{"active", false}});
-    CHECK(!session.filter().active && session.filter().highpass == 1.0);
+    // A band-stop whose automatic transitions swallow its stop band cannot be realised (MNE-Python: "not sufficiently separated")
+    CHECK(fails(application, "browse.filter", JSONObject{{"highpass", 12.0}, {"lowpass", 10.0}}));
+    CHECK(fails(application, "browse.filter", JSONObject{{"family", "chebyshev"}}));
+    // An IIR design: forward-backward Butterworth of order 4, its sections; a change of family keeps the causality
+    run(application, "browse.filter", JSONObject{{"family", "butter"}, {"order", 4}});
+    CHECK(session.filter().design.family == FilterFamily::Butterworth && session.filter().design.phase == FilterPhase::Zero);
+    response = run(application, "browse.filter.response", JSONObject{{"coefficients", true}});
+    CHECK(response["band"]["sections"].to_integer() == 4 && response["band"]["effective_order"].to_integer() == 16);
+    CHECK(response["band"]["sos"].to_array().size() == 4 && response["band"]["stable"].to_bool());
+    run(application, "browse.filter", JSONObject{{"phase", "forward"}});
+    run(application, "browse.filter", JSONObject{{"family", "fir_window"}});
+    CHECK(session.filter().design.phase == FilterPhase::Minimum);
+    // The band type: a band-pass turns into the band-stop passing below 1 Hz and above 40 Hz, and back
+    run(application, "browse.filter", JSONObject{{"band", "bandstop"}});
+    CHECK(session.filter().highpass == 40.0 && session.filter().lowpass == 1.0);
+    run(application, "browse.filter", JSONObject{{"band", "bandpass"}});
+    CHECK(session.filter().highpass == 1.0 && session.filter().lowpass == 40.0);
+    run(application, "browse.filter", JSONObject{{"phase", "zero"}, {"active", false}});
+    CHECK(!session.filter().active && session.filter().highpass == 1.0 && session.filter().design.phase == FilterPhase::Zero);
 
     // Events: find, list, add, edit, jump, remove, save and load -eve.fif and .eve
     CHECK(run(application, "browse.events.list", JSONObject{{"limit", 2}})["events"].to_array(JSONArray()).size() == 2);
@@ -464,7 +512,9 @@ void test_commands(const std::filesystem::path& dir)
         CHECK(reread.annotations().size() == 1 && reread.annotations()[0].description == "BAD_test" && std::abs(reread.annotations()[0].onset - 1.0) < 1e-5);
     }
 
-    // The session document holds the file and what was done with it
+    // The session document holds the file and what was done with it, the filter with its design
+    run(application, "browse.filter", JSONObject{{"window", "kaiser"}, {"kaiser_beta", 6.0}, {"phase", "linear"}, {"notch_method", "iir"}, {"notch_quality", 25.0}});
+    const RawFilter stored = session.filter();
     const std::filesystem::path document = dir / "browse_session.json";
     run(application, "app.save", JSONObject{{"file", utf8_from_path(document)}});
     const JSONDocument saved_document = read_json(document);
@@ -474,6 +524,7 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(!session.is_open());
     run(application, "app.open", JSONObject{{"file", utf8_from_path(document)}});
     CHECK(session.is_open() && session.filter().active && session.annotations().size() == 1);
+    CHECK(session.filter() == stored && session.filter().design.window == FilterWindow::Kaiser);
     (void)saved_document;
 
     session.remove_listener(listener);

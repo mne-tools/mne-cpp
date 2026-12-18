@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "browse_window.h"
+#include "browse_filter_step.h"
 
 #include <mne/core/core.h>
 
@@ -28,7 +29,6 @@
 #include <format>
 #include <map>
 #include <set>
-#include <sstream>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -134,34 +134,21 @@ std::string duration_text(double seconds)
     return std::format("{:.0f} h {:.0f} min", std::floor(seconds / 3600.0), std::floor(std::fmod(seconds, 3600.0) / 60.0));
 }
 
-/** @return The filter in a few words: "1–40 Hz", "0.1 Hz HP", "off". */
+/** @return The filter in a few words: "1–40 Hz", "> 0.1 Hz", "stop 45–55 Hz", "off". */
 std::string filter_text(const RawFilter& filter)
 {
     if (filter.empty()) {
         return "none";
     }
-    std::string text = filter.highpass > 0.0 && filter.lowpass > 0.0 ? std::format("{:g}\xE2\x80\x93{:g} Hz", filter.highpass, filter.lowpass)
-        : filter.highpass > 0.0                                      ? std::format("> {:g} Hz", filter.highpass)
-        : filter.lowpass > 0.0                                       ? std::format("< {:g} Hz", filter.lowpass)
-                                                                     : std::string();
+    std::string text = filter.highpass > 0.0 && filter.lowpass > filter.highpass ? std::format("{:g}\xE2\x80\x93{:g} Hz", filter.highpass, filter.lowpass)
+        : filter.highpass > 0.0 && filter.lowpass > 0.0                          ? std::format("stop {:g}\xE2\x80\x93{:g} Hz", filter.lowpass, filter.highpass)
+        : filter.highpass > 0.0                                                  ? std::format("> {:g} Hz", filter.highpass)
+        : filter.lowpass > 0.0                                                   ? std::format("< {:g} Hz", filter.lowpass)
+                                                                                 : std::string();
     if (!filter.notch.empty()) {
         text += std::format("{}notch {:g}", text.empty() ? "" : " \xC2\xB7 ", filter.notch.front());
     }
     return filter.active ? text : text + " (off)";
-}
-
-/** @return The numbers of a text such as "60, 120 180". */
-std::vector<double> numbers_of(const std::string& text)
-{
-    std::string cleaned = text;
-    std::ranges::replace(cleaned, ',', ' ');
-    std::istringstream in(cleaned);
-    std::vector<double> numbers;
-    double value = 0.0;
-    while (in >> value) {
-        numbers.push_back(value);
-    }
-    return numbers;
 }
 
 /** @return A tile that cannot be closed; built by assignment, as GCC asks of designated initializers. */
@@ -767,7 +754,15 @@ void BrowseWindow::update_status()
         StatusItem window = status_of("window", std::format("{:.2f}\xE2\x80\x93{:.2f} s of {:.1f} s", view.start, view.start + view.duration, m_session.samples() / m_session.sfreq()), Icon::Clock);
         window.mono = true;
         items.push_back(std::move(window));
-        StatusItem filter = status_of("filter", std::format("Filter {}", filter_text(m_session.filter())), Icon::Filter, "MNE-Python's FIR filter (firwin, Hamming, zero phase)");
+        const Expected<RawFilterDesign> designed = design_raw_filter(m_session.sfreq(), m_session.filter());
+        std::string design;
+        if (designed && designed->band) {
+            design = describe_filter(*designed->band);
+        }
+        if (designed && designed->notch) {
+            design += (design.empty() ? "" : "\n") + describe_filter(*designed->notch);
+        }
+        StatusItem filter = status_of("filter", std::format("Filter {}", filter_text(m_session.filter())), Icon::Filter, design);
         filter.severity = m_session.filter().applies() ? StatusSeverity::Positive : StatusSeverity::Neutral;
         items.push_back(std::move(filter));
         const auto on = std::ranges::count_if(m_session.projectors(), [](const Projection& p) { return p.active; });
@@ -916,8 +911,8 @@ void BrowseWindow::update_inspector()
         notch += (notch.empty() ? "" : ", ") + std::format("{:g}", f);
     }
     filter.rows.push_back(InspectorRow{"Notch", notch.empty() ? std::string("none") : notch + " Hz", StatusSeverity::Neutral, true, -1.0});
-    if (!current.empty()) {
-        filter.rows.push_back(InspectorRow{"Kernel", std::format("{} taps", raw_filter_kernel(m_session.sfreq(), current).size()), StatusSeverity::Neutral, true, -1.0});
+    if (const Expected<RawFilterDesign> designed = design_raw_filter(m_session.sfreq(), current); designed && designed->band) {
+        filter.rows.push_back(InspectorRow{"Design", describe_filter(*designed->band), StatusSeverity::Neutral, true, -1.0});
     }
     keep(filter, true);
     sections.push_back(std::move(filter));
@@ -1162,17 +1157,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         add_secondary(*form, "proj.save", "Save projectors\xE2\x80\xA6", "Files");
     } else if (step == "filter") {
         title = "Filter";
-        const RawFilter& filter = m_session.filter();
-        const double nyquist = m_session.is_open() ? m_session.sfreq() / 2.0 : 500.0;
-        control("filter.highpass", "High-pass", filter.highpass, 0.0, nyquist - 1.0, 0.1, 2, "Hz", "Band", "High-pass edge; 0 for none.");
-        control("filter.lowpass", "Low-pass", filter.lowpass, 0.0, nyquist - 1.0, 1.0, 1, "Hz", "Band", "Low-pass edge; 0 for none.");
-        std::string notch;
-        for (const double f : filter.notch) {
-            notch += (notch.empty() ? "" : ", ") + std::format("{:g}", f);
-        }
-        form->add_text("filter.notch", "Notch (Hz)", notch, "Notch");
-        form->add_bool("filter.active", "Filter on", filter.active, "Band");
-        form->add_info("design", "Design", "MNE-Python's FIR defaults: firwin, Hamming window, zero phase, automatic transition bands and length.", "Band");
+        add_filter_form(*form, m_session, m_filterError);
     } else if (step == "average") {
         title = "Averaging";
         const EpochParameters& parameters = m_session.epoch_parameters();
@@ -1259,18 +1244,14 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
                 run("browse.proj.toggle", JSONObject{{"index", std::atoi(key.substr(5).c_str())}, {"on", *std::get_if<bool>(&*value)}});
             } else if (key == "proj.eeg") {
                 run("browse.proj.eeg_reference");
-            } else if (key == "filter.highpass") {
-                run("browse.filter", JSONObject{{"highpass", number()}});
-            } else if (key == "filter.lowpass") {
-                run("browse.filter", JSONObject{{"lowpass", number()}});
-            } else if (key == "filter.notch" && value && std::get_if<std::string>(&*value)) {
-                JSONArray notch;
-                for (const double f : numbers_of(*std::get_if<std::string>(&*value))) {
-                    notch.append(f);
+            } else if (const std::optional<JSONObject> params = filter_form_params(key, value)) {
+                // A change the session cannot realise stays in the panel with its reason
+                const CommandOutcome done = m_application.run("browse.filter", *params);
+                m_filterError = done ? std::string() : done.error().message;
+                if (!done) {
+                    m_frame.notify("Filter not changed", done.error().message, StatusSeverity::Negative);
                 }
-                run("browse.filter", JSONObject{{"notch", notch}});
-            } else if (key == "filter.active" && value && std::get_if<bool>(&*value)) {
-                run("browse.filter", JSONObject{{"active", *std::get_if<bool>(&*value)}});
+                refresh_side_panel();
             } else if (key.starts_with("average.") && key != "average.run" && key != "average.save") {
                 const EpochParameters& now = m_session.epoch_parameters();
                 JSONObject params{{"tmin", now.tmin}, {"tmax", now.tmax}, {"baseline", now.baseline}, {"proj", now.proj}};

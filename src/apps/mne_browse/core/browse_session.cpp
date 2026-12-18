@@ -54,12 +54,6 @@ using namespace Eigen;
 namespace
 {
 
-/** Data samples of the margin filtered beyond a displayed segment: the kernel's half length rounded up. */
-int filter_margin(double sfreq, const RawFilter& filter)
-{
-    return static_cast<int>(raw_filter_kernel(sfreq, filter).size());
-}
-
 /** @return @p events sorted by sample (stable, so events of the same sample keep their order). */
 MatrixXi sorted_events(const MatrixXi& events)
 {
@@ -161,9 +155,9 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseTraceInput& input
     overview.bins = input.bins;
     overview.minimum.resize(data.rows(), input.bins);
     overview.maximum.resize(data.rows(), input.bins);
-    // Pieces of whole bins, each filtered with a margin of the kernel's length on both sides as segment() filters: the
-    // samples then equal those of the whole recording filtered
-    const int margin = input.filtered.empty() ? 0 : filter_margin(input.sfreq, input.filter);
+    // Pieces of whole bins, each filtered with a margin on both sides as segment() filters (raw_filter_margin(): the FIR
+    // taps, three times the padding of an IIR filter): the samples then equal those of the whole recording filtered
+    const int margin = input.filtered.empty() ? 0 : raw_filter_margin(input.sfreq, input.filter);
     const int piece = std::max(32768, 8 * margin);
     int bin = 0;
     while (bin < input.bins) {
@@ -216,9 +210,10 @@ MatrixXd mne::browse_segment(const BrowseTraceInput& input, int first, int last)
     const int count = last - first + 1;
     MatrixXd out = data.middleCols(first - input.first_sample, count);
     if (!input.filtered.empty()) {
-        // Filter the data channels over the segment with a margin of the kernel's length on both sides: away from the
-        // ends of the recording the samples then equal those of the whole recording filtered (overlap-add is linear)
-        const int margin = filter_margin(input.sfreq, input.filter);
+        // Filter the data channels over the segment with a margin on both sides (the FIR taps, three times the padding
+        // of an IIR filter): away from the ends of the recording the samples then equal those of the whole recording
+        // filtered (exactly for FIR, as overlap-add is linear; to 1e-9 of the peak response for IIR)
+        const int margin = raw_filter_margin(input.sfreq, input.filter);
         const int from = std::max(first - margin, input.first_sample);
         const int to = std::min(last + margin, end);
         const MatrixXd filtered = filtered_rows(data, input.filtered, from - input.first_sample, to - from + 1, input.sfreq, input.filter);

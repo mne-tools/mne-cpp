@@ -29,6 +29,7 @@
 namespace mne
 {
 class FilterKernel;
+struct DesignedFilter;
 } // namespace mne
 
 //=============================================================================================================
@@ -60,6 +61,21 @@ public:
      * @param[in] filter   The filter kernel.
      */
     void set_filter(const mne::FilterKernel& filter);
+
+    //=========================================================================================================
+    /**
+     * Shows designed filters applied one after the other (e.g. a band filter and a notch, mne_dsp's
+     * create_filter() and create_notch_filter()) as they are applied: the magnitude of their product in dB re a gain
+     * of 1 on 16385 frequencies (-120 dB floor) with the -3 and -6 dB levels, their summed group delay in ms, and the
+     * impulse response of the cascade, cut to where it exceeds 1e-3 of its peak; the pass-band edges and notch
+     * frequencies are solid markers, the stop-band edges dashed.
+     *
+     * @param[in] filters   The filters; none shows nothing.
+     * @param[in] title     The title, e.g. the design.
+     *
+     * @since 3.0.0
+     */
+    void set_filters(const std::vector<const mne::DesignedFilter*>& filters, std::string title = {});
 
     //=========================================================================================================
     /**

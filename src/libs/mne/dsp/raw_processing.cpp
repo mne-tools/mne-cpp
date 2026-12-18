@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "raw_processing.h"
-#include "filter/fir_filter.h"
+#include "filter/filter_design.h"
 #include "filter/resample.h"
 
 #include <mne/base/string_utils.h>
@@ -318,60 +318,173 @@ std::vector<int> mne::data_channel_picks(const Info& info, bool with_bads)
 
 //=============================================================================================================
 
-MatrixXd mne::filter_raw(const MatrixXd& data, double sfreq, const RawFilter& filter)
+Expected<RawFilterDesign> mne::design_raw_filter(double sfreq, const RawFilter& filter, Index samples)
 {
-    MatrixXd out = data;
+    if (filter.highpass < 0.0 || filter.lowpass < 0.0) {
+        return fail(ErrorCode::InvalidArgument, "the filter edges must not be negative");
+    }
+    RawFilterDesign out;
     if (filter.highpass > 0.0 || filter.lowpass > 0.0) {
-        out = FIRFilter::filterData(out, sfreq, filter.highpass > 0.0 ? filter.highpass : -1.0, filter.lowpass > 0.0 ? filter.lowpass : -1.0);
+        Expected<DesignedFilter> band = create_filter(sfreq, filter.highpass, filter.lowpass, filter.design, samples);
+        if (!band) {
+            return std::unexpected(band.error());
+        }
+        out.band = std::move(*band);
     }
     if (!filter.notch.empty()) {
-        out = FIRFilter::notchData(out, sfreq, filter.notch);
+        Expected<DesignedFilter> notch = create_notch_filter(sfreq, filter.notch, filter.notch_design, samples);
+        if (!notch) {
+            return std::unexpected(notch.error());
+        }
+        out.notch = std::move(*notch);
     }
     return out;
 }
 
 //=============================================================================================================
 
-RowVectorXd mne::raw_filter_kernel(double sfreq, const RawFilter& filter)
+MatrixXd mne::filter_raw(const MatrixXd& data, double sfreq, const RawFilter& filter)
 {
-    RowVectorXd h = RowVectorXd::Ones(1);
-    if (filter.highpass > 0.0 || filter.lowpass > 0.0) {
-        h = FIRFilter::designMne(sfreq, filter.highpass > 0.0 ? filter.highpass : -1.0, filter.lowpass > 0.0 ? filter.lowpass : -1.0);
+    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter, data.cols());
+    if (!designed) {
+        return data;
     }
-    if (!filter.notch.empty()) {
-        const RowVectorXd notch = FIRFilter::designMneNotch(sfreq, filter.notch);
-        RowVectorXd both = RowVectorXd::Zero(h.size() + notch.size() - 1);
-        for (Index i = 0; i < h.size(); ++i) {
-            both.segment(i, notch.size()) += h(i) * notch;
+    MatrixXd out = data;
+    if (designed->band) {
+        out = apply_filter(*designed->band, out);
+    }
+    if (designed->notch) {
+        out = apply_filter(*designed->notch, out);
+    }
+    return out;
+}
+
+//=============================================================================================================
+
+int mne::raw_filter_margin(double sfreq, const RawFilter& filter)
+{
+    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
+    if (!designed) {
+        return 0;
+    }
+    int margin = 0;
+    for (const std::optional<DesignedFilter>& f : {designed->band, designed->notch}) {
+        if (!f) {
+            continue;
         }
-        h = both;
+        if (f->is_fir()) {
+            margin += static_cast<int>(f->phase == FilterPhase::ZeroDouble ? 2 * f->fir.size() : f->fir.size());
+        } else {
+            margin += 3 * f->padlen;
+        }
     }
-    return h;
+    return margin;
 }
 
 //=============================================================================================================
 
 std::string mne::raw_filter_problem(double sfreq, const RawFilter& filter)
 {
-    const double nyquist = sfreq / 2.0;
-    if (filter.highpass < 0.0 || filter.lowpass < 0.0) {
-        return "the filter edges must not be negative";
-    }
-    if (filter.lowpass > 0.0 && filter.lowpass >= nyquist) {
-        return std::format("the low-pass {:g} Hz is not below Nyquist ({:g} Hz)", filter.lowpass, nyquist);
-    }
-    if (filter.highpass > 0.0 && filter.highpass >= nyquist) {
-        return std::format("the high-pass {:g} Hz is not below Nyquist ({:g} Hz)", filter.highpass, nyquist);
-    }
-    if (filter.highpass > 0.0 && filter.lowpass > 0.0 && filter.highpass >= filter.lowpass) {
-        return std::format("the high-pass {:g} Hz is not below the low-pass {:g} Hz", filter.highpass, filter.lowpass);
-    }
+    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
+    return designed ? std::string() : std::string(designed.error().what());
+}
+
+//=============================================================================================================
+
+JSONObject mne::raw_filter_json(const RawFilter& filter)
+{
+    JSONArray notch;
     for (const double f : filter.notch) {
-        if (f <= 0.0 || f + f / 400.0 + 0.5 >= nyquist) {
-            return std::format("the notch at {:g} Hz is not within (0, Nyquist)", f);
+        notch.append(f);
+    }
+    const FilterDesign& d = filter.design;
+    const NotchDesign& n = filter.notch_design;
+    return JSONObject{{"highpass", filter.highpass},
+                      {"lowpass", filter.lowpass},
+                      {"notch", notch},
+                      {"active", filter.active},
+                      {"design", JSONObject{{"family", std::string(filter_family_name(d.family))}, {"phase", std::string(filter_phase_name(d.phase))}, {"fir_design", d.fir_design == FirDesign::Firwin ? "firwin" : "firwin2"}, {"window", std::string(filter_window_name(d.window))}, {"kaiser_beta", d.kaiser_beta}, {"length", d.length}, {"l_trans_bandwidth", d.l_trans_bandwidth}, {"h_trans_bandwidth", d.h_trans_bandwidth}, {"passband_ripple", d.passband_ripple}, {"stopband_attenuation", d.stopband_attenuation}, {"order", d.order}}},
+                      {"notch_design", JSONObject{{"method", std::string(notch_method_name(n.method))}, {"notch_width", n.notch_width}, {"trans_bandwidth", n.trans_bandwidth}, {"length", n.length}, {"quality", n.quality}, {"phase", std::string(filter_phase_name(n.phase))}}}};
+}
+
+//=============================================================================================================
+
+Expected<RawFilter> mne::raw_filter_from_json(const JSONValue& json, const RawFilter& base)
+{
+    RawFilter out = base;
+    out.highpass = json["highpass"].to_double(out.highpass);
+    out.lowpass = json["lowpass"].to_double(out.lowpass);
+    if (json["notch"].is_array()) {
+        out.notch.clear();
+        for (const JSONValue& f : json["notch"].to_array()) {
+            if (f.to_double() > 0.0) {
+                out.notch.push_back(f.to_double());
+            }
         }
     }
-    return {};
+    if (json["active"].is_bool()) {
+        out.active = json["active"].to_bool();
+    }
+    const JSONValue& d = json["design"];
+    FilterDesign& design = out.design;
+    if (d["family"].is_string()) {
+        const std::optional<FilterFamily> family = filter_family_of(d["family"].to_std_string());
+        if (!family) {
+            return fail(ErrorCode::InvalidArgument, "unknown filter family \"{}\": fir_window, fir_equiripple, butter, cheby1, cheby2, ellip or bessel",
+                        d["family"].to_std_string());
+        }
+        design.family = *family;
+    }
+    if (d["phase"].is_string()) {
+        const std::optional<FilterPhase> phase = filter_phase_of(d["phase"].to_std_string());
+        if (!phase) {
+            return fail(ErrorCode::InvalidArgument, "unknown phase \"{}\": zero, zero-double, linear, minimum, minimum-half or forward",
+                        d["phase"].to_std_string());
+        }
+        design.phase = *phase;
+    }
+    if (d["fir_design"].is_string()) {
+        const std::string name = d["fir_design"].to_std_string();
+        if (name != "firwin" && name != "firwin2") {
+            return fail(ErrorCode::InvalidArgument, "unknown FIR design \"{}\": firwin or firwin2", name);
+        }
+        design.fir_design = name == "firwin" ? FirDesign::Firwin : FirDesign::Firwin2;
+    }
+    if (d["window"].is_string()) {
+        const std::optional<FilterWindow> window = filter_window_of(d["window"].to_std_string());
+        if (!window) {
+            return fail(ErrorCode::InvalidArgument, "unknown window \"{}\": hamming, hann, blackman or kaiser", d["window"].to_std_string());
+        }
+        design.window = *window;
+    }
+    design.kaiser_beta = d["kaiser_beta"].to_double(design.kaiser_beta);
+    design.length = static_cast<int>(d["length"].to_double(design.length));
+    design.l_trans_bandwidth = d["l_trans_bandwidth"].to_double(design.l_trans_bandwidth);
+    design.h_trans_bandwidth = d["h_trans_bandwidth"].to_double(design.h_trans_bandwidth);
+    design.passband_ripple = d["passband_ripple"].to_double(design.passband_ripple);
+    design.stopband_attenuation = d["stopband_attenuation"].to_double(design.stopband_attenuation);
+    design.order = static_cast<int>(d["order"].to_double(design.order));
+    const JSONValue& n = json["notch_design"];
+    NotchDesign& notch = out.notch_design;
+    if (n["method"].is_string()) {
+        const std::string name = n["method"].to_std_string();
+        if (name != "fir" && name != "iir") {
+            return fail(ErrorCode::InvalidArgument, "unknown notch method \"{}\": fir or iir", name);
+        }
+        notch.method = name == "fir" ? NotchMethod::Fir : NotchMethod::IirNotch;
+    }
+    notch.notch_width = n["notch_width"].to_double(notch.notch_width);
+    notch.trans_bandwidth = n["trans_bandwidth"].to_double(notch.trans_bandwidth);
+    notch.length = static_cast<int>(n["length"].to_double(notch.length));
+    notch.quality = n["quality"].to_double(notch.quality);
+    if (n["phase"].is_string()) {
+        const std::optional<FilterPhase> phase = filter_phase_of(n["phase"].to_std_string());
+        if (!phase) {
+            return fail(ErrorCode::InvalidArgument, "unknown notch phase \"{}\"", n["phase"].to_std_string());
+        }
+        notch.phase = *phase;
+    }
+    return out;
 }
 
 //=============================================================================================================

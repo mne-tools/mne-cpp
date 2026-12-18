@@ -49,10 +49,13 @@
 
 #include "filter/cosine_filter.h"
 #include "filter/filter_chpi.h"
+#include "filter/filter_design.h"
 #include "filter/filter_kernel.h"
 #include "filter/filter_kernel_file.h"
+#include "filter/fir_design.h"
 #include "filter/fir_filter.h"
 #include "filter/fir_stream_filter.h"
+#include "filter/iir_design.h"
 #include "filter/iir_filter.h"
 #include "filter/overlap_add_filter.h"
 #include "filter/parks_mcclellan.h"

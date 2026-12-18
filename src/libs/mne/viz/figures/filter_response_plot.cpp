@@ -65,6 +65,46 @@ void FilterResponsePlot::set_cutoffs(std::vector<double> frequencies)
 
 //=============================================================================================================
 
+void FilterResponsePlot::set_stop_edges(std::vector<double> frequencies)
+{
+    m_stopEdges = std::move(frequencies);
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::set_reference_levels(std::vector<double> decibels)
+{
+    m_levels = std::move(decibels);
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::set_normalized(bool normalized)
+{
+    m_normalized = normalized;
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::set_group_delay(std::vector<double> milliseconds)
+{
+    m_delay = std::move(milliseconds);
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::set_impulse_response(std::vector<double> times, std::vector<double> values)
+{
+    if (times.size() != values.size()) {
+        times.clear();
+        values.clear();
+    }
+    m_impulseTimes = std::move(times);
+    m_impulse = std::move(values);
+}
+
+//=============================================================================================================
+
 void FilterResponsePlot::set_title(std::string title)
 {
     m_title = std::move(title);
@@ -89,9 +129,11 @@ void FilterResponsePlot::set_colors(Color foreground, Color cutoff)
 
 std::vector<double> FilterResponsePlot::magnitude_db() const
 {
-    double largest = 0.0;
-    for (double value : m_magnitude) {
-        largest = std::max(largest, std::abs(value));
+    double largest = m_normalized ? 0.0 : 1.0;
+    if (m_normalized) {
+        for (double value : m_magnitude) {
+            largest = std::max(largest, std::abs(value));
+        }
     }
     std::vector<double> db;
     db.reserve(m_magnitude.size());
@@ -109,11 +151,29 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     const double width = canvas.width();
     const double height = canvas.height();
     const double line = metrics.height(font);
-    const std::vector<double> dbTicks = nice_ticks(m_floorDb, 0.0, 6);
+    const std::vector<double> magnitude = magnitude_db();
+    const double top = m_normalized || magnitude.empty() ? 0.0 : std::max(0.0, *std::ranges::max_element(magnitude)) + 1.0;
+    const std::vector<double> dbTicks = nice_ticks(m_floorDb, top, 6);
     const std::vector<double> degreeTicks{-180.0, -90.0, 0.0, 90.0, 180.0};
     const double nyquist = m_nyquist > 0.0 ? m_nyquist : 1.0;
     const std::vector<double> xTicks = nice_ticks(0.0, nyquist, 6);
-    const bool withPhase = !m_phase.empty();
+    const bool withDelay = !m_delay.empty();
+    const bool withImpulse = !m_impulse.empty();
+    const bool withPhase = !m_phase.empty() && !withDelay;
+    const bool stacked = withDelay || withImpulse;
+
+    // The range of the delay panel: its values with a margin, at least 1 ms around a constant
+    double delayLow = 0.0;
+    double delayHigh = 0.0;
+    if (withDelay) {
+        const auto [lo, hi] = std::ranges::minmax_element(m_delay);
+        delayLow = *lo;
+        delayHigh = *hi;
+        const double span = std::max(delayHigh - delayLow, 1.0);
+        delayLow -= 0.05 * span + (delayHigh - delayLow < 1.0 ? 0.5 : 0.0);
+        delayHigh += 0.05 * span + (*hi - *lo < 1.0 ? 0.5 : 0.0);
+    }
+    const std::vector<double> delayTicks = withDelay ? nice_ticks(delayLow, delayHigh, 5) : std::vector<double>{};
 
     // The margins of a panel: its tick labels on the left, the last frequency label half outside on the right
     const auto leftMargin = [&](const std::vector<double>& ticks, const std::string& unit) {
@@ -126,17 +186,15 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     const double lastLabel = xTicks.empty() ? 0.0 : metrics.advance(font, tick_label(xTicks.back()) + " Hz") / 2.0;
     const double mRight = std::max(16.0, lastLabel + 4);
     const double mTitle = m_title.empty() ? line : 2 * line + 8;
-    const double mTop = withPhase ? mTitle + line + 6 : mTitle;
+    const double heading = line + 6;
     const double mBottom = line + 14;
-    const double panelWidth = withPhase ? width / 2.0 : width;
-    const auto panelArea = [&](double left, double margin) {
-        return Rect{left + margin, mTop, panelWidth - margin - mRight, height - mTop - mBottom};
+    Font headingFont = font;
+    headingFont.bold = true;
+    const auto headingOver = [&](const Rect& area, const std::string& text) {
+        canvas.set_font(headingFont);
+        canvas.set_pen(m_foreground);
+        canvas.draw_text(Rect{area.left(), area.top() - heading, area.width, line + 2}, Align::Center, text);
     };
-    const Rect magnitudeArea = panelArea(0.0, leftMargin(dbTicks, " dB"));
-    const Rect phaseArea = panelArea(panelWidth, leftMargin(degreeTicks, "°"));
-    if (magnitudeArea.empty() || (withPhase && phaseArea.empty())) {
-        return;
-    }
 
     canvas.save();
     canvas.set_antialiasing(true);
@@ -147,17 +205,59 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
         canvas.set_pen(m_foreground);
         canvas.draw_text(Rect{0, 4, width, mTitle - 4}, Align::Center, m_title);
     }
-    if (withPhase) {
-        Font headingFont = font;
-        headingFont.bold = true;
-        canvas.set_font(headingFont);
-        canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{magnitudeArea.left(), mTitle, magnitudeArea.width, line + 2}, Align::Center, "Magnitude");
-        canvas.draw_text(Rect{phaseArea.left(), mTitle, phaseArea.width, line + 2}, Align::Center, "Phase");
+    if (!stacked) {
+        const double mTop = withPhase ? mTitle + heading : mTitle;
+        const double panelWidth = withPhase ? width / 2.0 : width;
+        const auto panelArea = [&](double left, double margin) {
+            return Rect{left + margin, mTop, panelWidth - margin - mRight, height - mTop - mBottom};
+        };
+        const Rect magnitudeArea = panelArea(0.0, leftMargin(dbTicks, " dB"));
+        const Rect phaseArea = panelArea(panelWidth, leftMargin(degreeTicks, "°"));
+        if (magnitudeArea.empty() || (withPhase && phaseArea.empty())) {
+            canvas.restore();
+            return;
+        }
+        if (withPhase) {
+            headingOver(magnitudeArea, "Magnitude");
+            headingOver(phaseArea, "Phase");
+        }
+        drawPanel(canvas, 0.0, magnitudeArea, magnitude, m_floorDb, top, dbTicks, " dB", m_foreground, metrics, font);
+        if (withPhase) {
+            drawPanel(canvas, panelWidth, phaseArea, m_phase, -180.0, 180.0, degreeTicks, "°", m_phaseColor, metrics, font);
+        }
+        canvas.restore();
+        return;
     }
-    drawPanel(canvas, 0.0, magnitudeArea, magnitude_db(), m_floorDb, 0.0, dbTicks, " dB", m_foreground, metrics, font);
-    if (withPhase) {
-        drawPanel(canvas, panelWidth, phaseArea, m_phase, -180.0, 180.0, degreeTicks, "°", m_phaseColor, metrics, font);
+    // Magnitude across the top, the phase or group delay and the impulse response side by side below
+    const bool lower = withDelay || withPhase;
+    const double rowHeight = (height - mTitle - 2 * heading - 2 * mBottom) / 2.0;
+    const double magnitudeHeight = rowHeight * 1.25;
+    const double bottomHeight = rowHeight * 0.75;
+    const Rect magnitudeArea{leftMargin(dbTicks, " dB"), mTitle + heading, width - leftMargin(dbTicks, " dB") - mRight, magnitudeHeight};
+    const double rowTop = magnitudeArea.bottom() + mBottom + heading;
+    const double half = lower && withImpulse ? width / 2.0 : width;
+    const Rect lowerArea = lower ? Rect{leftMargin(withDelay ? delayTicks : degreeTicks, withDelay ? " ms" : "°"), rowTop,
+                                        half - leftMargin(withDelay ? delayTicks : degreeTicks, withDelay ? " ms" : "°") - mRight, bottomHeight}
+                                 : Rect{};
+    const double impulseLeft = lower ? half : 0.0;
+    const Rect impulseArea{impulseLeft + leftMargin(nice_ticks(-1.0, 1.0, 4), ""), rowTop, width - impulseLeft - leftMargin(nice_ticks(-1.0, 1.0, 4), "") - mRight,
+                           bottomHeight};
+    if (magnitudeArea.empty() || magnitudeHeight < 4 * line || (lower && lowerArea.empty()) || (withImpulse && impulseArea.empty())) {
+        canvas.restore();
+        return;
+    }
+    headingOver(magnitudeArea, m_normalized ? "Magnitude (dB re maximum)" : "Magnitude (dB re 1)");
+    drawPanel(canvas, 0.0, magnitudeArea, magnitude, m_floorDb, top, dbTicks, " dB", m_foreground, metrics, font);
+    if (withDelay) {
+        headingOver(lowerArea, "Group delay");
+        drawPanel(canvas, 0.0, lowerArea, m_delay, delayLow, delayHigh, delayTicks, " ms", m_phaseColor, metrics, font);
+    } else if (withPhase) {
+        headingOver(lowerArea, "Phase");
+        drawPanel(canvas, 0.0, lowerArea, m_phase, -180.0, 180.0, degreeTicks, "°", m_phaseColor, metrics, font);
+    }
+    if (withImpulse) {
+        headingOver(impulseArea, "Impulse response");
+        drawImpulse(canvas, impulseLeft, impulseArea, metrics, font);
     }
     canvas.restore();
 }
@@ -235,8 +335,100 @@ void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect&
             canvas.draw_line({toPixelX(hz), area.top()}, {toPixelX(hz), area.bottom()});
         }
     }
+    canvas.set_pen(Pen{m_cutoff, 1.5, LineStyle::Dash, LineCap::Flat});
+    for (double hz : m_stopEdges) {
+        if (hz >= 0.0 && hz <= nyquist) {
+            canvas.draw_line({toPixelX(hz), area.top()}, {toPixelX(hz), area.bottom()});
+        }
+    }
+    // Reference levels of the magnitude panel (its unit is dB)
+    if (unit == " dB") {
+        Color reference = m_foreground;
+        reference.a = 170;
+        for (double db : m_levels) {
+            if (db > low && db < high) {
+                const double py = toPixelY(db);
+                canvas.set_pen(Pen{reference, 1, LineStyle::Dash, LineCap::Flat});
+                canvas.draw_line({area.left(), py}, {area.right(), py});
+                canvas.set_pen(reference);
+                canvas.draw_text(Rect{area.right() - 80.0, py - lineHeight - 1.0, 76.0, lineHeight}, Align::Right | Align::Bottom, tick_label(db) + " dB");
+            }
+        }
+    }
     canvas.restore();
 
+    canvas.set_pen(Pen{m_foreground, 1});
+    canvas.set_brush(Brush{});
+    canvas.draw_rect(area);
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::drawImpulse(Canvas& canvas, double frameLeft, const Rect& area, const TextMetrics& metrics, const Font& font) const
+{
+    const double lineHeight = metrics.height(font);
+    const double first = m_impulseTimes.front() * 1000.0;
+    const double last = std::max(m_impulseTimes.back() * 1000.0, first + 1e-6);
+    double largest = 0.0;
+    for (double v : m_impulse) {
+        largest = std::max(largest, std::abs(v));
+    }
+    largest = largest > 0.0 ? largest * 1.1 : 1.0;
+    const std::vector<double> yTicks = nice_ticks(-largest, largest, 4);
+    const double labelWidth = metrics.advance(font, tick_label(last) + " ms") + 16.0;
+    const int fitting = labelWidth > 0.0 ? static_cast<int>(area.width / labelWidth) : 5;
+    const std::vector<double> xTicks = nice_ticks(first, last, std::clamp(fitting, 2, 5));
+    const auto toPixelX = [&](double ms) {
+        return area.left() + (ms - first) / (last - first) * area.width;
+    };
+    const auto toPixelY = [&](double v) {
+        return area.top() + (largest - v) / (2.0 * largest) * area.height;
+    };
+    Color grid = m_foreground;
+    grid.a = 90;
+    canvas.set_font(font);
+    for (double v : yTicks) {
+        const double py = toPixelY(v);
+        canvas.set_pen(Pen{grid, 1, LineStyle::Dot, LineCap::Flat});
+        canvas.draw_line({area.left(), py}, {area.right(), py});
+        canvas.set_pen(m_foreground);
+        canvas.draw_text(Rect{frameLeft, py - lineHeight, area.left() - 8 - frameLeft, 2 * lineHeight}, Align::Right | Align::VCenter, tick_label(v));
+    }
+    for (double v : xTicks) {
+        const double px = toPixelX(v);
+        canvas.set_pen(Pen{grid, 1, LineStyle::Dot, LineCap::Flat});
+        canvas.draw_line({px, area.top()}, {px, area.bottom()});
+        canvas.set_pen(m_foreground);
+        canvas.draw_text(Rect{px - 60, area.bottom() + 6, 120, lineHeight}, Align::HCenter | Align::Top, tick_label(v) + " ms");
+    }
+    canvas.save();
+    canvas.clip_rect(area);
+    // The impulse at t = 0
+    if (first <= 0.0 && last >= 0.0) {
+        canvas.set_pen(Pen{m_cutoff, 1, LineStyle::Dash, LineCap::Flat});
+        canvas.draw_line({toPixelX(0.0), area.top()}, {toPixelX(0.0), area.bottom()});
+    }
+    std::vector<Point> points;
+    const auto columns = static_cast<std::size_t>(std::max(1.0, area.width));
+    if (m_impulse.size() <= 2 * columns) {
+        for (std::size_t i = 0; i < m_impulse.size(); ++i) {
+            points.push_back({toPixelX(m_impulseTimes[i] * 1000.0), toPixelY(m_impulse[i])});
+        }
+    } else {
+        // One pixel column per step: its lowest and highest value, in the order they occur
+        for (std::size_t c = 0; c < columns; ++c) {
+            const std::size_t from = c * m_impulse.size() / columns;
+            const std::size_t to = std::max(from + 1, (c + 1) * m_impulse.size() / columns);
+            const auto [lowest, highest] = std::minmax_element(m_impulse.begin() + static_cast<std::ptrdiff_t>(from), m_impulse.begin() + static_cast<std::ptrdiff_t>(to));
+            const double px = area.left() + static_cast<double>(c) + 0.5;
+            const bool lowFirst = lowest < highest;
+            points.push_back({px, toPixelY(lowFirst ? *lowest : *highest)});
+            points.push_back({px, toPixelY(lowFirst ? *highest : *lowest)});
+        }
+    }
+    canvas.set_pen(Pen{m_foreground, 1.5, LineStyle::Solid, LineCap::Round, LineJoin::Round});
+    canvas.draw_polyline(points);
+    canvas.restore();
     canvas.set_pen(Pen{m_foreground, 1});
     canvas.set_brush(Brush{});
     canvas.draw_rect(area);

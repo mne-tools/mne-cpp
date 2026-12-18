@@ -15,7 +15,7 @@
  *
  * | Function | MNE-Python |
  * |---|---|
- * | filter_raw() | raw.filter(l_freq, h_freq) then raw.notch_filter(freqs), FIR defaults (firwin, Hamming, zero phase) |
+ * | filter_raw() | raw.filter(l_freq, h_freq, filter_length, l_trans_bandwidth, h_trans_bandwidth, method, iir_params, phase, fir_window, fir_design) then raw.notch_filter(freqs, notch_widths, trans_bandwidth, method, phase) |
  * | ssp_projector() | the SSP operator of mne.Epochs(proj=True) and raw.apply_proj() |
  * | cut_epochs() | mne.Epochs(raw, events, id, tmin, tmax, baseline, reject, flat, proj) |
  * | average_epochs() | Epochs.average() |
@@ -35,8 +35,10 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
+#include "filter/filter_design.h"
 
 #include <mne/base/error.h>
+#include <mne/base/json.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -70,18 +72,23 @@ struct CovarianceEstimation;
 
 //=============================================================================================================
 /**
- * @brief A filter of raw data: MNE-Python's FIR filter with its defaults - firwin design, Hamming window,
- * zero phase, automatic transition bands and length - as a high-pass, low-pass or band-pass, followed by a notch
- * filter at the line frequencies.
+ * @brief A filter of raw data as raw.filter(l_freq=highpass, h_freq=lowpass, ...) followed by
+ * raw.notch_filter(notch, ...): a low-pass, high-pass, band-pass (highpass < lowpass) or band-stop (highpass >
+ * lowpass, passing below lowpass and above highpass) of the design @ref design, and a notch filter of the design
+ * @ref notch_design at the line frequencies. The default designs are MNE-Python's defaults (FIR, firwin, Hamming
+ * window, zero phase, automatic length and transition bandwidths; notch stop bands of f / 200 with 1 Hz of
+ * transitions), which is what a filter stored without a design meant before 3.0.0.
  *
  * @since 3.0.0
  */
 struct RawFilter
 {
-    double highpass = 0.0;       /**< High-pass edge in Hz; 0 for none. */
-    double lowpass = 0.0;        /**< Low-pass edge in Hz; 0 for none. */
+    double highpass = 0.0;       /**< High-pass edge in Hz (MNE-Python's l_freq); 0 for none. */
+    double lowpass = 0.0;        /**< Low-pass edge in Hz (MNE-Python's h_freq); 0 for none. */
     std::vector<double> notch{}; /**< Line frequencies of the notch filter in Hz; empty for none. */
     bool active = false;         /**< Whether the traces, averages, covariances and saved data are filtered. */
+    FilterDesign design{};       /**< The family and parameters of the band filter. @since 3.0.0 */
+    NotchDesign notch_design{};  /**< The method and parameters of the notch filter. @since 3.0.0 */
 
     /** @return Whether it filters nothing (no band and no notch). @since 3.0.0 */
     [[nodiscard]] bool empty() const
@@ -165,9 +172,35 @@ struct BadSpan
 
 //=============================================================================================================
 /**
- * @return The rows of @p data filtered as raw.filter(highpass, lowpass) followed by raw.notch_filter(notch) do with
- *         MNE-Python's FIR defaults; the filter is applied whether it is active or not; an empty filter returns
- *         the data.
+ * @brief The designed filters of a RawFilter: the band filter and the notch filter, each if there is one.
+ *
+ * @since 3.0.0
+ */
+struct RawFilterDesign
+{
+    std::optional<DesignedFilter> band{};  /**< The low-pass, high-pass, band-pass or band-stop. */
+    std::optional<DesignedFilter> notch{}; /**< The notch filter at the line frequencies. */
+};
+
+//=============================================================================================================
+/**
+ * Designs the filters of @p filter with create_filter() and create_notch_filter().
+ *
+ * @param[in] sfreq     Sampling frequency in Hz.
+ * @param[in] filter    The filter.
+ * @param[in] samples   The length of the data, for the warnings about filters longer than it; 0 for none.
+ *
+ * @return The designed filters (none for an empty filter), or InvalidArgument with why they cannot be realised.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] DSPSHARED_EXPORT Expected<RawFilterDesign> design_raw_filter(double sfreq, const RawFilter& filter, Eigen::Index samples = 0);
+
+//=============================================================================================================
+/**
+ * @return The rows of @p data filtered as raw.filter(highpass, lowpass, ...) followed by raw.notch_filter(notch, ...)
+ *         do with the designs of @p filter (apply_filter()); the filter is applied whether it is active or not; an
+ *         empty filter, or one that cannot be realised (raw_filter_problem()), returns the data.
  *
  * @param[in] data      Data, one row per channel.
  * @param[in] sfreq     Sampling frequency in Hz.
@@ -179,20 +212,23 @@ struct BadSpan
 
 //=============================================================================================================
 /**
- * @return The impulse response of the filter: the band kernel convolved with the notch kernel, centred; the unit
- *         impulse for an empty filter.
+ * @return The samples of data needed on either side of a segment so that filtering the segment with them gives the
+ *         samples of the whole recording filtered: the taps of the FIR filters (twice for "zero-double") and three
+ *         times the ringing (padlen) of the IIR filters, where the response has decayed below 1e-9 of its peak; 0 for
+ *         an empty filter or one that cannot be realised.
  *
  * @param[in] sfreq     Sampling frequency in Hz.
  * @param[in] filter    The filter.
  *
  * @since 3.0.0
  */
-[[nodiscard]] DSPSHARED_EXPORT Eigen::RowVectorXd raw_filter_kernel(double sfreq, const RawFilter& filter);
+[[nodiscard]] DSPSHARED_EXPORT int raw_filter_margin(double sfreq, const RawFilter& filter);
 
 //=============================================================================================================
 /**
- * @return Why the filter cannot be realised at @p sfreq (an edge at or beyond Nyquist, a high-pass at or above
- *         the low-pass, a negative edge); empty if it can.
+ * @return Why the filter cannot be realised at @p sfreq (an edge at or beyond Nyquist, a negative edge, a stop
+ *         band beyond 0 Hz or Nyquist, an FIR length too short for its transitions, an unstable IIR filter, ...: the
+ *         message of design_raw_filter()); empty if it can.
  *
  * @param[in] sfreq     Sampling frequency in Hz.
  * @param[in] filter    The filter.
@@ -200,6 +236,35 @@ struct BadSpan
  * @since 3.0.0
  */
 [[nodiscard]] DSPSHARED_EXPORT std::string raw_filter_problem(double sfreq, const RawFilter& filter);
+
+//=============================================================================================================
+/**
+ * @return The filter as JSON, as MNE Browse stores it in its sessions and its commands report it:
+ *         {"highpass", "lowpass", "notch": [...], "active", "design": {"family", "phase", "fir_design", "window",
+ *         "kaiser_beta", "length", "l_trans_bandwidth", "h_trans_bandwidth", "passband_ripple",
+ *         "stopband_attenuation", "order"}, "notch_design": {"method", "notch_width", "trans_bandwidth", "length",
+ *         "quality", "phase"}}, the names of the enumerations as filter_family_name(), filter_phase_name(),
+ *         filter_window_name() and notch_method_name() spell them.
+ *
+ * @param[in] filter    The filter.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] DSPSHARED_EXPORT JSONObject raw_filter_json(const RawFilter& filter);
+
+//=============================================================================================================
+/**
+ * Reads a filter written by raw_filter_json(); what it does not hold keeps the value of @p base, so a filter stored
+ * before 3.0.0 (edges, notch and active only) reads as MNE-Python's FIR defaults, what it meant.
+ *
+ * @param[in] json      The filter, or a part of it.
+ * @param[in] base      The values of what @p json does not hold.
+ *
+ * @return The filter, or InvalidArgument for an unknown family, phase, window or notch method.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] DSPSHARED_EXPORT Expected<RawFilter> raw_filter_from_json(const JSONValue& json, const RawFilter& base = RawFilter());
 
 //=============================================================================================================
 /**

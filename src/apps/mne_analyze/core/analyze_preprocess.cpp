@@ -257,6 +257,10 @@ void AnalyzeCommands::register_preprocess_commands()
         if (method != "fir" && method != "iir") {
             return std::unexpected(CommandError{"invalid_params", std::format("unknown method '{}'", method), "fir or iir"});
         }
+        if (method == "iir") {
+            settings.design.family = FilterFamily::Butterworth;
+            settings.design.order = order;
+        }
         if (settings.empty()) {
             return std::unexpected(CommandError{"invalid_params", "no band and no notch", "give l_freq, h_freq or notch"});
         }
@@ -266,7 +270,7 @@ void AnalyzeCommands::register_preprocess_commands()
         }
         viz::JobPlan plan;
         plan.label = std::format("Filtering {}", utf8_from_path(input->filename()));
-        plan.work = [in = *input, out = *file, settings, method, order](const viz::JobContext& job) -> Outcome {
+        plan.work = [in = *input, out = *file, settings, method](const viz::JobContext& job) -> Outcome {
             job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
             std::expected<LoadedRaw, CommandError> recording = read_recording(in);
             if (!recording) {
@@ -283,29 +287,22 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             job.progress(0.3, "Filtering");
             JSONObject result{{"method", method}, {"channels", static_cast<std::int64_t>(picks.size())}};
-            if (method == "fir") {
-                block = filter_raw(block, sfreq, settings);
-                result.insert("length", static_cast<std::int64_t>(raw_filter_kernel(sfreq, settings).size()));
-            } else {
-                const bool band = settings.highpass > 0.0 && settings.lowpass > 0.0;
-                const IIRFilter::FilterType type = band ? IIRFilter::BandPass : settings.highpass > 0.0 ? IIRFilter::HighPass
-                                                                                                        : IIRFilter::LowPass;
-                if (settings.highpass > 0.0 || settings.lowpass > 0.0) {
-                    const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(order, type, type == IIRFilter::LowPass ? settings.lowpass : settings.highpass, settings.lowpass, sfreq);
-                    block = iir_filter_data(block, sos);
-                    result.insert("padlen", estimate_ringing_samples(sos));
-                }
-                if (!settings.notch.empty()) {
-                    block = FIRFilter::notchData(block, sfreq, settings.notch);
+            block = filter_raw(block, sfreq, settings);
+            if (const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings); designed && designed->band) {
+                if (designed->band->is_fir()) {
+                    result.insert("length", static_cast<std::int64_t>(designed->band->fir.size()));
+                } else {
+                    result.insert("padlen", designed->band->padlen);
                 }
             }
             for (std::size_t k = 0; k < picks.size(); ++k) {
                 recording->data.row(picks[k]) = block.row(static_cast<Index>(k));
             }
-            if (settings.highpass > 0.0) {
+            const bool bandStop = settings.highpass > 0.0 && settings.lowpass > 0.0 && settings.highpass > settings.lowpass;
+            if (settings.highpass > 0.0 && !bandStop) {
                 recording->info.highpass = static_cast<float>(std::max<double>(recording->info.highpass, settings.highpass));
             }
-            if (settings.lowpass > 0.0) {
+            if (settings.lowpass > 0.0 && !bandStop) {
                 recording->info.lowpass = static_cast<float>(std::min<double>(recording->info.lowpass, settings.lowpass));
             }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));

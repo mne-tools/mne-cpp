@@ -145,6 +145,7 @@ private:
     bool m_tilesShown = false;
     bool m_applyingForm = false;
     std::pair<std::string, JSONObject> m_pending;
+    std::string m_filterError; /**< Why the last change in the Filter step was not made; empty if it was. */
 };
 
 } // namespace mne

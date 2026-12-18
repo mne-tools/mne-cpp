@@ -9,12 +9,14 @@ project(mne_browse_ui LANGUAGES CXX)
 
 set(SOURCES
     browse_commands.cpp
+    browse_filter_step.cpp
     browse_views.cpp
     browse_window.cpp
 )
 
 set(HEADERS
     browse_commands.h
+    browse_filter_step.h
     browse_views.h
     browse_window.h
 )

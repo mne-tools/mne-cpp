@@ -19,12 +19,6 @@
 #include <mne/core/core.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <unsupported/Eigen/FFT>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -817,66 +811,48 @@ void BrowseFilterFigure::set_theme(const Theme& theme)
 
 void BrowseFilterFigure::refresh()
 {
-    FilterResponsePlot plot;
-    plot.set_colors(m_theme.accent_foreground, m_theme.negative);
     m_taps = 0;
+    m_problem.clear();
     if (!m_session.is_open()) {
+        FilterResponsePlot plot;
+        plot.set_colors(m_theme.accent_foreground, m_theme.negative);
         set_plot(plot);
         return;
     }
     const RawFilter& filter = m_session.filter();
-    const double nyquist = m_session.sfreq() / 2.0;
-    const Eigen::RowVectorXd h = raw_filter_kernel(m_session.sfreq(), filter);
-    m_taps = static_cast<int>(h.size());
-    // |H(f)| of the zero-phase kernel from an FFT long enough for the narrow notch bands, reduced to 2048 bins by
-    // their smallest value so that the stop bands stay visible
-    int nfft = 8192;
-    while (nfft < 4 * h.size()) {
-        nfft *= 2;
-    }
-    Eigen::VectorXd padded = Eigen::VectorXd::Zero(nfft);
-    padded.head(h.size()) = h.transpose();
-    Eigen::FFT<double> fft;
-    Eigen::VectorXcd spectrum;
-    fft.fwd(spectrum, padded);
-    const int bins = nfft / 2 + 1;
-    const int shown = 2049;
-    std::vector<double> magnitude(static_cast<std::size_t>(shown), 1.0);
-    for (int i = 0; i < shown; ++i) {
-        const int from = static_cast<int>(static_cast<long long>(i) * (bins - 1) / (shown - 1));
-        const int to = std::max(from, static_cast<int>(static_cast<long long>(i + 1) * (bins - 1) / (shown - 1) - 1));
-        double smallest = std::abs(spectrum(from));
-        for (int k = from; k <= std::min(to, bins - 1); ++k) {
-            smallest = std::min(smallest, std::abs(spectrum(k)));
+    const Expected<RawFilterDesign> designed = design_raw_filter(m_session.sfreq(), filter, m_session.samples());
+    std::vector<const DesignedFilter*> filters;
+    std::string title;
+    if (!designed) {
+        m_problem = designed.error().what();
+    } else {
+        if (designed->band) {
+            filters.push_back(&*designed->band);
         }
-        magnitude[static_cast<std::size_t>(i)] = smallest;
-    }
-    plot.set_response(std::move(magnitude), nyquist);
-    std::vector<double> cutoffs;
-    cutoffs.reserve(2 + filter.notch.size());
-    for (const double f : {filter.highpass, filter.lowpass}) {
-        if (f > 0.0) {
-            cutoffs.push_back(f);
+        if (designed->notch) {
+            filters.push_back(&*designed->notch);
+        }
+        if (designed->band) {
+            m_taps = designed->band->is_fir() ? static_cast<int>(designed->band->fir.size()) : 0;
+            // The family, its order or length and the application, in short
+            const DesignedFilter& b = *designed->band;
+            const std::string size = b.is_fir() ? std::format("{} taps", b.fir.size()) : std::format("order {}", b.order);
+            title = std::format("{} {} \xC2\xB7 {} \xC2\xB7 {}", filter_band_name(b.band), filter_family_name(b.design.family), size, filter_phase_name(b.phase));
+        }
+        if (designed->notch) {
+            std::string lines;
+            for (const double f : filter.notch) {
+                lines += (lines.empty() ? "" : ", ") + std::format("{:g}", f);
+            }
+            title += std::format("{}notch {} Hz ({})", title.empty() ? "" : " \xC2\xB7 ", lines, notch_method_name(designed->notch->notch_design.method));
+        }
+        if (!filter.active) {
+            title += " \xC2\xB7 off";
         }
     }
-    for (const double f : filter.notch) {
-        cutoffs.push_back(f);
-    }
-    plot.set_cutoffs(std::move(cutoffs));
-    plot.set_floor_db(-80.0);
-    std::string band = filter.highpass > 0.0 && filter.lowpass > 0.0 ? std::format("{:g}\xE2\x80\x93{:g} Hz", filter.highpass, filter.lowpass)
-        : filter.highpass > 0.0                                      ? std::format("{:g} Hz high-pass", filter.highpass)
-        : filter.lowpass > 0.0                                       ? std::format("{:g} Hz low-pass", filter.lowpass)
-                                                                     : std::string("No band filter");
-    if (!filter.notch.empty()) {
-        std::string notch;
-        for (const double f : filter.notch) {
-            notch += (notch.empty() ? "" : ", ") + std::format("{:g}", f);
-        }
-        band += std::format(" \xC2\xB7 notch {}", notch);
-    }
-    plot.set_title(std::format("{} \xC2\xB7 {} taps{}", band, m_taps, filter.active ? "" : " \xC2\xB7 off"));
-    set_plot(plot);
+    // Set the colours first: set_filters keeps them
+    set_colors(m_theme.accent_foreground, m_theme.negative);
+    set_filters(filters, title);
 }
 
 //=============================================================================================================
@@ -884,6 +860,15 @@ void BrowseFilterFigure::refresh()
 void BrowseFilterFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font& font) const
 {
     canvas.fill_rect(Rect{0.0, 0.0, canvas.width(), canvas.height()}, Brush::solid(m_theme.surface));
+    if (!m_problem.empty()) {
+        canvas.set_font(m_theme.font(m_theme.title_font_size, true));
+        canvas.set_pen(m_theme.negative);
+        canvas.draw_text(Rect{0.0, canvas.height() / 2.0 - 30.0, canvas.width(), 24.0}, Align::Center, "The filter cannot be realised");
+        canvas.set_font(m_theme.font(m_theme.font_size));
+        canvas.set_pen(m_theme.subtle_text);
+        canvas.draw_text(Rect{0.0, canvas.height() / 2.0, canvas.width(), 20.0}, Align::Center, m_problem);
+        return;
+    }
     if (!m_session.is_open() || m_session.filter().empty()) {
         canvas.set_font(m_theme.font(m_theme.title_font_size, true));
         canvas.set_pen(m_theme.muted_text);
