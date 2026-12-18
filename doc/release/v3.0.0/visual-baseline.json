@@ -19,7 +19,7 @@
     "placeholder_workflows": [],
     "doc_shots_run_in_ci": true,
     "regression_jobs": [],
-    "golden_references": 0
+    "golden_references": 23
   },
   "images": [
     {

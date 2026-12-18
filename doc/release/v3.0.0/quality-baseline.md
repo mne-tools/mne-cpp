@@ -16,7 +16,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G3 | Eligible APIs have an executable example | 99.22% of 641; 690 snippets | **open** |
 | G3 | Exported API is registered | 5 exported classes unregistered | **open** |
 | G4 | Documentation images generated in CI | 117 referenced, 0 without producer, placeholders in 0 workflows | met |
-| G4 | Visual regression compares to goldens | 0 golden comparisons | **open** |
+| G4 | Visual regression compares to goldens | 23 golden comparisons | met |
 | G5 | Zero compiler warnings | enforced by -Werror on every matrix entry | met |
 | G5 | Debt metrics ratcheted | null_macro 0, typedef_struct 0, c_style_cast 0, raw_new 0, raw_delete 0, console_io 0, numeric_define 0, qt_new_unparented 0 | baseline recorded |
 | G6 | Pinned reference environment | MNE-Python 1.13.2; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |
