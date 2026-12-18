@@ -18,11 +18,19 @@ stays as it is for Windows and Linux:
 * ``<name>.iconset/`` - every size iconutil wants (``icon_512x512@2x.png`` is the 1024 x 1024 icon),
 * ``<name>.icns`` - with ``iconutil`` where it exists (macOS).
 
+Since macOS 26 the system draws application icons itself - shape, edge highlight, shadow and the dark, tinted and
+clear appearances - from an Icon Composer document (``<name>.icon``) that ``actool`` compiles into the bundle's
+``Assets.car`` (``CFBundleIconName``); it shows an ``.icns`` shrunk on a grey plate. ``write_icon_document()`` writes
+such a document: ``icon.json`` (the background fill and the groups of layers, each with its appearance
+specializations) and the layers' images in ``Assets/``. The .icns stays the icon of macOS 14 and 15
+(``CFBundleIconFile``); cmake/MneApplication.cmake compiles the document where Xcode's actool exists.
+
 Usage:
     python3 scripts/packaging/make_macos_app_icon.py <square.png> <out-dir> <name>
 """
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -147,6 +155,84 @@ def write_icon(icon: Image.Image, out_dir: Path, name: str) -> None:
         subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(out_dir / f"{name}.icns")], check=True)
     else:
         print("iconutil not found (macOS only): the .icns was not written", file=sys.stderr)
+
+
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+DARK_PLATE = (30, 30, 32)  # the background of the dark appearance, as the system's own dark icons
+
+
+def srgb(colour: tuple[int, int, int]) -> str:
+    """A colour of icon.json, e.g. ``srgb:1.00000,1.00000,1.00000,1.00000``."""
+    return "srgb:" + ",".join(f"{value / 255:.5f}" for value in colour) + ",1.00000"
+
+
+def luminance(colour: tuple[int, int, int]) -> float:
+    """The relative luminance of an sRGB colour (WCAG 2)."""
+    def linear(value: int) -> float:
+        v = value / 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(value) for value in colour)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(first: tuple[int, int, int], second: tuple[int, int, int]) -> float:
+    """The contrast ratio of two colours (WCAG 2), 1 to 21."""
+    lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def with_contrast(colour: tuple[int, int, int], against: tuple[int, int, int], ratio: float, towards: tuple[int, int, int]) -> tuple[int, int, int]:
+    """@p colour mixed towards @p towards in steps of 1 % until its contrast against @p against reaches @p ratio."""
+    for step in range(101):
+        mixed = tuple(round(c + (t - c) * step / 100) for c, t in zip(colour, towards))
+        if contrast(mixed, against) >= ratio:
+            return mixed
+    return towards
+
+
+def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None) -> dict:
+    """A group of icon.json with one layer, the image @p image of Assets/, opaque, with the system's neutral shadow and
+    specular highlight. With @p colours the layer is filled with the first (light appearance) or the second colour
+    (dark appearance), its alpha kept; without, it keeps its own colours. @p scale scales it about the centre."""
+    layer: dict = {"image-name": image, "name": name}
+    if colours is not None:
+        layer["fill-specializations"] = [{"value": {"solid": srgb(colours[0])}}, {"appearance": "dark", "value": {"solid": srgb(colours[1])}}]
+    group: dict = {"layers": [layer], "shadow": {"kind": "neutral", "opacity": 0.5}, "specular": True, "translucency": {"enabled": False, "value": 0.5}}
+    if scale is not None:
+        group["position"] = {"scale": scale, "translation-in-points": [0, 0]}
+    return group
+
+
+def icon_document(background: dict, groups: list[dict]) -> dict:
+    """The icon.json of a macOS icon: @p background (e.g. ``{"solid": srgb(WHITE)}``) behind @p groups, the frontmost
+    first; the dark appearance on DARK_PLATE."""
+    return {
+        "fill-specializations": [{"value": background}, {"appearance": "dark", "value": {"solid": srgb(DARK_PLATE)}}],
+        "groups": groups,
+        "supported-platforms": {"squares": ["macOS"]},
+    }
+
+
+def icon_json(document: dict) -> str:
+    """icon.json as Icon Composer writes it: keys sorted, two spaces, ``" : "``."""
+    return json.dumps(document, indent=2, sort_keys=True, separators=(",", " : ")) + "\n"
+
+
+def write_icon_document(out_dir: Path, name: str, document: dict, assets: dict[str, Image.Image | bytes]) -> Path:
+    """Writes the Icon Composer document <name>.icon: icon.json and the layers' images (PNG or the bytes of a file)."""
+    folder = out_dir / f"{name}.icon"
+    if folder.exists():
+        shutil.rmtree(folder)
+    (folder / "Assets").mkdir(parents=True)
+    (folder / "icon.json").write_text(icon_json(document), encoding="utf-8")
+    for file, content in assets.items():
+        if isinstance(content, bytes):
+            (folder / "Assets" / file).write_bytes(content)
+        else:
+            content.save(folder / "Assets" / file)
+    return folder
 
 
 def main() -> int:

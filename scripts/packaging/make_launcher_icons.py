@@ -22,6 +22,16 @@ an application uses - ``<prefix>_<n>x<n>.png`` from 16 to 1024, the ``.ico``, th
 ``doc/website/static/img/icon_*_256x256.png`` - and the components' ``resources/components/images``. ``--check``
 renders them again and compares them with the committed files (scripts/quality/tests/test_make_launcher_icons.py).
 
+macOS 26 and later draw an application's icon themselves from its Icon Composer document ``<app>.icon`` (beside the
+``.icns``, compiled into the bundle by cmake/MneApplication.cmake): full bleed for the system's mask, without a frame
+or shadow of our own (the system draws the shape, its edge and shadow). The application's colour, which the frame
+carries on the white field, becomes the background (darkened until the white letters reach a contrast of 3:1); in
+front of it, white, the letters at the same cap height, left edge and baseline (layer ``letters.png``) and the
+artwork (``artwork.png``, the file of ``resources/design/icons``). In the dark appearance the background is dark and
+letters and artwork take the application's colour (lightened until they reach 4.5:1); the tinted and clear
+appearances the system derives from the white layers. MNE Launcher's document has the brain
+(``MNE-CPP_Brain.svg``) on white.
+
 MNE Launcher carries the MNE-CPP logo (D63): the low-poly brain of ``resources/design/logos/MNE-CPP_Logo.svg``
 without the wordmark and without the crosses beside it. This script extracts the brain into
 ``resources/design/logos/MNE-CPP_Brain.svg`` and renders, with ``rsvg-convert`` for exact colours:
@@ -30,7 +40,7 @@ without the wordmark and without the crosses beside it. This script extracts the
   PNGs only, and the window draws it as a rounded square like the other applications' icons), and the website's
   ``icon_mne_launcher_256x256.png``,
 * ``mne_launcher.iconset`` and ``mne_launcher.icns``: the macOS icon, the brain on the white rounded body
-  (scripts/packaging/make_macos_app_icon.py),
+  (scripts/packaging/make_macos_app_icon.py), and ``mne_launcher.icon``, that of macOS 26 and later,
 * ``icon_mne_launcher_menubar_mask_44x44.png``: the coverage of the monochrome menu-bar icon of macOS (a template
   image: the outline of the brain with the facets where the logo breaks up), grey = alpha, black is drawn,
 * ``icon_mne_launcher_tray_64x64.png`` with ``icon_mne_launcher_tray_mask_64x64.png``: the brain in its colours for
@@ -76,6 +86,9 @@ CANVAS = 1024
 ARTWORK = REPO_ROOT / "resources" / "design" / "icons"
 WEBSITE = REPO_ROOT / "doc" / "website" / "static" / "img"
 FRAME = 16  # the frame at the edge of the 1024 icon
+PLATE_CONTRAST = 3.0  # of the white letters on the background of the macOS icon (large text, WCAG 2)
+DARK_CONTRAST = 4.5  # of the letters and artwork on the dark background of the dark appearance
+BRAIN_SCALE = 2.2  # the brain of MNE Launcher's macOS icon: 2.2 x 328 points, 70 % of the 1024 canvas
 CAP_HEIGHT = 330  # the letters' cap height
 LETTERS_LEFT = 116  # the left edge of the first letter's ink
 BASELINE = 462  # the letters' baseline
@@ -237,15 +250,47 @@ def ink_left(font: ImageFont.FreeTypeFont, letter: str) -> int:
     return probe.getbbox()[0] - CANVAS // 2
 
 
+def draw_letters(image: Image.Image, icon: LetterIcon) -> None:
+    """Draws the icon's letters in its colour at the common cap height, left edge and baseline."""
+    font, _ = letter_font()
+    ImageDraw.Draw(image).text((LETTERS_LEFT - ink_left(font, icon.letters[0]), BASELINE), icon.letters, font=font, fill=icon.colour + (255,), anchor="ls")
+
+
 def letter_icon(icon: LetterIcon, artwork: Image.Image) -> Image.Image:
     """An icon of the family at 1024: white, the artwork, the letters on the common baseline and left edge, the frame."""
     image = Image.new("RGBA", (CANVAS, CANVAS), (255, 255, 255, 255))
     image.alpha_composite(artwork.convert("RGBA"))
-    draw = ImageDraw.Draw(image)
-    font, _ = letter_font()
-    draw.text((LETTERS_LEFT - ink_left(font, icon.letters[0]), BASELINE), icon.letters, font=font, fill=icon.colour + (255,), anchor="ls")
-    draw.rectangle((0, 0, CANVAS - 1, CANVAS - 1), outline=icon.colour + (255,), width=FRAME)
+    draw_letters(image, icon)
+    ImageDraw.Draw(image).rectangle((0, 0, CANVAS - 1, CANVAS - 1), outline=icon.colour + (255,), width=FRAME)
     return image.convert("RGB")
+
+
+def plate_colour(icon: LetterIcon) -> tuple[int, int, int]:
+    """The background of the icon's macOS document: its colour, darkened until white on it reaches PLATE_CONTRAST."""
+    return make_macos_app_icon.with_contrast(icon.colour, make_macos_app_icon.WHITE, PLATE_CONTRAST, make_macos_app_icon.BLACK)
+
+
+def dark_colour(icon: LetterIcon) -> tuple[int, int, int]:
+    """The letters and artwork of the dark appearance: the icon's colour, lightened until it reaches DARK_CONTRAST."""
+    return make_macos_app_icon.with_contrast(icon.colour, make_macos_app_icon.DARK_PLATE, DARK_CONTRAST, make_macos_app_icon.WHITE)
+
+
+def letter_document(icon: LetterIcon) -> tuple[dict, dict[str, Image.Image | bytes]]:
+    """The Icon Composer document of an application of the family and its layers: the letters in front of the artwork."""
+    letters = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    draw_letters(letters, icon)
+    colours = (make_macos_app_icon.WHITE, dark_colour(icon))
+    document = make_macos_app_icon.icon_document({"automatic-gradient": make_macos_app_icon.srgb(plate_colour(icon))},
+                                                 [make_macos_app_icon.layer_group("letters", "letters.png", colours),
+                                                  make_macos_app_icon.layer_group("artwork", "artwork.png", colours)])
+    return document, {"letters.png": letters, "artwork.png": (ARTWORK / f"{icon.ident}.png").read_bytes()}
+
+
+def launcher_document() -> tuple[dict, dict[str, Image.Image | bytes]]:
+    """The Icon Composer document of MNE Launcher: the brain in its colours on white."""
+    document = make_macos_app_icon.icon_document({"solid": make_macos_app_icon.srgb(make_macos_app_icon.WHITE)},
+                                                 [make_macos_app_icon.layer_group("brain", "brain.svg", scale=BRAIN_SCALE)])
+    return document, {"brain.svg": BRAIN.read_bytes()}
 
 
 def component_artwork(wave: tuple[int, int, int], shape: tuple[float, float, float, float], work: Path, name: str) -> Image.Image:
@@ -287,17 +332,23 @@ def write_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> None:
         if icon.folder is not None:
             image.save(icon.folder / f"{icon.prefix}.ico", sizes=ICO_SIZES, append_images=[icon_at(icon, image, side) for side, _ in ICO_SIZES])
             make_macos_app_icon.write_icon(make_macos_app_icon.rounded_icon(image), icon.folder, icon.iconset)
+            make_macos_app_icon.write_icon_document(icon.folder, icon.iconset, *letter_document(icon))
 
 
-def differs(expected: Image.Image, path: Path) -> str:
-    """Why the file at @p path is not @p expected (small differences of the font rasteriser are allowed); empty if it is."""
+def differs(expected: Image.Image, path: Path, mode: str = "RGB") -> str:
+    """Why the file at @p path is not @p expected (small differences of the font rasteriser are allowed); empty if it is.
+
+    @p mode is what is compared: "RGB", or "RGBA" for a layer with transparency."""
     if not path.is_file():
         return "missing"
     with Image.open(path) as opened:
-        actual = opened.convert("RGB")
+        actual = opened.convert(mode)
     if actual.size != expected.size:
         return f"{actual.size[0]} x {actual.size[1]} instead of {expected.size[0]} x {expected.size[1]}"
-    difference = ImageChops.difference(actual, expected.convert("RGB")).convert("L")
+    difference = ImageChops.difference(actual, expected.convert(mode))
+    if mode == "RGBA":
+        difference = ImageChops.lighter(difference.convert("RGB"), Image.merge("RGB", [difference.split()[3]] * 3))
+    difference = difference.convert("L")
     histogram = difference.histogram()
     # Another FreeType draws the edges of the letters a little differently: those few pixels may differ
     large = sum(histogram[48:])
@@ -306,9 +357,32 @@ def differs(expected: Image.Image, path: Path) -> str:
     return ""
 
 
-def check_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> list[str]:
-    """The files of the family that do not match what this generator renders."""
+def document_differs(folder: Path, document: dict, assets: dict[str, Image.Image | bytes]) -> list[str]:
+    """Why the Icon Composer document @p folder is not @p document with @p assets; empty if it is."""
     problems = []
+    name = folder.relative_to(REPO_ROOT) if folder.is_relative_to(REPO_ROOT) else folder
+    json_file = folder / "icon.json"
+    if not json_file.is_file():
+        return [f"{name}: missing"]
+    if json_file.read_text(encoding="utf-8") != make_macos_app_icon.icon_json(document):
+        problems.append(f"{name}/icon.json: differs")
+    present = {path.name for path in (folder / "Assets").glob("*")}
+    for file in sorted(present - set(assets)):
+        problems.append(f"{name}/Assets/{file}: not a layer of the icon")
+    for file, content in assets.items():
+        path = folder / "Assets" / file
+        if isinstance(content, bytes):
+            why = "missing" if not path.is_file() else ("differs" if path.read_bytes() != content else "")
+        else:
+            why = differs(content, path, "RGBA")
+        if why:
+            problems.append(f"{name}/Assets/{file}: {why}")
+    return problems
+
+
+def check_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> list[str]:
+    """The files of the family, and MNE Launcher's macOS document, that do not match what this generator renders."""
+    problems = document_differs(APP_ICONS / "mne_launcher.icon", *launcher_document())
     for icon, image in rendered.values():
         files = icon.outputs()
         if icon.folder is not None:
@@ -326,6 +400,7 @@ def check_family(rendered: dict[str, tuple[LetterIcon, Image.Image]]) -> list[st
                     sizes = sorted(opened.info.get("sizes", []))
             if sizes != ICO_SIZES:
                 problems.append(f"{ico.relative_to(REPO_ROOT)}: not the sizes {ICO_SIZES}")
+            problems += document_differs(icon.folder / f"{icon.iconset}.icon", *letter_document(icon))
         for path, size in files:
             if why := differs(icon_at(icon, image, size), path):
                 problems.append(f"{path.relative_to(REPO_ROOT)}: {why}")
@@ -384,7 +459,7 @@ def main() -> int:
         if problems:
             print("make_launcher_icons: run scripts/packaging/make_launcher_icons.py and commit the icons", file=sys.stderr)
             return 1
-        print(f"make_launcher_icons: the {len(ICONS)} icons of the family are current")
+        print(f"make_launcher_icons: the {len(ICONS)} icons of the family and the macOS documents are current")
         return 0
     if shutil.which("rsvg-convert") is None:
         print("make_launcher_icons: rsvg-convert is needed (librsvg)", file=sys.stderr)
@@ -402,6 +477,7 @@ def main() -> int:
         square.save(APP_ICONS / "icon_mne_launcher.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
         make_macos_app_icon.write_icon(make_macos_app_icon.plated_icon(render(brain_svg(elements, margin=10.0), CANVAS, work, "mark"), 0.86), APP_ICONS,
                                        "mne_launcher")
+        make_macos_app_icon.write_icon_document(APP_ICONS, "mne_launcher", *launcher_document())
         mask = menubar_mask(elements, work)
         Image.merge("RGB", (mask, mask, mask)).save(APP_ICONS / "icon_mne_launcher_menubar_mask_44x44.png")
         tray = render(brain_svg(elements, margin=4.0), 64, work, "tray")

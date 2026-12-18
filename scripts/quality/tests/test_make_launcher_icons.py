@@ -85,6 +85,48 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertLessEqual(abs(bottom - icons.BASELINE), 8, icon.ident)
         self.assertLess(icons.ink_left(font, "A"), icons.ink_left(font, "B"))
 
+    def test_the_macos_documents_are_full_bleed_and_readable(self):
+        macos = icons.make_macos_app_icon
+        applications = [icon for icon in icons.ICONS if icon.folder is not None]
+        self.assertEqual([icon.iconset for icon in applications],
+                         ["mne_scan", "mne_analyze", "mne_browse", "mne_anonymize", "mne_digitize", "mne_inspect"])
+        for icon in applications:
+            document, assets = icons.letter_document(icon)
+            # Beside the .icns the bundle takes as the icon of macOS 14 and 15
+            self.assertTrue((icon.folder / f"{icon.iconset}.icns").is_file(), icon.ident)
+            self.assertTrue((icon.folder / f"{icon.iconset}.icon" / "icon.json").is_file(), icon.ident)
+            self.assertEqual([group["layers"][0]["image-name"] for group in document["groups"]], ["letters.png", "artwork.png"])
+            # White letters on the application's colour, readable; in the dark appearance the colour on the dark plate
+            self.assertGreaterEqual(macos.contrast(icons.plate_colour(icon), macos.WHITE), icons.PLATE_CONTRAST, icon.ident)
+            self.assertGreaterEqual(macos.contrast(icons.dark_colour(icon), macos.DARK_PLATE), icons.DARK_CONTRAST, icon.ident)
+            self.assertEqual(document["fill-specializations"][0]["value"], {"automatic-gradient": macos.srgb(icons.plate_colour(icon))})
+            # No frame and no plate of our own: the letters' layer is transparent at the edges and around the letters
+            letters = assets["letters.png"]
+            self.assertEqual(letters.size, (icons.CANVAS, icons.CANVAS))
+            for point in [(4, 512), (512, 4), (1019, 512), (512, 1019), (900, 900)]:
+                self.assertEqual(letters.getpixel(point)[3], 0, (icon.ident, point))
+            left, top, _, bottom = letters.getbbox()
+            self.assertLessEqual(abs(left - icons.LETTERS_LEFT), 2, icon.ident)
+            self.assertLessEqual(abs(top - (icons.BASELINE - icons.CAP_HEIGHT)), 12, icon.ident)
+            self.assertLessEqual(abs(bottom - icons.BASELINE), 120, icon.ident)
+            self.assertEqual(assets["artwork.png"], (icons.ARTWORK / f"{icon.ident}.png").read_bytes())
+        document, assets = icons.launcher_document()
+        self.assertEqual(document["fill-specializations"][0]["value"], {"solid": macos.srgb(macos.WHITE)})
+        self.assertEqual(document["groups"][0]["position"]["scale"], icons.BRAIN_SCALE)
+        self.assertEqual(assets["brain.svg"], icons.BRAIN.read_bytes())
+        # A changed document is found: its icon.json, a layer, a layer too many
+        with tempfile.TemporaryDirectory() as folder:
+            scan = icons.ICONS[0]
+            written = macos.write_icon_document(Path(folder), "mne_scan", *icons.letter_document(scan))
+            self.assertEqual(icons.document_differs(written, *icons.letter_document(scan)), [])
+            (written / "icon.json").write_text("{}\n", encoding="utf-8")
+            Image.new("RGBA", (icons.CANVAS, icons.CANVAS), (255, 255, 255, 255)).save(written / "Assets" / "letters.png")
+            (written / "Assets" / "frame.png").write_bytes(b"")
+            problems = " ".join(icons.document_differs(written, *icons.letter_document(scan)))
+            self.assertIn("icon.json: differs", problems)
+            self.assertIn("letters.png", problems)
+            self.assertIn("frame.png: not a layer", problems)
+
     def test_icons_are_drawn_as_rounded_squares_with_their_frame(self):
         icon = Image.open(icons.COMPONENT_ICONS / "icon_tools_256x256.png").convert("RGBA")
         drawn = icons.catalog_rendering(icon, 64)

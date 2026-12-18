@@ -63,6 +63,39 @@ class MakeMacosAppIconTests(unittest.TestCase):
                 self.assertEqual(Image.open(iconset / f"icon_{size}x{size}.png").size, (size, size))
                 self.assertEqual(Image.open(iconset / f"icon_{size}x{size}@2x.png").size, (2 * size, 2 * size))
 
+    def test_colours_reach_the_contrast_asked_for(self):
+        self.assertAlmostEqual(icon.contrast(icon.WHITE, icon.BLACK), 21.0)
+        self.assertAlmostEqual(icon.contrast(icon.WHITE, icon.WHITE), 1.0)
+        # A light yellow is darkened until white on it reads, a dark violet lightened until it reads on the dark plate
+        darkened = icon.with_contrast((219, 170, 0), icon.WHITE, 3.0, icon.BLACK)
+        self.assertGreaterEqual(icon.contrast(darkened, icon.WHITE), 3.0)
+        self.assertLess(icon.contrast(icon.with_contrast((219, 170, 0), icon.WHITE, 2.9, icon.BLACK), icon.WHITE), 3.1)
+        lightened = icon.with_contrast((94, 53, 177), icon.DARK_PLATE, 4.5, icon.WHITE)
+        self.assertGreaterEqual(icon.contrast(lightened, icon.DARK_PLATE), 4.5)
+        # A colour that already reads stays as it is
+        self.assertEqual(icon.with_contrast((31, 101, 176), icon.WHITE, 3.0, icon.BLACK), (31, 101, 176))
+
+    def test_writes_an_icon_composer_document(self):
+        group = icon.layer_group("letters", "letters.png", (icon.WHITE, (85, 138, 195)))
+        self.assertEqual(group["layers"][0]["fill-specializations"][1],
+                         {"appearance": "dark", "value": {"solid": "srgb:0.33333,0.54118,0.76471,1.00000"}})
+        self.assertNotIn("position", group)
+        self.assertEqual(icon.layer_group("brain", "brain.svg", scale=2.0)["position"]["scale"], 2.0)
+        document = icon.icon_document({"solid": icon.srgb(icon.WHITE)}, [group])
+        self.assertEqual(document["supported-platforms"], {"squares": ["macOS"]})
+        self.assertEqual(document["fill-specializations"][1]["appearance"], "dark")
+        text = icon.icon_json(document)
+        # As Icon Composer writes it: sorted keys and " : "
+        self.assertTrue(text.startswith('{\n  "fill-specializations" : ['), text[:40])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = icon.write_icon_document(Path(tmp), "app", document, {"letters.png": Image.new("RGBA", (8, 8)), "brain.svg": b"<svg/>"})
+            self.assertEqual(folder.name, "app.icon")
+            self.assertEqual((folder / "icon.json").read_text(encoding="utf-8"), text)
+            self.assertEqual(sorted(path.name for path in (folder / "Assets").iterdir()), ["brain.svg", "letters.png"])
+            # Written again, a layer no longer in it is gone
+            icon.write_icon_document(Path(tmp), "app", document, {"brain.svg": b"<svg/>"})
+            self.assertEqual([path.name for path in (folder / "Assets").iterdir()], ["brain.svg"])
+
     def test_refuses_a_non_square_icon(self):
         with self.assertRaises(ValueError):
             icon.rounded_icon(Image.new("RGBA", (100, 80)))
