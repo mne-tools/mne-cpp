@@ -534,6 +534,34 @@ public:
     /** @param[in] annotations     Replaces the annotations. @since 3.0.0 */
     void set_annotations(Annotations annotations);
 
+    //=========================================================================================================
+    /**
+     * Reads an annotation file (-annot.fif, MNE text, MNE CSV or JSON, mne_io's read_annotations()) and places its
+     * annotations in the recording as raw.set_annotations(mne.read_annotations(path)) does.
+     *
+     * @param[in] path  The file.
+     *
+     * @return The annotations (onsets in seconds from the first sample) and how many lay outside the recording, or
+     *         why there are none: the file cannot be read, holds no annotations, all lie outside the recording, or
+     *         they name channels the recording lacks.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<std::pair<Annotations, std::size_t>> read_annotations(const std::filesystem::path& path) const;
+
+    //=========================================================================================================
+    /**
+     * Writes the annotations as raw.annotations.save does: -annot.fif, MNE text (.txt) or MNE CSV (.csv), onsets from
+     * the measurement date; without one from the first sample (MNE CSV files cannot hold those).
+     *
+     * @param[in] path  The file.
+     *
+     * @return Nothing, or why it cannot be written.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> write_annotations(const std::filesystem::path& path) const;
+
     /** @return The segments of the annotations whose description starts with "bad" (any case). @since 3.0.0 */
     [[nodiscard]] std::vector<BadSpan> bad_spans() const;
 
@@ -711,7 +739,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Writes the recording as a raw FIFF file with the current bad channels and projectors, as raw.save: filtered
+     * Writes the recording as a raw FIFF file with the current bad channels, projectors and annotations, as raw.save: filtered
      * if @p filtered (with the filter, whether it is active or not), projected with the projectors that are on if
      * @p projected (they are stored as active, the others as inactive; without projection all are inactive).
      *

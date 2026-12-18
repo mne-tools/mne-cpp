@@ -16,13 +16,18 @@
 
 #include "../common/mne_test.h"
 #include <mne/core/annotations.h>
-#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/base/byte_stream.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/info.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -34,6 +39,14 @@
 //=============================================================================================================
 
 using namespace mne;
+
+namespace
+{
+
+/** The measurement date of the MNE sample data, 2002-12-03 19:01:10.720100 UTC. */
+const TimedAnnotations::Time kOrigin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
+
+} // namespace
 
 //=============================================================================================================
 /**
@@ -68,11 +81,13 @@ public:
     void testWriteReadJson();
     void testWriteReadJsonMultiple();
 
-    // CSV I/O
+    // MNE CSV, MNE text and -annot.fif
     void testWriteReadCsv();
+    void testWriteReadText();
+    void testWriteReadFif();
 
-    // Generic read/write (format auto-detection)
-    void testWriteReadAutoJson();
+    // Annotations of a recording
+    void testPlaceInRecording();
 
     // Edge cases
     void testEmptyAnnotations();
@@ -276,15 +291,13 @@ void TestCoreAnnotations::testWriteReadJson()
     original.append(1.0, 0.3, "event/2");
 
     const std::filesystem::path path = file("annot_test.json");
-    MNE_VERIFY(write_annotations_json(path, original).has_value());
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{original, kOrigin}).has_value());
 
-    const Annotations restored = read_annotations_json(path).value();
-    MNE_COMPARE(restored.size(), std::size_t{2});
-    MNE_COMPARE(restored[0].onset, 0.0);
-    MNE_COMPARE(restored[0].description, std::string("event/1"));
-    MNE_COMPARE(restored[1].onset, 1.0);
-    MNE_COMPARE(restored[0], original[0]); // channels, comment and every extras type survive
-    MNE_COMPARE(restored[1], original[1]);
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_VERIFY(restored.orig_time == kOrigin);
+    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
+    MNE_COMPARE(restored.annotations[0], original[0]); // channels, comment and every extras type survive
+    MNE_COMPARE(restored.annotations[1], original[1]);
 }
 
 //=============================================================================================================
@@ -297,11 +310,12 @@ void TestCoreAnnotations::testWriteReadJsonMultiple()
     }
 
     const std::filesystem::path path = file("annot_many.json");
-    MNE_VERIFY(write_annotations_json(path, original).has_value());
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{original, std::nullopt}).has_value());
 
-    const Annotations restored = read_annotations_json(path).value();
-    MNE_COMPARE(restored.size(), std::size_t{100});
-    MNE_COMPARE(restored[99].description, std::string("event/99"));
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_VERIFY(!restored.orig_time);
+    MNE_COMPARE(restored.annotations.size(), std::size_t{100});
+    MNE_COMPARE(restored.annotations[99].description, std::string("event/99"));
 }
 
 //=============================================================================================================
@@ -309,44 +323,127 @@ void TestCoreAnnotations::testWriteReadJsonMultiple()
 void TestCoreAnnotations::testWriteReadCsv()
 {
     Annotations original;
+    original.append(3600.123456, 0.3, "resp, with \"quotes\"", {"MEG 0111", "EEG:1"});
     original.append(0.0, 0.5, "stim");
-    original.append(3600.123456, 0.3, "resp");
 
+    // MNE CSV: onsets as dates; the first date is the time origin of what is read back
     const std::filesystem::path path = file("annot_test.csv");
-    MNE_VERIFY(write_annotations_csv(path, original).has_value());
-
-    const Annotations restored = read_annotations_csv(path).value();
-    MNE_COMPARE(restored.size(), std::size_t{2});
-    MNE_COMPARE(restored[0].onset, 0.0);
-    MNE_COMPARE(restored[1].onset, 3600.123456);
-    MNE_COMPARE(restored[0].description, std::string("stim"));
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{original, kOrigin}).has_value());
+    // As MNE-Python 1.13 writes them (mne.Annotations.save of the same annotations)
+    MNE_COMPARE(read_text_file(path).value(), std::string("onset,duration,description,ch_names\n2002-12-03 19:01:10.720100,0.5,stim,\n"
+                                                          "2002-12-03 20:01:10.843556,0.3,\"resp, with \"\"quotes\"\"\",MEG 0111:EEG{COLON}1\n"));
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_VERIFY(restored.orig_time == kOrigin);
+    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
+    MNE_COMPARE(restored.annotations[0].onset, 0.0); // sorted by onset, as mne.Annotations
+    MNE_VERIFY(std::abs(restored.annotations[1].onset - 3600.123456) < 1e-9);
+    MNE_COMPARE(restored.annotations[1].description, std::string("resp, with \"quotes\""));
+    MNE_COMPARE(restored.annotations[1].ch_names, (std::vector<std::string>{"MEG 0111", "EEG:1"}));
 }
 
 //=============================================================================================================
 
-void TestCoreAnnotations::testWriteReadAutoJson()
+void TestCoreAnnotations::testWriteReadText()
 {
     Annotations original;
-    original.append(0.0, 0.5, "auto_test");
+    original.append(10.0, 2.0, "BAD_test");
+    original.append(1e-5, 1.0 / 3.0, "x:y", {"MEG 0111"});
+    original[1].extras = {{"n", std::int64_t{3}}};
+    original[0].extras = {{"n", std::int64_t{4}}};
 
-    const std::filesystem::path path = file("annot_auto.json");
-    MNE_VERIFY(write_annotations(path, original).has_value());
+    const std::filesystem::path path = file("annot.txt");
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{original, kOrigin}).has_value());
+    // The floats as Python's repr writes them, the orig_time always with microseconds
+    MNE_COMPARE(read_text_file(path).value(), std::string("# MNE-Annotations\n# orig_time : 2002-12-03 19:01:10.720100\n# onset, duration, description, ch_names, n\n"
+                                                          "1e-05,0.3333333333333333,x:y,MEG 0111,3\n10.0,2.0,BAD_test,,4\n"));
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_VERIFY(restored.orig_time == kOrigin);
+    MNE_COMPARE(restored.annotations[0], original[1]);
+    MNE_COMPARE(restored.annotations[1], original[0]);
 
-    const Annotations restored = read_annotations(path).value();
-    MNE_COMPARE(restored.size(), std::size_t{1});
-    MNE_COMPARE(restored[0].description, std::string("auto_test"));
+    // MNE-Python ignores an orig_time without microseconds or with 'T' and counts the onsets from the first sample;
+    // MNE-CPP takes it as written
+    const std::filesystem::path whole = file("whole.txt");
+    std::ofstream(whole) << "# MNE-Annotations\n# orig_time : 2002-12-03T19:01:10\n# onset, duration, description\n1.5,0.0,a\n";
+    const TimedAnnotations wholeSeconds = read_annotations(whole).value();
+    MNE_VERIFY(wholeSeconds.orig_time == TimedAnnotations::Time(std::chrono::seconds(1038942070)));
+
+    // A text file without header: onset, duration, description
+    const std::filesystem::path bare = file("bare.txt");
+    std::ofstream(bare) << "1.5, 0.5, BAD_x\n# comment\n\n2.5,0,eyes\n";
+    const TimedAnnotations bareRead = read_annotations(bare).value();
+    MNE_VERIFY(!bareRead.orig_time);
+    MNE_COMPARE(bareRead.annotations.size(), std::size_t{2});
+    MNE_COMPARE(bareRead.annotations[0].description, std::string("BAD_x"));
+}
+
+//=============================================================================================================
+
+void TestCoreAnnotations::testWriteReadFif()
+{
+    Annotations original;
+    original.append(52.95597082905339, 2.0, "BAD_test");
+    original.append(93.4559708290534, 0.0, "eyes:closed", {"MEG 0113", "EEG 001"});
+
+    const std::filesystem::path path = file("test-annot.fif");
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{original, kOrigin}).has_value());
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_VERIFY(restored.orig_time == kOrigin);
+    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
+    // Onsets and ends are 32-bit floats in FIFF, as MNE-Python writes them
+    MNE_COMPARE(restored.annotations[0].onset, static_cast<double>(static_cast<float>(52.95597082905339)));
+    MNE_COMPARE(restored.annotations[1].description, std::string("eyes:closed"));
+    MNE_COMPARE(restored.annotations[1].ch_names, (std::vector<std::string>{"MEG 0113", "EEG 001"}));
+}
+
+//=============================================================================================================
+
+void TestCoreAnnotations::testPlaceInRecording()
+{
+    Info info;
+    info.sfreq = 100.0F;
+    info.ch_names = {"MEG 0113", "EEG 001"};
+    info.nchan = 2;
+    Annotations annotations;
+    annotations.append(1.0, 2.0, "BAD_a");
+
+    // Without measurement date: no orig_time, onsets from the first sample
+    const TimedAnnotations undated = annotations_of_recording(annotations, info, 1000);
+    MNE_VERIFY(!undated.orig_time);
+    MNE_COMPARE(undated.annotations[0].onset, 1.0);
+    MNE_COMPARE(annotations_in_recording(undated, info, 1000, 500).value()[0].onset, 1.0);
+    // orig_time in a recording without measurement date is ambiguous, as Raw.set_annotations says
+    MNE_COMPARE(annotations_in_recording(TimedAnnotations{annotations, kOrigin}, info, 1000, 500).error().code, mne::ErrorCode::InvalidArgument);
+
+    // With one: orig_time = meas_date, onsets plus first_time; back in the recording where they were
+    info.meas_date[0] = 1038942070;
+    info.meas_date[1] = 720100;
+    const TimedAnnotations dated = annotations_of_recording(annotations, info, 1000);
+    MNE_VERIFY(dated.orig_time == kOrigin);
+    MNE_COMPARE(dated.annotations[0].onset, 11.0);
+    MNE_VERIFY(std::abs(annotations_in_recording(dated, info, 1000, 500).value()[0].onset - 1.0) < 1e-12);
+
+    // Cropped to the recording (5 s), as mne.Annotations.crop; channels the recording lacks are refused
+    annotations.append(4.0, 3.0, "BAD_b");
+    annotations.append(6.0, 1.0, "after");
+    std::size_t omitted = 0;
+    const Annotations placed = annotations_in_recording(TimedAnnotations{annotations, std::nullopt}, info, 1000, 500, &omitted).value();
+    MNE_COMPARE(placed.size(), std::size_t{2});
+    MNE_COMPARE(placed[1].duration, 1.0);
+    MNE_COMPARE(omitted, std::size_t{1});
+    annotations[0].ch_names = {"MEG 9999"};
+    MNE_COMPARE(annotations_in_recording(TimedAnnotations{annotations, std::nullopt}, info, 1000, 500).error().code, mne::ErrorCode::InvalidArgument);
 }
 
 //=============================================================================================================
 
 void TestCoreAnnotations::testEmptyAnnotations()
 {
-    Annotations empty;
     const std::filesystem::path path = file("annot_empty.json");
-    MNE_VERIFY(write_annotations_json(path, empty).has_value());
+    MNE_VERIFY(write_annotations(path, TimedAnnotations{}).has_value());
 
-    const Annotations restored = read_annotations_json(path).value();
-    MNE_COMPARE(restored.size(), std::size_t{0});
+    const TimedAnnotations restored = read_annotations(path).value();
+    MNE_COMPARE(restored.annotations.size(), std::size_t{0});
 }
 
 //=============================================================================================================
@@ -373,22 +470,35 @@ void TestCoreAnnotations::testCropEmpty()
 void TestCoreAnnotations::testReadersReportWhyTheyFail()
 {
     MNE_COMPARE(read_annotations(file("missing.json")).error().code, mne::ErrorCode::Io);
-    MNE_COMPARE(read_annotations_csv(file("missing.csv")).error().code, mne::ErrorCode::Io);
+    MNE_COMPARE(read_annotations(file("missing.csv")).error().code, mne::ErrorCode::Io);
+    MNE_COMPARE(read_annotations(file("annot.xyz")).error().code, mne::ErrorCode::Format);
 
     const std::filesystem::path broken = file("broken.json");
     std::ofstream(broken) << "{\"annotations\": [";
-    MNE_COMPARE(read_annotations_json(broken).error().code, mne::ErrorCode::Format);
+    MNE_COMPARE(read_annotations(broken).error().code, mne::ErrorCode::Format);
+
+    // A FIFF file without annotation block
+    const std::filesystem::path empty = file("empty-annot.fif");
+    FIFFStream::start_file(empty)->end_file();
+    MNE_COMPARE(read_annotations(empty).error().code, mne::ErrorCode::NotFound);
 
     Annotations annot;
     annot.append(0.0, 1.0, "x");
-    MNE_COMPARE(write_annotations(file("no/such/dir/annot.json"), annot).error().code, mne::ErrorCode::Io);
+    MNE_COMPARE(write_annotations(file("no/such/dir/annot.json"), TimedAnnotations{annot, std::nullopt}).error().code, mne::ErrorCode::Io);
+    // Formats that cannot hold the annotations are refused, not written in a form MNE-Python reads differently
+    MNE_COMPARE(write_annotations(file("annot.xyz"), TimedAnnotations{annot, std::nullopt}).error().code, mne::ErrorCode::InvalidArgument);
+    MNE_COMPARE(write_annotations(file("undated.csv"), TimedAnnotations{annot, std::nullopt}).error().code, mne::ErrorCode::InvalidArgument);
+    annot.append(1.0, 1.0, "BAD_x, with comma");
+    MNE_COMPARE(write_annotations(file("comma.txt"), TimedAnnotations{annot, std::nullopt}).error().code, mne::ErrorCode::InvalidArgument);
 
-    // An unknown extension is read as JSON when it is JSON, otherwise as CSV
-    const std::filesystem::path text = file("annot.txt");
-    std::ofstream(text) << "onset,duration,description\n1.5,0.5,BAD_x, with comma\n";
-    const Annotations csv = read_annotations(text).value();
-    MNE_COMPARE(csv.size(), std::size_t{1});
-    MNE_COMPARE(csv[0].description, std::string("BAD_x, with comma"));
+    // CSV onsets in seconds (MNE-Python reads numbers as nanoseconds since 1970) are seconds from the first sample
+    const std::filesystem::path seconds = file("seconds.csv");
+    std::ofstream(seconds) << "onset,duration,description\n1.5,0.5,\"BAD_x, with comma\"\n";
+    const TimedAnnotations csv = read_annotations(seconds).value();
+    MNE_VERIFY(!csv.orig_time);
+    MNE_COMPARE(csv.annotations.size(), std::size_t{1});
+    MNE_COMPARE(csv.annotations[0].onset, 1.5);
+    MNE_COMPARE(csv.annotations[0].description, std::string("BAD_x, with comma"));
 }
 
 //=============================================================================================================
@@ -401,4 +511,4 @@ void TestCoreAnnotations::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestCoreAnnotations, MNE_TEST(testDefaultConstruction), MNE_TEST(testAppendAndSize), MNE_TEST(testAppendConvenience), MNE_TEST(testOperatorIndex), MNE_TEST(testRemove), MNE_TEST(testClear), MNE_TEST(testIsEmpty), MNE_TEST(testOnsetToSample), MNE_TEST(testEndToSample), MNE_TEST(testSelectByDescription), MNE_TEST(testSelectByChannel), MNE_TEST(testCrop), MNE_TEST(testWriteReadJson), MNE_TEST(testWriteReadJsonMultiple), MNE_TEST(testWriteReadCsv), MNE_TEST(testWriteReadAutoJson), MNE_TEST(testEmptyAnnotations), MNE_TEST(testSelectNoMatch), MNE_TEST(testCropEmpty), MNE_TEST(testReadersReportWhyTheyFail))
+MNE_TEST_MAIN(TestCoreAnnotations, MNE_TEST(testDefaultConstruction), MNE_TEST(testAppendAndSize), MNE_TEST(testAppendConvenience), MNE_TEST(testOperatorIndex), MNE_TEST(testRemove), MNE_TEST(testClear), MNE_TEST(testIsEmpty), MNE_TEST(testOnsetToSample), MNE_TEST(testEndToSample), MNE_TEST(testSelectByDescription), MNE_TEST(testSelectByChannel), MNE_TEST(testCrop), MNE_TEST(testWriteReadJson), MNE_TEST(testWriteReadJsonMultiple), MNE_TEST(testWriteReadCsv), MNE_TEST(testWriteReadText), MNE_TEST(testWriteReadFif), MNE_TEST(testPlaceInRecording), MNE_TEST(testEmptyAnnotations), MNE_TEST(testSelectNoMatch), MNE_TEST(testCropEmpty), MNE_TEST(testReadersReportWhyTheyFail))

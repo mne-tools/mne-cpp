@@ -1353,37 +1353,43 @@ void BrowseCommands::add_annotation_commands()
                               .label = "Load Annotations",
                               .group = "Annotations",
                               .menu_path = "File/Load Annotations\xE2\x80\xA6",
-                              .description = "Replaces the annotations with those of a file (FIFF -annot.fif, CSV or text); onsets in seconds from the first sample.",
+                              .description = "Replaces the annotations with those of a file as raw.set_annotations(mne.read_annotations(file)): -annot.fif, "
+                                             "MNE text (.txt) or MNE CSV (.csv) as mne.Annotations.save writes them; their time origin (orig_time) is "
+                                             "matched to the measurement date, annotations outside the recording are left out.",
                               .kind = CommandKind::Dialog,
                               .params = params_of({{"file", file("The annotation file.")}}, {"file"}),
-                              .ui_hints = file_filters({{"Annotations", "fif;csv;txt"}}),
+                              .ui_hints = file_filters({{"Annotations", "fif;txt;csv"}}),
                               .enabled = open,
                               .effects = EffectConfigure},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
-                     Expected<Annotations> annotations = read_annotations(path_from_utf8(params["file"].to_std_string()));
-                     if (!annotations) {
-                         return std::unexpected(failed(annotations.error()));
+                     Expected<std::pair<Annotations, std::size_t>> read = m_session.read_annotations(path_from_utf8(params["file"].to_std_string()));
+                     if (!read) {
+                         return std::unexpected(failed(read.error(), "Load an -annot.fif, .txt or .csv file of this recording."));
                      }
                      Annotations before = m_session.annotations();
-                     m_session.set_annotations(*annotations);
-                     return change(std::format("Load {} annotations", annotations->size()), std::move(before));
+                     const std::size_t count = read->first.size();
+                     m_session.set_annotations(std::move(read->first));
+                     return change(read->second == 0 ? std::format("Load {} annotations", count)
+                                                     : std::format("Load {} annotations ({} outside the recording left out)", count, read->second),
+                                   std::move(before));
                  });
 
     add(CommandEntry{.id = "browse.annotations.save",
                      .label = "Save Annotations",
                      .group = "Annotations",
                      .menu_path = "File/Save Annotations\xE2\x80\xA6",
-                     .description = "Writes the annotations: FIFF for .fif, CSV for .csv, else text.",
+                     .description = "Writes the annotations as raw.annotations.save: -annot.fif (FIFF), .txt (MNE text) or .csv (MNE CSV, onsets as "
+                                    "dates); onsets from the measurement date, which mne.read_annotations and raw.set_annotations place where they are.",
                      .kind = CommandKind::Dialog,
-                     .params = params_of({{"file", file("The annotation file to write.")}}, {"file"}),
+                     .params = params_of({{"file", file("The annotation file to write, e.g. sample-annot.fif.")}}, {"file"}),
                      .result = result_of("{file, annotations}"),
-                     .ui_hints = file_filters({{"Annotations", "fif;csv;txt"}}),
+                     .ui_hints = file_filters({{"Annotations", "fif;txt;csv"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
-                         if (Expected<void> written = write_annotations(path_from_utf8(path), m_session.annotations()); !written) {
-                             return std::unexpected(failed(written.error()));
+                         if (Expected<void> written = m_session.write_annotations(path_from_utf8(path)); !written) {
+                             return std::unexpected(failed(written.error(), "Save as -annot.fif, .txt or .csv."));
                          }
                          return JSONValue(JSONObject{{"file", path}, {"annotations", static_cast<int>(m_session.annotations().size())}});
                      }});

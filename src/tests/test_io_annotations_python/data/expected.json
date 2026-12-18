@@ -1,0 +1,539 @@
+{
+ "meas_date": "2002-12-03 19:01:10.720100",
+ "first_samp": 25800,
+ "sfreq": 600.614990234375,
+ "n_times": 166800,
+ "ch_names": [
+  "MEG 0113",
+  "MEG 0112",
+  "EEG 001",
+  "STI 014"
+ ],
+ "first_time": 42.95597082905339,
+ "files": {
+  "orig-annot.fif": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:10.720100",
+    "onset": [
+     41.955970764160156,
+     52.955970764160156,
+     93.45597076416016,
+     143.0794219970703,
+     342.9559631347656
+    ],
+    "duration": [
+     2.0,
+     2.0,
+     0.0,
+     0.333343505859375,
+     1.0
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y",
+     "after"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [
+     1.7094660620387003e-07,
+     10.000000170946606,
+     50.50000017094661,
+     100.1234511709466
+    ],
+    "duration": [
+     1.0,
+     2.0,
+     0.0,
+     0.333343505859375
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     []
+    ]
+   },
+   "omitted": 1
+  },
+  "orig.txt": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:10.720100",
+    "onset": [
+     41.95597082905339,
+     52.95597082905339,
+     93.4559708290534,
+     143.0794276180534,
+     342.9559708290534
+    ],
+    "duration": [
+     2.0,
+     2.0,
+     0.0,
+     0.3333333333333333,
+     1.0
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y",
+     "after"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [
+     1.7094660620387003e-07,
+     10.000000170946606,
+     50.50000017094661,
+     100.12345717094661
+    ],
+    "duration": [
+     1.0,
+     2.0,
+     0.0,
+     0.3333333333333333
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     []
+    ]
+   },
+   "omitted": 1
+  },
+  "orig.csv": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:52.676070",
+    "onset": [
+     0.0,
+     11.0,
+     51.5,
+     101.123457,
+     301.0
+    ],
+    "duration": [
+     2.0,
+     2.0,
+     0.0,
+     0.3333333333333333,
+     1.0
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y",
+     "after"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [
+     1.7094660620387003e-07,
+     9.999999170946609,
+     50.499999170946616,
+     100.12345617094661
+    ],
+    "duration": [
+     0.999999,
+     2.0,
+     0.0,
+     0.3333333333333333
+    ],
+    "description": [
+     "BAD_edge",
+     "BAD_test",
+     "eyes closed",
+     "x:y"
+    ],
+    "ch_names": [
+     [],
+     [],
+     [
+      "MEG 0113",
+      "EEG 001"
+     ],
+     []
+    ]
+   },
+   "omitted": 1
+  },
+  "noorig-annot.fif": {
+   "read": {
+    "orig_time": null,
+    "onset": [
+     0.25,
+     10.0,
+     50.5
+    ],
+    "duration": [
+     0.5,
+     2.0,
+     0.0
+    ],
+    "description": [
+     "BAD_start",
+     "BAD_test",
+     "eyes closed"
+    ],
+    "ch_names": [
+     [],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [
+     0.25,
+     10.0,
+     50.50000000000001
+    ],
+    "duration": [
+     0.5,
+     2.0,
+     0.0
+    ],
+    "description": [
+     "BAD_start",
+     "BAD_test",
+     "eyes closed"
+    ],
+    "ch_names": [
+     [],
+     [],
+     []
+    ]
+   },
+   "omitted": 0
+  },
+  "noorig.txt": {
+   "read": {
+    "orig_time": null,
+    "onset": [
+     0.25,
+     10.0,
+     50.5
+    ],
+    "duration": [
+     0.5,
+     2.0,
+     0.0
+    ],
+    "description": [
+     "BAD_start",
+     "BAD_test",
+     "eyes closed"
+    ],
+    "ch_names": [
+     [],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [
+     0.25,
+     10.0,
+     50.50000000000001
+    ],
+    "duration": [
+     0.5,
+     2.0,
+     0.0
+    ],
+    "description": [
+     "BAD_start",
+     "BAD_test",
+     "eyes closed"
+    ],
+    "ch_names": [
+     [],
+     [],
+     []
+    ]
+   },
+   "omitted": 0
+  },
+  "noorig.csv": {
+   "read": {
+    "orig_time": "1970-01-01 00:00:00.250000",
+    "onset": [
+     0.0,
+     9.75,
+     50.25
+    ],
+    "duration": [
+     0.5,
+     2.0,
+     0.0
+    ],
+    "description": [
+     "BAD_start",
+     "BAD_test",
+     "eyes closed"
+    ],
+    "ch_names": [
+     [],
+     [],
+     []
+    ],
+    "extras": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "placed": {
+    "onset": [],
+    "duration": [],
+    "description": [],
+    "ch_names": []
+   },
+   "omitted": 3
+  },
+  "extras-annot.fif": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:10.720100",
+    "onset": [
+     43.955970764160156,
+     45.455970764160156
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ],
+    "extras": [
+     {
+      "conf": 0.5,
+      "n": 3,
+      "ok": true,
+      "s": "q"
+     },
+     {
+      "conf": 1.0,
+      "n": 4,
+      "ok": false,
+      "s": "r"
+     }
+    ]
+   },
+   "placed": {
+    "onset": [
+     1.0000001709466062,
+     2.500000170946606
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ]
+   },
+   "omitted": 0
+  },
+  "extras.txt": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:10.720100",
+    "onset": [
+     43.95597082905339,
+     45.45597082905339
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ],
+    "extras": [
+     {
+      "s": "q",
+      "ok": true,
+      "conf": 0.5,
+      "n": 3
+     },
+     {
+      "s": "r",
+      "ok": false,
+      "conf": 1.0,
+      "n": 4
+     }
+    ]
+   },
+   "placed": {
+    "onset": [
+     1.0000001709466062,
+     2.500000170946606
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ]
+   },
+   "omitted": 0
+  },
+  "extras.csv": {
+   "read": {
+    "orig_time": "2002-12-03 19:01:54.676070",
+    "onset": [
+     0.0,
+     1.5
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ],
+    "extras": [
+     {
+      "conf": 0.5,
+      "n": 3,
+      "ok": true,
+      "s": "q"
+     },
+     {
+      "conf": 1.0,
+      "n": 4,
+      "ok": false,
+      "s": "r"
+     }
+    ]
+   },
+   "placed": {
+    "onset": [
+     0.9999991709466087,
+     2.4999991709466087
+    ],
+    "duration": [
+     0.5,
+     0.0
+    ],
+    "description": [
+     "stim",
+     "resp"
+    ],
+    "ch_names": [
+     [],
+     []
+    ]
+   },
+   "omitted": 0
+  }
+ }
+}

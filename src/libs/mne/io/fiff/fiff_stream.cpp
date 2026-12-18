@@ -598,12 +598,7 @@ fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const 
     std::vector<float> onsets;
     std::vector<float> ends;
     std::string descriptions;
-    mne::JSONArray channelNames;
-    mne::JSONArray extras;
-    channelNames.reserve(annotations.size());
-    extras.reserve(annotations.size());
     bool anyChannels = false;
-    bool anyExtras = false;
     for (const Annotation& annotation : annotations) {
         if (!onsets.empty()) {
             descriptions += ':';
@@ -613,10 +608,7 @@ fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const 
         for (const char c : annotation.description) {
             descriptions += c == ':' ? std::string_view("{COLON}") : std::string_view(&c, 1);
         }
-        channelNames.push_back(names_to_json(annotation.ch_names));
-        extras.push_back(extras_to_json(annotation.extras));
         anyChannels = anyChannels || !annotation.ch_names.empty();
-        anyExtras = anyExtras || !annotation.extras.empty();
     }
     write_float(FIFF_MNE_BASELINE_MIN, onsets.data(), count);
     write_float(FIFF_MNE_BASELINE_MAX, ends.data(), count);
@@ -625,12 +617,11 @@ fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const 
         const double stamp[2] = {static_cast<double>(origTime[0]), static_cast<double>(origTime[1])};
         write_double(FIFF_MEAS_DATE, stamp, 2);
     }
+    // As json.dumps writes them, so MNE-Python reads every extra with its type; the extras of every annotation
     if (anyChannels) {
-        write_string(FIFF_MNE_EPOCHS_DROP_LOG, mne::JSONDocument(std::move(channelNames)).to_json(mne::JSONDocument::Compact));
+        write_string(FIFF_MNE_EPOCHS_DROP_LOG, channel_names_python_json(annotations));
     }
-    if (anyExtras) {
-        write_string(FIFF_FREE_LIST, mne::JSONDocument(std::move(extras)).to_json(mne::JSONDocument::Compact));
-    }
+    write_string(FIFF_FREE_LIST, extras_python_json(annotations));
     end_block(FIFFB_MNE_ANNOTATIONS);
     return pos;
 }
@@ -1848,9 +1839,11 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(const std::filesystem:
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
-                                                          fiff_int_t dataType)
+                                                          fiff_int_t dataType,
+                                                          const Annotations* annotations,
+                                                          const fiff_int_t* annotationsOrigTime)
 {
-    return start_writing_raw(start_file(path), info, cals, std::move(sel), bResetRange, dataType);
+    return start_writing_raw(start_file(path), info, cals, std::move(sel), bResetRange, dataType, annotations, annotationsOrigTime);
 }
 
 //=============================================================================================================
@@ -1874,7 +1867,9 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
-                                                          fiff_int_t dataType)
+                                                          fiff_int_t dataType,
+                                                          const Annotations* annotations,
+                                                          const fiff_int_t* annotationsOrigTime)
 {
     fiff_int_t data_type = dataType;
 
@@ -2020,6 +2015,10 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
     //
     //
     t_pStream->end_block(FIFFB_MEAS_INFO);
+    // The annotations follow the measurement info, as mne.io.base._write_raw_metadata writes them
+    if (annotations != nullptr && !annotations->empty()) {
+        t_pStream->write_annotations(*annotations, annotationsOrigTime);
+    }
     //
     // Start the raw data
     //

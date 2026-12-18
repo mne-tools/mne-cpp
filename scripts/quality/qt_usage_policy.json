@@ -784,6 +784,9 @@
       "test_fwd_label_adjacency": {
         "qt_free": true
       },
+      "test_io_annotations_python": {
+        "qt_free": true
+      },
       "test_io_bci2000": {
         "qt_free": true
       },

@@ -497,6 +497,23 @@
         "src/tests/test_inv_source_placement/data/placement_oracle.json": "93dafcaedb958108849097eb1d7d938463d1cd30ab9033c231af2c2ebe20f070"
       }
     },
+    "test_io_annotations_python": {
+      "generators": [
+        "src/tests/test_io_annotations_python/make_annotation_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_annotations_python/data/expected.json": "479fc89e27c9c8b257dc5356d1324b6f3923e762b20dbd8125f1fd758b5feddf",
+        "src/tests/test_io_annotations_python/data/extras-annot.fif": "4913003a6315b3a3fe86061aa51f1fd52bfb86db8cb11681b73e9c16278fc3b2",
+        "src/tests/test_io_annotations_python/data/extras.csv": "033712ef42c0f409d5919a0daec0434479f9bc6c18d04cfb2e905066036bc99a",
+        "src/tests/test_io_annotations_python/data/extras.txt": "5980a1f9f323e7db6bfe251f1c9d86adafae81592a6e84db3b194ccd57995603",
+        "src/tests/test_io_annotations_python/data/noorig-annot.fif": "62fb8886f8588a862fb26a250bb283cac1a4caa53a28d0834b5ce37f663d4f40",
+        "src/tests/test_io_annotations_python/data/noorig.csv": "805b410c54a4dcb575cf09bcc05f490cdfd85217d9a955bfd4591a54938d41d5",
+        "src/tests/test_io_annotations_python/data/noorig.txt": "46723316088e9dadafcaea5b794f239158bb02082f74e6be9b571aa752d4935f",
+        "src/tests/test_io_annotations_python/data/orig-annot.fif": "e7dcf5064c1344d46a8b98400d5da4f36c6738bf07ed2332101a79ba2029650a",
+        "src/tests/test_io_annotations_python/data/orig.csv": "fb08a2d97475a3d7ae9326c24169f736bc173d992112820b7b840095dac4dacf",
+        "src/tests/test_io_annotations_python/data/orig.txt": "382fb2dbd6e0f3f742b24186c4d0fc6b00edf0ab968cd9c7af76dda4923f7d0d"
+      }
+    },
     "test_io_bci2000": {
       "generators": [
         "src/tests/test_io_bci2000/data/make_bci2000_oracle.py"

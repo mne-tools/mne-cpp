@@ -1,0 +1,309 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_io_annotations_python.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Annotation files against MNE-Python 1.13: what mne.Annotations.save writes, MNE-CPP reads as
+ *           mne.read_annotations and Raw.set_annotations do, and what MNE-CPP writes are the bytes MNE-Python writes.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/core/annotations.h>
+#include <mne/core/info.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+
+//=============================================================================================================
+// DEFINE LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** The fixtures of make_annotation_fixtures.py, written and read back by MNE-Python 1.13. */
+std::filesystem::path data_file(const std::string& name)
+{
+    return path_from_utf8(MNE_ANNOTATIONS_DATA_DIR) / path_from_utf8(name);
+}
+
+/** @return What make_annotation_fixtures.py recorded: the recording and what MNE-Python reads from every file. */
+JSONObject expected()
+{
+    const Expected<std::string> text = read_text_file(data_file("expected.json"));
+    return text ? JSONDocument::from_json(*text).object() : JSONObject();
+}
+
+/** @return The recording of the fixtures: channels, sampling rate and measurement date of the MNE sample data. */
+Info recording(const JSONObject& oracle)
+{
+    Info info;
+    info.sfreq = static_cast<float>(oracle.value("sfreq").to_double());
+    for (const JSONValue& name : oracle.value("ch_names").to_array()) {
+        info.ch_names.push_back(name.to_std_string());
+    }
+    info.nchan = static_cast<int>(info.ch_names.size());
+    // 2002-12-03 19:01:10.720100 UTC
+    info.meas_date[0] = 1038942070;
+    info.meas_date[1] = 720100;
+    return info;
+}
+
+/** @return The extra as the JSON value json.dumps gives it. */
+JSONValue json_of(const Annotation::Extra& extra)
+{
+    return std::visit(
+        [](const auto& v) -> JSONValue {
+            if constexpr (std::is_same_v<std::decay_t<decltype(v)>, std::monostate>) {
+                return nullptr;
+            } else {
+                return v;
+            }
+        },
+        extra);
+}
+
+/** @return Whether two JSON values are the same: the same type (integer and float told apart) and value. */
+bool same(const JSONValue& a, const JSONValue& b)
+{
+    if (a.is_bool() || b.is_bool()) {
+        return a.is_bool() && b.is_bool() && a.to_bool() == b.to_bool();
+    }
+    if (a.is_number() || b.is_number()) {
+        return a.is_number() && b.is_number() && a.is_integer() == b.is_integer() && a.to_double() == b.to_double();
+    }
+    return a.to_std_string() == b.to_std_string() && a.is_null() == b.is_null();
+}
+
+/** Compares annotations with those MNE-Python reported: onsets to 1e-9 s, the rest exactly. */
+void compare(const Annotations& annotations, const JSONObject& reported, bool extras)
+{
+    const JSONArray onsets = reported.value("onset").to_array();
+    MNE_COMPARE(annotations.size(), static_cast<std::size_t>(onsets.size()));
+    for (std::size_t i = 0; i < annotations.size() && i < static_cast<std::size_t>(onsets.size()); ++i) {
+        const Annotation& a = annotations[i];
+        MNE_VERIFY2(std::abs(a.onset - onsets.at(static_cast<int>(i)).to_double()) < 1e-9, std::format("onset {}: {} vs {}", i, a.onset, onsets.at(static_cast<int>(i)).to_double()));
+        MNE_VERIFY2(std::abs(a.duration - reported.value("duration").to_array().at(static_cast<int>(i)).to_double()) < 1e-9, std::format("duration {}", i));
+        MNE_COMPARE(a.description, reported.value("description").to_array().at(static_cast<int>(i)).to_std_string());
+        std::vector<std::string> channels;
+        for (const JSONValue& name : reported.value("ch_names").to_array().at(static_cast<int>(i)).to_array()) {
+            channels.push_back(name.to_std_string());
+        }
+        MNE_COMPARE(a.ch_names, channels);
+        if (extras) {
+            const JSONObject wanted = reported.value("extras").to_array().at(static_cast<int>(i)).to_object();
+            MNE_COMPARE(a.extras.size(), static_cast<std::size_t>(wanted.size()));
+            for (const auto& [key, value] : wanted) {
+                const auto it = a.extras.find(key);
+                MNE_VERIFY2(it != a.extras.end() && same(json_of(it->second), value), std::format("extra {} of annotation {}", key, i));
+            }
+        }
+    }
+}
+
+/** @return The tags of the first annotation block of a FIFF file, in order. */
+std::vector<FIFFTag> annotation_tags(const std::filesystem::path& path)
+{
+    std::vector<FIFFTag> tags;
+    FIFFStream stream(path);
+    if (!stream.open()) {
+        return tags;
+    }
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_ANNOTATIONS);
+    if (blocks.empty()) {
+        return tags;
+    }
+    for (const FIFFDirEntry& entry : blocks.front()->dir) {
+        if (std::optional<FIFFTag> tag = stream.read_tag(entry.pos)) {
+            tags.push_back(std::move(*tag));
+        }
+    }
+    return tags;
+}
+
+} // namespace
+
+//=============================================================================================================
+/**
+ * DECLARE CLASS TestIoAnnotationsPython
+ *
+ * @brief Annotation files of MNE-Python 1.13 read and written by MNE-CPP; the expected values were generated with
+ *        MNE-Python (make_annotation_fixtures.py: mne.Annotations.save, mne.read_annotations, Raw.set_annotations).
+ */
+class TestIoAnnotationsPython
+{
+public:
+    void initTestCase();
+    void readsWhatMnePythonWrites_data();
+    void readsWhatMnePythonWrites();
+    void writesWhatMnePythonWrites_data();
+    void writesWhatMnePythonWrites();
+    void writesTheAnnotationBlockOfMnePython_data();
+    void writesTheAnnotationBlockOfMnePython();
+    void cleanupTestCase();
+
+private:
+    JSONObject m_expected;
+    TemporaryDirectory m_tempDir;
+};
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::initTestCase()
+{
+    m_expected = expected();
+    MNE_VERIFY(m_expected.contains("files"));
+    MNE_VERIFY(m_tempDir.is_valid());
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::readsWhatMnePythonWrites_data()
+{
+    mne::test::add_column<std::string>("file");
+    for (const char* file : {"orig-annot.fif", "orig.txt", "orig.csv", "noorig-annot.fif", "noorig.txt", "noorig.csv", "extras-annot.fif", "extras.txt", "extras.csv"}) {
+        mne::test::new_row(file) << std::string(file);
+    }
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::readsWhatMnePythonWrites()
+{
+    MNE_FETCH(std::string, file);
+    const JSONObject wanted = m_expected.value("files").to_object().value(file).to_object();
+    const Expected<TimedAnnotations> read = read_annotations(data_file(file));
+    MNE_VERIFY2(read.has_value(), read ? std::string() : read.error().what());
+
+    // mne.read_annotations: orig_time and the onsets from it, sorted
+    const JSONObject annotations = wanted.value("read").to_object();
+    const std::string origTime = annotations.value("orig_time").to_std_string();
+    MNE_COMPARE(read->orig_time.has_value(), !origTime.empty());
+    if (read->orig_time) {
+        const auto seconds = std::chrono::floor<std::chrono::seconds>(*read->orig_time);
+        const auto day = std::chrono::floor<std::chrono::days>(seconds);
+        const std::chrono::year_month_day date{day};
+        const std::chrono::hh_mm_ss clock{*read->orig_time - day};
+        MNE_COMPARE(std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:06}", static_cast<int>(date.year()), static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()),
+                                clock.hours().count(), clock.minutes().count(), clock.seconds().count(), clock.subseconds().count()),
+                    origTime);
+    }
+    compare(read->annotations, annotations, true);
+
+    // raw.set_annotations: seconds from the first sample, cropped to the recording
+    const Info info = recording(m_expected);
+    std::size_t omitted = 0;
+    const Expected<Annotations> placed =
+        annotations_in_recording(*read, info, m_expected.value("first_samp").to_int(), m_expected.value("n_times").to_int(), &omitted);
+    MNE_COMPARE(placed.has_value(), !wanted.contains("placed_error"));
+    if (placed) {
+        compare(*placed, wanted.value("placed").to_object(), false);
+        MNE_COMPARE(static_cast<int>(omitted), wanted.value("omitted").to_int());
+    }
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::writesWhatMnePythonWrites_data()
+{
+    mne::test::add_column<std::string>("source");
+    mne::test::add_column<std::string>("file");
+    mne::test::new_row("orig txt") << std::string("orig.txt") << std::string("orig.txt");
+    mne::test::new_row("orig csv") << std::string("orig.txt") << std::string("orig.csv");
+    mne::test::new_row("noorig txt") << std::string("noorig.txt") << std::string("noorig.txt");
+    mne::test::new_row("extras csv") << std::string("extras.txt") << std::string("extras.csv");
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::writesWhatMnePythonWrites()
+{
+    MNE_FETCH(std::string, source);
+    MNE_FETCH(std::string, file);
+    // The text files hold the annotations as MNE-Python had them before saving
+    const Expected<TimedAnnotations> annotations = read_annotations(data_file(source));
+    MNE_VERIFY(annotations.has_value());
+    const std::filesystem::path written = m_tempDir.file_path(file);
+    MNE_VERIFY(write_annotations(written, *annotations).has_value());
+    MNE_COMPARE(read_text_file(written).value(), read_text_file(data_file(file)).value());
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::writesTheAnnotationBlockOfMnePython_data()
+{
+    mne::test::add_column<std::string>("source");
+    mne::test::add_column<std::string>("file");
+    mne::test::new_row("orig") << std::string("orig.txt") << std::string("orig-annot.fif");
+    mne::test::new_row("noorig") << std::string("noorig.txt") << std::string("noorig-annot.fif");
+    mne::test::new_row("extras") << std::string("extras.txt") << std::string("extras-annot.fif");
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::writesTheAnnotationBlockOfMnePython()
+{
+    MNE_FETCH(std::string, source);
+    MNE_FETCH(std::string, file);
+    const Expected<TimedAnnotations> annotations = read_annotations(data_file(source));
+    MNE_VERIFY(annotations.has_value());
+    const std::filesystem::path written = m_tempDir.file_path(file);
+    MNE_VERIFY(write_annotations(written, *annotations).has_value());
+
+    // Every tag of the block byte for byte as mne.annotations._write_annotations writes it, the JSON of channel names
+    // and extras as json.dumps writes it
+    const std::vector<FIFFTag> ours = annotation_tags(written);
+    const std::vector<FIFFTag> theirs = annotation_tags(data_file(file));
+    MNE_COMPARE(ours.size(), theirs.size());
+    for (std::size_t i = 0; i < ours.size() && i < theirs.size(); ++i) {
+        MNE_COMPARE(ours[i].kind, theirs[i].kind);
+        MNE_COMPARE(ours[i].type, theirs[i].type);
+        MNE_COMPARE(ours[i].size(), theirs[i].size());
+        MNE_VERIFY2(std::equal(ours[i].data(), ours[i].data() + std::min(ours[i].size(), theirs[i].size()), theirs[i].data()), std::format("tag {} (kind {}) differs", i, ours[i].kind));
+    }
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::cleanupTestCase()
+{
+}
+
+//=============================================================================================================
+// MAIN
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoAnnotationsPython,
+              MNE_TEST_DATA(readsWhatMnePythonWrites),
+              MNE_TEST_DATA(writesWhatMnePythonWrites),
+              MNE_TEST_DATA(writesTheAnnotationBlockOfMnePython))

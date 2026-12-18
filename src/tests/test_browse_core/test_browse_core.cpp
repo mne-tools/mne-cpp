@@ -10,7 +10,8 @@
  * @brief    The Qt-free core of MNE Browse and its browse.* commands, in process without a window: the processing
  *           against closed forms, the files it writes and reads, undo and redo of every edit, the session document,
  *           and on the MNE sample data the events, filter, projectors, averages and covariances against MNE-Python
- *           (data/browse_oracle.json).
+ *           (data/browse_oracle.json), and MNE-Python's annotation files placed as raw.set_annotations places them
+ *           (test_io_annotations_python/data/expected.json, written by MNE-Python).
  */
 
 //=============================================================================================================
@@ -345,6 +346,17 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.annotations().size() == 0);
     run(application, "browse.annotations.load", JSONObject{{"file", utf8_from_path(annotationFile)}});
     CHECK(session.annotations().size() == 1 && session.bad_spans().at(0).description == "BAD_test");
+    // The formats of mne.Annotations.save: FIFF (32-bit onsets from the measurement date), text, CSV (dates in microseconds)
+    for (const char* name : {"browse-annot.fif", "browse.txt", "browse.csv"}) {
+        const std::filesystem::path formatFile = dir / name;
+        run(application, "browse.annotations.save", JSONObject{{"file", utf8_from_path(formatFile)}});
+        run(application, "browse.annotations.load", JSONObject{{"file", utf8_from_path(formatFile)}});
+        CHECK(session.annotations().size() == 1 && std::abs(session.annotations()[0].onset - 1.0) < 1e-5 && std::abs(session.annotations()[0].duration - 0.5) < 1e-5);
+        CHECK(!read_text(formatFile).starts_with("{")); // no JSON under another extension
+        run(application, "edit.undo");
+    }
+    CHECK(fails(application, "browse.annotations.save", JSONObject{{"file", utf8_from_path(dir / "browse.xyz")}}));
+    CHECK(!std::filesystem::exists(dir / "browse.xyz"));
 
     // Projectors: toggle, all, average EEG reference, save, load, remove, compute
     CHECK(session.projectors().size() == 4 && session.projectors().at(3).desc == "Average EEG reference");
@@ -415,6 +427,8 @@ void test_commands(const std::filesystem::path& dir)
         BrowseSession reread;
         CHECK(reread.open(filtFile).has_value());
         CHECK(relative_difference(reread.data(), session.data()) < 1e-6);
+        // The annotations travel with the raw data, as raw.save keeps raw.annotations
+        CHECK(reread.annotations().size() == 1 && reread.annotations()[0].description == "BAD_test" && std::abs(reread.annotations()[0].onset - 1.0) < 1e-5);
     }
 
     // The session document holds the file and what was done with it
@@ -600,6 +614,27 @@ void test_sample_data(const std::filesystem::path& dir)
             got.row(static_cast<Eigen::Index>(r)) = average.evoked.data.row(average.evoked.info.channelIndex(names.at(r).to_std_string()));
         }
         report("evoked " + average.name + " (mne.Epochs.average)", relative_difference(got, matrix_of(want["data"])), 1e-9);
+    }
+
+    // Annotation files of MNE-Python (test_io_annotations_python/data) placed as raw.set_annotations(mne.read_annotations(file))
+    {
+        const JSONDocument annotationOracle = read_json(path_from_utf8(ANNOTATIONS_DIR) / "expected.json");
+        const JSONValue files(annotationOracle.object()["files"]);
+        for (const char* name : {"orig-annot.fif", "orig.txt", "orig.csv", "noorig-annot.fif", "noorig.txt", "extras-annot.fif", "extras.txt", "extras.csv"}) {
+            run(application, "browse.annotations.load", JSONObject{{"file", utf8_from_path(path_from_utf8(ANNOTATIONS_DIR) / name)}});
+            const JSONArray onsets = files[name]["placed"]["onset"].to_array(JSONArray());
+            CHECK(session.annotations().size() == onsets.size());
+            double largest = 0.0;
+            for (std::size_t i = 0; i < onsets.size() && i < session.annotations().size(); ++i) {
+                largest = std::max(largest, std::abs(session.annotations()[i].onset - onsets.at(i).to_double()));
+                CHECK(session.annotations()[i].description == files[name]["placed"]["description"].to_array(JSONArray()).at(i).to_std_string());
+            }
+            report(std::string("annotations of ") + name + " (raw.set_annotations)", largest, 1e-9);
+            run(application, "edit.undo");
+        }
+        // An undated CSV of MNE-Python puts every annotation 32 years before the recording: refused, nothing replaced
+        CHECK(fails(application, "browse.annotations.load", JSONObject{{"file", utf8_from_path(path_from_utf8(ANNOTATIONS_DIR) / "noorig.csv")}}));
+        CHECK(session.annotations().empty());
     }
 
     // A BAD annotation drops the epochs that overlap it (reject_by_annotation)

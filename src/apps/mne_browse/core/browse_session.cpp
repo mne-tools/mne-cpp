@@ -916,6 +916,42 @@ void BrowseSession::set_annotations(Annotations annotations)
 
 //=============================================================================================================
 
+Expected<std::pair<Annotations, std::size_t>> BrowseSession::read_annotations(const std::filesystem::path& path) const
+{
+    if (!is_open()) {
+        return fail(ErrorCode::NotFound, "no recording is open");
+    }
+    Expected<TimedAnnotations> file = mne::read_annotations(path);
+    if (!file) {
+        return std::unexpected(file.error());
+    }
+    if (file->annotations.empty()) {
+        return fail(ErrorCode::NotFound, "{} holds no annotations", utf8_from_path(path));
+    }
+    std::size_t omitted = 0;
+    Expected<Annotations> placed = annotations_in_recording(*file, m_info, first_sample(), samples(), &omitted);
+    if (!placed) {
+        return std::unexpected(placed.error());
+    }
+    if (placed->empty()) {
+        return fail(ErrorCode::NotFound, "all {} annotations of {} lie outside the recording{}", file->annotations.size(), utf8_from_path(path),
+                    file->orig_time ? "; their time origin (orig_time) is not the measurement date of this recording" : "");
+    }
+    return std::pair{std::move(*placed), omitted};
+}
+
+//=============================================================================================================
+
+Expected<void> BrowseSession::write_annotations(const std::filesystem::path& path) const
+{
+    if (!is_open()) {
+        return fail(ErrorCode::NotFound, "no recording is open");
+    }
+    return mne::write_annotations(path, annotations_of_recording(m_annotations, m_info, first_sample()));
+}
+
+//=============================================================================================================
+
 std::vector<BadSpan> BrowseSession::bad_spans() const
 {
     std::vector<BadSpan> spans;
@@ -1226,8 +1262,16 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
             info.lowpass = static_cast<float>(std::min<double>(info.lowpass, m_filter.lowpass));
         }
     }
+    // The annotations as raw.annotations: onsets from the measurement date, or in acquisition time without one
+    Annotations annotations = m_annotations;
+    const double firstTime = first_sample() / sfreq();
+    for (Annotation& annotation : annotations) {
+        annotation.onset = firstTime + annotation.onset;
+    }
+    const bool dated = measurement_date(info).has_value();
     RowVectorXd cals;
-    std::unique_ptr<FIFFStream> stream = FIFFStream::start_writing_raw(path, info, cals, Eigen::MatrixXi(), true, double_precision ? FIFFT_DOUBLE : FIFFT_FLOAT);
+    std::unique_ptr<FIFFStream> stream = FIFFStream::start_writing_raw(path, info, cals, Eigen::MatrixXi(), true, double_precision ? FIFFT_DOUBLE : FIFFT_FLOAT,
+                                                                       &annotations, dated ? info.meas_date : nullptr);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }

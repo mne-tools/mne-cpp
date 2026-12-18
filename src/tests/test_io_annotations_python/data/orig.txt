@@ -1,0 +1,8 @@
+# MNE-Annotations
+# orig_time : 2002-12-03 19:01:10.720100
+# onset, duration, description, ch_names
+41.95597082905339,2.0,BAD_edge,
+52.95597082905339,2.0,BAD_test,
+93.4559708290534,0.0,eyes closed,MEG 0113:EEG 001
+143.0794276180534,0.3333333333333333,x:y,
+342.9559708290534,1.0,after,

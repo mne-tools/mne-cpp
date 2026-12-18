@@ -39,10 +39,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -610,7 +612,7 @@ void TestFiffRWR::writersStable_data()
     mne::test::new_row("ctf compensation") << "ctf-comp" << std::uint64_t(0x16fc963a65138333ULL) << std::int64_t(416) << false;
     mne::test::new_row("transform set") << "trans-set" << std::uint64_t(0x449b0ff7e89ecc01ULL) << std::int64_t(212) << false;
     mne::test::new_row("events") << "events" << std::uint64_t(0xa367ccc3bd1ccabcULL) << std::int64_t(448) << false;
-    mne::test::new_row("annotations") << "annotations" << std::uint64_t(0x84761ef57e4193cbULL) << std::int64_t(274) << false;
+    mne::test::new_row("annotations") << "annotations" << std::uint64_t(0xc43f4d2532e40900ULL) << std::int64_t(299) << false;
 }
 
 //=============================================================================================================
@@ -726,7 +728,8 @@ void TestFiffRWR::textWritersStable_data()
     mne::test::add_column<std::int64_t>("size");
     mne::test::new_row("events ascii") << "events-ascii" << std::uint64_t(0x196810c87269c8c6ULL) << std::int64_t(650);
     mne::test::new_row("annotations json") << "annotations-json" << std::uint64_t(0x7f5e65282821e745ULL) << std::int64_t(502);
-    mne::test::new_row("annotations csv") << "annotations-csv" << std::uint64_t(0xc26b8ce060e522fbULL) << std::int64_t(55);
+    mne::test::new_row("annotations csv") << "annotations-csv" << std::uint64_t(0xc0221950ea719975ULL) << std::int64_t(123);
+    mne::test::new_row("annotations txt") << "annotations-txt" << std::uint64_t(0x49fb252ff4c2f259ULL) << std::int64_t(141);
 }
 
 //=============================================================================================================
@@ -738,7 +741,9 @@ void TestFiffRWR::textWritersStable()
     MNE_FETCH(std::int64_t, size);
 
     // Pins the text files the event and annotation writers produce, so moving them cannot change the files
-    const std::string path = mne::utf8_from_path(m_tempDir.file_path("stable-" + writer + ".txt"));
+    const std::string extension = writer == "annotations-json" ? ".json" : writer == "annotations-csv" ? ".csv"
+                                                                                                       : ".txt";
+    const std::string path = mne::utf8_from_path(m_tempDir.file_path("stable-" + writer + extension));
     if (writer == "events-ascii") {
         const Raw raw = read_raw_fif((testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif")).value();
         const auto events = Events::find_events(raw);
@@ -748,7 +753,9 @@ void TestFiffRWR::textWritersStable()
         Annotations annotations;
         annotations.append(1.5, 0.25, "BAD_blink");
         annotations.append(3.0, 0.0, "stim", {"STI 014"});
-        MNE_VERIFY(writer == "annotations-json" ? write_annotations_json(path, annotations) : write_annotations_csv(path, annotations));
+        // The CSV needs a time origin: the measurement date of the MNE sample data
+        const TimedAnnotations::Time origin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
+        MNE_VERIFY(write_annotations(mne::path_from_utf8(path), TimedAnnotations{annotations, writer == "annotations-json" ? std::nullopt : std::optional(origin)}));
     }
     const std::string bytes = readFile(mne::path_from_utf8(path));
     MNE_VERIFY(!bytes.empty());

@@ -336,7 +336,8 @@ public:
     //=========================================================================================================
     /**
      * Writes @p annotations as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS): onsets and ends as
-     * float, descriptions as a colon-separated list, channel names and extras as JSON.
+     * float, descriptions as a colon-separated list, channel names (if any has some) and the extras of every
+     * annotation as JSON, as mne.annotations._write_annotations.
      *
      * @param[in] annotations   Onsets in seconds since @p origTime, or since the first sample without it.
      * @param[in] origTime      orig_time as seconds and microseconds (e.g. Info::meas_date), or nullptr.
@@ -559,6 +560,11 @@ public:
      * @param[in] bResetRange    Flag whether to reset the channel range to 1.0. Default is true.
      * @param[in] dataType       FIFF_DATA_PACK of the buffers that follow: FIFFT_FLOAT (write_raw_buffer), or
      *                           FIFFT_DAU_PACK16, FIFFT_INT, FIFFT_DOUBLE for writers of native samples.
+     * @param[in] annotations    Annotations written after the measurement info as raw.save writes raw.annotations
+     *                           (none if null or empty): onsets in seconds since @p annotationsOrigTime, or in
+     *                           acquisition time (first_samp / sfreq at the first sample) without it.
+     * @param[in] annotationsOrigTime  orig_time of the annotations (the measurement date) as seconds and microseconds,
+     *                           or nullptr. @since 3.0.0
      *
      * @return the started fiff file, or null if the file cannot be created.
      */
@@ -567,7 +573,9 @@ public:
                                                          Eigen::RowVectorXd& cals,
                                                          Eigen::MatrixXi sel = defaultMatrixXi,
                                                          bool bResetRange = true,
-                                                         fiff_int_t dataType = FIFFT_FLOAT);
+                                                         fiff_int_t dataType = FIFFT_FLOAT,
+                                                         const Annotations* annotations = nullptr,
+                                                         const fiff_int_t* annotationsOrigTime = nullptr);
 
     //=========================================================================================================
     /**
@@ -938,7 +946,9 @@ private:
                                                          Eigen::RowVectorXd& cals,
                                                          Eigen::MatrixXi sel,
                                                          bool bResetRange,
-                                                         fiff_int_t dataType);
+                                                         fiff_int_t dataType,
+                                                         const Annotations* annotations = nullptr,
+                                                         const fiff_int_t* annotationsOrigTime = nullptr);
 
     //=========================================================================================================
     /**

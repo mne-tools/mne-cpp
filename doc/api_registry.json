@@ -1023,6 +1023,31 @@
       "equivalence": "equivalent"
     },
     {
+      "name": "TimedAnnotations",
+      "module": "io",
+      "header": "io/fiff/fiff_annotations_io.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.Annotations",
+      "sklearn": null,
+      "test": "test_io_annotations_python",
+      "example": "ex_core_api",
+      "example_snippet": [
+        "ex_core_api/main.cpp#fiff_annotations_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "mne-cpp-test-data"
+      ],
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 85,
+      "guide": null,
+      "python_equiv": "mne.Annotations",
+      "python_url": null,
+      "equivalence": "equivalent"
+    },
+    {
       "name": "Raw",
       "module": "core",
       "header": "core/raw.h",
@@ -21231,9 +21256,10 @@
       {
         "python": "mne.read_annotations",
         "status": "implemented",
-        "mne_cpp": "read_annotations",
-        "note": "",
-        "test": "test_core_annotations"
+        "mne_cpp": "mne::read_annotations, mne::annotations_in_recording",
+        "note": "-annot.fif, MNE text and MNE CSV as Annotations.save writes them; placed as Raw.set_annotations",
+        "test": "test_io_annotations_python",
+        "equivalence": "equivalent"
       },
       {
         "python": "mne.read_bem_solution",

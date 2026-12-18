@@ -1,0 +1,5 @@
+# MNE-Annotations
+# orig_time : 2002-12-03 19:01:10.720100
+# onset, duration, description, s, ok, conf, n
+43.95597082905339,0.5,stim,q,True,0.5,3
+45.45597082905339,0.0,resp,r,False,1.0,4

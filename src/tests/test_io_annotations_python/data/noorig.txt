@@ -1,0 +1,5 @@
+# MNE-Annotations
+# onset, duration, description
+0.25,0.5,BAD_start
+10.0,2.0,BAD_test
+50.5,0.0,eyes closed

@@ -51,6 +51,21 @@ mne::JSONObject extras_to_json(const Annotation::Extras& extras);
  */
 Annotation::Extras extras_from_json(const mne::JSONObject& object);
 
+/**
+ * @param[in] annotations   Annotations.
+ *
+ * @return Their channel names as json.dumps writes the tuple of tuples MNE-Python stores in FIFF_MNE_EPOCHS_DROP_LOG.
+ */
+std::string channel_names_python_json(const Annotations& annotations);
+
+/**
+ * @param[in] annotations   Annotations.
+ *
+ * @return Their extras as json.dumps writes the list of dicts MNE-Python stores in FIFF_FREE_LIST (floats as Python
+ *         writes them, e.g. 1.0, so MNE-Python reads them back as floats).
+ */
+std::string extras_python_json(const Annotations& annotations);
+
 } // namespace mne
 
 #endif // IO_FIFF_ANNOTATIONS_JSON_H

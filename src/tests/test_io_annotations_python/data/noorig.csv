@@ -1,0 +1,4 @@
+onset,duration,description
+1970-01-01 00:00:00.250,0.5,BAD_start
+1970-01-01 00:00:10.000,2.0,BAD_test
+1970-01-01 00:00:50.500,0.0,eyes closed
