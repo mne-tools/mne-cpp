@@ -43,10 +43,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -250,7 +253,7 @@ public:
      *
      * @param[in] path  The file.
      *
-     * @return Nothing, or why it cannot be read; the session is closed then.
+     * @return Nothing, or why it cannot be read; the open recording and everything done with it stay then.
      *
      * @since 3.0.0
      */
@@ -271,6 +274,26 @@ public:
 
     /** @param[in] id  A listener of add_listener(). @since 3.0.0 */
     void remove_listener(int id);
+
+    //=========================================================================================================
+    /**
+     * @return What was done with the recording and is in no file yet, one entry per kind with a short value, e.g.
+     *         {"Averages", "4"}: bad channels, annotations, events, projectors changed since the recording was opened,
+     *         averages and the noise covariance computed; each kind counts as saved once a file holds it.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<std::pair<std::string, std::string>> unsaved() const;
+
+    //=========================================================================================================
+    /**
+     * Counts kinds of work as saved, e.g. after the session document that holds them was written.
+     *
+     * @param[in] changes   The kinds.
+     *
+     * @since 3.0.0
+     */
+    void set_saved(std::initializer_list<Change> changes) const;
 
     /** @return The view. @since 3.0.0 */
     [[nodiscard]] const BrowseView& view() const noexcept;
@@ -432,6 +455,20 @@ public:
      * @since 3.0.0
      */
     Expected<void> write_bads(const std::filesystem::path& path) const;
+
+    //=========================================================================================================
+    /**
+     * Writes the bad channels into the FIFF file of the recording as MNE-C's mne_mark_bad_channels (mne_io's
+     * replace_bad_channels()): in place into the open file, or into a copy of it. Only the list of bad channels changes;
+     * the data in their format, the annotations, projectors, events and every other tag keep their bytes.
+     *
+     * @param[in] copy  The copy to write; empty to change the open file itself.
+     *
+     * @return Nothing, or why nothing was written (InvalidArgument for a recording that is not a FIFF file).
+     *
+     * @since 3.0.0
+     */
+    Expected<void> apply_bads(const std::filesystem::path& copy = {}) const;
 
     //=========================================================================================================
     /**
@@ -739,25 +776,29 @@ public:
 
     //=========================================================================================================
     /**
-     * Writes the recording as a raw FIFF file with the current bad channels, projectors and annotations, as raw.save: filtered
-     * if @p filtered (with the filter, whether it is active or not), projected with the projectors that are on if
-     * @p projected (they are stored as active, the others as inactive; without projection all are inactive).
+     * Writes the recording as a raw FIFF file with the current bad channels, projectors and annotations, as raw.save:
+     * filtered if @p filtered and the filter is active (as the traces show it; the band is stored in the info),
+     * projected with the projectors that are on if @p projected. As in MNE-Python a projector is stored active only
+     * if it was applied to the data: with @p projected those that are on, without it none; MNE-Python applies the
+     * inactive ones by default when it reads the file, so @p drop_off leaves out those that are off.
      *
      * @param[in] path          The file.
-     * @param[in] filtered      Filter the data with the filter.
+     * @param[in] filtered      Filter the data with the active filter; nothing is filtered without one.
      * @param[in] projected     Apply the projectors that are on.
      * @param[in] double_precision  Store 64-bit samples instead of 32-bit ones.
+     * @param[in] drop_off      Leave out the projectors that are off.
      *
      * @return Nothing, or why it cannot be written.
      *
      * @since 3.0.0
      */
-    Expected<void> write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision) const;
+    Expected<void> write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off = false) const;
 
 private:
     void reset();
     void invalidate_processing();
     void notify(Change change);
+    void changed(Change change);
     void load_selections();
     void load_layout();
 
@@ -782,6 +823,7 @@ private:
     std::map<std::string, std::pair<double, double>> m_layout;
     std::string m_layoutName;
     std::vector<std::pair<int, Listener>> m_listeners;
+    mutable std::set<Change> m_unsaved;
     int m_nextListener = 1;
 };
 

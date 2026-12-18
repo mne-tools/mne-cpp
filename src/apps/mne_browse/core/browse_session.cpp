@@ -246,7 +246,7 @@ BrowseSession::~BrowseSession() = default;
 
 Expected<void> BrowseSession::open(const std::filesystem::path& path)
 {
-    reset();
+    // Read first: a file that cannot be read leaves the open recording and what was done with it
     Expected<Raw> read = read_raw(path);
     if (!read) {
         return std::unexpected(read.error());
@@ -257,6 +257,7 @@ Expected<void> BrowseSession::open(const std::filesystem::path& path)
     if (raw->last_samp < raw->first_samp || !raw->read_raw_segment(data, times, raw->first_samp, raw->last_samp)) {
         return fail(ErrorCode::Format, "the data of {} cannot be read", utf8_from_path(path));
     }
+    reset();
     m_file = path;
     m_info = raw->info;
     m_data = std::make_shared<const MatrixXd>(std::move(data));
@@ -325,6 +326,7 @@ void BrowseSession::reset()
     m_selections.clear();
     m_layout.clear();
     m_layoutName.clear();
+    m_unsaved.clear();
 }
 
 //=============================================================================================================
@@ -363,6 +365,53 @@ void BrowseSession::notify(Change change)
         if (listener) {
             listener(change);
         }
+    }
+}
+
+//=============================================================================================================
+
+void BrowseSession::changed(Change change)
+{
+    m_unsaved.insert(change);
+    notify(change);
+}
+
+//=============================================================================================================
+
+std::vector<std::pair<std::string, std::string>> BrowseSession::unsaved() const
+{
+    std::vector<std::pair<std::string, std::string>> work;
+    if (!is_open()) {
+        return work;
+    }
+    if (m_unsaved.contains(Change::Bads)) {
+        work.emplace_back("Bad channels", m_info.bads.empty() ? std::string("none") : join(m_info.bads, ", "));
+    }
+    if (m_unsaved.contains(Change::Annotations)) {
+        work.emplace_back("Annotations", std::to_string(m_annotations.size()));
+    }
+    if (m_unsaved.contains(Change::Events)) {
+        work.emplace_back("Events", std::to_string(m_events.rows()));
+    }
+    if (m_unsaved.contains(Change::Projectors)) {
+        const auto on = std::ranges::count_if(m_info.projs, [](const Projection& proj) { return proj.active; });
+        work.emplace_back("Projectors", std::format("{} ({} on)", m_info.projs.size(), on));
+    }
+    if (m_unsaved.contains(Change::Averages) && !m_averages.empty()) {
+        work.emplace_back("Averages", std::to_string(m_averages.size()));
+    }
+    if (m_unsaved.contains(Change::Covariance) && m_covariance) {
+        work.emplace_back("Noise covariance", m_covariance->source == "raw" ? "of the raw data" : "of the epochs");
+    }
+    return work;
+}
+
+//=============================================================================================================
+
+void BrowseSession::set_saved(std::initializer_list<Change> changes) const
+{
+    for (const Change change : changes) {
+        m_unsaved.erase(change);
     }
 }
 
@@ -707,7 +756,7 @@ Expected<bool> BrowseSession::set_bad(const std::string& channel, bool bad)
     }
     m_projector.reset();
     m_projectorRemoval.reset();
-    notify(Change::Bads);
+    changed(Change::Bads);
     return true;
 }
 
@@ -732,7 +781,7 @@ Expected<void> BrowseSession::set_bads(const StringList& bads)
     m_info.bads = std::move(names);
     m_projector.reset();
     m_projectorRemoval.reset();
-    notify(Change::Bads);
+    changed(Change::Bads);
     return {};
 }
 
@@ -747,6 +796,37 @@ Expected<void> BrowseSession::write_bads(const std::filesystem::path& path) cons
     if (!out) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
+    set_saved({Change::Bads});
+    return {};
+}
+
+//=============================================================================================================
+
+Expected<void> BrowseSession::apply_bads(const std::filesystem::path& copy) const
+{
+    if (!is_open()) {
+        return fail(ErrorCode::NotFound, "no recording is open");
+    }
+    if (!iequals(utf8_from_path(m_file.extension()), ".fif")) {
+        return fail(ErrorCode::InvalidArgument, "only FIFF files hold bad channels; save {} as FIFF with Save Raw Data", utf8_from_path(m_file.filename()));
+    }
+    std::error_code error;
+    if (!copy.empty()) {
+        if (std::filesystem::equivalent(copy, m_file, error)) {
+            return fail(ErrorCode::InvalidArgument, "the copy would be the open file itself");
+        }
+        if (!std::filesystem::copy_file(m_file, copy, std::filesystem::copy_options::overwrite_existing, error)) {
+            return fail(ErrorCode::Io, "cannot copy {} to {}: {}", utf8_from_path(m_file), utf8_from_path(copy), error.message());
+        }
+    }
+    Expected<void> written = replace_bad_channels(copy.empty() ? m_file : copy, m_info.bads);
+    if (!written) {
+        if (!copy.empty()) {
+            std::filesystem::remove(copy, error);
+        }
+        return written;
+    }
+    set_saved({Change::Bads});
     return {};
 }
 
@@ -842,7 +922,7 @@ void BrowseSession::set_events(MatrixXi events)
         events = MatrixXi(0, 3);
     }
     m_events = sorted_events(events);
-    notify(Change::Events);
+    changed(Change::Events);
 }
 
 //=============================================================================================================
@@ -861,7 +941,7 @@ Expected<int> BrowseSession::add_event(int sample, int id)
     events.row(at) << sample, 0, id;
     events.bottomRows(m_events.rows() - at) = m_events.bottomRows(m_events.rows() - at);
     m_events = std::move(events);
-    notify(Change::Events);
+    changed(Change::Events);
     return static_cast<int>(at);
 }
 
@@ -877,7 +957,7 @@ Expected<RowVector3i> BrowseSession::remove_event(int index)
     events.topRows(index) = m_events.topRows(index);
     events.bottomRows(m_events.rows() - index - 1) = m_events.bottomRows(m_events.rows() - index - 1);
     m_events = std::move(events);
-    notify(Change::Events);
+    changed(Change::Events);
     return removed;
 }
 
@@ -885,7 +965,11 @@ Expected<RowVector3i> BrowseSession::remove_event(int index)
 
 Expected<void> BrowseSession::write_events(const std::filesystem::path& path) const
 {
-    return mne::write_events(path, Events(m_events), static_cast<float>(sfreq()));
+    Expected<void> written = mne::write_events(path, Events(m_events), static_cast<float>(sfreq()));
+    if (written) {
+        set_saved({Change::Events});
+    }
+    return written;
 }
 
 //=============================================================================================================
@@ -911,7 +995,7 @@ const Annotations& BrowseSession::annotations() const noexcept
 void BrowseSession::set_annotations(Annotations annotations)
 {
     m_annotations = std::move(annotations);
-    notify(Change::Annotations);
+    changed(Change::Annotations);
 }
 
 //=============================================================================================================
@@ -947,7 +1031,11 @@ Expected<void> BrowseSession::write_annotations(const std::filesystem::path& pat
     if (!is_open()) {
         return fail(ErrorCode::NotFound, "no recording is open");
     }
-    return mne::write_annotations(path, annotations_of_recording(m_annotations, m_info, first_sample()));
+    Expected<void> written = mne::write_annotations(path, annotations_of_recording(m_annotations, m_info, first_sample()));
+    if (written) {
+        set_saved({Change::Annotations});
+    }
+    return written;
 }
 
 //=============================================================================================================
@@ -984,7 +1072,7 @@ Expected<bool> BrowseSession::set_projector(int index, bool on)
     proj.active = on;
     m_projector.reset();
     m_projectorRemoval.reset();
-    notify(Change::Projectors);
+    changed(Change::Projectors);
     return true;
 }
 
@@ -995,7 +1083,7 @@ void BrowseSession::set_projectors(std::vector<Projection> projectors)
     m_info.projs = std::move(projectors);
     m_projector.reset();
     m_projectorRemoval.reset();
-    notify(Change::Projectors);
+    changed(Change::Projectors);
 }
 
 //=============================================================================================================
@@ -1044,6 +1132,7 @@ Expected<void> BrowseSession::write_projectors(const std::filesystem::path& path
     }
     stream->write_proj(projs);
     stream->end_file();
+    set_saved({Change::Projectors});
     return {};
 }
 
@@ -1115,7 +1204,7 @@ Expected<int> BrowseSession::average(const std::vector<std::pair<std::string, in
         averages.push_back(std::move(average));
     }
     m_averages = std::move(averages);
-    notify(Change::Averages);
+    changed(Change::Averages);
     return static_cast<int>(m_averages.size());
 }
 
@@ -1146,7 +1235,11 @@ Expected<void> BrowseSession::write_averages(const std::filesystem::path& path) 
     for (const BrowseAverage& average : m_averages) {
         set.evoked.push_back(average.evoked);
     }
-    return write_evokeds(path, set);
+    Expected<void> written = write_evokeds(path, set);
+    if (written) {
+        set_saved({Change::Averages});
+    }
+    return written;
 }
 
 //=============================================================================================================
@@ -1163,7 +1256,7 @@ Expected<void> BrowseSession::compute_epochs_covariance(const std::vector<int>& 
         return fail(ErrorCode::NotFound, "no good epoch of the events to compute a covariance from ({})", cov.error().what());
     }
     m_covariance = BrowseCovariance{"epochs", epochs, std::move(*cov)};
-    notify(Change::Covariance);
+    changed(Change::Covariance);
     return {};
 }
 
@@ -1190,7 +1283,7 @@ Expected<void> BrowseSession::compute_raw_covariance(double tmin,
         proj.active = false;
     }
     m_covariance = BrowseCovariance{"raw", segments, std::move(*cov)};
-    notify(Change::Covariance);
+    changed(Change::Covariance);
     return {};
 }
 
@@ -1208,7 +1301,11 @@ Expected<void> BrowseSession::write_covariance(const std::filesystem::path& path
     if (!m_covariance) {
         return fail(ErrorCode::NotFound, "there is no covariance to write");
     }
-    return write_cov(path, m_covariance->covariance);
+    Expected<void> written = write_cov(path, m_covariance->covariance);
+    if (written) {
+        set_saved({Change::Covariance});
+    }
+    return written;
 }
 
 //=============================================================================================================
@@ -1239,22 +1336,27 @@ Expected<int> BrowseSession::compute_projectors(double start,
     }
     m_projector.reset();
     m_projectorRemoval.reset();
-    notify(Change::Projectors);
+    changed(Change::Projectors);
     return added;
 }
 
 //=============================================================================================================
 
-Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision) const
+Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off) const
 {
     if (!is_open()) {
         return fail(ErrorCode::NotFound, "no recording is open");
     }
     Info info = m_info;
+    if (drop_off) {
+        std::erase_if(info.projs, [](const Projection& proj) { return !proj.active; });
+    }
     for (Projection& proj : info.projs) {
         proj.active = projected && proj.active;
     }
-    if (filtered && !m_filter.empty()) {
+    // Only an active filter is applied, as the traces show it
+    filtered = filtered && m_filter.applies();
+    if (filtered) {
         if (m_filter.highpass > 0.0) {
             info.highpass = static_cast<float>(std::max<double>(info.highpass, m_filter.highpass));
         }
@@ -1279,7 +1381,7 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     stream->write_int(FIFF_FIRST_SAMPLE, &first);
 
     MatrixXd data = *m_data;
-    if (filtered && !m_filter.empty()) {
+    if (filtered) {
         const std::vector<int> picks = data_channel_picks(m_info, true);
         MatrixXd block(static_cast<Index>(picks.size()), data.cols());
         for (Index i = 0; i < block.rows(); ++i) {
@@ -1306,5 +1408,6 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
         }
     }
     stream->finish_writing_raw();
+    set_saved({Change::Bads, Change::Annotations, Change::Projectors});
     return {};
 }

@@ -32,6 +32,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -99,6 +100,8 @@ private:
     void on_step(const std::string& step);
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
+    bool ask_first(const std::string& id, const JSONObject& params);
+    [[nodiscard]] std::vector<viz::InspectorRow> unsaved_rows() const;
     void show_tiles(bool shown);
     void update_tiles();
     void update_identity();
@@ -141,6 +144,7 @@ private:
     std::vector<std::string> m_recent;
     bool m_tilesShown = false;
     bool m_applyingForm = false;
+    std::pair<std::string, JSONObject> m_pending;
 };
 
 } // namespace mne

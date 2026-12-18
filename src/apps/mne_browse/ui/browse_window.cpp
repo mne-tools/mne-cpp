@@ -282,6 +282,10 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
 
     frame.set_chrome_handler([this](const std::string& command) { return chrome_command(command); });
     frame.set_inspect_handler([this]() { return inspect(); });
+    // Closing, opening another recording and changing the open file ask first
+    frame.set_command_guard([this](const std::string& id, const JSONObject& params) { return !ask_first(id, params); });
+    frame.set_unsaved_handler([this]() { return unsaved_rows(); });
+    frame.set_save_handler([this]() { run("browse.step", JSONObject{{"step", "save"}}); });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     m_listener = session.add_listener([this](BrowseSession::Change change) { on_change(change); });
     commands.set_step_listener([this](const std::string& step) { on_step(step); });
@@ -323,17 +327,97 @@ BrowseWindow::~BrowseWindow()
 
 void BrowseWindow::run(const std::string& id, const JSONObject& params)
 {
+    if (ask_first(id, params)) {
+        return;
+    }
     const CommandOutcome done = m_application.run(id, params);
+    const RegistryCommand* command = m_frame.commands().find(id);
+    const std::string label = command != nullptr && !command->label.empty() ? command->label : id;
     if (!done) {
         const CommandError& error = done.error();
-        m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+        m_frame.notify(std::format("{} failed", label), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+    } else if (done->is_object() && done->to_object().contains("summary")) {
+        m_frame.notify(label, (*done)["summary"].to_std_string(), StatusSeverity::Positive);
     }
+}
+
+//=============================================================================================================
+
+std::vector<InspectorRow> BrowseWindow::unsaved_rows() const
+{
+    std::vector<InspectorRow> rows;
+    for (const auto& [kind, value] : m_session.unsaved()) {
+        rows.push_back(InspectorRow{.label = kind, .value = value, .severity = StatusSeverity::Warning, .mono = false, .level = -1.0});
+    }
+    return rows;
+}
+
+//=============================================================================================================
+
+bool BrowseWindow::ask_first(const std::string& id, const JSONObject& params)
+{
+    const std::string name = utf8_from_path(m_session.file().filename());
+    if ((id == "browse.close" || id == "browse.open" || id == "browse.sample.open") && !params["discard"].to_bool(false) && !m_session.unsaved().empty()) {
+        m_pending = {id, params};
+        ConfirmationDialog dialog;
+        dialog.id = "browse.unsaved";
+        dialog.title = id == "browse.close" ? std::format("Close {} without saving?", name) : std::format("Open another recording without saving?");
+        dialog.message = std::format("This work on {} is in no file yet and is lost. Save\xE2\x80\xA6 shows where to save it.", name);
+        dialog.details = unsaved_rows();
+        dialog.severity = StatusSeverity::Warning;
+        dialog.confirm_label = "Discard changes";
+        dialog.alternative_label = "Save\xE2\x80\xA6";
+        dialog.destructive = true;
+        m_frame.shell().show_dialog(dialog);
+        return true;
+    }
+    if (id == "browse.bads.apply" && !params["confirm"].to_bool(false) && m_session.is_open()) {
+        ConfirmationDialog dialog;
+        dialog.id = "browse.bads.apply";
+        dialog.title = std::format("Write the bad channels into {}?", name);
+        dialog.message = "Only the list of bad channels in this file changes; its data, annotations, projectors and events stay as they are. Save As\xE2\x80\xA6 "
+                         "writes a copy instead.";
+        dialog.details = {InspectorRow{.label = "File", .value = utf8_from_path(m_session.file()), .severity = StatusSeverity::Neutral, .mono = false, .level = -1.0},
+                          InspectorRow{.label = "Bad channels",
+                                       .value = m_session.bads().empty() ? std::string("none") : join(m_session.bads(), ", "),
+                                       .severity = StatusSeverity::Neutral,
+                                       .mono = false,
+                                       .level = -1.0}};
+        dialog.severity = StatusSeverity::Warning;
+        dialog.confirm_label = "Write into the file";
+        dialog.alternative_label = "Save As\xE2\x80\xA6";
+        dialog.destructive = true;
+        m_frame.shell().show_dialog(dialog);
+        return true;
+    }
+    return false;
 }
 
 //=============================================================================================================
 
 bool BrowseWindow::chrome_command(const std::string& command)
 {
+    if (command == "dialog.confirm.browse.unsaved") {
+        JSONObject params = m_pending.second;
+        params.insert("discard", true);
+        run(m_pending.first, params);
+        return true;
+    }
+    if (command == "dialog.alternative.browse.unsaved") {
+        run("browse.step", JSONObject{{"step", "save"}});
+        return true;
+    }
+    if (command == "dialog.confirm.browse.bads.apply") {
+        run("browse.bads.apply", JSONObject{{"confirm", true}});
+        return true;
+    }
+    if (command == "dialog.alternative.browse.bads.apply") {
+        m_frame.trigger("browse.bads.copy");
+        return true;
+    }
+    if (command == "dialog.cancel.browse.unsaved" || command == "dialog.cancel.browse.bads.apply") {
+        return true;
+    }
     if (command.starts_with("step.")) {
         run("browse.step", JSONObject{{"step", command.substr(5)}});
         return true;
@@ -1110,13 +1194,19 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         form->add_info("hint", "Method", "Empirical, as mne.compute_raw_covariance and mne.compute_covariance(tmax=0); the bad channels are left out.", "Compute");
     } else if (step == "save") {
         title = "Save";
+        for (const auto& [kind, value] : m_session.unsaved()) {
+            form->add_info("unsaved." + kind, kind, value + ", not saved", "Not saved");
+        }
         add_secondary(*form, "bads.save", "Bad channels\xE2\x80\xA6", "Files");
         add_secondary(*form, "events.save", "Events\xE2\x80\xA6", "Files");
         add_secondary(*form, "annotations.save", "Annotations\xE2\x80\xA6", "Files");
         add_secondary(*form, "proj.save", "Projectors\xE2\x80\xA6", "Files");
         add_secondary(*form, "average.save", "Averages\xE2\x80\xA6", "Files");
         add_secondary(*form, "covariance.save", "Noise covariance\xE2\x80\xA6", "Files");
-        form->add_action("save.raw", "Raw data, filtered\xE2\x80\xA6", "Files");
+        // What browse.raw.save writes by default: the active filter applied, else the data as recorded
+        form->add_action("save.raw",
+                         m_session.filter().applies() ? std::format("Raw data, filtered {}\xE2\x80\xA6", filter_text(m_session.filter())) : std::string("Raw data, unfiltered\xE2\x80\xA6"),
+                         "Files");
         add_secondary(*form, "session.save", "Session\xE2\x80\xA6", "Files");
     } else if (id == "help") {
         title = "About MNE Browse";

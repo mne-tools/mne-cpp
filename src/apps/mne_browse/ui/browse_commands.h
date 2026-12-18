@@ -46,6 +46,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <span>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -144,6 +145,7 @@ public:
 private:
     void add(CommandEntry entry);
     void add_undoable(CommandEntry entry, viz::Application::UndoableHandler apply);
+    [[nodiscard]] std::optional<CommandError> unsaved_error(const JSONObject& params) const;
     void add_recording_commands();
     void add_view_commands();
     void add_bad_channel_commands();

@@ -487,8 +487,36 @@ int main()
     shoot(application, frame, "mne_browse_raw_dark");
     CHECK(window.chrome_command("status.theme"));
 
-    // Closed: back to the welcome screen
-    CHECK(application.run("browse.close").has_value());
+    // Apply Bad Channels asks first, naming the file it changes; Cancel writes nothing
+    frame.trigger("browse.bads.apply");
+    frame.update(now_ms());
+    JSONValue dialog = frame.inspect()["dialog"];
+    CHECK(dialog["id"].to_std_string() == "browse.bads.apply" && dialog["title"].to_std_string().find("sample_audvis_raw.fif") != std::string::npos);
+    CHECK(dialog["buttons"]["confirm"].to_std_string() == "Write into the file" && dialog["buttons"]["alternative"].to_std_string() == "Save As\xE2\x80\xA6");
+    frame.trigger("dialog.cancel.browse.bads.apply");
+    frame.update(now_ms());
+    CHECK(frame.inspect()["dialog"].is_null());
+
+    // Closing with work that is not saved asks first and names it; Save… shows the Save step and keeps the recording
+    CHECK(!session.unsaved().empty());
+    frame.trigger("browse.close");
+    frame.update(now_ms());
+    dialog = frame.inspect()["dialog"];
+    CHECK(dialog["id"].to_std_string() == "browse.unsaved" && session.is_open());
+    CHECK(dialog["details"].to_array(JSONArray()).size() == session.unsaved().size() && dialog["buttons"]["confirm"].to_std_string() == "Discard changes");
+    frame.trigger("dialog.alternative.browse.unsaved");
+    frame.update(now_ms());
+    CHECK(session.is_open() && commands.step() == "save");
+    // Quitting asks about the same work
+    CHECK(!frame.request_close());
+    dialog = frame.inspect()["dialog"];
+    CHECK(dialog["id"].to_std_string() == "close" && dialog["details"].to_array(JSONArray()).size() >= session.unsaved().size());
+    frame.trigger("dialog.cancel.close");
+
+    // Closed after discarding: back to the welcome screen
+    frame.trigger("browse.close");
+    frame.update(now_ms());
+    frame.trigger("dialog.confirm.browse.unsaved");
     frame.update(now_ms());
     CHECK(!frame.inspect()["state"]["open"].to_bool(true) && !tile_shown(frame.inspect(), "raw"));
 

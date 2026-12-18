@@ -27,6 +27,11 @@
 #include <mne/base/temporary_directory.h>
 #include <mne/dsp/raw_processing.h>
 #include <mne/engine/command_registry.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_info_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/viz/app/application.h>
 
 //=============================================================================================================
@@ -90,6 +95,12 @@ JSONDocument read_json(const std::filesystem::path& path)
 std::string read_text(const std::filesystem::path& path)
 {
     std::ifstream in(path);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::string read_bytes(const std::filesystem::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
@@ -285,14 +296,31 @@ void test_commands(const std::filesystem::path& dir)
     // Bad channels into the file itself (a copy), as mne_browse_raw's "Apply bad channels"
     const std::filesystem::path copy = dir / "copy_raw.fif";
     std::filesystem::copy_file(raw, copy);
-    run(application, "browse.open", JSONObject{{"file", utf8_from_path(copy)}});
+    // Work that is not saved: opening another recording or closing is refused unless it is discarded
+    CHECK(!session.unsaved().empty());
+    CHECK(fails(application, "browse.open", JSONObject{{"file", utf8_from_path(copy)}}) && session.file() == raw);
+    CHECK(fails(application, "browse.close") && session.is_open());
+    CHECK(run(application, "browse.info")["unsaved"].to_array(JSONArray()).size() == session.unsaved().size());
+    run(application, "browse.open", JSONObject{{"file", utf8_from_path(copy)}, {"discard", true}});
+    CHECK(session.unsaved().empty());
     run(application, "browse.bads.set", JSONObject{{"channel", "EEG 001"}, {"bad", true}});
-    run(application, "browse.bads.apply");
-    {
+    CHECK(session.unsaved().size() == 1 && session.unsaved().front().first == "Bad channels");
+    // Not into the file without confirmation
+    const std::string original = read_bytes(copy);
+    CHECK(fails(application, "browse.bads.apply"));
+    CHECK(read_bytes(copy) == original);
+    // Into a copy: the file with only its list of bad channels replaced
+    const std::filesystem::path copied = dir / "copy_bads_raw.fif";
+    run(application, "browse.bads.copy", JSONObject{{"file", utf8_from_path(copied)}});
+    // Into the file itself, as mne_mark_bad_channels: it keeps its size (int16 data), only the list of bad channels changes
+    run(application, "browse.bads.apply", JSONObject{{"confirm", true}});
+    CHECK(session.unsaved().empty());
+    for (const std::filesystem::path& written : {copy, copied}) {
+        CHECK(std::filesystem::file_size(written) < original.size() + 256 && std::filesystem::file_size(written) + 65536 > original.size());
         BrowseSession reread;
-        CHECK(reread.open(copy).has_value());
+        CHECK(reread.open(written).has_value());
         CHECK(reread.bads() == StringList({"MEG 2443", "EEG 053", "EEG 001"}));
-        CHECK(reread.data().isApprox(session.data()));
+        CHECK(reread.data() == session.data());
     }
     run(application, "browse.open", JSONObject{{"file", utf8_from_path(raw)}});
 
@@ -346,6 +374,11 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.annotations().size() == 0);
     run(application, "browse.annotations.load", JSONObject{{"file", utf8_from_path(annotationFile)}});
     CHECK(session.annotations().size() == 1 && session.bad_spans().at(0).description == "BAD_test");
+    // A file that cannot be opened leaves the recording and what was done with it
+    for (const std::filesystem::path& bad : {dir / "nonexistent.fif", annotationFile}) {
+        CHECK(fails(application, "browse.open", JSONObject{{"file", utf8_from_path(bad)}, {"discard", true}}));
+        CHECK(session.is_open() && session.file() == raw && session.annotations().size() == 1 && session.events().rows() == 25);
+    }
     // The formats of mne.Annotations.save: FIFF (32-bit onsets from the measurement date), text, CSV (dates in microseconds)
     for (const char* name : {"browse-annot.fif", "browse.txt", "browse.csv"}) {
         const std::filesystem::path formatFile = dir / name;
@@ -436,7 +469,8 @@ void test_commands(const std::filesystem::path& dir)
     run(application, "app.save", JSONObject{{"file", utf8_from_path(document)}});
     const JSONDocument saved_document = read_json(document);
     CHECK(read_text(document).find("sample_audvis_trunc_raw.fif") != std::string::npos);
-    run(application, "browse.close");
+    CHECK(fails(application, "browse.close") && session.is_open());
+    run(application, "browse.close", JSONObject{{"discard", true}});
     CHECK(!session.is_open());
     run(application, "app.open", JSONObject{{"file", utf8_from_path(document)}});
     CHECK(session.is_open() && session.filter().active && session.annotations().size() == 1);
@@ -616,6 +650,28 @@ void test_sample_data(const std::filesystem::path& dir)
         report("evoked " + average.name + " (mne.Epochs.average)", relative_difference(got, matrix_of(want["data"])), 1e-9);
     }
 
+    // Saved as mne.write_evokeds: the band of the data that was averaged and the baseline (None, 0) of the epochs
+    auto check_saved = [&](const std::string& name, double highpass, double lowpass) {
+        const std::filesystem::path aveFile = dir / (name + "-ave.fif");
+        run(application, "browse.average.save", JSONObject{{"file", utf8_from_path(aveFile)}});
+        const Expected<Info> written = read_info(aveFile);
+        CHECK(written.has_value());
+        if (written) {
+            std::printf("%s: highpass %g Hz, lowpass %g Hz\n", aveFile.filename().string().c_str(), written->highpass, written->lowpass);
+            CHECK(std::abs(written->highpass - highpass) < 1e-4 && std::abs(written->lowpass - lowpass) < 1e-3);
+        }
+        FIFFStream stream(aveFile);
+        CHECK(stream.open());
+        const std::vector<std::shared_ptr<FIFFDirNode>> evoked = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
+        CHECK(evoked.size() == session.averages().size());
+        for (const std::shared_ptr<FIFFDirNode>& node : evoked) {
+            const std::optional<FIFFTag> bmin = node->find_tag(stream, FIFF_MNE_BASELINE_MIN);
+            const std::optional<FIFFTag> bmax = node->find_tag(stream, FIFF_MNE_BASELINE_MAX);
+            CHECK(bmin && bmax && std::abs(*bmin->to_float() - oracle["evoked"]["auditory/left"]["tmin"].to_double()) < 1e-6 && *bmax->to_float() == 0.0F);
+        }
+    };
+    check_saved("sample", session.info().highpass, session.info().lowpass); // 0.1 and 172.2 Hz, as recorded
+
     // Annotation files of MNE-Python (test_io_annotations_python/data) placed as raw.set_annotations(mne.read_annotations(file))
     {
         const JSONDocument annotationOracle = read_json(path_from_utf8(ANNOTATIONS_DIR) / "expected.json");
@@ -663,6 +719,11 @@ void test_sample_data(const std::filesystem::path& dir)
     check_covariance("covariance of epochs (compute_covariance)", oracle["covariance_epochs"]);
     run(application, "browse.covariance.raw", JSONObject{{"tstep", 0.2}});
     check_covariance("covariance of raw data (compute_raw_covariance)", oracle["covariance_raw"]);
+
+    // Averages of filtered data carry the band of the filter, as raw.filter(1, 40) sets info['highpass'] and info['lowpass']
+    run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{}}, {"active", true}});
+    run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}}}});
+    check_saved("sample_filt", 1.0, 40.0);
 }
 
 } // namespace

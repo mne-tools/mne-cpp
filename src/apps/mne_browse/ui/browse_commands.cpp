@@ -47,6 +47,22 @@ namespace
 
 using Property = std::pair<std::string, JSONObject>;
 
+/** @return The parameter that lets a command go on although work is not saved. */
+JSONObject discard_param()
+{
+    return JSONObject{{"type", "boolean"}, {"title", "Discard"}, {"description", "Go on although work on the recording is not saved; it is lost."}, {"default", false}};
+}
+
+/** @return What is not saved, for browse.info. */
+JSONArray unsaved_json(const BrowseSession& session)
+{
+    JSONArray work;
+    for (const auto& [kind, value] : session.unsaved()) {
+        work.append(JSONObject{{"kind", kind}, {"value", value}});
+    }
+    return work;
+}
+
 /** @return The schema of a parameter object with these properties. */
 JSONObject params_of(const std::vector<Property>& properties, const std::vector<std::string>& required = {})
 {
@@ -401,6 +417,21 @@ void BrowseCommands::add(CommandEntry entry)
 
 //=============================================================================================================
 
+std::optional<CommandError> BrowseCommands::unsaved_error(const JSONObject& params) const
+{
+    const std::vector<std::pair<std::string, std::string>> work = m_session.unsaved();
+    if (work.empty() || params["discard"].to_bool(false)) {
+        return std::nullopt;
+    }
+    std::string what;
+    for (const auto& [kind, value] : work) {
+        what += std::format("{}{} ({})", what.empty() ? "" : ", ", kind, value);
+    }
+    return CommandError{"unsaved", std::format("not saved: {}", what), "Save them first (File menu or the Save step), or run it again with discard: true."};
+}
+
+//=============================================================================================================
+
 void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::UndoableHandler apply)
 {
     if (entry.params.empty()) {
@@ -433,12 +464,15 @@ void BrowseCommands::add_recording_commands()
                      .description = "Opens a raw data file (FIFF, EDF, BDF, BrainVision) and reads it into memory; its projectors are on, "
                                     "its events are read from <file>-eve.fif or found on the stimulus channel.",
                      .kind = CommandKind::Dialog,
-                     .params = params_of({{"file", file("The raw data file.")}}, {"file"}),
+                     .params = params_of({{"file", file("The raw data file.")}, {"discard", discard_param()}}, {"file"}),
                      .result = result_of("browse.info of the opened recording"),
                      .ui_hints = file_filters({{"Raw data", "fif;edf;bdf;vhdr"}, {"FIFF", "fif"}}),
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"file", "sample_audvis_raw.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         if (std::optional<CommandError> unsaved = unsaved_error(params)) {
+                             return std::unexpected(*unsaved);
+                         }
                          if (Expected<void> opened = m_session.open(path_from_utf8(params["file"].to_std_string())); !opened) {
                              return std::unexpected(failed(opened.error(), "Open a .fif, .edf, .bdf or .vhdr file."));
                          }
@@ -452,25 +486,30 @@ void BrowseCommands::add_recording_commands()
                      .menu_path = "File/Open the MNE Sample Data",
                      .description = "Opens sample_audvis_raw.fif of the MNE sample data set: MEG and EEG of auditory and visual stimuli (events 1 to 4).",
                      .kind = CommandKind::Instant,
+                     .params = params_of({{"discard", discard_param()}}),
                      .result = result_of("browse.info of the opened recording"),
                      .effects = EffectConfigure,
-                     .handler = [this](const JSONObject&) -> CommandOutcome {
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::filesystem::path sample = browse_sample_raw();
                          if (sample.empty()) {
                              return std::unexpected(CommandError{"not_found", "the MNE sample data are not in resources/data/MNE-sample-data", "Set MNE_DATA or download the MNE sample data."});
                          }
-                         return m_application.run("browse.open", JSONObject{{"file", utf8_from_path(sample)}});
+                         return m_application.run("browse.open", JSONObject{{"file", utf8_from_path(sample)}, {"discard", params["discard"].to_bool(false)}});
                      }});
 
     add(CommandEntry{.id = "browse.close",
                      .label = "Close Raw Data",
                      .group = "File",
                      .menu_path = "File/Close Raw Data",
-                     .description = "Closes the recording; what was not saved is lost.",
+                     .description = "Closes the recording; refused while work on it is not saved (browse.info lists it) unless discard is true.",
                      .kind = CommandKind::Instant,
+                     .params = params_of({{"discard", discard_param()}}),
                      .enabled = open,
                      .effects = EffectConfigure,
-                     .handler = [this](const JSONObject&) -> CommandOutcome {
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         if (std::optional<CommandError> unsaved = unsaved_error(params)) {
+                             return std::unexpected(*unsaved);
+                         }
                          m_session.close();
                          m_application.history().clear();
                          return JSONValue(JSONObject{{"closed", true}});
@@ -526,6 +565,7 @@ void BrowseCommands::add_recording_commands()
                                            {"averages", static_cast<int>(m_session.averages().size())},
                                            {"covariance", m_session.covariance().has_value()},
                                            {"stim_channel", m_session.default_stim_channel()},
+                                           {"unsaved", unsaved_json(m_session)},
                                            {"layout", m_session.layout_name()}};
                          return JSONValue(result);
                      }});
@@ -590,27 +630,55 @@ void BrowseCommands::add_recording_commands()
                      .group = "File",
                      .menu_path = "File/Save Raw Data\xE2\x80\xA6",
                      .default_shortcut = "Ctrl+Shift+S",
-                     .description = "Saves the recording as a raw FIFF file with the bad channels and projectors, as raw.save: filtered with the filter, and "
-                                    "projected with the projectors that are on if asked (they are then stored as applied).",
+                     .description = "Saves the recording as a raw FIFF file with the bad channels, projectors and annotations, as raw.save: filtered with "
+                                    "the active filter (as the traces show it) and projected with the projectors that are on if asked. As in MNE-Python a "
+                                    "projector is stored active only if it was applied; projectors that are off are stored inactive (MNE-Python applies "
+                                    "them by default) unless they are left out.",
                      .kind = CommandKind::Dialog,
                      .params = params_of({{"file", file("The raw FIFF file to write, e.g. sample_filt_raw.fif.")},
-                                          {"filtered", boolean("Filtered", "Filter the data with the filter (whether it is active or not).", true)},
+                                          {"filtered", boolean("Filtered", "Apply the active filter; without an active filter the data are saved as recorded.", true)},
                                           {"projected", boolean("Projected", "Apply the projectors that are on.", false)},
+                                          {"drop_off", boolean("Leave out projectors that are off", "MNE-Python applies stored projectors by default.", false)},
                                           {"precision", choice("Precision", "32-bit (MNE-Python's default) or 64-bit samples.", {"single", "double"}, "single")}},
                                          {"file"}),
-                     .result = result_of("{file}"),
+                     .result = result_of("{file, summary, filtered: the band or none, projectors: {applied, inactive, left_out}, annotations, bads}"),
                      .ui_hints = file_filters({{"Raw FIFF", "fif"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
                      .examples = {JSONObject{{"file", "sample_filt_raw.fif"}, {"filtered", true}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
-                         if (Expected<void> written = m_session.write_raw(path_from_utf8(path), params["filtered"].to_bool(true), params["projected"].to_bool(false),
-                                                                          params["precision"].to_std_string() == "double");
+                         const bool filtered = params["filtered"].to_bool(true) && m_session.filter().applies();
+                         const bool projected = params["projected"].to_bool(false);
+                         const bool dropOff = params["drop_off"].to_bool(false);
+                         if (Expected<void> written = m_session.write_raw(path_from_utf8(path), filtered, projected, params["precision"].to_std_string() == "double", dropOff);
                              !written) {
                              return std::unexpected(failed(written.error()));
                          }
-                         return JSONValue(JSONObject{{"file", path}});
+                         int on = 0;
+                         int off = 0;
+                         for (const Projection& proj : m_session.projectors()) {
+                             (proj.active ? on : off) += 1;
+                         }
+                         const RawFilter& filter = m_session.filter();
+                         std::string band = filtered ? (filter.highpass > 0.0 ? std::format("{:g}", filter.highpass) : std::string("0")) + "\xE2\x80\x93" +
+                                 (filter.lowpass > 0.0 ? std::format("{:g} Hz", filter.lowpass) : std::string("Nyquist"))
+                                                     : std::string();
+                         if (filtered && !filter.notch.empty()) {
+                             band += std::format(", notch {:g} Hz", filter.notch.front());
+                         }
+                         const int applied = projected ? on : 0;
+                         const int inactive = (projected ? 0 : on) + (dropOff ? 0 : off);
+                         const std::string summary =
+                             std::format("{}: {}, projectors {} applied and {} stored inactive{}, {} annotations", utf8_from_path(path_from_utf8(path).filename()),
+                                         filtered ? "filtered " + band : std::string("unfiltered"), applied, inactive, dropOff && off > 0 ? std::format(" ({} left out)", off) : std::string(),
+                                         m_session.annotations().size());
+                         return JSONValue(JSONObject{{"summary", summary},
+                                                     {"file", path},
+                                                     {"filtered", filtered ? JSONValue(filter_json(filter)) : JSONValue(nullptr)},
+                                                     {"projectors", JSONObject{{"applied", applied}, {"inactive", inactive}, {"left_out", dropOff ? off : 0}}},
+                                                     {"annotations", static_cast<int>(m_session.annotations().size())},
+                                                     {"bads", static_cast<int>(m_session.bads().size())}});
                      }});
 }
 #if defined(__GNUC__) && !defined(__clang__)
@@ -892,31 +960,52 @@ void BrowseCommands::add_bad_channel_commands()
     add(CommandEntry{.id = "browse.bads.apply",
                      .label = "Apply Bad Channels",
                      .group = "Bad channels",
-                     .menu_path = "File/Apply Bad Channels",
-                     .description = "Writes the bad channels into the open FIFF file, as mne_browse_raw's File/Apply bad channels: the file is rewritten "
-                                    "with the same data (32-bit) and projectors, unfiltered, and replaces the original.",
-                     .kind = CommandKind::Instant,
-                     .result = result_of("{file, bads}"),
+                     .menu_path = "File/Apply Bad Channels\xE2\x80\xA6",
+                     .description = "Writes the bad channels into the open FIFF file in place, as MNE-C's mne_mark_bad_channels and mne_browse_raw's "
+                                    "File/Apply bad channels: only the list of bad channels changes, the data, annotations, projectors and events keep "
+                                    "their bytes. Changing the file needs confirm: true; browse.bads.copy writes a copy instead.",
+                     .kind = CommandKind::Command,
+                     .params = params_of({{"confirm", boolean("Confirm", "Change the open file; nothing is written without it.", false)}}),
+                     .result = result_of("{file, bads, summary}"),
                      .enabled = open,
                      .effects = EffectWriteFile,
-                     .handler = [this](const JSONObject&) -> CommandOutcome {
-                         const std::filesystem::path target = m_session.file();
-                         if (!iequals(utf8_from_path(target.extension()), ".fif")) {
-                             return std::unexpected(CommandError{"failed", "only FIFF files take bad channels", "Save the data as FIFF with browse.raw.save."});
+                     .examples = {JSONObject{{"confirm", true}}},
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         const std::string target = utf8_from_path(m_session.file());
+                         if (!params["confirm"].to_bool(false)) {
+                             return std::unexpected(CommandError{"needs_confirmation",
+                                                                 std::format("Apply Bad Channels changes {} in place: its bad channels become {}", target,
+                                                                             m_session.bads().empty() ? std::string("none") : join(m_session.bads(), ", ")),
+                                                                 "Run it again with confirm: true, or write a copy with browse.bads.copy."});
                          }
-                         std::filesystem::path temporary = target;
-                         temporary += ".mne_browse.tmp";
-                         // Unprojected data: the projectors stay as they were in the file (not applied)
-                         if (Expected<void> written = m_session.write_raw(temporary, false, false, false); !written) {
+                         if (Expected<void> written = m_session.apply_bads(); !written) {
+                             return std::unexpected(failed(written.error(), "Write a copy with browse.bads.copy, or save the data with browse.raw.save."));
+                         }
+                         return JSONValue(JSONObject{{"file", target},
+                                                     {"bads", static_cast<int>(m_session.bads().size())},
+                                                     {"summary", std::format("{} bad channels written into {}", m_session.bads().size(), utf8_from_path(m_session.file().filename()))}});
+                     }});
+
+    add(CommandEntry{.id = "browse.bads.copy",
+                     .label = "Copy with Bad Channels",
+                     .group = "Bad channels",
+                     .menu_path = "File/Copy with Bad Channels\xE2\x80\xA6",
+                     .description = "Writes a copy of the open FIFF file with the bad channels: the file as it is, with only its list of bad channels "
+                                    "replaced (data in their original format, annotations, projectors and events unchanged).",
+                     .kind = CommandKind::Dialog,
+                     .params = params_of({{"file", file("The copy to write, e.g. sample_bads_raw.fif.")}}, {"file"}),
+                     .result = result_of("{file, bads, summary}"),
+                     .ui_hints = file_filters({{"Raw FIFF", "fif"}}),
+                     .enabled = open,
+                     .effects = EffectWriteFile,
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         const std::string path = params["file"].to_std_string();
+                         if (Expected<void> written = m_session.apply_bads(path_from_utf8(path)); !written) {
                              return std::unexpected(failed(written.error()));
                          }
-                         std::error_code error;
-                         std::filesystem::rename(temporary, target, error);
-                         if (error) {
-                             std::filesystem::remove(temporary, error);
-                             return std::unexpected(CommandError{"failed", std::format("cannot replace {}", utf8_from_path(target)), "Check that the folder is writable."});
-                         }
-                         return JSONValue(JSONObject{{"file", utf8_from_path(target)}, {"bads", static_cast<int>(m_session.bads().size())}});
+                         return JSONValue(JSONObject{{"file", path},
+                                                     {"bads", static_cast<int>(m_session.bads().size())},
+                                                     {"summary", std::format("{} with {} bad channels", path, m_session.bads().size())}});
                      }});
 }
 
@@ -1981,6 +2070,8 @@ void BrowseCommands::add_session_handlers()
             view.duration = section["view"]["duration"].to_double(view.duration);
             view.selection = section["view"]["selection"].to_std_string().empty() ? view.selection : section["view"]["selection"].to_std_string();
             std::ignore = m_session.set_view(view);
+            // What the session file holds is saved
+            m_session.set_saved({BrowseSession::Change::Bads, BrowseSession::Change::Annotations, BrowseSession::Change::Events, BrowseSession::Change::Projectors});
             m_application.history().clear();
         });
 }

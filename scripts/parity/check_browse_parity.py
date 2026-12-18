@@ -18,7 +18,7 @@ events
     ``browse.events.find`` and ``-eve.fif`` against ``mne.find_events(raw)``: every event equal.
 bad channels
     ``browse.bads.set``, the text file of ``browse.bads.save`` read by ``raw.load_bad_channels`` and the raw file of
-    ``browse.raw.save`` read by ``mne.io.read_raw_fif``: the same bad channels; ``browse.bads.apply`` on a copy of the
+    ``browse.raw.save`` read by ``mne.io.read_raw_fif``: the same bad channels; ``browse.bads.apply`` (confirmed) on a copy of the
     file: the bad channels in the file and its data unchanged.
 filter
     ``browse.filter`` (1-40 Hz band-pass, notch at 60, 120 and 180 Hz) saved with 64-bit samples against
@@ -28,6 +28,9 @@ projectors
     The traces with the three projectors of the file on (``browse.data``) against ``raw.apply_proj()``, off against
     the raw data; ``browse.proj.compute`` against ``mne.compute_proj_raw(raw, n_grad=2, n_mag=2, n_eeg=2)`` (vectors up
     to their sign) and their operators; ``edit.undo`` takes them back.
+annotations
+    ``browse.annotations.save`` as -annot.fif, .txt and .csv read by ``mne.read_annotations`` and ``raw.set_annotations``,
+    MNE-Python's files loaded by ``browse.annotations.load``, and the annotations of ``browse.raw.save``.
 averages
     ``browse.average`` of the four conditions with MNE's standard epochs (tmin -0.2, tmax 0.5, baseline (None, 0),
     reject grad 4000e-13, mag 4e-12, eog 150e-6) against ``mne.Epochs(...)[condition].average()``: nave and the
@@ -207,19 +210,71 @@ def main() -> int:
         browse.call("edit.undo")
         report.equal("edit.undo of browse.bads.set", browse.call("browse.info")["bads"], ["MEG 2443", "EEG 053"])
 
-        # Bad channels applied to the file itself (a copy of it)
+        # Bad channels applied to the file itself (a copy of it with annotations), as mne_mark_bad_channels: only after
+        # confirmation, and only the list of bad channels changes
         copy = work / "sample_copy_raw.fif"
-        shutil.copyfile(RAW, copy)
-        browse.call("browse.open", {"file": str(copy)})
+        annotations = mne.Annotations([10.0 + raw.first_time, 50.5 + raw.first_time], [2.0, 0.0], ["BAD_test", "eyes closed"],
+                                      orig_time=raw.info["meas_date"])
+        raw.copy().set_annotations(annotations).save(copy, overwrite=True, fmt="short" if raw.orig_format == "short" else "single")
+        size = copy.stat().st_size
+        browse.call("browse.open", {"file": str(copy), "discard": True})
         browse.call("browse.bads.set", {"channel": "EEG 001", "bad": True})
-        browse.call("browse.bads.apply")
+        try:
+            browse.call("browse.bads.apply")
+            report.equal("browse.bads.apply without confirm refused", False, True)
+        except RuntimeError:
+            report.equal("browse.bads.apply without confirm refused", True, True)
+        browse.call("browse.bads.apply", {"confirm": True})
         applied = mne.io.read_raw_fif(copy, preload=True)
         report.equal("bad channels (browse.bads.apply)", sorted(applied.info["bads"]), sorted(["MEG 2443", "EEG 053", "EEG 001"]))
         report.compare("data of the file after browse.bads.apply", applied.get_data(), raw.get_data(), 1e-6)
+        report.equal("annotations of the file after browse.bads.apply", (list(applied.annotations.description), list(applied.annotations.onset)),
+                     (["BAD_test", "eyes closed"], list(raw.copy().set_annotations(annotations).annotations.onset)))
+        report.equal("file size after browse.bads.apply (bytes more)", 0 <= copy.stat().st_size - size < 256, True)
         del applied
         browse.call("browse.open", {"file": str(RAW)})
         browse.call("browse.events.find", {"stim_channel": "STI 014"})
         os.remove(copy)
+
+        # Annotations: files Browse writes read by MNE-Python, files MNE-Python writes read by Browse, and the raw file
+        browse.call("browse.annotations.add", {"onset": 10.0, "duration": 2.0, "description": "BAD_test"})
+        browse.call("browse.annotations.add", {"onset": 50.5, "duration": 0.0, "description": "eyes closed"})
+        same = raw.copy().set_annotations(mne.Annotations([10.0, 50.5], [2.0, 0.0], ["BAD_test", "eyes closed"], orig_time=None)).annotations
+        for name in ("browse-annot.fif", "browse.txt", "browse.csv"):
+            browse.call("browse.annotations.save", {"file": str(work / name)})
+            placed = raw.copy().set_annotations(mne.read_annotations(work / name)).annotations
+            # raw.set_annotations crops in microseconds; FIFF holds 32-bit onsets
+            report.compare(f"annotation onsets from the first sample ({name} read by mne.read_annotations, raw.set_annotations)",
+                           placed.onset - raw.first_time, [10.0, 50.5], 1e-6 if name.endswith(".fif") else 1e-7)
+            report.equal(f"annotation descriptions ({name})", list(placed.description), ["BAD_test", "eyes closed"])
+            if not name.endswith(".fif"):
+                same.save(work / f"mne-same{Path(name).suffix}", overwrite=True)
+                report.equal(f"{name} byte for byte as raw.annotations.save writes it", (work / name).read_bytes() == (work / f"mne-same{Path(name).suffix}").read_bytes(), True)
+        browse.call("browse.raw.save", {"file": str(work / "browse_annot_raw.fif"), "filtered": False})
+        saved = mne.io.read_raw_fif(work / "browse_annot_raw.fif")
+        report.compare("annotation onsets of the raw file (browse.raw.save)", saved.annotations.onset - saved.first_time, [10.0, 50.5], 1e-6)
+        del saved
+        theirs = raw.copy().set_annotations(mne.Annotations([12.25, 100.125], [1.5, 0.0], ["BAD_mne", "mne marker"], orig_time=None)).annotations
+        for name in ("mne-annot.fif", "mne.txt", "mne.csv"):
+            theirs.save(work / name, overwrite=True)
+            browse.call("browse.annotations.load", {"file": str(work / name)})
+            listed = browse.call("browse.annotations.list")["annotations"]
+            want = raw.copy().set_annotations(mne.read_annotations(work / name)).annotations
+            report.compare(f"annotation onsets ({name} written by MNE-Python, browse.annotations.load)", [a["onset"] for a in listed], want.onset - raw.first_time, 1e-9)
+            report.equal(f"annotation descriptions ({name} loaded)", [a["description"] for a in listed], list(want.description))
+        browse.call("edit.undo")
+        browse.call("edit.undo")
+        browse.call("edit.undo")
+        browse.call("edit.undo")
+        browse.call("edit.undo")
+
+        # An inactive filter is not applied to the saved data
+        browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [60.0, 120.0, 180.0], "active": False})
+        browse.call("browse.raw.save", {"file": str(work / "browse_off_raw.fif"), "precision": "double"})
+        unfiltered = mne.io.read_raw_fif(work / "browse_off_raw.fif", preload=True)
+        report.compare("data saved with an inactive filter (as recorded)", unfiltered.get_data(), raw.get_data(), 1e-12)
+        report.equal("band saved with an inactive filter", (unfiltered.info["highpass"], unfiltered.info["lowpass"]), (raw.info["highpass"], raw.info["lowpass"]))
+        del unfiltered
 
         # Filter: the saved data and the samples the traces show
         browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [60.0, 120.0, 180.0], "active": True})
@@ -285,6 +340,9 @@ def main() -> int:
             got = evokeds[average["name"]]
             report.equal(f"channels {average['name']}", got.ch_names, reference.ch_names)
             report.compare(f"evoked {average['name']} (32-bit -ave.fif)", got.data, reference.data, 1e-6)
+            report.compare(f"band of {average['name']} (highpass, lowpass)", [got.info["highpass"], got.info["lowpass"]],
+                           [reference.info["highpass"], reference.info["lowpass"]], 1e-7)
+            report.compare(f"baseline of {average['name']}", list(got.baseline), list(reference.baseline), 1e-6)
 
         # Covariance of the epochs before the stimulus and of the raw data
         browse.call("browse.covariance.epochs", {"event_ids": list(CONDITIONS.values()), "tmax": 0.0})
@@ -309,6 +367,16 @@ def main() -> int:
         reference = mne.Epochs(annotated, events, {"auditory/left": 1}, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT, preload=True).average()
         report.equal("nave auditory/left with a BAD annotation", listed[0]["nave"], reference.nave)
         browse.call("edit.undo")
+
+        # Averages of filtered data carry the band of the filter, as raw.filter sets it
+        browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [], "active": True})
+        browse.call("browse.average", {"conditions": [{"name": "auditory/left", "id": 1}]})
+        browse.call("browse.average.save", {"file": str(work / "browse_filt-ave.fif")})
+        got = mne.read_evokeds(work / "browse_filt-ave.fif", proj=False)[0]
+        reference = mne.Epochs(raw.copy().filter(1.0, 40.0), events, {"auditory/left": 1}, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT,
+                               preload=True).average()
+        report.compare("band of the filtered average (highpass, lowpass)", [got.info["highpass"], got.info["lowpass"]], [1.0, 40.0], 1e-7)
+        report.compare("filtered evoked auditory/left (32-bit -ave.fif)", got.data, reference.data, 1e-6)
     finally:
         browse.quit()
 
