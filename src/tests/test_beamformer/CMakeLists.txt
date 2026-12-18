@@ -5,7 +5,11 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_beamformer LANGUAGES CXX)
 
-set(SOURCES test_beamformer.cpp)
+# BeamformerCompute is private to mne_inv, so the test compiles it
+set(SOURCES
+    test_beamformer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/beamformer/detail/beamformer_compute.cpp
+)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 

@@ -54,10 +54,11 @@ namespace mne
  * Shared computation routines used by both LCMV and DICS beamformers.
  *
  * All methods are static — no state is kept between calls.
+ * Private to mne_inv: LCMV and DICS are the public API; test_beamformer and test_beamformer_python compile it.
  *
  * @brief Core beamformer math.
  */
-class INVSHARED_EXPORT BeamformerCompute
+class BeamformerCompute
 {
 public:
     //=========================================================================================================

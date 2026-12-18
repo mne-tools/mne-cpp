@@ -5,14 +5,17 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_fiff_raw_formats_python LANGUAGES CXX)
 
+# FilteredRawReader is private to mne_inv, so the test compiles it
 set(SOURCES
     test_fiff_raw_formats_python.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/filtered_raw_reader.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 set(MNE_LIBS_REQUIRED
   mne_base
+  mne_channels
   mne_core
   mne_inv
   mne_io

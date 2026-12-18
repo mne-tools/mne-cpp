@@ -13,7 +13,7 @@
  * averaged data in single precision: @ref mne::detail::EvokedValues holds the fit channels of an
  * @ref mne::Evoked as floats and interpolates or integrates them in time as MNE-C's
  * @c mne_get_values_from_data did; @ref mne::detail::adjust_baseline corrects the baseline in
- * single precision as MNE-C's @c mne_adjust_baselines.
+ * single precision as MNE-C's @c mne_adjust_baselines. Both are private to mne_inv; the tests compile them.
  */
 
 #ifndef INV_EVOKED_VALUES_H
@@ -57,7 +57,7 @@ namespace mne::detail
  *
  * @brief Measured values of a dipole fit.
  */
-struct INVSHARED_EXPORT EvokedValues
+struct EvokedValues
 {
     using RowMajorMatrixXf = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 
@@ -126,7 +126,7 @@ struct INVSHARED_EXPORT EvokedValues
  *
  * @since 3.0.0
  */
-INVSHARED_EXPORT void adjust_baseline(mne::Evoked& evoked, float bmin, float bmax);
+void adjust_baseline(mne::Evoked& evoked, float bmin, float bmax);
 
 } // namespace mne::detail
 

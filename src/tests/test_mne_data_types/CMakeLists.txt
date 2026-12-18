@@ -5,7 +5,11 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_mne_data_types LANGUAGES CXX)
 
-set(SOURCES test_mne_data_types.cpp)
+# EvokedValues is private to mne_inv, so the test compiles it
+set(SOURCES
+    test_mne_data_types.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/evoked_values.cpp
+)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 

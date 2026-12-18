@@ -5,7 +5,12 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_inv_raw_proj_comp LANGUAGES CXX)
 
-set(SOURCES test_inv_raw_proj_comp.cpp)
+# FilteredRawReader and EvokedValues are private to mne_inv, so the test compiles them
+set(SOURCES
+    test_inv_raw_proj_comp.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/filtered_raw_reader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/evoked_values.cpp
+)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 

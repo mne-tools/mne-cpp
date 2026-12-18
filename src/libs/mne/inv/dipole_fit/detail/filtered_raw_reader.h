@@ -75,7 +75,7 @@ struct RawFilterResponse;
  *
  * @brief Buffered, filtered raw-data reader of the dipole fit
  */
-class INVSHARED_EXPORT FilteredRawReader
+class FilteredRawReader
 {
 public:
     /** Channels x samples buffer the pick functions fill; each channel's samples are contiguous. */

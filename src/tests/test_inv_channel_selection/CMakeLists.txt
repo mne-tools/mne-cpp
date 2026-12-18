@@ -7,7 +7,11 @@ project(test_inv_channel_selection LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
 
-set(SOURCES test_inv_channel_selection.cpp)
+# FilteredRawReader is private to mne_inv, so the test compiles it
+set(SOURCES
+    test_inv_channel_selection.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/filtered_raw_reader.cpp
+)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
