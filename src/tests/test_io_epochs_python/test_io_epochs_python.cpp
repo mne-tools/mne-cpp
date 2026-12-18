@@ -579,7 +579,25 @@ public:
         MNE_COMPARE(broken(FIFF_MNE_EPOCHS_DROP_LOG, [](FIFFTag& tag) { tag = string_tag(tag.kind, "{}"); }).error().code, ErrorCode::Format);
         MNE_COMPARE(broken(FIFF_FIRST_SAMPLE, [](FIFFTag& tag) { tag.kind = FIFF_NOP; }).error().code, ErrorCode::Format);
         MNE_COMPARE(broken(FIFF_LAST_SAMPLE, [](FIFFTag& tag) { *reinterpret_cast<std::int32_t*>(tag.data()) += 1; }).error().code, ErrorCode::Format);
-        MNE_COMPARE(broken(FIFF_EPOCH, [](FIFFTag& tag) { tag.type = FIFFT_MATRIX | FIFFT_COMPLEX_FLOAT; }).error().code, ErrorCode::Unsupported);
+        MNE_COMPARE(broken(FIFF_EPOCH, [](FIFFTag& tag) {
+                        // a consistent complex matrix: every value followed by an imaginary part of zero
+                        std::int32_t ndim = 0;
+                        std::memcpy(&ndim, tag.data() + tag.size() - sizeof(ndim), sizeof(ndim));
+                        const std::size_t values = tag.size() - ((static_cast<std::size_t>(ndim) + 1) * sizeof(std::int32_t));
+                        std::vector<std::byte> bytes(tag.data(), tag.data() + tag.size());
+                        std::vector<std::byte> complex;
+                        complex.reserve(bytes.size() + values);
+                        for (std::size_t at = 0; at < values; at += sizeof(float)) {
+                            complex.insert(complex.end(), bytes.begin() + static_cast<std::ptrdiff_t>(at), bytes.begin() + static_cast<std::ptrdiff_t>(at + sizeof(float)));
+                            complex.insert(complex.end(), sizeof(float), std::byte{0});
+                        }
+                        complex.insert(complex.end(), bytes.begin() + static_cast<std::ptrdiff_t>(values), bytes.end());
+                        tag.resize(complex.size());
+                        std::memcpy(tag.data(), complex.data(), complex.size());
+                        tag.type = FIFFT_MATRIX | FIFFT_COMPLEX_FLOAT;
+                    }).error()
+                        .code,
+                    ErrorCode::Unsupported);
         MNE_COMPARE(broken(FIFF_EPOCH, [](FIFFTag& tag) { tag.type = FIFFT_MATRIX | FIFFT_INT; }).error().code, ErrorCode::Format);
         bool inMetadata = false;
         const auto metadata = changed([&inMetadata](FIFFTag& tag) {
