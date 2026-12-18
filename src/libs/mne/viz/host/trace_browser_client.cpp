@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -216,10 +217,12 @@ TraceOverviewEnvelope mne::viz::trace_overview_envelope(const TraceSource& sourc
             envelope.colors.push_back(info->color);
             it = envelope.types.end() - 1;
         }
-        channels.push_back({static_cast<int>(it - envelope.types.begin()), info->amplitude_max});
+        // Bad channels are left out, as everywhere: their noise would hide the others
+        channels.push_back({static_cast<int>(it - envelope.types.begin()), info->bad ? 0.f : info->amplitude_max});
     }
     envelope.levels.assign(envelope.types.size(), std::vector<float>(static_cast<std::size_t>(columns), 0.f));
     const bool binned = overview != nullptr && overview->valid() && overview->channels == source.channel_count();
+    envelope.binned = binned;
     // The bin that holds a sample of the overview
     const auto bin_of = [overview](int sample) {
         int bin = static_cast<int>(static_cast<std::int64_t>(sample - overview->first_sample) * overview->bins / overview->sample_count);
@@ -251,20 +254,26 @@ TraceOverviewEnvelope mne::viz::trace_overview_envelope(const TraceSource& sourc
             if (info.lane < 0 || info.scale <= 0.f) {
                 continue;
             }
-            float maxAbs = 0.f;
+            float amplitude = 0.f;
             if (binned) {
+                // The channel's peak-to-peak amplitude over the column, free of its offset
+                float low = std::numeric_limits<float>::max();
+                float high = std::numeric_limits<float>::lowest();
                 const std::size_t row = static_cast<std::size_t>(ch) * static_cast<std::size_t>(overview->bins);
                 for (int bin = firstBin; bin <= lastBin; ++bin) {
                     const std::size_t at = row + static_cast<std::size_t>(bin);
-                    maxAbs = std::max({maxAbs, std::abs(overview->minimum[at]), std::abs(overview->maximum[at])});
+                    low = std::min(low, overview->minimum[at]);
+                    high = std::max(high, overview->maximum[at]);
                 }
+                amplitude = (high - low) / 2.f;
             } else {
+                // A few samples tell no peak-to-peak amplitude: their largest absolute value
                 for (int sample = start; sample < end; sample += step) {
-                    maxAbs = std::max(maxAbs, std::abs(source.value_at(ch, sample)));
+                    amplitude = std::max(amplitude, std::abs(source.value_at(ch, sample)));
                 }
             }
             float& level = envelope.levels[static_cast<std::size_t>(info.lane)][static_cast<std::size_t>(column)];
-            level = std::max(level, maxAbs / info.scale);
+            level = std::max(level, amplitude / info.scale);
         }
     }
     return envelope;
@@ -1818,8 +1827,14 @@ void TraceBrowserClient::rebuild_envelope()
         };
         const Color fill{blend(color.r, m_colors.overview_background.r), blend(color.g, m_colors.overview_background.g), blend(color.b, m_colors.overview_background.b)};
         const double base = static_cast<double>(ti + 1) * lane;
+        // The whole recording: the lane scaled to its largest column; samples of the source: relative to the scale
+        double full = 1.0;
+        if (envelope.binned) {
+            const float largest = *std::ranges::max_element(envelopes[ti]);
+            full = largest > 0.f ? static_cast<double>(largest) : 1.0;
+        }
         for (int x = 0; x < width; ++x) {
-            const double bar = std::clamp(static_cast<double>(envelopes[ti][static_cast<std::size_t>(x)]), 0.0, 1.0) * lane * 0.9;
+            const double bar = std::clamp(static_cast<double>(envelopes[ti][static_cast<std::size_t>(x)]) / full, 0.0, 1.0) * lane * 0.9;
             if (bar < 0.5) {
                 continue;
             }

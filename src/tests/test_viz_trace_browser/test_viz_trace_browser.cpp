@@ -761,9 +761,15 @@ void test_overview_of_the_whole_recording()
     Eigen::MatrixXd data(kChannels, kSamples);
     for (int ch = 0; ch < kChannels; ++ch) {
         for (int s = 0; s < kSamples; ++s) {
-            // A slow envelope and a spike every 997 samples, so neighbouring columns differ
+            // A slow envelope and a spike every 997 samples, so neighbouring columns differ, on an offset of each channel
+            // larger than its scale, which the peak-to-peak levels leave out
             const double envelope = 0.2 + 0.8 * std::abs(std::sin(std::numbers::pi * s / (6000.0 + 700.0 * ch)));
-            data(ch, s) = envelope * std::sin(2.0 * std::numbers::pi * (5.0 + ch) * s / 1000.0) + (s % 997 == ch ? 1.5 - 0.2 * ch : 0.0);
+            data(ch, s) = (ch % 2 == 0 ? 2.5 : -1.5) + envelope * std::sin(2.0 * std::numbers::pi * (5.0 + ch) * s / 1000.0) +
+                (s % 997 == ch ? 1.5 - 0.2 * ch : 0.0);
+            // The bad channel (2) is noisy; the lanes leave it out
+            if (ch == 2 && s % 3001 == 0) {
+                data(ch, s) += 40.0;
+            }
         }
     }
     TraceBuffer buffer;
@@ -785,13 +791,15 @@ void test_overview_of_the_whole_recording()
         }
         return overview;
     };
-    // The level of a lane over samples [from, to) straight from the data
+    // The level of a lane over samples [from, to) straight from the data: the largest peak-to-peak amplitude of its
+    // good channels relative to twice their scale
     const auto exact = [&](const std::string& type, int from, int to) {
         double level = 0.0;
         for (int ch = 0; ch < kChannels; ++ch) {
             const std::optional<TraceSource::Channel> info = buffer.channel(ch);
-            if (info && info->type_label == type && info->amplitude_max > 0.f) {
-                level = std::max(level, data.row(ch).segment(from, to - from).cwiseAbs().maxCoeff() / info->amplitude_max);
+            if (info && info->type_label == type && info->amplitude_max > 0.f && !info->bad) {
+                const auto samples = data.row(ch).segment(from, to - from);
+                level = std::max(level, (samples.maxCoeff() - samples.minCoeff()) / (2.0 * info->amplitude_max));
             }
         }
         return level;
@@ -812,6 +820,9 @@ void test_overview_of_the_whole_recording()
     }
     std::printf("overview envelope vs data: relative max |diff| %.2e\n", worst);
     CHECK(worst < 1e-6);
+    // The offsets do not fill the lanes: a quiet column stays below half of a row
+    const auto quietest = std::ranges::min_element(envelope.levels[0]);
+    CHECK(*quietest < 0.5f && *std::ranges::max_element(envelope.levels[0]) > 0.9f);
 
     // Bins across the columns' edges: a column takes in all its samples and at most the rest of its edge bins
     const std::shared_ptr<TraceOverview> coarse = overview_of(701);

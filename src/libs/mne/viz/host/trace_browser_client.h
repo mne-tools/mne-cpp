@@ -92,18 +92,21 @@ struct TraceOverviewEnvelope
 {
     std::vector<std::string> types;         /**< The channel types, in the order the source first lists them. */
     std::vector<Color> colors;              /**< The colour of each type: that of its first channel. */
-    std::vector<std::vector<float>> levels; /**< Per type and column: the largest absolute value relative to amplitude_max. */
+    std::vector<std::vector<float>> levels; /**< Per type and column: its level (trace_overview_envelope()). */
+    bool binned = false;                    /**< Whether the levels come from a TraceOverview (peak-to-peak) rather than from samples of the source. */
 };
 
 //=============================================================================================================
 /**
  * Computes the envelope of the overview bar. Column c of @p columns covers the samples [first + c * s, first +
- * (c + 1) * s) with s = (last - first) / columns, both ends truncated to whole samples; its level for a type is the
- * largest absolute value of the type's channels over those samples relative to their TraceSource::Channel::
- * amplitude_max. With a valid @p overview of the source's channels, the values are those of the overview's bins that
- * hold the column's samples (their minimum and maximum), so a column takes in at most the rest of the bins at its
- * edges and misses no sample of the overview; otherwise the source is sampled at four samples per column, as far as
- * it holds them.
+ * (c + 1) * s) with s = (last - first) / columns, both ends truncated to whole samples.
+ *
+ * With a valid @p overview of the source's channels, the level of a type in a column is the largest peak-to-peak
+ * amplitude (largest minus smallest value, so free of a channel's offset) of the type's channels over the column's
+ * samples relative to twice their TraceSource::Channel::amplitude_max: the part of its row the busiest channel fills.
+ * The values are those of the overview's bins that hold the column's samples, so a column takes in at most the rest
+ * of the bins at its edges and misses no sample. Without one, four samples per column of the source (as far as it
+ * holds them) tell no peak-to-peak amplitude: the level is their largest absolute value relative to amplitude_max.
  *
  * @param[in] source    The channels, their types, colours and scales (and the samples without an overview).
  * @param[in] overview  The whole recording in bins; nullptr for none.
@@ -452,7 +455,8 @@ public:
     //=========================================================================================================
     /**
      * Gives the overview bar the whole recording, for a source that holds only the samples around the view: the bar
-     * draws its envelope (trace_overview_envelope()) instead of sampling the source.
+     * draws its envelope (trace_overview_envelope()) instead of sampling the source, each type's lane scaled to its
+     * largest column, so the quiet and the busy parts of the recording (e.g. blinks, movements) stand apart.
      *
      * @param[in] overview  The recording in bins, of the source's channels; nullptr to sample the source.
      *
