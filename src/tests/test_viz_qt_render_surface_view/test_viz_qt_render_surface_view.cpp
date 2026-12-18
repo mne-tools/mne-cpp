@@ -10,9 +10,10 @@
  * @brief    Tests RenderSurfaceView, the QRhiWidget host of any viz::RenderSurfaceClient, with the raw-data browser on the
  *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders, the host
  *           services (clipboard, cursors, input methods, file dialogs through a hook); and
- *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles; QtWorkbenchHost: the
- *           event loop with its close request, menus and windows behind viz::WorkbenchHost; the brain scene
- *           (viz::BrainSceneView) in the view, and every brain shader against the draws of BrainFrameBuilder.
+ *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles with the surface of their
+ *           graphics API; QtWorkbenchHost: the event loop with its close request, menus and windows behind
+ *           viz::WorkbenchHost; the brain scene (viz::BrainSceneView) in the view, and every brain shader against the
+ *           draws of BrainFrameBuilder.
  */
 
 //=============================================================================================================
@@ -56,6 +57,7 @@
 #include <QToolTip>
 #include <QUrl>
 #include <QWheelEvent>
+#include <QWindow>
 #include <QtTest>
 
 //=============================================================================================================
@@ -302,6 +304,7 @@ private slots:
     void view_offersHostServices();
     void window_buildsNativeMenus();
     void window_hostsDetachedTiles();
+    void window_givesDetachedTilesTheSurfaceOfTheirGraphicsApi();
     void window_takesDroppedFiles();
     void host_runsTheWindow();
     void renderer_drawsOnlyDamage();
@@ -754,6 +757,41 @@ void TestVizQtSurfaceView::window_hostsDetachedTiles()
     QCOMPARE(window.detachedTileCount(), 0);
     QCOMPARE(detachRequests, 3);
     QVERIFY(workspace.redock("raw"));
+    window.setClient(nullptr);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::window_givesDetachedTilesTheSurfaceOfTheirGraphicsApi()
+{
+    // The main view's native window makes Qt give every later child of the window a native window as soon as it is
+    // parented. The window of a detached tile is such a child first: it must get the surface of its graphics API, as
+    // the main view (Metal on macOS). A raster surface made the backing store's Metal swap chain fail, and the next
+    // frame of any view of the window crashed in QRhiMetal::beginOffscreenFrame on the swap chain left without its
+    // semaphores.
+    CountingBrowser browser;
+    browser.set_source(&m_buffer);
+    browser.set_sfreq(1000.0);
+    TileWorkspace workspace;
+    WorkbenchTile raw;
+    raw.id = "raw";
+    raw.title = "Raw data";
+    raw.client = &browser;
+    QVERIFY(workspace.add_tile(raw));
+
+    WorkbenchWindow window;
+    window.setClient(&workspace);
+    window.setWorkspace(&workspace);
+    const bool undocked = workspace.detach("raw");
+    const auto* main = window.view()->windowHandle();
+    const RenderSurfaceView* detached = window.detachedTileView("raw");
+    // So does a view made a child of the window directly
+    const RenderSurfaceView child(&window);
+    QVERIFY(undocked && main != nullptr && detached != nullptr && detached->windowHandle() != nullptr && child.windowHandle() != nullptr);
+    QVERIFY2(main->surfaceType() != QSurface::RasterSurface && detached->windowHandle()->surfaceType() == main->surfaceType() && child.windowHandle()->surfaceType() == main->surfaceType(),
+             "every view's window has the surface of the graphics API of the platform");
+
+    window.setWorkspace(nullptr);
     window.setClient(nullptr);
 }
 

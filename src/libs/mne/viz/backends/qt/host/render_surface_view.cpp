@@ -208,9 +208,13 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
 //=============================================================================================================
 
 RenderSurfaceView::RenderSurfaceView(QWidget* parent)
-: QRhiWidget(parent)
+: QRhiWidget(nullptr)
 , m_impl(std::make_unique<Impl>(*this))
 {
+    // Parented once configured: a window with native children (any window showing a RenderSurfaceView) gives a new
+    // child its native window at once, and the window keeps that surface (raster before setApi()) when the view becomes
+    // a window of its own, e.g. a detached tile. A Metal swap chain on a raster window fails and leaves the QRhi a swap
+    // chain without semaphores, on which the next frame of every view crashes.
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setContextMenuPolicy(Qt::PreventContextMenu);
@@ -228,6 +232,9 @@ RenderSurfaceView::RenderSurfaceView(QWidget* parent)
     m_impl->renderer.addShaderPrefix(":/disp/shaders/viewers/helpers/shaders/");
     m_impl->renderer.addShaderPrefix(":/");
     updateFont();
+    if (parent) {
+        setParent(parent);
+    }
 }
 
 //=============================================================================================================
