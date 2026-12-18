@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MVARModel - Yule-Walker / Levinson-Durbin MVAR fit and frequency-domain decomposition into H(f) and S(f); backbone of the directed-connectivity metrics.
+ * @brief    Implementation of @ref mne::MVARModel - least-squares MVAR fit and frequency-domain decomposition into H(f) and S(f); backbone of the directed-connectivity metrics.
  */
 
 //=============================================================================================================

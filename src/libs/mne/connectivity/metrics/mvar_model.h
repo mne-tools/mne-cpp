@@ -28,8 +28,9 @@
  * (@ref mne::PartialDirectedCoherence) is a column-normalised @c |A_{ij}(f)|.
  *
  * The coefficient matrices @c A_1..A_p and the innovation covariance
- * @c Sigma are estimated from the Yule-Walker equations via Levinson-
- * Durbin recursion (numerically stable, O(p^2 * n^2)); the model order
+ * @c Sigma are estimated by least squares, regressing each sample on its
+ * @c p predecessors; several trials pool their regressions (each trial
+ * demeaned, no sample predicted from another trial). The model order
  * defaults to a Bayesian Information Criterion search over @c [1, 20]
  * when the caller passes @c p = 0.
  */
@@ -78,8 +79,8 @@ namespace mne
  *
  * The model order @c p is either supplied by the caller or selected
  * automatically by Bayesian Information Criterion over @c [1, 20]; the
- * coefficient matrices are estimated by Levinson-Durbin recursion on the
- * Yule-Walker equations. The resulting @c H and @c S are consumed by the
+ * coefficient matrices are estimated by least squares on one or several
+ * trials. The resulting @c H and @c S are consumed by the
  * three directed-connectivity metrics in this library (Granger Causality,
  * DTF, PDC) and are exposed via @ref transferFunction and
  * @ref spectralMatrix at arbitrary normalised frequencies.

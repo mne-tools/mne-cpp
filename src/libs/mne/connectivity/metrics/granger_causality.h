@@ -31,8 +31,8 @@
  * the estimate is sensitive to MVAR model order, requires reasonably
  * stationary trial segments, and is biased by observation noise. The
  * complementary @ref mne::DirectedTransferFunction and @ref mne::PartialDirectedCoherence
- * metrics in this library are derived from the same MVAR fit and are
- * usually reported together.
+ * metrics in this library are derived from the MVAR fit of all channels and
+ * are usually reported together.
  */
 
 #ifndef GRANGERCAUSALITY_H

@@ -26,9 +26,9 @@
  *
  * PDC therefore plays the role that partial correlation plays in static
  * Gaussian models: it removes the influence of all other channels in the
- * MVAR system before measuring the @c j -> i interaction. Like DTF and
- * @ref mne::GrangerCausality, PDC reuses the @ref mne::MVARModel fit, so requesting
- * all three metrics in one batch costs only one Levinson-Durbin solve.
+ * MVAR system before measuring the @c j -> i interaction. Like DTF, PDC
+ * is computed from one @ref mne::MVARModel fit of all channels and trials;
+ * @ref mne::GrangerCausality fits the bivariate model of each pair.
  */
 
 #ifndef PARTIALDIRECTEDCOHERENCE_H

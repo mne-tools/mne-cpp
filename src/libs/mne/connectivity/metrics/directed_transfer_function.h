@@ -27,7 +27,7 @@
  * indirect causal pathways: an indirect interaction @c j -> k -> i shows
  * up as a non-zero @c DTF_{ij}. The two metrics are therefore
  * complementary and are usually reported alongside @ref mne::GrangerCausality,
- * with all three computed from the same @ref mne::MVARModel fit.
+ * all three from @ref mne::MVARModel fits.
  */
 
 #ifndef DIRECTEDTRANSFERFUNCTION_H
