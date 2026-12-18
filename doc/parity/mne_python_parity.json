@@ -7003,11 +7003,13 @@
     "WeightedPhaseLagIndex",
     "UnbiasedSquaredPhaseLagIndex",
     "DebiasedSquaredWeightedPhaseLagIndex",
-    "GrangerCausality",
-    "PartialDirectedCoherence",
-    "DirectedTransferFunction"
+    "GrangerCausality"
    ],
-   "differences": "bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacs) or faverage options; test_spectral_connectivity compares with reference values of mne-connectivity but does not name the call that made them"
+   "oracles": [
+    "test_spectral_connectivity",
+    "test_connectivity_directed"
+   ],
+   "differences": "bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity"
   },
   {
    "python": "mne_connectivity.spectral_connectivity_time",

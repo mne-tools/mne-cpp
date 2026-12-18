@@ -86,16 +86,16 @@ private:
     void compareConnectivity(const char* method = nullptr);
     std::vector<MatrixXd> readConnectivityData();
     mne::JSONObject m_oracle;
-    double dEpsilon;
-    double m_dConnectivityOutput;
-    double m_dRefConnectivityOutput;
+    /** MNE-CPP's value agrees with MNE-Python's within this. */
+    static constexpr double kTolerance = 1e-10;
+    double m_dConnectivityOutput = 0.0;
+    double m_dRefConnectivityOutput = 0.0;
     ConnectivityData m_connectivitySettings;
 };
 
 //=============================================================================================================
 
 TestSpectralConnectivity::TestSpectralConnectivity()
-: dEpsilon(0.0000000001)
 {
 }
 
@@ -371,7 +371,7 @@ void TestSpectralConnectivity::compareConnectivity(const char* method)
     if (method != nullptr) {
         const double expected = m_oracle["methods"].to_object()[method].to_object()["mean"].to_double();
         std::printf("%s: MNE-CPP %.17g, mne_connectivity %.17g\n", method, m_dConnectivityOutput, expected);
-        MNE_VERIFY2(std::fabs(m_dConnectivityOutput - expected) < dEpsilon, method);
+        MNE_VERIFY2(std::fabs(m_dConnectivityOutput - expected) < kTolerance, method);
     }
     //*********************************************************************************************************
     // Compare Spectral Connectvitity Result to MNE-PYTHON
@@ -383,7 +383,7 @@ void TestSpectralConnectivity::compareConnectivity(const char* method)
     // Compare connectivity estimate
     //*********************************************************************************************************
 
-    MNE_VERIFY((fabs(m_dConnectivityOutput - m_dRefConnectivityOutput)) < dEpsilon);
+    MNE_VERIFY((fabs(m_dConnectivityOutput - m_dRefConnectivityOutput)) < kTolerance);
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Compare Spectral Connectivities Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }

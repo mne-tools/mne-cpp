@@ -2581,7 +2581,7 @@
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.spectral_connectivity_epochs (method='gc')",
       "sklearn": null,
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#granger_causality_calculate"
@@ -2600,9 +2600,9 @@
       "header": "connectivity/metrics/partial_directed_coherence.h",
       "origin": "mne-python",
       "mne_c_tool": null,
-      "mne_python": "mne_connectivity.spectral_connectivity_epochs (method='pdc')",
+      "mne_python": null,
       "sklearn": null,
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#partial_directed_coherence_calculate"
@@ -2612,7 +2612,7 @@
       "documented": true,
       "sidebar_position": 6,
       "guide": null,
-      "python_equiv": "mne_connectivity.spectral_connectivity_epochs (method='pdc')",
+      "python_equiv": null,
       "python_url": null
     },
     {
@@ -2621,9 +2621,9 @@
       "header": "connectivity/metrics/directed_transfer_function.h",
       "origin": "mne-python",
       "mne_c_tool": null,
-      "mne_python": "mne_connectivity.spectral_connectivity_epochs (method='dtf')",
+      "mne_python": null,
       "sklearn": null,
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#directed_transfer_function_calculate"
@@ -2633,7 +2633,7 @@
       "documented": true,
       "sidebar_position": 7,
       "guide": null,
-      "python_equiv": "mne_connectivity.spectral_connectivity_epochs (method='dtf')",
+      "python_equiv": null,
       "python_url": null
     },
     {

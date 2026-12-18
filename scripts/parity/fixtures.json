@@ -63,6 +63,14 @@
         "src/tests/test_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
       }
     },
+    "test_connectivity_directed": {
+      "generators": [
+        "src/tests/test_connectivity_directed/data/make_directed_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_connectivity_directed/data/directed_oracle.json": "d1a2af557e05d87826764f9e09bb189ff18cabecd4cdc84116d9744172332679"
+      }
+    },
     "test_core_annotation_spans": {
       "generators": [
         "src/tests/test_core_annotation_spans/data/make_spans_oracle.py"
