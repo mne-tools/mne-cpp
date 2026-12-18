@@ -361,8 +361,8 @@ void TestCoreAnnotations::testWriteReadText()
     MNE_COMPARE(restored.annotations[0], original[1]);
     MNE_COMPARE(restored.annotations[1], original[0]);
 
-    // MNE-Python ignores an orig_time without microseconds or with 'T' and counts the onsets from the first sample;
-    // MNE-CPP takes it as written
+    // MNE-Python ignores an orig_time without microseconds or with 'T' and counts the onsets from the first sample,
+    // MNE-CPP takes it as written.
     const std::filesystem::path whole = file("whole.txt");
     std::ofstream(whole) << "# MNE-Annotations\n# orig_time : 2002-12-03T19:01:10\n# onset, duration, description\n1.5,0.0,a\n";
     const TimedAnnotations wholeSeconds = read_annotations(whole).value();
