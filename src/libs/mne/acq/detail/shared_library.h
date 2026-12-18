@@ -17,7 +17,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../acq_global.h"
 #include "../stream_error.h"
 
 //=============================================================================================================
@@ -35,12 +34,12 @@
 namespace mne::detail
 {
 
-ACQ_STD_MEMBERS_BEGIN
 //=============================================================================================================
 /**
- * A loaded shared library; unloads it on destruction. Move-only.
+ * A loaded shared library; unloads it on destruction. Move-only. Private to mne_acq: test_acq_lsl compiles it to
+ * load liblsl.
  */
-class ACQSHARED_EXPORT SharedLibrary
+class SharedLibrary
 {
 public:
     SharedLibrary() = default;
@@ -68,19 +67,18 @@ private:
     void* m_handle = nullptr;
     std::string m_path;
 };
-ACQ_STD_MEMBERS_END
 
 /**
  * @return The library directory of a Python package, from python3 (then python) on the PATH: e.g. "pylsl" and
  *         "lib" give .../site-packages/pylsl/lib. Empty if Python or the package is missing.
  */
-ACQSHARED_EXPORT std::string acqPythonPackageDir(const std::string& package, const std::string& subdirectory);
+std::string acqPythonPackageDir(const std::string& package, const std::string& subdirectory);
 
 /** @return The platform file name of library @p base: liblsl.dylib, liblsl.so, lsl.dll for "lsl". */
-ACQSHARED_EXPORT std::string acqSharedLibraryName(const std::string& base);
+std::string acqSharedLibraryName(const std::string& base);
 
 /** @return The value of environment variable @p name, empty if it is not set. */
-ACQSHARED_EXPORT std::string acqEnvironment(const char* name);
+std::string acqEnvironment(const char* name);
 
 } // namespace mne::detail
 

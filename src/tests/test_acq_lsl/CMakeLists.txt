@@ -5,9 +5,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_acq_lsl LANGUAGES CXX)
 
-add_executable(${PROJECT_NAME} test_acq_lsl.cpp)
+# SharedLibrary is private to mne_acq, so the test compiles it to load liblsl as the reference implementation
+add_executable(${PROJECT_NAME} test_acq_lsl.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/acq/detail/shared_library.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_base ${CMAKE_DL_LIBS})
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
