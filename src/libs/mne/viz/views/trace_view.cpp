@@ -185,8 +185,13 @@ void TraceView::set_view_size(int width, int height)
 
 double TraceView::clamp_scroll_sample(double sample) const
 {
-    // Never before the first available sample
-    sample = std::max(sample, static_cast<double>(m_source ? m_source->first_sample() : 0));
+    // Never before the start of the file once its range is known (the source may hold only a window of it, which the
+    // application moves with the view), else never before the first available sample
+    if (m_lastFileSample >= 0) {
+        sample = std::max(sample, static_cast<double>(m_firstFileSample));
+    } else {
+        sample = std::max(sample, static_cast<double>(m_source ? m_source->first_sample() : 0));
+    }
 
     // Never past the file end, once it is known
     if (m_lastFileSample >= 0) {

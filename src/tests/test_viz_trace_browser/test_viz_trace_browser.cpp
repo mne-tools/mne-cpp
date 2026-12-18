@@ -723,6 +723,32 @@ void test_client_sweep_mode()
 
 //=============================================================================================================
 
+void test_client_scrolls_back_past_the_loaded_window()
+{
+    // MNE Browse loads only the window shown and one on either side of it: the view must scroll back to the start of
+    // the file, not stop at the first loaded sample (where no reload would ever be asked for)
+    TraceBuffer buffer;
+    fill_buffer(buffer, 3);
+    Eigen::MatrixXd window = Eigen::MatrixXd::Zero(3, 3000);
+    buffer.set_data(window, 20000);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(1.0);
+    client.set_file_bounds(0, 29999);
+    client.resize(surface_size(640, 400));
+    client.view().set_scroll_sample(21000.0);
+    client.view().set_scroll_sample(15000.0);
+    CHECK(client.first_visible_sample() == 15000);
+    client.view().set_scroll_sample(-500.0);
+    CHECK(client.first_visible_sample() == 0);
+    // and still never past the end of the file
+    client.view().set_scroll_sample(40000.0);
+    CHECK(client.first_visible_sample() == 29000);
+}
+
+//=============================================================================================================
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -735,6 +761,7 @@ int main()
         {"client_keys", test_client_keys},
         {"client_frame", test_client_frame},
         {"client_sweep_mode", test_client_sweep_mode},
+        {"client_scrolls_back_past_the_loaded_window", test_client_scrolls_back_past_the_loaded_window},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;
