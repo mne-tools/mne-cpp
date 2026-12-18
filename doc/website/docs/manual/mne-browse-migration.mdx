@@ -30,7 +30,7 @@ results equal MNE-Python's; the [MNE Browse](browse-raw.mdx) page shows the comp
 |---|---|
 | Raw data view, scaling, channel selection groups, 2D layout | **Raw data** tile; `browse.view`, `browse.scales`, `browse.selection` with the selections of `mne_browse_raw` |
 | Bad channels in the channel info window | A click on a channel name, the **Channels** step; saved as text, into the file (`browse.bads.apply`) or a new raw file |
-| Filter window (cosine, Chebyshev, Butterworth designs) | MNE-Python's FIR filter (`raw.filter`, `raw.notch_filter` with their defaults), equal to MNE-Python |
+| Filter window (cosine, Chebyshev, Butterworth designs) | The Filter step: FIR window method (Hamming, Hann, Blackman, Kaiser) and equiripple, IIR Butterworth, Chebyshev I and II, elliptic and Bessel, each with its parameters, the phase, the notch, and the characteristics computed from the designed filter; `raw.filter` and `raw.notch_filter` with these parameters, equal to MNE-Python and scipy |
 | Remove the DC component | The high-pass of the filter |
 | Event manager, trigger detection | The **Events** step: `browse.events.find` as `mne.find_events`, editing, `-eve.fif` and `.eve` |
 | Annotation manager | Annotations in the **Events** step; `BAD` annotations drop overlapping epochs |

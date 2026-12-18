@@ -1339,6 +1339,21 @@
             }
         },
         {
+            "id": "mne-browse/filter-iir",
+            "kind": "mne_browse_window",
+            "size": [1100, 760],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "filter",
+                "dark": true,
+                "actions": [
+                    {"run": "browse.sample.open"},
+                    {"run": "browse.filter", "params": {"highpass": 1.0, "lowpass": 40.0, "family": "butter", "order": 4, "phase": "forward", "notch": [60.0, 120.0], "notch_method": "iir", "notch_quality": 30.0, "notch_phase": "forward", "active": true}},
+                    {"wait_s": 1}
+                ]
+            }
+        },
+        {
             "id": "mne-browse/events",
             "kind": "mne_browse_window",
             "size": [1440, 900],

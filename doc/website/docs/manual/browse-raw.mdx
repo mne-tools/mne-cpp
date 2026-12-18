@@ -69,7 +69,7 @@ opens its step. Every tile can be split, tabbed, maximised, hidden and detached;
 | **Raw data** | The traces of the channel selection, scaled per channel type, with the events of the stimulus channel and the annotations; the filter, the projectors and the butterfly mode switch from its quick controls. The overview bar below the traces shows the whole recording - per channel type the largest peak-to-peak amplitude of its good channels, filtered and projected as the traces, each type scaled to its busiest moment - with the window shown framed; a click there glides to that time, a drag moves the window with the pointer |
 | **Averages** | The averages of the conditions as a butterfly plot of one channel type with the global field power, or on the sensor layout (**Topography**) |
 | **Noise covariance** | The covariance of each channel type as an image, with its noise level |
-| **Filter** | The magnitude response of the filter that is set, with its edges and number of taps |
+| **Filter** | The band filter and the notch as they are applied: the magnitude in dB up to Nyquist with the pass-band edges (solid) and stop-band edges (dashed) and the -3 and -6 dB levels, the group delay and the impulse response |
 | **Events** | The events and annotations; a click jumps to one |
 
 ### Data and channels
@@ -102,13 +102,63 @@ confirmation that names it (`"confirm": true` over the control channel); **Save 
 
 ![The 1-40 Hz band-pass and the 60 Hz notch on the sample data](/img/manual/auto/mne-browse/filter.png)
 
-The filter is MNE-Python's: `raw.filter(l_freq, h_freq)` followed by `raw.notch_filter(freqs)` with their defaults -
-FIR, `firwin` design with a Hamming window, zero phase, the transition bands and lengths MNE-Python chooses (for 1-40 Hz
-at 600.6 Hz a high-pass transition of 1 Hz, a low-pass transition of 10 Hz and 5947 taps with the notches at 60, 120 and
-180 Hz). As in MNE-Python, the data channels are filtered, including the bad ones, and the EOG and stimulus channels
-are not. The filter applies to the traces (computed with margins, so the traces equal the filtered recording), the
-averages, the covariance and the raw data saved with `browse.raw.save` (`"filtered": true`); `browse.filter.toggle`
-switches it off and on.
+The filter is `raw.filter(l_freq, h_freq, ...)` followed by `raw.notch_filter(freqs, ...)`, of a design family you
+choose, each with the parameters it has. The defaults are MNE-Python's (FIR window method, `firwin`, Hamming window,
+zero phase, automatic transition bands and length; for 1-40 Hz at 600.6 Hz a 1 Hz and a 10 Hz transition and 1983
+taps; the notch at 60 Hz 3965 taps). As in MNE-Python, the data channels are filtered, including the bad ones, and
+the EOG and stimulus channels are not. The filter applies to the traces (computed with margins, so the traces equal
+the filtered recording), the averages, the covariance and the raw data saved with `browse.raw.save`
+(`"filtered": true`); `browse.filter.toggle` switches it off and on. The panel of the Filter step has five parts.
+
+**Band.** Low-pass, high-pass, band-pass or band-stop and its edges (MNE-Python's `l_freq` and `h_freq`; a band-stop
+passes below its lower and above its upper edge, `raw.filter` with `l_freq` above `h_freq`). Each edge has a
+transition bandwidth (`l_trans_bandwidth`, `h_trans_bandwidth`); 0 chooses MNE-Python's: 0.25 times the edge, at
+least 2 Hz, at most the edge (below it) or the distance to Nyquist (above it).
+
+**Design.** The family and only its parameters:
+
+| Family | Parameters | Equivalent |
+|---|---|---|
+| FIR, window method | method `firwin` (one windowed sinc per transition, as long as its transition needs) or `firwin2` (frequency sampling of the piecewise-linear gain); window Hamming (0.0194 dB ripple, 53 dB attenuation), Hann (0.0546 dB, 44 dB), Blackman (0.0017 dB, 74 dB) or Kaiser with its shape beta; length in taps, 0 for MNE-Python's rule L fs / transition with L = 3.3, 3.1, 5.0 and, for Kaiser, (A - 7.95) / 14.36 (twice that for `firwin2`), made odd | `mne.filter.create_filter(method="fir", fir_window=..., fir_design=...)`; the Kaiser window is scipy's `("kaiser", beta)` in MNE-Python's `_firwin_design` |
+| FIR, equiripple | pass-band ripple (dB, peak to peak) and stop-band attenuation (dB), the stop band weighted by delta_p / delta_s; length in taps, 0 for Kaiser's estimate (-10 log10(delta_p delta_s) - 13) / (2.324 delta_omega) + 1, lengthened by two taps until both targets are met | `scipy.signal.remez` (Parks-McClellan) |
+| IIR Butterworth, Chebyshev I, Chebyshev II, elliptic, Bessel | order N (2 N poles for a band-pass or band-stop) with rp (Chebyshev I, elliptic) and rs (Chebyshev II, elliptic) in dB; or order 0, the least order for at most gpass dB of loss in the pass band and at least gstop dB of attenuation in the stop band, one transition bandwidth from the edges | `mne.filter.construct_iir_filter` with `iir_params=dict(order, ftype, rp, rs, output="sos")` or `dict(ftype, gpass, gstop)`; `scipy.signal.iirfilter`, `iirdesign`, `buttord`, `cheb1ord`, `cheb2ord`, `ellipord` |
+
+The edge of an FIR design is a pass-band edge; MNE-Python's zero-phase FIR is -6 dB half a transition outside it. For
+an IIR filter of given order the edge is scipy's critical frequency: the -3 dB point of one pass of a Butterworth,
+the end of the ripple band of Chebyshev I and elliptic filters, the start of the stop band of a Chebyshev II filter, and
+for Bessel (norm "phase") the frequency where its phase matches a Butterworth's. Widmann, Schröger and Maess (2015)
+explain the choices for EEG and MEG; Oppenheim and Schafer (2010, chapter 7) derive the designs.
+
+**Application.** FIR filters run with phase `zero` (once, the delay of (N - 1) / 2 samples removed; non-causal, no
+delay), `zero-double` (forward and backward, the magnitude squared), `linear` (once, causal, every frequency delayed by
+(N - 1) / 2 samples), `minimum` (the minimum-phase filter of the same magnitude, causal, the least delay) or
+`minimum-half` (minimum phase from 2 N - 1 taps with half the attenuation in dB). IIR filters run forward and backward
+(`zero`, as `scipy.signal.sosfiltfilt` with MNE-Python's padding: no delay, the magnitude squared, twice the order and
+twice every dB) or forward only (`forward`, causal, a delay that depends on frequency).
+
+**Notch.** The line frequencies, and either the FIR band-stop of `mne.filter.notch_filter` (stop bands of the notch
+width, f / 200 if 0, with half the transition bandwidth on each side, `firwin` with a Hamming window) or one
+second-order notch per line, `scipy.signal.iirnotch(f, Q)`, whose -3 dB band of one pass is f / Q wide.
+
+**Characteristics.** Computed from the designed filters as they are applied: the length in taps and seconds or the
+poles and second-order sections, the pass and stop bands with their transitions, the -3 dB and -6 dB frequencies,
+the pass-band ripple, the stop-band attenuation (for a notch the attenuation at each line), the group delay over the
+pass band, for IIR filters the largest pole radius (below 1 is stable) and how long the filter rings
+(`mne.filter.estimate_ringing_samples`). What MNE-Python warns about is shown as a warning - less than 20 dB at a stop
+frequency, a filter longer than the data, an equiripple design that misses its targets - and what it refuses is
+refused with the reason: an edge at or beyond Nyquist, a stop band beyond 0 Hz or Nyquist, an FIR length too short for
+its transitions, overlapping notch bands, an unstable IIR filter.
+
+![A causal fourth-order Butterworth band-pass and two causal IIR notches: magnitude, group delay and impulse response](/img/manual/auto/mne-browse/filter-iir.png)
+
+`browse.filter.response` reports all of this, and with `"coefficients": true` the taps or the second-order sections.
+A session stores the filter with its design; a session of an earlier version, which holds only the edges and the
+notch, opens with MNE-Python's defaults, which it meant.
+
+References: A. Widmann, E. Schröger and B. Maess, Digital filter design for electrophysiological data - a practical
+approach, Journal of Neuroscience Methods 250 (2015) 34-46; A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal
+Processing, 3rd edition, Pearson 2010; J. H. McClellan, T. W. Parks and L. R. Rabiner, A computer program for
+designing optimum FIR linear phase digital filters, IEEE Transactions on Audio and Electroacoustics 21 (1973) 506-526.
 
 ### Events and annotations
 
@@ -172,6 +222,8 @@ same values in process against `src/tests/test_browse_core/data/browse_oracle.js
 | Annotations | `.txt` and `.csv` byte for byte as `raw.annotations.save` writes them; `raw.set_annotations(mne.read_annotations(file))` places them within 1 µs (CSV dates), 0.2 µs (`-annot.fif`, 32-bit); MNE-Python's files load exactly where MNE-Python places them |
 | Saved averages | `info['highpass']`, `info['lowpass']` (0.1 and 172.2 Hz, 1 and 40 Hz after filtering) and the baseline (-0.1998, 0) as MNE-Python |
 | Filter 1-40 Hz, notch 60/120/180 Hz | Largest difference 1.3e-25 T/m (gradiometers), 7.3e-27 T (magnetometers), 3.7e-19 V (EEG): relative 2e-15 |
+| Every design family (`test_dsp_filter_design`, MNE-Python 1.13 and scipy, 600.6 and 1000 Hz) | FIR taps of `create_filter` and `remez` relative 1e-15; IIR sections of `construct_iir_filter` 1e-15 and their response 1e-11; -3 and -6 dB frequencies 1e-12 Hz; ripple and attenuation 1e-10 dB; minimum phase 1e-6, as well as scipy's homomorphic method itself is determined |
+| `raw.filter` and `raw.notch_filter` of the first 10 s (FIR, IIR Butterworth, Chebyshev I forward, elliptic band-stop, FIR and IIR notch) | Relative 1e-15 to 1.4e-13 |
 | The projectors of the file applied | Relative difference 7e-24 against `raw.apply_proj()` |
 | `compute_proj_raw(n_grad=2, n_mag=2, n_eeg=2)` | The same six projectors; vectors relative 4e-8 (stored in single precision) |
 | Averages of the four conditions | `nave` 55, 59, 64 and 56 as MNE-Python; data relative 5e-8 in `-ave.fif` (single precision), 2e-12 in memory |
@@ -216,6 +268,8 @@ runs, and starts it without a window when a command needs it:
 ```json
 {"command": "browse.sample.open"}
 {"command": "browse.filter", "params": {"highpass": 1, "lowpass": 40, "notch": [60], "active": true}}
+{"command": "browse.filter", "params": {"family": "butter", "order": 4, "phase": "forward"}}
+{"command": "browse.filter.response"}
 {"command": "browse.average", "params": {"conditions": [{"name": "auditory/left", "id": 1}]}}
 {"command": "ui.screenshot", "params": {"tile": "averages", "width": 900, "height": 600}}
 ```
