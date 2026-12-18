@@ -65,7 +65,7 @@ opens its step. Every tile can be split, tabbed, maximised, hidden and detached;
 
 | Tile | What it shows |
 |---|---|
-| **Raw data** | The traces of the channel selection, scaled per channel type, with the events of the stimulus channel and the annotations; the filter, the projectors and the butterfly mode switch from its quick controls. The overview bar below the traces shows the whole recording - per channel type the largest amplitude of its channels, filtered and projected as the traces - with the window shown framed; a click or a drag there moves the window |
+| **Raw data** | The traces of the channel selection, scaled per channel type, with the events of the stimulus channel and the annotations; the filter, the projectors and the butterfly mode switch from its quick controls. The overview bar below the traces shows the whole recording - per channel type the largest peak-to-peak amplitude of its good channels, filtered and projected as the traces, each type scaled to its busiest moment - with the window shown framed; a click there glides to that time, a drag moves the window with the pointer |
 | **Averages** | The averages of the conditions as a butterfly plot of one channel type with the global field power, or on the sensor layout (**Topography**) |
 | **Noise covariance** | The covariance of each channel type as an image, with its noise level |
 | **Filter** | The magnitude response of the filter that is set, with its edges and number of taps |
@@ -78,7 +78,9 @@ opens its step. Every tile can be split, tabbed, maximised, hidden and detached;
 ![The raw traces of the MNE sample data](/img/manual/auto/mne-browse/raw.png)
 
 The time window scrolls with the mouse wheel, the scroll bar and **Page Up**/**Page Down** (`browse.page.next`,
-`browse.page.previous`); its length changes with the **Window** stepper (`browse.view`). The selections are those of
+`browse.page.previous`); its length changes with the **Window** stepper (`browse.view`). A drag through the overview
+bar, of the scroll bar or of the traces moves the traces with the pointer and sets the time window once, where the drag
+ends (one `browse.view`); meanwhile the samples around the traces are read in the background and drawn as they arrive. The selections are those of
 `mne_browse_raw` (`mne_browse_raw_vv.sel` for Vectorview: left and right temporal, parietal, occipital and frontal
 sensors, the vertex, groups of EEG and MEG channels) and one per channel type (`browse.selection`). The scales are
 those of `mne_browse_raw` in display units: 400 fT/cm for gradiometers, 1200 fT for magnetometers, 30 µV for EEG,

@@ -16,6 +16,7 @@
 
 #include "browse_session.h"
 
+#include <mne/base/base.h>
 #include <mne/channels/channels.h>
 #include <mne/io/io.h>
 
@@ -36,6 +37,7 @@
 #include <numbers>
 #include <numeric>
 #include <set>
+#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -87,6 +89,33 @@ std::filesystem::path event_file_of(const std::filesystem::path& path)
     return events.replace_filename(path_from_utf8(utf8_from_path(path.stem()) + "-eve.fif"));
 }
 
+/**
+ * @return The rows @p picks of @p data over the columns [from, from + count) filtered with @p filter. The rows filter
+ * independently, so they are filtered in blocks on the threads of the pool, each block as filter_raw() filters it; on
+ * half of the cores at most, so that the window stays responsive.
+ */
+MatrixXd filtered_rows(const MatrixXd& data, const std::vector<int>& picks, Index from, Index count, double sfreq, const RawFilter& filter)
+{
+    const std::size_t rows = picks.size();
+    const std::size_t blocks = std::clamp<std::size_t>(std::thread::hardware_concurrency() / 2, 1, std::max<std::size_t>(rows, 1));
+    std::vector<MatrixXd> parts(blocks);
+    ThreadPool::global().parallel_for(0, blocks, [&](std::size_t b) {
+        const std::size_t begin = b * rows / blocks;
+        MatrixXd block(static_cast<Index>((b + 1) * rows / blocks - begin), count);
+        for (Index i = 0; i < block.rows(); ++i) {
+            block.row(i) = data.row(picks[begin + static_cast<std::size_t>(i)]).segment(from, count);
+        }
+        parts[b] = filter_raw(block, sfreq, filter);
+    });
+    MatrixXd out(static_cast<Index>(rows), count);
+    Index row = 0;
+    for (const MatrixXd& part : parts) {
+        out.middleRows(row, part.rows()) = part;
+        row += part.rows();
+    }
+    return out;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -120,7 +149,7 @@ double mne::browse_display_unit(const std::string& type)
 
 //=============================================================================================================
 
-std::optional<BrowseOverview> mne::browse_overview(const BrowseOverviewInput& input, const std::atomic<bool>* cancel)
+std::optional<BrowseOverview> mne::browse_overview(const BrowseTraceInput& input, const std::atomic<bool>* cancel)
 {
     if (!input.data || input.bins <= 0 || input.data->cols() < input.bins) {
         return std::nullopt;
@@ -151,12 +180,8 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseOverviewInput& in
         if (!input.filtered.empty()) {
             const Index before = std::min<Index>(margin, from);
             const Index after = std::min<Index>(margin, data.cols() - from - count);
-            MatrixXd rows(static_cast<Index>(input.filtered.size()), before + count + after);
-            for (Index i = 0; i < rows.rows(); ++i) {
-                rows.row(i) = data.row(input.filtered[static_cast<std::size_t>(i)]).segment(from - before, rows.cols());
-            }
-            const MatrixXd filtered = filter_raw(rows, input.sfreq, input.filter);
-            for (Index i = 0; i < rows.rows(); ++i) {
+            const MatrixXd filtered = filtered_rows(data, input.filtered, from - before, before + count + after, input.sfreq, input.filter);
+            for (Index i = 0; i < filtered.rows(); ++i) {
                 block.row(input.filtered[static_cast<std::size_t>(i)]) = filtered.row(i).segment(before, count);
             }
         }
@@ -172,6 +197,39 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseOverviewInput& in
         bin = last;
     }
     return overview;
+}
+
+//=============================================================================================================
+
+MatrixXd mne::browse_segment(const BrowseTraceInput& input, int first, int last)
+{
+    if (!input.data) {
+        return {};
+    }
+    const MatrixXd& data = *input.data;
+    const int end = input.first_sample + static_cast<int>(data.cols()) - 1;
+    first = std::max(first, input.first_sample);
+    last = std::min(last, end);
+    if (last < first) {
+        return MatrixXd(data.rows(), 0);
+    }
+    const int count = last - first + 1;
+    MatrixXd out = data.middleCols(first - input.first_sample, count);
+    if (!input.filtered.empty()) {
+        // Filter the data channels over the segment with a margin of the kernel's length on both sides: away from the
+        // ends of the recording the samples then equal those of the whole recording filtered (overlap-add is linear)
+        const int margin = filter_margin(input.sfreq, input.filter);
+        const int from = std::max(first - margin, input.first_sample);
+        const int to = std::min(last + margin, end);
+        const MatrixXd filtered = filtered_rows(data, input.filtered, from - input.first_sample, to - from + 1, input.sfreq, input.filter);
+        for (Index i = 0; i < filtered.rows(); ++i) {
+            out.row(input.filtered[static_cast<std::size_t>(i)]) = filtered.row(i).segment(first - from, count);
+        }
+    }
+    if (input.removed_u.cols() > 0) {
+        out -= input.removed_u * (input.removed_w * out);
+    }
+    return out;
 }
 
 //=============================================================================================================
@@ -262,6 +320,7 @@ void BrowseSession::reset()
     m_covariance.reset();
     invalidate_processing();
     m_projector.reset();
+    m_projectorRemoval.reset();
     m_view = BrowseView{};
     m_selections.clear();
     m_layout.clear();
@@ -524,36 +583,7 @@ const MatrixXd& BrowseSession::data() const noexcept
 
 MatrixXd BrowseSession::segment(int first, int last) const
 {
-    if (!is_open()) {
-        return {};
-    }
-    first = std::max(first, first_sample());
-    last = std::min(last, last_sample());
-    if (last < first) {
-        return MatrixXd(m_data->rows(), 0);
-    }
-    const int count = last - first + 1;
-    MatrixXd out = m_data->middleCols(first - first_sample(), count);
-    if (m_filter.applies()) {
-        // Filter the data channels over the segment with a margin of the kernel's length on both sides: away from the
-        // ends of the recording the samples then equal those of the whole recording filtered (overlap-add is linear)
-        const int margin = filter_margin(sfreq(), m_filter);
-        const int from = std::max(first - margin, first_sample());
-        const int to = std::min(last + margin, last_sample());
-        const std::vector<int> picks = data_channel_picks(m_info, true);
-        MatrixXd block(static_cast<Index>(picks.size()), to - from + 1);
-        for (Index i = 0; i < block.rows(); ++i) {
-            block.row(i) = m_data->row(picks[static_cast<std::size_t>(i)]).segment(from - first_sample(), block.cols());
-        }
-        const MatrixXd filtered = filter_raw(block, sfreq(), m_filter);
-        for (Index i = 0; i < block.rows(); ++i) {
-            out.row(picks[static_cast<std::size_t>(i)]) = filtered.row(i).segment(first - from, count);
-        }
-    }
-    if (std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; })) {
-        out = (projector() * out).eval();
-    }
-    return out;
+    return browse_segment(trace_input(), first, last);
 }
 
 //=============================================================================================================
@@ -581,9 +611,9 @@ const MatrixXd& BrowseSession::processed_data()
 
 //=============================================================================================================
 
-BrowseOverviewInput BrowseSession::overview_input(int bins) const
+BrowseTraceInput BrowseSession::trace_input(int bins) const
 {
-    BrowseOverviewInput input;
+    BrowseTraceInput input;
     if (!is_open() || samples() <= 0) {
         return input;
     }
@@ -596,14 +626,17 @@ BrowseOverviewInput BrowseSession::overview_input(int bins) const
         input.filtered = data_channel_picks(m_info, true);
     }
     if (std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; })) {
-        // The projector as I - U W: its few projected directions make projecting the whole recording cheap
-        const auto channels = m_data->rows();
-        const BDCSVD<MatrixXd, ComputeThinU | ComputeThinV> svd(MatrixXd(MatrixXd::Identity(channels, channels) - projector()));
-        const VectorXd& sigma = svd.singularValues();
-        const double tolerance = 1e-12 * std::max(1.0, sigma.size() > 0 ? sigma(0) : 0.0);
-        const auto rank = static_cast<Index>((sigma.array() > tolerance).count());
-        input.removed_u = svd.matrixU().leftCols(rank);
-        input.removed_w = sigma.head(rank).asDiagonal() * svd.matrixV().leftCols(rank).transpose();
+        // The projector as I - U W: its few projected directions make projecting many samples cheap
+        if (!m_projectorRemoval) {
+            const auto channels = m_data->rows();
+            const BDCSVD<MatrixXd, ComputeThinU | ComputeThinV> svd(MatrixXd(MatrixXd::Identity(channels, channels) - projector()));
+            const VectorXd& sigma = svd.singularValues();
+            const double tolerance = 1e-12 * std::max(1.0, sigma.size() > 0 ? sigma(0) : 0.0);
+            const auto rank = static_cast<Index>((sigma.array() > tolerance).count());
+            m_projectorRemoval.emplace(svd.matrixU().leftCols(rank), sigma.head(rank).asDiagonal() * svd.matrixV().leftCols(rank).transpose());
+        }
+        input.removed_u = m_projectorRemoval->first;
+        input.removed_w = m_projectorRemoval->second;
     }
     // What the overview depends on besides the data: the filter, the projectors that are on and the bad channels
     // (the projector leaves them out)
@@ -624,7 +657,7 @@ BrowseOverviewInput BrowseSession::overview_input(int bins) const
 
 const BrowseOverview& BrowseSession::overview(int bins)
 {
-    BrowseOverviewInput input = overview_input(bins);
+    BrowseTraceInput input = trace_input(bins);
     if (input.key.empty()) {
         m_overview = BrowseOverview{};
         m_overviewKey.clear();
@@ -640,7 +673,7 @@ const BrowseOverview& BrowseSession::overview(int bins)
 
 bool BrowseSession::adopt_overview(BrowseOverview overview, const std::string& key)
 {
-    if (key.empty() || key != overview_input(overview.bins).key) {
+    if (key.empty() || key != trace_input(overview.bins).key) {
         return false;
     }
     m_overview = std::move(overview);
@@ -673,6 +706,7 @@ Expected<bool> BrowseSession::set_bad(const std::string& channel, bool bad)
         m_info.bads.erase(found);
     }
     m_projector.reset();
+    m_projectorRemoval.reset();
     notify(Change::Bads);
     return true;
 }
@@ -697,6 +731,7 @@ Expected<void> BrowseSession::set_bads(const StringList& bads)
     }
     m_info.bads = std::move(names);
     m_projector.reset();
+    m_projectorRemoval.reset();
     notify(Change::Bads);
     return {};
 }
@@ -912,6 +947,7 @@ Expected<bool> BrowseSession::set_projector(int index, bool on)
     }
     proj.active = on;
     m_projector.reset();
+    m_projectorRemoval.reset();
     notify(Change::Projectors);
     return true;
 }
@@ -922,6 +958,7 @@ void BrowseSession::set_projectors(std::vector<Projection> projectors)
 {
     m_info.projs = std::move(projectors);
     m_projector.reset();
+    m_projectorRemoval.reset();
     notify(Change::Projectors);
 }
 
@@ -1165,6 +1202,7 @@ Expected<int> BrowseSession::compute_projectors(double start,
         m_info.projs.push_back(std::move(proj));
     }
     m_projector.reset();
+    m_projectorRemoval.reset();
     notify(Change::Projectors);
     return added;
 }

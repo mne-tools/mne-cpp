@@ -99,12 +99,13 @@ struct BrowseOverview
 
 //=============================================================================================================
 /**
- * @brief What computing the overview of a session needs, taken from it (BrowseSession::overview_input()) so that
- * another thread can compute it (browse_overview()) while the session goes on.
+ * @brief What computing the samples the traces show needs - the recording, the filter and the projector - taken from
+ * a session (BrowseSession::trace_input()) so that another thread can compute them (browse_segment(),
+ * browse_overview()) while the session goes on.
  *
  * @since 3.0.0
  */
-struct BrowseOverviewInput
+struct BrowseTraceInput
 {
     std::shared_ptr<const Eigen::MatrixXd> data; /**< The recording in memory, unfiltered and unprojected; null without one. */
     std::vector<int> filtered;                   /**< The rows the filter applies to (data channels); empty without a filter. */
@@ -113,9 +114,25 @@ struct BrowseOverviewInput
     Eigen::MatrixXd removed_u;                   /**< The projector of the projectors that are on as I - removed_u removed_w. */
     Eigen::MatrixXd removed_w;                   /**< See removed_u; both empty without projectors on. */
     int first_sample = 0;                        /**< The first sample of the recording. */
-    int bins = 0;                                /**< The number of bins. */
-    std::string key;                             /**< What the overview depends on; empty without a recording. */
+    int bins = 0;                                /**< The number of bins of browse_overview(). */
+    std::string key;                             /**< What the samples depend on; empty without a recording. */
 };
+
+//=============================================================================================================
+/**
+ * Computes the samples [first, last] (absolute, clipped to the recording) as BrowseSession::segment() gives them:
+ * filtered with a margin of the kernel's length on both sides (so they equal the filtered recording) and projected.
+ * Reads only @p input: safe on any thread.
+ *
+ * @param[in] input     What it needs (BrowseSession::trace_input()).
+ * @param[in] first     First sample.
+ * @param[in] last      Last sample.
+ *
+ * @return The samples, a row per channel; no columns without data or for an empty range.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] Eigen::MatrixXd browse_segment(const BrowseTraceInput& input, int first, int last);
 
 //=============================================================================================================
 /**
@@ -123,14 +140,14 @@ struct BrowseOverviewInput
  * BrowseSession::segment() filters (so the samples equal those of the whole recording filtered), projected, and
  * reduced to the smallest and largest value of every channel in each bin. Reads only @p input: safe on any thread.
  *
- * @param[in] input     What it needs (BrowseSession::overview_input()).
+ * @param[in] input     What it needs (BrowseSession::trace_input()).
  * @param[in] cancel    Checked between the pieces; the computation stops when it turns true. nullptr for none.
  *
  * @return The overview; none without data or when cancelled.
  *
  * @since 3.0.0
  */
-[[nodiscard]] std::optional<BrowseOverview> browse_overview(const BrowseOverviewInput& input, const std::atomic<bool>* cancel = nullptr);
+[[nodiscard]] std::optional<BrowseOverview> browse_overview(const BrowseTraceInput& input, const std::atomic<bool>* cancel = nullptr);
 
 //=============================================================================================================
 /**
@@ -351,14 +368,14 @@ public:
 
     //=========================================================================================================
     /**
-     * @param[in] bins  The number of bins, at least 1.
+     * @param[in] bins  The number of bins of an overview, at least 1.
      *
-     * @return What computing the overview needs, for browse_overview() on another thread; with an empty key
-     *         without a recording.
+     * @return What computing the samples the traces show needs, for browse_segment() and browse_overview() on
+     *         another thread; with an empty key without a recording.
      *
      * @since 3.0.0
      */
-    [[nodiscard]] BrowseOverviewInput overview_input(int bins = 4096) const;
+    [[nodiscard]] BrowseTraceInput trace_input(int bins = 4096) const;
 
     //=========================================================================================================
     /**
@@ -728,6 +745,7 @@ private:
     Eigen::MatrixXi m_events;
     Annotations m_annotations;
     mutable std::optional<Eigen::MatrixXd> m_projector;
+    mutable std::optional<std::pair<Eigen::MatrixXd, Eigen::MatrixXd>> m_projectorRemoval; // I - projector() as U W
     EpochParameters m_epochParameters;
     std::vector<BrowseAverage> m_averages;
     std::optional<BrowseCovariance> m_covariance;

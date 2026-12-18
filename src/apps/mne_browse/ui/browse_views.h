@@ -74,6 +74,11 @@ using BrowsePoster = std::function<void(std::function<void()> task)>;
  * colours and the view's scales, the bad channels, events and annotations. A click on a channel name, a drag of an
  * annotation and the scrolling run browse.* commands.
  *
+ * A scroll that comes to rest at once (a key, a click) runs browse.view; a drag through the overview bar, the time
+ * scroll bar or the traces and a glide run it once, when they end (TraceBrowserClient::scrolling()): meanwhile the
+ * traces follow on their own and read the samples around them on a thread of their own, drawing what is there until
+ * the rest arrives. Whatever runs browse.view finds the samples of its window read before the command returns.
+ *
  * @since 3.0.0
  */
 class BrowseTraces
@@ -122,6 +127,8 @@ public:
 private:
     void reload_channels();
     void reload_data(bool force);
+    void follow(int first);
+    void read_around(int first, int around, int span);
     void reload_overview();
     void show_overview(const BrowseOverview& overview);
     void join_finished(bool all);
@@ -138,15 +145,18 @@ private:
     int m_loadedLast = -1;
     bool m_applying = false;
 
-    // The overview of the whole recording, computed on threads of their own
-    struct OverviewTask
+    // The overview of the whole recording and the samples around a scrolling view, computed on threads of their own
+    struct Task
     {
         std::shared_ptr<std::atomic<bool>> cancel = std::make_shared<std::atomic<bool>>(false);
         std::shared_ptr<std::atomic<bool>> done = std::make_shared<std::atomic<bool>>(false);
         std::thread thread;
     };
     BrowsePoster m_post;
-    std::vector<OverviewTask> m_overviewTasks;
+    std::vector<Task> m_overviewTasks;
+    std::vector<Task> m_readTasks;
+    bool m_reading = false;   // a read of samples around the scrolling view is under way
+    int m_dataGeneration = 0; // counts the changes of how the samples are computed: reads of an earlier one are dropped
     std::string m_overviewKey;
     std::string m_overviewShown;
     std::string m_overviewFile;

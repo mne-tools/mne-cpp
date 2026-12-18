@@ -26,7 +26,10 @@
 #include <mne/base/temporary_directory.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
+#include <mne/viz/views/input_event.h>
+#include <mne/viz/views/trace_browser.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
@@ -140,6 +143,114 @@ bool tile_shown(const JSONValue& inspected, const std::string& id)
     return std::ranges::any_of(tiles, [&](const JSONValue& tile) { return tile["id"].to_std_string() == id && tile["shown"].to_bool(); });
 }
 
+/**
+ * Drags through the whole recording, through the overview bar or with the thumb of the time scroll bar, as a person
+ * does: a pointer move and a frame every 16 ms. Prints the time the window's thread spends on a move and its frame
+ * (without rasterising it, which the application does on the GPU). The traces follow the pointer at once, the drag
+ * reaches the session once (one browse.view at the release, no entry in the undo history) and ends at the sample under
+ * the pointer with the samples of the session there.
+ */
+void drag_through_the_recording(Application& application, ApplicationFrame& frame, BrowseWindow& window, BrowseSession& session, bool overview, const char* what)
+{
+    TraceBrowserClient& client = window.traces().client();
+    RenderSurfaceSize size;
+    size.width = size.pixel_width = 1000;
+    size.height = size.pixel_height = 700;
+    client.resize(size);
+    CHECK(application.run("browse.view", JSONObject{{"start", 0.0}, {"duration", 10.0}}).has_value());
+    frame.update(now_ms());
+    const int visible = client.visible_sample_count();
+    const Rect bar = overview ? client.layout().overview : client.layout().time_scrollbar;
+    TraceScrollBar thumb;
+    thumb.minimum = session.first_sample();
+    thumb.maximum = session.last_sample() - visible + 1;
+    thumb.page = visible;
+    thumb.value = session.first_sample();
+    const Rect grip = thumb.thumb(bar);
+    const double y = bar.y + bar.height / 2.0;
+    const double from = overview ? bar.x + bar.width * 0.02 : grip.x + grip.width / 2.0;
+    const double to = overview ? bar.x + bar.width * 0.97 : bar.right() - grip.width;
+    constexpr int kMoves = 120;
+
+    int views = 0;
+    const int listener = session.add_listener([&views](BrowseSession::Change change) { views += change == BrowseSession::Change::View ? 1 : 0; });
+    const JSONObject history = application.history().to_json();
+    GPUFrameTarget target;
+    target.pixel_width = 2 * size.width;
+    target.pixel_height = 2 * size.height;
+    target.device_pixel_ratio = 2.0;
+    SoftwareRenderer renderer;
+    std::int64_t clock = 1'000'000;
+    double worst = 0.0;
+    double total = 0.0;
+    double raster = 0.0;
+    int behind = 0;
+    const auto event = [&](PointerEvent::Type type, double x) {
+        PointerEvent e;
+        e.type = type;
+        e.x = x;
+        e.y = y;
+        e.button = type == PointerEvent::Type::Move ? MouseButton::None : MouseButton::Left;
+        e.buttons = type == PointerEvent::Type::Release ? MouseButtons::None : MouseButtons::Left;
+        e.timestamp_ms = clock;
+        return e;
+    };
+    CHECK(client.handle_pointer(event(PointerEvent::Type::Press, from)));
+    for (int move = 1; move <= kMoves; ++move) {
+        clock += 16;
+        const double start = now_ms();
+        client.handle_pointer(event(PointerEvent::Type::Move, from + (to - from) * move / kMoves));
+        client.tick(clock);
+        frame.update(clock);
+        const GPUFrame drawn = client.frame(target);
+        const double took = now_ms() - start;
+        worst = std::max(worst, took);
+        total += took;
+        const Image image = renderer.render(drawn, client.resources());
+        raster += now_ms() - start - took;
+        // The traces show the samples where the pointer is, not a window of the session's last view
+        const int shown = client.first_visible_sample();
+        behind += image.width == target.pixel_width && shown >= window.traces().loaded().first && shown + visible - 1 <= window.traces().loaded().second ? 0 : 1;
+    }
+    std::printf("%s drag across %d moves: %.1f ms per move and frame on average, %.1f ms at most; %d frames without the samples shown "
+                "loaded; %d view changes reached the session during the drag (software rasterisation, not timed: %.1f ms per frame)\n",
+                what, kMoves, total / kMoves, worst, behind, views, raster / kMoves);
+    CHECK(views == 0);
+    CHECK(client.handle_pointer(event(PointerEvent::Type::Release, to)));
+    clock += 400;
+    client.tick(clock);
+    pump(frame, [&] { return session.view().start > 0.0; });
+    // One browse.view, at the sample under the pointer
+    CHECK(views == 1);
+    int want = 0;
+    if (overview) {
+        const double fraction = (to - bar.x) / bar.width;
+        want = static_cast<int>(std::clamp(session.first_sample() + fraction * (session.last_sample() - session.first_sample()) - visible * 0.5,
+                                           static_cast<double>(session.first_sample()), static_cast<double>(session.last_sample() - visible + 1)));
+    } else {
+        want = static_cast<int>(std::lround(thumb.value_at(bar, to - (from - grip.x))));
+    }
+    const int first = session.first_sample() + static_cast<int>(std::lround(session.view().start * session.sfreq()));
+    CHECK(std::abs(client.first_visible_sample() - want) <= 1 && std::abs(first - client.first_visible_sample()) <= 1);
+    if (std::abs(client.first_visible_sample() - want) > 1) {
+        std::fprintf(stderr, "the drag ended at sample %d, not %d\n", client.first_visible_sample(), want);
+    }
+    CHECK(application.history().to_json() == history);
+    // The samples shown are those of the session
+    const TraceSource* source = client.source();
+    const Eigen::MatrixXd samples = session.segment(client.first_visible_sample(), client.first_visible_sample() + visible - 1);
+    double largest = 0.0;
+    double worstDifference = 0.0;
+    for (int ch = 0; source != nullptr && ch < static_cast<int>(samples.rows()); ch += 7) {
+        for (int s = 0; s < samples.cols(); s += 13) {
+            largest = std::max(largest, std::abs(samples(ch, s)));
+            worstDifference = std::max(worstDifference, std::abs(source->value_at(ch, client.first_visible_sample() + s) - samples(ch, s)) / std::max(std::abs(samples(ch, s)), 1e-30));
+        }
+    }
+    CHECK(source != nullptr && largest > 0.0 && worstDifference < 1e-6);
+    session.remove_listener(listener);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -206,6 +317,14 @@ int main()
             CHECK(!held.types.empty() && held.levels.front()[380] == 0.f);
         }
     }
+
+    // A drag through the overview bar and one of the time scroll bar's thumb
+    drag_through_the_recording(application, frame, window, session, true, "overview");
+    drag_through_the_recording(application, frame, window, session, false, "scroll bar");
+    CHECK(application.run("browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}}).has_value());
+    CHECK(pump(frame, [&window] { return window.traces().overview_ready(); }, 60s));
+    drag_through_the_recording(application, frame, window, session, true, "filtered overview");
+    CHECK(application.run("edit.undo").has_value() && !session.filter().applies());
 
     // The inspector is titled after the file it shows
     CHECK(frame.shell().inspector_title() == "sample_audvis_raw.fif" && frame.shell().inspector_shown());
