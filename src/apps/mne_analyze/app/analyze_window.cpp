@@ -1924,10 +1924,11 @@ void AnalyzeWindow::on_job(const JobStatus& job)
 std::vector<RailEntry> AnalyzeWindow::rail_entries() const
 {
     std::vector<RailEntry> entries;
-    // The panel of the current step, if it has one: a click on it collapses the panel and opens it again
+    // The panel of the current step, if it has one, named after the step: a click on it collapses the panel and
+    // opens it again
     const auto found = std::ranges::find(analyze_steps(), m_session.step(), &AnalyzeStep::id);
     if (m_profile.cookbook && found != analyze_steps().end() && (!found->available || (found->id != "data" && found->id != "results"))) {
-        entries.push_back(RailEntry{"step", Icon::Sliders, "Step", 0, false});
+        entries.push_back(RailEntry{"step", Icon::Sliders, found->label, 0, false});
     }
     if (m_profile.extension != nullptr) {
         std::ranges::copy(m_profile.extension->rail_entries(), std::back_inserter(entries));

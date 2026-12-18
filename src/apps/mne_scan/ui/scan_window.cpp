@@ -199,7 +199,7 @@ ScanWindow::ScanWindow(Options options)
     m_shell.set_identity("MNE Scan", "", "");
     m_shell.set_rail({RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
                       RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
-                      RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
+                      RailEntry{"help", Icon::Help, "Help", 0, true},
                       RailEntry{"settings", Icon::Sliders, "Settings", 0, true}});
     m_recent = scan_read_recent_setups();
     build_window_commands();
@@ -1328,9 +1328,6 @@ void ScanWindow::show_rail_panel(const std::string& id)
     } else if (id == "notes") {
         client = m_notesView.get();
         title = "Notes";
-    } else if (id == "protocol") {
-        client = m_pipelinePanel.get();
-        title = m_setupName.empty() ? "Protocol" : "Protocol \xC2\xB7 " + m_setupName;
     } else if (id == "help") {
         client = m_aboutPanel.get();
         title = "About MNE Scan";
@@ -1364,7 +1361,7 @@ std::vector<RailEntry> ScanWindow::rail_entries() const
     const auto alerts = static_cast<int>(std::ranges::count_if(m_events, [](const JSONObject& e) { return e["kind"].to_string() == "alert"; }));
     return {RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
             RailEntry{"events", Icon::Flag, "Events", std::min(alerts, 99), false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
-            RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
+            RailEntry{"help", Icon::Help, "Help", 0, true},
             RailEntry{"settings", Icon::Sliders, "Settings", 0, true}};
 }
 

@@ -41,10 +41,13 @@
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -204,6 +207,45 @@ int main()
         }
     }
 
+    // The inspector is titled after the file it shows
+    CHECK(frame.shell().inspector_title() == "sample_audvis_raw.fif" && frame.shell().inspector_shown());
+    CHECK(!frame.shell().inspector_sections().empty() && frame.shell().inspector_sections().front().title == "Measurement");
+
+    // The rail: the tools in every step, and in a step with settings of its own an entry named after the step. No two
+    // entries show the same panel; a click on an entry shows its panel, a click on the active one collapses it
+    for (const BrowseStep& step : browse_steps()) {
+        CHECK(application.run("browse.step", JSONObject{{"step", step.id}}).has_value());
+        const std::vector<RailEntry> rail = frame.shell().rail_entries();
+        const bool tool = step.id == "data" || step.id == "channels" || step.id == "events" || step.id == "ssp";
+        const auto own = std::ranges::find(rail, std::string("step"), &RailEntry::id);
+        CHECK((own == rail.end()) == tool);
+        if (own != rail.end()) {
+            CHECK(own->label == step.label && frame.shell().rail_active() == "step");
+        } else {
+            const std::map<std::string, std::string> tools{{"data", "recording"}, {"channels", "selections"}, {"events", "events"}, {"ssp", "projectors"}};
+            CHECK(frame.shell().rail_active() == tools.at(step.id));
+        }
+        std::set<std::string> titles;
+        for (const RailEntry& entry : rail) {
+            const std::string before = frame.shell().side_panel_title();
+            if (entry.id == frame.shell().rail_active()) {
+                frame.trigger("rail." + entry.id);
+                CHECK(frame.shell().side_collapsed() && !frame.shell().side_panel_shown());
+                frame.trigger("rail." + entry.id);
+                CHECK(!frame.shell().side_collapsed());
+            } else {
+                frame.trigger("rail." + entry.id);
+                CHECK(frame.shell().rail_active() == entry.id && frame.shell().side_panel_title() != before && frame.shell().side_panel_shown());
+            }
+            titles.insert(frame.shell().side_panel_title());
+        }
+        CHECK(titles.size() == rail.size());
+        if (titles.size() != rail.size()) {
+            std::fprintf(stderr, "step %s: two rail entries show the same panel\n", step.id.c_str());
+        }
+    }
+    CHECK(application.run("browse.step", JSONObject{{"step", "data"}}).has_value() && frame.shell().side_panel_title() == "Recording");
+
     // The view follows its commands; scroll and pages
     CHECK(application.run("browse.view", JSONObject{{"start", 40.0}, {"duration", 5.0}}).has_value());
     frame.update(now_ms());
@@ -235,11 +277,22 @@ int main()
     CHECK(window.chrome_command("health.ssp"));
     shoot(application, frame, "mne_browse_ssp");
 
-    // Averages of the four conditions, as a butterfly plot and on the helmet
+    // Averages of the four conditions, as a butterfly plot and on the helmet. The person closed the inspector before:
+    // it stays closed when the averages arrive, its toggle marked with a dot until it is opened again
     CHECK(window.chrome_command("step.average") && commands.step() == "average");
+    frame.trigger("panel.inspector");
+    CHECK(!frame.shell().inspector_shown() && frame.shell().inspector_closed());
+    // Rows changing are not new content
+    CHECK(application.run("browse.bads.set", JSONObject{{"channel", "MEG 0111"}, {"bad", true}}).has_value());
+    CHECK(!frame.shell().inspector_shown() && !frame.shell().inspector_has_unseen_content());
+    CHECK(application.run("edit.undo").has_value() && session.bads().size() == 2);
     CHECK(application.run("browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}, JSONObject{{"name", "visual/left"}, {"id", 3}}, JSONObject{{"name", "visual/right"}, {"id", 4}}}}})
               .has_value());
     frame.update(now_ms());
+    CHECK(!frame.shell().inspector_shown() && frame.shell().inspector_has_unseen_content());
+    shoot(application, frame, "mne_browse_inspector_closed");
+    frame.trigger("panel.inspector");
+    CHECK(frame.shell().inspector_shown() && !frame.shell().inspector_has_unseen_content());
     CHECK(tile_shown(frame.inspect(), "averages"));
     CHECK(frame.workspace().layout().tiles() == (std::vector<std::string>{"raw", "averages"}) && frame.workspace().layout().focused_tile() == "averages");
     // A tile the person hides stays hidden in the step, after another step and back; Reset shows it again

@@ -719,7 +719,8 @@ void AnonymizeWindow::update_inspector()
     for (InspectorSection& section : sections) {
         section.expanded = expanded.contains(section.id) ? expanded[section.id] : true;
     }
-    m_frame.shell().set_inspector("Anonymize", std::move(sections), true);
+    // Titled after what it shows: the file anonymized, or how many
+    m_frame.shell().set_inspector(m_session.files().size() == 1 ? m_session.files().front().name : plural(m_session.files().size(), "file", "files"), std::move(sections), true);
 }
 
 //=============================================================================================================

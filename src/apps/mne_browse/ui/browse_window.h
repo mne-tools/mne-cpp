@@ -47,6 +47,11 @@ namespace mne
  * action of the chrome - a step, a card of the welcome screen, a control of a panel, a click on a channel name, a
  * quick control of a tile - runs a browse.* command through the registry, as the control channel and agents do.
  *
+ * The rail holds the tools usable in every step - Recording (the file actions), Channels, Events and SSP - and, in a
+ * step with settings of its own (Filter, Average, Covariance, Save), an entry named after the step; a step whose panel
+ * is a tool (Data, Channels, Events, SSP) shows and highlights that tool, so no two entries show the same panel. The
+ * inspector is titled after the recording's file and shows what is in it.
+ *
  * @since 3.0.0
  */
 class BrowseWindow

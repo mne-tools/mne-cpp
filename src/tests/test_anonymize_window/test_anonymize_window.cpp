@@ -38,6 +38,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
+#include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -240,6 +241,8 @@ int main()
     CHECK(inspected["state"]["tiles_shown"].to_bool());
     CHECK(inspected["tiles"].to_array().size() == 3);
     CHECK(inspected["state"]["inspector"].to_array().size() == 3);
+    // Titled after what it shows: the files
+    CHECK(frame.shell().inspector_title() == "2 files");
     // On a laptop screen the form of the options reaches below the inspector; its top is drawn in the first frame,
     // before any scroll (it was left out until a scroll made the whole section fit)
     for (const double ratio : {1.0, 2.0}) {

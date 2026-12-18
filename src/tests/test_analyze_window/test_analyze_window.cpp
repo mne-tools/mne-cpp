@@ -451,6 +451,9 @@ int main()
 
     // The Anatomy step: its panel runs the source space and the BEM model as jobs, with their progress in the status bar
     CHECK(window.chrome_command("step.anatomy") && session.step() == "anatomy" && frame.inspect()["state"]["side_panel"].to_string() == "anatomy");
+    // The rail's entry of the step's panel is named after the step
+    CHECK(std::ranges::any_of(frame.shell().rail_entries(), [](const RailEntry& entry) { return entry.id == "step" && entry.label == "Anatomy"; }));
+    CHECK(frame.shell().rail_active() == "step");
     SettingsForm* anatomy = window.anatomy_form();
     CHECK(anatomy != nullptr && anatomy->field("analyze.anatomy.source_space|run") != nullptr && anatomy->field("analyze.anatomy.recon_all|run") != nullptr);
     CHECK(anatomy && !anatomy->is_enabled("analyze.anatomy.recon_all|run") && !anatomy->is_enabled("anatomy.cancel"));

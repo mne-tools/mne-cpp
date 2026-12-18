@@ -513,14 +513,12 @@ void WorkbenchShell::set_inspector(std::string title, std::vector<InspectorSecti
         }
     }
     m_inspectorRequested = open;
-    // New content in a closed inspector: its toggle gets a dot; values of the same rows changing are not new
+    // New content in a closed inspector: its toggle gets a dot. Other values of the same sections are not new, nor
+    // is a section's view made anew
     std::size_t content = std::hash<std::string>{}(m_inspectorTitle);
     for (const InspectorSection& section : m_sections) {
-        const std::size_t parts[] = {std::hash<std::string>{}(section.id), std::hash<std::string>{}(section.title),
-                                     std::hash<const void*>{}(section.client)};
-        for (const std::size_t part : parts) {
-            content = content * 31U + part;
-        }
+        content = content * 31U + std::hash<std::string>{}(section.id);
+        content = content * 31U + std::hash<std::string>{}(section.title);
     }
     if (m_sections.empty()) {
         m_inspectorUnseen = false;

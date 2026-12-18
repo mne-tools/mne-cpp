@@ -729,7 +729,8 @@ void DigitizeWindow::update_inspector()
     for (InspectorSection& section : sections) {
         section.expanded = expanded.contains(section.id) ? expanded[section.id] : true;
     }
-    m_frame.shell().set_inspector("Digitize", std::move(sections), true);
+    // Titled after what it shows, as the inspectors of the other applications
+    m_frame.shell().set_inspector("Head digitization", std::move(sections), true);
 }
 
 //=============================================================================================================

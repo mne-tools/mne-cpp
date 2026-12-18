@@ -33,6 +33,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/raster_renderer.h>
+#include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -227,6 +228,8 @@ public:
         MNE_COMPARE(step_of(window), std::string("fiducials"));
         const JSONObject state = frame.inspect();
         MNE_VERIFY(state["state"]["inspector"].to_array().contains(JSONValue("digitizer")));
+        // Titled after what it shows, not after the application
+        MNE_COMPARE(frame.shell().inspector_title(), std::string("Head digitization"));
 
         // The fiducials: the window follows into the HPI step; undo and redo through the application
         MNE_VERIFY(application.run("digitize.take", JSONObject{{"count", 3}}).has_value());

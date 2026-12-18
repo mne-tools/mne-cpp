@@ -75,6 +75,32 @@ std::vector<StepLayout> step_layouts()
             step("save", {}, "raw")};
 }
 
+/** @return The tool panel of the rail that is a step's panel; empty for a step with settings of its own. */
+std::string tool_panel_of(const std::string& step)
+{
+    static const std::map<std::string, std::string> tools{{"data", "recording"}, {"channels", "selections"}, {"events", "events"}, {"ssp", "projectors"}};
+    const auto found = tools.find(step);
+    return found != tools.end() ? found->second : std::string();
+}
+
+/** @return The icon of the rail entry of a step with settings of its own. */
+Icon step_icon(const std::string& step)
+{
+    if (step == "filter") {
+        return Icon::Filter;
+    }
+    if (step == "average") {
+        return Icon::Activity;
+    }
+    if (step == "covariance") {
+        return Icon::Grid;
+    }
+    if (step == "save") {
+        return Icon::Download;
+    }
+    return Icon::Sliders;
+}
+
 /** The tile ids. */
 constexpr std::array<const char*, 5> kTiles = {"raw", "averages", "covariance", "filter", "events"};
 
@@ -417,7 +443,9 @@ void BrowseWindow::on_step(const std::string& step)
     // The tiles the step needs, as the person left them in it
     m_frame.window_layout().enter(step);
     update_steps();
-    show_side_panel("step", false);
+    // A step whose panel is a tool of the rail shows that tool; the others their own settings
+    const std::string tool = tool_panel_of(step);
+    show_side_panel(tool.empty() ? std::string("step") : tool, false);
 }
 
 //=============================================================================================================
@@ -742,7 +770,7 @@ void BrowseWindow::update_inspector()
 
     InspectorSection recording;
     recording.id = "recording";
-    recording.title = "Recording";
+    recording.title = "Measurement";
     recording.chip = utf8_from_path(m_session.file().extension());
     recording.chip_severity = StatusSeverity::Info;
     std::map<std::string, int> types;
@@ -764,6 +792,7 @@ void BrowseWindow::update_inspector()
     recording.rows.push_back(InspectorRow{"Recorded band", std::format("{:g} \xE2\x80\x93 {:g} Hz", info.highpass, info.lowpass), StatusSeverity::Neutral, true, -1.0});
     recording.rows.push_back(InspectorRow{"Stimulus channel", m_session.default_stim_channel().empty() ? std::string("none") : m_session.default_stim_channel(),
                                           StatusSeverity::Neutral, false, -1.0});
+    recording.rows.push_back(InspectorRow{"Layout", m_session.layout_name().empty() ? std::string("none") : m_session.layout_name(), StatusSeverity::Neutral, false, -1.0});
     keep(recording, true);
     sections.push_back(std::move(recording));
 
@@ -866,7 +895,8 @@ void BrowseWindow::update_inspector()
         keep(cov, true);
         sections.push_back(std::move(cov));
     }
-    m_frame.shell().set_inspector("Recording", std::move(sections), true);
+    // Titled after what it shows: the recording's file
+    m_frame.shell().set_inspector(utf8_from_path(m_session.file().filename()), std::move(sections), true);
 }
 
 //=============================================================================================================
@@ -902,7 +932,7 @@ void BrowseWindow::build_projector_form()
             section.client = m_projectorView.get();
         }
     }
-    m_frame.shell().set_inspector("Recording", std::move(sections), true);
+    m_frame.shell().set_inspector(m_frame.shell().inspector_title(), std::move(sections), true);
 }
 
 //=============================================================================================================
@@ -959,11 +989,22 @@ void BrowseWindow::build_events_form()
 
 std::vector<RailEntry> BrowseWindow::rail_entries() const
 {
-    return {RailEntry{"step", Icon::Sliders, "Step", 0, false}, RailEntry{"recording", Icon::Folder, "Recording", 0, false},
-            RailEntry{"selections", Icon::Layers, "Channels", static_cast<int>(std::min<std::size_t>(m_session.bads().size(), 99)), false},
-            RailEntry{"events", Icon::Flag, "Events", 0, false},
-            RailEntry{"projectors", Icon::Magnet, "SSP", 0, false},
-            RailEntry{"help", Icon::Help, "Help", 0, true}};
+    // The tools, usable in every step, then the settings of a step that has no tool as its panel: no two entries
+    // show the same panel
+    std::vector<RailEntry> entries{RailEntry{"recording", Icon::Folder, "Recording", 0, false},
+                                   RailEntry{"selections", Icon::Layers, "Channels", static_cast<int>(std::min<std::size_t>(m_session.bads().size(), 99)), false},
+                                   RailEntry{"events", Icon::Flag, "Events", 0, false},
+                                   RailEntry{"projectors", Icon::Magnet, "SSP", 0, false}};
+    const std::string step = m_commands.step();
+    if (tool_panel_of(step).empty()) {
+        for (const BrowseStep& shown : browse_steps()) {
+            if (shown.id == step) {
+                entries.push_back(RailEntry{"step", step_icon(step), shown.label, 0, false});
+            }
+        }
+    }
+    entries.push_back(RailEntry{"help", Icon::Help, "Help", 0, true});
+    return entries;
 }
 
 //=============================================================================================================
@@ -988,22 +1029,18 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         c.unit = unit;
         add_controls(*form, std::span<const ControlDescription>(&c, 1));
     };
-    if (id == "recording" || step == "data") {
-        title = step.empty() ? "Recording" : "Data";
+    if (id == "recording") {
+        // The file actions; the inspector, titled after the file, shows what is in it
+        title = "Recording";
         if (m_session.is_open()) {
-            const Info& info = m_session.info();
-            form->add_info("file", "File", utf8_from_path(m_session.file().filename()), "Recording");
-            form->add_info("channels", "Channels", std::to_string(info.nchan), "Recording");
-            form->add_info("sfreq", "Sampling rate", std::format("{:.3f} Hz", m_session.sfreq()), "Recording");
-            form->add_info("duration", "Duration", duration_text(m_session.samples() / m_session.sfreq()), "Recording");
-            form->add_info("layout", "Layout", m_session.layout_name().empty() ? std::string("none") : m_session.layout_name(), "Recording");
+            form->add_info("file", "File", utf8_from_path(m_session.file().filename()), "Files");
         }
         form->add_action("open", "Open raw data\xE2\x80\xA6", "Files");
         add_secondary(*form, "sample", "Open the MNE sample data", "Files");
         add_secondary(*form, "save.raw", "Save raw data\xE2\x80\xA6", "Files");
         add_secondary(*form, "close", "Close", "Files");
-    } else if (id == "selections" || step == "channels") {
-        title = step.empty() ? "Channels" : "Channels and bad channels";
+    } else if (id == "selections") {
+        title = "Channels and bad channels";
         form->add_info("hint", "Bad channels", "A click on a channel name marks it bad or good; bad channels are left out of projectors, rejection and covariance.",
                        "Bad channels");
         for (const std::string& bad : m_session.bads()) {
@@ -1015,7 +1052,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         for (const auto& [name, channels] : m_session.selections()) {
             add_secondary(*form, "selection." + name, std::format("{}{}  ({})", name == m_session.view().selection ? "\xE2\x96\xB8 " : "", name, channels.size()), "Selections");
         }
-    } else if (id == "events" || step == "events") {
+    } else if (id == "events") {
         title = "Events and annotations";
         form->add_action("events.find", "Find events on " + (m_session.default_stim_channel().empty() ? std::string("the stimulus channel") : m_session.default_stim_channel()), "Events");
         add_secondary(*form, "events.next", "Next event", "Events");
@@ -1026,7 +1063,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         add_secondary(*form, "annotations.save", "Save annotations\xE2\x80\xA6", "Files");
         form->add_info("hint", "Annotations", "A drag with the right button on the traces annotates a span; 'BAD' spans are left out of averages and covariances.",
                        "Annotations");
-    } else if (id == "projectors" || step == "ssp") {
+    } else if (id == "projectors") {
         title = "Signal-space projection";
         int index = 0;
         for (const Projection& proj : m_session.projectors()) {
@@ -1183,8 +1220,11 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
 
 //=============================================================================================================
 
-void BrowseWindow::show_side_panel(const std::string& id, bool toggle)
+void BrowseWindow::show_side_panel(const std::string& requested, bool toggle)
 {
+    // In a step whose panel is a tool, the step's panel is that tool
+    const std::string tool = requested == "step" ? tool_panel_of(m_commands.step()) : std::string();
+    const std::string& id = tool.empty() ? requested : tool;
     if (toggle && id == m_sidePanel) {
         m_sidePanel.clear();
         m_frame.shell().set_side_panel({}, nullptr);

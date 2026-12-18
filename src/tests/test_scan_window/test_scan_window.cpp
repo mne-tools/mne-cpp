@@ -68,6 +68,7 @@
 #include <iterator>
 #include <memory>
 #include <span>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -997,6 +998,19 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
         MNE_VERIFY2(problems.empty(), problems.c_str());
     }
     m_window->trigger("rail.pipeline");
+    // No two rail entries show the same panel (Protocol showed the pipeline again): each opens one of its own
+    {
+        std::set<std::string> titles;
+        const std::vector<RailEntry> rail = m_window->shell().rail_entries();
+        for (const RailEntry& entry : rail) {
+            m_window->trigger("rail." + entry.id);
+            MNE_VERIFY(m_window->shell().side_panel_shown());
+            titles.insert(m_window->shell().side_panel_title());
+        }
+        MNE_COMPARE(titles.size(), rail.size());
+        m_window->trigger("rail." + rail.back().id);
+        MNE_VERIFY(m_window->shell().side_collapsed());
+    }
     const std::optional<Image> raw = m_window->screenshot("raw", 0, 0, 1.0);
     MNE_VERIFY(raw.has_value());
     MNE_VERIFY2(drawn(*raw), (std::to_string(raw->width) + "x" + std::to_string(raw->height)).c_str());
