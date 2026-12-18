@@ -108,14 +108,16 @@ void add_filter_form(viz::SettingsForm& form, const BrowseSession& session, cons
 //=============================================================================================================
 /**
  * @return The parameters of browse.filter for the change of the field @p key of the Filter step to @p value; none if
- *         it is not one of its editable fields.
+ *         it is not one of its editable fields. Switching a parameter from automatic to given (the "*_mode" and
+ *         "transitions" fields) gives it the value the automatic rule has now, so the design stays the same.
  *
  * @param[in] key       The field, "filter.*".
  * @param[in] value     The new value.
+ * @param[in] session   The session, for the values of the automatic rules.
  *
  * @since 3.0.0
  */
-std::optional<JSONObject> filter_form_params(const std::string& key, const std::optional<viz::SettingValue>& value);
+std::optional<JSONObject> filter_form_params(const std::string& key, const std::optional<viz::SettingValue>& value, const BrowseSession& session);
 
 } // namespace mne
 

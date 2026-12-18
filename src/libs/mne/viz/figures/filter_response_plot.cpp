@@ -445,12 +445,19 @@ void FilterResponsePlot::drawImpulse(Canvas& canvas, double frameLeft, const Rec
         canvas.set_pen(m_foreground);
         canvas.draw_text(Rect{frameLeft, py - lineHeight, area.left() - 8 - frameLeft, 2 * lineHeight}, Align::Right | Align::VCenter, tick_label(v));
     }
+    // Labels that would overlap the one before are left out; their grid lines stay
+    double labelsEnd = -1e9;
     for (double v : xTicks) {
         const double px = toPixelX(v);
         canvas.set_pen(Pen{grid, 1, LineStyle::Dot, LineCap::Flat});
         canvas.draw_line({px, area.top()}, {px, area.bottom()});
-        canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{px - 60, area.bottom() + 6, 120, lineHeight}, Align::HCenter | Align::Top, tick_label(v) + " ms");
+        const std::string label = tick_label(v) + " ms";
+        const double width = metrics.advance(font, label);
+        if (px - width / 2.0 >= labelsEnd + 6.0) {
+            canvas.set_pen(m_foreground);
+            canvas.draw_text(Rect{px - width / 2.0 - 2.0, area.bottom() + 6, width + 4.0, lineHeight}, Align::HCenter | Align::Top, label);
+            labelsEnd = px + width / 2.0;
+        }
     }
     canvas.save();
     canvas.clip_rect(area);

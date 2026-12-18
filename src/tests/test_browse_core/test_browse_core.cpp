@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include <browse_commands.h>
+#include <browse_filter_step.h>
 #include <browse_sample_cache.h>
 #include <browse_session.h>
 
@@ -384,6 +385,37 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.filter().highpass == 1.0 && session.filter().lowpass == 40.0);
     run(application, "browse.filter", JSONObject{{"phase", "zero"}, {"active", false}});
     CHECK(!session.filter().active && session.filter().highpass == 1.0 && session.filter().design.phase == FilterPhase::Zero);
+    // The Filter step's form: an automatic parameter turns given with the value of MNE-Python's rule, so the design stays
+    const JSONValue automatic = run(application, "browse.filter.response");
+    const auto set_mode = [&](const char* key, const char* mode) {
+        const std::optional<JSONObject> params = filter_form_params(key, viz::SettingValue(std::string(mode)), session);
+        CHECK(params.has_value());
+        run(application, "browse.filter", *params);
+    };
+    set_mode("filter.transitions", "given");
+    set_mode("filter.length_mode", "given");
+    CHECK(session.filter().design.l_trans_bandwidth == 1.0 && session.filter().design.h_trans_bandwidth == 10.0);
+    CHECK(session.filter().design.length == automatic["band"]["taps"].to_integer());
+    const JSONValue given = run(application, "browse.filter.response");
+    CHECK(given["band"]["taps"].to_integer() == automatic["band"]["taps"].to_integer());
+    CHECK(std::abs(given["band"]["cutoff_6db"][0].to_double() - automatic["band"]["cutoff_6db"][0].to_double()) < 1e-12);
+    CHECK(std::abs(given["band"]["cutoff_6db"][1].to_double() - automatic["band"]["cutoff_6db"][1].to_double()) < 1e-12);
+    set_mode("filter.transitions", "auto");
+    set_mode("filter.length_mode", "auto");
+    CHECK(session.filter().design.l_trans_bandwidth == 0.0 && session.filter().design.h_trans_bandwidth == 0.0 && session.filter().design.length == 0);
+    // The least IIR order turns into the same order given; the notch width f / 200 into 0.3 Hz at 60 Hz
+    // (MNE-Python's automatic 1 Hz transition at the 1 Hz edge puts the stop edge at 0 Hz, where no order meets gstop)
+    CHECK(fails(application, "browse.filter", JSONObject{{"family", "butter"}, {"order", 0}}));
+    run(application, "browse.filter", JSONObject{{"family", "butter"}, {"order", 0}, {"l_trans_bandwidth", 0.5}});
+    const int least = static_cast<int>(run(application, "browse.filter.response")["band"]["order"].to_integer());
+    set_mode("filter.order_mode", "given");
+    CHECK(least > 0 && session.filter().design.order == least);
+    set_mode("filter.notch_width_mode", "given");
+    CHECK(std::abs(session.filter().notch_design.notch_width - 0.3) < 1e-12);
+    set_mode("filter.notch_width_mode", "auto");
+    set_mode("filter.order_mode", "auto");
+    run(application, "browse.filter", JSONObject{{"family", "fir_window"}, {"phase", "zero"}, {"l_trans_bandwidth", 0.0}, {"active", false}});
+    CHECK(session.filter().design.order == 0 && session.filter().notch_design.notch_width == 0.0 && !session.filter().active);
 
     // Events: find, list, add, edit, jump, remove, save and load -eve.fif and .eve
     CHECK(run(application, "browse.events.list", JSONObject{{"limit", 2}})["events"].to_array(JSONArray()).size() == 2);

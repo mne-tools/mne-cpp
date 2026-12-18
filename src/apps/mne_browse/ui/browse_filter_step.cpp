@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <initializer_list>
 #include <span>
 #include <sstream>
 #include <utility>
@@ -228,7 +229,7 @@ std::string short_warning(const std::string& warning)
 
 /** A row of the characteristics with its explanation as tooltip. */
 void add_row(SettingsForm& form, const std::string& key, const std::string& label, const std::string& text, const std::string& tooltip,
-             SettingField::Tone tone = SettingField::Tone::Normal)
+             SettingField::Tone tone = SettingField::Tone::Normal, const std::string& group = kCharacteristics)
 {
     SettingField field;
     field.key = key;
@@ -236,7 +237,7 @@ void add_row(SettingsForm& form, const std::string& key, const std::string& labe
     field.label = label;
     field.tooltip = tooltip;
     field.default_value = text;
-    field.group = kCharacteristics;
+    field.group = group;
     field.tone = tone;
     field.persistent = false;
     form.add(std::move(field));
@@ -625,9 +626,21 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     const auto edge = [&](const std::string& key, const std::string& label, double value, const std::string& meaning) {
         add_number(form, key, label, value, 0.01, edgeMax, 0.1, 2, "Hz", kBand, meaning + edgeMeaning);
     };
+    // A transition is automatic (MNE-Python's rule, shown with its value) or given; one given makes the mode given
+    const bool anyTransitionGiven = (filter.highpass > 0.0 && d.l_trans_bandwidth > 0.0) || (filter.lowpass > 0.0 && d.h_trans_bandwidth > 0.0);
     const auto transition = [&](const std::string& key, const std::string& label, double value, double resolved, const std::string& rule) {
-        add_number(form, key, label, value, 0.0, edgeMax, 0.1, 2, "Hz", kBand,
-                   std::format("{} (MNE-Python's {}); 0 for automatic, {}: now {:.4g} Hz.", role, key.substr(7), rule, resolved));
+        if (value > 0.0) {
+            add_number(form, key, label, value, 0.01, edgeMax, 0.1, 2, "Hz", kBand, std::format("{} (MNE-Python's {}), given.", role, key.substr(7)));
+        } else {
+            add_row(form, key + "_auto", label, band ? std::format("{:.2f} Hz{}", resolved, anyTransitionGiven ? ", automatic" : "") : std::string("automatic"),
+                    std::format("{} (MNE-Python's {}) by MNE-Python's automatic rule {}.", role, key.substr(7), rule), SettingField::Tone::Normal, kBand);
+        }
+    };
+    const auto transitions_mode = [&](std::initializer_list<double> values) {
+        const bool given = std::ranges::any_of(values, [](double v) { return v > 0.0; });
+        add_select(form, "filter.transitions", "Transitions", {{"auto", "Automatic"}, {"given", "Given"}}, given ? "given" : "auto", kBand,
+                   "Automatic: MNE-Python's rule min(max(0.25 f, 2 Hz), f) at a high-pass edge f and min(max(0.25 f, 2 Hz), Nyquist - f) at a "
+                   "low-pass edge (l_trans_bandwidth and h_trans_bandwidth \"auto\"); Given: the bandwidths you enter, starting from the automatic ones.");
     };
     const std::string lowRule = "min(max(0.25 f, 2 Hz), f)";
     const std::string highRule = "min(max(0.25 f, 2 Hz), Nyquist - f)";
@@ -635,29 +648,33 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     const double hTrans = band ? band->h_trans_bandwidth : 0.0;
     if (type == "lowpass") {
         edge("filter.lowpass", "Edge", filter.lowpass, "Low-pass edge (MNE-Python's h_freq).");
+        transitions_mode({d.h_trans_bandwidth});
         transition("filter.h_trans_bandwidth", "\xCE\x94"
                                                "f",
                    d.h_trans_bandwidth, hTrans, highRule);
     } else if (type == "highpass") {
         edge("filter.highpass", "Edge", filter.highpass, "High-pass edge (MNE-Python's l_freq).");
+        transitions_mode({d.l_trans_bandwidth});
         transition("filter.l_trans_bandwidth", "\xCE\x94"
                                                "f",
                    d.l_trans_bandwidth, lTrans, lowRule);
     } else if (type == "bandpass") {
         edge("filter.highpass", "Lower edge", filter.highpass, "High-pass edge (MNE-Python's l_freq).");
+        edge("filter.lowpass", "Upper edge", filter.lowpass, "Low-pass edge (MNE-Python's h_freq).");
+        transitions_mode({d.l_trans_bandwidth, d.h_trans_bandwidth});
         transition("filter.l_trans_bandwidth", "\xCE\x94"
                                                "f lower",
                    d.l_trans_bandwidth, lTrans, lowRule);
-        edge("filter.lowpass", "Upper edge", filter.lowpass, "Low-pass edge (MNE-Python's h_freq).");
         transition("filter.h_trans_bandwidth", "\xCE\x94"
                                                "f upper",
                    d.h_trans_bandwidth, hTrans, highRule);
     } else if (type == "bandstop") {
         edge("filter.stop_lower", "Lower edge", filter.lowpass, "Passes below this edge (MNE-Python's h_freq of a band-stop).");
+        edge("filter.stop_upper", "Upper edge", filter.highpass, "Passes above this edge (MNE-Python's l_freq of a band-stop).");
+        transitions_mode({d.l_trans_bandwidth, d.h_trans_bandwidth});
         transition("filter.h_trans_bandwidth", "\xCE\x94"
                                                "f lower",
                    d.h_trans_bandwidth, hTrans, lowRule);
-        edge("filter.stop_upper", "Upper edge", filter.highpass, "Passes above this edge (MNE-Python's l_freq of a band-stop).");
         transition("filter.l_trans_bandwidth", "\xCE\x94"
                                                "f upper",
                    d.l_trans_bandwidth, lTrans, highRule);
@@ -694,13 +711,28 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     if (d.family == FilterFamily::FirWindow || d.family == FilterFamily::FirEquiripple) {
         const std::string rule = d.family == FilterFamily::FirWindow ? "MNE-Python's L fs / narrowest transition, made odd"
                                                                      : "Kaiser's estimate (-10 log10(delta_p delta_s) - 13) / (2.324 delta_omega) + 1, made odd";
-        const std::string now = band && band->is_fir() ? std::format(" Now {} taps = {:.3f} s.", band->fir.size(), static_cast<double>(band->fir.size()) / sfreq) : std::string();
-        add_integer(form, "filter.length", "Length", d.length, 0, 1000000, "taps", kDesign, std::format("Number of taps; 0 for automatic: {}.{}", rule, now));
+        add_select(form, "filter.length_mode", "Length", {{"auto", "Automatic"}, {"given", "Given"}}, d.length > 0 ? "given" : "auto", kDesign,
+                   std::format("Automatic: {} (MNE-Python's filter_length \"auto\"); Given: the number of taps you enter, starting from the automatic one.", rule));
+        if (d.length > 0) {
+            add_integer(form, "filter.length", "Taps", d.length, 3, 1000000, "taps", kDesign,
+                        std::format("Number of taps of the design, {:.3f} s.", static_cast<double>(d.length) / sfreq));
+        } else {
+            add_row(form, "filter.length_auto", "Taps",
+                    band && band->is_fir() ? std::format("{} taps, {:.3f} s", band->fir.size(), static_cast<double>(band->fir.size()) / sfreq) : std::string("automatic"),
+                    std::format("Number of taps by {}.", rule), SettingField::Tone::Normal, kDesign);
+        }
     }
     if (iir) {
-        add_integer(form, "filter.order", "Order", d.order, 0, 30, "", kDesign,
-                    std::string(d.order > 0 || !band ? "" : std::format("Now {}. ", band->order)) + "The order N of the prototype (2 N poles for a band-pass or band-stop); 0 for the least order meeting the pass-band loss and stop-band "
-                                                                                                    "attenuation below at the edges and transitions (scipy.signal.buttord, cheb1ord, cheb2ord, ellipord).");
+        add_select(form, "filter.order_mode", "Order", {{"auto", "Least"}, {"given", "Given"}}, d.order > 0 ? "given" : "auto", kDesign,
+                   "Least: the least order N meeting the pass-band loss gpass at the edges and the stop-band attenuation gstop one transition further "
+                   "out, with scipy's natural frequencies (scipy.signal.buttord, cheb1ord, cheb2ord, ellipord; MNE-Python's iir_params with gpass and gstop); "
+                   "Given: the order N you enter, the edges are scipy's critical frequencies Wn (MNE-Python's iir_params with order).");
+        if (d.order > 0) {
+            add_integer(form, "filter.order", "N", d.order, 1, 30, "", kDesign, "The order N of the prototype: N poles for a low-pass or high-pass, 2 N for a band-pass or band-stop.");
+        } else {
+            add_row(form, "filter.order_auto", "N", band && !band->is_fir() ? std::format("{}", band->order) : std::string("least"),
+                    "The least order meeting gpass and gstop below.", SettingField::Tone::Normal, kDesign);
+        }
         const bool automatic = d.order == 0;
         if (automatic || d.family == FilterFamily::ChebyshevI || d.family == FilterFamily::Elliptic) {
             add_number(form, "filter.passband_ripple", automatic ? "Loss gpass" : "Ripple rp", d.passband_ripple, 0.001, 6.0, 0.01, 3, "dB", kDesign,
@@ -747,8 +779,18 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
         add_number(form, "filter.notch_quality", "Q", n.quality, 1.0, 200.0, 1.0, 1, "", kNotch,
                    "Q = f / bandwidth: the -3 dB band of one pass is f / Q wide (narrower for forward-backward).");
     } else {
-        add_number(form, "filter.notch_width", "Width", n.notch_width, 0.0, 20.0, 0.05, 2, "Hz", kNotch,
-                   "Width of each stop band (MNE-Python's notch_widths); 0 for f / 200.");
+        add_select(form, "filter.notch_width_mode", "Width", {{"auto", "f / 200"}, {"given", "Given"}}, n.notch_width > 0.0 ? "given" : "auto", kNotch,
+                   "Width of each stop band (MNE-Python's notch_widths): f / 200 at each line f (notch_widths None), or the width you enter for all lines.");
+        if (n.notch_width > 0.0) {
+            add_number(form, "filter.notch_width", "Width", n.notch_width, 0.01, 20.0, 0.05, 2, "Hz", kNotch, "Width of each stop band, given.");
+        } else {
+            std::string widths;
+            for (const double f : filter.notch) {
+                widths += (widths.empty() ? "" : ", ") + std::format("{:.2f}", f / 200.0);
+            }
+            add_row(form, "filter.notch_width_auto", "Widths", widths.empty() ? std::string("f / 200") : widths + " Hz",
+                    "f / 200 at each line frequency (MNE-Python's notch_widths None).", SettingField::Tone::Normal, kNotch);
+        }
         add_number(form, "filter.notch_trans_bandwidth", "Transition", n.trans_bandwidth, 0.05, 20.0, 0.05, 2, "Hz", kNotch,
                    "Both transition bands together (MNE-Python's trans_bandwidth): half on each side of every stop band; sets the automatic length 3.3 / "
                    "(trans_bandwidth / 2) s.");
@@ -786,12 +828,43 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
 
 //=============================================================================================================
 
-std::optional<JSONObject> mne::filter_form_params(const std::string& key, const std::optional<SettingValue>& value)
+std::optional<JSONObject> mne::filter_form_params(const std::string& key, const std::optional<SettingValue>& value, const BrowseSession& session)
 {
     if (!key.starts_with("filter.") || !value) {
         return std::nullopt;
     }
     const std::string name = key.substr(7);
+    // Automatic or given: a given value starts from the automatic one, so the design does not change
+    if (const std::string* mode = std::get_if<std::string>(&*value); mode && (name.ends_with("_mode") || name == "transitions")) {
+        const bool given = *mode == "given";
+        const RawFilter& filter = session.filter();
+        const Expected<RawFilterDesign> designed = session.is_open() ? design_raw_filter(session.sfreq(), filter, session.samples()) : Expected<RawFilterDesign>(RawFilterDesign{});
+        const DesignedFilter* band = designed && designed->band ? &*designed->band : nullptr;
+        if (name == "transitions") {
+            if (!given) {
+                return JSONObject{{"l_trans_bandwidth", 0.0}, {"h_trans_bandwidth", 0.0}};
+            }
+            JSONObject params;
+            if (band && filter.highpass > 0.0 && filter.design.l_trans_bandwidth <= 0.0) {
+                params.insert("l_trans_bandwidth", band->l_trans_bandwidth);
+            }
+            if (band && filter.lowpass > 0.0 && filter.design.h_trans_bandwidth <= 0.0) {
+                params.insert("h_trans_bandwidth", band->h_trans_bandwidth);
+            }
+            return params;
+        }
+        if (name == "length_mode") {
+            return JSONObject{{"length", given && band && band->is_fir() ? static_cast<double>(band->fir.size()) : 0.0}};
+        }
+        if (name == "order_mode") {
+            return JSONObject{{"order", given ? static_cast<double>(band && !band->is_fir() ? band->order : 4) : 0.0}};
+        }
+        if (name == "notch_width_mode") {
+            const double width = filter.notch.empty() ? 0.3 : filter.notch.front() / 200.0;
+            return JSONObject{{"notch_width", given ? width : 0.0}};
+        }
+        return std::nullopt;
+    }
     const double* number = std::get_if<double>(&*value);
     const int* integer = std::get_if<int>(&*value);
     const std::string* text = std::get_if<std::string>(&*value);

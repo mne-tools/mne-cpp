@@ -112,16 +112,20 @@ the filtered recording), the averages, the covariance and the raw data saved wit
 
 **Band.** Low-pass, high-pass, band-pass or band-stop and its edges (MNE-Python's `l_freq` and `h_freq`; a band-stop
 passes below its lower and above its upper edge, `raw.filter` with `l_freq` above `h_freq`). Each edge has a
-transition bandwidth (`l_trans_bandwidth`, `h_trans_bandwidth`); 0 chooses MNE-Python's: 0.25 times the edge, at
-least 2 Hz, at most the edge (below it) or the distance to Nyquist (above it).
+transition bandwidth (`l_trans_bandwidth`, `h_trans_bandwidth`). *Transitions: Automatic* uses MNE-Python's rule
+(`"auto"`): 0.25 times the edge, at least 2 Hz, at most the edge (below it) or the distance to Nyquist (above it); the
+panel shows the bandwidths it gives. *Given* takes the bandwidths you enter, starting from the automatic ones, so the
+design does not change when you switch. The same holds for the length of FIR filters (*Automatic* shows the taps and
+seconds of MNE-Python's rule), the order of IIR filters (*Least* shows the order N found) and the notch width (*f /
+200* shows the width at each line). In the `browse.filter` command and in stored sessions, 0 stands for automatic.
 
 **Design.** The family and only its parameters:
 
 | Family | Parameters | Equivalent |
 |---|---|---|
-| FIR, window method | method `firwin` (one windowed sinc per transition, as long as its transition needs) or `firwin2` (frequency sampling of the piecewise-linear gain); window Hamming (0.0194 dB ripple, 53 dB attenuation), Hann (0.0546 dB, 44 dB), Blackman (0.0017 dB, 74 dB) or Kaiser with its shape beta; length in taps, 0 for MNE-Python's rule L fs / transition with L = 3.3, 3.1, 5.0 and, for Kaiser, (A - 7.95) / 14.36 (twice that for `firwin2`), made odd | `mne.filter.create_filter(method="fir", fir_window=..., fir_design=...)`; the Kaiser window is scipy's `("kaiser", beta)` in MNE-Python's `_firwin_design` |
-| FIR, equiripple | pass-band ripple (dB, peak to peak) and stop-band attenuation (dB), the stop band weighted by delta_p / delta_s; length in taps, 0 for Kaiser's estimate (-10 log10(delta_p delta_s) - 13) / (2.324 delta_omega) + 1, lengthened by two taps until both targets are met | `scipy.signal.remez` (Parks-McClellan) |
-| IIR Butterworth, Chebyshev I, Chebyshev II, elliptic, Bessel | order N (2 N poles for a band-pass or band-stop) with rp (Chebyshev I, elliptic) and rs (Chebyshev II, elliptic) in dB; or order 0, the least order for at most gpass dB of loss in the pass band and at least gstop dB of attenuation in the stop band, one transition bandwidth from the edges | `mne.filter.construct_iir_filter` with `iir_params=dict(order, ftype, rp, rs, output="sos")` or `dict(ftype, gpass, gstop)`; `scipy.signal.iirfilter`, `iirdesign`, `buttord`, `cheb1ord`, `cheb2ord`, `ellipord` |
+| FIR, window method | method `firwin` (one windowed sinc per transition, as long as its transition needs) or `firwin2` (frequency sampling of the piecewise-linear gain); window Hamming (0.0194 dB ripple, 53 dB attenuation), Hann (0.0546 dB, 44 dB), Blackman (0.0017 dB, 74 dB) or Kaiser with its shape beta; length in taps, automatic by MNE-Python's rule L fs / transition with L = 3.3, 3.1, 5.0 and, for Kaiser, (A - 7.95) / 14.36 (twice that for `firwin2`), made odd | `mne.filter.create_filter(method="fir", fir_window=..., fir_design=...)`; the Kaiser window is scipy's `("kaiser", beta)` in MNE-Python's `_firwin_design` |
+| FIR, equiripple | pass-band ripple (dB, peak to peak) and stop-band attenuation (dB), the stop band weighted by delta_p / delta_s; length in taps, automatic by Kaiser's estimate (-10 log10(delta_p delta_s) - 13) / (2.324 delta_omega) + 1, lengthened by two taps until both targets are met | `scipy.signal.remez` (Parks-McClellan) |
+| IIR Butterworth, Chebyshev I, Chebyshev II, elliptic, Bessel | order N (2 N poles for a band-pass or band-stop) with rp (Chebyshev I, elliptic) and rs (Chebyshev II, elliptic) in dB; or the least order for at most gpass dB of loss in the pass band and at least gstop dB of attenuation in the stop band, one transition bandwidth from the edges | `mne.filter.construct_iir_filter` with `iir_params=dict(order, ftype, rp, rs, output="sos")` or `dict(ftype, gpass, gstop)`; `scipy.signal.iirfilter`, `iirdesign`, `buttord`, `cheb1ord`, `cheb2ord`, `ellipord` |
 
 The edge of an FIR design is a pass-band edge; MNE-Python's zero-phase FIR is -6 dB half a transition outside it. For
 an IIR filter of given order the edge is scipy's critical frequency: the -3 dB point of one pass of a Butterworth,
@@ -137,7 +141,7 @@ delay), `zero-double` (forward and backward, the magnitude squared), `linear` (o
 twice every dB) or forward only (`forward`, causal, a delay that depends on frequency).
 
 **Notch.** The line frequencies, and either the FIR band-stop of `mne.filter.notch_filter` (stop bands of the notch
-width, f / 200 if 0, with half the transition bandwidth on each side, `firwin` with a Hamming window) or one
+width, f / 200 or given, with half the transition bandwidth on each side, `firwin` with a Hamming window) or one
 second-order notch per line, `scipy.signal.iirnotch(f, Q)`, whose -3 dB band of one pass is f / Q wide.
 
 **Characteristics.** Computed from the designed filters as they are applied: the length in taps and seconds or the
