@@ -232,7 +232,9 @@ generator also writes `<app>.icon` beside each application's `.icns` (`icon.json
 bleed for the system's mask, without a frame or shadow of its own. The frame's colour becomes the background (an
 automatic gradient of it, darkened where white letters on it would fall below 3:1: MNE Browse's green and MNE Inspect's
 yellow); in front of it, white, the letters at the family's cap height, left edge and baseline (`letters.png`) and the
-artwork (`artwork.png`, the file of `resources/design/icons`). In the dark appearance letters and artwork take the
+artwork (`artwork.png`: the drawing of `resources/design/icons` as coverage of the application's colour, drawn
+flat; the system's glass would light the edges of its faint strokes as dark marks). Both layers are white with only
+their alpha varying, so no dark fringe shows when the system fills them. In the dark appearance letters and artwork take the
 application's colour, lightened to 4.5:1 where needed, on a dark plate; the tinted and clear appearances the system
 derives from the white layers. MNE Launcher's document has the brain (`MNE-CPP_Brain.svg`) on white.
 `mne_add_application(... MACOS_LAYERED_ICON <app>.icon)` compiles the document with Xcode's `actool` (26 or newer) into
