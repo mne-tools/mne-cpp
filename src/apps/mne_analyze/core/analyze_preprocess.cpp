@@ -228,20 +228,29 @@ void AnalyzeCommands::register_preprocess_commands()
     filter.label = "Filter the raw data";
     filter.group = "Preprocessing";
     filter.menu_path = "Preprocessing/Filter\xE2\x80\xA6";
-    filter.description = "Filters the data channels of raw data as raw.filter(l_freq, h_freq) and raw.notch_filter(notch) do: FIR (MNE-Python's default: "
-                         "firwin, Hamming window, automatic length and transition bands, zero phase) or IIR (a Butterworth of the given order, "
-                         "forward and backward with scipy's sosfiltfilt and MNE-Python's padding). Writes <stem>_filt_raw.fif." +
+    filter.description = "Filters the data channels of raw data as raw.filter(l_freq, h_freq, ...) and raw.notch_filter(notch, ...) do: FIR (MNE-Python's "
+                         "default: firwin, Hamming window, automatic length and transition bands, zero phase) or IIR (a Butterworth of the given order, "
+                         "forward and backward with scipy's sosfiltfilt and MNE-Python's padding); any other design of mne_dsp's create_filter "
+                         "(FIR window method or equiripple, IIR Butterworth, Chebyshev I and II, elliptic, Bessel, with their parameters and phase) "
+                         "and notch (FIR band-stop or iirnotch) by design and notch_design, as MNE Browse stores them. l_freq above h_freq is a "
+                         "band-stop. Writes <stem>_filt_raw.fif." +
         undone;
     filter.params = with({{"l_freq", analyze_number_property("High-pass", "High-pass edge in Hz; 0 for none.", 0.0, 0.0, 1000.0, "Hz")},
                           {"h_freq", analyze_number_property("Low-pass", "Low-pass edge in Hz; 0 for none.", 40.0, 0.0, 1000.0, "Hz")},
                           {"notch", JSONObject{{"type", "array"}, {"title", "Notch"}, {"items", JSONObject{{"type", "number"}}}, {"description", "Line frequencies in Hz to remove (FIR)."}}},
                           {"method", analyze_enum_schema({"fir", "iir"}, "fir (MNE-Python's default) or iir (Butterworth).", "fir")},
-                          {"order", analyze_number_property("IIR order", "Order of the Butterworth filter (method iir).", 4, 1, 16)}});
+                          {"order", analyze_number_property("IIR order", "Order of the Butterworth filter (method iir).", 4, 1, 16)},
+                          {"design", JSONObject{{"type", "object"}, {"title", "Design"}, {"description", "The band filter's design, as raw_filter_json writes it: family (fir_window, fir_equiripple, butter, "
+                                                                                                         "cheby1, cheby2, ellip, bessel), phase, fir_design, window, kaiser_beta, length, "
+                                                                                                         "l_trans_bandwidth, h_trans_bandwidth, passband_ripple, stopband_attenuation, order; "
+                                                                                                         "overrides method and order."}}},
+                          {"notch_design", JSONObject{{"type", "object"}, {"title", "Notch design"}, {"description", "The notch's design: method (fir, iir), notch_width, trans_bandwidth, length, quality, phase."}}}});
     filter.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"l_freq\", \"h_freq\", \"notch\", \"method\", \"channels\", "
-                                          "\"length\" (FIR taps) or \"padlen\" (IIR padding)}");
+                                          "\"length\" (FIR taps) or \"padlen\" (IIR padding), \"design\", \"notch_design\" (describe_filter)}");
     filter.effects = EffectConfigure | EffectWriteFile;
     filter.examples = {JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}}, JSONObject{{"h_freq", 40.0}, {"notch", JSONArray{60.0, 120.0}}},
-                       JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}}};
+                       JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}},
+                       JSONObject{{"l_freq", 0.5}, {"h_freq", 40.0}, {"design", JSONObject{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}}}}};
     add_job(std::move(filter), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -260,6 +269,13 @@ void AnalyzeCommands::register_preprocess_commands()
         if (method == "iir") {
             settings.design.family = FilterFamily::Butterworth;
             settings.design.order = order;
+        }
+        if (params.contains("design") || params.contains("notch_design")) {
+            Expected<RawFilter> designed = raw_filter_from_json(JSONValue(JSONObject{{"design", params["design"]}, {"notch_design", params["notch_design"]}}), settings);
+            if (!designed) {
+                return std::unexpected(CommandError{"invalid_params", designed.error().what(), "see the parameter schema of design and notch_design"});
+            }
+            settings = *designed;
         }
         if (settings.empty()) {
             return std::unexpected(CommandError{"invalid_params", "no band and no notch", "give l_freq, h_freq or notch"});
@@ -288,12 +304,14 @@ void AnalyzeCommands::register_preprocess_commands()
             job.progress(0.3, "Filtering");
             JSONObject result{{"method", method}, {"channels", static_cast<std::int64_t>(picks.size())}};
             block = filter_raw(block, sfreq, settings);
-            if (const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings); designed && designed->band) {
-                if (designed->band->is_fir()) {
+            if (const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings); designed) {
+                if (designed->band && designed->band->is_fir()) {
                     result.insert("length", static_cast<std::int64_t>(designed->band->fir.size()));
-                } else {
+                } else if (designed->band) {
                     result.insert("padlen", designed->band->padlen);
                 }
+                result.insert("design", designed->band ? describe_filter(*designed->band) : std::string());
+                result.insert("notch_design", designed->notch ? describe_filter(*designed->notch) : std::string());
             }
             for (std::size_t k = 0; k < picks.size(); ++k) {
                 recording->data.row(picks[k]) = block.row(static_cast<Index>(k));

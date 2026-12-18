@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    FilterStream: causal Butterworth filtering of a stream, block by block.
+ * @brief    FilterStream: causal IIR filtering of a stream (Butterworth, Chebyshev I and II, elliptic, Bessel), block by block.
  */
 
 #ifndef ENGINE_FILTER_STREAM_H
@@ -17,6 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
@@ -44,13 +45,14 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Filters every block with second-order sections of a Butterworth design (IIRFilter::designButterworth), carrying
+ * Filters every block with second-order sections of an IIR design - Butterworth (IIRFilter::designButterworth), or
+ * Chebyshev I, Chebyshev II, elliptic or Bessel (iirfilter_zpk() and zpk_to_sos(), as scipy.signal.iirfilter) - carrying
  * the state of each section from block to block. The result is causal and does not depend on how the stream is cut
  * into blocks: it equals IIRFilter::applySos over the whole recording bit for bit. Stimulus channels pass unfiltered,
  * so triggers keep their values for the nodes downstream. Type, order and cut-offs are live parameters: a change is
  * designed on the control thread and swapped in at a block boundary (CompiledGraph::set_parameter()).
  *
- * @brief Causal Butterworth filter node: low-, high-, band-pass or band-stop, state carried across blocks.
+ * @brief Causal IIR filter node: low-, high-, band-pass or band-stop of a chosen family, state carried across blocks.
  *
  * @snippet ex_engine/main.cpp engine_graph
  *
@@ -66,6 +68,9 @@ public:
         int order = 4;                                    /**< Butterworth order, at least one. */
         double l_freq = 1.0;                              /**< Lower cut-off in Hz: high-pass, band-pass and band-stop. */
         double h_freq = 40.0;                             /**< Upper cut-off in Hz: low-pass, band-pass and band-stop. */
+        IirFamily family = IirFamily::Butterworth;        /**< The prototype: Butterworth, Chebyshev I and II, elliptic, Bessel (since 3.0.0). */
+        double rp = 1.0;                                  /**< Pass-band ripple in dB of Chebyshev I and elliptic filters (since 3.0.0). */
+        double rs = 40.0;                                 /**< Stop-band attenuation in dB of Chebyshev II and elliptic filters (since 3.0.0). */
         std::vector<int> picks{};                         /**< Rows to filter; empty for every channel that is not a stimulus channel. */
     };
 

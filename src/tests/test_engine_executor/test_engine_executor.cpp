@@ -22,6 +22,7 @@
 #include "../common/mne_test.h"
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
 #include <mne/base/thread_pool.h>
 #include <mne/engine/block_executor.h>
@@ -898,6 +899,18 @@ void TestEngineExecutor::filterChecksItsSettings()
     MNE_COMPARE(prepared({.order = 0}).error().code, EngineErrorCode::InvalidParameter);
     MNE_COMPARE(prepared({.picks = {2}}).error().code, EngineErrorCode::InvalidParameter);
     MNE_VERIFY(prepared({.picks = {1}}));
+
+    // The other prototypes are scipy.signal.iirfilter's: the sections of an elliptic low-pass are iirfilter_zpk's
+    FilterStream elliptic({.type = IIRFilter::LowPass, .h_freq = 20.0, .family = IirFamily::Elliptic, .rp = 0.5, .rs = 50.0});
+    const std::array<SignalInfo, 1> twoChannels{{{2, 100.0, nullptr}}};
+    MNE_VERIFY(elliptic.prepare(twoChannels, 10));
+    const std::vector<IIRBiquad> expected = zpk_to_sos(*iirfilter_zpk(4, {0.4}, FilterBand::LowPass, IirFamily::Elliptic, 0.5, 50.0));
+    MNE_COMPARE(elliptic.sections().size(), expected.size());
+    for (std::size_t k = 0; k < expected.size(); ++k) {
+        MNE_VERIFY(elliptic.sections()[k].b0 == expected[k].b0 && elliptic.sections()[k].a1 == expected[k].a1 && elliptic.sections()[k].a2 == expected[k].a2);
+    }
+    MNE_VERIFY(std::get<std::string>(*elliptic.parameter("family")) == "ellip");
+    MNE_COMPARE(prepared({.type = IIRFilter::LowPass, .h_freq = 20.0, .family = IirFamily::ChebyshevI, .rp = 0.0}).error().code, EngineErrorCode::InvalidParameter);
 
     FilterStream filter({.picks = {1}});
     MNE_COMPARE(filter.spec().type, std::string("filter_stream"));

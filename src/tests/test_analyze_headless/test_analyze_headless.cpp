@@ -853,6 +853,30 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "fft"}}, 60s).error().code == "invalid_params");
     const JSONValue iir = run_job(client, "analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"notch", JSONArray{60.0}}, {"file", utf8_from_path(dir / "trunc_iir_raw.fif")}});
     CHECK(iir["state"].to_std_string() == "done" && iir["result"]["padlen"].to_integer() > 0);
+    // Any design of the filter designer, as MNE Browse stores it: a causal Blackman FIR of minimum phase
+    const JSONObject minimumDesign{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}};
+    const JSONValue minimum = run_job(client, "analyze.preprocess.filter",
+                                      JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 0.5}, {"h_freq", 40.0}, {"design", minimumDesign}, {"file", utf8_from_path(dir / "trunc_min_raw.fif")}});
+    CHECK(minimum["state"].to_std_string() == "done" && minimum["result"]["design"].to_std_string().starts_with("FIR, window method (firwin), Blackman window"));
+    {
+        RawFilter settings;
+        settings.highpass = 0.5;
+        settings.lowpass = 40.0;
+        settings.design.window = FilterWindow::Blackman;
+        settings.design.phase = FilterPhase::Minimum;
+        Eigen::MatrixXd block(static_cast<Eigen::Index>(picks.size()), data.cols());
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
+        }
+        block = filter_raw(block, info.sfreq, settings);
+        Eigen::MatrixXd minimumExpected = data;
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            minimumExpected.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
+        }
+        CHECK(raw_difference(dir / "trunc_min_raw.fif", minimumExpected, picks) < 1e-6);
+    }
+    CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"design", JSONObject{{"family", "chebyshev"}}}}, 60s).error().code ==
+          "invalid_params");
 
     // analyze.preprocess.resample: raw.resample(100)
     const JSONValue resampled = run_job(client, "analyze.preprocess.resample", JSONObject{{"measurement", utf8_from_path(raw)}, {"sfreq", 100.0}, {"file", utf8_from_path(dir / "trunc_resamp_raw.fif")}});

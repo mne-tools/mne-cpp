@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <algorithm>
 #include <format>
 #include <string>
 #include <utility>
@@ -44,6 +45,7 @@ namespace
 {
 
 constexpr std::array<const char*, 4> kTypeNames{"lowpass", "highpass", "bandpass", "bandstop"};
+constexpr std::array<IirFamily, 5> kFamilies{IirFamily::Butterworth, IirFamily::ChebyshevI, IirFamily::ChebyshevII, IirFamily::Elliptic, IirFamily::Bessel};
 
 std::string type_name(IIRFilter::FilterType type)
 {
@@ -80,6 +82,17 @@ EngineExpected<FilterStream::Settings> with_value(FilterStream::Settings setting
         settings.l_freq = std::get<double>(value);
     } else if (id == "h_freq") {
         settings.h_freq = std::get<double>(value);
+    } else if (id == "family") {
+        const std::string& name = std::get<std::string>(value);
+        const auto found = std::ranges::find_if(kFamilies, [&](IirFamily f) { return iir_family_name(f) == name; });
+        if (found == kFamilies.end()) {
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("unknown filter family '{}': butter, cheby1, cheby2, ellip or bessel", name));
+        }
+        settings.family = *found;
+    } else if (id == "rp") {
+        settings.rp = std::get<double>(value);
+    } else if (id == "rs") {
+        settings.rs = std::get<double>(value);
     } else {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("a filter has no parameter '{}'", id));
     }
@@ -250,8 +263,24 @@ EngineExpected<std::vector<IIRBiquad>> FilterStream::design(const Settings& sett
     if (settings.order < 1) {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("filter order {} is below one", settings.order));
     }
-    return settings.type == IIRFilter::LowPass ? IIRFilter::designButterworth(settings.order, settings.type, settings.h_freq, 0.0, sfreq)
-                                               : IIRFilter::designButterworth(settings.order, settings.type, settings.l_freq, settings.h_freq, sfreq);
+    if (settings.family == IirFamily::Butterworth) {
+        return settings.type == IIRFilter::LowPass ? IIRFilter::designButterworth(settings.order, settings.type, settings.h_freq, 0.0, sfreq)
+                                                   : IIRFilter::designButterworth(settings.order, settings.type, settings.l_freq, settings.h_freq, sfreq);
+    }
+    // The other prototypes as scipy.signal.iirfilter(order, Wn, rp, rs, btype, ftype, output="sos")
+    std::vector<double> wn;
+    if (lower) {
+        wn.push_back(settings.l_freq / nyquist);
+    }
+    if (upper) {
+        wn.push_back(settings.h_freq / nyquist);
+    }
+    constexpr std::array<FilterBand, 4> kBands{FilterBand::LowPass, FilterBand::HighPass, FilterBand::BandPass, FilterBand::BandStop};
+    Expected<ZeroPoleGain> zpk = iirfilter_zpk(settings.order, wn, kBands[static_cast<std::size_t>(settings.type)], settings.family, settings.rp, settings.rs);
+    if (!zpk) {
+        return engine_error(EngineErrorCode::InvalidParameter, zpk.error().what());
+    }
+    return zpk_to_sos(*zpk);
 }
 
 //=============================================================================================================
@@ -259,7 +288,7 @@ EngineExpected<std::vector<IIRBiquad>> FilterStream::design(const Settings& sett
 std::vector<NodeParameterInfo> FilterStream::parameter_infos()
 {
     std::vector<NodeParameterInfo> infos;
-    infos.reserve(4);
+    infos.reserve(7);
     infos.push_back({.id = "type",
                      .label = "Type",
                      .group = "Filter",
@@ -271,7 +300,7 @@ std::vector<NodeParameterInfo> FilterStream::parameter_infos()
     infos.push_back({.id = "order",
                      .label = "Order",
                      .group = "Filter",
-                     .description = "Butterworth order.",
+                     .description = "Order of the prototype; a band-pass or band-stop has twice as many poles.",
                      .type = NodeParameterType::Int,
                      .minimum = 1.0,
                      .maximum = 16.0,
@@ -295,6 +324,35 @@ std::vector<NodeParameterInfo> FilterStream::parameter_infos()
                      .type = NodeParameterType::Double,
                      .unit = "Hz",
                      .minimum = 0.0,
+                     .step = 1.0,
+                     .default_value = 40.0,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "family",
+                     .label = "Family",
+                     .group = "Filter",
+                     .description = "The prototype: butter (Butterworth, -3 dB at the cut-off), cheby1 (pass-band ripple rp, the cut-off ends it), cheby2 "
+                                    "(stop-band attenuation rs, which begins at the cut-off), ellip (rp and rs), bessel (maximally flat delay).",
+                     .type = NodeParameterType::Choice,
+                     .options = {"butter", "cheby1", "cheby2", "ellip", "bessel"},
+                     .default_value = std::string("butter"),
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "rp",
+                     .label = "Pass-band ripple",
+                     .group = "Filter",
+                     .description = "Ripple of the pass band of Chebyshev I and elliptic filters.",
+                     .type = NodeParameterType::Double,
+                     .unit = "dB",
+                     .minimum = 0.001,
+                     .step = 0.1,
+                     .default_value = 1.0,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "rs",
+                     .label = "Stop-band attenuation",
+                     .group = "Filter",
+                     .description = "Attenuation of the stop band of Chebyshev II and elliptic filters.",
+                     .type = NodeParameterType::Double,
+                     .unit = "dB",
+                     .minimum = 1.0,
                      .step = 1.0,
                      .default_value = 40.0,
                      .apply = ParameterApply::BlockBoundary});
@@ -323,6 +381,15 @@ EngineExpected<NodeParameterValue> FilterStream::parameter(std::string_view id) 
     }
     if (id == "h_freq") {
         return NodeParameterValue(m_settings.h_freq);
+    }
+    if (id == "family") {
+        return NodeParameterValue(std::string(iir_family_name(m_settings.family)));
+    }
+    if (id == "rp") {
+        return NodeParameterValue(m_settings.rp);
+    }
+    if (id == "rs") {
+        return NodeParameterValue(m_settings.rs);
     }
     return engine_error(EngineErrorCode::InvalidParameter, std::format("a filter has no parameter '{}'", id));
 }

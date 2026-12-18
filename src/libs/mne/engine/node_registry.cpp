@@ -37,6 +37,7 @@
 #include "nodes/volume_folder_source.h"
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/sample_stream.h>
+#include <mne/dsp/filter/iir_design.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/ml/inference_backend_registry.h>
@@ -355,7 +356,7 @@ void register_builtin_nodes(NodeRegistry& registry)
                                }
                                return std::shared_ptr<Node>(std::move(*source));
                            });
-    registry.register_node("filter_stream", "Causal Butterworth filter, state carried across blocks.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+    registry.register_node("filter_stream", "Causal IIR filter (Butterworth, Chebyshev I and II, elliptic, Bessel), state carried across blocks.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                FilterStream::Settings settings;
                                if (attributes.contains("type")) {
                                    auto type = filter_type(attributes["type"].to_std_string());
@@ -367,6 +368,21 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.order = attributes["order"].to_int(settings.order);
                                settings.l_freq = attributes["l_freq"].to_double(settings.l_freq);
                                settings.h_freq = attributes["h_freq"].to_double(settings.h_freq);
+                               if (attributes.contains("family")) {
+                                   const std::string family = attributes["family"].to_std_string();
+                                   bool known = false;
+                                   for (const IirFamily f : {IirFamily::Butterworth, IirFamily::ChebyshevI, IirFamily::ChebyshevII, IirFamily::Elliptic, IirFamily::Bessel}) {
+                                       if (iir_family_name(f) == family) {
+                                           settings.family = f;
+                                           known = true;
+                                       }
+                                   }
+                                   if (!known) {
+                                       return engine_error(EngineErrorCode::InvalidParameter, std::format("unknown filter family '{}'", family));
+                                   }
+                               }
+                               settings.rp = attributes["rp"].to_double(settings.rp);
+                               settings.rs = attributes["rs"].to_double(settings.rs);
                                settings.picks = int_list(attributes["picks"]);
                                return std::make_shared<FilterStream>(std::move(settings)); }, FilterStream::parameter_infos());
     registry.register_node("filter_bandpass", "The batch operation filter_bandpass, streamed: a causal Butterworth filter.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
