@@ -121,11 +121,17 @@ def tolerance_text(tolerances: list[float]) -> str:
 
 
 def names_api(text: str, python: str) -> bool:
-    """Whether @p text names one of the APIs of a registry ``python`` field ("mne.a.b / c (note)")."""
-    for part in re.sub(r"\([^)]*\)", " ", python).split("/"):
-        tokens = part.split()
+    """Whether @p text names one of the APIs of a registry ``python`` field ("mne.a.b / c (note)").
+
+    An API qualified by a method ("spectral_connectivity_epochs (method='gc')") is named only together with that
+    method, quoted as in a call.
+    """
+    for part in re.split(r"/(?![^()]*\))", python):
+        methods = re.findall(r"method=['\"]([^'\"]+)['\"]", part)
+        tokens = re.sub(r"\([^)]*\)", " ", part).split()
         # Lookarounds rather than \b: an API such as Info["meas_id"] ends in a non-word character
-        if tokens and re.search(r"(?<!\w)" + re.escape(tokens[0].split(".")[-1]) + r"(?!\w)", text):
+        if tokens and re.search(r"(?<!\w)" + re.escape(tokens[0].split(".")[-1]) + r"(?!\w)", text) \
+                and all(re.search(r"['\"]" + re.escape(method) + r"['\"]", text) for method in methods):
             return True
     return False
 

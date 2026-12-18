@@ -106,6 +106,13 @@ class ParityRecordTests(unittest.TestCase):
         self.assertFalse(audit.names_api(text, 'mne.Info["file_id"]'))
         self.assertFalse(audit.names_api("EpochsSpectrumArray", "mne.time_frequency.EpochsSpectrum"))
 
+    def test_a_method_qualified_api_is_named_with_its_method(self) -> None:
+        text = '// spectral_connectivity_epochs for method="coh" and "plv"\n'
+        self.assertTrue(audit.names_api(text, "mne_connectivity.spectral_connectivity_epochs"))
+        self.assertTrue(audit.names_api(text, "mne_connectivity.spectral_connectivity_epochs (method='coh')"))
+        self.assertFalse(audit.names_api(text, "mne_connectivity.spectral_connectivity_epochs (method='gc')"))
+        self.assertTrue(audit.names_api(text, "mne.a (x / y) / mne_connectivity.spectral_connectivity_epochs"))
+
     def test_tolerances_are_the_asserted_thresholds(self) -> None:
         text = ("QVERIFY(diff < 1e-6);\nQVERIFY((a - b).norm() <= 2.5e-10 * scale);\nQVERIFY(m.isApprox(r, 1e-9));\n"
                 "const double kTol = 0.01;\nQCOMPARE(x, 3.0);\nconst double expected = -77.6684214541848;\n")

@@ -1,0 +1,44 @@
+{
+ "generator": "make_connectivity_oracle.py",
+ "mne": "1.13.2",
+ "mne_connectivity": "0.9.0",
+ "n_epochs": 72,
+ "n_times": 1803,
+ "methods": {
+  "coh": {
+   "mean": 0.21870853372058233,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 6.595279877785742e-13
+  },
+  "imcoh": {
+   "mean": 0.011655202489629472,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 2.6821600496163e-13
+  },
+  "plv": {
+   "mean": 0.19133404811132013,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 1.0514367154712545e-12
+  },
+  "pli": {
+   "mean": 0.11302044838630206,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 0.0
+  },
+  "pli2_unbiased": {
+   "mean": 0.010022936336917785,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 0.0
+  },
+  "wpli": {
+   "mean": 0.1700653994654484,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 6.162848009694244e-13
+  },
+  "wpli2_debiased": {
+   "mean": 0.024674801103513777,
+   "n_freqs": 902,
+   "max_abs_diff_to_reference_file": 3.7492231541591536e-13
+  }
+ }
+}

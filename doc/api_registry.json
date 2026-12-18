@@ -3594,7 +3594,7 @@
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.spectral_connectivity_epochs",
       "sklearn": null,
-      "test": null,
+      "test": "test_spectral_connectivity",
       "example": "ex_connectivity_metrics",
       "status": "documented",
       "documented": true,

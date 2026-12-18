@@ -824,6 +824,14 @@
         "src/tests/test_source_estimate_io/data/pyw-rh.w": "e5c464bb489166c1e07af41a44c631a6fa8a82d729cefbf5fdf1370f102b8d54"
       }
     },
+    "test_spectral_connectivity": {
+      "generators": [
+        "src/tests/test_spectral_connectivity/data/make_connectivity_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_spectral_connectivity/data/connectivity_oracle.json": "fdc3b9e27bca4d9d71016f5101cbbb0e9e410a674aa323961cb7d3bbb3d33ac3"
+      }
+    },
     "test_stats_covariance_estimation": {
       "generators": [
         "src/tests/test_stats_covariance_estimation/data/make_covariance_oracle.py"

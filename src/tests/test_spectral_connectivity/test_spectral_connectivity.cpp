@@ -32,6 +32,8 @@
 #include <mne/connectivity/connectivity_data.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/base/string_utils.h>
+#include <mne/base/json.h>
+#include <mne/base/byte_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -43,6 +45,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
+#include <cstdio>
 #include <vector>
 #include <string>
 #include <filesystem>
@@ -79,8 +83,9 @@ public:
     void cleanupTestCase();
 
 private:
-    void compareConnectivity();
+    void compareConnectivity(const char* method = nullptr);
     std::vector<MatrixXd> readConnectivityData();
+    mne::JSONObject m_oracle;
     double dEpsilon;
     double m_dConnectivityOutput;
     double m_dRefConnectivityOutput;
@@ -102,6 +107,14 @@ void TestSpectralConnectivity::initTestCase()
     // Load and Setup Testing Data
     //*********************************************************************************************************
 
+    // The expected values were generated with MNE-Python 1.13.2 and mne-connectivity 0.9.0
+    // (data/make_connectivity_oracle.py, connectivity_oracle.json): mne_connectivity.spectral_connectivity_epochs with
+    // mode="fourier" (Hann taper) at every frequency of the trial, for method="coh", "imcoh", "plv", "pli",
+    // "pli2_unbiased", "wpli" and "wpli2_debiased", averaged over the frequencies as the ConnectivityNetwork of the
+    // pair is. The reference files of mne-cpp-test-data, from an earlier MNE-Python, agree with them within 1.1e-12
+    // at every frequency.
+    m_oracle = mne::JSONDocument::from_json(mne::read_text_file(CONNECTIVITY_TEST_DATA_DIR "/connectivity_oracle.json").value_or(std::string())).object();
+    MNE_COMPARE(m_oracle["mne_connectivity"].to_std_string(), std::string("0.9.0"));
     std::vector<MatrixXd> matDataList = readConnectivityData();
     m_connectivitySettings.setFFTSize(matDataList.at(0).cols());
     m_connectivitySettings.setWindowType("hanning");
@@ -131,7 +144,7 @@ void TestSpectralConnectivity::spectralConnectivityCoherence()
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
-    compareConnectivity();
+    compareConnectivity("coh");
 }
 
 //=============================================================================================================
@@ -158,7 +171,7 @@ void TestSpectralConnectivity::spectralConnectivityImagCoherence()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("imcoh");
 }
 
 //=============================================================================================================
@@ -185,7 +198,7 @@ void TestSpectralConnectivity::spectralConnectivityPLV()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("plv");
 }
 
 //=============================================================================================================
@@ -212,7 +225,7 @@ void TestSpectralConnectivity::spectralConnectivityPLI()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("pli");
 }
 
 //=============================================================================================================
@@ -239,7 +252,7 @@ void TestSpectralConnectivity::spectralConnectivityPLI2()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("pli2_unbiased");
 }
 
 //=============================================================================================================
@@ -266,7 +279,7 @@ void TestSpectralConnectivity::spectralConnectivityWPLI()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("wpli");
 }
 
 //=============================================================================================================
@@ -293,7 +306,7 @@ void TestSpectralConnectivity::spectralConnectivityWPLI2()
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity();
+    compareConnectivity("wpli2_debiased");
 }
 
 //=============================================================================================================
@@ -353,8 +366,13 @@ std::vector<MatrixXd> TestSpectralConnectivity::readConnectivityData()
 
 //=============================================================================================================
 
-void TestSpectralConnectivity::compareConnectivity()
+void TestSpectralConnectivity::compareConnectivity(const char* method)
 {
+    if (method != nullptr) {
+        const double expected = m_oracle["methods"].to_object()[method].to_object()["mean"].to_double();
+        std::printf("%s: MNE-CPP %.17g, mne_connectivity %.17g\n", method, m_dConnectivityOutput, expected);
+        MNE_VERIFY2(std::fabs(m_dConnectivityOutput - expected) < dEpsilon, method);
+    }
     //*********************************************************************************************************
     // Compare Spectral Connectvitity Result to MNE-PYTHON
     //*********************************************************************************************************

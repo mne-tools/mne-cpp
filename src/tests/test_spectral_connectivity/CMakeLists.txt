@@ -38,6 +38,7 @@ mne_add_test(${PROJECT_NAME}
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
         mne-cpp-test-data/Result/Connectivity)
+target_compile_definitions(${PROJECT_NAME} PRIVATE CONNECTIVITY_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
