@@ -12,7 +12,7 @@ Trace view in an SDL3 window, without Qt: the views and software renderer of mne
 
 <ExampleFacts name="ex_viz_sdl" />
 
-**Libraries:** [Visualization (SDL)](../../api/viz-sdl/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
+**Libraries:** [Visualization (SDL)](../../api/viz-sdl/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -24,7 +24,7 @@ The channels panel shows the item lists of the channel selection: its groups, th
 
 With --browser the window shows the complete raw-data browser, TraceBrowserClient: the traces with the channel labels, the time ruler, the overview bar and the scroll bars, all drawn into one GPU frame.
 
-Usage: ex_viz_sdl [--browser &#124; --panel [projectors&#124;compensator&#124;average&#124;spectrum&#124;channels]] [--frames N]; with --frames the example renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display). With MNE_CPP_FIGURE_DIR set and without --frames it opens no window: it draws the raw-data browser, the average and spectrum figures and the projectors panel offscreen with the software renderer and saves them there.
+Usage: ex_viz_sdl [--browser &#124; --panel [projectors&#124;compensator&#124;average&#124;spectrum&#124;channels]] [--frames N]; with --frames the example renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display). With MNE_CPP_FIGURE_DIR set and without --frames it opens no window: it draws the raw-data browser, the average and spectrum figures and the projectors panel offscreen with the software renderer and saves them there. The spectra are Welch estimates of synthetic EEG with an alpha rhythm at 9.8 Hz; the example prints where their peaks are.
 
 ## Results
 
@@ -111,7 +111,8 @@ The documented classes this example uses most:
  * Usage: ex_viz_sdl [--browser | --panel [projectors|compensator|average|spectrum|channels]] [--frames N]; with --frames the example
  * renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display). With MNE_CPP_FIGURE_DIR set and without
  * --frames it opens no window: it draws the raw-data browser, the average and spectrum figures and the projectors panel
- * offscreen with the software renderer and saves them there.
+ * offscreen with the software renderer and saves them there. The spectra are Welch estimates of synthetic EEG with an alpha
+ * rhythm at 9.8 Hz; the example prints where their peaks are.
  */
 
 //=============================================================================================================
@@ -119,6 +120,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
 #include <mne/viz/backends/sdl/viz_sdl.h>
 #include <mne/viz/viz.h>
@@ -141,6 +143,7 @@ The documented classes this example uses most:
 #include <cstring>
 #include <memory>
 #include <numbers>
+#include <random>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -216,7 +219,7 @@ int run_average_layout(Host& host, const TextMetrics& metrics)
         AverageLayoutFigure::Channel tile;
         tile.name = channel.ch_name;
         tile.number = i;
-        tile.position = {1.6 * column, -1.2 * row};
+        tile.position = {0.8 * column, -0.45 * row}; // a 120 x 60 tile every 128 x 72 scene units, no space to spare
         selection.push_back(std::move(tile));
     }
     info->nchan = kSensors;
@@ -242,8 +245,9 @@ int run_average_layout(Host& host, const TextMetrics& metrics)
 
 //=============================================================================================================
 /**
- * Shows the spectra of eight synthetic channels with an alpha peak through FigureView: the wheel scrolls the rows,
- * the pointer reads out a bin and a double click freezes the spectra.
+ * Shows the spectra of eight synthetic channels with an alpha rhythm through FigureView: the wheel scrolls the rows,
+ * the pointer reads out a bin and a double click freezes the spectra. The spectra are Welch estimates of 60 s of data,
+ * as MNE-Python's compute_psd(method="welch") gives them.
  *
  * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] metrics   Metrics of the fonts the host draws with.
@@ -254,33 +258,69 @@ template<typename Host>
 int run_spectrum(Host& host, const TextMetrics& metrics)
 {
     constexpr int kSpectrumChannels = 8;
-    constexpr int kBins = 256;
+    constexpr double kSpectrumSfreq = 100.0; // EEG resampled to 100 Hz: the figure's grid falls on 10, 20, 30 and 40 Hz
+    constexpr double kAlpha = 9.8;           // Hz
+    constexpr int kSeconds = 60;
+    // 60 s per channel: an AR(1) background, which falls as 1/f^2 above a few Hz, over white noise, and an alpha rhythm
+    // at 9.8 Hz of 0.5 uV in EEG 1 to 4 uV in EEG 8
+    const int samples = kSeconds * static_cast<int>(kSpectrumSfreq);
+    Eigen::MatrixXd data(kSpectrumChannels, samples);
+    std::mt19937 generator(42);
+    const auto uniform = [&generator] {
+        return 2.0 * (static_cast<double>(generator()) + 0.5) / 4294967296.0 - 1.0; // the same numbers on every platform
+    };
+    for (int i = 0; i < kSpectrumChannels; ++i) {
+        double background = 0.0;
+        for (int s = 0; s < samples; ++s) {
+            background = 0.95 * background + 2e-6 * uniform();
+            const double t = s / kSpectrumSfreq;
+            data(i, s) = background + 1e-6 * uniform() + 0.5e-6 * (1.0 + i) * std::sin(2.0 * std::numbers::pi * kAlpha * t + i);
+        }
+    }
+
     //! [spectrum_panel_usage]
+    // Welch's PSD with 5 s Hann segments overlapping by half: 0.2 Hz bins, as compute_psd(method="welch", n_fft=500)
+    const mne::Spectrum psd = mne::Spectrum::welch(data, kSpectrumSfreq, 500, 0.5, mne::Spectrum::Hann);
+    const Eigen::MatrixXd decibels = 10.0 * (psd.matPsd.array() / 1e-12).log10().matrix(); // dB re 1 uV^2/Hz
     auto info = std::make_shared<mne::Info>();
-    info->sfreq = kSfreq;
-    Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
+    info->sfreq = kSpectrumSfreq;
     for (int i = 0; i < kSpectrumChannels; ++i) {
         mne::ChannelInfo channel;
         channel.ch_name = "EEG " + std::to_string(i + 1);
         info->chs.push_back(channel);
         info->ch_names.push_back(channel.ch_name);
-        // 1/f background in dB with an alpha peak that grows towards the back of the head
-        for (int bin = 0; bin < kBins; ++bin) {
-            const double frequency = bin * (kSfreq / 2.0) / (kBins - 1);
-            spectra(i, bin) = -10.0 * std::log10(frequency + 1.0) + (1.0 + i) * std::exp(-std::pow((frequency - 10.0) / 1.5, 2));
-        }
     }
     info->nchan = kSpectrumChannels;
 
     SpectrumPanel panel;
     panel.init(info, SpectrumTable::Scale::Linear);
-    panel.add_data(spectra);
-    panel.set_boundaries(1.0f, 60.0f);
+    panel.add_data(decibels);
+    panel.set_boundaries(1.0f, 45.0f);
+    //! [spectrum_panel_usage]
+
+    // The alpha peak of each channel, searched between 7 and 13 Hz (bins 35 to 65), and how far it rises above the
+    // background 2 Hz to either side
+    double lowest = kSpectrumSfreq;
+    double highest = 0.0;
+    double weakest = 1e9;
+    double strongest = -1e9;
+    for (int i = 0; i < kSpectrumChannels; ++i) {
+        Eigen::Index peak = 0;
+        const double top = decibels.row(i).segment(35, 31).maxCoeff(&peak);
+        const Eigen::Index bin = 35 + peak;
+        const double rise = top - 0.5 * (decibels(i, bin - 10) + decibels(i, bin + 10));
+        lowest = std::min(lowest, psd.vecFreqs[bin]);
+        highest = std::max(highest, psd.vecFreqs[bin]);
+        weakest = std::min(weakest, rise);
+        strongest = std::max(strongest, rise);
+    }
+    std::printf("Welch PSD of %d s at %g Hz in %.2f Hz bins: alpha peak at %.2f to %.2f Hz in EEG 1-%d (put in at %.1f Hz), "
+                "%.1f to %.1f dB above the background 2 Hz away\n",
+                kSeconds, kSpectrumSfreq, psd.vecFreqs[1] - psd.vecFreqs[0], lowest, highest, kSpectrumChannels, kAlpha, weakest, strongest);
 
     FigureView view(*panel.figure());
     view.set_text_metrics(&metrics);
     return host.run(view);
-    //! [spectrum_panel_usage]
 }
 
 //=============================================================================================================
@@ -514,19 +554,27 @@ int save_figures()
 {
     const FontTextMetrics metrics(FontLibrary::shared());
     FigureHost browser(1200, 720, "raw_browser",
-                       "TraceBrowserClient, the raw-data browser of the SDL window: the first 10 s and 12 of the 32 channels of a synthetic recording "
-                       "(alpha-like oscillations of 6 to 18.4 Hz, spikes every 2 s on every fourth channel), EEG 6 marked bad, "
-                       "the events every 2 s, a blink annotation, the time ruler and the overview bar.");
-    FigureHost average(900, 640, "average_layout",
-                       "AverageLayoutFigure through FigureView: a synthetic auditory response from -100 to 400 ms at a 4 x 4 grid of "
-                       "EEG sensors, an N100-like deflection at 100 ms that grows from 5 uV in the top row to 20 uV in the bottom row and a "
-                       "positive wave of 3 uV at 300 ms; EEG 6 is bad and drawn faded.");
+                       "TraceBrowserClient, the raw-data browser of the SDL window: 0 to 10 s (time ruler in seconds) of EEG 1 to "
+                       "EEG 12 of a synthetic 32-channel recording at 1 kHz, sinusoids of 6 Hz (EEG 1) to 10.4 Hz (EEG 12) with spikes "
+                       "every 2 s on EEG 1, 5 and 9, drawn at the default scale of 40 uV without an amplitude axis; EEG 6 marked bad, "
+                       "the events 2, 3, 1 and 2 at 2, 4, 6 and 8 s, a blink annotation from 5 to 6.5 s and, at the bottom, the "
+                       "overview bar of all 60 s.");
+    FigureHost average(1000, 560, "average_layout",
+                       "AverageLayoutFigure through FigureView: a synthetic auditory response at 16 EEG sensors in a 4 x 4 grid (EEG 1-4 "
+                       "the top row, EEG 13-16 the bottom row). Each tile spans -100 to 400 ms; the red vertical line marks the stimulus "
+                       "(0 ms), the red horizontal line 0 uV, and the top and bottom edges of a tile are +25 and -25 uV (the figure draws "
+                       "no tick labels). A negative N100-like deflection at 100 ms grows from 5 uV in the top row to 20 uV in the bottom "
+                       "row, followed by a positive wave of 3 uV at 300 ms; EEG 6 is bad and drawn faded.");
     FigureHost spectrum(800, 1140, "spectrum",
-                        "SpectrumFigure through FigureView: spectra of eight synthetic channels up to 60 Hz, a 1/f background in dB "
-                        "with an alpha peak at 10 Hz that grows from EEG 1 to EEG 8.");
+                        "SpectrumFigure through FigureView: Welch power spectral density (5 s Hann segments, 50 % overlap, 0.2 Hz bins) "
+                        "of 60 s of eight synthetic EEG channels sampled at 100 Hz, 1 to 45 Hz with grid lines at 10, 20, 30 and 40 Hz. "
+                        "Each row is in dB re 1 uV^2/Hz, scaled to its own range (the figure draws no power axis): a background falling "
+                        "with frequency and the alpha peak at 9.8 Hz, one bin left of the 10 Hz line, about 8 dB above the background "
+                        "2 Hz away in EEG 1, growing to about 25 dB in EEG 8.");
     FigureHost projectors(420, 360, "projectors_panel",
-                          "ProjectorsPanel through FormView, the toolkit-free view of any SettingsForm: four projectors, "
-                          "PCA-v2 (axial) switched off.");
+                          "ProjectorsPanel through FormView, the toolkit-free view of any SettingsForm: the check boxes of four SSP "
+                          "projectors (average EEG reference, PCA-v1 planar, PCA-v2 axial and an ECG projector), all on except "
+                          "PCA-v2 (axial), and Enable all.");
     const int written = run_browser(browser, metrics) + run_panel(average, "average", metrics) + run_panel(spectrum, "spectrum", metrics) +
         run_panel(projectors, "projectors", metrics);
     std::printf("Saved %d figures of the SDL3 example's views, drawn offscreen by the software renderer of mne_viz\n", written);

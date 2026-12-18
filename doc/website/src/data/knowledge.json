@@ -2231,6 +2231,7 @@
       "libraries": [
         "viz_sdl",
         "viz",
+        "dsp",
         "io",
         "core"
       ],
