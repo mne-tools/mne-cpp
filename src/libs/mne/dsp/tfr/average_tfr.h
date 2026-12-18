@@ -40,6 +40,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/error.h>
 #include <mne/dsp/dsp_global.h>
 
 //=============================================================================================================
@@ -194,6 +195,35 @@ private:
 class DSPSHARED_EXPORT EpochsTFR
 {
 public:
+    //=========================================================================================================
+    /**
+     * Build the power of epochs from an array and an info, as mne.time_frequency.EpochsTFRArray: method
+     * "unknown", data type "TFR", the sampling frequency of the info and, for what is not given, MNE-Python's
+     * defaults: one event with id 1 every n_times samples (at n_times, 2 n_times, ...), the event ids "<id>" of the
+     * distinct ids of the events, the selection 0, ..., n_epochs - 1 and a drop log that marks every event not
+     * selected IGNORED.
+     *
+     * @param[in] info       Measurement info of the channels: one channel per channel of each epoch.
+     * @param[in] data       Per epoch, per channel n_freqs × n_times (power).
+     * @param[in] times      Time axis in seconds: one time per column of the data.
+     * @param[in] freqs      Frequency axis in Hz: one frequency per row of the data.
+     * @param[in] events     Sample, previous value and event id of each epoch; empty for the defaults.
+     * @param[in] eventId    Event names and their ids; empty for the defaults.
+     * @param[in] selection  Index of each epoch among the events of the original data; empty for the defaults.
+     * @param[in] dropLog    Why each event of the original data was dropped; empty for the defaults.
+     * @return The power of the epochs, or ErrorCode::InvalidArgument if there is no info or the shapes do not agree.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<EpochsTFR> fromArray(std::shared_ptr<const mne::Info> info,
+                                                       std::vector<std::vector<Eigen::MatrixXd>> data,
+                                                       Eigen::RowVectorXd times,
+                                                       Eigen::RowVectorXd freqs,
+                                                       Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events = {},
+                                                       std::vector<std::pair<std::string, std::int64_t>> eventId = {},
+                                                       std::vector<std::int64_t> selection = {},
+                                                       std::vector<std::vector<std::string>> dropLog = {});
+
     /** @return The mean power over the epochs, as EpochsTFR.average(): nave the number of epochs. */
     AverageTFR average() const;
 

@@ -504,6 +504,7 @@ Expected<SpectrumOrEpochs> mne::read_spectrum(const std::filesystem::path& path)
         spectrum.info = *std::move(info);
         spectrum.method = text_of(*state, "method", "unknown");
         spectrum.dataType = text_of(*state, "data_type", "Power Spectrum");
+        spectrum.instType = text_of(*state, "inst_type_str", "Epochs");
         spectrum.sfreq = sfreq != nullptr ? sfreq->toDouble() : spectrum.info->sfreq;
         read_epochs_state(*state, spectrum);
         return spectrum;
@@ -549,9 +550,16 @@ Expected<void> mne::write_spectrum(const std::filesystem::path& path, const Epoc
             return invalid("the PSD of an epoch does not match the frequencies or the other epochs");
         }
     }
-    H5ioValue state = spectrum_state_base(nullptr, &spectrum.epochPsd, spectrum.vecFreqs, *spectrum.info, spectrum.method, "Epochs", spectrum.dataType, spectrum.sfreq);
+    H5ioValue state = spectrum_state_base(nullptr, &spectrum.epochPsd, spectrum.vecFreqs, *spectrum.info, spectrum.method, spectrum.instType, spectrum.dataType, spectrum.sfreq);
     state.insert("nave", H5ioValue::none());
     write_epochs_state(state, spectrum);
+    // An EpochsSpectrumArray made without events keeps None for them, as does MNE-Python
+    if (spectrum.events.rows() == 0) {
+        state.insert("events", H5ioValue::none());
+    }
+    if (spectrum.eventId.empty()) {
+        state.insert("event_id", H5ioValue::none());
+    }
     return write_h5io(path, state, kTitle);
 }
 

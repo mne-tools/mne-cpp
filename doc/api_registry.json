@@ -21793,8 +21793,9 @@
       {
         "python": "mne.time_frequency.EpochsSpectrumArray",
         "status": "partial",
-        "mne_cpp": "EpochsSpectrum",
-        "note": "filled member by member, not from an array and an info in one call"
+        "mne_cpp": "EpochsSpectrum::fromArray()",
+        "note": "power spectra only: no complex (Fourier) data, taper or segment dimension, or weights",
+        "test": "test_dsp_tfr_io_python"
       },
       {
         "python": "mne.time_frequency.EpochsTFR",
@@ -21807,8 +21808,9 @@
       {
         "python": "mne.time_frequency.EpochsTFRArray",
         "status": "partial",
-        "mne_cpp": "EpochsTFR",
-        "note": "filled member by member, not from an array and an info in one call"
+        "mne_cpp": "EpochsTFR::fromArray()",
+        "note": "power only: no complex data, taper dimension, metadata or weights",
+        "test": "test_dsp_tfr_io_python"
       },
       {
         "python": "mne.time_frequency.RawTFR",

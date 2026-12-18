@@ -219,9 +219,11 @@
     },
     "test_dsp_tfr_io_python": {
       "generators": [
+        "src/tests/test_dsp_tfr_io_python/data/make_array_oracle.py",
         "src/tests/test_dsp_tfr_io_python/data/make_tfr_oracle.py"
       ],
       "fixtures": {
+        "src/tests/test_dsp_tfr_io_python/data/array_oracle.json": "aa80034a8469d2cc12494545da8c05e4afeb0057e0e911f1a7c944c3520ace87",
         "src/tests/test_dsp_tfr_io_python/data/average-tfr.h5": "148c1fbaa723de5add8370c0db38fb4c0aad59adcbc1d9a073a986b1fdf622c7",
         "src/tests/test_dsp_tfr_io_python/data/averages.h5": "fb5b343457ed690e50c2e36407a0dfe4311486af6f55e9a76fd58fa7d743b5cd",
         "src/tests/test_dsp_tfr_io_python/data/conditions-tfr.h5": "51618f6604d62dd135d12adf2a8d9d5c5deca9566fdcd8536c98cc36f4190282",
@@ -229,17 +231,21 @@
         "src/tests/test_dsp_tfr_io_python/data/csd_binned.h5": "a7620f9775b849e71be13863d4db8325bef5f92443c7ef8809a2c12b2bdc4222",
         "src/tests/test_dsp_tfr_io_python/data/epochs-spectrum.h5": "9bb9ec787b7e0c993c6e89cae2f60f7d447e532d0c79da761907006271499924",
         "src/tests/test_dsp_tfr_io_python/data/epochs-tfr.h5": "c8d29ff0011e3405f8b2eabe53712d8f2be80a856caa188a4441466e21e072d6",
+        "src/tests/test_dsp_tfr_io_python/data/epochs_array-spectrum.h5": "60ce648bead687fbd912016647b30d7b8e193bb3622a2bf51d487b23ff646128",
+        "src/tests/test_dsp_tfr_io_python/data/epochs_array-tfr.h5": "a4579e6422d8c3c414bd982d06be130dd18480fe15cf9ad2d0772ed0f8a0e8ef",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_average-tfr.h5": "265c10317b393e18f70080f704662ba99ac63db9269763d55db494799481095a",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_conditions-tfr.h5": "32b9fdc942a704ad6fcd1d84464392b4dd08e5066c6cd2e490bd692d936e72e7",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd.h5": "49d561e2ecd91b4658e414b65fec18a0747970410ab154094739308d02872fd0",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_csd_binned.h5": "f53831a7b278f9f9c7f127b92956de0b9c91be9b785b7f9461898aeb6d958935",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-spectrum.h5": "4440915952fc0f8a37c7cef6d78d386f4caf226805d211df8e50c21d9761a9ec",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs-tfr.h5": "14d5730a12931cd5d48142ddec3d14826b39ed1fa84ccafa5d36cb8adee2cad2",
+        "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_array-spectrum.h5": "5223070bf9e4afbbc7498f14ae39866d35a0999a5baa0932f340b13836d5bf76",
+        "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_array-tfr.h5": "c0cbc53c0e5c370024de496dc85d97b280d701df223728cc014636cdcc7f96c5",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-spectrum.h5": "b85afe07638e099c815f17fc88cf037df95d958691924b6acc7542b83ba924fd",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_epochs_average-tfr.h5": "f4faa29825913583fdfe768cee9594f9e90f468d036311dddbca4b66ae532631",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-spectrum.h5": "93659d6f4b84b67eb6fcbb87f59c6dc60bec6c4afdb0053bbdd6ac2e06d87db9",
         "src/tests/test_dsp_tfr_io_python/data/mnecpp_raw-tfr.h5": "24d0f3292dcb346c994d5e994c79d1becf62fef1506fe37bbb98dcda17459c37",
-        "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json": "5e0976fc2e4f61b71db144af4d16e032e62b6f39a4d18252912a13ef15be9349",
+        "src/tests/test_dsp_tfr_io_python/data/mnecpp_written_oracle.json": "2b6e896337c2232533e834d362c2b30084a7259d2e476810f16a34bdc8ecd166",
         "src/tests/test_dsp_tfr_io_python/data/raw-spectrum.h5": "4c3f85ce0886101425db62c95357874c59daa9908fb947717ea3ced807f322a9",
         "src/tests/test_dsp_tfr_io_python/data/raw-tfr.h5": "a50c20eaa0726c14af207a17dfb679e359bac0627a607899deb931ed9ab8052a",
         "src/tests/test_dsp_tfr_io_python/data/tfr_oracle.json": "74f139a80b4481d09f5ee484b15b3c3e65baf7366d13811fd02bd02103a19af5"

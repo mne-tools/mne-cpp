@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Tests read_tfrs, read_spectrum, read_csd and their writers against MNE-Python 1.13.2.
+ * @brief    Tests read_tfrs, read_spectrum, read_csd, their writers and the epochs arrays against MNE-Python 1.13.2.
  *
  * The expected values were generated with MNE-Python 1.13.2 (data/make_tfr_oracle.py, tfr_oracle.json): the
  * AverageTFR, EpochsTFR, RawTFR, write_tfrs file, Spectrum, EpochsSpectrum and cross-spectral densities of
@@ -16,6 +16,9 @@
  * MNE-Python's average() of the epochs objects (averages.h5). The files MNE-CPP writes were read back by MNE-Python
  * (make_tfr_oracle.py --verify, mnecpp_written_oracle.json). What MNE-CPP reads or writes unchanged is compared
  * bit for bit; what it computes on the machine the test runs on (average()) within kTolerance of the largest value.
+ * EpochsSpectrum::fromArray and EpochsTFR::fromArray are compared with mne.time_frequency.EpochsSpectrumArray and
+ * EpochsTFRArray of the same arrays, whose expected values were generated with MNE-Python 1.13.2
+ * (data/make_array_oracle.py, array_oracle.json).
  */
 
 //=============================================================================================================
@@ -43,6 +46,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -57,6 +61,7 @@
 #include <format>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -228,7 +233,11 @@ std::string check_info(const Info& info, const JSONObject& o)
 template<class Epochs>
 std::string check_events(const Epochs& e, const JSONObject& o)
 {
-    const JSONArray& events = o["events"].to_array();
+    // An EpochsSpectrumArray made without events has None for its events and event_id
+    if (o["events"].is_null() != (e.events.rows() == 0) || o["event_id"].is_null() != e.eventId.empty()) {
+        return "the events or event_id differ in being given";
+    }
+    const JSONArray events = o["events"].is_null() ? JSONArray() : o["events"].to_array();
     if (e.events.size() != std::ssize(events)) {
         return "the events differ";
     }
@@ -237,7 +246,7 @@ std::string check_events(const Epochs& e, const JSONObject& o)
             return "the events differ";
         }
     }
-    const JSONObject& ids = o["event_id"].to_object();
+    const JSONObject ids = o["event_id"].is_null() ? JSONObject() : o["event_id"].to_object();
     if (e.eventId.size() != ids.size()) {
         return "event_id differs";
     }
@@ -289,7 +298,7 @@ std::string check_tfr(const EpochsTFR& tfr, const JSONObject& o)
     for (const auto& epoch : tfr.epochData) {
         all.insert(all.end(), epoch.begin(), epoch.end());
     }
-    if (o["class"].to_string() != "EpochsTFR" || o["method"].to_string() != tfr.method || o["data_type"].to_string() != tfr.dataType || o["sfreq"].to_double() != tfr.sfreq) {
+    if ((o["class"].to_string() != "EpochsTFR" && o["class"].to_string() != "EpochsTFRArray") || o["method"].to_string() != tfr.method || o["data_type"].to_string() != tfr.dataType || o["sfreq"].to_double() != tfr.sfreq) {
         return "class, method, data_type or sfreq differ";
     }
     if (o["data"].to_object()["sha256"].to_string() != sha_of(all) || !same_row(tfr.vecFreqs, o["freqs"]) || !same_row(tfr.vecTimes, o["times"])) {
@@ -327,8 +336,8 @@ std::string check_spectrum(const Spectrum& s, const JSONObject& o)
 
 std::string check_spectrum(const EpochsSpectrum& s, const JSONObject& o)
 {
-    if (o["class"].to_string() != "EpochsSpectrum" || o["method"].to_string() != s.method || o["data_type"].to_string() != s.dataType || o["sfreq"].to_double() != s.sfreq) {
-        return "class, method, data_type or sfreq differ";
+    if (o["class"].to_string() != "EpochsSpectrum" || o["method"].to_string() != s.method || o["data_type"].to_string() != s.dataType || o["inst_type_str"].to_string() != s.instType || o["sfreq"].to_double() != s.sfreq) {
+        return "class, method, data_type, inst_type_str or sfreq differ";
     }
     if (sha_of(s.epochPsd) != o["data"].to_object()["sha256"].to_string() || !same_row(s.vecFreqs, o["freqs"])) {
         return "the PSD or frequencies differ";
@@ -454,6 +463,64 @@ std::string check_file(const std::filesystem::path& path, const JSONValue& o)
     return check_csd(read_csd(path).value(), o.to_object());
 }
 
+/** EpochsSpectrum::fromArray and EpochsTFR::fromArray of the closed forms of make_array_oracle.py. */
+struct Arrays
+{
+    EpochsSpectrum spectrum;
+    EpochsTFR tfr;
+    EpochsTFR selected;
+};
+
+Arrays arrays_as_make_array_oracle()
+{
+    const std::shared_ptr<const Info> info = std::get<EpochsSpectrum>(read_spectrum(kData / "epochs-spectrum.h5").value()).info;
+    std::vector<Eigen::MatrixXd> spectra(4, Eigen::MatrixXd(5, 6));
+    Eigen::RowVectorXd freqs(6);
+    for (int f = 0; f < 6; ++f) {
+        freqs[f] = 2.0 * (f + 1);
+        for (int e = 0; e < 4; ++e) {
+            for (int c = 0; c < 5; ++c) {
+                spectra[static_cast<std::size_t>(e)](c, f) = (1.0 + e + 2.0 * c) / (1.0 + f) * 1e-24;
+            }
+        }
+    }
+    std::vector<std::vector<Eigen::MatrixXd>> power(3, std::vector<Eigen::MatrixXd>(5, Eigen::MatrixXd(4, 7)));
+    Eigen::RowVectorXd times(7);
+    Eigen::RowVectorXd tfrFreqs(4);
+    for (int t = 0; t < 7; ++t) {
+        times[t] = static_cast<double>(t - 2) * 0.01;
+    }
+    for (int f = 0; f < 4; ++f) {
+        tfrFreqs[f] = 3.0 * (f + 2);
+    }
+    for (std::size_t e = 0; e < 3; ++e) {
+        for (std::size_t c = 0; c < 5; ++c) {
+            for (int f = 0; f < 4; ++f) {
+                for (int t = 0; t < 7; ++t) {
+                    power[e][c](f, t) = (1.0 + static_cast<double>(e) + 2.0 * static_cast<double>(c) + 3.0 * f) / (1.0 + t) * 1e-22;
+                }
+            }
+        }
+    }
+    Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events(3, 3);
+    events << 100, 0, 1, 250, 0, 3, 400, 0, 1;
+    return {EpochsSpectrum::fromArray(spectra, info, freqs).value(), EpochsTFR::fromArray(info, power, times, tfrFreqs).value(), EpochsTFR::fromArray(info, power, times, tfrFreqs, events, {}, {1, 2, 4}).value()};
+}
+
+/** @return A JSON array of arrays of numbers as a matrix. */
+Eigen::MatrixXd matrix_of(const JSONValue& value)
+{
+    const JSONArray rows = value.to_array();
+    Eigen::MatrixXd out(std::ssize(rows), rows.empty() ? 0 : std::ssize(rows.first().to_array()));
+    for (Eigen::Index r = 0; r < out.rows(); ++r) {
+        const std::vector<double> row = doubles_of(rows[static_cast<std::size_t>(r)]);
+        for (Eigen::Index c = 0; c < out.cols(); ++c) {
+            out(r, c) = row[static_cast<std::size_t>(c)];
+        }
+    }
+    return out;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -469,6 +536,8 @@ public:
     void writesFilesMNEPythonReads();
     void refusesOtherFiles();
     void refusesDamagedObjects();
+    void buildsArraysAsMNEPython();
+    void refusesArraysThatDoNotFit();
 };
 
 //=============================================================================================================
@@ -526,12 +595,15 @@ void TestDspTfrIOPython::writesFilesMNEPythonReads()
         MNE_VERIFY(write_spectrum(out / "mnecpp_epochs_average-spectrum.h5", epochsSpectrum.average()).has_value());
         MNE_VERIFY(write_csd(out / "mnecpp_csd.h5", read_csd(kData / "csd.h5").value()).has_value());
         MNE_VERIFY(write_csd(out / "mnecpp_csd_binned.h5", read_csd(kData / "csd_binned.h5").value()).has_value());
+        const Arrays arrays = arrays_as_make_array_oracle();
+        MNE_VERIFY(write_spectrum(out / "mnecpp_epochs_array-spectrum.h5", arrays.spectrum).has_value());
+        MNE_VERIFY(write_tfr(out / "mnecpp_epochs_array-tfr.h5", arrays.tfr).has_value());
 
         // MNE-CPP still writes the committed files, MNE-Python read from them what MNE-CPP holds, and MNE-CPP
         // reads them back
         const JSONDocument written = load("mnecpp_written_oracle.json");
         const JSONObject& files = written.object()["files"].to_object();
-        MNE_COMPARE(files.size(), std::size_t{10});
+        MNE_COMPARE(files.size(), std::size_t{12});
         for (const auto& member : files) {
             const std::string& name = member.key();
             // The averages are computed here, so they may differ in the last bits between machines: the committed
@@ -681,4 +753,81 @@ void TestDspTfrIOPython::refusesDamagedObjects()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspTfrIOPython, MNE_TEST(readsMNEPythonFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherFiles), MNE_TEST(refusesDamagedObjects))
+void TestDspTfrIOPython::buildsArraysAsMNEPython()
+{
+    try {
+        // The expected values were generated with MNE-Python 1.13.2 (data/make_array_oracle.py, array_oracle.json):
+        // mne.time_frequency.EpochsSpectrumArray and EpochsTFRArray of closed-form arrays on the info of five sample
+        // channels, with MNE-Python's defaults for what is not given (no events for the spectra; events every
+        // n_times samples, event ids, selection and drop log for the power) and their average(). fromArray() holds
+        // the same values, axes, events and descriptions; MNE-CPP reads MNE-Python's files of them as the same; the
+        // averages, computed here, agree within kTolerance of the largest value.
+        const JSONDocument oracle = load("array_oracle.json");
+        const JSONObject& files = oracle.object()["files"].to_object();
+        const JSONObject& selection = oracle.object()["selection"].to_object();
+        const Arrays arrays = arrays_as_make_array_oracle();
+        const JSONObject& spectrum = files["epochs_array-spectrum.h5"].to_object();
+        const JSONObject& tfr = files["epochs_array-tfr.h5"].to_object();
+        std::string diff = check_spectrum(arrays.spectrum, spectrum);
+        MNE_VERIFY2(diff.empty(), ("EpochsSpectrum::fromArray: " + diff).c_str());
+        diff = check_tfr(arrays.tfr, tfr);
+        MNE_VERIFY2(diff.empty(), ("EpochsTFR::fromArray: " + diff).c_str());
+        diff = check_tfr(arrays.selected, selection);
+        MNE_VERIFY2(diff.empty(), ("EpochsTFR::fromArray with events and selection: " + diff).c_str());
+        for (const auto& member : files) {
+            diff = check_file(kData / member.key(), member.value());
+            MNE_VERIFY2(diff.empty(), (member.key() + ": " + diff).c_str());
+        }
+        MNE_COMPARE(std::get<EpochsSpectrum>(read_spectrum(kData / "epochs_array-spectrum.h5").value()).instType, std::string("Array"));
+
+        const Spectrum average = arrays.spectrum.average();
+        const JSONObject& a = spectrum["average"].to_object();
+        MNE_COMPARE(average.instType, a["inst_type_str"].to_string());
+        const double psdError = relative_error(average.matPsd, matrix_of(a["values"]));
+        double tfrError = 0.0;
+        for (const auto& [made, o] : {std::pair{&arrays.tfr, &tfr}, std::pair{&arrays.selected, &selection}}) {
+            const AverageTFR avg = made->average();
+            const JSONObject& expected = (*o)["average"].to_object();
+            MNE_COMPARE(avg.instType, expected["inst_type_str"].to_string());
+            MNE_COMPARE(avg.comment, expected["comment"].to_string());
+            tfrError = std::max(tfrError, relative_error(flattened(avg.tfrData), matrix_of(expected["values"])));
+        }
+        MNE_VERIFY2(psdError <= kTolerance && tfrError <= kTolerance, std::format("average() differs by {:.3g} (spectra) and {:.3g} (power)", psdError, tfrError).c_str());
+        std::printf("EpochsSpectrumArray and EpochsTFRArray: values, axes, events and descriptions identical; average() within %.3g and %.3g\n", psdError, tfrError);
+    } catch (const std::exception& e) {
+        MNE_FAIL(e.what());
+    }
+}
+
+//=============================================================================================================
+
+void TestDspTfrIOPython::refusesArraysThatDoNotFit()
+{
+    const Arrays arrays = arrays_as_make_array_oracle();
+    const auto code = [](const auto& made) -> std::optional<ErrorCode> {
+        return made ? std::nullopt : std::optional<ErrorCode>(made.error().code);
+    };
+    const EpochsSpectrum& s = arrays.spectrum;
+    const EpochsTFR& t = arrays.tfr;
+    MNE_COMPARE(code(EpochsSpectrum::fromArray(s.epochPsd, nullptr, s.vecFreqs)), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsSpectrum::fromArray(s.epochPsd, s.info, s.vecFreqs.head(5))), ErrorCode::InvalidArgument);
+    std::vector<Eigen::MatrixXd> fewerChannels = s.epochPsd;
+    fewerChannels.back() = fewerChannels.back().topRows(4).eval();
+    MNE_COMPARE(code(EpochsSpectrum::fromArray(fewerChannels, s.info, s.vecFreqs)), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsSpectrum::fromArray(s.epochPsd, s.info, s.vecFreqs, t.events)), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsTFR::fromArray(nullptr, t.epochData, t.vecTimes, t.vecFreqs)), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsTFR::fromArray(t.info, t.epochData, t.vecTimes.head(6), t.vecFreqs)), ErrorCode::InvalidArgument);
+    std::vector<std::vector<Eigen::MatrixXd>> missingChannel = t.epochData;
+    missingChannel[1].pop_back();
+    MNE_COMPARE(code(EpochsTFR::fromArray(t.info, missingChannel, t.vecTimes, t.vecFreqs)), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsTFR::fromArray(t.info, t.epochData, t.vecTimes, t.vecFreqs, t.events.topRows(2))), ErrorCode::InvalidArgument);
+    MNE_COMPARE(code(EpochsTFR::fromArray(t.info, t.epochData, t.vecTimes, t.vecFreqs, {}, {}, {0, 1})), ErrorCode::InvalidArgument);
+    // Given event ids and drop log are kept as they are
+    const EpochsTFR named = EpochsTFR::fromArray(t.info, t.epochData, t.vecTimes, t.vecFreqs, {}, {{"tone", 1}}, {}, {{}, {}, {}}).value();
+    MNE_COMPARE(named.eventId.front().first, std::string("tone"));
+    MNE_COMPARE(named.dropLog.size(), std::size_t{3});
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestDspTfrIOPython, MNE_TEST(readsMNEPythonFiles), MNE_TEST(writesFilesMNEPythonReads), MNE_TEST(refusesOtherFiles), MNE_TEST(refusesDamagedObjects), MNE_TEST(buildsArraysAsMNEPython), MNE_TEST(refusesArraysThatDoNotFit))

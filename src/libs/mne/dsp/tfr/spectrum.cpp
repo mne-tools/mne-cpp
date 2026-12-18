@@ -17,6 +17,7 @@
 #include "spectrum.h"
 
 #include "dpss.h"
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -245,6 +246,43 @@ Spectrum Spectrum::multitaper(const MatrixXd& matData,
 
 //=============================================================================================================
 
+Expected<EpochsSpectrum> EpochsSpectrum::fromArray(std::vector<MatrixXd> data,
+                                                   std::shared_ptr<const Info> info,
+                                                   RowVectorXd freqs,
+                                                   Matrix<std::int64_t, Dynamic, 3> events,
+                                                   std::vector<std::pair<std::string, std::int64_t>> eventId)
+{
+    if (info == nullptr) {
+        return fail(ErrorCode::InvalidArgument, "the spectra of epochs need the info of their channels");
+    }
+    const auto nChannels = static_cast<Index>(info->chs.size());
+    for (std::size_t e = 0; e < data.size(); ++e) {
+        if (data[e].rows() != nChannels || data[e].cols() != freqs.size()) {
+            return fail(ErrorCode::InvalidArgument, "the PSD of epoch {} is {} x {} for {} channels and {} frequencies", e, data[e].rows(), data[e].cols(), nChannels, freqs.size());
+        }
+    }
+    if (events.rows() != 0 && events.rows() != std::ssize(data)) {
+        return fail(ErrorCode::InvalidArgument, "{} events for {} epochs", events.rows(), data.size());
+    }
+    EpochsSpectrum spectrum;
+    spectrum.selection.resize(data.size());
+    for (std::size_t e = 0; e < data.size(); ++e) {
+        spectrum.selection[e] = static_cast<std::int64_t>(e);
+    }
+    spectrum.dropLog.resize(data.size());
+    spectrum.epochPsd = std::move(data);
+    spectrum.vecFreqs = std::move(freqs);
+    spectrum.sfreq = info->sfreq;
+    spectrum.info = std::move(info);
+    spectrum.method = "unknown";
+    spectrum.instType = "Array";
+    spectrum.events = std::move(events);
+    spectrum.eventId = std::move(eventId);
+    return spectrum;
+}
+
+//=============================================================================================================
+
 Spectrum EpochsSpectrum::average() const
 {
     Spectrum result;
@@ -252,7 +290,7 @@ Spectrum EpochsSpectrum::average() const
     result.info = info;
     result.method = method;
     result.sfreq = sfreq;
-    result.instType = "Epochs";
+    result.instType = instType;
     result.dataType = "Averaged Power Spectrum";
     result.nave = static_cast<int>(epochPsd.size());
     if (epochPsd.empty()) {

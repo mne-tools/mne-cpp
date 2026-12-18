@@ -35,6 +35,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/error.h>
 #include <mne/dsp/dsp_global.h>
 
 //=============================================================================================================
@@ -186,6 +187,28 @@ private:
 class DSPSHARED_EXPORT EpochsSpectrum
 {
 public:
+    //=========================================================================================================
+    /**
+     * Build the spectra of epochs from an array and an info, as mne.time_frequency.EpochsSpectrumArray: method
+     * "unknown", instType "Array", data type "Power Spectrum", the sampling frequency of the info, the selection
+     * 0, ..., n_epochs - 1 and an empty drop log. The events and event ids stay as given: none unless given, as
+     * in MNE-Python.
+     *
+     * @param[in] data     The PSD of each epoch, n_channels × n_freqs.
+     * @param[in] info     Measurement info of the channels: one channel per row of the data.
+     * @param[in] freqs    Frequency axis in Hz: one frequency per column of the data.
+     * @param[in] events   Sample, previous value and event id of each epoch; empty for none.
+     * @param[in] eventId  Event names and their ids; empty for none.
+     * @return The spectra, or ErrorCode::InvalidArgument if there is no info or the shapes do not agree.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<EpochsSpectrum> fromArray(std::vector<Eigen::MatrixXd> data,
+                                                            std::shared_ptr<const mne::Info> info,
+                                                            Eigen::RowVectorXd freqs,
+                                                            Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events = {},
+                                                            std::vector<std::pair<std::string, std::int64_t>> eventId = {});
+
     /** @return The mean PSD over the epochs, as EpochsSpectrum.average(): nave the number of epochs. */
     Spectrum average() const;
 
@@ -194,6 +217,7 @@ public:
     std::shared_ptr<const mne::Info> info;                     ///< Measurement info of the channels; null when not known.
     std::string method = "welch";                              ///< The estimator.
     std::string dataType = "Power Spectrum";                   ///< MNE-Python's description of the values.
+    std::string instType = "Epochs";                           ///< The data it came from ("Epochs", or "Array" from fromArray()). @since 3.0.0
     double sfreq = 0.0;                                        ///< Sampling frequency of the data in Hz.
     Eigen::Matrix<std::int64_t, Eigen::Dynamic, 3> events;     ///< Sample, previous value and event id of each epoch.
     std::vector<std::pair<std::string, std::int64_t>> eventId; ///< Event names and their ids.

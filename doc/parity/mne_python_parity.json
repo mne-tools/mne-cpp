@@ -5684,9 +5684,12 @@
   {
    "python": "mne.time_frequency.EpochsSpectrumArray",
    "api": [
-    "EpochsSpectrum"
+    "EpochsSpectrum::fromArray"
    ],
-   "differences": "the EpochsSpectrum is filled member by member, not from an array and an info in one call"
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ],
+   "differences": "it holds power spectra only: no complex (Fourier) data, taper or segment dimension, or weights"
   },
   {
    "python": "mne.time_frequency.EpochsTFR",
@@ -5701,9 +5704,12 @@
   {
    "python": "mne.time_frequency.EpochsTFRArray",
    "api": [
-    "EpochsTFR"
+    "EpochsTFR::fromArray"
    ],
-   "differences": "the EpochsTFR is filled member by member, not from an array and an info in one call"
+   "oracles": [
+    "test_dsp_tfr_io_python"
+   ],
+   "differences": "it holds power only: no complex data, taper dimension, metadata or weights"
   },
   {
    "python": "mne.time_frequency.RawTFR",

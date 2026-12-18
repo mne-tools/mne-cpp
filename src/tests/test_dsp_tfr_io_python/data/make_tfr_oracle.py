@@ -85,7 +85,9 @@ def info_summary(info):
 
 
 def epochs_entry(inst):
-    return {"events": np.asarray(inst.events).ravel().tolist(), "event_id": dict(inst.event_id),
+    # An EpochsSpectrumArray made without events keeps None for its events and event_id
+    return {"events": None if inst.events is None else np.asarray(inst.events).ravel().tolist(),
+            "event_id": None if inst.event_id is None else dict(inst.event_id),
             "selection": [int(s) for s in inst.selection], "drop_log": [list(d) for d in inst.drop_log]}
 
 

@@ -17,6 +17,7 @@
 #include "average_tfr.h"
 
 #include "dpss.h"
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -34,6 +35,7 @@
 #include <complex>
 #include <format>
 #include <numbers>
+#include <set>
 #include <vector>
 
 //=============================================================================================================
@@ -318,6 +320,77 @@ AverageTFR AverageTFR::multitaper(const MatrixXd& matData,
     }
 
     return result;
+}
+
+//=============================================================================================================
+
+Expected<EpochsTFR> EpochsTFR::fromArray(std::shared_ptr<const Info> info,
+                                         std::vector<std::vector<MatrixXd>> data,
+                                         RowVectorXd times,
+                                         RowVectorXd freqs,
+                                         Matrix<std::int64_t, Dynamic, 3> events,
+                                         std::vector<std::pair<std::string, std::int64_t>> eventId,
+                                         std::vector<std::int64_t> selection,
+                                         std::vector<std::vector<std::string>> dropLog)
+{
+    if (info == nullptr) {
+        return fail(ErrorCode::InvalidArgument, "the power of epochs needs the info of their channels");
+    }
+    const std::size_t nChannels = info->chs.size();
+    for (std::size_t e = 0; e < data.size(); ++e) {
+        if (data[e].size() != nChannels) {
+            return fail(ErrorCode::InvalidArgument, "epoch {} has {} channels, the info {}", e, data[e].size(), nChannels);
+        }
+        for (const MatrixXd& power : data[e]) {
+            if (power.rows() != freqs.size() || power.cols() != times.size()) {
+                return fail(ErrorCode::InvalidArgument, "a channel's power in epoch {} is {} x {} for {} frequencies and {} times", e, power.rows(), power.cols(), freqs.size(), times.size());
+            }
+        }
+    }
+    const auto nEpochs = std::ssize(data);
+    if ((events.rows() != 0 && events.rows() != nEpochs) || (!selection.empty() && std::ssize(selection) != nEpochs)) {
+        return fail(ErrorCode::InvalidArgument, "{} events and {} selected events for {} epochs", events.rows(), selection.size(), nEpochs);
+    }
+    // MNE-Python's EpochsTFR.__setstate__: an event with id 1 every n_times samples
+    if (events.rows() == 0) {
+        events.resize(nEpochs, 3);
+        for (Index e = 0; e < nEpochs; ++e) {
+            events(e, 0) = static_cast<std::int64_t>(times.size()) * (e + 1);
+            events(e, 1) = 0;
+            events(e, 2) = 1;
+        }
+    }
+    // _check_event_id(None, events): the distinct ids, named by their value
+    if (eventId.empty()) {
+        for (const std::int64_t id : std::set<std::int64_t>(events.col(2).begin(), events.col(2).end())) {
+            eventId.emplace_back(std::to_string(id), id);
+        }
+    }
+    if (selection.empty()) {
+        for (Index e = 0; e < nEpochs; ++e) {
+            selection.push_back(e);
+        }
+    }
+    if (dropLog.empty()) {
+        const std::int64_t last = selection.empty() ? 0 : *std::max_element(selection.begin(), selection.end()) + 1;
+        const std::set<std::int64_t> selected(selection.begin(), selection.end());
+        for (std::int64_t k = 0; k < std::max<std::int64_t>(events.rows(), last); ++k) {
+            dropLog.push_back(selected.contains(k) ? std::vector<std::string>() : std::vector<std::string>{"IGNORED"});
+        }
+    }
+    EpochsTFR tfr;
+    tfr.epochData = std::move(data);
+    tfr.vecTimes = std::move(times);
+    tfr.vecFreqs = std::move(freqs);
+    tfr.sfreq = info->sfreq;
+    tfr.info = std::move(info);
+    tfr.method = "unknown";
+    tfr.dataType = "TFR";
+    tfr.events = std::move(events);
+    tfr.eventId = std::move(eventId);
+    tfr.selection = std::move(selection);
+    tfr.dropLog = std::move(dropLog);
+    return tfr;
 }
 
 //=============================================================================================================
