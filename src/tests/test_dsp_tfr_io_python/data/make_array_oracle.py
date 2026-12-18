@@ -28,10 +28,18 @@ Run from this directory with the pinned reference environment: python make_array
 """
 
 import json
+import sys
+from pathlib import Path
 
+import mne
 import numpy as np
-from make_tfr_oracle import HERE, describe, mne  # also checks the reference environment
 from mne.time_frequency import EpochsSpectrumArray, EpochsTFRArray, read_spectrum, read_tfrs
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
+from reference import require_reference  # noqa: E402
+
+require_reference()
+from make_tfr_oracle import HERE, describe  # noqa: E402
 
 
 def spectra():
