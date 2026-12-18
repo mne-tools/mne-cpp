@@ -552,8 +552,8 @@ Spectra, time-frequency representations and cross-spectral densities.
 | `mne.time_frequency.AverageTFRArray` | partial | `AverageTFR` | — | differs: result struct only |
 | `mne.time_frequency.BaseTFR` | partial | `AverageTFR` | — | differs: no common TFR base class |
 | `mne.time_frequency.CrossSpectralDensity` | partial | `CrossSpectralDensity` | `test_dsp_cross_spectral_density` | differs: no picking of channels or frequencies, no mean or sum over frequencies |
-| `mne.time_frequency.EpochsSpectrumArray` | partial | `EpochsSpectrum` | — | differs: the EpochsSpectrum is filled member by member, not from an array and an info in one call |
-| `mne.time_frequency.EpochsTFRArray` | partial | `EpochsTFR` | — | differs: the EpochsTFR is filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.EpochsSpectrumArray` | partial | `EpochsSpectrum::fromArray` | `test_dsp_tfr_io_python` | differs: it holds power spectra only: no complex (Fourier) data, taper or segment dimension, or weights |
+| `mne.time_frequency.EpochsTFRArray` | partial | `EpochsTFR::fromArray` | `test_dsp_tfr_io_python` | differs: it holds power only: no complex data, taper dimension, metadata or weights |
 | `mne.time_frequency.RawTFR` | partial | `AverageTFR::morlet`, `read_tfrs()` | `test_dsp_tfr_io_python` | differs: an AverageTFR without nave; no channel operations, cropping or baseline |
 | `mne.time_frequency.RawTFRArray` | partial | `AverageTFR` | — | differs: result struct only |
 | `mne.time_frequency.Spectrum` | partial | `Spectrum` | `test_dsp_spectrum` | differs: no channel operations or topographic plots |
@@ -622,7 +622,7 @@ mne-connectivity: spectral, envelope and effective connectivity.
 | `mne_connectivity.SpectralConnectivity` | partial | `ConnectivityData` | — | differs: the result matrices of the metrics; no frequency axis object |
 | `mne_connectivity.degree` | partial | `ConnectivityNetwork::degree` | — | differs: per node of a thresholded network |
 | `mne_connectivity.envelope_correlation` | partial | `mne_analyze:analyze.connectivity.compute`; `AmplitudeEnvelopeCorrelation` | — | differs: pairwise and orthogonalized AEC; no absolute/log options |
-| `mne_connectivity.spectral_connectivity_epochs` | partial | `mne_analyze:analyze.connectivity.compute`; `Coherence`, `Coherency`, `ImagCoherence`, `PhaseLockingValue`, `PhaseLagIndex`, `WeightedPhaseLagIndex`, `UnbiasedSquaredPhaseLagIndex`, `DebiasedSquaredWeightedPhaseLagIndex`, `GrangerCausality`, `PartialDirectedCoherence`, `DirectedTransferFunction`, `ConnectivityData` | — | differs: bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacs) or faverage options; test_spectral_connectivity compares with reference values of mne-connectivity but does not name the call that made them |
+| `mne_connectivity.spectral_connectivity_epochs` | partial | `mne_analyze:analyze.connectivity.compute`; `Coherence`, `Coherency`, `ImagCoherence`, `PhaseLockingValue`, `PhaseLagIndex`, `WeightedPhaseLagIndex`, `UnbiasedSquaredPhaseLagIndex`, `DebiasedSquaredWeightedPhaseLagIndex`, `GrangerCausality`, `ConnectivityData` | `test_spectral_connectivity`, `test_connectivity_directed` | differs: bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity |
 | `mne_connectivity.symmetric_orth` | partial | `AmplitudeEnvelopeCorrelation` | — | differs: pairwise orthogonalization inside the orthogonalized AEC; no symmetric multivariate orthogonalization |
 | `mne_connectivity.vector_auto_regression` | partial | `MVARModel` | — | differs: the MVAR model of the Granger, PDC and DTF metrics |
 | `mne_connectivity.CoherencyDecomposition` | missing | — | — | no multivariate coherency decomposition |
