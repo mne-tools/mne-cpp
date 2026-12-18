@@ -670,6 +670,9 @@
       "test_browse_headless": {
         "qt_free": true
       },
+      "test_browse_scrolling": {
+        "qt_free": true
+      },
       "test_browse_window": {
         "qt_free": true
       },

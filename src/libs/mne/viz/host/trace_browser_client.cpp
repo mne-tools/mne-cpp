@@ -1053,6 +1053,108 @@ bool TraceBrowserClient::scrolling() const
 
 //=============================================================================================================
 
+bool TraceBrowserClient::samples_missing() const
+{
+    if (!m_overview || !m_overview->valid() || butterfly_mode() || m_order.source() == nullptr || m_overview->channels != m_order.source()->channel_count() ||
+        m_layout.traces.empty()) {
+        return false;
+    }
+    const int first = first_visible_sample();
+    const int last = std::min(first + visible_sample_count(), m_overview->first_sample + m_overview->sample_count);
+    const int heldFirst = m_order.first_sample();
+    const int heldEnd = heldFirst + m_order.sample_count();
+    return last > first && (m_order.sample_count() <= 0 || std::max(first, m_overview->first_sample) < heldFirst || last > heldEnd);
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::draw_stand_in(Canvas& canvas) const
+{
+    const TraceOverview& overview = *m_overview;
+    const Rect& traces = m_layout.traces;
+    const double spp = view().samples_per_pixel();
+    const int rows = view().visible_rows();
+    if (spp <= 0.0 || rows <= 0) {
+        return;
+    }
+    const double lane = traces.height / rows;
+    const int heldFirst = m_order.first_sample();
+    const int heldEnd = m_order.sample_count() > 0 ? heldFirst + m_order.sample_count() : heldFirst;
+    const int recordingEnd = overview.first_sample + overview.sample_count;
+    const auto bin_of = [&overview](int sample) {
+        const auto bin = static_cast<int>(static_cast<std::int64_t>(sample - overview.first_sample) * overview.bins / overview.sample_count);
+        return std::clamp(bin, 0, overview.bins - 1);
+    };
+    // The pixel columns without samples, each with the bins it covers
+    struct Column
+    {
+        double x = 0.0;
+        int first_bin = 0;
+        int last_bin = 0;
+    };
+    std::vector<std::vector<Column>> runs;
+    bool open = false;
+    for (int x = 0; x < static_cast<int>(traces.width); ++x) {
+        const int from = static_cast<int>(view().scroll_sample() + x * spp);
+        const int to = static_cast<int>(view().scroll_sample() + (x + 1) * spp);
+        const bool missing = from >= overview.first_sample && from < recordingEnd && (from < heldFirst || to > heldEnd);
+        if (!missing) {
+            open = false;
+            continue;
+        }
+        if (!open) {
+            runs.emplace_back();
+            open = true;
+        }
+        runs.back().push_back(Column{traces.x + x + 0.5, bin_of(from), bin_of(std::max(from, to - 1))});
+    }
+    for (int r = 0; r < rows; ++r) {
+        const int row = view().first_visible_channel() + r;
+        const int channel = m_order.actual(row);
+        const std::optional<TraceSource::Channel> info = m_order.channel(row);
+        if (channel < 0 || channel >= overview.channels || !info || info->amplitude_max <= 0.f) {
+            continue;
+        }
+        const std::size_t base = static_cast<std::size_t>(channel) * static_cast<std::size_t>(overview.bins);
+        const double centre = traces.y + (r + 0.5) * lane;
+        const double toPixels = 0.45 * lane / info->amplitude_max;
+        Pen none;
+        none.style = LineStyle::None;
+        canvas.set_pen(none);
+        canvas.set_brush(Brush::solid(with_alpha(info->color, 90)));
+        for (const std::vector<Column>& run : runs) {
+            // The band about its middle, as the traces show a channel about its mean
+            std::vector<std::pair<float, float>> bands;
+            double middle = 0.0;
+            for (const Column& column : run) {
+                float low = overview.minimum[base + static_cast<std::size_t>(column.first_bin)];
+                float high = overview.maximum[base + static_cast<std::size_t>(column.first_bin)];
+                for (int bin = column.first_bin + 1; bin <= column.last_bin; ++bin) {
+                    low = std::min(low, overview.minimum[base + static_cast<std::size_t>(bin)]);
+                    high = std::max(high, overview.maximum[base + static_cast<std::size_t>(bin)]);
+                }
+                bands.emplace_back(low, high);
+                middle += 0.5 * (static_cast<double>(low) + high);
+            }
+            middle /= static_cast<double>(run.size());
+            const auto y_of = [&](float value) {
+                return std::clamp(centre - (value - middle) * toPixels, centre - 0.5 * lane, centre + 0.5 * lane);
+            };
+            std::vector<Point> outline;
+            outline.reserve(2 * run.size());
+            for (std::size_t k = 0; k < run.size(); ++k) {
+                outline.push_back({run[k].x, y_of(bands[k].second)});
+            }
+            for (std::size_t k = run.size(); k-- > 0;) {
+                outline.push_back({run[k].x, y_of(bands[k].first) + 1.0});
+            }
+            canvas.draw_polygon(outline);
+        }
+    }
+}
+
+//=============================================================================================================
+
 void TraceBrowserClient::settle_scroll()
 {
     if (!m_scrollUnsettled || scrolling()) {
@@ -1449,6 +1551,19 @@ GPUFrame TraceBrowserClient::frame(const GPUFrameTarget& target)
         draw.scissor = traceRect;
     }
 
+    // Where the source holds no samples yet, the overview of the whole recording stands in for them
+    if (samples_missing()) {
+        Canvas canvas(m_layout.traces.width, m_layout.traces.height);
+        canvas.translate(-m_layout.traces.x, -m_layout.traces.y);
+        draw_stand_in(canvas);
+        pass.draws.push_back(chrome_draw(4, m_layout.traces, canvas.take(), scale));
+        m_untracked = true;
+        m_standInShown = true;
+    } else if (m_standInShown) {
+        m_untracked = true;
+        m_standInShown = false;
+    }
+
     // Labels, ruler and bars, each a figure on its rectangle
     const Rect& layoutLabels = m_layout.labels;
     const double width = m_size.width;
@@ -1819,15 +1934,32 @@ void TraceBrowserClient::rebuild_envelope()
     time_range(first, last);
     const int width = static_cast<int>(overview.width);
     const int height = static_cast<int>(overview.height);
-    if (m_envelopeRevision == m_dataRevision && m_envelopeWidth == width && m_envelopeFirst == first && m_envelopeLast == last) {
+    const TraceSource* source = m_order.source();
+    std::uint64_t key = m_dataRevision;
+    if (m_overview && m_overview->valid() && source != nullptr && m_overview->channels == source->channel_count()) {
+        // The envelope of the whole recording does not change with the samples the source holds, only with its
+        // channels (types, scales, bad ones)
+        const auto mix = [&key](std::uint64_t value) {
+            key ^= value + 0x9e3779b97f4a7c15ULL + (key << 6U) + (key >> 2U);
+        };
+        key = reinterpret_cast<std::uintptr_t>(m_overview.get());
+        for (int ch = 0; ch < source->channel_count(); ++ch) {
+            if (const std::optional<TraceSource::Channel> info = source->channel(ch)) {
+                mix(std::hash<std::string>{}(info->type_label));
+                mix(std::hash<float>{}(info->amplitude_max));
+                mix((static_cast<std::uint64_t>(info->color.r) << 24U) | (static_cast<std::uint64_t>(info->color.g) << 16U) | (static_cast<std::uint64_t>(info->color.b) << 8U) |
+                    (info->bad ? 1U : 0U));
+            }
+        }
+    }
+    if (m_envelopeRevision == key && m_envelopeWidth == width && m_envelopeFirst == first && m_envelopeLast == last) {
         return;
     }
-    m_envelopeRevision = m_dataRevision;
+    m_envelopeRevision = key;
     m_envelopeWidth = width;
     m_envelopeFirst = first;
     m_envelopeLast = last;
     m_envelope.reset();
-    const TraceSource* source = m_order.source();
     if (!source || width <= 0 || height <= 0 || last <= first || source->channel_count() <= 0) {
         return;
     }

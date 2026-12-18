@@ -18,6 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <browse_sample_cache.h>
 #include <browse_session.h>
 
 #include <mne/base/base.h>
@@ -76,8 +77,10 @@ using BrowsePoster = std::function<void(std::function<void()> task)>;
  *
  * A scroll that comes to rest at once (a key, a click) runs browse.view; a drag through the overview bar, the time
  * scroll bar or the traces and a glide run it once, when they end (TraceBrowserClient::scrolling()): meanwhile the
- * traces follow on their own and read the samples around them on a thread of their own, drawing what is there until
- * the rest arrives. Whatever runs browse.view finds the samples of its window read before the command returns.
+ * traces follow on their own. The samples come from a BrowseSampleCache that computes them ahead of the view on a
+ * thread of its own; the window's thread only copies what it shows (half a window on either side) and draws what is
+ * there until the rest arrives. A command (browse.view from a key, the palette or an agent) finds the samples of its
+ * window there when it returns: what the cache lacks is computed at once; the person's scrolls wait for nothing.
  *
  * @since 3.0.0
  */
@@ -118,6 +121,12 @@ public:
     /** @param[in] change  What changed in the session. @since 3.0.0 */
     void update(BrowseSession::Change change);
 
+    /** @return The samples around the view, computed ahead of it. @since 3.0.0 */
+    [[nodiscard]] const BrowseSampleCache& sample_cache() const noexcept
+    {
+        return *m_cache;
+    }
+
     /** @return The first and last absolute sample of the data loaded into the browser. @since 3.0.0 */
     [[nodiscard]] std::pair<int, int> loaded() const noexcept
     {
@@ -127,8 +136,7 @@ public:
 private:
     void reload_channels();
     void reload_data(bool force);
-    void follow(int first);
-    void read_around(int first, int around, int span);
+    void show_samples(int first, int span, bool now);
     void reload_overview();
     void show_overview(const BrowseOverview& overview);
     void join_finished(bool all);
@@ -145,7 +153,13 @@ private:
     int m_loadedLast = -1;
     bool m_applying = false;
 
-    // The overview of the whole recording and the samples around a scrolling view, computed on threads of their own
+    // The samples around the view, computed ahead of it
+    std::unique_ptr<BrowseSampleCache> m_cache;
+    int m_shownFirst = 0;
+    int m_direction = 0;
+    bool m_settling = false; // browse.view runs for where the person's scroll came to rest
+
+    // The overview of the whole recording, computed on threads of their own
     struct Task
     {
         std::shared_ptr<std::atomic<bool>> cancel = std::make_shared<std::atomic<bool>>(false);
@@ -154,9 +168,6 @@ private:
     };
     BrowsePoster m_post;
     std::vector<Task> m_overviewTasks;
-    std::vector<Task> m_readTasks;
-    bool m_reading = false;   // a read of samples around the scrolling view is under way
-    int m_dataGeneration = 0; // counts the changes of how the samples are computed: reads of an earlier one are dropped
     std::string m_overviewKey;
     std::string m_overviewShown;
     std::string m_overviewFile;

@@ -48,24 +48,6 @@ using namespace mne::viz;
 namespace
 {
 
-/** @return The samples of @p data (channels x samples) as rows of a TraceBuffer (TraceBuffer::set_rows()). */
-std::vector<std::vector<float>> trace_rows(const Eigen::MatrixXd& data)
-{
-    std::vector<std::vector<float>> rows(static_cast<std::size_t>(data.rows()), std::vector<float>(static_cast<std::size_t>(data.cols())));
-    // In blocks of columns that stay in the cache while every row takes its part
-    constexpr Eigen::Index kBlock = 256;
-    for (Eigen::Index from = 0; from < data.cols(); from += kBlock) {
-        const Eigen::Index to = std::min(from + kBlock, data.cols());
-        for (Eigen::Index ch = 0; ch < data.rows(); ++ch) {
-            float* row = rows[static_cast<std::size_t>(ch)].data();
-            for (Eigen::Index s = from; s < to; ++s) {
-                row[s] = static_cast<float>(data(ch, s));
-            }
-        }
-    }
-    return rows;
-}
-
 /** @return The type of channel @p k as mne.channel_type names it; "misc" for an unknown kind. */
 std::string type_of(const Info& info, int k)
 {
@@ -190,14 +172,17 @@ BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run, BrowsePoste
     callbacks.scroll_changed = [this](int sample) {
         // While a drag or a glide scrolls, the traces follow on their own; the session hears of where they came to rest
         if (!m_applying && m_session.is_open() && m_browser->scrolling()) {
-            follow(sample);
+            show_samples(sample, m_browser->visible_sample_count(), false);
         }
     };
     callbacks.scroll_settled = [this](int sample) {
         if (m_applying || !m_session.is_open()) {
             return;
         }
+        // The person's scroll waits for no samples: they are drawn as they arrive
+        m_settling = true;
         m_run("browse.view", JSONObject{{"start", (sample - m_session.first_sample()) / m_session.sfreq()}, {"duration", m_session.view().duration}});
+        m_settling = false;
     };
     callbacks.zoom_changed = [this](double) {
         if (m_applying || !m_session.is_open()) {
@@ -218,6 +203,16 @@ BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run, BrowsePoste
     m_browser->set_callbacks(std::move(callbacks));
     m_browser->set_annotation_selection_enabled(true);
     m_post = std::move(post);
+    // The samples around the view, computed ahead on the cache's thread; their arrival reaches the window's thread
+    m_cache = std::make_unique<BrowseSampleCache>(BrowseSampleCache::default_max_bytes, [poster = m_post, alive = std::weak_ptr<bool>(m_alive), this]() {
+        if (poster) {
+            poster([alive, this]() {
+                if (!alive.expired() && m_session.is_open()) {
+                    show_samples(m_browser->first_visible_sample(), m_browser->visible_sample_count(), false);
+                }
+            });
+        }
+    });
 }
 
 //=============================================================================================================
@@ -226,6 +221,7 @@ BrowseTraces::~BrowseTraces()
 {
     // The threads post to the window: they end before it goes
     m_alive.reset();
+    m_cache.reset();
     join_finished(true);
 }
 
@@ -279,6 +275,7 @@ void BrowseTraces::update(BrowseSession::Change change)
             m_loadedLast = -1;
             if (!m_session.is_open()) {
                 reload_overview();
+                m_cache->set_input({});
                 m_buffer->clear_data();
                 m_buffer->set_channels({});
                 m_browser->data_changed();
@@ -356,80 +353,50 @@ void BrowseTraces::reload_data(bool force)
     if (!m_session.is_open()) {
         return;
     }
+    if (force) {
+        // The samples are computed otherwise now: the cache forgets those of before
+        m_cache->set_input(m_session.trace_input());
+        m_loadedFirst = 0;
+        m_loadedLast = -1;
+    }
     const BrowseView& view = m_session.view();
     const double sfreq = m_session.sfreq();
     const int first = m_session.first_sample() + static_cast<int>(std::lround(view.start * sfreq));
-    const int span = std::max(1, static_cast<int>(std::lround(view.duration * sfreq)));
-    if (force) {
-        // Reads under way computed the samples as they were
-        ++m_dataGeneration;
-    } else if (first >= m_loadedFirst && first + span - 1 <= m_loadedLast) {
+    // A command finds the samples of its window there when it returns; the person's scroll waits for none
+    show_samples(first, std::max(1, static_cast<int>(std::lround(view.duration * sfreq))), !m_settling);
+}
+
+//=============================================================================================================
+
+void BrowseTraces::show_samples(int first, int span, bool now)
+{
+    span = std::max(span, 1);
+    const int last = first + span - 1;
+    const int direction = first > m_shownFirst ? 1 : (first < m_shownFirst ? -1 : m_direction);
+    m_shownFirst = first;
+    m_direction = direction;
+    m_cache->set_view(first, span, direction);
+    if (first >= m_loadedFirst && std::min(last, m_session.last_sample()) <= m_loadedLast) {
         return;
     }
-    // Three windows: the one shown and one on either side, so scrolling a page needs no reading
-    m_loadedFirst = std::max(m_session.first_sample(), first - span);
-    m_loadedLast = std::min(m_session.last_sample(), first + 2 * span - 1);
-    m_buffer->set_rows(trace_rows(m_session.segment(m_loadedFirst, m_loadedLast)), m_loadedFirst);
+    if (now || !m_post) {
+        m_cache->compute_now(first, last);
+    }
+    // Half a window on either side, as far as the cache holds them: copied, not computed
+    const int from = std::max(m_session.first_sample(), first - span / 2);
+    const int to = std::min(m_session.last_sample(), last + span / 2);
+    const auto [heldFirst, heldLast] = m_cache->held_range(first, from, to);
+    if (heldLast < heldFirst || (heldFirst == m_loadedFirst && heldLast == m_loadedLast)) {
+        return;
+    }
+    std::vector<std::vector<float>> rows = m_cache->copy(heldFirst, heldLast);
+    if (rows.empty()) {
+        return;
+    }
+    m_loadedFirst = heldFirst;
+    m_loadedLast = heldLast;
+    m_buffer->set_rows(std::move(rows), heldFirst);
     m_browser->data_changed();
-}
-
-//=============================================================================================================
-
-void BrowseTraces::follow(int first)
-{
-    // Read ahead, before the view comes closer than half a window to the end of the samples there; filtering costs the
-    // margins of the filter, so of filtered samples only the window shown is read
-    const int span = std::max(1, m_browser->visible_sample_count());
-    const int ahead = m_session.filter().applies() ? 0 : span / 2;
-    const int from = std::max(m_session.first_sample(), first - ahead);
-    const int to = std::min(m_session.last_sample(), first + span - 1 + ahead);
-    // The arrival of a read under way asks again where the view is then
-    if ((from >= m_loadedFirst && to <= m_loadedLast) || m_reading) {
-        return;
-    }
-    read_around(first, ahead > 0 ? span : 0, span);
-}
-
-//=============================================================================================================
-
-void BrowseTraces::read_around(int first, int around, int span)
-{
-    const int from = std::max(m_session.first_sample(), first - around);
-    const int to = std::min(m_session.last_sample(), first + span - 1 + around);
-    if (!m_post) {
-        m_loadedFirst = from;
-        m_loadedLast = to;
-        m_buffer->set_rows(trace_rows(m_session.segment(from, to)), from);
-        m_browser->data_changed();
-        return;
-    }
-    join_finished(false);
-    m_reading = true;
-    Task task;
-    task.thread = std::thread([input = m_session.trace_input(), from, to, generation = m_dataGeneration, done = task.done, post = m_post, alive = std::weak_ptr<bool>(m_alive),
-                               this]() {
-        std::vector<std::vector<float>> rows = trace_rows(browse_segment(input, from, to));
-        post([alive, this, from, to, generation, rows = std::move(rows)]() mutable {
-            // On the window's thread: shown unless the samples are computed otherwise now or the view has them already
-            if (alive.expired()) {
-                return;
-            }
-            m_reading = false;
-            const int shown = m_browser->first_visible_sample();
-            const int visible = std::max(1, m_browser->visible_sample_count());
-            if (generation == m_dataGeneration && m_session.is_open() && !(shown >= m_loadedFirst && shown + visible - 1 <= m_loadedLast)) {
-                m_loadedFirst = from;
-                m_loadedLast = to;
-                m_buffer->set_rows(std::move(rows), from);
-                m_browser->data_changed();
-            }
-            if (m_browser->scrolling()) {
-                follow(shown);
-            }
-        });
-        done->store(true);
-    });
-    m_readTasks.push_back(std::move(task));
 }
 
 //=============================================================================================================
@@ -486,19 +453,17 @@ void BrowseTraces::reload_overview()
 
 void BrowseTraces::join_finished(bool all)
 {
-    for (std::vector<Task>* tasks : {&m_overviewTasks, &m_readTasks}) {
-        for (auto it = tasks->begin(); it != tasks->end();) {
-            if (all) {
-                it->cancel->store(true);
+    for (auto it = m_overviewTasks.begin(); it != m_overviewTasks.end();) {
+        if (all) {
+            it->cancel->store(true);
+        }
+        if (all || it->done->load()) {
+            if (it->thread.joinable()) {
+                it->thread.join();
             }
-            if (all || it->done->load()) {
-                if (it->thread.joinable()) {
-                    it->thread.join();
-                }
-                it = tasks->erase(it);
-            } else {
-                ++it;
-            }
+            it = m_overviewTasks.erase(it);
+        } else {
+            ++it;
         }
     }
 }

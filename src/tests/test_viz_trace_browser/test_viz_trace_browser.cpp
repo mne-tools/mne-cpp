@@ -16,6 +16,7 @@
 //=============================================================================================================
 
 #include "../common/scene_golden.h"
+#include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_browser.h>
@@ -874,6 +875,43 @@ void test_overview_of_the_whole_recording()
         coloured += std::abs(c.r - c.b) > 30 ? 1 : 0;
     }
     CHECK(coloured > 3);
+
+    // Where the source holds no samples, each row shows the band of its channel in the overview: about as high as the
+    // channel's peak-to-peak amplitude over the column, at the traces' scale (45 % of a row for amplitude_max)
+    client.view().set_scroll_sample(5000.0);
+    const Image standIn = renderer.render(client.frame(target), client.resources());
+    FigureWriter::save(standIn, "trace_browser_stand_in", "The overview stands in for samples the source does not hold");
+    const Rect traces = client.layout().traces;
+    const double lane = traces.height / client.view().visible_rows();
+    const double spp = client.view().samples_per_pixel();
+    int matched = 0;
+    int columns = 0;
+    for (int x = static_cast<int>(traces.x) + 20; x < static_cast<int>(traces.right()) - 20; x += 37) {
+        // Row 0 is channel 0 (EEG, a scale of 1)
+        const int from = static_cast<int>(client.view().scroll_sample() + (x - traces.x) * spp);
+        const int to = static_cast<int>(client.view().scroll_sample() + (x + 1 - traces.x) * spp);
+        const int firstBin = from * 1500 / kSamples;
+        const int lastBin = std::max(from, to - 1) * 1500 / kSamples;
+        float low = aligned->minimum[static_cast<std::size_t>(firstBin)];
+        float high = aligned->maximum[static_cast<std::size_t>(firstBin)];
+        for (int bin = firstBin + 1; bin <= lastBin; ++bin) {
+            low = std::min(low, aligned->minimum[static_cast<std::size_t>(bin)]);
+            high = std::max(high, aligned->maximum[static_cast<std::size_t>(bin)]);
+        }
+        const double expected = std::min((high - low) * 0.45 * lane, lane);
+        int tinted = 0;
+        for (int y = static_cast<int>(traces.y); y < static_cast<int>(traces.y + lane); ++y) {
+            const Color c = standIn.pixel(x, y);
+            tinted += c.r > c.b + 20 ? 1 : 0;
+        }
+        ++columns;
+        matched += std::abs(tinted - expected) <= 3.0 ? 1 : 0;
+    }
+    CHECK(columns > 5 && matched == columns);
+    // With the samples there again, no band
+    client.view().set_scroll_sample(20500.0);
+    const Image held = renderer.render(client.frame(target), client.resources());
+    CHECK(held.pixel(static_cast<int>(traces.x) + 5, static_cast<int>(traces.y + lane * 0.5)) != standIn.pixel(static_cast<int>(traces.x) + 5, static_cast<int>(traces.y + lane * 0.5)));
     client.set_overview(nullptr);
     CHECK(client.overview() == nullptr);
 }

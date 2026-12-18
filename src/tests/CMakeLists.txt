@@ -102,6 +102,7 @@ add_subdirectory(test_inspect_profile)
 add_subdirectory(test_browse_core)
 add_subdirectory(test_browse_headless)
 add_subdirectory(test_browse_window)
+add_subdirectory(test_browse_scrolling)
 # MNE Anonymize (TASK 22), also without Qt: its core, its window and its control channel
 add_subdirectory(test_anonymize_core)
 add_subdirectory(test_anonymize_window)

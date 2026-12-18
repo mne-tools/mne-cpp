@@ -457,7 +457,9 @@ public:
     /**
      * Gives the overview bar the whole recording, for a source that holds only the samples around the view: the bar
      * draws its envelope (trace_overview_envelope()) instead of sampling the source, each type's lane scaled to its
-     * largest column, so the quiet and the busy parts of the recording (e.g. blinks, movements) stand apart.
+     * largest column, so the quiet and the busy parts of the recording (e.g. blinks, movements) stand apart. Where the
+     * view shows samples the source does not hold (yet), each row shows the band between the smallest and largest
+     * value of its channel in the overview's bins, centred on the row and lighter than a trace, until they arrive.
      *
      * @param[in] overview  The recording in bins, of the source's channels; nullptr to sample the source.
      *
@@ -1077,6 +1079,8 @@ private:
     bool pointer_ruler(const PointerEvent& event);
     bool pointer_overview(const PointerEvent& event);
     void settle_scroll();
+    [[nodiscard]] bool samples_missing() const;
+    void draw_stand_in(Canvas& canvas) const;
     bool pointer_scrollbar(const PointerEvent& event, bool vertical);
     bool pointer_mode_button(const PointerEvent& event);
 
@@ -1130,8 +1134,9 @@ private:
 
     GpuHandle m_chromePipeline = 0;
     GpuHandle m_chromeQuad = 0;
-    std::array<GpuHandle, 4> m_chromeTextures{};
-    std::array<std::uint64_t, 4> m_chromeRevisions{};
+    std::array<GpuHandle, 5> m_chromeTextures{};
+    std::array<std::uint64_t, 5> m_chromeRevisions{};
+    bool m_standInShown = false; // the last frame drew the overview where the source holds no samples
 
     // Damage: what changed since the last frame, if every change was tracked
     std::vector<SampleSpan> m_changedSamples;

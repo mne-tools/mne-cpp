@@ -18,6 +18,7 @@
 //=============================================================================================================
 
 #include <browse_commands.h>
+#include <browse_sample_cache.h>
 #include <browse_session.h>
 
 #include <mne/base/json.h>
@@ -46,12 +47,14 @@
 #include <iterator>
 #include <numbers>
 #include <string>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
+using namespace std::chrono_literals;
 using namespace mne;
 
 //=============================================================================================================
@@ -517,6 +520,47 @@ void test_sample_data(const std::filesystem::path& dir)
         std::printf("overview after a filter change in %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - refiltered).count());
         run(application, "edit.undo");
         CHECK(session.filter().lowpass == 40.0 && session.overview(4096).maximum == before);
+    }
+
+    // The sample cache: blocks computed ahead of the view on its thread equal segment() (filtered and projected), in
+    // the direction of motion start, within the bound of its memory; another filter forgets them
+    {
+        const std::size_t perBlock = static_cast<std::size_t>(session.info().nchan) * BrowseSampleCache::block_samples * sizeof(float);
+        BrowseSampleCache cache(12 * perBlock);
+        cache.set_input(session.trace_input());
+        const int span = 6006;
+        const int start = session.first_sample() + 60000;
+        cache.set_view(start, span, 1);
+        const auto waited = std::chrono::steady_clock::now();
+        while (!cache.idle() && std::chrono::steady_clock::now() - waited < 120s) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(cache.idle() && cache.computed_now() == 0 && cache.block_count() == 12 && cache.bytes() <= cache.max_bytes());
+        // Ahead: four windows forward are there, one window back
+        CHECK(cache.holds(start, start + span - 1) && cache.holds(start + span, start + 4 * span) && cache.holds(start - span, start - 1));
+        const std::vector<std::vector<float>> copied = cache.copy(start - 1000, start + span + 999);
+        const Eigen::MatrixXd segment = session.segment(start - 1000, start + span + 999);
+        double worst = 0.0;
+        for (Eigen::Index ch = 0; ch < segment.rows(); ++ch) {
+            const double scale = std::max(segment.row(ch).cwiseAbs().maxCoeff(), 1e-30);
+            for (Eigen::Index k = 0; k < segment.cols(); ++k) {
+                worst = std::max(worst, std::abs(copied[static_cast<std::size_t>(ch)][static_cast<std::size_t>(k)] - segment(ch, k)) / scale);
+            }
+        }
+        report("sample cache against segment() (filtered, projected; float)", worst, 1e-6);
+        // Moving back: the blocks behind are computed, the farthest ahead go
+        cache.set_view(start - 6 * span, span, -1);
+        while (!cache.idle() && std::chrono::steady_clock::now() - waited < 240s) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(cache.holds(start - 8 * span, start - 5 * span) && !cache.holds(start + 3 * span, start + 4 * span) && cache.bytes() <= cache.max_bytes());
+        // Missing samples are computed at once when a command needs them
+        cache.set_view(session.last_sample() - 100, 100, 1);
+        CHECK(cache.compute_now(session.last_sample() - 100, session.last_sample()) <= 1 && cache.holds(session.last_sample() - 100, session.last_sample()));
+        run(application, "browse.filter", JSONObject{{"lowpass", 30.0}});
+        cache.set_input(session.trace_input());
+        CHECK(cache.block_count() == 0 && !cache.holds(start, start + 10));
+        run(application, "edit.undo");
     }
     run(application, "browse.proj.all", JSONObject{{"on", false}});
     const Eigen::MatrixXd shown = session.segment(session.first_sample() + first, session.first_sample() + first + count - 1);

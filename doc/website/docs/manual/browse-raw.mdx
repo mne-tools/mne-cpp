@@ -81,7 +81,10 @@ opens its step. Every tile can be split, tabbed, maximised, hidden and detached;
 The time window scrolls with the mouse wheel, the scroll bar and **Page Up**/**Page Down** (`browse.page.next`,
 `browse.page.previous`); its length changes with the **Window** stepper (`browse.view`). A drag through the overview
 bar, of the scroll bar or of the traces moves the traces with the pointer and sets the time window once, where the drag
-ends (one `browse.view`); meanwhile the samples around the traces are read in the background and drawn as they arrive. The selections are those of
+ends (one `browse.view`). The samples are filtered and projected in the background, ahead of the view: six windows in
+the direction you move and three behind, in blocks that take at most 128 MiB (for the 376 channels of the sample data
+about 140 s); where they have not arrived yet, each channel shows the band of its values from the overview of the
+whole recording, lighter, until its trace is drawn. The selections are those of
 `mne_browse_raw` (`mne_browse_raw_vv.sel` for Vectorview: left and right temporal, parietal, occipital and frontal
 sensors, the vertex, groups of EEG and MEG channels) and one per channel type (`browse.selection`). The scales are
 those of `mne_browse_raw` in display units: 400 fT/cm for gradiometers, 1200 fT for magnetometers, 30 µV for EEG,
