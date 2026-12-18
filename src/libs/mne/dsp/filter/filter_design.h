@@ -146,7 +146,7 @@ struct FilterDesign
     FirDesign fir_design = FirDesign::Firwin;      /**< Window family: firwin or firwin2. */
     FilterWindow window = FilterWindow::Hamming;   /**< Window family: the window. */
     double kaiser_beta = 5.0;                      /**< Window family: the shape of the Kaiser window (5.0: 54 dB). */
-    int length = 0;                                /**< FIR: taps; 0 for automatic (MNE-Python's "auto"; Kaiser's estimate for equiripple). */
+    int length = 0;                                /**< FIR: taps; 0 for automatic (MNE-Python's "auto"; for equiripple Kaiser's estimate, lengthened until the targets are met). */
     double l_trans_bandwidth = 0.0;                /**< Transition bandwidth in Hz at l_freq; 0 for automatic, min(max(0.25 l_freq, 2), l_freq). */
     double h_trans_bandwidth = 0.0;                /**< Transition bandwidth in Hz at h_freq; 0 for automatic, min(max(0.25 h_freq, 2), Nyquist - h_freq). */
     double passband_ripple = 0.1;                  /**< dB, peak to peak: equiripple target, rp of Chebyshev I and elliptic, gpass of the automatic IIR order. */

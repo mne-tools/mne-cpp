@@ -66,7 +66,8 @@ public:
     /**
      * Shows designed filters applied one after the other (e.g. a band filter and a notch, mne_dsp's
      * create_filter() and create_notch_filter()) as they are applied: the magnitude of their product in dB re a gain
-     * of 1 on 16385 frequencies (-120 dB floor) with the -3 and -6 dB levels, their summed group delay in ms, and the
+     * of 1 on 16385 frequencies (-120 dB floor) with the -3 and -6 dB levels, their summed group delay in ms where the
+     * gain is above -60 dB (undefined where it vanishes, not drawn there), and the
      * impulse response of the cascade, cut to where it exceeds 1e-3 of its peak; the pass-band edges and notch
      * frequencies are solid markers, the stop-band edges dashed.
      *

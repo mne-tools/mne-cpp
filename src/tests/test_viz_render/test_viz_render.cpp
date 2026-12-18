@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <functional>
 #include <memory>
 #include <numbers>
@@ -357,6 +358,7 @@ public:
     void linePlotPicksUnusedPaletteColors();
     void filterResponseIsRelativeToItsMaximum();
     void filterResponseDrawsItsPhaseBesideTheMagnitude();
+    void filterResponseDrawsDelayAndImpulseBelow();
     void butterflyAxesMapTimeAndValue();
     void rectsContainIntersectAndUnite();
     void sensorLayoutSelectsLikeAGraphicsScene();
@@ -805,6 +807,65 @@ void TestVizRender::filterResponseDrawsItsPhaseBesideTheMagnitude()
 
 //=============================================================================================================
 
+void TestVizRender::filterResponseDrawsDelayAndImpulseBelow()
+{
+    const ApproximateTextMetrics metrics;
+    const Font font{"", 10.0};
+    const auto textsOf = [](const DisplayList& list) {
+        std::vector<std::string> result;
+        for (const Command& command : list.commands) {
+            if (const auto* text = std::get_if<TextShape>(&command.shape)) {
+                result.push_back(text->text);
+            }
+        }
+        return result;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& text) {
+        return std::ranges::find(list, text) != list.end();
+    };
+    FilterResponsePlot plot;
+    plot.set_response({1.0, 1.0, 0.5, 0.01, 0.0001}, 50.0);
+    plot.set_cutoffs({10.0});
+    plot.set_stop_edges({20.0});
+    plot.set_reference_levels({-3.0, -6.0});
+    plot.set_normalized(false);
+    // The delay is undefined where the gain vanishes: NaN, not drawn
+    plot.set_group_delay({2.0, 2.5, 4.0, 6.0, std::numeric_limits<double>::quiet_NaN()});
+    plot.set_impulse_response({-0.01, 0.0, 0.01}, {0.25, 0.5, 0.25});
+    plot.set_phase_color({0, 0, 255});
+    const DisplayList list = plot.render(800, 600, metrics, font);
+    const std::vector<std::string> labels = textsOf(list);
+    MNE_VERIFY(has(labels, "Magnitude (dB re 1)") && has(labels, "Group delay") && has(labels, "Impulse response"));
+    MNE_VERIFY(has(labels, "-3 dB") && has(labels, "-6 dB") && has(labels, "0 ms"));
+    int solid = 0;
+    int dashed = 0;
+    int delayLines = 0;
+    for (const Command& command : list.commands) {
+        if (const auto* line = std::get_if<LineShape>(&command.shape); line && line->pen.color == Color{220, 0, 0}) {
+            (line->pen.style == LineStyle::Dash ? dashed : solid) += 1;
+        } else if (const auto* path = std::get_if<PathShape>(&command.shape); path && path->pen.color == Color{0, 0, 255}) {
+            ++delayLines;
+            // Below the magnitude, left of the impulse response
+            MNE_VERIFY(command.clips.size() == 1 && command.clips[0].rect.y > 300.0 && command.clips[0].rect.right() < 400.0);
+        }
+    }
+    // The pass-band edge solid and the stop-band edge dashed in both frequency panels; the impulse marks t = 0 dashed
+    MNE_COMPARE(solid, 2);
+    MNE_COMPARE(dashed, 3);
+    MNE_COMPARE(delayLines, 1);
+    MNE_COMPARE(plot.magnitude_db()[2], 20.0 * std::log10(0.5));
+
+    // A title wider than the figure is cut with an ellipsis
+    plot.set_title(std::string(200, 'x'));
+    bool cut = false;
+    for (const std::string& text : textsOf(plot.render(300, 400, metrics, font))) {
+        cut = cut || text.ends_with("\xE2\x80\xA6");
+    }
+    MNE_VERIFY(cut);
+}
+
+//=============================================================================================================
+
 void TestVizRender::butterflyAxesMapTimeAndValue()
 {
     ButterflyPlot plot;
@@ -999,4 +1060,4 @@ void TestVizRender::splinePlotPlacesAndMovesThresholds()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestVizRender, MNE_TEST(transformsComposeLikeQTransform), MNE_TEST(canvasRecordsStateWithEachCommand), MNE_TEST(invisibleDrawingRecordsNothing), MNE_TEST(gradientInterpolatesBetweenStops), MNE_TEST(approximateMetricsScaleWithTheFont), MNE_TEST(ticksFallOnRoundNumbers), MNE_TEST(svgMatchesGoldenFile), MNE_TEST(svgEscapesTextAndWritesFiles), MNE_TEST(rasterMatchesGoldenFile), MNE_TEST(rasterFillsWholePixelsOfAlignedRects), MNE_TEST(rasterClipsShapesAndText), MNE_TEST(rasterScalesTheFigure), MNE_TEST(cubicPathsFlattenAndExport), MNE_TEST(colormapsMatchTheirDefinition), MNE_TEST_DATA(plotsMatchGoldenFiles), MNE_TEST(linePlotPicksUnusedPaletteColors), MNE_TEST(filterResponseIsRelativeToItsMaximum), MNE_TEST(filterResponseDrawsItsPhaseBesideTheMagnitude), MNE_TEST(butterflyAxesMapTimeAndValue), MNE_TEST(rectsContainIntersectAndUnite), MNE_TEST(sensorLayoutSelectsLikeAGraphicsScene), MNE_TEST(averageLayoutPlacesTilesOnTheLayout), MNE_TEST(splinePlotMapsPixelsAndData), MNE_TEST(splinePlotPlacesAndMovesThresholds), MNE_TEST(roundedImagesKeepTheirCornersAndFrames))
+MNE_TEST_MAIN(TestVizRender, MNE_TEST(transformsComposeLikeQTransform), MNE_TEST(canvasRecordsStateWithEachCommand), MNE_TEST(invisibleDrawingRecordsNothing), MNE_TEST(gradientInterpolatesBetweenStops), MNE_TEST(approximateMetricsScaleWithTheFont), MNE_TEST(ticksFallOnRoundNumbers), MNE_TEST(svgMatchesGoldenFile), MNE_TEST(svgEscapesTextAndWritesFiles), MNE_TEST(rasterMatchesGoldenFile), MNE_TEST(rasterFillsWholePixelsOfAlignedRects), MNE_TEST(rasterClipsShapesAndText), MNE_TEST(rasterScalesTheFigure), MNE_TEST(cubicPathsFlattenAndExport), MNE_TEST(colormapsMatchTheirDefinition), MNE_TEST_DATA(plotsMatchGoldenFiles), MNE_TEST(linePlotPicksUnusedPaletteColors), MNE_TEST(filterResponseIsRelativeToItsMaximum), MNE_TEST(filterResponseDrawsItsPhaseBesideTheMagnitude), MNE_TEST(filterResponseDrawsDelayAndImpulseBelow), MNE_TEST(butterflyAxesMapTimeAndValue), MNE_TEST(rectsContainIntersectAndUnite), MNE_TEST(sensorLayoutSelectsLikeAGraphicsScene), MNE_TEST(averageLayoutPlacesTilesOnTheLayout), MNE_TEST(splinePlotMapsPixelsAndData), MNE_TEST(splinePlotPlacesAndMovesThresholds), MNE_TEST(roundedImagesKeepTheirCornersAndFrames))

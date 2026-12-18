@@ -81,6 +81,18 @@ JSONObject browse_filter_report(const BrowseSession& session);
 
 //=============================================================================================================
 /**
+ * @return The band filter's design in a few words, e.g. "FIR Hamming, 1983 taps, zero phase" or "IIR butter 4,
+ *         causal"; empty without a band filter or if it cannot be realised.
+ *
+ * @param[in] sfreq    The sampling frequency.
+ * @param[in] filter   The filter.
+ *
+ * @since 3.0.0
+ */
+std::string browse_filter_summary(double sfreq, const RawFilter& filter);
+
+//=============================================================================================================
+/**
  * Adds the fields of the Filter step to @p form: Band (type, edges, transitions), Design (family and only its
  * parameters, each with unit and meaning), Application (phase, on), Notch, and Characteristics computed from the
  * designed filter, with the warnings and @p error.

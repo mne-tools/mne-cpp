@@ -54,7 +54,7 @@ constexpr const char* kCharacteristics = "Characteristics";
 const std::vector<std::pair<FilterFamily, const char*>>& families()
 {
     static const std::vector<std::pair<FilterFamily, const char*>> list{
-        {FilterFamily::FirWindow, "FIR, window method"}, {FilterFamily::FirEquiripple, "FIR, equiripple (Parks-McClellan)"}, {FilterFamily::Butterworth, "IIR Butterworth"}, {FilterFamily::ChebyshevI, "IIR Chebyshev type I"}, {FilterFamily::ChebyshevII, "IIR Chebyshev type II"}, {FilterFamily::Elliptic, "IIR elliptic (Cauer)"}, {FilterFamily::Bessel, "IIR Bessel-Thomson"}};
+        {FilterFamily::FirWindow, "FIR window"}, {FilterFamily::FirEquiripple, "FIR equiripple"}, {FilterFamily::Butterworth, "IIR Butterworth"}, {FilterFamily::ChebyshevI, "IIR Chebyshev I"}, {FilterFamily::ChebyshevII, "IIR Chebyshev II"}, {FilterFamily::Elliptic, "IIR elliptic"}, {FilterFamily::Bessel, "IIR Bessel"}};
     return list;
 }
 
@@ -87,18 +87,18 @@ std::string family_meaning(FilterFamily family)
 
 const std::vector<std::pair<FilterPhase, const char*>>& fir_phases()
 {
-    static const std::vector<std::pair<FilterPhase, const char*>> list{{FilterPhase::Zero, "Zero phase (non-causal)"},
-                                                                       {FilterPhase::ZeroDouble, "Zero phase, forward and backward"},
-                                                                       {FilterPhase::Linear, "Linear phase (causal, delayed)"},
-                                                                       {FilterPhase::Minimum, "Minimum phase (causal)"},
-                                                                       {FilterPhase::MinimumHalf, "Minimum phase, half (causal)"}};
+    static const std::vector<std::pair<FilterPhase, const char*>> list{{FilterPhase::Zero, "Zero phase"},
+                                                                       {FilterPhase::ZeroDouble, "Zero, double"},
+                                                                       {FilterPhase::Linear, "Linear, causal"},
+                                                                       {FilterPhase::Minimum, "Minimum, causal"},
+                                                                       {FilterPhase::MinimumHalf, "Min. half, causal"}};
     return list;
 }
 
 const std::vector<std::pair<FilterPhase, const char*>>& iir_phases()
 {
-    static const std::vector<std::pair<FilterPhase, const char*>> list{{FilterPhase::Zero, "Forward-backward (zero phase)"},
-                                                                       {FilterPhase::Forward, "Forward only (causal)"}};
+    static const std::vector<std::pair<FilterPhase, const char*>> list{{FilterPhase::Zero, "Forward-backward"},
+                                                                       {FilterPhase::Forward, "Forward, causal"}};
     return list;
 }
 
@@ -147,11 +147,6 @@ std::string list_text(const std::vector<double>& values)
         text += (text.empty() ? "" : ", ") + std::format("{:.4g}", v);
     }
     return text.empty() ? std::string("none") : text + " Hz";
-}
-
-std::string attenuation_text(double db)
-{
-    return db > 300.0 ? std::string("> 300 dB (zeros of the response)") : std::format("{:.2f} dB at least", db);
 }
 
 void add_number(SettingsForm& form, const std::string& key, const std::string& label, double value, double minimum, double maximum, double step,
@@ -204,19 +199,6 @@ void add_select(SettingsForm& form, const std::string& key, const std::string& l
     form.add(std::move(field));
 }
 
-void add_status(SettingsForm& form, const std::string& key, const std::string& label, const std::string& text, SettingField::Tone tone = SettingField::Tone::Normal)
-{
-    SettingField field;
-    field.key = key;
-    field.kind = SettingField::Kind::Info;
-    field.label = label;
-    field.default_value = text;
-    field.group = kCharacteristics;
-    field.tone = tone;
-    field.persistent = false;
-    form.add(std::move(field));
-}
-
 /** The band of a filter's edges (MNE-Python's l_freq and h_freq). */
 std::string band_of(const RawFilter& filter)
 {
@@ -226,53 +208,121 @@ std::string band_of(const RawFilter& filter)
     return filter.highpass > 0.0 ? "highpass" : (filter.lowpass > 0.0 ? "lowpass" : "none");
 }
 
-/** The characteristics of one designed filter as rows of the form. */
+/** A warning in a few words for the panel; the whole text is its tooltip. */
+std::string short_warning(const std::string& warning)
+{
+    if (warning.starts_with("Attenuation at stop frequency")) {
+        return "Stop band below 20 dB";
+    }
+    if (warning.starts_with("filter_length")) {
+        return "Longer than the data";
+    }
+    if (warning.starts_with("The equiripple design reaches")) {
+        return "Targets not met";
+    }
+    if (warning.find("rings") != std::string::npos) {
+        return "Rings longer than the data";
+    }
+    return warning;
+}
+
+/** A row of the characteristics with its explanation as tooltip. */
+void add_row(SettingsForm& form, const std::string& key, const std::string& label, const std::string& text, const std::string& tooltip,
+             SettingField::Tone tone = SettingField::Tone::Normal)
+{
+    SettingField field;
+    field.key = key;
+    field.kind = SettingField::Kind::Info;
+    field.label = label;
+    field.tooltip = tooltip;
+    field.default_value = text;
+    field.group = kCharacteristics;
+    field.tone = tone;
+    field.persistent = false;
+    form.add(std::move(field));
+}
+
+/** The characteristics of one designed filter as rows of the form: short values, the explanation in the tooltips. */
 void add_characteristics(SettingsForm& form, const std::string& prefix, const std::string& title, const DesignedFilter& f)
 {
     const FilterCharacteristics c = filter_characteristics(f);
-    add_status(form, prefix + ".design", title, describe_filter(f));
-    add_status(form, prefix + ".passband", "Pass band", bands_text(f.passbands));
-    add_status(form, prefix + ".stopband", "Stop band", bands_text(f.stopbands));
-    add_status(form, prefix + ".cutoff3", "-3 dB at", list_text(c.cutoff_3db));
-    add_status(form, prefix + ".cutoff6", "-6 dB at", list_text(c.cutoff_6db));
-    add_status(form, prefix + ".ripple", "Pass-band ripple", std::format("{:.4g} dB peak to peak, {:.4g} dB from 0 dB at most", c.passband_ripple, c.passband_deviation));
+    const std::string design = describe_filter(f);
+    std::string kind;
+    if (f.notch) {
+        kind = f.is_fir() ? "FIR band-stops" : std::format("iirnotch, Q {:g}", f.notch_design.quality);
+    } else if (f.is_fir()) {
+        kind = f.design.family == FilterFamily::FirEquiripple
+            ? std::string("FIR equiripple")
+            : std::format("{}, {}", f.design.fir_design == FirDesign::Firwin ? "firwin" : "firwin2",
+                          f.design.window == FilterWindow::Kaiser        ? std::format("Kaiser \xCE\xB2 {:g}", f.design.kaiser_beta)
+                              : f.design.window == FilterWindow::Hamming ? std::string("Hamming")
+                              : f.design.window == FilterWindow::Hann    ? std::string("Hann")
+                                                                         : std::string("Blackman"));
+    } else {
+        kind = std::format("{}, order {}", filter_family_name(f.design.family), c.order);
+    }
+    add_row(form, prefix + ".design", title, kind, design);
+    if (f.is_fir()) {
+        add_row(form, prefix + ".length", "Length", std::format("{} taps, {:.3f} s", c.taps, c.length),
+                f.phase == FilterPhase::ZeroDouble ? std::format("{} taps applied forward and backward: {} taps as applied.", f.fir.size(), c.taps)
+                                                   : std::string("Taps of the impulse response and its duration."));
+    } else {
+        add_row(form, prefix + ".order", "Poles", std::format("{} in {} SOS, {} applied", c.poles, c.sections, c.effective_order),
+                std::format("The design has {} poles in {} second-order sections; as applied ({}) the effective order is {} (MNE-Python's \"effective\" "
+                            "order of forward-backward filtering).",
+                            c.poles, c.sections, phase_meaning(f.phase, true), c.effective_order));
+    }
+    add_row(form, prefix + ".passband", "Pass band", bands_text(f.passbands), "Where the pass-band ripple is measured.");
+    add_row(form, prefix + ".stopband", "Stop band", bands_text(f.stopbands), "Where the stop-band attenuation is measured.");
+    if (!f.notch) {
+        std::string transitions;
+        for (const double t : {f.l_trans_bandwidth, f.h_trans_bandwidth}) {
+            if (t > 0.0) {
+                transitions += (transitions.empty() ? "" : ", ") + std::format("{:.4g}", t);
+            }
+        }
+        add_row(form, prefix + ".transitions", "Transitions", transitions.empty() ? std::string("none") : transitions + " Hz",
+                "Transition bandwidths at the high-pass and low-pass edges (MNE-Python's l_trans_bandwidth, h_trans_bandwidth), as given or by "
+                "MNE-Python's automatic rule.");
+    }
+    add_row(form, prefix + ".cutoff3", "-3 dB", list_text(c.cutoff_3db), "Where the gain as applied crosses -3 dB, computed from the coefficients.");
+    add_row(form, prefix + ".cutoff6", "-6 dB", list_text(c.cutoff_6db), "Where the gain as applied crosses -6 dB, computed from the coefficients.");
+    add_row(form, prefix + ".ripple", "Ripple", std::format("{:.4g} dB", c.passband_ripple),
+            std::format("Largest minus smallest gain over the pass band, peak to peak; the gain deviates from 0 dB by {:.4g} dB at most.", c.passband_deviation));
     if (f.notch) {
         std::string atLines;
         for (std::size_t i = 0; i < f.notch_freqs.size() && i < c.notch_attenuation.size(); ++i) {
-            atLines += (atLines.empty() ? "" : "; ") + std::format("{:g} Hz: {}", f.notch_freqs[i], c.notch_attenuation[i] > 300.0 ? std::string("> 300 dB") : std::format("{:.1f} dB", c.notch_attenuation[i]));
+            atLines += (atLines.empty() ? "" : ", ") + (c.notch_attenuation[i] > 300.0 ? std::string("> 300") : std::format("{:.1f}", c.notch_attenuation[i]));
         }
-        add_status(form, prefix + ".attenuation", "Attenuation at the lines", atLines);
+        add_row(form, prefix + ".attenuation", "At the lines", atLines + " dB", "Attenuation at each line frequency.");
     } else {
-        add_status(form, prefix + ".attenuation", "Stop-band attenuation", attenuation_text(c.stopband_attenuation));
-    }
-    if (f.is_fir()) {
-        add_status(form, prefix + ".length", "Length",
-                   f.phase == FilterPhase::ZeroDouble ? std::format("{} taps = {:.3f} s, applied twice ({} taps as applied)", f.fir.size(), static_cast<double>(f.fir.size()) / f.sfreq, c.taps)
-                                                      : std::format("{} taps = {:.3f} s", c.taps, c.length));
-    } else {
-        add_status(form, prefix + ".order", "Order",
-                   f.notch ? std::format("{} poles in {} second-order sections; effective order {} as applied", c.poles, c.sections, c.effective_order)
-                           : std::format("N = {}: {} poles in {} second-order sections; effective order {} as applied", c.order, c.poles, c.sections, c.effective_order));
+        add_row(form, prefix + ".attenuation", "Attenuation", c.stopband_attenuation > 300.0 ? std::string("> 300 dB") : std::format("\xE2\x89\xA5 {:.1f} dB", c.stopband_attenuation),
+                "The least attenuation over the stop band.");
     }
     const double ms = 1000.0 / f.sfreq;
     std::string delay;
     if (c.zero_phase) {
-        delay = "none: zero phase, non-causal (the output depends on later samples)";
+        delay = "none, non-causal";
     } else if (c.linear_phase) {
-        delay = std::format("{:g} samples = {:.4g} ms at every frequency (causal)", c.delay_min, c.delay_min * ms);
+        delay = std::format("{:.4g} ms, causal", c.delay_min * ms);
     } else {
-        delay = std::format("{:.4g}\xE2\x80\x93{:.4g} samples = {:.4g}\xE2\x80\x93{:.4g} ms over the pass band (causal, depends on frequency)", c.delay_min, c.delay_max,
-                            c.delay_min * ms, c.delay_max * ms);
+        delay = std::format("{:.3g}\xE2\x80\x93{:.3g} ms, causal", c.delay_min * ms, c.delay_max * ms);
     }
-    add_status(form, prefix + ".delay", "Group delay", delay);
+    add_row(form, prefix + ".delay", "Delay", delay,
+            c.zero_phase ? std::string("Zero phase: no delay, but the output depends on later samples.")
+                         : std::format("Group delay over the pass band: {:.4g} to {:.4g} samples; a causal filter's output depends only on earlier samples.",
+                                       c.delay_min, c.delay_max));
     if (!f.is_fir()) {
-        add_status(form, prefix + ".stability", "Stability", std::format("largest pole radius {:.6f}: {}", c.max_pole_radius, c.stable ? "stable" : "unstable"),
-                   c.stable ? SettingField::Tone::Positive : SettingField::Tone::Negative);
-        add_status(form, prefix + ".ringing", "Ringing", std::format("{} samples = {:.3f} s until 0.1 % of the peak (the padding of forward-backward)", c.ringing, c.length));
+        add_row(form, prefix + ".stability", "Pole radius", std::format("{:.6f}", c.max_pole_radius), "The largest |pole|: below 1 the filter is stable.",
+                c.stable ? SettingField::Tone::Positive : SettingField::Tone::Negative);
+        add_row(form, prefix + ".ringing", "Ringing", std::format("{:.3f} s", c.length),
+                std::format("{} samples until the impulse response stays below 0.1 % of its peak (mne.filter.estimate_ringing_samples), the padding of "
+                            "forward-backward filtering.",
+                            c.ringing));
     }
     int index = 0;
     for (const std::string& warning : f.warnings) {
-        add_status(form, std::format("{}.warning.{}", prefix, index++), "Warning", warning, SettingField::Tone::Warning);
+        add_row(form, std::format("{}.warning.{}", prefix, index++), "Warning", short_warning(warning), warning, SettingField::Tone::Warning);
     }
 }
 
@@ -526,6 +576,31 @@ JSONObject mne::browse_filter_report(const BrowseSession& session)
 
 //=============================================================================================================
 
+std::string mne::browse_filter_summary(double sfreq, const RawFilter& filter)
+{
+    const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
+    if (!designed || !designed->band) {
+        return {};
+    }
+    const DesignedFilter& b = *designed->band;
+    const bool zero = b.phase == FilterPhase::Zero || b.phase == FilterPhase::ZeroDouble;
+    std::string kind;
+    if (b.design.family == FilterFamily::FirWindow) {
+        const FilterWindow w = b.design.window;
+        kind = std::format("FIR {}, {} taps", w == FilterWindow::Hamming ? "Hamming" : w == FilterWindow::Hann ? "Hann"
+                               : w == FilterWindow::Blackman                                                   ? "Blackman"
+                                                                                                               : "Kaiser",
+                           b.fir.size());
+    } else if (b.design.family == FilterFamily::FirEquiripple) {
+        kind = std::format("FIR equiripple, {} taps", b.fir.size());
+    } else {
+        kind = std::format("IIR {} {}", filter_family_name(b.design.family), b.order);
+    }
+    return std::format("{}, {}", kind, zero ? "zero phase" : "causal");
+}
+
+//=============================================================================================================
+
 void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, const std::string& error)
 {
     const RawFilter& filter = session.filter();
@@ -545,39 +620,47 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
                "What passes: below the low-pass edge, above the high-pass edge, between both, or all but the band between them.");
     const std::string edgeMeaning = iir ? std::string(" For an IIR filter of given order it is scipy's critical frequency Wn (see the family).")
                                         : std::string(" The pass band ends here; the stop band begins one transition bandwidth further out.");
-    if (type == "lowpass" || type == "bandpass") {
-        add_number(form, "filter.lowpass", type == "bandpass" ? "Upper edge" : "Edge", filter.lowpass, 0.01, edgeMax, 0.5, 2, "Hz", kBand,
-                   "Low-pass edge (MNE-Python's h_freq)." + edgeMeaning);
-    }
-    if (type == "highpass" || type == "bandpass") {
-        add_number(form, "filter.highpass", type == "bandpass" ? "Lower edge" : "Edge", filter.highpass, 0.01, edgeMax, 0.1, 2, "Hz", kBand,
-                   "High-pass edge (MNE-Python's l_freq)." + edgeMeaning);
-    }
-    if (type == "bandstop") {
-        add_number(form, "filter.stop_lower", "Lower edge", filter.lowpass, 0.01, edgeMax, 0.5, 2, "Hz", kBand,
-                   "Passes below this edge (MNE-Python's h_freq of a band-stop)." + edgeMeaning);
-        add_number(form, "filter.stop_upper", "Upper edge", filter.highpass, 0.01, edgeMax, 0.5, 2, "Hz", kBand,
-                   "Passes above this edge (MNE-Python's l_freq of a band-stop)." + edgeMeaning);
-    }
     const bool transitionsDesign = !iir || d.order == 0;
-    const std::string role = transitionsDesign ? std::string("Width of the transition band") : std::string("For an IIR filter of given order only where the stop band is measured: width");
-    const auto transition = [&](const std::string& key, const std::string& label, double value, double resolved, const std::string& rule) {
-        add_number(form, key, label + (value > 0.0 ? std::string() : std::format(" (auto {:.3g} Hz)", resolved)), value, 0.0, edgeMax, 0.1, 2, "Hz", kBand,
-                   std::format("{}; 0 for automatic, {} = {:.4g} Hz now.", role, rule, resolved));
+    const std::string role = transitionsDesign ? std::string("Transition bandwidth") : std::string("For an IIR filter of given order only where the stop band is measured: transition bandwidth");
+    const auto edge = [&](const std::string& key, const std::string& label, double value, const std::string& meaning) {
+        add_number(form, key, label, value, 0.01, edgeMax, 0.1, 2, "Hz", kBand, meaning + edgeMeaning);
     };
-    if (type == "lowpass" || type == "bandpass") {
-        transition("filter.h_trans_bandwidth", type == "bandpass" ? "Transition above upper edge" : "Transition", d.h_trans_bandwidth,
-                   band ? band->h_trans_bandwidth : 0.0, "MNE-Python's min(max(0.25 f, 2 Hz), Nyquist - f)");
-    }
-    if (type == "highpass" || type == "bandpass") {
-        transition("filter.l_trans_bandwidth", type == "bandpass" ? "Transition below lower edge" : "Transition", d.l_trans_bandwidth,
-                   band ? band->l_trans_bandwidth : 0.0, "MNE-Python's min(max(0.25 f, 2 Hz), f)");
-    }
-    if (type == "bandstop") {
-        transition("filter.h_trans_bandwidth", "Transition above lower edge", d.h_trans_bandwidth, band ? band->h_trans_bandwidth : 0.0,
-                   "MNE-Python's min(max(0.25 f, 2 Hz), f)");
-        transition("filter.l_trans_bandwidth", "Transition below upper edge", d.l_trans_bandwidth, band ? band->l_trans_bandwidth : 0.0,
-                   "MNE-Python's min(max(0.25 f, 2 Hz), Nyquist - f)");
+    const auto transition = [&](const std::string& key, const std::string& label, double value, double resolved, const std::string& rule) {
+        add_number(form, key, label, value, 0.0, edgeMax, 0.1, 2, "Hz", kBand,
+                   std::format("{} (MNE-Python's {}); 0 for automatic, {}: now {:.4g} Hz.", role, key.substr(7), rule, resolved));
+    };
+    const std::string lowRule = "min(max(0.25 f, 2 Hz), f)";
+    const std::string highRule = "min(max(0.25 f, 2 Hz), Nyquist - f)";
+    const double lTrans = band ? band->l_trans_bandwidth : 0.0;
+    const double hTrans = band ? band->h_trans_bandwidth : 0.0;
+    if (type == "lowpass") {
+        edge("filter.lowpass", "Edge", filter.lowpass, "Low-pass edge (MNE-Python's h_freq).");
+        transition("filter.h_trans_bandwidth", "\xCE\x94"
+                                               "f",
+                   d.h_trans_bandwidth, hTrans, highRule);
+    } else if (type == "highpass") {
+        edge("filter.highpass", "Edge", filter.highpass, "High-pass edge (MNE-Python's l_freq).");
+        transition("filter.l_trans_bandwidth", "\xCE\x94"
+                                               "f",
+                   d.l_trans_bandwidth, lTrans, lowRule);
+    } else if (type == "bandpass") {
+        edge("filter.highpass", "Lower edge", filter.highpass, "High-pass edge (MNE-Python's l_freq).");
+        transition("filter.l_trans_bandwidth", "\xCE\x94"
+                                               "f lower",
+                   d.l_trans_bandwidth, lTrans, lowRule);
+        edge("filter.lowpass", "Upper edge", filter.lowpass, "Low-pass edge (MNE-Python's h_freq).");
+        transition("filter.h_trans_bandwidth", "\xCE\x94"
+                                               "f upper",
+                   d.h_trans_bandwidth, hTrans, highRule);
+    } else if (type == "bandstop") {
+        edge("filter.stop_lower", "Lower edge", filter.lowpass, "Passes below this edge (MNE-Python's h_freq of a band-stop).");
+        transition("filter.h_trans_bandwidth", "\xCE\x94"
+                                               "f lower",
+                   d.h_trans_bandwidth, hTrans, lowRule);
+        edge("filter.stop_upper", "Upper edge", filter.highpass, "Passes above this edge (MNE-Python's l_freq of a band-stop).");
+        transition("filter.l_trans_bandwidth", "\xCE\x94"
+                                               "f upper",
+                   d.l_trans_bandwidth, lTrans, highRule);
     }
 
     // Design: the family and only its parameters
@@ -586,48 +669,46 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
         familyChoices.push_back({std::string(filter_family_name(family)), label});
     }
     add_select(form, "filter.family", "Family", familyChoices, std::string(filter_family_name(d.family)), kDesign, family_meaning(d.family));
-    form.add_info("filter.family_info", "Meaning", family_meaning(d.family), kDesign);
     if (d.family == FilterFamily::FirWindow) {
-        add_select(form, "filter.fir_design", "Method", {{"firwin", "firwin (windowed sinc)"}, {"firwin2", "firwin2 (frequency sampling)"}},
+        add_select(form, "filter.fir_design", "Method", {{"firwin", "firwin"}, {"firwin2", "firwin2"}},
                    d.fir_design == FirDesign::Firwin ? "firwin" : "firwin2", kDesign,
                    "MNE-Python's fir_design: firwin sums one windowed-sinc low-pass per transition, each as long as its transition needs; firwin2 samples the "
                    "piecewise-linear gain and windows the result (twice the automatic length).");
         add_select(form, "filter.window", "Window",
-                   {{"hamming", "Hamming (0.0194 dB ripple, 53 dB)"}, {"hann", "Hann (0.0546 dB ripple, 44 dB)"}, {"blackman", "Blackman (0.0017 dB ripple, 74 dB)"}, {"kaiser", "Kaiser (beta)"}},
+                   {{"hamming", "Hamming"}, {"hann", "Hann"}, {"blackman", "Blackman"}, {"kaiser", "Kaiser"}},
                    std::string(filter_window_name(d.window)), kDesign,
                    "The window sets ripple and attenuation; the transition width follows from the length: N = L fs / transition, L = 3.1 (Hann), "
                    "3.3 (Hamming), 5.0 (Blackman), (A - 7.95) / 14.36 (Kaiser).");
         if (d.window == FilterWindow::Kaiser) {
-            add_number(form, "filter.kaiser_beta", "Kaiser beta", d.kaiser_beta, 0.0, 20.0, 0.1, 2, "", kDesign,
+            add_number(form, "filter.kaiser_beta", "Kaiser \xCE\xB2", d.kaiser_beta, 0.0, 20.0, 0.1, 2, "", kDesign,
                        std::format("Shape of the Kaiser window: stop-band attenuation A = {:.1f} dB (beta = 0.1102 (A - 8.7) above 50 dB, Kaiser 1974).",
                                    kaiser_attenuation(d.kaiser_beta)));
         }
     }
     if (d.family == FilterFamily::FirEquiripple) {
-        add_number(form, "filter.passband_ripple", "Pass-band ripple", d.passband_ripple, 0.001, 6.0, 0.01, 3, "dB", kDesign,
+        add_number(form, "filter.passband_ripple", "Ripple", d.passband_ripple, 0.001, 6.0, 0.01, 3, "dB", kDesign,
                    "Target ripple in the pass band, peak to peak: delta_p = (10^(rp/20) - 1) / (10^(rp/20) + 1).");
-        add_number(form, "filter.stopband_attenuation", "Stop-band attenuation", d.stopband_attenuation, 10.0, 150.0, 1.0, 1, "dB", kDesign,
+        add_number(form, "filter.stopband_attenuation", "Attenuation", d.stopband_attenuation, 10.0, 150.0, 1.0, 1, "dB", kDesign,
                    "Target attenuation of the stop band: delta_s = 10^(-As/20); the stop band is weighted delta_p / delta_s.");
     }
     if (d.family == FilterFamily::FirWindow || d.family == FilterFamily::FirEquiripple) {
         const std::string rule = d.family == FilterFamily::FirWindow ? "MNE-Python's L fs / narrowest transition, made odd"
                                                                      : "Kaiser's estimate (-10 log10(delta_p delta_s) - 13) / (2.324 delta_omega) + 1, made odd";
-        const std::string now = band && band->is_fir() ? std::format(" (auto: {} taps = {:.3f} s)", band->fir.size(), static_cast<double>(band->fir.size()) / sfreq) : std::string();
-        add_integer(form, "filter.length", "Length" + (d.length > 0 ? std::string() : now), d.length, 0, 1000000, "taps", kDesign,
-                    std::format("Number of taps; 0 for automatic: {}.", rule));
+        const std::string now = band && band->is_fir() ? std::format(" Now {} taps = {:.3f} s.", band->fir.size(), static_cast<double>(band->fir.size()) / sfreq) : std::string();
+        add_integer(form, "filter.length", "Length", d.length, 0, 1000000, "taps", kDesign, std::format("Number of taps; 0 for automatic: {}.{}", rule, now));
     }
     if (iir) {
-        add_integer(form, "filter.order", d.order > 0 ? std::string("Order") : std::format("Order (least: {})", band ? band->order : 0), d.order, 0, 30, "", kDesign,
-                    "The order N of the prototype (2 N poles for a band-pass or band-stop); 0 for the least order meeting the pass-band loss and stop-band "
-                    "attenuation below at the edges and transitions (scipy.signal.buttord, cheb1ord, cheb2ord, ellipord).");
+        add_integer(form, "filter.order", "Order", d.order, 0, 30, "", kDesign,
+                    std::string(d.order > 0 || !band ? "" : std::format("Now {}. ", band->order)) + "The order N of the prototype (2 N poles for a band-pass or band-stop); 0 for the least order meeting the pass-band loss and stop-band "
+                                                                                                    "attenuation below at the edges and transitions (scipy.signal.buttord, cheb1ord, cheb2ord, ellipord).");
         const bool automatic = d.order == 0;
         if (automatic || d.family == FilterFamily::ChebyshevI || d.family == FilterFamily::Elliptic) {
-            add_number(form, "filter.passband_ripple", automatic ? "Pass-band loss (gpass)" : "Pass-band ripple (rp)", d.passband_ripple, 0.001, 6.0, 0.01, 3, "dB", kDesign,
+            add_number(form, "filter.passband_ripple", automatic ? "Loss gpass" : "Ripple rp", d.passband_ripple, 0.001, 6.0, 0.01, 3, "dB", kDesign,
                        automatic ? "The most loss in the pass band of one pass (gpass); forward-backward doubles it in dB."
                                  : "Ripple of the pass band of one pass (rp); forward-backward doubles it in dB.");
         }
         if (automatic || d.family == FilterFamily::ChebyshevII || d.family == FilterFamily::Elliptic) {
-            add_number(form, "filter.stopband_attenuation", automatic ? "Stop-band attenuation (gstop)" : "Stop-band attenuation (rs)", d.stopband_attenuation, 1.0, 150.0, 1.0,
+            add_number(form, "filter.stopband_attenuation", automatic ? "Atten. gstop" : "Atten. rs", d.stopband_attenuation, 1.0, 150.0, 1.0,
                        1, "dB", kDesign,
                        automatic ? "The least attenuation of the stop band of one pass (gstop); forward-backward doubles it in dB."
                                  : "Attenuation of the stop band of one pass (rs); forward-backward doubles it in dB.");
@@ -641,7 +722,6 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     }
     const FilterPhase shownPhase = iir && d.phase == FilterPhase::ZeroDouble ? FilterPhase::Zero : d.phase;
     add_select(form, "filter.phase", "Phase", phaseChoices, std::string(filter_phase_name(shownPhase)), kApplication, phase_meaning(shownPhase, iir));
-    form.add_info("filter.phase_info", "Meaning", phase_meaning(shownPhase, iir), kApplication);
     form.add_bool("filter.active", "Filter on", filter.active, kApplication);
 
     // Notch
@@ -652,7 +732,7 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     SettingField lineField;
     lineField.key = "filter.notch";
     lineField.kind = SettingField::Kind::Text;
-    lineField.label = "Line frequencies (Hz)";
+    lineField.label = "Lines";
     lineField.tooltip = "The frequencies to remove, e.g. 60, 120, 180 (the line frequency and its harmonics); empty for no notch.";
     lineField.default_value = lines;
     lineField.commit = SettingField::Commit::WhenFinished;
@@ -660,16 +740,16 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     form.add(std::move(lineField));
     const NotchDesign& n = filter.notch_design;
     const bool iirNotch = n.method == NotchMethod::IirNotch;
-    add_select(form, "filter.notch_method", "Method", {{"fir", "FIR band-stop (notch_filter)"}, {"iir", "IIR notch (iirnotch)"}}, iirNotch ? "iir" : "fir", kNotch,
+    add_select(form, "filter.notch_method", "Method", {{"fir", "FIR band-stop"}, {"iir", "IIR notch"}}, iirNotch ? "iir" : "fir", kNotch,
                "fir: the band-stop of mne.filter.notch_filter around every line (firwin, Hamming window); iir: one second-order notch per line, "
                "scipy.signal.iirnotch(f, Q) (zeros on the unit circle at f).");
     if (iirNotch) {
-        add_number(form, "filter.notch_quality", "Quality factor Q", n.quality, 1.0, 200.0, 1.0, 1, "", kNotch,
+        add_number(form, "filter.notch_quality", "Q", n.quality, 1.0, 200.0, 1.0, 1, "", kNotch,
                    "Q = f / bandwidth: the -3 dB band of one pass is f / Q wide (narrower for forward-backward).");
     } else {
-        add_number(form, "filter.notch_width", "Stop-band width" + std::string(n.notch_width > 0.0 ? "" : " (auto f/200)"), n.notch_width, 0.0, 20.0, 0.05, 2, "Hz", kNotch,
+        add_number(form, "filter.notch_width", "Width", n.notch_width, 0.0, 20.0, 0.05, 2, "Hz", kNotch,
                    "Width of each stop band (MNE-Python's notch_widths); 0 for f / 200.");
-        add_number(form, "filter.notch_trans_bandwidth", "Transition bandwidth", n.trans_bandwidth, 0.05, 20.0, 0.05, 2, "Hz", kNotch,
+        add_number(form, "filter.notch_trans_bandwidth", "Transition", n.trans_bandwidth, 0.05, 20.0, 0.05, 2, "Hz", kNotch,
                    "Both transition bands together (MNE-Python's trans_bandwidth): half on each side of every stop band; sets the automatic length 3.3 / "
                    "(trans_bandwidth / 2) s.");
     }
@@ -682,17 +762,17 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
 
     // Characteristics, computed from the designed filters
     if (!error.empty()) {
-        add_status(form, "filter.error", "Not applied", error, SettingField::Tone::Negative);
+        add_row(form, "filter.error", "Not applied", error, error, SettingField::Tone::Negative);
     }
     if (!open) {
-        add_status(form, "filter.closed", "Characteristics", "Open a recording: the design depends on its sampling rate.");
+        add_row(form, "filter.closed", "Characteristics", "Open a recording", "The design depends on the sampling rate of the recording.");
         return;
     }
     if (!designed) {
-        add_status(form, "filter.problem", "Cannot be realised", designed.error().what(), SettingField::Tone::Negative);
+        add_row(form, "filter.problem", "Not realisable", designed.error().what(), designed.error().what(), SettingField::Tone::Negative);
         return;
     }
-    add_status(form, "filter.sfreq", "Sampling rate", std::format("{:.3f} Hz (Nyquist {:.3f} Hz)", sfreq, nyquist));
+    add_row(form, "filter.sfreq", "Nyquist", std::format("{:.3f} Hz", nyquist), std::format("Half the sampling rate of {:.3f} Hz: the highest frequency of the data.", sfreq));
     if (band) {
         add_characteristics(form, "filter.band_filter", "Band filter", *band);
     }
@@ -700,7 +780,7 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
         add_characteristics(form, "filter.notch_filter", "Notch filter", *designed->notch);
     }
     if (!band && !designed->notch) {
-        add_status(form, "filter.none", "Characteristics", "No band and no notch: nothing is filtered.");
+        add_row(form, "filter.none", "Characteristics", "Nothing is filtered", "No band and no notch.");
     }
 }
 

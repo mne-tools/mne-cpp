@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 //=============================================================================================================
@@ -166,12 +167,21 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     double delayLow = 0.0;
     double delayHigh = 0.0;
     if (withDelay) {
-        const auto [lo, hi] = std::ranges::minmax_element(m_delay);
-        delayLow = *lo;
-        delayHigh = *hi;
+        delayLow = std::numeric_limits<double>::infinity();
+        delayHigh = -std::numeric_limits<double>::infinity();
+        for (double v : m_delay) {
+            if (!std::isnan(v)) {
+                delayLow = std::min(delayLow, v);
+                delayHigh = std::max(delayHigh, v);
+            }
+        }
+        if (!std::isfinite(delayLow)) {
+            delayLow = delayHigh = 0.0;
+        }
+        const bool flat = delayHigh - delayLow < 1.0;
         const double span = std::max(delayHigh - delayLow, 1.0);
-        delayLow -= 0.05 * span + (delayHigh - delayLow < 1.0 ? 0.5 : 0.0);
-        delayHigh += 0.05 * span + (*hi - *lo < 1.0 ? 0.5 : 0.0);
+        delayLow -= 0.05 * span + (flat ? 0.5 : 0.0);
+        delayHigh += 0.05 * span + (flat ? 0.5 : 0.0);
     }
     const std::vector<double> delayTicks = withDelay ? nice_ticks(delayLow, delayHigh, 5) : std::vector<double>{};
 
@@ -199,11 +209,26 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     canvas.save();
     canvas.set_antialiasing(true);
     if (!m_title.empty()) {
+        // Larger and bold; in a narrow figure at the size of the tick labels, cut with an ellipsis if it still does not fit
         Font titleFont = scaled_font(font, 1.25, metrics);
         titleFont.bold = true;
+        if (metrics.advance(titleFont, m_title) > width - 8.0) {
+            titleFont = font;
+            titleFont.bold = true;
+        }
+        std::string title = m_title;
+        while (title.size() > 1 && metrics.advance(titleFont, title + "\xE2\x80\xA6") > width - 8.0) {
+            title.pop_back();
+            while (!title.empty() && (static_cast<unsigned char>(title.back()) & 0xC0) == 0x80) {
+                title.pop_back(); // a continuation byte of UTF-8
+            }
+            if (!title.empty() && (static_cast<unsigned char>(title.back()) & 0x80) != 0) {
+                title.pop_back(); // the lead byte
+            }
+        }
         canvas.set_font(titleFont);
         canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{0, 4, width, mTitle - 4}, Align::Center, m_title);
+        canvas.draw_text(Rect{0, 4, width, mTitle - 4}, Align::Center, title == m_title ? title : title + "\xE2\x80\xA6");
     }
     if (!stacked) {
         const double mTop = withPhase ? mTitle + heading : mTitle;
@@ -304,30 +329,49 @@ void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect&
     canvas.save();
     canvas.clip_rect(area);
     if (values.size() >= 2) {
+        // Undefined values (NaN, e.g. a group delay where the gain vanishes) break the line
         const double last = static_cast<double>(values.size() - 1);
         std::vector<Point> points;
+        canvas.set_pen(Pen{line, 2, LineStyle::Solid, LineCap::Round, LineJoin::Round});
+        const auto flush = [&]() {
+            if (points.size() >= 2) {
+                canvas.draw_polyline(points);
+            }
+            points.clear();
+        };
         if (values.size() <= static_cast<std::size_t>(2 * area.width)) {
-            points.reserve(values.size());
             for (std::size_t i = 0; i < values.size(); ++i) {
+                if (std::isnan(values[i])) {
+                    flush();
+                    continue;
+                }
                 points.push_back({toPixelX(static_cast<double>(i) / last * nyquist), toPixelY(values[i])});
             }
         } else {
             // One pixel column per step: its lowest and highest value, in the order they occur
             const int columns = std::max(1, static_cast<int>(area.width));
-            points.reserve(2 * static_cast<std::size_t>(columns));
             for (int c = 0; c < columns; ++c) {
                 const auto from = static_cast<std::size_t>(static_cast<double>(c) / columns * last);
-                const auto to = std::max(from + 1, static_cast<std::size_t>(static_cast<double>(c + 1) / columns * last));
-                const auto [lowest, highest] = std::minmax_element(values.begin() + static_cast<std::ptrdiff_t>(from),
-                                                                   values.begin() + static_cast<std::ptrdiff_t>(std::min(to, values.size())));
+                const auto to = std::min(values.size(), std::max(from + 1, static_cast<std::size_t>(static_cast<double>(c + 1) / columns * last)));
+                std::size_t lowest = to;
+                std::size_t highest = to;
+                for (std::size_t i = from; i < to; ++i) {
+                    if (!std::isnan(values[i])) {
+                        lowest = lowest == to || values[i] < values[lowest] ? i : lowest;
+                        highest = highest == to || values[i] >= values[highest] ? i : highest; // the last largest, as std::minmax_element
+                    }
+                }
+                if (lowest == to) {
+                    flush();
+                    continue;
+                }
                 const double px = area.left() + (c + 0.5);
                 const bool lowFirst = lowest < highest;
-                points.push_back({px, toPixelY(lowFirst ? *lowest : *highest)});
-                points.push_back({px, toPixelY(lowFirst ? *highest : *lowest)});
+                points.push_back({px, toPixelY(values[lowFirst ? lowest : highest])});
+                points.push_back({px, toPixelY(values[lowFirst ? highest : lowest])});
             }
         }
-        canvas.set_pen(Pen{line, 2, LineStyle::Solid, LineCap::Round, LineJoin::Round});
-        canvas.draw_polyline(points);
+        flush();
     }
     canvas.set_pen(Pen{m_cutoff, 2, LineStyle::Solid, LineCap::Flat});
     for (double hz : m_cutoffs) {
@@ -345,13 +389,20 @@ void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect&
     if (unit == " dB") {
         Color reference = m_foreground;
         reference.a = 170;
+        // Labels at the right end, side by side where levels lie closer than a line
+        double labelRight = area.right() - 4.0;
+        double previousY = -1e9;
         for (double db : m_levels) {
             if (db > low && db < high) {
                 const double py = toPixelY(db);
                 canvas.set_pen(Pen{reference, 1, LineStyle::Dash, LineCap::Flat});
                 canvas.draw_line({area.left(), py}, {area.right(), py});
                 canvas.set_pen(reference);
-                canvas.draw_text(Rect{area.right() - 80.0, py - lineHeight - 1.0, 76.0, lineHeight}, Align::Right | Align::Bottom, tick_label(db) + " dB");
+                const std::string label = tick_label(db) + " dB";
+                const double labelWidth = metrics.advance(font, label);
+                labelRight = std::abs(py - previousY) < lineHeight ? labelRight - labelWidth - 8.0 : area.right() - 4.0;
+                canvas.draw_text(Rect{labelRight - labelWidth, py - lineHeight - 1.0, labelWidth, lineHeight}, Align::Right | Align::Bottom, label);
+                previousY = py;
             }
         }
     }
@@ -375,7 +426,7 @@ void FilterResponsePlot::drawImpulse(Canvas& canvas, double frameLeft, const Rec
     }
     largest = largest > 0.0 ? largest * 1.1 : 1.0;
     const std::vector<double> yTicks = nice_ticks(-largest, largest, 4);
-    const double labelWidth = metrics.advance(font, tick_label(last) + " ms") + 16.0;
+    const double labelWidth = std::max(metrics.advance(font, tick_label(last) + " ms"), metrics.advance(font, tick_label(first) + " ms")) + 24.0;
     const int fitting = labelWidth > 0.0 ? static_cast<int>(area.width / labelWidth) : 5;
     const std::vector<double> xTicks = nice_ticks(first, last, std::clamp(fitting, 2, 5));
     const auto toPixelX = [&](double ms) {

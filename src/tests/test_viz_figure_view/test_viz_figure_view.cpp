@@ -33,6 +33,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/text_metrics.h>
+#include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
@@ -781,6 +782,30 @@ void test_filter_response_figure()
     CHECK(near(picture.width, 640.0) && curve_and_title(picture) && near(figure.bounds().width, 320.0));
     // A figure without a double-click action leaves it to the host
     CHECK(!figure.double_click({10, 10}));
+
+    // Designed filters as applied: the band-pass and the notch of the sample data in cascade
+    const double sfreq = 600.614990234375;
+    const mne::Expected<mne::DesignedFilter> band = mne::create_filter(sfreq, 1.0, 40.0, mne::FilterDesign{});
+    const mne::Expected<mne::DesignedFilter> notch = mne::create_notch_filter(sfreq, {60.0}, mne::NotchDesign{});
+    CHECK(band.has_value() && notch.has_value());
+    FilterResponseFigure designed;
+    designed.set_filters({&*band, &*notch}, "1-40 Hz and 60 Hz");
+    const FilterResponsePlot& plot = designed.plot();
+    // The magnitude is the product of both responses, in dB re 1, on 16385 frequencies from 0 to Nyquist
+    const std::vector<double> db = plot.magnitude_db();
+    CHECK(db.size() == 16385 && near(plot.nyquist(), sfreq / 2.0));
+    const auto at = [&](double hz) {
+        return static_cast<std::size_t>(std::lround(hz / (sfreq / 2.0) * 16384.0));
+    };
+    const double hz = static_cast<double>(at(10.0)) * (sfreq / 2.0) / 16384.0;
+    const double expected = 20.0 * std::log10(std::abs(mne::filter_response(*band, hz)) * std::abs(mne::filter_response(*notch, hz)));
+    CHECK(std::abs(db[at(10.0)] - expected) < 1e-9);
+    // Zero phase: no group delay where the gain is above -60 dB, undefined (NaN) in the stop band
+    CHECK(plot.group_delay()[at(10.0)] == 0.0 && std::isnan(plot.group_delay()[at(150.0)]));
+    // The edges of both filters marked; the impulse response of the cascade centred on 0
+    CHECK(std::ranges::find(plot.cutoffs(), 60.0) != plot.cutoffs().end() && std::ranges::find(plot.cutoffs(), 40.0) != plot.cutoffs().end());
+    CHECK(std::ranges::find(plot.stop_edges(), 50.0) != plot.stop_edges().end());
+    CHECK(!plot.impulse_response().empty());
 }
 
 //=============================================================================================================

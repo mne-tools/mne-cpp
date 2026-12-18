@@ -691,10 +691,32 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
                 weight = {1.0, w, 1.0};
                 break;
         }
-        const Index taps = design.phase == FilterPhase::MinimumHalf ? 2 * n - 1 : n;
-        Expected<RowVectorXd> h = remez(static_cast<int>(taps), bands, desired, weight, sfreq);
+        const auto designAt = [&](Index taps) {
+            return remez(static_cast<int>(design.phase == FilterPhase::MinimumHalf ? 2 * taps - 1 : taps), bands, desired, weight, sfreq);
+        };
+        Expected<RowVectorXd> h = designAt(n);
         if (!h) {
             return std::unexpected(h.error());
+        }
+        if (design.length <= 0) {
+            // Kaiser's estimate is approximate: two taps more until the linear-phase design meets both targets on the
+            // frequencies of filter_characteristics(), at most twice the estimate
+            const Index limit = 2 * n;
+            while (n < limit) {
+                DesignedFilter probe = f;
+                probe.phase = FilterPhase::Zero;
+                probe.fir = *h;
+                const FilterCharacteristics c = filter_characteristics(probe);
+                if (c.stopband_attenuation >= design.stopband_attenuation - 1e-9 && c.passband_ripple <= design.passband_ripple + 1e-9) {
+                    break;
+                }
+                Expected<RowVectorXd> longer = designAt(n + 2);
+                if (!longer) {
+                    break;
+                }
+                n += 2;
+                h = std::move(longer);
+            }
         }
         f.fir = design.phase == FilterPhase::MinimumHalf ? minimum_phase(*h, true) : (design.phase == FilterPhase::Minimum ? minimum_phase(*h, false) : *h);
     } else {
@@ -708,6 +730,12 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
         if (order <= 0) {
             std::vector<double> ws;
             for (const double e : f.stop_edges) {
+                if (!(e > 0.0 && e < nyquist)) {
+                    return fail(ErrorCode::InvalidArgument,
+                                "the least IIR order needs a stop band within (0, Nyquist), but a stop-band edge is at {:g} Hz: give a narrower transition "
+                                "bandwidth",
+                                e);
+                }
                 ws.push_back(e / nyquist);
             }
             Expected<IirOrder> selected = iir_order(family, wp, ws, design.passband_ripple, design.stopband_attenuation);

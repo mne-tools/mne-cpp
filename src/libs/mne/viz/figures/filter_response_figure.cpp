@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -76,6 +77,7 @@ void FilterResponseFigure::set_filters(const std::vector<const mne::DesignedFilt
 {
     FilterResponsePlot plot;
     plot.set_colors(m_plot.foreground(), m_plot.cutoff_color());
+    plot.set_phase_color(m_plot.foreground());
     plot.set_title(std::move(title));
     plot.set_normalized(false);
     plot.set_floor_db(-120.0);
@@ -110,9 +112,10 @@ void FilterResponseFigure::set_filters(const std::vector<const mne::DesignedFilt
     }
     if (sfreq > 0.0) {
         plot.set_response(std::vector<double>(magnitude.data(), magnitude.data() + magnitude.size()), sfreq / 2.0);
+        // The group delay where the gain is above -60 dB; below, it is undefined in the limit and not drawn
         std::vector<double> milliseconds(static_cast<std::size_t>(points));
         for (Eigen::Index i = 0; i < points; ++i) {
-            milliseconds[static_cast<std::size_t>(i)] = delay(i) / sfreq * 1000.0;
+            milliseconds[static_cast<std::size_t>(i)] = magnitude(i) >= 1e-3 ? delay(i) / sfreq * 1000.0 : std::numeric_limits<double>::quiet_NaN();
         }
         plot.set_group_delay(std::move(milliseconds));
         // Cut to where the response exceeds 1e-3 of its peak

@@ -911,8 +911,8 @@ void BrowseWindow::update_inspector()
         notch += (notch.empty() ? "" : ", ") + std::format("{:g}", f);
     }
     filter.rows.push_back(InspectorRow{"Notch", notch.empty() ? std::string("none") : notch + " Hz", StatusSeverity::Neutral, true, -1.0});
-    if (const Expected<RawFilterDesign> designed = design_raw_filter(m_session.sfreq(), current); designed && designed->band) {
-        filter.rows.push_back(InspectorRow{"Design", describe_filter(*designed->band), StatusSeverity::Neutral, true, -1.0});
+    if (const std::string summary = browse_filter_summary(m_session.sfreq(), current); !summary.empty()) {
+        filter.rows.push_back(InspectorRow{"Design", summary, StatusSeverity::Neutral, true, -1.0});
     }
     keep(filter, true);
     sections.push_back(std::move(filter));

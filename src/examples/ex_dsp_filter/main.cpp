@@ -7,13 +7,17 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    FIR filter design, application and storage with the dsp library.
+ * @brief    Filter design, application and storage with the dsp library.
  *
  * A 40 Hz low-pass is designed with both design methods, its frequency
  * response is evaluated from the coefficients, applied to a 10 Hz + 100 Hz
  * signal at once and block by block with overlap-add, and round-tripped
- * through the text filter format. The example exits non-zero if the filter
- * does not pass 10 Hz, does not stop 100 Hz, or the variants disagree.
+ * through the text filter format. The filter designer then designs a band-pass
+ * of each family (FIR window method, FIR equiripple, IIR Butterworth, elliptic
+ * of least order) and a notch at the sampling rate of the MNE sample data,
+ * computes their characteristics from the coefficients and draws them. The
+ * example exits non-zero if a filter does not pass 10 Hz, does not stop
+ * 100 Hz, the variants disagree, or a characteristic misses its closed form.
  */
 
 //=============================================================================================================
@@ -32,6 +36,7 @@
 #include <complex>
 #include <cstdlib>
 #include <format>
+#include <algorithm>
 #include <print>
 #include <string_view>
 
@@ -218,6 +223,115 @@ int main()
     traces.add_series(ms, once, "filter_data (zero phase)");
     traces.add_series(ms, stream, "OverlapAddFilter, delay removed", std::nullopt, LineStyle::Dash);
     FigureWriter::save(traces.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "filtered_signal", "filter_data and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
+
+    // The filter designer at the sampling rate of the MNE sample data
+    const double sfreq = 600.614990234375;
+
+    //! [filter_design_usage]
+    FilterDesign fir; // MNE-Python's defaults: FIR window method, firwin, Hamming window, zero phase, automatic length and transitions
+    Expected<DesignedFilter> bandPass = create_filter(sfreq, 1.0, 40.0, fir);
+    const FilterCharacteristics firProperties = filter_characteristics(*bandPass);
+    std::println("{}\n  -6 dB at {:.3f} and {:.3f} Hz, ripple {:.4f} dB, attenuation {:.1f} dB", describe_filter(*bandPass), firProperties.cutoff_6db[0],
+                 firProperties.cutoff_6db[1], firProperties.passband_ripple, firProperties.stopband_attenuation);
+    //! [filter_design_usage]
+    // The -6 dB points of MNE-Python's zero-phase FIR lie half a transition outside the edges: 1 - 1 / 2 and 40 + 10 / 2 Hz
+    ok &= expect(std::fabs(firProperties.cutoff_6db[0] - 0.5) < 0.01 && std::fabs(firProperties.cutoff_6db[1] - 45.0) < 0.05,
+                 std::format("FIR -6 dB points {:.3f} and {:.3f} Hz, half a transition outside the edges", firProperties.cutoff_6db[0], firProperties.cutoff_6db[1]));
+
+    //! [filter_design_iir_usage]
+    FilterDesign butter;
+    butter.family = FilterFamily::Butterworth;
+    butter.order = 4;
+    butter.phase = FilterPhase::Forward; // causal; FilterPhase::Zero runs it forward and backward
+    Expected<DesignedFilter> causal = create_filter(sfreq, 0.0, 40.0, butter);
+    FilterDesign elliptic;
+    elliptic.family = FilterFamily::Elliptic;
+    elliptic.order = 0; // the least order for 0.5 dB pass-band loss and 50 dB attenuation from 45 Hz on
+    elliptic.passband_ripple = 0.5;
+    elliptic.stopband_attenuation = 50.0;
+    elliptic.h_trans_bandwidth = 5.0;
+    Expected<DesignedFilter> leastOrder = create_filter(sfreq, 0.0, 40.0, elliptic);
+    //! [filter_design_iir_usage]
+    // One pass of a Butterworth is -3 dB at its edge (closed form 1 / sqrt(2)); the elliptic meets its specification of one
+    // pass, doubled in dB by the forward-backward application
+    const double atEdge = std::abs(filter_response(*causal, 40.0));
+    const FilterCharacteristics ellipProperties = filter_characteristics(*leastOrder);
+    ok &= expect(std::fabs(atEdge - 1.0 / std::sqrt(2.0)) < 1e-12 && filter_characteristics(*causal).stable,
+                 std::format("Butterworth |H(40 Hz)| = {:.15f} = 1/sqrt(2), stable", atEdge));
+    ok &= expect(leastOrder->order > 0 && ellipProperties.passband_ripple <= 2 * 0.5 + 1e-9 && ellipProperties.stopband_attenuation >= 2 * 50.0 - 1e-9,
+                 std::format("elliptic of least order {}: {:.3f} dB ripple, {:.1f} dB attenuation", leastOrder->order, ellipProperties.passband_ripple,
+                             ellipProperties.stopband_attenuation));
+
+    //! [notch_design_usage]
+    NotchDesign lines; // mne.filter.notch_filter's defaults: stop bands f / 200 wide, 1 Hz of transitions
+    Expected<DesignedFilter> notch = create_notch_filter(sfreq, {60.0, 120.0, 180.0}, lines);
+    const std::vector<double> removed = filter_characteristics(*notch).notch_attenuation; // dB at 60, 120 and 180 Hz
+    //! [notch_design_usage]
+    ok &= expect(removed.size() == 3 && *std::ranges::min_element(removed) > 40.0, std::format("notch: {:.1f} dB at 60 Hz", removed[0]));
+
+    //! [apply_filter_usage]
+    const int samples = 6000;
+    MatrixXd mixed(1, samples);
+    for (int t = 0; t < samples; ++t) {
+        mixed(0, t) = std::sin(2.0 * kPi * 10.0 * t / sfreq) + std::sin(2.0 * kPi * 60.0 * t / sfreq);
+    }
+    const MatrixXd clean = apply_filter(*notch, apply_filter(*bandPass, mixed)); // as raw.filter then raw.notch_filter
+    //! [apply_filter_usage]
+    double cleanError = 0.0;
+    for (int t = 2000; t < 4000; ++t) {
+        cleanError = std::max(cleanError, std::fabs(clean(0, t) - std::sin(2.0 * kPi * 10.0 * t / sfreq)));
+    }
+    ok &= expect(cleanError < 0.01, std::format("band-pass and notch keep 10 Hz and remove 60 Hz (max error {:g})", cleanError));
+
+    //! [fir_design_usage]
+    const RowVectorXd hamming = firwin(101, 0.2, FilterWindow::Hamming);                                     // scipy.signal.firwin(101, 0.2)
+    Expected<RowVectorXd> equiripple = remez(101, {0.0, 40.0, 60.0, 300.0}, {1.0, 0.0}, {1.0, 10.0}, sfreq); // scipy.signal.remez
+    const RowVectorXd minimum = minimum_phase(hamming, false);                                               // scipy.signal.minimum_phase(h, half=False)
+    const double beta = kaiser_beta(60.0);                                                                   // scipy.signal.kaiser_beta(60)
+    //! [fir_design_usage]
+    ok &= expect(std::fabs(hamming.sum() - 1.0) < 1e-12 && equiripple && std::fabs(beta - 0.1102 * (60.0 - 8.7)) < 1e-12 && minimum.size() == 101,
+                 "firwin has unit gain at 0 Hz, remez converges, kaiser_beta(60) = 0.1102 (60 - 8.7)");
+
+    //! [iir_design_usage]
+    Expected<ZeroPoleGain> zpk = iirfilter_zpk(4, {40.0 / (sfreq / 2.0)}, FilterBand::LowPass, IirFamily::ChebyshevI, 0.5, 0.0); // scipy.signal.cheby1(4, 0.5, ...)
+    const std::vector<IIRBiquad> sections = zpk_to_sos(*zpk);                                                                    // zpk2sos, pairing "nearest"
+    Expected<IirOrder> order = iir_order(IirFamily::Butterworth, {0.1}, {0.2}, 1.0, 40.0);                                       // scipy.signal.buttord
+    const IIRBiquad line = iirnotch(60.0, 30.0, sfreq);                                                                          // scipy.signal.iirnotch
+    //! [iir_design_usage]
+    ok &= expect(sections.size() == 2 && order && order->order == 8 && std::abs(sos_response({line}, 60.0, sfreq)) < 1e-12,
+                 std::format("cheby1 of order 4 in {} sections, buttord gives order {}, iirnotch removes 60 Hz", sections.size(), order ? order->order : 0));
+
+    //! [raw_filter_usage]
+    RawFilter settings; // raw.filter(1, 40, method="iir", iir_params=dict(order=4, ftype="butter")) then raw.notch_filter([60])
+    settings.highpass = 1.0;
+    settings.lowpass = 40.0;
+    settings.notch = {60.0};
+    settings.design.family = FilterFamily::Butterworth;
+    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+    const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+    //! [raw_filter_usage]
+    ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
+                 "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
+
+    //! [filter_response_figure_usage]
+    FilterResponseFigure figure;
+    figure.set_filters({&*bandPass, &*notch}, "FIR 1-40 Hz (firwin, Hamming, zero phase) and notch at 60, 120, 180 Hz");
+    figure.resize(1000, 700);
+    //! [filter_response_figure_usage]
+    const FontTextMetrics metrics(FontLibrary::shared());
+    FigureWriter::save(figure.picture(1000, 700, metrics, Font{}), "filter_design_fir",
+                       "The band-pass and notch as applied to the sample data: magnitude in dB re 1 with the pass-band edges and line frequencies "
+                       "(solid), the stop-band edges (dashed) and the -3 and -6 dB levels, the group delay (none: zero phase) and the impulse response.");
+    FilterResponseFigure causalFigure;
+    causalFigure.set_filters({&*causal}, "IIR Butterworth low-pass 40 Hz, order 4, forward only (causal)");
+    FigureWriter::save(causalFigure.picture(1000, 700, metrics, Font{}), "filter_design_butterworth",
+                       "A causal fourth-order Butterworth low-pass at 40 Hz: -3 dB at the edge, a group delay that grows towards the edge, an impulse "
+                       "response that starts at 0 s.");
+    FilterResponseFigure ellipticFigure;
+    ellipticFigure.set_filters({&*leastOrder}, std::format("IIR elliptic low-pass 40 Hz of least order ({}), forward-backward", leastOrder->order));
+    FigureWriter::save(ellipticFigure.picture(1000, 700, metrics, Font{}), "filter_design_elliptic",
+                       "An elliptic low-pass of the least order for 0.5 dB loss and 50 dB attenuation from 45 Hz, forward and backward: twice the dB, "
+                       "no delay, a symmetric impulse response.");
 
     std::println("{}", ok ? "All dsp filter checks passed." : "dsp filter checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

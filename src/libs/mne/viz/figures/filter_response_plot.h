@@ -136,7 +136,8 @@ public:
     /**
      * Sets the group delay, drawn in its own panel over frequency (instead of the phase).
      *
-     * @param[in] milliseconds   Group delay in ms at the frequencies of the magnitude response; empty for none.
+     * @param[in] milliseconds   Group delay in ms at the frequencies of the magnitude response, NaN where it is undefined
+     *                           (not drawn); empty for none.
      *
      * @since 3.0.0
      */

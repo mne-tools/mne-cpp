@@ -833,18 +833,34 @@ void BrowseFilterFigure::refresh()
             filters.push_back(&*designed->notch);
         }
         if (designed->band) {
-            m_taps = designed->band->is_fir() ? static_cast<int>(designed->band->fir.size()) : 0;
-            // The family, its order or length and the application, in short
             const DesignedFilter& b = *designed->band;
-            const std::string size = b.is_fir() ? std::format("{} taps", b.fir.size()) : std::format("order {}", b.order);
-            title = std::format("{} {} \xC2\xB7 {} \xC2\xB7 {}", filter_band_name(b.band), filter_family_name(b.design.family), size, filter_phase_name(b.phase));
+            m_taps = b.is_fir() ? static_cast<int>(b.fir.size()) : 0;
+            // The band, the family with its length or order, the application
+            const auto edges = [&]() {
+                switch (b.band) {
+                    case FilterBand::LowPass:
+                        return std::format("Low-pass {:g} Hz", filter.lowpass);
+                    case FilterBand::HighPass:
+                        return std::format("High-pass {:g} Hz", filter.highpass);
+                    case FilterBand::BandPass:
+                        return std::format("Band-pass {:g}\xE2\x80\x93{:g} Hz", filter.highpass, filter.lowpass);
+                    case FilterBand::BandStop:
+                        return std::format("Band-stop {:g}\xE2\x80\x93{:g} Hz", filter.lowpass, filter.highpass);
+                }
+                return std::string();
+            };
+            const std::string family = b.design.family == FilterFamily::FirWindow ? std::format("FIR window, {} taps", b.fir.size())
+                : b.design.family == FilterFamily::FirEquiripple                  ? std::format("FIR equiripple, {} taps", b.fir.size())
+                                                                                  : std::format("IIR {}, order {}", filter_family_name(b.design.family), b.order);
+            const bool zero = b.phase == FilterPhase::Zero || b.phase == FilterPhase::ZeroDouble;
+            title = std::format("{}, {}, {}", edges(), family, zero ? "zero phase" : "causal");
         }
         if (designed->notch) {
             std::string lines;
             for (const double f : filter.notch) {
                 lines += (lines.empty() ? "" : ", ") + std::format("{:g}", f);
             }
-            title += std::format("{}notch {} Hz ({})", title.empty() ? "" : " \xC2\xB7 ", lines, notch_method_name(designed->notch->notch_design.method));
+            title += std::format("{}notch {} Hz", title.empty() ? "" : " \xC2\xB7 ", lines);
         }
         if (!filter.active) {
             title += " \xC2\xB7 off";

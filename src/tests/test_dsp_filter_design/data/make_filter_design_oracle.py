@@ -186,7 +186,8 @@ def fir_equiripple(sfreq, spec, d):
     dp = (ratio - 1) / (ratio + 1)
     ds = 10 ** (-d["stopband_attenuation"] / 20)
     n = d["length"]
-    if n <= 0:
+    automatic = n <= 0
+    if automatic:
         dw = 2 * np.pi * min(spec["trans"]) / sfreq
         n = int(math.ceil((-10 * math.log10(dp * ds) - 13) / (2.324 * dw))) + 1
     n = max(n, 3)
@@ -202,7 +203,16 @@ def fir_equiripple(sfreq, spec, d):
         bands, desired, weight = [0, se[0], pe[0], pe[1], se[1], nyq], [0, 1, 0], [w, 1, w]
     else:
         bands, desired, weight = [0, pe[0], se[0], se[1], pe[1], nyq], [1, 0, 1], [1, w, 1]
-    return signal.remez(n, bands, desired, weight=weight, fs=sfreq)
+    h = signal.remez(n, bands, desired, weight=weight, fs=sfreq)
+    # Kaiser's estimate is approximate: two taps more until both targets are met, at most twice the estimate
+    limit = 2 * n
+    while automatic and n < limit:
+        c = characteristics(Applied(sfreq, "zero", fir=h), spec["passbands"], spec["stopbands"])
+        if c["stopband_attenuation"] >= d["stopband_attenuation"] - 1e-9 and c["passband_ripple"] <= d["passband_ripple"] + 1e-9:
+            break
+        n += 2
+        h = signal.remez(n, bands, desired, weight=weight, fs=sfreq)
+    return h
 
 
 def iir_design(sfreq, l_freq, h_freq, d, spec):
