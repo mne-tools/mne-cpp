@@ -5,7 +5,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 381 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips) | met |
+| G1 | Every registered test runs in CI | 382 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_connectivity_directed; not run on ubuntu-24.04: test_connectivity_directed; not run on windows-2025-vs2026: test_connectivity_directed | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 92.41% (0 lines short) | met |
@@ -13,17 +13,17 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G2 | Applications >= 70.0% line | 89.78% | met |
 | G2 | Tools >= 85.0% line | 92.94% | met |
 | G2 | Libraries >= 70.0% branch | 72.01% | met |
-| G3 | Eligible APIs have an executable example | 99.22% of 641; 690 snippets | **open** |
-| G3 | Exported API is registered | 5 exported classes unregistered | **open** |
+| G3 | Eligible APIs have an executable example | 100.0% of 637; 691 snippets | met |
+| G3 | Exported API is registered | 0 exported classes unregistered | met |
 | G4 | Documentation images generated in CI | 117 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 23 golden comparisons | met |
 | G5 | Zero compiler warnings | enforced by -Werror on every matrix entry | met |
 | G5 | Debt metrics ratcheted | null_macro 0, typedef_struct 0, c_style_cast 0, raw_new 0, raw_delete 0, console_io 0, numeric_define 0, qt_new_unparented 0 | baseline recorded |
 | G6 | Pinned reference environment | MNE-Python 1.13.2; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |
-| G6 | Equivalent/exceeds claims are cross-validated | equivalent 165, exceeds 0, implemented 183, partial 95; 0 without embedded MNE-Python values | met |
-| G6 | Every claim has evidence, none compares live | cross-validated-static 264, cross-validated-live 1, tested 174, unverified 4 | **open** |
+| G6 | Equivalent/exceeds claims are cross-validated | equivalent 165, exceeds 0, implemented 181, partial 95; 0 without embedded MNE-Python values | met |
+| G6 | Every claim has evidence, none compares live | cross-validated-static 270, cross-validated-live 0, tested 171, unverified 0 | met |
 | G6 | Parity matrix: share at parity does not fall (T24.1) | 28.8% of 940 in-scope APIs at parity (ratchet floor 28.8%, may only rise); parity 271, partial 265, missing 404, out-of-scope 250 | met |
-| G11 | Every example publishes a figure | 1 of 95 examples without a figure (ratchet ceiling 1, may only fall) | **open** |
+| G11 | Every example publishes a figure | 0 of 95 examples without a figure (ratchet ceiling 0, may only fall) | met |
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |

@@ -23,7 +23,7 @@ class mne::GrangerCausality
 
 Spectral Granger Causality estimator (Geweke 1982 formulation).
 
-For every ordered channel pair (j -&gt; i) the estimator fits an MVAR model to the trial-concatenated time series via [`MVARModel`](/docs/api/connectivity/mvar-model) and evaluates the log ratio of the unconditional and conditional spectra of `X_i`, `GC_{j->i}`(f) = ln( S_\{ii\}(f) / ( S_\{ii\}(f) - (Sigma_\{jj\} - Sigma_\{ij\}^2 / Sigma_\{ii\}) * |H_\{ij\}(f)|^2 ) ). The resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) is directional and stores the band-averaged GC value as edge weight.
+For every channel pair the estimator fits one bivariate MVAR model of the two channels to all trials via [`MVARModel`](/docs/api/connectivity/mvar-model) (pairwise, not conditioned on the other channels, as spectral_connectivity_epochs(method='gc') with one seed and one target) and evaluates, in both directions, the log ratio of the unconditional and conditional spectra of `X_i`, `GC_{j->i}`(f) = ln( S_\{ii\}(f) / ( S_\{ii\}(f) - (Sigma_\{jj\} - Sigma_\{ij\}^2 / Sigma_\{ii\}) * |H_\{ij\}(f)|^2 ) ). The resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) is directional and stores the band-averaged GC value as edge weight.
 
 Spectral Granger Causality estimator; directional, MVAR-based. 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"

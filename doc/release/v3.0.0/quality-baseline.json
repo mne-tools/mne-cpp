@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 381,
+      "registered": 382,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -29,7 +29,17 @@
         "ubuntu-24.04": 17,
         "windows-2025-vs2026": 17
       },
-      "ci_not_executed": {},
+      "ci_not_executed": {
+        "macos-26": [
+          "test_connectivity_directed"
+        ],
+        "ubuntu-24.04": [
+          "test_connectivity_directed"
+        ],
+        "windows-2025-vs2026": [
+          "test_connectivity_directed"
+        ]
+      },
       "ci_failures": 0,
       "ci_platform_exclusions": {},
       "retry_paths": 0
@@ -51,12 +61,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 903,
-      "exported_not_registered": 5,
-      "example_eligible": 641,
-      "eligible_backed_percent": 99.22,
-      "snippets": 690,
-      "registered_test_percent": 89.98
+      "public_api_units": 899,
+      "exported_not_registered": 0,
+      "example_eligible": 637,
+      "eligible_backed_percent": 100.0,
+      "snippets": 691,
+      "registered_test_percent": 90.21
     },
     "G4_screenshots": {
       "referenced_images": 117,
@@ -88,17 +98,17 @@
         "missing": 130,
         "not-applicable": 8
       },
-      "claims": 443,
+      "claims": 441,
       "claims_by_evidence": {
-        "cross-validated-static": 264,
-        "cross-validated-live": 1,
-        "tested": 174,
-        "unverified": 4
+        "cross-validated-static": 270,
+        "cross-validated-live": 0,
+        "tested": 171,
+        "unverified": 0
       },
       "claims_by_status": {
         "equivalent": 165,
         "exceeds": 0,
-        "implemented": 183,
+        "implemented": 181,
         "partial": 95
       },
       "equivalence_without_static_evidence": [],
@@ -152,8 +162,8 @@
     },
     "G11_example_gallery": {
       "examples": 95,
-      "without_figure": 1,
-      "ratchet_ceiling": 1
+      "without_figure": 0,
+      "ratchet_ceiling": 0
     },
     "G8_onboarding": {
       "run": "https://github.com/mne-tools/mne-cpp/actions/runs/39457174548",

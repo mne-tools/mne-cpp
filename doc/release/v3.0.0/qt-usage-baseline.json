@@ -58,7 +58,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 129,
+      "files": 131,
       "modules": []
     },
     "acq/fiff": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 382,
+      "units": 383,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2747,6 +2747,14 @@
         "modules": []
       },
       "test_connectivity_amplitude_envelope_correlation": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_connectivity_directed": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

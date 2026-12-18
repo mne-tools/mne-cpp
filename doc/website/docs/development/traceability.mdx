@@ -8,14 +8,14 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-808 of 898 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+811 of 899 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
-| acq | yes | 77 | 77 | 100 % |
+| acq | yes | 78 | 78 | 100 % |
 | base | yes | 46 | 46 | 100 % |
 | channels | yes | 14 | 13 | 93 % |
-| core | yes | 39 | 21 | 54 % |
+| core | yes | 39 | 22 | 56 % |
 | dsp | yes | 75 | 73 | 97 % |
 | engine | yes | 112 | 112 | 100 % |
 | fwd | yes | 35 | 17 | 49 % |
@@ -24,7 +24,7 @@ sidebar_label: Traceability
 | math | yes | 11 | 11 | 100 % |
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 17 | 17 | 100 % |
-| connectivity | no | 21 | 11 | 52 % |
+| connectivity | no | 21 | 12 | 57 % |
 | fs | no | 8 | 5 | 62 % |
 | ml | no | 34 | 34 | 100 % |
 | ml_onnx | no | 1 | 1 | 100 % |
@@ -38,12 +38,12 @@ sidebar_label: Traceability
 ## Classes without a named test
 
 - **channels**: `LayoutPort`
-- **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `CovDefinition`, `CovDescription`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
+- **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `CovDefinition`, `CovDescription`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `BadChannelDetectorParams`, `MaxwellFilterParams`
 - **fwd**: `BEMCoilSolution`, `BEMSurface`, `EEGSphereLayer`, `EEGSphereModelSet`, `FieldMap`, `ForwardClusterInfo`, `ForwardCompensator`, `MeshSurface`, `MeshTriangle`, `MorphMap`, `NearestSource`, `SensorCoil`, `SensorCoilSet`, `SourcePatch`, `SourceSpaceHemisphere`, `SourceSpaces`, `SurfaceOrVolume`, `SurfaceProjector`
 - **inv**: `DipoleFitFilterSettings`, `DipoleFitSettings`, `DipoleForward`, `ECD`, `FocalDipole`, `HPICoilFit`, `HPIDipoleFitter`, `HPISensorSetCreator`, `HPISignalModel`, `MUSICDipole`, `MUSICDipolePair`, `PowellRAPMUSIC`, `SSSInfo`, `SourceConnectivity`, `SourceCoupling`, `SourceTokenizeOptions`
 - **io**: `BIDSChannel`, `BIDSCoordinateSystem`, `BIDSDatasetDescription`, `BIDSElectrode`, `BIDSEvent`, `BIDSTSVFile`, `BrainVisionChannelInfo`, `BrainVisionMarker`, `FIFFDataRef`, `FIFFDirEntry`, `FIFFDirNode`, `FIFFFile`, `FIFFFileSharer`, `FIFFId`, `FIFFRawDir`, `FIFFSparseMatrix`, `FIFFTag`, `FIFFTime`
-- **connectivity**: `Coherency`, `ConnectivityData`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
+- **connectivity**: `Coherency`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
 - **fs**: `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`
 - **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MRISlice`
 - **viz**: `VertexData`

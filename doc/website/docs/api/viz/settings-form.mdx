@@ -696,7 +696,7 @@ FormView& form_view(SettingsForm& form, bool inInspector)
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 92"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 95"
 set_width(400);
 SettingsForm& f = form();
 f.add_info("status", "Status", "IDLE");
@@ -733,6 +733,8 @@ from.group = "Baseline";
 from.enabled_if = "baseline";
 form.add(from);
 ````
+
+Also used in [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx).
 
 ## Authors of this file
 

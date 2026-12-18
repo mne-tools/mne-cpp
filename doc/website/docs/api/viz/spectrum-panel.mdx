@@ -22,30 +22,23 @@ Tool panel with the spectra of the channels, one row each, as a [`SpectrumFigure
 Spectra that arrive before `init()` are dropped, as mne_scan may send them before the channels are known.
 
 ```cpp title="src/examples/ex_viz_sdl/main.cpp"
+// Welch's PSD with 5 s Hann segments overlapping by half: 0.2 Hz bins, as compute_psd(method="welch", n_fft=500)
+const mne::Spectrum psd = mne::Spectrum::welch(data, kSpectrumSfreq, 500, 0.5, mne::Spectrum::Hann);
+const Eigen::MatrixXd decibels = 10.0 * (psd.matPsd.array() / 1e-12).log10().matrix(); // dB re 1 uV^2/Hz
 auto info = std::make_shared<mne::Info>();
-info->sfreq = kSfreq;
-Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
+info->sfreq = kSpectrumSfreq;
 for (int i = 0; i < kSpectrumChannels; ++i) {
     mne::ChannelInfo channel;
     channel.ch_name = "EEG " + std::to_string(i + 1);
     info->chs.push_back(channel);
     info->ch_names.push_back(channel.ch_name);
-    // 1/f background in dB with an alpha peak that grows towards the back of the head
-    for (int bin = 0; bin < kBins; ++bin) {
-        const double frequency = bin * (kSfreq / 2.0) / (kBins - 1);
-        spectra(i, bin) = -10.0 * std::log10(frequency + 1.0) + (1.0 + i) * std::exp(-std::pow((frequency - 10.0) / 1.5, 2));
-    }
 }
 info->nchan = kSpectrumChannels;
 
 SpectrumPanel panel;
 panel.init(info, SpectrumTable::Scale::Linear);
-panel.add_data(spectra);
-panel.set_boundaries(1.0f, 60.0f);
-
-FigureView view(*panel.figure());
-view.set_text_metrics(&metrics);
-return host.run(view);
+panel.add_data(decibels);
+panel.set_boundaries(1.0f, 45.0f);
 ```
 
 ### Inheritance
@@ -152,11 +145,11 @@ Shows only the frequencies between `lower` and `upper`, applied once data have a
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 188"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 213"
 SpectrumPanel panel;
 panel.init(info, SpectrumTable::Scale::Linear);
-panel.add_data(spectra);
-panel.set_boundaries(1.0f, 60.0f);
+panel.add_data(decibels);
+panel.set_boundaries(1.0f, 45.0f);
 ````
 
 ## Authors of this file

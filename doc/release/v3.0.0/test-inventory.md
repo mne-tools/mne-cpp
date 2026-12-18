@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 ## Registration
 
-- Test directories: 382
-- Registered unconditionally: 377
+- Test directories: 383
+- Registered unconditionally: 378
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,16 +18,16 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 482 | 0 | 16 | - |
-| ubuntu-24.04 | 482 | 0 | 17 | - |
-| windows-2025-vs2026 | 482 | 0 | 17 | - |
+| macos-26 | 482 | 0 | 16 | `test_connectivity_directed` |
+| ubuntu-24.04 | 482 | 0 | 17 | `test_connectivity_directed` |
+| windows-2025-vs2026 | 482 | 0 | 17 | `test_connectivity_directed` |
 
 ## Run-time requirements (lexical signals)
 
 | Requirement | Tests |
 |---|---:|
 | freesurfer | 4 |
-| python | 17 |
+| python | 16 |
 | sample-data | 57 |
 | test-data | 134 |
 | GUI (`QTEST_MAIN`) | 3 |

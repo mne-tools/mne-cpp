@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 382,
+    "directories": 383,
     "registration": {
-      "unconditional": 377,
+      "unconditional": 378,
       "conditional": 4,
       "unregistered": 1
     },
@@ -18,7 +18,7 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 4,
-      "python": 17,
+      "python": 16,
       "sample-data": 57,
       "test-data": 134
     },
@@ -31,7 +31,9 @@
         "executed": 482,
         "failures": 0,
         "skipped": 16,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_connectivity_directed"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_modalities",
@@ -140,7 +142,9 @@
         "executed": 482,
         "failures": 0,
         "skipped": 17,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_connectivity_directed"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_modalities",
@@ -249,7 +253,9 @@
         "executed": 482,
         "failures": 0,
         "skipped": 17,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_connectivity_directed"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_modalities",
@@ -461,7 +467,9 @@
         "ubuntu-24.04": "run",
         "windows-2025-vs2026": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "BrainFlowStreamer"
+      ]
     },
     {
       "name": "test_acq_dlpack_export",
@@ -2433,6 +2441,40 @@
       ]
     },
     {
+      "name": "test_connectivity_directed",
+      "cmake": "src/tests/test_connectivity_directed/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_connectivity_directed"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "DirectedTransferFunction",
+        "GrangerCausality",
+        "PartialDirectedCoherence"
+      ]
+    },
+    {
       "name": "test_connectivity_metrics",
       "cmake": "src/tests/test_connectivity_metrics/CMakeLists.txt",
       "registration": {
@@ -2881,7 +2923,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 18,
+      "qskip_sites": 19,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -2890,7 +2932,8 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
-        "Info"
+        "Info",
+        "InfoId"
       ]
     },
     {
@@ -11178,9 +11221,7 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
-        "DirectedTransferFunction",
-        "GrangerCausality",
-        "PartialDirectedCoherence"
+        "ConnectivityData"
       ]
     },
     {
@@ -11504,15 +11545,15 @@
         "test_tool_conversion_extended"
       ],
       "labels": [
+        "parity",
         "unit"
       ],
       "timeout": 120,
       "requirements": [
-        "python",
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 2,
+      "qskip_sites": 1,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {

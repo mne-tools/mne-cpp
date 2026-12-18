@@ -35,6 +35,35 @@ Power spectral density of each epoch (epochs x channels x frequencies), as mne.t
 
 ---
 
+## Static Methods
+
+### fromArray(data, info, freqs, events, eventId)
+
+Build the spectra of epochs from an array and an info, as mne.time_frequency.EpochsSpectrumArray: method "unknown", instType "Array", the sfreq of the info, the selection 0, ..., n_epochs - 1, an empty drop log and the events and event ids as given (none unless given).
+
+**Parameters:**
+
+- **data** : *std::vector&lt; Eigen::MatrixXd &gt;*
+  The PSD of each epoch, n_channels × n_freqs.
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info: one channel per row of the data.
+
+- **freqs** : *Eigen::RowVectorXd*
+  Frequencies in Hz: one per column of the data.
+
+- **events** : *Eigen::Matrix&lt; std::int64_t, Eigen::Dynamic, 3 &gt;*
+  Sample, previous value and event id of each epoch; empty for none.
+
+- **eventId** : *std::vector&lt; std::pair&lt; std::string, std::int64_t &gt; &gt;*
+  Event names and their ids; empty for none.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [EpochsSpectrum](/docs/api/dsp/epochs-spectrum) &gt;* — The spectra, or `ErrorCode::InvalidArgument` without info or if the shapes do not agree.
+
+---
+
 ## Example
 
 No example of its own: The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's.

@@ -1,0 +1,242 @@
+---
+id: brain-flow-streamer
+title: "mne::BrainFlowStreamer"
+sidebar_label: BrainFlowStreamer
+sidebar_position: 80
+---
+
+# BrainFlowStreamer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/devices/brainflow/brainflow_streamer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/brainflow/brainflow_streamer.h)
+
+`#include <mne/acq/devices/brainflow/brainflow_streamer.h>`
+
+```cpp
+class mne::BrainFlowStreamer
+```
+
+Sends samples to a UDP address as BrainFlow's streamer does (BoardShim.add_streamer with streaming_board://): datagrams of `batch()` samples in the layout of a BrainFlow board, `rows()` doubles per sample in the sender's byte order.
+
+BrainFlow's STREAMING_BOARD receives them, and so does streaming_board:// of [`AcquisitionDevice`](/docs/api/acq/acquisition-device). The EEG rows get the values given, in BrainFlow's units (microvolts), the package row counts the samples modulo 256, the marker and timestamp rows get theirs and the other rows are zero. mne_acq brainflow-multicast publishes any device with it.
+
+```cpp title="src/examples/ex_acq_devices/main.cpp"
+// 4 s of 8 EEG channels and the trigger channel at the 250 Hz of BrainFlow's synthetic board, paced 4 times faster
+// than real time, sent in the layout of that board
+auto source = AcquisitionDevice::open("synthetic://?sfreq=250&eeg=8&stim=1&duration=4&speed=4&seed=7");
+auto streamer = BrainFlowStreamer::open("synthetic", "127.0.0.1", port);
+if (!source || !streamer) {
+    std::fprintf(stderr, "%s\n", (!source ? source.error() : streamer.error()).text().c_str());
+    return 1;
+}
+std::printf("Sending as BrainFlow board %d (%s): %zu doubles per sample, EEG in rows %d-%d, marker in row %d, %zu samples per datagram\n",
+            streamer->board_id(), streamer->board_name().c_str(), streamer->rows(), streamer->eeg_rows().front(), streamer->eeg_rows().back(),
+            streamer->marker_row(), streamer->batch());
+auto reader = source->stream().reader(StreamReader::ReadMode::Lossless);
+if (!reader || !source->start().ok()) {
+    std::fprintf(stderr, "cannot start synthetic://\n");
+    return 1;
+}
+const std::size_t channels = source->stream().info()->channelCount(); // the EEG, then STI 014
+const std::size_t eegChannels = channels - 1;
+const double sfreq = streamer->sampling_rate();
+const double t0 = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+Eigen::MatrixXd block(channels, 25);
+std::vector<double> sent; // the EEG sent, in volts, sample after sample
+std::vector<double> eeg(eegChannels);
+double previous = 0.0;
+std::size_t pushed = 0;
+int markers = 0;
+while (auto got = reader->read(ref(block), 2s)) {
+    for (std::size_t s = 0; s < got->samples; ++s, ++pushed) {
+        for (std::size_t c = 0; c < eegChannels; ++c) {
+            eeg[c] = 1e6 * block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)); // BrainFlow's ExG unit is the microvolt
+            sent.push_back(block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)));
+        }
+        const double code = block(static_cast<Eigen::Index>(eegChannels), static_cast<Eigen::Index>(s));
+        const double marker = previous == 0.0 ? code : 0.0; // a marker at the onset of each trigger
+        previous = code;
+        markers += marker != 0.0 ? 1 : 0;
+        if (const StreamError error = streamer->push(eeg, marker, t0 + static_cast<double>(pushed) / sfreq); !error.ok()) {
+            std::fprintf(stderr, "%s\n", error.text().c_str());
+            return 1;
+        }
+    }
+}
+source->close();
+```
+
+---
+
+## Public Methods
+
+### BrainFlowStreamer(other)
+
+---
+
+### operator=(other)
+
+---
+
+### BrainFlowStreamer()
+
+---
+
+### operator=()
+
+---
+
+### ~BrainFlowStreamer()
+
+---
+
+### push(eeg, marker, timestamp)
+
+Adds a sample and sends the datagram once it holds `batch()` samples.
+
+**Parameters:**
+
+- **eeg** : *std::span&lt; const double &gt;*
+  Values of the first EEG rows, in BrainFlow's units (microvolts); rows beyond them stay zero.
+
+- **marker** : *double*
+  Marker of the sample, 0 for none.
+
+- **timestamp** : *double*
+  Seconds since 1970.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or DeviceIo naming the socket's error.
+
+---
+
+### board_id()
+
+**Returns:**
+
+- *int* — BrainFlow's id of the board.
+
+---
+
+### board_name()
+
+**Returns:**
+
+- *const std::string &* — BrainFlow's name of the board, e.g. "Synthetic".
+
+---
+
+### sampling_rate()
+
+**Returns:**
+
+- *double* — Sampling rate of the board in Hz.
+
+---
+
+### rows()
+
+**Returns:**
+
+- *std::size_t* — Doubles per sample (BrainFlow's num_rows).
+
+---
+
+### batch()
+
+**Returns:**
+
+- *std::size_t* — Samples per datagram.
+
+---
+
+### eeg_rows()
+
+**Returns:**
+
+- *std::span&lt; const int &gt;* — Rows of the EEG channels, in the order `push()` fills them.
+
+---
+
+### package_row()
+
+**Returns:**
+
+- *int* — Row of the package counter, -1 if the board has none.
+
+---
+
+### timestamp_row()
+
+**Returns:**
+
+- *int* — Row of the timestamp, -1 if the board has none.
+
+---
+
+### marker_row()
+
+**Returns:**
+
+- *int* — Row of the marker, -1 if the board has none.
+
+---
+
+## Static Methods
+
+### open(board, address, port, batch)
+
+Looks up the layout of `board` and opens a socket to send from.
+
+**Parameters:**
+
+- **board** : *std::string_view*
+  A BrainFlow board id or name, e.g. "-1" or "synthetic"; boards outside the table of MNE-CPP (synthetic, cyton, ganglion, cytondaisy) need BrainFlow installed.
+
+- **address** : *std::string*
+  Destination: a multicast group as BrainFlow's STREAMING_BOARD reads it, or a host.
+
+- **port** : *std::uint16_t*
+  Destination port.
+
+- **batch** : *std::size_t*
+  Samples per datagram; BrainFlow's receiver expects BRAINFLOW_BATCH_SIZE (default 3).
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; BrainFlowStreamer &gt;* — The streamer, InvalidParameter for a board without a layout, or DeviceIo if no socket opens.
+
+---
+
+## Example
+
+- Start here: [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx) — Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+- Full source: [`src/examples/ex_acq_devices/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_devices/main.cpp)
+- Build target: `ex_acq_devices` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 867"
+// 4 s of 8 EEG channels and the trigger channel at the 250 Hz of BrainFlow's synthetic board, paced 4 times faster
+// than real time, sent in the layout of that board
+auto source = AcquisitionDevice::open("synthetic://?sfreq=250&eeg=8&stim=1&duration=4&speed=4&seed=7");
+auto streamer = BrainFlowStreamer::open("synthetic", "127.0.0.1", port);
+if (!source || !streamer) {
+    std::fprintf(stderr, "%s\n", (!source ? source.error() : streamer.error()).text().c_str());
+    return 1;
+}
+std::printf("Sending as BrainFlow board %d (%s): %zu doubles per sample, EEG in rows %d-%d, marker in row %d, %zu samples per datagram\n",
+            streamer->board_id(), streamer->board_name().c_str(), streamer->rows(), streamer->eeg_rows().front(), streamer->eeg_rows().back(),
+            streamer->marker_row(), streamer->batch());
+auto reader = source->stream().reader(StreamReader::ReadMode::Lossless);
+if (!reader || !source->start().ok()) {
+    std::fprintf(stderr, "cannot start synthetic://\n");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

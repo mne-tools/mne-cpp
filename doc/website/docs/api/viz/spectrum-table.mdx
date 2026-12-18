@@ -228,11 +228,11 @@ No example of its own: View model of the spectrum viewer; drawn by SpectrumFigur
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 188"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 213"
 SpectrumPanel panel;
 panel.init(info, SpectrumTable::Scale::Linear);
-panel.add_data(spectra);
-panel.set_boundaries(1.0f, 60.0f);
+panel.add_data(decibels);
+panel.set_boundaries(1.0f, 45.0f);
 ````
 
 ## Authors of this file

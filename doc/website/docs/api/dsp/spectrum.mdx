@@ -179,6 +179,25 @@ ok &= expect(frequencyOfMax(psd.matPsd.row(0), psd.vecFreqs) == 20.0 && std::fab
              std::format("multitaper PSD at 20/55 Hz {:g}/{:g} = mne, integral {:g}", psd20, psd55, power));
 ````
 
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
+
+Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 200"
+// Welch's PSD with 5 s Hann segments overlapping by half: 0.2 Hz bins, as compute_psd(method="welch", n_fft=500)
+const mne::Spectrum psd = mne::Spectrum::welch(data, kSpectrumSfreq, 500, 0.5, mne::Spectrum::Hann);
+const Eigen::MatrixXd decibels = 10.0 * (psd.matPsd.array() / 1e-12).log10().matrix(); // dB re 1 uV^2/Hz
+auto info = std::make_shared<mne::Info>();
+info->sfreq = kSpectrumSfreq;
+for (int i = 0; i < kSpectrumChannels; ++i) {
+    mne::ChannelInfo channel;
+    channel.ch_name = "EEG " + std::to_string(i + 1);
+    info->chs.push_back(channel);
+    info->ch_names.push_back(channel.ch_name);
+}
+info->nchan = kSpectrumChannels;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

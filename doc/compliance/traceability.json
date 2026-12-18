@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 77,
-      "tested": 77,
+      "classes": 78,
+      "tested": 78,
       "untested": [],
       "missing_tests": []
     },
@@ -24,10 +24,9 @@
     },
     "connectivity": {
       "classes": 21,
-      "tested": 11,
+      "tested": 12,
       "untested": [
         "Coherency",
-        "ConnectivityData",
         "ConnectivityMetric",
         "Correlation",
         "CrossCorrelation",
@@ -41,7 +40,7 @@
     },
     "core": {
       "classes": 39,
-      "tested": 21,
+      "tested": 22,
       "untested": [
         "Annotation",
         "AverageCategory",
@@ -57,7 +56,6 @@
         "Events",
         "EvokedSet",
         "InfoBase",
-        "InfoId",
         "NamedMatrix",
         "RejectionParams",
         "TransformSet"

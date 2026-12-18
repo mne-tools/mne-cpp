@@ -44,7 +44,7 @@ for (int i = 0; i < kSensors; ++i) {
     AverageLayoutFigure::Channel tile;
     tile.name = channel.ch_name;
     tile.number = i;
-    tile.position = {1.6 * column, -1.2 * row};
+    tile.position = {0.8 * column, -0.45 * row}; // a 120 x 60 tile every 128 x 72 scene units, no space to spare
     selection.push_back(std::move(tile));
 }
 info->nchan = kSensors;
@@ -52,7 +52,7 @@ info->nchan = kSensors;
 AverageLayoutPanel panel;
 panel.set_info(info);
 panel.set_selection(std::move(selection));
-panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
+panel.set_scale_map({{FIFFV_EEG_CH, 2.5e-5f}}); // the bottom row reaches 20 uV
 panel.set_average_colors({{"auditory", Color{31, 111, 235}}});
 EvokedAverages evoked;
 evoked.averages = {{"auditory", auditory.data(), kSamples, kSensors}};
@@ -402,6 +402,18 @@ Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image
 }
 ````
 
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
+
+Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 157"
+    // Any panel's figure, without a view written for it
+    FigureView view(*panel.figure());
+    view.set_text_metrics(&metrics);
+    return host.run(view);
+}
+````
+
 ### [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx)
 
 Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
@@ -418,22 +430,7 @@ Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 }
 ````
 
-### [ex_spectral](../../examples/viz/ex_spectral.mdx)
-
-Multitaper spectra, power spectral density and cross-spectral density of random test signals.
-
-````cpp title="src/examples/ex_spectral/main.cpp, line 159"
-    ChartFigure windowFigure(ChartFigure::painter_of(plotWindow));
-    ChartFigure psdFigure(ChartFigure::painter_of(plotPsd));
-    ChartFigure csdFigure(ChartFigure::painter_of(plotCsd));
-    FigureView windowView(windowFigure);
-    FigureView psdView(psdFigure);
-    FigureView csdView(csdFigure);
-    return show_tiles(backend_option(argc, argv), {{"Hanning window", &windowView}, {"PSD", &psdView}, {"CSD", &csdView}}, "MNE-CPP spectral example");
-}
-````
-
-Also used in [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx), [ex_viz_application](../../examples/viz/ex_viz_application.mdx).
+Also used in [ex_spectral](../../examples/viz/ex_spectral.mdx), [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx), [ex_viz_application](../../examples/viz/ex_viz_application.mdx).
 
 ## Authors of this file
 

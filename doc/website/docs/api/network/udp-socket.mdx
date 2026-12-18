@@ -205,6 +205,27 @@ ok &= expect(size && *size == 12, "one datagram of 12 bytes arrives");
 ok &= expect(udp->receive(datagram, 50ms).error() == std::errc::timed_out, "no second one: timed_out");
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 850"
+// The receiver, on a free port of the loopback interface
+std::uint16_t port = 0;
+if (auto probe = UDPSocket::bind("127.0.0.1", 0)) {
+    port = probe->port();
+}
+auto receiver = AcquisitionDevice::open(std::format("streaming_board://127.0.0.1:{}?board=synthetic", port));
+if (!receiver) {
+    std::fprintf(stderr, "%s\n", receiver.error().text().c_str());
+    return 1;
+}
+auto received = receiver->stream().reader(StreamReader::ReadMode::Lossless);
+if (!received || !receiver->start().ok()) {
+    std::fprintf(stderr, "cannot start streaming_board://\n");
+    return 1;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

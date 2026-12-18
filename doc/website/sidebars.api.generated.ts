@@ -1112,7 +1112,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/digitization-warning',
         'api/acq/digitization-verification',
         'api/acq/digitization-distances',
-        'api/acq/simulated-digitizer'
+        'api/acq/simulated-digitizer',
+        'api/acq/brain-flow-streamer'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}

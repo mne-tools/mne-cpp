@@ -416,7 +416,7 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 849"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 947"
 CommandLineParser parser("Pick an acquisition device or its simulator, watch it, record it and play it back.");
 parser.add_help_option();
 parser.add_option({{"source"}, "URI to record unattended.", "uri", {}});
@@ -424,6 +424,7 @@ parser.add_option({{"record"}, "Seconds to record, then as long to play back.", 
 parser.add_option({{"screenshot"}, "Prefix of the PNGs of the recording and the playback.", "prefix", {}});
 parser.add_option({{"folder"}, "Folder of the recordings (default: a temporary folder).", "dir", {}});
 parser.add_option({{"modalities"}, "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.", {}, {}});
+parser.add_option({{"brainflow"}, "Send synthetic:// in BrainFlow's streaming format, read it back through streaming_board://, then quit.", {}, {}});
 parser.add_option({{"backend"}, "Window of the example: qt or sdl.", "name", "qt"});
 parser.process(argc, argv, "ex_acq_devices", MNE_CPP_VERSION);
 ````

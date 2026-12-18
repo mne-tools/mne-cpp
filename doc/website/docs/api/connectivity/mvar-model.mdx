@@ -19,7 +19,7 @@ class mne::MVARModel
 
 Multivariate autoregressive (MVAR) model fit and its frequency-domain decomposition into transfer function `H(f)` and spectral matrix `S(f)`.
 
-The model order `p` is either supplied by the caller or selected automatically by Bayesian Information Criterion over [1, 20]; the coefficient matrices are estimated by Levinson-Durbin recursion on the Yule-Walker equations. The resulting `H` and `S` are consumed by the three directed-connectivity metrics in this library (Granger Causality, DTF, PDC) and are exposed via `transferFunction` and `spectralMatrix` at arbitrary normalised frequencies.
+The model order `p` is either supplied by the caller or selected automatically by Bayesian Information Criterion over [1, 20]; the coefficient matrices are estimated by least squares on one or several trials. The resulting `H` and `S` are consumed by the three directed-connectivity metrics in this library (Granger Causality, DTF, PDC) and are exposed via `transferFunction` and `spectralMatrix` at arbitrary normalised frequencies.
 
 MVAR model fit; provides H(f) and S(f) for Granger Causality, DTF and PDC. 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
@@ -51,6 +51,20 @@ Fits an MVAR model of order p to multi-channel data.
 
 - **data** : *const Eigen::MatrixXd &*
   The input data matrix (nChannels x nSamples).
+
+- **p** : *int*
+  The model order. If 0, the order is auto-selected via BIC.
+
+---
+
+### fit(trials, p)
+
+Fits one MVAR model of order p to several trials of the same process: the regressions of every trial on its own past (each trial demeaned) are pooled; no sample is predicted from another trial.
+
+**Parameters:**
+
+- **trials** : *std::span&lt; const Eigen::MatrixXd &gt;*
+  The trials, each nChannels x nSamples.
 
 - **p** : *int*
   The model order. If 0, the order is auto-selected via BIC.

@@ -3,37 +3,37 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 625,
-    "exported_free_functions": 525,
-    "registered_classes": 898,
-    "exported_not_registered": 5,
+    "exported_classes": 621,
+    "exported_free_functions": 521,
+    "registered_classes": 899,
+    "exported_not_registered": 0,
     "registered_function_modules": 13,
     "registered_header_only": 265,
     "registered_stale": 0,
-    "registered_with_test": 808,
+    "registered_with_test": 811,
     "registered_test_unresolved": 0,
-    "registered_with_example": 639,
+    "registered_with_example": 640,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 153,
+    "registered_with_python_equiv": 151,
     "registered_without_api_page": 0,
-    "with_snippet": 690,
-    "public_api_units": 903,
-    "example_eligible": 641,
+    "with_snippet": 691,
+    "public_api_units": 899,
+    "example_eligible": 637,
     "example_exempt": 262,
-    "eligible_backed_by_registry_example": 636,
-    "eligible_used_by_some_example": 16,
+    "eligible_backed_by_registry_example": 637,
+    "eligible_used_by_some_example": 17,
     "examples_on_disk": 95,
     "examples_built": 95
   },
   "by_library": {
     "acq": {
-      "public": 79,
-      "registered": 77,
-      "with_test": 77,
-      "eligible": 51,
-      "eligible_with_registry_example": 49,
-      "eligible_used_by_example": 4,
-      "with_snippet": 62
+      "public": 78,
+      "registered": 78,
+      "with_test": 78,
+      "eligible": 50,
+      "eligible_with_registry_example": 50,
+      "eligible_used_by_example": 5,
+      "with_snippet": 63
     },
     "base": {
       "public": 46,
@@ -56,7 +56,7 @@
     "connectivity": {
       "public": 21,
       "registered": 21,
-      "with_test": 11,
+      "with_test": 12,
       "eligible": 21,
       "eligible_with_registry_example": 21,
       "eligible_used_by_example": 0,
@@ -65,7 +65,7 @@
     "core": {
       "public": 39,
       "registered": 39,
-      "with_test": 21,
+      "with_test": 22,
       "eligible": 31,
       "eligible_with_registry_example": 31,
       "eligible_used_by_example": 1,
@@ -108,10 +108,10 @@
       "with_snippet": 27
     },
     "inv": {
-      "public": 55,
+      "public": 52,
       "registered": 52,
       "with_test": 36,
-      "eligible": 47,
+      "eligible": 44,
       "eligible_with_registry_example": 44,
       "eligible_used_by_example": 0,
       "with_snippet": 49
@@ -237,21 +237,6 @@
     {
       "name": "controlLockCount",
       "header": "acq/detail/diagnostics.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqPythonPackageDir",
-      "header": "acq/detail/shared_library.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqSharedLibraryName",
-      "header": "acq/detail/shared_library.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqEnvironment",
-      "header": "acq/detail/shared_library.h",
       "library": "acq"
     },
     {
@@ -2010,11 +1995,6 @@
       "library": "fwd"
     },
     {
-      "name": "adjust_baseline",
-      "header": "inv/dipole_fit/detail/evoked_values.h",
-      "library": "inv"
-    },
-    {
       "name": "average_eeg_reference",
       "header": "inv/dipole_fit/detail/fit_projections.h",
       "library": "inv"
@@ -2888,25 +2868,6 @@
       "exempt_reason": "registry: Host-time model a device backend publishes with StreamWriter::setClock(); callers read it through SampleStream::clock()."
     },
     {
-      "name": "SharedLibrary",
-      "header": "acq/detail/shared_library.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "DeviceBackend",
       "header": "acq/device_backend.h",
       "library": "acq",
@@ -3140,19 +3101,23 @@
     },
     {
       "name": "BrainFlowStreamer",
-      "header": "acq/devices/brainflow/brainflow_stream.h",
+      "header": "acq/devices/brainflow/brainflow_streamer.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_devices",
+      "test_resolves": true,
+      "example": "ex_acq_devices",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_devices"
+      ],
+      "snippets": [
+        "ex_acq_devices/main.cpp#brainflow_streamer_usage"
+      ],
+      "api_page": "doc/website/docs/api/acq/brain-flow-streamer.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -5956,8 +5921,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_spectral_connectivity",
+      "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
       "including_examples": [],
@@ -6126,7 +6091,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
@@ -6135,7 +6100,7 @@
         "ex_connectivity_metrics/main.cpp#directed_transfer_function_calculate"
       ],
       "api_page": "doc/website/docs/api/connectivity/directed-transfer-function.mdx",
-      "python_equiv": "mne_connectivity.spectral_connectivity_epochs (method='dtf')",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -6147,7 +6112,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
@@ -6210,7 +6175,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_spectral_connectivity",
+      "test": "test_connectivity_directed",
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
@@ -6219,7 +6184,7 @@
         "ex_connectivity_metrics/main.cpp#partial_directed_coherence_calculate"
       ],
       "api_page": "doc/website/docs/api/connectivity/partial-directed-coherence.mdx",
-      "python_equiv": "mne_connectivity.spectral_connectivity_epochs (method='pdc')",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7043,8 +7008,8 @@
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_core_info",
+      "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
@@ -12299,25 +12264,6 @@
       "exempt_reason": null
     },
     {
-      "name": "BeamformerCompute",
-      "header": "inv/beamformer/detail/beamformer_compute.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "DICS",
       "header": "inv/beamformer/dics.h",
       "library": "inv",
@@ -12356,44 +12302,6 @@
       ],
       "api_page": "doc/website/docs/api/inv/lcmv.mdx",
       "python_equiv": "mne.beamformer.make_lcmv / apply_lcmv",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "EvokedValues",
-      "header": "inv/dipole_fit/detail/evoked_values.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FilteredRawReader",
-      "header": "inv/dipole_fit/detail/filtered_raw_reader.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": false,
-      "registry_status": null,
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": null,
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },

@@ -33,32 +33,32 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 443,
+    "claims": 441,
     "by_evidence": {
-      "cross-validated-static": 264,
-      "cross-validated-live": 1,
-      "tested": 174,
-      "unverified": 4
+      "cross-validated-static": 270,
+      "cross-validated-live": 0,
+      "tested": 171,
+      "unverified": 0
     },
     "by_claim": {
       "equivalent": 165,
       "exceeds": 0,
-      "implemented": 183,
+      "implemented": 181,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 79,
+        "cross-validated-static": 82,
         "cross-validated-live": 0,
-        "tested": 72,
-        "unverified": 2
+        "tested": 69,
+        "unverified": 0
       },
       "parity": {
-        "cross-validated-static": 185,
-        "cross-validated-live": 1,
+        "cross-validated-static": 188,
+        "cross-validated-live": 0,
         "tested": 102,
-        "unverified": 2
+        "unverified": 0
       }
     },
     "tests_by_relation": {
@@ -76,6 +76,7 @@
         "test_channels_meg_canonical_info",
         "test_channels_standard_montage",
         "test_compute_raw_inverse",
+        "test_connectivity_directed",
         "test_core_annotation_spans",
         "test_core_covariance_python",
         "test_core_dig_point_python",
@@ -171,6 +172,7 @@
         "test_stats_covariance_estimation",
         "test_stats_erp_measures",
         "test_surface_laplacian",
+        "test_tool_conversion_extended",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
         "test_tool_info_helpers",
@@ -188,8 +190,7 @@
         "test_ml_model_trainer",
         "test_mne_compute_raw_inverse",
         "test_mne_launcher",
-        "test_pybridge_python_runner",
-        "test_tool_conversion_extended"
+        "test_pybridge_python_runner"
       ]
     }
   },
@@ -911,26 +912,9 @@
       "python": "mne_connectivity.spectral_connectivity_epochs (method='gc')",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_spectral_connectivity",
-      "evidence": "tested"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "PartialDirectedCoherence",
-      "python": "mne_connectivity.spectral_connectivity_epochs (method='pdc')",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_spectral_connectivity",
-      "evidence": "tested"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "DirectedTransferFunction",
-      "python": "mne_connectivity.spectral_connectivity_epochs (method='dtf')",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_spectral_connectivity",
-      "evidence": "tested"
+      "test": "test_connectivity_directed",
+      "evidence": "cross-validated-static",
+      "tolerance": "0.002 to 0.025"
     },
     {
       "source": "classes",
@@ -1182,8 +1166,9 @@
       "python": "mne_connectivity.spectral_connectivity_epochs",
       "claimed": "implemented",
       "equivalence": null,
-      "test": null,
-      "evidence": "unverified"
+      "test": "test_spectral_connectivity",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
     },
     {
       "source": "classes",
@@ -1236,8 +1221,9 @@
       "python": "mne.Info[\"meas_id\"]",
       "claimed": "implemented",
       "equivalence": null,
-      "test": null,
-      "evidence": "unverified"
+      "test": "test_core_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
     },
     {
       "source": "classes",
@@ -2915,7 +2901,7 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_tool_conversion_extended",
-      "evidence": "cross-validated-live",
+      "evidence": "cross-validated-static",
       "tolerance": "1e-20 to 0.0001"
     },
     {
@@ -4149,12 +4135,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "EpochsSpectrum",
+      "mne_cpp": "EpochsSpectrum::fromArray()",
       "python": "mne.time_frequency.EpochsSpectrumArray",
       "claimed": "partial",
       "equivalence": null,
-      "test": null,
-      "evidence": "unverified"
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",
@@ -4168,12 +4155,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "EpochsTFR",
+      "mne_cpp": "EpochsTFR::fromArray()",
       "python": "mne.time_frequency.EpochsTFRArray",
       "claimed": "partial",
       "equivalence": null,
-      "test": null,
-      "evidence": "unverified"
+      "test": "test_dsp_tfr_io_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",

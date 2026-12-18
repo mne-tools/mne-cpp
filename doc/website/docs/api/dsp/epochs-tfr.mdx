@@ -35,6 +35,44 @@ Time-frequency power of each epoch (epochs x channels x frequencies x times), as
 
 ---
 
+## Static Methods
+
+### fromArray(info, data, times, freqs, events, eventId, selection, dropLog)
+
+Build the power of epochs from an array and an info, as mne.time_frequency.EpochsTFRArray: method "unknown", data type "TFR", the sfreq of the info and MNE-Python's defaults for what is not given: an event with id 1 at n_times, 2 n_times, ..., the ids of the events named by their value, the selection 0, ..., n_epochs - 1 and a drop log with the events not selected IGNORED.
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info: one channel per channel of each epoch.
+
+- **data** : *std::vector&lt; std::vector&lt; Eigen::MatrixXd &gt; &gt;*
+  Per epoch, per channel n_freqs × n_times (power).
+
+- **times** : *Eigen::RowVectorXd*
+  Times in seconds: one per column of the data.
+
+- **freqs** : *Eigen::RowVectorXd*
+  Frequencies in Hz: one per row of the data.
+
+- **events** : *Eigen::Matrix&lt; std::int64_t, Eigen::Dynamic, 3 &gt;*
+  Sample, previous value and event id of each epoch; empty for the defaults.
+
+- **eventId** : *std::vector&lt; std::pair&lt; std::string, std::int64_t &gt; &gt;*
+  Event names and their ids; empty for the defaults.
+
+- **selection** : *std::vector&lt; std::int64_t &gt;*
+  Index of each epoch among the events of the original data; empty for the defaults.
+
+- **dropLog** : *std::vector&lt; std::vector&lt; std::string &gt; &gt;*
+  Why each event of the original data was dropped; empty for the defaults.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [EpochsTFR](/docs/api/dsp/epochs-tfr) &gt;* — The power, or `ErrorCode::InvalidArgument` without info or if the shapes do not agree.
+
+---
+
 ## Example
 
 No example of its own: The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's.

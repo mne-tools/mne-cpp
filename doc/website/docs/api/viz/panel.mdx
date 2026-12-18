@@ -262,7 +262,7 @@ Stores the panel in `store`, under the keys `load()` reads.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 85"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 88"
 /** The settings, transport and recordings of the window, without a toolkit: a viz::Panel shown by a PanelView. */
 class DevicePanel : public Panel
 {
@@ -304,7 +304,7 @@ for (std::size_t i = 0; i < panels.size(); ++i) {
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 323"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 371"
 std::unique_ptr<Panel> panel;
 if (which == "compensator") {
     auto compensator = std::make_unique<CompensatorPanel>();

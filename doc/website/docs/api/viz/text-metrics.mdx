@@ -181,14 +181,14 @@ const Image& render(ScanScreen& screen, int width, int height, double ratio, Sof
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 102"
- *
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 109"
  * @return The number of frames drawn.
  */
-int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
+template<typename Host>
+int run_average_layout(Host& host, const TextMetrics& metrics)
 {
     constexpr int kSensors = 16;
-    constexpr int kSamples = 300;
+    constexpr int kSamples = 500; // -100 to 400 ms
     constexpr int kPreStimulus = 100;
     // An N100-like deflection that grows towards the back of the grid, and a later positive wave
     auto info = std::make_shared<mne::Info>();

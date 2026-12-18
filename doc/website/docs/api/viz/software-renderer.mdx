@@ -158,7 +158,7 @@ const Image& render(ScanScreen& screen, int width, int height, double ratio, Sof
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 346"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 349"
 GPUFrameTarget target;
 target.pixel_width = width;
 target.pixel_height = height;
@@ -173,6 +173,23 @@ for (int y = 0; y < image.height; ++y) {
     }
 }
 return rgb.save_png(path).has_value();
+````
+
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
+
+Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 447"
+    target.pixel_width = size.pixel_width;
+    target.pixel_height = size.pixel_height;
+    target.device_pixel_ratio = kRatio;
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    // The frame first: a client knows its resources once it built a frame
+    const GPUFrame frame = client.frame(target);
+    const Image image = renderer.render(frame, client.resources());
+    return FigureWriter::save(image, m_name, m_caption).empty() ? 0 : 1;
+}
 ````
 
 ## Authors of this file

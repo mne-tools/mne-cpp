@@ -919,7 +919,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 261"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 308"
 TraceBrowserClient browser;
 browser.set_source(&buffer);
 browser.set_text_metrics(&metrics);
@@ -940,7 +940,7 @@ browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 168"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 171"
 // The channels of the measurement info, as the trace browser shows them; it redraws on every change
 m_browser.set_source(&m_buffer);
 m_browser.set_overview_visible(false);

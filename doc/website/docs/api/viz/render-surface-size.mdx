@@ -52,7 +52,7 @@ target.device_pixel_ratio = ratio;
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 338"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 341"
 const FontTextMetrics metrics(FontLibrary::shared());
 m_workspace.set_text_metrics(&metrics);
 RenderSurfaceSize size;
@@ -80,6 +80,8 @@ PanelView panelView(shownPanel);
 panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
 ok &= expect(panelView.figure_view() == nullptr && panelView.form_rect().height == 200.0, "PanelView gives a panel without a figure the whole view");
 ````
+
+Also used in [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx).
 
 ## Authors of this file
 
