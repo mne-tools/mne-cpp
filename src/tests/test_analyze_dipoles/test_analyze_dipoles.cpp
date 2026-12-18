@@ -491,8 +491,10 @@ public:
         MNE_COMPARE((*fit)["parameters"]["channel_selection"]["count"].to_integer(), want["n_channels"].to_integer());
         const JSONArray dipoles = (*fit)["dipoles"].to_array(JSONArray());
         MNE_COMPARE(dipoles.size(), want["times_ms"].to_array().size());
-        // With a region's 39 channels the depth of a dipole and its amplitude trade off on a flat goodness of fit (0.14 mm
-        // deeper, 1 % stronger): amplitudes are compared within 1 % of the window's largest
+        // With a region's 39 channels the depth of a dipole and its amplitude trade off on a flat goodness of fit: the
+        // field of a dipole about 40 mm below the sensors falls by 2/r, 5 % per mm, so a dipole 0.15 mm deeper (as MSVC's
+        // simplex ends) is 0.75 % stronger. Amplitudes are compared within 1 % of the window's largest plus 5 % per mm of
+        // the position difference
         double largest = 0.0;
         for (const JSONValue& amplitude : want["amplitude_nam"].to_array(JSONArray())) {
             largest = std::max(largest, std::abs(amplitude.to_double()));
@@ -508,7 +510,7 @@ public:
             MNE_CHECK(std::abs(dip["time_ms"].to_double() - want["times_ms"].to_array().at(i).to_double()) < 1e-3);
             MNE_CHECK(headError < 0.5);
             MNE_CHECK(angle < 1.0);
-            MNE_CHECK(std::abs(dip["amplitude_nam"].to_double() - wantAmplitude) < 0.01 * largest);
+            MNE_CHECK(std::abs(dip["amplitude_nam"].to_double() - wantAmplitude) < (0.01 + (0.05 * headError)) * largest);
             MNE_CHECK(std::abs(dip["gof"].to_double() - want["gof"].to_array().at(i).to_double()) < 0.2);
             worst = std::max(worst, headError);
         }
