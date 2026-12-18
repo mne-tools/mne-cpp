@@ -249,8 +249,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.time_frequency.AverageTFRArray` | partial | AverageTFR | result struct only |
 | `mne.time_frequency.BaseTFR` | partial | AverageTFR | no common TFR base class |
 | `mne.time_frequency.CrossSpectralDensity` | partial | mne::CrossSpectralDensity | no picking of channels or frequencies, no mean or sum over frequencies |
-| `mne.time_frequency.EpochsSpectrumArray` | partial | EpochsSpectrum | filled member by member, not from an array and an info in one call |
-| `mne.time_frequency.EpochsTFRArray` | partial | EpochsTFR | filled member by member, not from an array and an info in one call |
+| `mne.time_frequency.EpochsSpectrumArray` | partial | EpochsSpectrum::fromArray() | power spectra only: no complex (Fourier) data, taper or segment dimension, or weights |
+| `mne.time_frequency.EpochsTFRArray` | partial | EpochsTFR::fromArray() | power only: no complex data, taper dimension, metadata or weights |
 | `mne.time_frequency.RawTFR` | partial | AverageTFR::morlet, read_tfrs() | an AverageTFR without nave; no channel operations, cropping or baseline |
 | `mne.time_frequency.RawTFRArray` | partial | AverageTFR | result struct only |
 | `mne.time_frequency.Spectrum` | partial | mne::Spectrum, Spectrum | PSD and frequencies only; no Info, plotting or I/O |

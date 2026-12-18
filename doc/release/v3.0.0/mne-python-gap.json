@@ -4582,8 +4582,8 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "EpochsSpectrum",
-      "note": "filled member by member, not from an array and an info in one call",
+      "mne_cpp": "EpochsSpectrum::fromArray()",
+      "note": "power spectra only: no complex (Fourier) data, taper or segment dimension, or weights",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4594,8 +4594,8 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "EpochsTFR",
-      "note": "filled member by member, not from an array and an info in one call",
+      "mne_cpp": "EpochsTFR::fromArray()",
+      "note": "power only: no complex data, taper dimension, metadata or weights",
       "evidence": "parity-record",
       "equivalence": ""
     },
