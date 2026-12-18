@@ -860,6 +860,9 @@
       "test_dsp_filter_chpi": {
         "qt_free": true
       },
+      "test_dsp_filter_design": {
+        "qt_free": true
+      },
       "test_dsp_filter_kernel_file": {
         "qt_free": true
       },

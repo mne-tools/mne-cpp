@@ -38,7 +38,6 @@
 #include "filter/filter_design.h"
 
 #include <mne/base/error.h>
-#include <mne/base/json.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -66,6 +65,8 @@ namespace mne
 class Covariance;
 class Evoked;
 class Info;
+class JSONObject;
+class JSONValue;
 class Projection;
 struct CovarianceEstimate;
 struct CovarianceEstimation;

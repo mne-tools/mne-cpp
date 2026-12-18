@@ -18,6 +18,7 @@
 #include "filter/filter_design.h"
 #include "filter/resample.h"
 
+#include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/constants.h>
 #include <mne/core/covariance.h>
