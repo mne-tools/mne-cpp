@@ -93,6 +93,8 @@ DSPSHARED_EXPORT std::string_view iir_family_name(IirFamily family);
 /**
  * @brief A transfer function by its zeros, poles and gain, H(s) or H(z) = gain prod(x - zeros) / prod(x - poles).
  *
+ * @snippet ex_dsp_filter/main.cpp iir_design_usage
+ *
  * @since 3.0.0
  */
 struct ZeroPoleGain
@@ -152,6 +154,8 @@ DSPSHARED_EXPORT std::vector<IIRBiquad> zpk_to_sos(const ZeroPoleGain& zpk);
 //=============================================================================================================
 /**
  * @brief The order and the natural frequencies (the wn of iirfilter_zpk()) of a minimum-order design.
+ *
+ * @snippet ex_dsp_filter/main.cpp iir_design_usage
  *
  * @since 3.0.0
  */

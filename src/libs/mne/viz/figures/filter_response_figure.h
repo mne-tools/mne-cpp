@@ -71,6 +71,8 @@ public:
      * impulse response of the cascade, cut to where it exceeds 1e-3 of its peak; the pass-band edges and notch
      * frequencies are solid markers, the stop-band edges dashed.
      *
+     * @snippet ex_dsp_filter/main.cpp filter_response_figure_usage
+     *
      * @param[in] filters   The filters; none shows nothing.
      * @param[in] title     The title, e.g. the design.
      *

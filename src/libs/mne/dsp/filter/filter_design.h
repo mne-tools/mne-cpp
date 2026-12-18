@@ -137,6 +137,10 @@ enum class FirDesign
  * ignored. The defaults are MNE-Python's FIR defaults (create_filter: firwin, Hamming, zero phase, automatic length
  * and transition bandwidths).
  *
+ * @snippet ex_dsp_filter/main.cpp filter_design_usage
+ * @snippet ex_dsp_filter/main.cpp filter_design_iir_usage
+ * @snippet ex_dsp_filter/main.cpp fir_design_usage
+ *
  * @since 3.0.0
  */
 struct FilterDesign
@@ -174,6 +178,8 @@ DSPSHARED_EXPORT std::string_view notch_method_name(NotchMethod method);
 /**
  * @brief The design of the notch filter. The defaults are those of mne.filter.notch_filter.
  *
+ * @snippet ex_dsp_filter/main.cpp notch_design_usage
+ *
  * @since 3.0.0
  */
 struct NotchDesign
@@ -191,6 +197,9 @@ struct NotchDesign
 //=============================================================================================================
 /**
  * @brief A designed filter: its coefficients, how it is applied and its band specification.
+ *
+ * @snippet ex_dsp_filter/main.cpp filter_design_usage
+ * @snippet ex_dsp_filter/main.cpp apply_filter_usage
  *
  * @since 3.0.0
  */
@@ -305,7 +314,9 @@ DSPSHARED_EXPORT double filter_group_delay(const DesignedFilter& filter, double 
 
 //=============================================================================================================
 /**
- * @brief The response of a filter as applied, on frequencies from 0 to Nyquist.
+ * @brief The response of a filter as applied, on frequencies from 0 to Nyquist; FilterResponseFigure draws it.
+ *
+ * @snippet ex_dsp_filter/main.cpp filter_response_figure_usage
  *
  * @since 3.0.0
  */
@@ -328,7 +339,9 @@ DSPSHARED_EXPORT FilterResponse filter_frequency_response(const DesignedFilter& 
 
 //=============================================================================================================
 /**
- * @brief The impulse response of a filter as applied, with the time of every sample.
+ * @brief The impulse response of a filter as applied, with the time of every sample; FilterResponseFigure draws it.
+ *
+ * @snippet ex_dsp_filter/main.cpp filter_response_figure_usage
  *
  * @since 3.0.0
  */
@@ -357,6 +370,8 @@ DSPSHARED_EXPORT ImpulseResponse filter_impulse_response(const DesignedFilter& f
  * Magnitudes are of the effective response (|H|^2 for the forward-backward and zero-double applications), measured
  * on 16385 frequencies from 0 to Nyquist; the -3 dB and -6 dB frequencies are refined to 1e-9 Hz on the exact
  * response.
+ *
+ * @snippet ex_dsp_filter/main.cpp filter_design_usage
  *
  * @since 3.0.0
  */

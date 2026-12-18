@@ -27,6 +27,8 @@
  * and B. W. Jervis, Digital Signal Processing, 2nd ed., Prentice Hall 2002, table 7.7 (transition widths of the
  * windows); J. H. McClellan, T. W. Parks and L. R. Rabiner, A computer program for designing optimum FIR linear
  * phase digital filters, IEEE Trans. Audio Electroacoust. 21 (1973) 506-526.
+ *
+ * The usage example is the fir_design_usage snippet of ex_dsp_filter, shown with FilterDesign.
  */
 
 #ifndef DSP_FIR_DESIGN_H

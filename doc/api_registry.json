@@ -10291,14 +10291,211 @@
       "mne_c_tool": null,
       "mne_python": "mne.io.Raw.filter",
       "sklearn": null,
-      "test": "test_browse_core",
-      "example_exempt": true,
-      "example_exempt_reason": "Settings of filter_raw() (high-pass, low-pass, notch frequencies, FIR design as raw.filter); a plain struct filled by the caller.",
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#raw_filter_usage"
+      ],
+      "example_mode": "run",
       "status": "documented",
       "documented": true,
       "sidebar_position": 87,
       "guide": null,
       "python_equiv": "mne.io.Raw.filter",
+      "python_url": null
+    },
+    {
+      "name": "FilterDesign",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "mne-python (scipy/sklearn)",
+      "mne_c_tool": null,
+      "mne_python": "mne.filter.create_filter",
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 103,
+      "guide": null,
+      "python_equiv": "mne.filter.create_filter(method, iir_params, phase, fir_window, fir_design, filter_length, l_trans_bandwidth, h_trans_bandwidth); scipy.signal.remez",
+      "python_url": null,
+      "equivalence": "equivalent"
+    },
+    {
+      "name": "NotchDesign",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "mne-python (scipy/sklearn)",
+      "mne_c_tool": null,
+      "mne_python": "mne.filter.notch_filter",
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#notch_design_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 104,
+      "guide": null,
+      "python_equiv": "mne.filter.notch_filter(method='fir', notch_widths, trans_bandwidth, phase); scipy.signal.iirnotch",
+      "python_url": null,
+      "equivalence": "equivalent"
+    },
+    {
+      "name": "DesignedFilter",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "mne-python (scipy/sklearn)",
+      "mne_c_tool": null,
+      "mne_python": "mne.filter.create_filter",
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 105,
+      "guide": null,
+      "python_equiv": "the h of mne.filter.create_filter(method='fir') or the iir_params (sos, padlen) of mne.filter.construct_iir_filter",
+      "python_url": null
+    },
+    {
+      "name": "FilterCharacteristics",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "scipy + custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 106,
+      "guide": null,
+      "python_equiv": "scipy.signal.freqz / sosfreqz, group_delay, sos2zpk and mne.filter.estimate_ringing_samples of the designed filter",
+      "python_url": null
+    },
+    {
+      "name": "FilterResponse",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "scipy",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 107,
+      "guide": null,
+      "python_equiv": "scipy.signal.freqz / sosfreqz and group_delay",
+      "python_url": null
+    },
+    {
+      "name": "ImpulseResponse",
+      "module": "dsp",
+      "header": "dsp/filter/filter_design.h",
+      "origin": "scipy",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 108,
+      "guide": null,
+      "python_equiv": "scipy.signal.dimpulse of the filter as applied",
+      "python_url": null
+    },
+    {
+      "name": "ZeroPoleGain",
+      "module": "dsp",
+      "header": "dsp/filter/iir_design.h",
+      "origin": "scipy",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#iir_design_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 109,
+      "guide": null,
+      "python_equiv": "the (z, p, k) of scipy.signal.iirfilter(output='zpk')",
+      "python_url": null
+    },
+    {
+      "name": "IirOrder",
+      "module": "dsp",
+      "header": "dsp/filter/iir_design.h",
+      "origin": "scipy",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#iir_design_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 110,
+      "guide": null,
+      "python_equiv": "scipy.signal.buttord / cheb1ord / cheb2ord / ellipord",
+      "python_url": null
+    },
+    {
+      "name": "RawFilterDesign",
+      "module": "dsp",
+      "header": "dsp/raw_processing.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_filter_design",
+      "example": "ex_dsp_filter",
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#raw_filter_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "sidebar_position": 111,
+      "guide": null,
+      "python_equiv": "the filters of mne.io.Raw.filter and mne.io.Raw.notch_filter",
       "python_url": null
     },
     {
@@ -14373,21 +14570,23 @@
     {
       "origin": "custom",
       "mne_c_tool": null,
-      "mne_python": null,
+      "mne_python": "mne.viz.plot_filter",
       "sklearn": null,
       "status": "documented",
       "documented": true,
       "guide": null,
-      "python_equiv": null,
+      "python_equiv": "mne.viz.plot_filter",
       "python_url": null,
       "name": "FilterResponseFigure",
       "module": "viz",
       "header": "viz/figures/filter_response_figure.h",
       "test": "test_viz_figure_view",
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Figure of FilterDesignPanel, shown by the panel hosts; it draws FilterResponsePlot, whose example shows the plot.",
-      "sidebar_position": 184
+      "example": "ex_dsp_filter",
+      "sidebar_position": 184,
+      "example_snippet": [
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage"
+      ],
+      "example_mode": "run"
     },
     {
       "origin": "custom",
@@ -22474,7 +22673,11 @@
         ],
         "classes": [
           "FilterKernel",
-          "FIRFilter"
+          "FIRFilter",
+          "FilterDesign",
+          "NotchDesign",
+          "DesignedFilter",
+          "FilterCharacteristics"
         ],
         "methods": [],
         "examples": [

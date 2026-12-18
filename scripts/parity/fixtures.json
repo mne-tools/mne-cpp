@@ -164,6 +164,14 @@
         "src/tests/test_dsp_eog_regression_io_python/data/mnecpp_written_oracle.json": "b82984bc3a81c8127636215d1527617be04ce876e522d66b5f3a0657c2b9eb28"
       }
     },
+    "test_dsp_filter_design": {
+      "generators": [
+        "src/tests/test_dsp_filter_design/data/make_filter_design_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_filter_design/data/filter_design_oracle.json": "033d7eb7e54debef82fdb77aaac7c425430a078afe82d31ee0c4972057283117"
+      }
+    },
     "test_dsp_filter_python": {
       "generators": [
         "src/tests/test_dsp_filter_python/data/make_filter_oracle.py"

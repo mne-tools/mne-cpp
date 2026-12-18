@@ -79,6 +79,8 @@ struct CovarianceEstimation;
  * window, zero phase, automatic length and transition bandwidths; notch stop bands of f / 200 with 1 Hz of
  * transitions), which is what a filter stored without a design meant before 3.0.0.
  *
+ * @snippet ex_dsp_filter/main.cpp raw_filter_usage
+ *
  * @since 3.0.0
  */
 struct RawFilter
@@ -173,6 +175,8 @@ struct BadSpan
 //=============================================================================================================
 /**
  * @brief The designed filters of a RawFilter: the band filter and the notch filter, each if there is one.
+ *
+ * @snippet ex_dsp_filter/main.cpp raw_filter_usage
  *
  * @since 3.0.0
  */
