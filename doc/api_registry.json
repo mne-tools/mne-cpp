@@ -4735,7 +4735,7 @@
       "mne_c_tool": "libfiff (fiffIdRec)",
       "mne_python": "mne.Info[\"meas_id\"]",
       "sklearn": null,
-      "test": null,
+      "test": "test_core_info",
       "example_exempt": true,
       "example_exempt_reason": "Measurement and file identifier of Info (meas_id, file_id); filled by the reader of the file format and compared by Info, not set by callers.",
       "status": "documented",

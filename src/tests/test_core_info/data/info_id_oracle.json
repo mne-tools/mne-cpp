@@ -1,0 +1,66 @@
+{
+ "generator": "make_info_id_oracle.py",
+ "mne": "1.13.2",
+ "files": {
+  "sample_audvis_trunc_raw.fif": {
+   "meas_id": {
+    "version": 65538,
+    "machid": [
+     808661043,
+     808661043
+    ],
+    "secs": 1411146352,
+    "usecs": 0
+   },
+   "file_id": {
+    "version": 65538,
+    "machid": [
+     808661043,
+     808661043
+    ],
+    "secs": 1411146352,
+    "usecs": 0
+   }
+  },
+  "sample_audvis-ave.fif": {
+   "meas_id": {
+    "version": 65539,
+    "machid": [
+     -1137681485,
+     1834156032
+    ],
+    "secs": 1384803115,
+    "usecs": 65254
+   },
+   "file_id": {
+    "version": 65539,
+    "machid": [
+     -1137681485,
+     1834156032
+    ],
+    "secs": 1384803115,
+    "usecs": 64722
+   }
+  },
+  "test_hpiFit_raw.fif": {
+   "meas_id": {
+    "version": 65538,
+    "machid": [
+     1,
+     2
+    ],
+    "secs": 1576793950,
+    "usecs": 648661
+   },
+   "file_id": {
+    "version": 65540,
+    "machid": [
+     808661043,
+     808661043
+    ],
+    "secs": 0,
+    "usecs": 2147483647
+   }
+  }
+ }
+}

@@ -11,6 +11,9 @@
 #include <new>
 
 #include <mne/base/log.h>
+#include <mne/base/json.h>
+#include <mne/base/byte_stream.h>
+#include <mne/core/info_id.h>
 
 #include <mne/core/channel_name.h>
 #include <mne/core/info_base.h>
@@ -535,6 +538,36 @@ public:
     }
 
     //=========================================================================
+    // InfoId: info["meas_id"] and info["file_id"] as MNE-Python reads them
+    //=========================================================================
+    void infoId_matchesMnePython()
+    {
+        if (!hasData())
+            MNE_SKIP("No test data");
+        // The expected values were generated with MNE-Python 1.13.2 (data/make_info_id_oracle.py,
+        // info_id_oracle.json): mne.Info["meas_id"] and info["file_id"] of a raw file whose identifiers are
+        // equal, of an evoked file (read_evokeds, condition 0) whose identifiers differ in their microseconds, and
+        // of a raw file written by MNE-CPP with other versions and machines. They are integers, compared exactly.
+        const JSONDocument oracle = JSONDocument::from_json(read_text_file(INFO_TEST_DATA_DIR "/info_id_oracle.json").value_or(std::string()));
+        const JSONObject& files = oracle.object()["files"].to_object();
+        MNE_COMPARE(files.size(), std::size_t{3});
+        const auto same = [](const InfoId& id, const JSONValue& expected) {
+            if (expected.is_null())
+                return id.empty();
+            const JSONObject& o = expected.to_object();
+            const JSONArray& machid = o["machid"].to_array();
+            return id.version == o["version"].to_integer() && id.machid[0] == machid[0].to_integer() && id.machid[1] == machid[1].to_integer() && id.secs == o["secs"].to_integer() && id.usecs == o["usecs"].to_integer();
+        };
+        for (const auto& member : files) {
+            const std::string path = m_sDataPath + "/MEG/sample/" + member.key();
+            const Info info = member.key().ends_with("-ave.fif") ? read_evokeds(path).value().info : read_raw_fif(path).value().info;
+            const JSONObject& expected = member.value().to_object();
+            MNE_VERIFY2(same(info.meas_id, expected["meas_id"]), (member.key() + ": meas_id differs from MNE-Python's").c_str());
+            MNE_VERIFY2(same(info.file_id, expected["file_id"]), (member.key() + ": file_id differs from MNE-Python's").c_str());
+        }
+    }
+
+    //=========================================================================
     // DATA-DRIVEN: Digitization points from raw info
     //=========================================================================
     void data_digPoints()
@@ -618,6 +651,6 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestCoreInfo, MNE_TEST(channelNames_readAsStored), MNE_TEST(channelNames_matchAcrossConventions), MNE_TEST(infoBase_defaultCtor), MNE_TEST(infoBase_copyCtor), MNE_TEST(infoBase_clear), MNE_TEST(info_clearThroughBase), MNE_TEST(infoBase_channelType), MNE_TEST(infoBase_pickChannels), MNE_TEST(infoBase_pickChannelsExclude), MNE_TEST(infoBase_pickInfo), MNE_TEST(infoBase_getChannelTypes), MNE_TEST(infoBase_equality), MNE_TEST(info_defaultIsDeterministic), MNE_TEST(infoBase_pickTypes), MNE_TEST(info_picksMatchMnePython), MNE_TEST(proj_defaultCtor), MNE_TEST(proj_parameterizedCtor), MNE_TEST(proj_copyCtor), MNE_TEST(proj_activateProjs), MNE_TEST(proj_makeProjector), MNE_TEST(info_readFromRaw), MNE_TEST(info_channelTypes), MNE_TEST(data_pickTypes_allCombinations), MNE_TEST(data_pickInfo_fromRaw), MNE_TEST(data_proj_fromRealInfo), MNE_TEST(data_cov_readAndPick), MNE_TEST(data_evokedInfo), MNE_TEST(data_digPoints), MNE_TEST(data_compInfo), MNE_TEST(hpiCoilFreqs_readFromFile), MNE_TEST(hpiCoilFreqs_emptyWithoutHpiBlock))
+MNE_TEST_MAIN(TestCoreInfo, MNE_TEST(channelNames_readAsStored), MNE_TEST(channelNames_matchAcrossConventions), MNE_TEST(infoBase_defaultCtor), MNE_TEST(infoBase_copyCtor), MNE_TEST(infoBase_clear), MNE_TEST(info_clearThroughBase), MNE_TEST(infoBase_channelType), MNE_TEST(infoBase_pickChannels), MNE_TEST(infoBase_pickChannelsExclude), MNE_TEST(infoBase_pickInfo), MNE_TEST(infoBase_getChannelTypes), MNE_TEST(infoBase_equality), MNE_TEST(info_defaultIsDeterministic), MNE_TEST(infoBase_pickTypes), MNE_TEST(info_picksMatchMnePython), MNE_TEST(proj_defaultCtor), MNE_TEST(proj_parameterizedCtor), MNE_TEST(proj_copyCtor), MNE_TEST(proj_activateProjs), MNE_TEST(proj_makeProjector), MNE_TEST(info_readFromRaw), MNE_TEST(info_channelTypes), MNE_TEST(data_pickTypes_allCombinations), MNE_TEST(data_pickInfo_fromRaw), MNE_TEST(data_proj_fromRealInfo), MNE_TEST(data_cov_readAndPick), MNE_TEST(data_evokedInfo), MNE_TEST(infoId_matchesMnePython), MNE_TEST(data_digPoints), MNE_TEST(data_compInfo), MNE_TEST(hpiCoilFreqs_readFromFile), MNE_TEST(hpiCoilFreqs_emptyWithoutHpiBlock))
 
 #include <vector>

@@ -100,6 +100,12 @@ class ParityRecordTests(unittest.TestCase):
         self.assertEqual(report["summary"]["equivalence_without_static_evidence"], ["C (mne.c)"])
         self.assertEqual(report["summary"]["by_claim"], {"equivalent": 1, "exceeds": 0, "implemented": 3, "partial": 2})
 
+    def test_an_api_may_end_in_a_subscript(self) -> None:
+        text = '// The expected values are mne.Info["meas_id"] as MNE-Python reads it\n'
+        self.assertTrue(audit.names_api(text, 'mne.Info["meas_id"]'))
+        self.assertFalse(audit.names_api(text, 'mne.Info["file_id"]'))
+        self.assertFalse(audit.names_api("EpochsSpectrumArray", "mne.time_frequency.EpochsSpectrum"))
+
     def test_tolerances_are_the_asserted_thresholds(self) -> None:
         text = ("QVERIFY(diff < 1e-6);\nQVERIFY((a - b).norm() <= 2.5e-10 * scale);\nQVERIFY(m.isApprox(r, 1e-9));\n"
                 "const double kTol = 0.01;\nQCOMPARE(x, 3.0);\nconst double expected = -77.6684214541848;\n")

@@ -124,7 +124,8 @@ def names_api(text: str, python: str) -> bool:
     """Whether @p text names one of the APIs of a registry ``python`` field ("mne.a.b / c (note)")."""
     for part in re.sub(r"\([^)]*\)", " ", python).split("/"):
         tokens = part.split()
-        if tokens and re.search(r"\b" + re.escape(tokens[0].split(".")[-1]) + r"\b", text):
+        # Lookarounds rather than \b: an API such as Info["meas_id"] ends in a non-word character
+        if tokens and re.search(r"(?<!\w)" + re.escape(tokens[0].split(".")[-1]) + r"(?!\w)", text):
             return True
     return False
 

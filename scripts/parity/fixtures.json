@@ -112,6 +112,14 @@
         "src/tests/test_core_hed_python/data/hed_oracle.json": "bbfbbf03852047de6ecb3d8c7ff94710063cdd473cb94529c3e65ead58da3f25"
       }
     },
+    "test_core_info": {
+      "generators": [
+        "src/tests/test_core_info/data/make_info_id_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_core_info/data/info_id_oracle.json": "c8b7dd9e33de5e92c1f1765528e5b0f19d3cc1ed00d1f9cc18da6224a0cfa88c"
+      }
+    },
     "test_dsp_decoder_io_python": {
       "generators": [
         "src/tests/test_dsp_decoder_io_python/data/make_decoder_oracle.py"

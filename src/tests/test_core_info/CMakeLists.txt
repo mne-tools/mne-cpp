@@ -30,3 +30,4 @@ mne_add_test(${PROJECT_NAME}
     TIMEOUT 60
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample)
+target_compile_definitions(${PROJECT_NAME} PRIVATE INFO_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
