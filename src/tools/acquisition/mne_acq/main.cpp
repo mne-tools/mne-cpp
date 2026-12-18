@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/acq/devices/brainflow/brainflow_stream.h>
+#include <mne/acq/devices/brainflow/brainflow_streamer.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/base.h>
 #if defined(MNE_ACQ_VIEW)
@@ -307,17 +307,11 @@ int streamBrainFlow(AcquisitionDevice& device, StreamReader& reader, const std::
         std::print(stderr, "mne_acq: --brainflow-multicast needs a multicast address:port, e.g. 225.1.1.1:6677\n");
         return kUsageError;
     }
-    auto layout = detail::brainflow_board(std::to_string(board));
-    if (!layout) {
-        std::print(stderr, "mne_acq: {}\n", layout.error().text());
-        return kRunError;
-    }
-    const detail::BrainFlowDescription& description = layout->second;
     // STREAMING_BOARD reads packets of BRAINFLOW_BATCH_SIZE samples (default 3), so both sides must agree.
     const char* batchText = std::getenv("BRAINFLOW_BATCH_SIZE");
     const int batchEnv = batchText != nullptr ? to_int(batchText).value_or(0) : 0;
     const std::size_t batch = batchEnv > 1 && batchEnv < 100 ? static_cast<std::size_t>(batchEnv) : 3;
-    auto streamer = detail::BrainFlowStreamer::open(description, address, static_cast<std::uint16_t>(port), batch);
+    auto streamer = BrainFlowStreamer::open(std::to_string(board), address, static_cast<std::uint16_t>(port), batch);
     if (!streamer) {
         std::print(stderr, "mne_acq: {}\n", streamer.error().text());
         return kRunError;
@@ -328,7 +322,7 @@ int streamBrainFlow(AcquisitionDevice& device, StreamReader& reader, const std::
     const std::size_t mapped = std::min(channels, streamer->eeg_rows().size());
     std::print("Publishing {} in BrainFlow's format to {} as board {} ({}): channels 1-{} of {} on its EEG rows, volts "
                "as microvolts, {} samples per packet\n",
-               device.description().uri, target, board, description.name, mapped, channels, batch);
+               device.description().uri, target, board, streamer->board_name(), mapped, channels, batch);
     std::fflush(stdout);
 
     std::vector<double> scale(mapped, 1.0);

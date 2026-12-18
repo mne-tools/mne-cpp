@@ -36,7 +36,8 @@
       "dlpack_export.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
       "devices/polhemus/digitized_point_set.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
-      "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it."
+      "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it.",
+    "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
     },
     "mne_core": {
       "hed_annotations.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
@@ -75,7 +76,7 @@
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",
   "generated_author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
-  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026, for mne_viz_qt from 64 to 16 on 8 Dec 2026 when its 3-D brain view (3d/) was replaced by the toolkit-free BrainSceneView (D44), from 16 to 11 when its plot widgets were retired (T18.10) from 11 to 10 when TimeRulerWidget left with MNE Analyze Studio (T15.7) and to 0 (no entry) on 13 Dec 2026, when the QWidget forms and views of MNE Analyze 2.x left (TASK 16, A7), which also lowered mne_viz from 205 to 175 with its toolkit-free panels; relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
+  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026, for mne_viz_qt from 64 to 16 on 8 Dec 2026 when its 3-D brain view (3d/) was replaced by the toolkit-free BrainSceneView (D44), from 16 to 11 when its plot widgets were retired (T18.10) from 11 to 10 when TimeRulerWidget left with MNE Analyze Studio (T15.7) and to 0 (no entry) on 13 Dec 2026, when the QWidget forms and views of MNE Analyze 2.x left (TASK 16, A7), which also lowered mne_viz from 205 to 175 with its toolkit-free panels; relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail), lowered to 144 on 18 Dec 2026 when SharedLibrary stopped being exported. access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
   "ceilings": {
     "access": {},
     "style": {
@@ -83,7 +84,7 @@
       "mne_fwd": 1
     },
     "relative": {
-      "mne_acq": 145,
+      "mne_acq": 144,
       "mne_acq_fiff": 17,
       "mne_connectivity": 72,
       "mne_inv": 33,

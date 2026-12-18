@@ -14,6 +14,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_acq_fiff
   mne_base
   mne_io
+  mne_network
   mne_viz
   Eigen3::Eigen
 )
@@ -30,4 +31,5 @@ if(BUILD_TESTS)
     mne_add_test(${PROJECT_NAME}_sdl LABELS example integration TIMEOUT 120 COMMAND ${PROJECT_NAME} --source "eego://?simulate=1&reference=8&bipolar=0" --record 2
                  --backend sdl ENVIRONMENT SDL_VIDEODRIVER=dummy REQUIRES_TARGETS mne_viz_sdl)
     mne_add_test(${PROJECT_NAME}_modalities LABELS example integration TIMEOUT 60 COMMAND ${PROJECT_NAME} --modalities)
+    mne_add_test(${PROJECT_NAME}_brainflow LABELS example integration TIMEOUT 60 COMMAND ${PROJECT_NAME} --brainflow)
 endif()

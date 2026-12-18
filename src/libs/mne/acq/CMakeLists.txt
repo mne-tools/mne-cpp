@@ -73,6 +73,7 @@ set(SOURCES
   devices/brainflow/brainflow_backend.cpp
   devices/brainflow/brainflow_library.cpp
   devices/brainflow/brainflow_stream.cpp
+  devices/brainflow/brainflow_streamer.cpp
   devices/brainflow/streaming_board_backend.cpp
   devices/brainflow/brainflow_file_backend.cpp
   devices/blochsim/gradient_solver.cpp
@@ -146,6 +147,7 @@ set(HEADERS
   mr_readout.h
   devices/device_schemes.h
   devices/serial_port.h
+  devices/brainflow/brainflow_streamer.h
   devices/polhemus/digitized_point_set.h
   devices/polhemus/polhemus_coregistration.h
   devices/polhemus/polhemus_digitizer.h

@@ -21,6 +21,7 @@
 //=============================================================================================================
 
 #include "brainflow_stream.h"
+#include "brainflow_streamer.h"
 #include "../device_schemes.h"
 #include "../../device_backend.h"
 #include "../../acquisition_device.h"
@@ -124,14 +125,15 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
 class Simulator
 {
 public:
-    static StreamExpected<std::unique_ptr<Simulator>> start(const BrainFlowDescription& description, std::uint16_t port, std::int64_t seed)
+    static StreamExpected<std::unique_ptr<Simulator>> start(int board, std::uint16_t port, std::int64_t seed)
     {
-        auto streamer = BrainFlowStreamer::open(description, "127.0.0.1", port, kSimulatedBatch);
+        auto streamer = BrainFlowStreamer::open(std::to_string(board), "127.0.0.1", port, kSimulatedBatch);
         if (!streamer) {
             return streamer.error();
         }
         const std::size_t eeg = streamer->eeg_rows().size();
-        auto session = AcquisitionDevice::open(std::format("synthetic://?sfreq={}&eeg={}&stim=1&seed={}&realtime=1", description.sampling_rate,
+        const double sfreq = streamer->sampling_rate();
+        auto session = AcquisitionDevice::open(std::format("synthetic://?sfreq={}&eeg={}&stim=1&seed={}&realtime=1", sfreq,
                                                            std::max<std::size_t>(eeg, 1), seed));
         if (!session) {
             return session.error();
@@ -142,7 +144,7 @@ public:
         if (!reader) {
             return reader.error();
         }
-        std::unique_ptr<Simulator> simulator(new Simulator(std::move(*streamer), std::move(*session), std::move(*reader), description.sampling_rate));
+        std::unique_ptr<Simulator> simulator(new Simulator(std::move(*streamer), std::move(*session), std::move(*reader), sfreq));
         if (StreamError e = simulator->m_session.start(); !e.ok()) {
             return e;
         }
@@ -275,7 +277,7 @@ public:
         }
         m_thread = std::move(*thread);
         if (m_config.simulate) {
-            auto simulator = Simulator::start(m_description, m_socket.port(), m_config.seed);
+            auto simulator = Simulator::start(m_board, m_socket.port(), m_config.seed);
             if (!simulator) {
                 stop();
                 return simulator.error();

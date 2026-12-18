@@ -18,7 +18,8 @@
  *
  * Run it without arguments; --source <uri> --record <s> [--screenshot <prefix>] records a source for s seconds,
  * plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of
- * simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no
+ * simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://); --brainflow sends synthetic://
+ * in BrainFlow's streaming format with BrainFlowStreamer and checks what streaming_board:// receives. With MNE_CPP_FIGURE_DIR set and no
  * --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
  * The window is drawn by mne_viz, a panel next to the trace browser; --backend qt (default) or sdl chooses its host.
  */
@@ -30,11 +31,13 @@
 #include "brain_scene_window.h"
 
 #include <mne/acq/acq.h>
+#include <mne/acq/devices/brainflow/brainflow_streamer.h>
 #include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
+#include <mne/network/network.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -838,6 +841,101 @@ int show_modalities()
     return 0;
 }
 
+/**
+ * Publishes a synthetic:// session in BrainFlow's streaming format, as mne_acq --brainflow-multicast does, and reads
+ * it back through streaming_board://, the receiver of BrainFlow's STREAMING_BOARD: the EEG must arrive as it was sent.
+ */
+int stream_brainflow()
+{
+    // The receiver, on a free port of the loopback interface
+    std::uint16_t port = 0;
+    if (auto probe = UDPSocket::bind("127.0.0.1", 0)) {
+        port = probe->port();
+    }
+    auto receiver = AcquisitionDevice::open(std::format("streaming_board://127.0.0.1:{}?board=synthetic", port));
+    if (!receiver) {
+        std::fprintf(stderr, "%s\n", receiver.error().text().c_str());
+        return 1;
+    }
+    auto received = receiver->stream().reader(StreamReader::ReadMode::Lossless);
+    if (!received || !receiver->start().ok()) {
+        std::fprintf(stderr, "cannot start streaming_board://\n");
+        return 1;
+    }
+
+    //! [brainflow_streamer_usage]
+    // 4 s of 8 EEG channels and the trigger channel at the 250 Hz of BrainFlow's synthetic board, paced 4 times faster
+    // than real time, sent in the layout of that board
+    auto source = AcquisitionDevice::open("synthetic://?sfreq=250&eeg=8&stim=1&duration=4&speed=4&seed=7");
+    auto streamer = BrainFlowStreamer::open("synthetic", "127.0.0.1", port);
+    if (!source || !streamer) {
+        std::fprintf(stderr, "%s\n", (!source ? source.error() : streamer.error()).text().c_str());
+        return 1;
+    }
+    std::printf("Sending as BrainFlow board %d (%s): %zu doubles per sample, EEG in rows %d-%d, marker in row %d, %zu samples per datagram\n",
+                streamer->board_id(), streamer->board_name().c_str(), streamer->rows(), streamer->eeg_rows().front(), streamer->eeg_rows().back(),
+                streamer->marker_row(), streamer->batch());
+    auto reader = source->stream().reader(StreamReader::ReadMode::Lossless);
+    if (!reader || !source->start().ok()) {
+        std::fprintf(stderr, "cannot start synthetic://\n");
+        return 1;
+    }
+    const std::size_t channels = source->stream().info()->channelCount(); // the EEG, then STI 014
+    const std::size_t eegChannels = channels - 1;
+    const double sfreq = streamer->sampling_rate();
+    const double t0 = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+    Eigen::MatrixXd block(channels, 25);
+    std::vector<double> sent; // the EEG sent, in volts, sample after sample
+    std::vector<double> eeg(eegChannels);
+    double previous = 0.0;
+    std::size_t pushed = 0;
+    int markers = 0;
+    while (auto got = reader->read(ref(block), 2s)) {
+        for (std::size_t s = 0; s < got->samples; ++s, ++pushed) {
+            for (std::size_t c = 0; c < eegChannels; ++c) {
+                eeg[c] = 1e6 * block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)); // BrainFlow's ExG unit is the microvolt
+                sent.push_back(block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)));
+            }
+            const double code = block(static_cast<Eigen::Index>(eegChannels), static_cast<Eigen::Index>(s));
+            const double marker = previous == 0.0 ? code : 0.0; // a marker at the onset of each trigger
+            previous = code;
+            markers += marker != 0.0 ? 1 : 0;
+            if (const StreamError error = streamer->push(eeg, marker, t0 + static_cast<double>(pushed) / sfreq); !error.ok()) {
+                std::fprintf(stderr, "%s\n", error.text().c_str());
+                return 1;
+            }
+        }
+    }
+    source->close();
+    //! [brainflow_streamer_usage]
+
+    // A datagram goes out once it holds a batch, so the last samples of an incomplete one stay behind
+    const std::size_t whole = pushed - pushed % streamer->batch();
+    Eigen::MatrixXd back(static_cast<Eigen::Index>(receiver->stream().info()->channelCount()), static_cast<Eigen::Index>(whole));
+    const auto got = received->read(ref(back), 3s);
+    receiver->close();
+    if (!got || got->samples != whole) {
+        std::fprintf(stderr, "streaming_board:// received %zu of %zu samples\n", got ? got->samples : std::size_t(0), whole);
+        return 1;
+    }
+    double largest = 0.0;
+    double difference = 0.0;
+    int receivedMarkers = 0;
+    for (std::size_t s = 0; s < whole; ++s) {
+        for (std::size_t c = 0; c < eegChannels; ++c) {
+            const double value = back(streamer->eeg_rows()[c], static_cast<Eigen::Index>(s));
+            largest = std::max(largest, std::abs(sent[s * eegChannels + c]));
+            difference = std::max(difference, std::abs(value - sent[s * eegChannels + c]));
+        }
+        receivedMarkers += back(streamer->marker_row(), static_cast<Eigen::Index>(s)) != 0.0 ? 1 : 0;
+    }
+    std::printf("Sent %zu samples with %d markers; streaming_board:// received %zu with %d markers: EEG up to %.1f uV, largest "
+                "difference %.3g V\n",
+                pushed, markers, whole, receivedMarkers, 1e6 * largest, difference);
+    // Microvolts as doubles and back: equal to rounding
+    return difference <= 1e-12 * largest ? 0 : 1;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -853,6 +951,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"screenshot"}, "Prefix of the PNGs of the recording and the playback.", "prefix", {}});
     parser.add_option({{"folder"}, "Folder of the recordings (default: a temporary folder).", "dir", {}});
     parser.add_option({{"modalities"}, "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.", {}, {}});
+    parser.add_option({{"brainflow"}, "Send synthetic:// in BrainFlow's streaming format, read it back through streaming_board://, then quit.", {}, {}});
     parser.add_option({{"backend"}, "Window of the example: qt or sdl.", "name", "qt"});
     parser.process(argc, argv, "ex_acq_devices", MNE_CPP_VERSION);
 
@@ -861,6 +960,9 @@ int main(int argc, char* argv[])
     static_cast<void>(register_device_schemes());
     if (parser.is_set("modalities")) {
         return show_modalities();
+    }
+    if (parser.is_set("brainflow")) {
+        return stream_brainflow();
     }
 
     const std::filesystem::path folder = parser.is_set("folder") ? path_from_utf8(parser.value("folder"))

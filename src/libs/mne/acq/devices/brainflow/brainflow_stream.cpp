@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    BrainFlow's rows as an acquisition stream, and BrainFlow's multicast streamer.
+ * @brief    BrainFlow's rows as an acquisition stream.
  */
 
 //=============================================================================================================
@@ -260,59 +260,4 @@ void BrainFlowRowWriter::publishClock(std::uint64_t sample, double timestamp)
     clock.anchorHostNs = std::llround(timestamp * 1e9) - clock.utcOffsetNs;
     clock.source = ClockSource::Device;
     m_writer->setClock(clock);
-}
-
-//=============================================================================================================
-
-StreamExpected<BrainFlowStreamer> BrainFlowStreamer::open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
-                                                          std::size_t batch)
-{
-    auto socket = mne::UDPSocket::bind("0.0.0.0", 0);
-    if (!socket) {
-        return StreamError(StreamErrorCode::DeviceIo, "cannot open a UDP socket: " + socket.error().message());
-    }
-    BrainFlowStreamer streamer;
-    streamer.m_socket = std::move(*socket);
-    streamer.m_address = std::move(address);
-    streamer.m_port = port;
-    streamer.m_rows = description.rows;
-    streamer.m_batch = std::max<std::size_t>(batch, 1);
-    const std::span<const int> eeg = description.role("eeg_channels");
-    streamer.m_eeg_rows.assign(eeg.begin(), eeg.end());
-    streamer.m_package_row = row_of(description, "package_num_channel");
-    streamer.m_timestamp_row = row_of(description, "timestamp_channel");
-    streamer.m_marker_row = row_of(description, "marker_channel");
-    streamer.m_datagram.reserve(streamer.m_batch * streamer.m_rows);
-    return streamer;
-}
-
-//=============================================================================================================
-
-StreamError BrainFlowStreamer::push(std::span<const double> eeg, double marker, double timestamp)
-{
-    const std::size_t at = m_datagram.size();
-    m_datagram.resize(at + m_rows, 0.0);
-    double* row = m_datagram.data() + at;
-    for (std::size_t c = 0; c < std::min(eeg.size(), m_eeg_rows.size()); ++c) {
-        row[m_eeg_rows[c]] = eeg[c];
-    }
-    if (m_package_row >= 0) {
-        row[m_package_row] = static_cast<double>(m_sample % 256);
-    }
-    if (m_timestamp_row >= 0) {
-        row[m_timestamp_row] = timestamp;
-    }
-    if (m_marker_row >= 0) {
-        row[m_marker_row] = marker;
-    }
-    ++m_sample;
-    if (m_datagram.size() < m_batch * m_rows) {
-        return {};
-    }
-    const std::error_code error = m_socket.send_to(std::as_bytes(std::span(m_datagram)), m_address, m_port);
-    m_datagram.clear();
-    if (error) {
-        return {StreamErrorCode::DeviceIo, std::format("cannot send to {}:{}: {}", m_address, m_port, error.message())};
-    }
-    return {};
 }
