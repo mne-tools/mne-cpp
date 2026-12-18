@@ -33,10 +33,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -48,6 +50,9 @@ namespace mne
 
 /** Runs a browse.* command for an action of a view. @since 3.0.0 */
 using BrowseRunner = std::function<void(const std::string& id, const JSONObject& params)>;
+
+/** Runs a task on the window's thread, from any thread (Application::post()). @since 3.0.0 */
+using BrowsePoster = std::function<void(std::function<void()> task)>;
 
 //=============================================================================================================
 /**
@@ -64,7 +69,8 @@ using BrowseRunner = std::function<void(const std::string& id, const JSONObject&
 //=============================================================================================================
 /**
  * @brief The raw traces of the session in a TraceBrowserClient: the data around the view's time window (filtered
- * and projected as BrowseSession::segment() gives them), the channels of the view's selection with the theme's
+ * and projected as BrowseSession::segment() gives them), the overview bar of the whole recording
+ * (BrowseSession::overview()), the channels of the view's selection with the theme's
  * colours and the view's scales, the bad channels, events and annotations. A click on a channel name, a drag of an
  * annotation and the scrolling run browse.* commands.
  *
@@ -77,13 +83,23 @@ public:
     /**
      * @param[in] session   The session; it outlives the traces.
      * @param[in] run       Runs the commands of the browser's actions.
+     * @param[in] post      Runs a task on the window's thread: the overview of the whole recording is then computed
+     *                      on a thread of its own and shown when it is done; empty to compute it at once.
      *
      * @since 3.0.0
      */
-    BrowseTraces(BrowseSession& session, BrowseRunner run);
+    BrowseTraces(BrowseSession& session, BrowseRunner run, BrowsePoster post = {});
+
+    /** Stops the computation of the overview. @since 3.0.0 */
+    ~BrowseTraces();
 
     BrowseTraces(const BrowseTraces&) = delete;
     BrowseTraces& operator=(const BrowseTraces&) = delete;
+    BrowseTraces(BrowseTraces&&) = delete;
+    BrowseTraces& operator=(BrowseTraces&&) = delete;
+
+    /** @return Whether the overview of the current recording, filter and projectors is shown (not being computed). @since 3.0.0 */
+    [[nodiscard]] bool overview_ready() const;
 
     /** @return The client the tile shows. @since 3.0.0 */
     [[nodiscard]] viz::TraceBrowserClient& client() noexcept
@@ -106,6 +122,9 @@ public:
 private:
     void reload_channels();
     void reload_data(bool force);
+    void reload_overview();
+    void show_overview(const BrowseOverview& overview);
+    void join_finished(bool all);
     void apply_view();
     void apply_markers();
     [[nodiscard]] std::map<int, float> scale_map() const;
@@ -118,6 +137,20 @@ private:
     int m_loadedFirst = 0;
     int m_loadedLast = -1;
     bool m_applying = false;
+
+    // The overview of the whole recording, computed on threads of their own
+    struct OverviewTask
+    {
+        std::shared_ptr<std::atomic<bool>> cancel = std::make_shared<std::atomic<bool>>(false);
+        std::shared_ptr<std::atomic<bool>> done = std::make_shared<std::atomic<bool>>(false);
+        std::thread thread;
+    };
+    BrowsePoster m_post;
+    std::vector<OverviewTask> m_overviewTasks;
+    std::string m_overviewKey;
+    std::string m_overviewShown;
+    std::string m_overviewFile;
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };
 
 //=============================================================================================================

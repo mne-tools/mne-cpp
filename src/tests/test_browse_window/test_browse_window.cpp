@@ -26,6 +26,7 @@
 #include <mne/base/temporary_directory.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
@@ -186,6 +187,22 @@ int main()
     CHECK(loaded.size() == 2 && loaded.at(0).to_integer() >= session.first_sample() && loaded.at(1).to_integer() > loaded.at(0).to_integer());
     CHECK(window.traces().client().first_visible_sample() == session.first_sample());
     shoot(application, frame, "mne_browse_raw");
+
+    // The overview bar shows the whole recording, computed on a thread of its own: the bins of the session's overview,
+    // and a column far from the samples the traces hold is not empty
+    CHECK(pump(frame, [&window] { return window.traces().overview_ready(); }, 60s) && frame.inspect()["state"]["overview_ready"].to_bool());
+    {
+        const std::shared_ptr<const TraceOverview>& overview = window.traces().client().overview();
+        CHECK(overview && overview->valid() && overview->first_sample == session.first_sample() && overview->sample_count == session.samples());
+        CHECK(overview && overview->channels == session.info().nchan);
+        if (overview && window.traces().client().source() != nullptr) {
+            const TraceOverviewEnvelope envelope =
+                trace_overview_envelope(*window.traces().client().source(), overview.get(), session.first_sample(), session.last_sample() + 1, 400);
+            CHECK(!envelope.types.empty() && envelope.levels.front()[380] > 0.f);
+            const TraceOverviewEnvelope held = trace_overview_envelope(*window.traces().client().source(), nullptr, session.first_sample(), session.last_sample() + 1, 400);
+            CHECK(!held.types.empty() && held.levels.front()[380] == 0.f);
+        }
+    }
 
     // The view follows its commands; scroll and pages
     CHECK(application.run("browse.view", JSONObject{{"start", 40.0}, {"duration", 5.0}}).has_value());

@@ -39,6 +39,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -69,6 +71,66 @@ struct BrowseAverage
     std::vector<std::pair<int, std::string>> dropped; /**< The event sample and reason of each dropped epoch. */
     Evoked evoked;                                    /**< The average; nave the number of good epochs. */
 };
+
+//=============================================================================================================
+/**
+ * @brief The whole recording as the traces show it, reduced to the smallest and largest value of every channel in
+ * each of a number of bins, for the overview bar below the traces.
+ *
+ * Bin b covers the absolute samples [bin_start(b), bin_start(b + 1)), bin_start(b) = first_sample + b * sample_count /
+ * bins (integer division).
+ *
+ * @since 3.0.0
+ */
+struct BrowseOverview
+{
+    int first_sample = 0;    /**< First sample of the first bin (absolute, FIFF first_samp). */
+    int sample_count = 0;    /**< Samples covered: the whole recording. */
+    int bins = 0;            /**< Number of bins. */
+    Eigen::MatrixXf minimum; /**< The smallest value of each channel (rows) in each bin (columns). */
+    Eigen::MatrixXf maximum; /**< The largest value of each channel (rows) in each bin (columns). */
+
+    /** @param[in] bin A bin, 0..bins. @return Its first sample; bin_start(bins) is one past the last sample. @since 3.0.0 */
+    [[nodiscard]] int bin_start(int bin) const
+    {
+        return first_sample + static_cast<int>(static_cast<std::int64_t>(bin) * sample_count / bins);
+    }
+};
+
+//=============================================================================================================
+/**
+ * @brief What computing the overview of a session needs, taken from it (BrowseSession::overview_input()) so that
+ * another thread can compute it (browse_overview()) while the session goes on.
+ *
+ * @since 3.0.0
+ */
+struct BrowseOverviewInput
+{
+    std::shared_ptr<const Eigen::MatrixXd> data; /**< The recording in memory, unfiltered and unprojected; null without one. */
+    std::vector<int> filtered;                   /**< The rows the filter applies to (data channels); empty without a filter. */
+    RawFilter filter;                            /**< The filter that applies. */
+    double sfreq = 0.0;                          /**< The sampling frequency in Hz. */
+    Eigen::MatrixXd removed_u;                   /**< The projector of the projectors that are on as I - removed_u removed_w. */
+    Eigen::MatrixXd removed_w;                   /**< See removed_u; both empty without projectors on. */
+    int first_sample = 0;                        /**< The first sample of the recording. */
+    int bins = 0;                                /**< The number of bins. */
+    std::string key;                             /**< What the overview depends on; empty without a recording. */
+};
+
+//=============================================================================================================
+/**
+ * Computes an overview: the recording filtered in pieces with a margin of the kernel's length on both sides, as
+ * BrowseSession::segment() filters (so the samples equal those of the whole recording filtered), projected, and
+ * reduced to the smallest and largest value of every channel in each bin. Reads only @p input: safe on any thread.
+ *
+ * @param[in] input     What it needs (BrowseSession::overview_input()).
+ * @param[in] cancel    Checked between the pieces; the computation stops when it turns true. nullptr for none.
+ *
+ * @return The overview; none without data or when cancelled.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] std::optional<BrowseOverview> browse_overview(const BrowseOverviewInput& input, const std::atomic<bool>* cancel = nullptr);
 
 //=============================================================================================================
 /**
@@ -273,6 +335,43 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] const Eigen::MatrixXd& processed_data();
+
+    //=========================================================================================================
+    /**
+     * @return The whole recording as segment() gives it - filtered with the active filter and projected with the
+     *         projectors that are on - reduced to the smallest and largest value of every channel in each of
+     *         @p bins bins (fewer for a recording of fewer samples); computed when the recording, the filter, the
+     *         projectors that are on or the bad channels changed since the last call. Empty without a recording.
+     *
+     * @param[in] bins  The number of bins, at least 1.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] const BrowseOverview& overview(int bins = 4096);
+
+    //=========================================================================================================
+    /**
+     * @param[in] bins  The number of bins, at least 1.
+     *
+     * @return What computing the overview needs, for browse_overview() on another thread; with an empty key
+     *         without a recording.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] BrowseOverviewInput overview_input(int bins = 4096) const;
+
+    //=========================================================================================================
+    /**
+     * Keeps an overview computed on another thread as overview() returns it, if the session has not changed since.
+     *
+     * @param[in] overview  The overview browse_overview() computed.
+     * @param[in] key       The key of the input it was computed from.
+     *
+     * @return Whether it was kept: false if the recording, the filter, the projectors or the bad channels changed.
+     *
+     * @since 3.0.0
+     */
+    bool adopt_overview(BrowseOverview overview, const std::string& key);
 
     // Bad channels
 
@@ -620,10 +719,12 @@ private:
     std::filesystem::path m_file;
     std::unique_ptr<Raw> m_raw;
     Info m_info;
-    Eigen::MatrixXd m_data;
+    std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
     RawFilter m_filter;
     std::optional<RawFilter> m_processedFilter;
     Eigen::MatrixXd m_processed;
+    BrowseOverview m_overview;
+    std::string m_overviewKey;
     Eigen::MatrixXi m_events;
     Annotations m_annotations;
     mutable std::optional<Eigen::MatrixXd> m_projector;

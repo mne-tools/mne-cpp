@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -45,6 +46,76 @@
 
 namespace mne::viz
 {
+
+//=============================================================================================================
+/**
+ * @brief The whole recording reduced to bins, for the overview bar of a TraceBrowserClient whose TraceSource holds
+ * only the samples around the view: the application computes it once per file and processing (e.g. filter) and hands
+ * it to TraceBrowserClient::set_overview().
+ *
+ * Bin b covers the samples [bin_start(b), bin_start(b + 1)), bin_start(b) = first_sample + b * sample_count / bins
+ * (integer division), numbered as the TraceSource numbers its samples; the values are in the units of
+ * TraceSource::value_at(), the channels its indices.
+ *
+ * @since 3.0.0
+ */
+struct TraceOverview
+{
+    int first_sample = 0;       /**< First sample of the first bin. */
+    int sample_count = 0;       /**< Samples covered, at least bins. */
+    int channels = 0;           /**< Channels, as the TraceSource indexes them. */
+    int bins = 0;               /**< Number of bins. */
+    std::vector<float> minimum; /**< The smallest value of each channel in each bin: minimum[channel * bins + bin]. */
+    std::vector<float> maximum; /**< The largest value of each channel in each bin: maximum[channel * bins + bin]. */
+
+    /** @param[in] bin A bin, 0..bins. @return Its first sample; bin_start(bins) is one past the last. @since 3.0.0 */
+    [[nodiscard]] int bin_start(int bin) const
+    {
+        return first_sample + static_cast<int>(static_cast<std::int64_t>(bin) * sample_count / bins);
+    }
+
+    /** @return Whether the sizes agree: bins in 1..sample_count, channels x bins values of each. @since 3.0.0 */
+    [[nodiscard]] bool valid() const
+    {
+        const auto values = static_cast<std::size_t>(channels) * static_cast<std::size_t>(bins);
+        return channels > 0 && bins > 0 && sample_count >= bins && minimum.size() == values && maximum.size() == values;
+    }
+};
+
+//=============================================================================================================
+/**
+ * @brief What the overview bar draws: per channel type a lane, per pixel column its level.
+ *
+ * @since 3.0.0
+ */
+struct TraceOverviewEnvelope
+{
+    std::vector<std::string> types;         /**< The channel types, in the order the source first lists them. */
+    std::vector<Color> colors;              /**< The colour of each type: that of its first channel. */
+    std::vector<std::vector<float>> levels; /**< Per type and column: the largest absolute value relative to amplitude_max. */
+};
+
+//=============================================================================================================
+/**
+ * Computes the envelope of the overview bar. Column c of @p columns covers the samples [first + c * s, first +
+ * (c + 1) * s) with s = (last - first) / columns, both ends truncated to whole samples; its level for a type is the
+ * largest absolute value of the type's channels over those samples relative to their TraceSource::Channel::
+ * amplitude_max. With a valid @p overview of the source's channels, the values are those of the overview's bins that
+ * hold the column's samples (their minimum and maximum), so a column takes in at most the rest of the bins at its
+ * edges and misses no sample of the overview; otherwise the source is sampled at four samples per column, as far as
+ * it holds them.
+ *
+ * @param[in] source    The channels, their types, colours and scales (and the samples without an overview).
+ * @param[in] overview  The whole recording in bins; nullptr for none.
+ * @param[in] first     First sample of the bar.
+ * @param[in] last      One past its last sample.
+ * @param[in] columns   Number of columns.
+ *
+ * @return The lanes with their levels; no lanes without channels, columns or samples.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT TraceOverviewEnvelope trace_overview_envelope(const TraceSource& source, const TraceOverview* overview, int first, int last, int columns);
 
 //=============================================================================================================
 /**
@@ -377,6 +448,23 @@ public:
      * @since 3.0.0
      */
     void set_file_bounds(int first, int last);
+
+    //=========================================================================================================
+    /**
+     * Gives the overview bar the whole recording, for a source that holds only the samples around the view: the bar
+     * draws its envelope (trace_overview_envelope()) instead of sampling the source.
+     *
+     * @param[in] overview  The recording in bins, of the source's channels; nullptr to sample the source.
+     *
+     * @since 3.0.0
+     */
+    void set_overview(std::shared_ptr<const TraceOverview> overview);
+
+    /** @return The overview given with set_overview(); nullptr for none. @since 3.0.0 */
+    [[nodiscard]] const std::shared_ptr<const TraceOverview>& overview() const noexcept
+    {
+        return m_overview;
+    }
 
     //=========================================================================================================
     /**
@@ -1013,6 +1101,7 @@ private:
     bool m_overviewDrag = false;
     bool m_modePressed = false;
 
+    std::shared_ptr<const TraceOverview> m_overview;
     std::shared_ptr<const Image> m_envelope;
     std::vector<std::string> m_envelopeTypes;
     std::uint64_t m_dataRevision = 0;

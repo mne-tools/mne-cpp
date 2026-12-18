@@ -154,7 +154,7 @@ Color mne::browse_event_color(int id, const Theme& theme)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run)
+BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run, BrowsePoster post)
 : m_session(session)
 , m_run(std::move(run))
 , m_theme(Theme::light(ThemeAccent::Green))
@@ -193,6 +193,16 @@ BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run)
     };
     m_browser->set_callbacks(std::move(callbacks));
     m_browser->set_annotation_selection_enabled(true);
+    m_post = std::move(post);
+}
+
+//=============================================================================================================
+
+BrowseTraces::~BrowseTraces()
+{
+    // The threads post to the window: they end before it goes
+    m_alive.reset();
+    join_finished(true);
 }
 
 //=============================================================================================================
@@ -244,6 +254,7 @@ void BrowseTraces::update(BrowseSession::Change change)
             m_loadedFirst = 0;
             m_loadedLast = -1;
             if (!m_session.is_open()) {
+                reload_overview();
                 m_buffer->clear_data();
                 m_buffer->set_channels({});
                 m_browser->data_changed();
@@ -253,16 +264,19 @@ void BrowseTraces::update(BrowseSession::Change change)
             m_browser->set_file_bounds(m_session.first_sample(), m_session.last_sample());
             reload_channels();
             reload_data(true);
+            reload_overview();
             apply_view();
             apply_markers();
             break;
         case BrowseSession::Change::Bads:
             reload_channels();
             reload_data(true);
+            reload_overview();
             break;
         case BrowseSession::Change::Filter:
         case BrowseSession::Change::Projectors:
             reload_data(true);
+            reload_overview();
             break;
         case BrowseSession::Change::Events:
         case BrowseSession::Change::Annotations:
@@ -331,6 +345,107 @@ void BrowseTraces::reload_data(bool force)
     const Eigen::MatrixXd data = m_session.segment(m_loadedFirst, m_loadedLast);
     m_buffer->set_data(data, m_loadedFirst);
     m_browser->data_changed();
+}
+
+//=============================================================================================================
+
+void BrowseTraces::reload_overview()
+{
+    // The overview bar shows the whole recording as the traces show it, not only the samples of the buffer
+    join_finished(false);
+    BrowseOverviewInput input = m_session.overview_input();
+    if (input.key.empty()) {
+        m_overviewKey.clear();
+        m_overviewShown.clear();
+        m_browser->set_overview(nullptr);
+        return;
+    }
+    if (input.key == m_overviewKey) {
+        return;
+    }
+    m_overviewKey = input.key;
+    // Another recording forgets the overview of the last one at once; a new filter or projector shows the last
+    // overview of the recording until the new one is there
+    const std::string file = utf8_from_path(m_session.file());
+    if (file != m_overviewFile) {
+        m_overviewFile = file;
+        m_browser->set_overview(nullptr);
+    }
+    if (!m_post) {
+        show_overview(m_session.overview());
+        m_overviewShown = m_overviewKey;
+        return;
+    }
+    for (OverviewTask& task : m_overviewTasks) {
+        task.cancel->store(true);
+    }
+    OverviewTask task;
+    task.thread = std::thread([input = std::move(input), cancel = task.cancel, done = task.done, post = m_post, alive = std::weak_ptr<bool>(m_alive), this]() mutable {
+        std::optional<BrowseOverview> overview = browse_overview(input, cancel.get());
+        if (overview && !cancel->load()) {
+            post([alive, this, key = std::move(input.key), overview = std::move(*overview)]() mutable {
+                // On the window's thread: shown if nothing changed meanwhile
+                if (alive.expired() || key != m_overviewKey || !m_session.adopt_overview(std::move(overview), key)) {
+                    return;
+                }
+                show_overview(m_session.overview());
+                m_overviewShown = key;
+            });
+        }
+        done->store(true);
+    });
+    m_overviewTasks.push_back(std::move(task));
+}
+
+//=============================================================================================================
+
+void BrowseTraces::join_finished(bool all)
+{
+    for (auto it = m_overviewTasks.begin(); it != m_overviewTasks.end();) {
+        if (all) {
+            it->cancel->store(true);
+        }
+        if (all || it->done->load()) {
+            if (it->thread.joinable()) {
+                it->thread.join();
+            }
+            it = m_overviewTasks.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+//=============================================================================================================
+
+bool BrowseTraces::overview_ready() const
+{
+    return !m_overviewKey.empty() && m_overviewShown == m_overviewKey;
+}
+
+//=============================================================================================================
+
+void BrowseTraces::show_overview(const BrowseOverview& binned)
+{
+    if (binned.bins <= 0) {
+        m_browser->set_overview(nullptr);
+        return;
+    }
+    auto overview = std::make_shared<TraceOverview>();
+    overview->first_sample = binned.first_sample;
+    overview->sample_count = binned.sample_count;
+    overview->channels = static_cast<int>(binned.minimum.rows());
+    overview->bins = binned.bins;
+    overview->minimum.resize(static_cast<std::size_t>(binned.minimum.size()));
+    overview->maximum.resize(static_cast<std::size_t>(binned.maximum.size()));
+    for (Eigen::Index ch = 0; ch < binned.minimum.rows(); ++ch) {
+        const auto row = static_cast<std::size_t>(ch) * static_cast<std::size_t>(binned.bins);
+        for (Eigen::Index bin = 0; bin < binned.minimum.cols(); ++bin) {
+            overview->minimum[row + static_cast<std::size_t>(bin)] = binned.minimum(ch, bin);
+            overview->maximum[row + static_cast<std::size_t>(bin)] = binned.maximum(ch, bin);
+        }
+    }
+    m_browser->set_overview(std::move(overview));
 }
 
 //=============================================================================================================

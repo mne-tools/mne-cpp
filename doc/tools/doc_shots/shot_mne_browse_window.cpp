@@ -129,6 +129,11 @@ bool renderMneBrowseWindow(const ShotSpec& spec, const QString& outPath, bool& s
             for (const std::string& id : frame.shell().toasts()) {
                 frame.shell().dismiss_toast(id);
             }
+            // The overview bar of the whole recording is computed on a thread of its own: the shot shows it done
+            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(120);
+            while (session.is_open() && !window->traces().overview_ready() && std::chrono::steady_clock::now() < until) {
+                pump(frame, std::chrono::milliseconds(50));
+            }
             // Side panels slide in and toasts out with the frame clock
             pump(frame, std::chrono::milliseconds(700));
             const std::string tile = spec.setup.value(QStringLiteral("tile")).toString().toStdString();

@@ -31,11 +31,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <functional>
 #include <numbers>
+#include <optional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <variant>
@@ -749,6 +752,123 @@ void test_client_scrolls_back_past_the_loaded_window()
 
 //=============================================================================================================
 
+void test_overview_of_the_whole_recording()
+{
+    // MNE Browse holds only the samples around the view in the source; the overview bar shows the whole recording
+    // from bins the application computed (TraceOverview). Each type's lane must match the data
+    constexpr int kChannels = 6;
+    constexpr int kSamples = 30000;
+    Eigen::MatrixXd data(kChannels, kSamples);
+    for (int ch = 0; ch < kChannels; ++ch) {
+        for (int s = 0; s < kSamples; ++s) {
+            // A slow envelope and a spike every 997 samples, so neighbouring columns differ
+            const double envelope = 0.2 + 0.8 * std::abs(std::sin(std::numbers::pi * s / (6000.0 + 700.0 * ch)));
+            data(ch, s) = envelope * std::sin(2.0 * std::numbers::pi * (5.0 + ch) * s / 1000.0) + (s % 997 == ch ? 1.5 - 0.2 * ch : 0.0);
+        }
+    }
+    TraceBuffer buffer;
+    fill_buffer(buffer, kChannels);
+    buffer.set_data(data.middleCols(20000, 3000), 20000);
+    const auto overview_of = [&data](int bins) {
+        auto overview = std::make_shared<TraceOverview>();
+        overview->first_sample = 0;
+        overview->sample_count = kSamples;
+        overview->channels = kChannels;
+        overview->bins = bins;
+        for (int ch = 0; ch < kChannels; ++ch) {
+            for (int bin = 0; bin < bins; ++bin) {
+                const int from = overview->bin_start(bin);
+                const int count = overview->bin_start(bin + 1) - from;
+                overview->minimum.push_back(static_cast<float>(data.row(ch).segment(from, count).minCoeff()));
+                overview->maximum.push_back(static_cast<float>(data.row(ch).segment(from, count).maxCoeff()));
+            }
+        }
+        return overview;
+    };
+    // The level of a lane over samples [from, to) straight from the data
+    const auto exact = [&](const std::string& type, int from, int to) {
+        double level = 0.0;
+        for (int ch = 0; ch < kChannels; ++ch) {
+            const std::optional<TraceSource::Channel> info = buffer.channel(ch);
+            if (info && info->type_label == type && info->amplitude_max > 0.f) {
+                level = std::max(level, data.row(ch).segment(from, to - from).cwiseAbs().maxCoeff() / info->amplitude_max);
+            }
+        }
+        return level;
+    };
+
+    // Bins that fall on the columns' edges: every level equals the data's
+    constexpr int kColumns = 300;
+    const std::shared_ptr<TraceOverview> aligned = overview_of(1500);
+    CHECK(aligned->valid());
+    const TraceOverviewEnvelope envelope = trace_overview_envelope(buffer, aligned.get(), 0, kSamples, kColumns);
+    CHECK((envelope.types == std::vector<std::string>{"EEG", "MEG grad"}) && envelope.levels.size() == 2);
+    double worst = 0.0;
+    for (std::size_t lane = 0; lane < envelope.types.size(); ++lane) {
+        for (int column = 0; column < kColumns; ++column) {
+            const double want = exact(envelope.types[lane], column * 100, (column + 1) * 100);
+            worst = std::max(worst, std::abs(envelope.levels[lane][static_cast<std::size_t>(column)] - want) / std::max(want, 1e-12));
+        }
+    }
+    std::printf("overview envelope vs data: relative max |diff| %.2e\n", worst);
+    CHECK(worst < 1e-6);
+
+    // Bins across the columns' edges: a column takes in all its samples and at most the rest of its edge bins
+    const std::shared_ptr<TraceOverview> coarse = overview_of(701);
+    const TraceOverviewEnvelope across = trace_overview_envelope(buffer, coarse.get(), 0, kSamples, 257);
+    const double perColumn = static_cast<double>(kSamples) / 257.0;
+    const int binWidth = kSamples / 701 + 1;
+    bool bounded = true;
+    for (std::size_t lane = 0; lane < across.types.size(); ++lane) {
+        for (int column = 0; column < 257; ++column) {
+            const int from = static_cast<int>(column * perColumn);
+            const int to = std::min(static_cast<int>((column + 1) * perColumn), kSamples);
+            const double level = across.levels[lane][static_cast<std::size_t>(column)];
+            bounded = bounded && level >= exact(across.types[lane], from, to) * (1.0 - 1e-6) &&
+                level <= exact(across.types[lane], std::max(0, from - binWidth), std::min(kSamples, to + binWidth)) * (1.0 + 1e-6);
+        }
+    }
+    CHECK(bounded);
+
+    // Without the overview only the samples of the source show: the rest of the bar stays empty
+    const TraceOverviewEnvelope sampled = trace_overview_envelope(buffer, nullptr, 0, kSamples, kColumns);
+    CHECK(sampled.levels.size() == 2 && sampled.levels[0][10] == 0.f && sampled.levels[0][210] > 0.f);
+    CHECK(envelope.levels[0][10] > 0.f);
+    // An overview of other channels is not used
+    std::shared_ptr<TraceOverview> other = overview_of(1500);
+    other->channels = kChannels - 1;
+    CHECK(trace_overview_envelope(buffer, other.get(), 0, kSamples, kColumns).levels[0][10] == 0.f);
+
+    // The client draws it: the overview bar is no longer empty left of the loaded samples
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(1.0);
+    client.set_file_bounds(0, kSamples - 1);
+    client.view().set_scroll_sample(20500.0);
+    client.set_background_color(Color::white());
+    client.resize(surface_size(640, 400));
+    client.set_overview(aligned);
+    CHECK(client.overview() == aligned);
+    GPUFrameTarget target;
+    target.pixel_width = 640;
+    target.pixel_height = 400;
+    SoftwareRenderer renderer;
+    const Image image = renderer.render(client.frame(target), client.resources());
+    // A column of the bar a quarter into the recording, far from the loaded samples, has the lanes' colours
+    const Rect bar = client.layout().overview;
+    int coloured = 0;
+    for (int y = static_cast<int>(bar.y) + 1; y < static_cast<int>(bar.bottom()) - 1; ++y) {
+        const Color c = image.pixel(static_cast<int>(bar.x + bar.width * 0.25), y);
+        coloured += std::abs(c.r - c.b) > 30 ? 1 : 0;
+    }
+    CHECK(coloured > 3);
+    client.set_overview(nullptr);
+    CHECK(client.overview() == nullptr);
+}
+
+//=============================================================================================================
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -762,6 +882,7 @@ int main()
         {"client_frame", test_client_frame},
         {"client_sweep_mode", test_client_sweep_mode},
         {"client_scrolls_back_past_the_loaded_window", test_client_scrolls_back_past_the_loaded_window},
+        {"overview_of_the_whole_recording", test_overview_of_the_whole_recording},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

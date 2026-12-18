@@ -38,6 +38,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -479,6 +480,44 @@ void test_sample_data(const std::filesystem::path& dir)
     // The filter as raw.filter(1, 40).notch_filter([60, 120, 180])
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0, 120.0, 180.0}}, {"active", true}});
     report("filtered data (raw.filter, notch_filter)", relative_difference(picked(session.processed_data(), first), matrix_of(oracle["filter"])), 1e-9);
+
+    // The overview bar's bins: the smallest and largest value of every channel in each bin of the whole recording as
+    // the traces show it (filtered, projected), against the samples segment() gives for the bin; the first and the
+    // last bin include the ends of the recording
+    {
+        const auto started = std::chrono::steady_clock::now();
+        const BrowseOverview& overview = session.overview(4096);
+        std::printf("overview of %d bins of %d channels in %.0f ms\n", overview.bins, static_cast<int>(overview.minimum.rows()),
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+        CHECK(overview.bins == 4096 && overview.first_sample == session.first_sample() && overview.sample_count == session.samples());
+        CHECK(overview.minimum.rows() == session.info().nchan && overview.maximum.cols() == 4096 && overview.bin_start(4096) == session.last_sample() + 1);
+        double worst = 0.0;
+        for (const int bin : {0, 1, 517, 2048, 3333, 4094, 4095}) {
+            const Eigen::MatrixXd samples = session.segment(overview.bin_start(bin), overview.bin_start(bin + 1) - 1);
+            CHECK(samples.cols() == overview.bin_start(bin + 1) - overview.bin_start(bin) && samples.cols() >= 40);
+            for (Eigen::Index ch = 0; ch < samples.rows(); ++ch) {
+                const double low = samples.row(ch).minCoeff();
+                const double high = samples.row(ch).maxCoeff();
+                const double scale = std::max({std::abs(low), std::abs(high), 1e-30});
+                worst = std::max({worst, std::abs(low - overview.minimum(ch, bin)) / scale, std::abs(high - overview.maximum(ch, bin)) / scale});
+            }
+        }
+        report("overview bins (min and max of segment() per bin)", worst, 1e-6);
+        // Kept until what it depends on changes: the projectors
+        const Eigen::MatrixXf before = overview.maximum;
+        CHECK(session.overview(4096).maximum == before);
+        run(application, "browse.proj.all", JSONObject{{"on", false}});
+        CHECK(!(session.overview(4096).maximum == before));
+        run(application, "browse.proj.all", JSONObject{{"on", true}});
+        CHECK(session.overview(4096).maximum == before);
+        // and the filter: the whole recording is filtered anew
+        run(application, "browse.filter", JSONObject{{"lowpass", 30.0}});
+        const auto refiltered = std::chrono::steady_clock::now();
+        CHECK(!(session.overview(4096).maximum == before));
+        std::printf("overview after a filter change in %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - refiltered).count());
+        run(application, "edit.undo");
+        CHECK(session.filter().lowpass == 40.0 && session.overview(4096).maximum == before);
+    }
     run(application, "browse.proj.all", JSONObject{{"on", false}});
     const Eigen::MatrixXd shown = session.segment(session.first_sample() + first, session.first_sample() + first + count - 1);
     report("filtered traces (segment with margins)", relative_difference(picked(shown, 0), matrix_of(oracle["filter"])), 1e-9);

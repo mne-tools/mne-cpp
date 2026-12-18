@@ -211,7 +211,7 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     const BrowseRunner runner = [this](const std::string& id, const JSONObject& params) {
         run(id, params);
     };
-    m_traces = std::make_unique<BrowseTraces>(session, runner);
+    m_traces = std::make_unique<BrowseTraces>(session, runner, [&application](std::function<void()> task) { application.post(std::move(task)); });
     m_evoked = std::make_unique<BrowseEvokedFigure>(session);
     m_evokedView = std::make_unique<FigureView>(*m_evoked, m_theme);
     m_topography = std::make_unique<BrowseTopographyFigure>(session);
@@ -1236,5 +1236,6 @@ JSONObject BrowseWindow::inspect() const
                       {"side_panel", m_sidePanel},
                       {"tiles", tiles},
                       {"loaded", JSONArray{first, last}},
+                      {"overview_ready", m_traces->overview_ready()},
                       {"view", JSONObject{{"start", view.start}, {"duration", view.duration}, {"selection", view.selection}, {"butterfly", view.butterfly}, {"evoked_type", view.evoked_type}, {"evoked_layout", view.evoked_layout}}}};
 }

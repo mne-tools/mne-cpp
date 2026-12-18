@@ -187,6 +187,90 @@ private:
 };
 
 //=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+TraceOverviewEnvelope mne::viz::trace_overview_envelope(const TraceSource& source, const TraceOverview* overview, int first, int last, int columns)
+{
+    TraceOverviewEnvelope envelope;
+    if (columns <= 0 || last <= first || source.channel_count() <= 0) {
+        return envelope;
+    }
+    // The lane of every channel and its scale
+    struct ChannelInfo
+    {
+        int lane = -1;
+        float scale = 0.f;
+    };
+    std::vector<ChannelInfo> channels;
+    channels.reserve(static_cast<std::size_t>(source.channel_count()));
+    for (int ch = 0; ch < source.channel_count(); ++ch) {
+        const std::optional<TraceSource::Channel> info = source.channel(ch);
+        if (!info) {
+            channels.push_back({-1, 0.f});
+            continue;
+        }
+        auto it = std::ranges::find(envelope.types, info->type_label);
+        if (it == envelope.types.end()) {
+            envelope.types.push_back(info->type_label);
+            envelope.colors.push_back(info->color);
+            it = envelope.types.end() - 1;
+        }
+        channels.push_back({static_cast<int>(it - envelope.types.begin()), info->amplitude_max});
+    }
+    envelope.levels.assign(envelope.types.size(), std::vector<float>(static_cast<std::size_t>(columns), 0.f));
+    const bool binned = overview != nullptr && overview->valid() && overview->channels == source.channel_count();
+    // The bin that holds a sample of the overview
+    const auto bin_of = [overview](int sample) {
+        int bin = static_cast<int>(static_cast<std::int64_t>(sample - overview->first_sample) * overview->bins / overview->sample_count);
+        bin = std::clamp(bin, 0, overview->bins - 1);
+        while (bin + 1 < overview->bins && overview->bin_start(bin + 1) <= sample) {
+            ++bin;
+        }
+        while (bin > 0 && overview->bin_start(bin) > sample) {
+            --bin;
+        }
+        return bin;
+    };
+    const double samplesPerColumn = static_cast<double>(last - first) / columns;
+    for (int column = 0; column < columns; ++column) {
+        int start = first + static_cast<int>(column * samplesPerColumn);
+        int end = std::min(first + static_cast<int>((column + 1) * samplesPerColumn), last);
+        if (binned) {
+            start = std::max(start, overview->first_sample);
+            end = std::min(end, overview->first_sample + overview->sample_count);
+        }
+        if (end <= start) {
+            continue;
+        }
+        const int firstBin = binned ? bin_of(start) : 0;
+        const int lastBin = binned ? bin_of(end - 1) : 0;
+        const int step = std::max(1, (end - start) / 4);
+        for (int ch = 0; ch < std::ssize(channels); ++ch) {
+            const ChannelInfo& info = channels[static_cast<std::size_t>(ch)];
+            if (info.lane < 0 || info.scale <= 0.f) {
+                continue;
+            }
+            float maxAbs = 0.f;
+            if (binned) {
+                const std::size_t row = static_cast<std::size_t>(ch) * static_cast<std::size_t>(overview->bins);
+                for (int bin = firstBin; bin <= lastBin; ++bin) {
+                    const std::size_t at = row + static_cast<std::size_t>(bin);
+                    maxAbs = std::max({maxAbs, std::abs(overview->minimum[at]), std::abs(overview->maximum[at])});
+                }
+            } else {
+                for (int sample = start; sample < end; sample += step) {
+                    maxAbs = std::max(maxAbs, std::abs(source.value_at(ch, sample)));
+                }
+            }
+            float& level = envelope.levels[static_cast<std::size_t>(info.lane)][static_cast<std::size_t>(column)];
+            level = std::max(level, maxAbs / info.scale);
+        }
+    }
+    return envelope;
+}
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -397,6 +481,16 @@ void TraceBrowserClient::set_zoom(double factor)
 void TraceBrowserClient::scroll_to_sample(int sample, bool animate)
 {
     view().scroll_to(sample, animate ? 200 : 0);
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_overview(std::shared_ptr<const TraceOverview> overview)
+{
+    m_overview = std::move(overview);
+    // The envelope is drawn anew
+    m_envelopeWidth = -1;
+    overlay_changed();
 }
 
 //=============================================================================================================
@@ -1703,51 +1797,11 @@ void TraceBrowserClient::rebuild_envelope()
         return;
     }
 
-    // Per type and pixel column, the largest absolute value relative to the channel's scale
-    struct ChannelInfo
-    {
-        int lane = 0;
-        float scale = 0.f;
-    };
-    std::vector<TypeLane> lanes;
-    std::vector<ChannelInfo> channels;
-    channels.reserve(static_cast<std::size_t>(source->channel_count()));
-    for (int ch = 0; ch < source->channel_count(); ++ch) {
-        const std::optional<TraceSource::Channel> info = source->channel(ch);
-        if (!info) {
-            channels.push_back({-1, 0.f});
-            continue;
-        }
-        auto it = std::ranges::find(lanes, info->type_label, &TypeLane::type);
-        if (it == lanes.end()) {
-            lanes.push_back({info->type_label, info->color, 0});
-            it = lanes.end() - 1;
-        }
-        ++it->count;
-        channels.push_back({static_cast<int>(it - lanes.begin()), info->amplitude_max});
+    const TraceOverviewEnvelope envelope = trace_overview_envelope(*source, m_overview.get(), first, last, width);
+    if (envelope.types.empty()) {
+        return;
     }
-    std::vector<std::vector<float>> envelopes(lanes.size(), std::vector<float>(static_cast<std::size_t>(width), 0.f));
-    const double samplesPerPixel = static_cast<double>(last - first) / width;
-    for (int column = 0; column < width; ++column) {
-        const int start = first + static_cast<int>(column * samplesPerPixel);
-        const int end = std::min(first + static_cast<int>((column + 1) * samplesPerPixel), last);
-        if (end <= start) {
-            continue;
-        }
-        const int step = std::max(1, (end - start) / 4);
-        for (int ch = 0; ch < std::ssize(channels); ++ch) {
-            const ChannelInfo& info = channels[static_cast<std::size_t>(ch)];
-            if (info.lane < 0 || info.scale <= 0.f) {
-                continue;
-            }
-            float maxAbs = 0.f;
-            for (int sample = start; sample < end; sample += step) {
-                maxAbs = std::max(maxAbs, std::abs(source->value_at(ch, sample)));
-            }
-            float& level = envelopes[static_cast<std::size_t>(info.lane)][static_cast<std::size_t>(column)];
-            level = std::max(level, maxAbs / info.scale);
-        }
-    }
+    const std::vector<std::vector<float>>& envelopes = envelope.levels;
 
     // Filled areas from the bottom of each type's lane, blended over the dark ground
     Image image = Image::transparent(width, height);
@@ -1756,9 +1810,9 @@ void TraceBrowserClient::rebuild_envelope()
             image.set_pixel(x, y, m_colors.overview_background);
         }
     }
-    const double lane = static_cast<double>(height) / static_cast<double>(lanes.size());
-    for (std::size_t ti = 0; ti < lanes.size(); ++ti) {
-        const Color color = lanes[ti].color;
+    const double lane = static_cast<double>(height) / static_cast<double>(envelope.types.size());
+    for (std::size_t ti = 0; ti < envelope.types.size(); ++ti) {
+        const Color color = envelope.colors[ti];
         const auto blend = [](std::uint8_t c, std::uint8_t ground) {
             return static_cast<std::uint8_t>((c * 160 + ground * 95) / 255);
         };
@@ -1777,11 +1831,7 @@ void TraceBrowserClient::rebuild_envelope()
         }
     }
     m_envelope = std::make_shared<const Image>(std::move(image));
-    m_envelopeTypes.clear();
-    m_envelopeTypes.reserve(lanes.size());
-    for (const TypeLane& typeLane : lanes) {
-        m_envelopeTypes.push_back(typeLane.type);
-    }
+    m_envelopeTypes = envelope.types;
 }
 
 //=============================================================================================================
