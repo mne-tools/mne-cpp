@@ -68,7 +68,11 @@ enum class FilterBand
     BandStop  /**< Stops between the two edges. */
 };
 
-/** @return "lowpass", "highpass", "bandpass" or "bandstop" (scipy's btype). @since 3.0.0 */
+/**
+ * @param[in] band     The band type.
+ * @return "lowpass", "highpass", "bandpass" or "bandstop" (scipy's btype).
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view filter_band_name(FilterBand band);
 
 //=============================================================================================================
@@ -86,7 +90,11 @@ enum class IirFamily
     Bessel       /**< "bessel" (norm "phase"): maximally flat group delay; the edge matches Butterworth's phase. */
 };
 
-/** @return scipy's ftype: "butter", "cheby1", "cheby2", "ellip" or "bessel". @since 3.0.0 */
+/**
+ * @param[in] family   The IIR family.
+ * @return scipy's ftype: "butter", "cheby1", "cheby2", "ellip" or "bessel".
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view iir_family_name(IirFamily family);
 
 //=============================================================================================================

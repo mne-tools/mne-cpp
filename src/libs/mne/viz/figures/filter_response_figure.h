@@ -44,9 +44,11 @@ namespace mne::viz
  * @brief The magnitude response of a filter kernel in dB from 0 Hz to the Nyquist frequency, with its cut-off
  * frequencies marked, as a SceneFigure.
  *
- * set_plot() shows any other response, e.g. of an IIR filter, with its phase. The figure is not zoomable: it lays
- * the FilterResponsePlot out to the view size. picture() renders it at any size, e.g. to export it with write_svg()
- * or to_raster().
+ * set_filters() shows designed filters (FIR or IIR) as they are applied, with their group delay and impulse
+ * response; set_plot() shows any other response. The figure is not zoomable: it lays the FilterResponsePlot out to
+ * the view size. picture() renders it at any size, e.g. to export it with write_svg() or to_raster().
+ *
+ * @snippet ex_dsp_filter/main.cpp filter_response_figure_usage
  *
  * @since 3.0.0
  */
@@ -70,8 +72,6 @@ public:
      * gain is above -60 dB (undefined where it vanishes, not drawn there), and the
      * impulse response of the cascade, cut to where it exceeds 1e-3 of its peak; the pass-band edges and notch
      * frequencies are solid markers, the stop-band edges dashed.
-     *
-     * @snippet ex_dsp_filter/main.cpp filter_response_figure_usage
      *
      * @param[in] filters   The filters; none shows nothing.
      * @param[in] title     The title, e.g. the design.

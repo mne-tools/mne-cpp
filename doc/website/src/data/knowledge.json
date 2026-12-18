@@ -727,8 +727,8 @@
     },
     {
       "name": "ex_dsp_filter",
-      "title": "Design and apply an FIR filter",
-      "brief": "FIR filter design, application and storage with the dsp library",
+      "title": "Design and apply FIR and IIR filters",
+      "brief": "Filter design, application and storage with the dsp library",
       "url": "/docs/examples/dsp/ex_dsp_filter/",
       "library": "dsp",
       "libraries": [
@@ -2594,8 +2594,8 @@
         {
           "name": "ex_dsp_filter",
           "start": true,
-          "title": "Design and apply an FIR filter",
-          "brief": "FIR filter design, application and storage with the dsp library",
+          "title": "Design and apply FIR and IIR filters",
+          "brief": "Filter design, application and storage with the dsp library",
           "url": "/docs/examples/dsp/ex_dsp_filter/"
         },
         {

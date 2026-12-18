@@ -75,7 +75,11 @@ enum class FilterWindow
     Kaiser    /**< I0(beta sqrt(1 - x^2)) / I0(beta): the attenuation set by beta (Kaiser 1974). */
 };
 
-/** @return The name of @p window as MNE-Python and scipy spell it: "hamming", "hann", "blackman", "kaiser". @since 3.0.0 */
+/**
+ * @param[in] window   The window.
+ * @return The name of @p window as MNE-Python and scipy spell it: "hamming", "hann", "blackman", "kaiser".
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view filter_window_name(FilterWindow window);
 
 /**

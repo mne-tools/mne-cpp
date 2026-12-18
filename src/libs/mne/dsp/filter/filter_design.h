@@ -85,13 +85,25 @@ enum class FilterFamily
     Bessel         /**< IIR Bessel-Thomson (ftype "bessel", norm "phase"). */
 };
 
-/** @return "fir_window", "fir_equiripple", "butter", "cheby1", "cheby2", "ellip" or "bessel". @since 3.0.0 */
+/**
+ * @param[in] family   The design family.
+ * @return "fir_window", "fir_equiripple", "butter", "cheby1", "cheby2", "ellip" or "bessel".
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view filter_family_name(FilterFamily family);
 
-/** @return The family of @p name (filter_family_name()), or none. @since 3.0.0 */
+/**
+ * @param[in] name     A name of filter_family_name().
+ * @return The family of @p name, or none.
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::optional<FilterFamily> filter_family_of(std::string_view name);
 
-/** @return Whether @p family is an IIR design. @since 3.0.0 */
+/**
+ * @param[in] family   The design family.
+ * @return Whether @p family is an IIR design.
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT bool is_iir(FilterFamily family);
 
 //=============================================================================================================
@@ -110,13 +122,25 @@ enum class FilterPhase
     Forward      /**< "forward": IIR applied once forward, causal, frequency-dependent delay. */
 };
 
-/** @return MNE-Python's name: "zero", "zero-double", "linear", "minimum", "minimum-half", "forward". @since 3.0.0 */
+/**
+ * @param[in] phase    The phase.
+ * @return MNE-Python's name: "zero", "zero-double", "linear", "minimum", "minimum-half", "forward".
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view filter_phase_name(FilterPhase phase);
 
-/** @return The phase of @p name (filter_phase_name()), or none. @since 3.0.0 */
+/**
+ * @param[in] name     A name of filter_phase_name().
+ * @return The phase of @p name, or none.
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::optional<FilterPhase> filter_phase_of(std::string_view name);
 
-/** @return The window of @p name (filter_window_name()), or none. @since 3.0.0 */
+/**
+ * @param[in] name     A name of filter_window_name().
+ * @return The window of @p name, or none.
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::optional<FilterWindow> filter_window_of(std::string_view name);
 
 //=============================================================================================================
@@ -172,7 +196,11 @@ enum class NotchMethod
     IirNotch /**< "iir": a second-order notch (scipy.signal.iirnotch) per line frequency, cascaded. */
 };
 
-/** @return "fir" or "iir". @since 3.0.0 */
+/**
+ * @param[in] method   The notch method.
+ * @return "fir" or "iir".
+ * @since 3.0.0
+ */
 DSPSHARED_EXPORT std::string_view notch_method_name(NotchMethod method);
 
 /**

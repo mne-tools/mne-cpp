@@ -22673,11 +22673,7 @@
         ],
         "classes": [
           "FilterKernel",
-          "FIRFilter",
-          "FilterDesign",
-          "NotchDesign",
-          "DesignedFilter",
-          "FilterCharacteristics"
+          "FIRFilter"
         ],
         "methods": [],
         "examples": [
@@ -23316,7 +23312,7 @@
         "level": "intermediate"
       },
       "ex_dsp_filter": {
-        "title": "Design and apply an FIR filter",
+        "title": "Design and apply FIR and IIR filters",
         "tasks": [
           "signal-analysis"
         ],
