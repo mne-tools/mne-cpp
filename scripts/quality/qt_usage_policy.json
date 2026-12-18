@@ -697,6 +697,9 @@
       "test_connectivity_amplitude_envelope_correlation": {
         "qt_free": true
       },
+      "test_connectivity_directed": {
+        "qt_free": true
+      },
       "test_connectivity_metrics": {
         "qt_free": true
       },
