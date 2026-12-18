@@ -21,7 +21,7 @@ and saved into the setup's parameter tree, so a reloaded setup starts with it.
 | Type | Node | Replaces the 2.x plugin | Main attributes | Publishes |
 |---|---|---|---|---|
 | `stream_source` | [`StreamSource`](../api/engine/stream-source.mdx) | the acquisition plugins | `uri`, `gating`, `low_latency` | its stream |
-| `filter_stream` | [`FilterStream`](../api/engine/filter-stream.mdx) | filter of the 2.x raw view | `type` (lowpass, highpass, bandpass, bandstop), `order`, `l_freq`, `h_freq`, `picks` | its output |
+| `filter_stream` | [`FilterStream`](../api/engine/filter-stream.mdx) | filter of the 2.x raw view | `type` (lowpass, highpass, bandpass, bandstop), `order`, `l_freq`, `h_freq`, `family` (butter, cheby1, cheby2, ellip, bessel: scipy.signal.iirfilter), `rp` and `rs` (pass-band ripple and stop-band attenuation in dB for Chebyshev and elliptic), `picks`; causal, as sosfilt | its output |
 | `noise_reduction_stream` | [`NoiseReductionStream`](../api/engine/noise-reduction-stream.mdx) | `noisereduction` | `ssp`, `compensator`, `filter`, `filter_type`, `l_freq`, `h_freq`, `taps`, `transition`, `design`, `filter_channels`, `sphara`, `sphara_system`, `sphara_first`, `sphara_second` | its output |
 | `evoked_stream` | [`EvokedStream`](../api/engine/evoked-stream.mdx) | `averaging` | `pre_stim`, `post_stim`, `trigger_channel`, `trigger_threshold`, `averages`, `baseline`, `reject_grad`, `reject_mag`, `reject_eeg`, `reject_eog`, `event_codes` | `evoked` |
 | `covariance_stream` | [`CovarianceStream`](../api/engine/covariance-stream.mdx) | `covariance` | `half_life` (s), `publish_interval` (s) | `covariance` |
