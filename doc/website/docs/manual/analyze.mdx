@@ -58,10 +58,10 @@ Dark:
 | Part | What it shows |
 |---|---|
 | **Steps** (top) | The steps of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, Movie, Dipoles. A click goes there, opens the step's panel and the tiles the step needs. |
-| **Layout button** (top, beside the search) | Every tile and both side panels with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. |
+| **Layout button** (top, beside the search) | Every tile and both side panels with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. The two toggles right of it close and open the side panel (`⌥⌘S`, `Ctrl+Alt+S`) and the inspector (`⌥⌘I`, `Ctrl+Alt+I`). |
 | **Rail** (left) | **Step** opens the panel of the current step (a second click collapses it), **Files** lists the opened files (a click shows one in the file inspector), **Cookbook** the steps with their MNE-Python functions, **Help** the version. |
 | **Tiles** (centre) | The views below; each tile can be split, tabbed, maximised, hidden and detached. |
-| **Inspector** (right) | Titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps. |
+| **Inspector** (right) | Titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps, unless you closed it: then it stays closed until you open it again, a dot on its toggle telling of new details. |
 | **Status bar** | The subject, the files, the head to MRI transform in use, the job running with its progress, and the theme. |
 | **Command palette** | `Ctrl+K` (`⌘K`): every command of the window by name. |
 
@@ -581,7 +581,7 @@ The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dip
 
 Every action of the window is a command of the registry (`analyze.*` and the common `app.*`, `edit.*`, `view.*` and
 `ui.*`, with the layout commands `ui.tiles.list`, `ui.tiles.show`, `ui.tiles.hide`, `ui.tiles.undock`, `ui.tiles.dock`,
-`ui.layout.reset`, `ui.inspector.mode` and `ui.sidebar.toggle` of [the application window](app-window.mdx#commands)); the menus, the
+`ui.layout.reset`, `ui.inspector.mode`, `ui.inspector.toggle` and `ui.sidebar.toggle` of [the application window](app-window.mdx#commands)); the menus, the
 palette, the panels and the picks run them, and so can scripts and agents. Started with
 `--control`, MNE Analyze opens the control channel; `mne_analyze --headless --control` runs without a window, and
 agents reach it through the MCP gateway [`mne_mcp`](tools-mcp.mdx). `ui.screenshot` draws the window or a tile, also

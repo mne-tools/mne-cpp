@@ -1802,15 +1802,57 @@ void test_shell_window_management()
     click(shell, shell.region_rect("arrange.inspector_mode.hidden")->center());
     shell.set_inspector("Pick", {section}, true);
     CHECK(shell.inspector_mode() == InspectorMode::Hidden && !shell.inspector_shown());
-    // The eye shows a hidden inspector: always
+    // The eye shows a hidden inspector at once, which then opens when asked
     static_cast<void>(shell.frame(target_of(1280, 800)));
     click(shell, shell.region_rect("arrange.inspector")->center());
-    CHECK(shell.inspector_mode() == InspectorMode::Always && shell.inspector_shown());
-    // Its close button closes it until it is asked for again
+    CHECK(shell.inspector_mode() == InspectorMode::Automatic && shell.inspector_shown() && !shell.inspector_closed());
+    // Its close button closes it: it stays closed when something new is picked and in every mode, until reopened
     click(shell, shell.region_rect("inspector.close")->center());
-    CHECK(shell.inspector_mode() == InspectorMode::Automatic && !shell.inspector_shown());
+    CHECK(!shell.inspector_shown() && shell.inspector_closed() && commands.back() == "inspector.close");
+    shell.set_inspector("Pick", {section}, true);
+    CHECK(!shell.inspector_shown() && !shell.inspector_has_unseen_content());
+    InspectorSection vertex = section;
+    vertex.id = "vertex";
+    vertex.title = "Vertex";
+    shell.set_inspector("Vertex 12", {vertex}, true);
+    CHECK(!shell.inspector_shown() && shell.inspector_has_unseen_content() && shell.inspector_title() == "Vertex 12");
+    shell.set_inspector_mode(InspectorMode::Always);
+    CHECK(!shell.inspector_shown() && shell.inspector_closed());
+    shell.set_inspector_mode(InspectorMode::Automatic);
+    // The close button closed the popover; the Inspector row of the popover tells that it is closed
+    CHECK(!shell.layout_popover_open());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("arrange.open")->center());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.region_rect("arrange.inspector").has_value());
+    // The toggles of the top bar: the side panel's highlighted while it is shown, the inspector's with a dot
+    CHECK(shell.region_rect("panel.side_panel").has_value() && shell.region_rect("panel.inspector").has_value());
+    CHECK(shell.region_rect("panel.inspector")->x > shell.region_rect("panel.side_panel")->x);
+    // One click on the inspector's toggle opens it with the new content; the dot goes. The popover stays open and
+    // follows
+    commands.clear();
+    click(shell, shell.region_rect("panel.inspector")->center());
+    CHECK(shell.inspector_shown() && !shell.inspector_closed() && !shell.inspector_has_unseen_content());
+    CHECK(commands == std::vector<std::string>{"arrange.inspector"} && shell.layout_popover_open());
+    click(shell, shell.region_rect("panel.inspector")->center());
+    CHECK(!shell.inspector_shown() && shell.inspector_closed() && commands.back() == "arrange.inspector");
+    // and its shortcut (Ctrl+Alt+I, Cmd+Option+I on macOS), also while a view has the keys
+    shell.handle_key(character(U'I', Modifier::Ctrl | Modifier::Alt));
+    CHECK(shell.inspector_shown() && !shell.inspector_closed());
+    shell.handle_key(character(U'I', Modifier::Meta | Modifier::Alt));
+    CHECK(!shell.inspector_shown() && shell.inspector_closed());
+    // Picking a mode in the popover decides anew
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("arrange.inspector_mode.always")->center());
+    CHECK(shell.inspector_mode() == InspectorMode::Always && shell.inspector_shown() && !shell.inspector_closed());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("arrange.inspector_mode.automatic")->center());
     shell.set_inspector("Pick", {section}, true);
     CHECK(shell.inspector_shown() && shell.inspector_title() == "Pick");
+    // set_inspector_shown() is what ui.inspector.toggle runs; from Hidden it shows it in Automatic
+    shell.set_inspector_mode(InspectorMode::Hidden);
+    shell.set_inspector_shown(true);
+    CHECK(shell.inspector_mode() == InspectorMode::Automatic && shell.inspector_shown());
     CHECK(inspector_mode_from_name("always") == InspectorMode::Always && !inspector_mode_from_name("sometimes"));
     CHECK(inspector_mode_name(InspectorMode::Hidden) == "hidden");
 
@@ -1834,10 +1876,30 @@ void test_shell_window_management()
     CHECK(shell.side_collapsed() && shell.side_panel_title() == "Files");
     click(shell, shell.region_rect("rail.notes")->center());
     CHECK(!shell.side_collapsed() && commands.back() == "rail.notes");
+    // The toggle of the top bar collapses and opens it, as its shortcut does (Ctrl+Alt+S, Cmd+Option+S on macOS)
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    commands.clear();
+    click(shell, shell.region_rect("panel.side_panel")->center());
+    CHECK(shell.side_collapsed() && commands == std::vector<std::string>{"arrange.side_panel"});
+    click(shell, shell.region_rect("panel.side_panel")->center());
+    CHECK(!shell.side_collapsed() && shell.side_panel_shown());
+    shell.handle_key(character(U'S', Modifier::Ctrl | Modifier::Alt));
+    CHECK(shell.side_collapsed());
+    shell.handle_key(character(U'S', Modifier::Ctrl | Modifier::Alt));
+    CHECK(!shell.side_collapsed() && commands.back() == "arrange.side_panel");
+    // Ctrl+S without Alt is not the toggle
+    shell.handle_key(character(U'S', Modifier::Ctrl));
+    CHECK(!shell.side_collapsed());
     // The panels the application shows while it is collapsed wait collapsed
     shell.set_side_collapsed(true);
     shell.set_side_panel("Notes", &panel, false);
     CHECK(shell.has_side_panel() && !shell.side_panel_shown());
+    // Without a side panel its toggle does nothing and says why
+    shell.set_side_panel({}, nullptr, false);
+    commands.clear();
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("panel.side_panel")->center());
+    CHECK(commands.empty() && !shell.has_side_panel());
     shell.attach(nullptr);
 }
 
@@ -1948,10 +2010,27 @@ void test_window_layout()
         undos.back()();
         CHECK(shell.inspector_mode() == InspectorMode::Always);
 
+        // A closed inspector stays closed in every step and the next time the application starts; undoable
+        layout.set_inspector_shown(false);
+        CHECK(shell.inspector_closed() && labels.back() == "Close the inspector");
+        undos.back()();
+        CHECK(!shell.inspector_closed());
+        redos.back()();
+        CHECK(shell.inspector_closed() && shell.inspector_mode() == InspectorMode::Always);
+        // as its toggle and its close button do
+        shell.trigger("panel.inspector");
+        CHECK(layout.handle_command("arrange.inspector") && !shell.inspector_closed() && labels.back() == "Open the inspector");
+        shell.trigger("inspector.close");
+        CHECK(!layout.handle_command("inspector.close") && shell.inspector_closed() && labels.back() == "Close the inspector");
+        layout.enter("two");
+        CHECK(shell.inspector_closed());
+        layout.enter("one");
+
         // What ui.tiles.list reports
         const mne::JSONObject listed = layout.to_json();
         CHECK(listed["step"].to_string() == "one" && listed["changed"].to_bool());
         CHECK(listed["inspector"]["mode"].to_string() == "always" && !listed["side_panel"]["shown"].to_bool() && listed["side_panel"]["title"].to_string() == "Step one");
+        CHECK(listed["inspector"]["closed"].to_bool() && !listed["inspector"]["shown"].to_bool(true));
         const mne::JSONArray& tiles = listed["tiles"].to_array();
         CHECK(tiles.size() == 3 && tiles[1]["id"].to_string() == "b" && tiles[1]["hidden"].to_bool() && !tiles[1]["visible"].to_bool() && tiles[1]["in_step"].to_bool());
         CHECK(tiles[2]["hidden"].to_bool() && !tiles[2]["in_step"].to_bool() && tiles[0]["front"].to_bool());
@@ -1965,7 +2044,7 @@ void test_window_layout()
         build(workspace);
         layout.set_base(workspace.layout());
         layout.set_steps(steps());
-        CHECK(shell.inspector_mode() == InspectorMode::Always);
+        CHECK(shell.inspector_mode() == InspectorMode::Always && shell.inspector_closed());
         shell.set_side_panel("Step one", &panel, false);
         layout.enter("one");
         CHECK(workspace.is_hidden("b") && workspace.is_hidden("c") && shell.side_collapsed());

@@ -99,6 +99,9 @@ WindowLayout::WindowLayout(WorkbenchShell& shell, std::filesystem::path file)
 , m_alive(std::make_shared<bool>(true))
 {
     load();
+    if (m_inspectorClosed) {
+        m_shell.set_inspector_shown(false);
+    }
     m_shell.set_inspector_mode(m_mode);
     TileWorkspace& workspace = m_shell.workspace();
     TileWorkspace::Callbacks callbacks = workspace.callbacks();
@@ -553,22 +556,44 @@ void WindowLayout::note(const std::string& label, const std::string& step, const
 
 //=============================================================================================================
 
-void WindowLayout::note_mode(InspectorMode before)
+void WindowLayout::note_inspector(InspectorMode before, bool closedBefore)
 {
-    if (!m_undo || before == m_mode) {
+    if (!m_undo || (before == m_mode && closedBefore == m_inspectorClosed)) {
         return;
     }
     const std::weak_ptr<bool> alive = m_alive;
-    const auto restore = [this, alive](InspectorMode mode) {
+    const auto restore = [this, alive](InspectorMode mode, bool closed) {
         if (alive.expired()) {
             return;
         }
-        m_mode = mode;
+        // Opening first: it may change the mode, which is set after it
+        if (closed != m_shell.inspector_closed()) {
+            m_shell.set_inspector_shown(!closed);
+        }
         m_shell.set_inspector_mode(mode);
+        m_mode = mode;
+        m_inspectorClosed = closed;
         save();
     };
-    const std::string label = "Inspector " + std::string(inspector_mode_name(m_mode));
-    m_undo(label, [restore, before]() { restore(before); }, [restore, after = m_mode]() { restore(after); });
+    std::string label = "Inspector " + std::string(inspector_mode_name(m_mode));
+    if (before == m_mode || closedBefore != m_inspectorClosed) {
+        label = m_inspectorClosed ? "Close the inspector" : "Open the inspector";
+    }
+    m_undo(label, [restore, before, closedBefore]() { restore(before, closedBefore); }, [restore, after = m_mode, closed = m_inspectorClosed]() { restore(after, closed); });
+}
+
+//=============================================================================================================
+
+void WindowLayout::take_inspector()
+{
+    const InspectorMode before = m_mode;
+    const bool closedBefore = m_inspectorClosed;
+    m_mode = m_shell.inspector_mode();
+    m_inspectorClosed = m_shell.inspector_closed();
+    if (before != m_mode || closedBefore != m_inspectorClosed) {
+        save();
+        note_inspector(before, closedBefore);
+    }
 }
 
 //=============================================================================================================
@@ -615,11 +640,16 @@ void WindowLayout::reset()
 
 void WindowLayout::set_inspector_mode(InspectorMode mode)
 {
-    const InspectorMode before = m_mode;
-    m_mode = mode;
     m_shell.set_inspector_mode(mode);
-    save();
-    note_mode(before);
+    take_inspector();
+}
+
+//=============================================================================================================
+
+void WindowLayout::set_inspector_shown(bool shown)
+{
+    m_shell.set_inspector_shown(shown);
+    take_inspector();
 }
 
 //=============================================================================================================
@@ -663,12 +693,7 @@ bool WindowLayout::handle_command(const std::string& command)
         return command.starts_with("arrange.");
     }
     if (command == "arrange.inspector" || command.starts_with("arrange.inspector_mode.") || command == "inspector.close") {
-        const InspectorMode mode = m_mode;
-        if (m_shell.inspector_mode() != mode) {
-            m_mode = m_shell.inspector_mode();
-            save();
-            note_mode(mode);
-        }
+        take_inspector();
         return command.starts_with("arrange.");
     }
     return command.starts_with("arrange.");
@@ -691,6 +716,7 @@ void WindowLayout::load()
         return;
     }
     m_mode = inspector_mode_from_name(document["inspector"].to_string()).value_or(InspectorMode::Automatic);
+    m_inspectorClosed = document["inspector_closed"].to_bool(false);
     for (const auto& member : document["steps"].to_object(JSONObject())) {
         Memory memory;
         if (member.value()["layout"].is_object()) {
@@ -736,7 +762,10 @@ void WindowLayout::save() const
         }
         steps.insert(step, std::move(entry));
     }
-    const JSONObject document{{"schema", std::string(kSchema)}, {"inspector", std::string(inspector_mode_name(m_mode))}, {"steps", std::move(steps)}};
+    JSONObject document{{"schema", std::string(kSchema)}, {"inspector", std::string(inspector_mode_name(m_mode))}, {"steps", std::move(steps)}};
+    if (m_inspectorClosed) {
+        document.insert("inspector_closed", true);
+    }
     std::error_code ignored;
     std::filesystem::create_directories(m_file.parent_path(), ignored);
     // The layout is a convenience: a settings folder that cannot be written loses it, nothing else
@@ -785,7 +814,7 @@ JSONObject WindowLayout::to_json() const
                       {"tiles", tiles},
                       {"can_undock", can_undock()},
                       {"side_panel", JSONObject{{"available", m_shell.has_side_panel()}, {"shown", m_shell.side_panel_shown()}, {"title", m_shell.side_panel_title()}}},
-                      {"inspector", JSONObject{{"mode", std::string(inspector_mode_name(m_shell.inspector_mode()))}, {"shown", m_shell.inspector_shown()}, {"title", m_shell.inspector_title()}}},
+                      {"inspector", JSONObject{{"mode", std::string(inspector_mode_name(m_shell.inspector_mode()))}, {"shown", m_shell.inspector_shown()}, {"closed", m_shell.inspector_closed()}, {"unseen", m_shell.inspector_has_unseen_content()}, {"title", m_shell.inspector_title()}}},
                       {"changed", changed},
                       {"layout", JSONDocument::from_json(layout.to_json()).object()}};
 }

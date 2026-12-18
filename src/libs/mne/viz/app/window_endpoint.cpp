@@ -8,7 +8,7 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    WindowEndpoint: ui.inspect, ui.screenshot, ui.invoke, ui.commands, ui.menus, ui.tiles.*, ui.layout.reset,
- *           ui.inspector.mode and ui.sidebar.toggle of an application window.
+ *           ui.inspector.mode, ui.inspector.toggle and ui.sidebar.toggle of an application window.
  */
 
 //=============================================================================================================
@@ -59,7 +59,8 @@ namespace
 {
 
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
-                                "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.sidebar.toggle", "ui.drop"};
+                                "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
+                                "ui.drop"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -442,7 +443,8 @@ void WindowEndpoint::register_commands()
         .kind = CommandKind::Status,
         .params = object_schema(JSONObject()),
         .result = result_schema("{\"step\", \"tiles\": [{\"id\", \"title\", \"visible\", \"front\", \"hidden\", \"undocked\", \"window\", \"focused\", \"maximised\", "
-                                "\"in_step\"}], \"can_undock\", \"side_panel\": {\"available\", \"shown\", \"title\"}, \"inspector\": {\"mode\", \"shown\", \"title\"}, \"changed\", "
+                                "\"in_step\"}], \"can_undock\", \"side_panel\": {\"available\", \"shown\", \"title\"}, \"inspector\": {\"mode\", \"shown\", \"closed\", \"unseen\", "
+                                "\"title\"}, \"changed\", "
                                 "\"layout\"}"),
         .effects = EffectObserve,
         .handler = [this](const JSONObject&) -> CommandOutcome {
@@ -604,12 +606,41 @@ void WindowEndpoint::register_commands()
         },
     });
     entries.push_back(CommandEntry{
+        .id = "ui.inspector.toggle",
+        .label = "Toggle inspector",
+        .group = "Layout",
+        .menu_path = "View/Toggle Inspector",
+        .default_shortcut = std::string(WorkbenchShell::inspector_shortcut),
+        .description = "Closes the inspector at the right or opens it again, as its toggle in the title bar does; with \"shown\" sets it. Closed, it stays "
+                       "closed in every step and mode until opened again, also when something is picked; kept in the person's settings. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"shown", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown; left out to toggle."}}}}),
+        .result = result_schema("{\"shown\", \"closed\", \"mode\", \"title\"}"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .examples = {JSONObject{}, JSONObject{{"shown", false}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const bool toggle = !params["shown"].is_bool();
+            const bool wanted = params["shown"].to_bool(false);
+            return on_window([this, toggle, wanted]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                WorkbenchShell& shell = layout.shell();
+                layout.set_inspector_shown(toggle ? !shell.inspector_shown() : wanted);
+                return JSONValue(JSONObject{{"shown", shell.inspector_shown()},
+                                            {"closed", shell.inspector_closed()},
+                                            {"mode", std::string(inspector_mode_name(shell.inspector_mode()))},
+                                            {"title", shell.inspector_title()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
         .id = "ui.sidebar.toggle",
         .label = "Toggle side panel",
         .group = "Layout",
         .menu_path = "View/Toggle Side Panel",
-        .description = "Collapses the side panel at the left or opens it again, as a click on its active rail entry does; with \"shown\" sets it. The step keeps "
-                       "it so. Undoable.",
+        .default_shortcut = std::string(WorkbenchShell::side_panel_shortcut),
+        .description = "Collapses the side panel at the left or opens it again, as its toggle in the title bar or a click on its active rail entry does; with "
+                       "\"shown\" sets it. The step keeps it so. Undoable.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"shown", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown; left out to toggle."}}}}),
         .result = result_schema("{\"shown\", \"title\"}"),

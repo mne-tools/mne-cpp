@@ -53,6 +53,7 @@ constexpr double kToastWidth = 384.0;
 constexpr double kOverlayMargin = 40.0;
 constexpr int kTooltipDelayMs = 550;
 constexpr double kArrangeRoom = 40.0; // The layout button of the top bar with its gap
+constexpr double kTogglesRoom = 76.0; // The toggles of the side panel and the inspector with their gaps
 
 constexpr std::array<std::string_view, 7> kLayers = {"top", "rail", "side", "inspector", "strip", "status", "welcome"};
 
@@ -141,6 +142,39 @@ bool matches(const KeyEvent& event, std::string_view shortcut)
         return event.key == Key::Delete;
     }
     return key.size() == 1 && event.is_character(static_cast<char32_t>(static_cast<unsigned char>(key[0])));
+}
+
+/** @return A shortcut in portable form as people read it here: "\xE2\x8C\xA5\xE2\x8C\x98I" on macOS, "Ctrl+Alt+I" elsewhere. */
+std::string shortcut_text(std::string_view shortcut)
+{
+#if defined(__APPLE__)
+    bool ctrl = false;
+    bool shift = false;
+    bool alt = false;
+    std::string key;
+    std::size_t start = 0;
+    while (start < shortcut.size()) {
+        std::size_t plus = shortcut.find('+', start + 1);
+        if (plus == std::string_view::npos) {
+            plus = shortcut.size();
+        }
+        const std::string_view part = shortcut.substr(start, plus - start);
+        if (part == "Ctrl" || part == "Cmd" || part == "Meta") {
+            ctrl = true;
+        } else if (part == "Shift") {
+            shift = true;
+        } else if (part == "Alt") {
+            alt = true;
+        } else {
+            key = std::string(part);
+        }
+        start = plus + 1;
+    }
+    // In the order of macOS menus: Option, Shift, Command
+    return std::string(alt ? "\xE2\x8C\xA5" : "") + (shift ? "\xE2\x87\xA7" : "") + (ctrl ? "\xE2\x8C\x98" : "") + key;
+#else
+    return std::string(shortcut);
+#endif
 }
 
 constexpr double kTickLabelInset = 4.0; // Label right of its tick
@@ -420,6 +454,20 @@ void WorkbenchShell::set_rail(std::vector<RailEntry> entries, std::string active
 
 //=============================================================================================================
 
+const std::vector<RailEntry>& WorkbenchShell::rail_entries() const
+{
+    return m_rail;
+}
+
+//=============================================================================================================
+
+const std::string& WorkbenchShell::rail_active() const
+{
+    return m_railActive;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_side_panel(std::string title, RenderSurfaceClient* client, bool animate)
 {
     m_sideTitle = std::move(title);
@@ -465,6 +513,21 @@ void WorkbenchShell::set_inspector(std::string title, std::vector<InspectorSecti
         }
     }
     m_inspectorRequested = open;
+    // New content in a closed inspector: its toggle gets a dot; values of the same rows changing are not new
+    std::size_t content = std::hash<std::string>{}(m_inspectorTitle);
+    for (const InspectorSection& section : m_sections) {
+        const std::size_t parts[] = {std::hash<std::string>{}(section.id), std::hash<std::string>{}(section.title),
+                                     std::hash<const void*>{}(section.client)};
+        for (const std::size_t part : parts) {
+            content = content * 31U + part;
+        }
+    }
+    if (m_sections.empty()) {
+        m_inspectorUnseen = false;
+    } else if (m_inspectorClosed && content != m_inspectorContent) {
+        m_inspectorUnseen = true;
+    }
+    m_inspectorContent = content;
     update_inspector_target();
     invalidate("inspector");
 }
@@ -479,11 +542,33 @@ void WorkbenchShell::update_inspector_target()
     } else if (m_inspectorMode == InspectorMode::Hidden) {
         shown = false;
     }
+    // The person's close wins over every mode
+    if (m_inspectorClosed) {
+        shown = false;
+    }
     m_inspectorTarget = shown ? 1.0 : 0.0;
     if (m_lastTick < 0) {
         m_inspectorOpen = m_inspectorTarget;
     }
     invalidate("inspector");
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_inspector_shown(bool shown)
+{
+    if (shown) {
+        m_inspectorClosed = false;
+        m_inspectorUnseen = false;
+        if (m_inspectorMode == InspectorMode::Hidden) {
+            m_inspectorMode = InspectorMode::Automatic;
+        }
+        m_inspectorRequested = true;
+    } else {
+        m_inspectorClosed = true;
+    }
+    update_inspector_target();
 }
 
 //=============================================================================================================
@@ -501,6 +586,7 @@ void WorkbenchShell::update_side_target()
     m_sideTarget = m_sideRequested && !m_sideCollapsed ? 1.0 : 0.0;
     invalidate("side");
     invalidate("rail");
+    invalidate("top");
 }
 
 //=============================================================================================================
@@ -934,6 +1020,19 @@ void WorkbenchShell::trigger(const std::string& command)
         // Another rail entry opens its panel
         set_side_collapsed(false);
     }
+    if (command == "panel.side_panel") {
+        // The toggle of the top bar and its shortcut, reported as the popover's row for the owner of the layout
+        if (m_sideRequested) {
+            set_side_collapsed(!m_sideCollapsed);
+            report_command("arrange.side_panel");
+        }
+        return;
+    }
+    if (command == "panel.inspector") {
+        set_inspector_shown(!inspector_shown());
+        report_command("arrange.inspector");
+        return;
+    }
     if (command == "palette.open") {
         open_palette();
     } else if (command == "arrange.open") {
@@ -959,12 +1058,15 @@ void WorkbenchShell::trigger(const std::string& command)
         }
         set_side_collapsed(!m_sideCollapsed);
     } else if (command == "arrange.inspector") {
-        set_inspector_mode(m_inspectorTarget > 0.0 ? InspectorMode::Hidden : InspectorMode::Always);
+        set_inspector_shown(!inspector_shown());
     } else if (starts_with(command, "arrange.inspector_mode.")) {
         const std::optional<InspectorMode> mode = inspector_mode_from_name(command.substr(23));
         if (!mode) {
             return;
         }
+        // Picking a mode decides anew when the inspector opens: a close of the person no longer holds
+        m_inspectorClosed = false;
+        m_inspectorUnseen = false;
         set_inspector_mode(*mode);
     } else if (command == "alerts.toggle") {
         set_alert_centre_open(!m_alertsOpen);
@@ -977,12 +1079,8 @@ void WorkbenchShell::trigger(const std::string& command)
         }
         invalidate("inspector");
     } else if (command == "inspector.close") {
-        // Closed until the application asks for it again; a person who closes it does not want it always
-        if (m_inspectorMode == InspectorMode::Always) {
-            m_inspectorMode = InspectorMode::Automatic;
-        }
-        m_inspectorRequested = false;
-        update_inspector_target();
+        // Closed until the person opens it again, whatever the application asks for
+        set_inspector_shown(false);
     } else if (command == "side.close") {
         set_side_collapsed(true);
     } else if (starts_with(command, "toast.close.")) {
@@ -1131,7 +1229,8 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
             if (m_alertsOpen && !(region && (starts_with(region->id, "alert.") || region->id == "alerts.toggle"))) {
                 set_alert_centre_open(false);
             }
-            if (m_arrangeOpen && !(region && starts_with(region->id, "arrange."))) {
+            // The panel toggles of the top bar keep the popover open: it shows what they change
+            if (m_arrangeOpen && !(region && (starts_with(region->id, "arrange.") || starts_with(region->id, "panel.")))) {
                 set_layout_popover_open(false);
             }
             if (region) {
@@ -1278,6 +1377,14 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
     }
     if (command && event.is_character(U'K')) {
         open_palette();
+        return true;
+    }
+    if (matches(event, WorkbenchShell::side_panel_shortcut)) {
+        trigger("panel.side_panel");
+        return true;
+    }
+    if (matches(event, WorkbenchShell::inspector_shortcut)) {
+        trigger("panel.inspector");
         return true;
     }
     if (m_alertsOpen && event.key == Key::Escape) {
@@ -1534,8 +1641,8 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
         const Rect card = arrange_rect();
         const Rect layerRect = card.adjusted(-kOverlayMargin, -kOverlayMargin, kOverlayMargin, kOverlayMargin);
         // Drawn again when what it shows changes, also by commands that did not go through the popover
-        std::string shown = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}", m_overlayRevision, m_layerRevisions["top"], m_sideRequested, m_sideCollapsed, m_sideTitle,
-                                        m_inspectorTarget, static_cast<int>(m_inspectorMode), m_inspectorTitle, m_sections.size());
+        std::string shown = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", m_overlayRevision, m_layerRevisions["top"], m_sideRequested, m_sideCollapsed, m_sideTitle,
+                                        m_inspectorTarget, static_cast<int>(m_inspectorMode), m_inspectorTitle, m_sections.size(), m_inspectorClosed);
         for (const std::string& id : m_workspace.tile_ids()) {
             shown += id + (m_workspace.is_hidden(id) ? "-" : "+");
         }
@@ -1769,7 +1876,9 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
         }
         currentEnd += 24.0;
     }
-    const double arrangeRoom = currentEnd + kArrangeRoom + 12.0 <= right ? kArrangeRoom : 0.0;
+    // The panel toggles stay longer than the layout button: they bring back a closed panel in one click
+    const double togglesRoom = currentEnd + kTogglesRoom + 12.0 <= right ? kTogglesRoom : 0.0;
+    const double arrangeRoom = togglesRoom > 0.0 && currentEnd + kTogglesRoom + kArrangeRoom + 12.0 <= right ? kArrangeRoom : 0.0;
 
     // Health chips, from the right; the ones that do not fit are left out
     {
@@ -1778,7 +1887,7 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
             const bool numeric = !it->value.empty() && std::isdigit(static_cast<unsigned char>(it->value.front())) != 0;
             const Font valueFont = numeric ? t.mono_font(t.caption_font_size + 0.5) : t.font(t.caption_font_size + 0.5);
             const double w = std::ceil(painter.text_width(labelFont, it->label) + painter.text_width(valueFont, it->value) + 46.0);
-            if (right - w - 84.0 - arrangeRoom < needed) {
+            if (right - w - 84.0 - arrangeRoom - togglesRoom < needed) {
                 break;
             }
             const Rect chip{right - w, cy - 14.0, w, 28.0};
@@ -1801,6 +1910,34 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
             regions.add(HitRegion{chip, id, it->tooltip.empty() ? it->label + ": " + it->value : it->tooltip, true});
             right = chip.x - 8.0;
         }
+    }
+
+    // The toggles of the inspector and the side panel, highlighted while their panel is shown; a dot on the
+    // inspector's tells that it got new content while the person keeps it closed
+    if (togglesRoom > 0.0) {
+        const Rect inspectorButton{right - 32.0, cy - 16.0, 32.0, 32.0};
+        ControlState s = control_state("panel.inspector");
+        s.active = m_inspectorTarget > 0.0;
+        painter.icon_button(inspectorButton, Icon::PanelRight, s);
+        if (m_inspectorUnseen && m_inspectorTarget <= 0.0) {
+            canvas.set_pen(Pen{t.chrome, 2.0});
+            canvas.set_brush(Brush::solid(t.accent));
+            canvas.draw_ellipse({inspectorButton.right() - 7.0, inspectorButton.y + 7.0}, 4.0, 4.0);
+        }
+        const std::string inspectorKeys = shortcut_text(inspector_shortcut);
+        std::string inspectorTip = std::format("{} the inspector ({})", s.active ? "Hide" : "Show", inspectorKeys);
+        if (m_inspectorUnseen && !s.active) {
+            inspectorTip = std::format("Show the inspector: it has new content ({})", inspectorKeys);
+        }
+        regions.add(HitRegion{inspectorButton, "panel.inspector", inspectorTip, true});
+        const Rect sideButton{inspectorButton.x - 4.0 - 32.0, cy - 16.0, 32.0, 32.0};
+        ControlState side = control_state("panel.side_panel", m_sideRequested);
+        side.active = m_sideRequested && !m_sideCollapsed;
+        painter.icon_button(sideButton, Icon::PanelLeft, side);
+        const std::string sideTip = m_sideRequested ? std::format("{} the side panel ({})", side.active ? "Hide" : "Show", shortcut_text(side_panel_shortcut))
+                                                    : std::string("No side panel in this step");
+        regions.add(HitRegion{sideButton, "panel.side_panel", sideTip, m_sideRequested});
+        right = sideButton.x - 8.0;
     }
 
     // The layout button keeps its room before the stepper: hidden views and panels can always be shown again
@@ -2934,7 +3071,9 @@ DisplayList WorkbenchShell::draw_arrange(const Rect& layer, const Rect& card)
     row("arrange.side_panel", Icon::PanelLeft, "Side panel", m_sideRequested ? m_sideTitle : std::string("None in this step"), m_sideRequested && !m_sideCollapsed,
         m_sideRequested, kArrangePanelRow);
     std::string inspector = m_inspectorTitle;
-    if (m_sections.empty()) {
+    if (m_inspectorClosed) {
+        inspector = std::format("Closed until you open it ({})", shortcut_text(inspector_shortcut));
+    } else if (m_sections.empty()) {
         inspector = "Nothing to show yet";
     } else if (m_inspectorTarget <= 0.0) {
         inspector = m_inspectorMode == InspectorMode::Hidden ? "Hidden in every step" : "Closed until you pick something";
@@ -3069,6 +3208,20 @@ InspectorMode WorkbenchShell::inspector_mode() const
 bool WorkbenchShell::inspector_shown() const
 {
     return m_inspectorTarget > 0.0;
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::inspector_closed() const
+{
+    return m_inspectorClosed;
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::inspector_has_unseen_content() const
+{
+    return m_inspectorUnseen;
 }
 
 //=============================================================================================================

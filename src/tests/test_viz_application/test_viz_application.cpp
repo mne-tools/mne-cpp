@@ -801,14 +801,19 @@ void test_frame(const std::filesystem::path& dir)
     const std::vector<PaletteEntry> palette = frame.palette_entries();
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "example.add"; }));
     CHECK(std::ranges::none_of(palette, [](const PaletteEntry& e) {
-        return (e.id.starts_with("ui.") && e.id != "ui.layout.reset" && e.id != "ui.sidebar.toggle") || e.id == "example.count";
+        return (e.id.starts_with("ui.") && e.id != "ui.layout.reset" && e.id != "ui.sidebar.toggle" && e.id != "ui.inspector.toggle") || e.id == "example.count";
     }));
+    // The panel toggles carry their shortcuts into the palette and the View menu
+    const auto toggle = std::ranges::find(palette, std::string("ui.inspector.toggle"), &PaletteEntry::id);
+    CHECK(toggle != palette.end() && toggle->shortcut == "Ctrl+Alt+I");
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "ui.layout.reset"; }));
     const std::vector<MenuItemDescription> menus = frame.menus();
     CHECK(has_menu(menus, "File") && has_menu(menus, "Edit") && has_menu(menus, "View") && has_menu(menus, "Example") && has_menu(menus, "Help"));
     CHECK(menus.front().label == "File" && menus[1].label == "Edit" && menus.back().label == "Help");
     CHECK(find_item(menus, "edit.undo") != nullptr && !find_item(menus, "edit.undo")->enabled);
     CHECK(find_item(menus, "ui.layout.reset") != nullptr && find_item(menus, "ui.sidebar.toggle") != nullptr);
+    CHECK(find_item(menus, "ui.inspector.toggle") != nullptr && find_item(menus, "ui.inspector.toggle")->shortcut == "Ctrl+Alt+I");
+    CHECK(find_item(menus, "ui.sidebar.toggle")->shortcut == "Ctrl+Alt+S");
 
     // Every action dispatches through the registry; the history updates the menus at the next update
     frame.trigger("example.add");
@@ -1040,6 +1045,20 @@ void test_window_layout(const std::filesystem::path& dir)
         CHECK(always && (*always)["shown"].to_bool() && frame.shell().inspector_mode() == InspectorMode::Always);
         CHECK(application.run("edit.undo").has_value() && frame.shell().inspector_mode() == InspectorMode::Automatic);
         CHECK(application.run("edit.redo").has_value() && frame.shell().inspector_mode() == InspectorMode::Always);
+        // ui.inspector.toggle closes it: it stays closed when something is picked, until it is opened again
+        const CommandOutcome closed = application.run("ui.inspector.toggle");
+        CHECK(closed && !(*closed)["shown"].to_bool(true) && (*closed)["closed"].to_bool() && application.history().undo_label() == "Close the inspector");
+        frame.shell().set_inspector("Pick 2", {section}, true);
+        CHECK(!frame.shell().inspector_shown() && frame.shell().inspector_has_unseen_content());
+        CHECK(application.run("ui.tiles.list")->to_object()["inspector"]["unseen"].to_bool());
+        CHECK(application.run("edit.undo").has_value() && frame.shell().inspector_shown());
+        CHECK(application.run("edit.redo").has_value() && !frame.shell().inspector_shown());
+        // its toggle in the title bar opens it again, undoably, as does ui.inspector.toggle with "shown"
+        frame.trigger("panel.inspector");
+        CHECK(frame.shell().inspector_shown() && application.history().undo_label() == "Open the inspector");
+        frame.trigger("panel.inspector");
+        const CommandOutcome opened = application.run("ui.inspector.toggle", JSONObject{{"shown", true}});
+        CHECK(opened && (*opened)["shown"].to_bool() && !(*opened)["closed"].to_bool(true) && (*opened)["mode"].to_string() == "always");
         frame.trigger("arrange.inspector_mode.hidden");
         frame.shell().set_inspector("Pick", {section}, true);
         CHECK(!frame.shell().inspector_shown() && application.history().undo_label() == "Inspector hidden");
@@ -1052,6 +1071,10 @@ void test_window_layout(const std::filesystem::path& dir)
         CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the side panel");
         const CommandOutcome toggled = application.run("ui.sidebar.toggle");
         CHECK(toggled && (*toggled)["shown"].to_bool() && (*toggled)["title"].to_string() == "Step one");
+        // its toggle in the title bar, undoably
+        frame.trigger("panel.side_panel");
+        CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the side panel");
+        CHECK(application.run("edit.undo").has_value() && !frame.shell().side_collapsed());
         CHECK(application.run("ui.sidebar.toggle", JSONObject{{"shown", false}}).has_value() && frame.shell().side_collapsed());
         layout.enter("two");
         CHECK(!frame.shell().side_collapsed());

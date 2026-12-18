@@ -9,8 +9,8 @@
  * @date     December 2026
  * @brief    WindowEndpoint: the control endpoint of an application window (T15.6, D50): ui.inspect, ui.screenshot,
  *           ui.invoke, ui.commands, ui.menus, the tiles and side panels (ui.tiles.*, ui.layout.reset, ui.inspector.mode,
- *           ui.sidebar.toggle) on the ControlServer of mne_engine, with an instance file, so scripts, tests and the MCP
- *           gateway reach the user interface of every application.
+ *           ui.inspector.toggle, ui.sidebar.toggle) on the ControlServer of mne_engine, with an instance file, so
+ *           scripts, tests and the MCP gateway reach the user interface of every application.
  */
 
 #ifndef VIZ_WINDOW_ENDPOINT_H
@@ -70,7 +70,8 @@ class ApplicationWindow;
  * | ui.tiles.show, ui.tiles.hide | Shows or hides a tile in the current step (WindowLayout, undoable) |
  * | ui.layout.reset | The current step's layout as the application declared it (View menu, palette) |
  * | ui.inspector.mode | When the inspector opens: automatic, always or hidden |
- * | ui.sidebar.toggle | Collapses or opens the side panel (View menu, palette) |
+ * | ui.inspector.toggle | Closes or opens the inspector; closed it stays closed until opened (View menu, palette, Ctrl+Alt+I) |
+ * | ui.sidebar.toggle | Collapses or opens the side panel (View menu, palette, Ctrl+Alt+S) |
  * | ui.drop | Drops files on the window, as the user drags them from the file manager |
  *
  * The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition

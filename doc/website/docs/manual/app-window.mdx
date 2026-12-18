@@ -9,8 +9,8 @@ same controls and the same commands, in the colours of each application's icon.
 
 | Part | What it is |
 |---|---|
-| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there), the **layout button**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
-| **Rail and side panel** (left) | The icons of the side panels; the panel of the active one opens beside the rail. **Step** holds the controls of the current step. |
+| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there), the **layout button** and the **panel toggles**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
+| **Rail and side panel** (left) | The icons of the side panels; the panel of the active one opens beside the rail. The current step's own controls are in an entry of the rail too; no two entries show the same panel. |
 | **Tiles** (centre) | The views of the current step, split, tabbed, maximised or undocked into windows of their own. |
 | **Inspector** (right) | Details of what is picked or of the step, named by what it shows. |
 | **Status bar** | What the application works on, its jobs, the theme (**Light** or **Dark**) and the alerts. |
@@ -65,11 +65,27 @@ In the browser (WebAssembly) there are no windows of their own: maximise the til
 
 ![An undocked tile follows the theme: the brain in Dark](/img/manual/auto/mne-analyze/undocked-brain-dark.png)
 
+## Side panels stay in place
+
+The side panel at the left and the inspector at the right stay anchored to the window; only tiles undock. Closing a
+panel with its **×** collapses it, like minimising, and gives its room to the tiles. Two toggles in the top bar, right
+of the layout button, bring a panel back in one click: the left one (a window with a bar at the left) for the side
+panel, the right one for the inspector. A toggle is highlighted while its panel is open, and its tooltip names its
+shortcut:
+
+| Panel | Toggle | Shortcut | Command |
+|---|---|---|---|
+| Side panel | left toggle, **View › Toggle Side Panel** | `⌥⌘S` on macOS, `Ctrl+Alt+S` on Linux and Windows | `ui.sidebar.toggle` |
+| Inspector | right toggle, **View › Toggle Inspector** | `⌥⌘I` on macOS, `Ctrl+Alt+I` on Linux and Windows | `ui.inspector.toggle` |
+
+The layout popover shows the same state: each panel's eye does what its toggle does, and the popover stays open while
+you use the toggles.
+
 ## Side panel
 
 A click on the active icon of the rail collapses its panel and gives its room to the tiles; another click opens it
-again, as in VS Code. The **×** of the panel collapses it too, and the panel's eye in the layout popover does both.
-In MNE Analyze, MNE Browse and MNE Anonymize **View › Toggle Side Panel** does it from the menu or the palette.
+again, as in VS Code. The **×** of the panel, its toggle, its shortcut and the panel's eye in the layout popover do
+the same. Each step keeps the side panel open or collapsed as you left it.
 
 ## Inspector
 
@@ -81,7 +97,14 @@ The inspector at the right follows a setting in the layout popover:
 | **Always** | stays open while it has something to show. |
 | **Hidden** | stays closed; the eye in the popover opens it again. |
 
-The mode is kept for every step and the next start. The **×** of the inspector closes it until you pick something again.
+The mode is kept for every step and the next start.
+
+Once you close the inspector - its **×**, its toggle, `⌥⌘I` (`Ctrl+Alt+I`) or its eye in the popover - it stays closed
+in every mode and every step, also when you pick something or a step has details, and after the next start, until you
+open it again the same ways. While it is closed, a dot on its toggle tells that the application has put something new
+into it, e.g. the details of a new pick; opening it shows them and the dot goes. Choosing a mode in the popover decides
+anew: **Always** opens it at once, **Automatic** when you pick something. Opening it while the mode is **Hidden**
+switches to **Automatic**.
 
 ## Light and Dark
 
@@ -108,11 +131,12 @@ The same operations are commands of the window's control endpoint, for scripts, 
 
 | Command | Does |
 |---|---|
-| `ui.tiles.list` | Every tile with whether it is shown, hidden or undocked (with the screen, position and size of its window) and whether the step declares it; the step, the side panel, the inspector and its mode, the layout |
+| `ui.tiles.list` | Every tile with whether it is shown, hidden or undocked (with the screen, position and size of its window) and whether the step declares it; the step, the side panel, the inspector with its mode, whether you closed it (`closed`) and whether it has unseen content (`unseen`), the layout |
 | `ui.tiles.hide`, `ui.tiles.show` | Hides or shows a tile (`{"tile": "brain"}`) in the current step; undoable |
 | `ui.tiles.undock`, `ui.tiles.dock` | Undocks a tile into a window of its own or docks it back (`{"tile": "brain"}`); undoable |
 | `ui.layout.reset` | The current step as the application arranges it; undoable |
 | `ui.inspector.mode` | `{"mode": "automatic"}`, `"always"` or `"hidden"`; undoable |
+| `ui.inspector.toggle` | Closes or opens the inspector as its toggle does, or sets it (`{"shown": false}`); undoable |
 | `ui.sidebar.toggle` | Collapses or opens the side panel, or sets it (`{"shown": false}`); undoable |
 | `ui.inspect` | The window as JSON, with `"layout"` as `ui.tiles.list` reports it |
 

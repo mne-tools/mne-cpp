@@ -142,7 +142,12 @@ mne::viz::KeyEvent mne::viz::qt::to_scene_key_event(const QKeyEvent& event)
     }
     // Printable keys: the typed character, or Qt's code of the key, which is its upper-case Latin-1 character
     const QString typed = event.text();
-    if (typed.size() == 1 && typed.at(0).isPrint()) {
+    // A shortcut with Alt names its key: on macOS Option turns the letter into another character (Option+I is a dead key)
+    const bool chord = (event.modifiers() & Qt::AltModifier) && (event.modifiers() & (Qt::ControlModifier | Qt::MetaModifier));
+    if (chord && event.key() >= Qt::Key_A && event.key() <= Qt::Key_Z) {
+        key.key = viz::Key::Character;
+        key.character = static_cast<char32_t>(event.key());
+    } else if (typed.size() == 1 && typed.at(0).isPrint()) {
         key.key = viz::Key::Character;
         key.character = typed.at(0).unicode();
     } else if (event.key() >= Qt::Key_Space && event.key() <= Qt::Key_ydiaeresis) {

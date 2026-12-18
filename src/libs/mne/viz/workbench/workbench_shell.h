@@ -34,6 +34,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -163,7 +164,8 @@ struct InspectorSection
 
 //=============================================================================================================
 /**
- * @brief When the inspector at the right of the shell is shown.
+ * @brief When the inspector at the right of the shell is shown, unless the person keeps it closed: their close wins
+ * over every mode until they open it again (WorkbenchShell describes the rule).
  *
  * @since 3.0.0
  */
@@ -419,16 +421,33 @@ struct WelcomeContent
  * and shortcuts), so the same actions are available to menus, scripts and agents. Side panel, inspector sections and
  * tiles are child render-surface clients composed into one frame.
  *
- * Window management: a click on the active rail entry collapses the side panel and another click opens it again
- * (reported as "arrange.side_panel"); the close button of the side panel collapses it too. The layout button
- * ("arrange.open") opens a popover with every tile of the workspace and both side panels, each with a show/hide
- * toggle ("arrange.tile.<id>", "arrange.side_panel", "arrange.inspector"), the inspector mode
- * ("arrange.inspector_mode.<name>", InspectorMode) and "arrange.reset", which the shell reports for the owner of
- * the step layouts (WindowLayout) to reset. The shell carries out the others itself and reports them afterwards.
+ * Window management: both side panels stay anchored, the side panel of the step at the left and the inspector at the
+ * right; only tiles can be undocked. Closing a panel (its close button) collapses it, and a toggle of the top bar
+ * brings it back in one click: "panel.side_panel" (PanelLeft, side_panel_shortcut) and "panel.inspector"
+ * (PanelRight, inspector_shortcut), highlighted while their panel is shown. The toggles and their shortcuts are
+ * reported as "arrange.side_panel" and "arrange.inspector", as the rows of the layout popover, so the owner of the
+ * layout (WindowLayout) keeps one vocabulary. A click on the active rail entry collapses the side panel and another
+ * click opens it again (reported as "arrange.side_panel"); the close button of the side panel ("side.close")
+ * collapses it too. The layout button ("arrange.open") opens a popover with every tile of the workspace and both
+ * side panels, each with a show/hide toggle ("arrange.tile.<id>", "arrange.side_panel", "arrange.inspector"), the
+ * inspector mode ("arrange.inspector_mode.<name>", InspectorMode) and "arrange.reset", which the shell reports for
+ * the owner of the step layouts (WindowLayout) to reset. The shell carries out the others itself and reports them
+ * afterwards.
  *
- * Keys: Ctrl+K (or Cmd+K) opens the palette; Tab and Shift+Tab move the focus through the chrome and Return or
- * Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts
- * of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+ * When the inspector is shown: never while the person keeps it closed (inspector_closed()); else in
+ * InspectorMode::Automatic while the application asks for it (set_inspector() with open) or the person opened it,
+ * in InspectorMode::Always while it has sections or is asked for, in InspectorMode::Hidden never. The person closes it
+ * with its close button ("inspector.close"), its toggle, inspector_shortcut, the Inspector row of the layout popover
+ * or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until the person
+ * opens it again (the toggle, the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the
+ * layout popover. Opening shows it at once; opened from InspectorMode::Hidden it changes to InspectorMode::Automatic.
+ * While it is closed, the application putting new content into it (a title or sections other than before) marks its
+ * toggle with a dot (inspector_has_unseen_content()) until it is opened.
+ *
+ * Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels;
+ * Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives
+ * that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their
+ * commands; marker keys add events while the chrome has the keys.
  *
  * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
@@ -606,6 +625,12 @@ public:
      */
     void set_rail(std::vector<RailEntry> entries, std::string active = {});
 
+    /** @return The entries of the rail. @since 3.0.0 */
+    [[nodiscard]] const std::vector<RailEntry>& rail_entries() const;
+
+    /** @return Id of the rail entry whose side panel is shown; empty for none. @since 3.0.0 */
+    [[nodiscard]] const std::string& rail_active() const;
+
     //=========================================================================================================
     /**
      * Shows or hides the side panel; while the person keeps it collapsed (set_side_collapsed()) a new panel waits
@@ -658,6 +683,30 @@ public:
 
     /** @return Whether the inspector is shown or opening. @since 3.0.0 */
     [[nodiscard]] bool inspector_shown() const;
+
+    //=========================================================================================================
+    /**
+     * Closes or opens the inspector as the person does with its toggle: closed, it stays closed in every mode until
+     * opened again; opened, it is shown at once (InspectorMode::Hidden changes to InspectorMode::Automatic) and the
+     * dot of unseen content goes.
+     *
+     * @param[in] shown     Whether it is shown.
+     *
+     * @since 3.0.0
+     */
+    void set_inspector_shown(bool shown);
+
+    /** @return Whether the person keeps the inspector closed. @since 3.0.0 */
+    [[nodiscard]] bool inspector_closed() const;
+
+    /** @return Whether the application put new content into the closed inspector: its toggle shows a dot. @since 3.0.0 */
+    [[nodiscard]] bool inspector_has_unseen_content() const;
+
+    /** The shortcut of the side panel's toggle in portable form ("Ctrl" is Cmd on macOS). @since 3.0.0 */
+    static constexpr std::string_view side_panel_shortcut = "Ctrl+Alt+S";
+
+    /** The shortcut of the inspector's toggle in portable form ("Ctrl" is Cmd on macOS). @since 3.0.0 */
+    static constexpr std::string_view inspector_shortcut = "Ctrl+Alt+I";
 
     //=========================================================================================================
     /**
@@ -991,6 +1040,9 @@ private:
     std::vector<InspectorSection> m_sections;
     InspectorMode m_inspectorMode = InspectorMode::Automatic;
     bool m_inspectorRequested = false;
+    bool m_inspectorClosed = false;
+    bool m_inspectorUnseen = false;
+    std::size_t m_inspectorContent = 0;
     double m_inspectorOpen = 0.0;
     double m_inspectorTarget = 0.0;
     bool m_arrangeOpen = false;

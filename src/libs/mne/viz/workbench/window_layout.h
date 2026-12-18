@@ -70,7 +70,7 @@ struct StepLayout
  * user_settings_dir()/mne_analyze/layout.json:
  *
  * @code
- * {"schema": "mne-cpp.window-layout/1", "inspector": "automatic",
+ * {"schema": "mne-cpp.window-layout/1", "inspector": "automatic", "inspector_closed": true,
  *  "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...], "detached": [...]}, "side_panel": false,
  *                       "windows": {"brain": {"screen": "DELL U2720Q", "x": 40, "y": 30, "width": 900, "height": 600}}}}}
  * @endcode
@@ -83,9 +83,11 @@ struct StepLayout
  *
  * The application gives the base layout of every tile (set_base()), declares its steps (set_steps()) and enters
  * a step whenever it changes (enter()); a step without a declaration shows every tile. reset() forgets the person's
- * changes of the current step. The shell's layout popover and the hide, undock and dock buttons of the tiles end here
- * through handle_command() and the workspace's callbacks; hide(), show(), undock(), dock(), reset(),
- * set_inspector_mode() and set_side_panel_shown() are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and
+ * changes of the current step. The side panel is kept collapsed or open per step; the inspector closed by the person
+ * ("inspector_closed", WorkbenchShell::inspector_closed()) and its mode for the whole application. The shell's layout
+ * popover, its panel toggles and the hide, undock and dock buttons of the tiles end here through handle_command() and
+ * the workspace's callbacks; hide(), show(), undock(), dock(), reset(), set_inspector_mode(), set_inspector_shown()
+ * and set_side_panel_shown() are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode, ui.inspector.toggle and
  * ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
  *
  * @snippet ex_viz_application/main.cpp window_layout_usage
@@ -222,6 +224,17 @@ public:
 
     //=========================================================================================================
     /**
+     * Closes or opens the inspector as its toggle does (WorkbenchShell::set_inspector_shown()); a closed inspector
+     * stays closed in every step and the next time the application starts, until the person opens it.
+     *
+     * @param[in] shown     Whether it is shown.
+     *
+     * @since 3.0.0
+     */
+    void set_inspector_shown(bool shown);
+
+    //=========================================================================================================
+    /**
      * Opens or collapses the side panel of the current step.
      *
      * @param[in] shown     Whether it is shown.
@@ -234,8 +247,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands, "side.close",
-     * "inspector.close" and "rail.*", which the shell carried out, are remembered.
+     * Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands (also those of
+     * the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*", which the shell carried
+     * out, are remembered.
      *
      * @param[in] command   A command the shell reported.
      *
@@ -258,7 +272,8 @@ public:
      * @return The window's layout as JSON: {"step", "tiles": [{"id", "title", "visible", "hidden", "undocked",
      *         "window" ({"screen", "x", "y", "width", "height"} of an undocked tile, if the host tells), "focused",
      *         "maximised", "in_step"}], "can_undock", "side_panel": {"available", "shown", "title"}, "inspector":
-     *         {"mode", "shown", "title"}, "changed" (whether the person changed the step), "layout"}.
+     *         {"mode", "shown", "closed" (by the person), "unseen" (new content while closed), "title"}, "changed"
+     *         (whether the person changed the step), "layout"}.
      *
      * @since 3.0.0
      */
@@ -284,7 +299,8 @@ private:
     void load();
     void save() const;
     void note(const std::string& label, const std::string& step, const Memory& before);
-    void note_mode(InspectorMode before);
+    void note_inspector(InspectorMode before, bool closedBefore);
+    void take_inspector();
 
     WorkbenchShell& m_shell;
     std::filesystem::path m_file;
@@ -293,6 +309,7 @@ private:
     std::string m_step;
     std::map<std::string, Memory> m_memory;
     InspectorMode m_mode = InspectorMode::Automatic;
+    bool m_inspectorClosed = false;
     UndoHook m_undo;
     WorkbenchHost* m_host = nullptr;
     std::shared_ptr<bool> m_alive;

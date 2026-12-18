@@ -105,7 +105,7 @@ struct ApplicationArguments
  * | edit.undo, edit.redo | Walks the CommandHistory of the undoable commands |
  * | view.theme, view.palette, view.focus, view.maximise, view.layout | The window's theme (Light or Dark), palette and tiles |
  * | ui.inspect, ui.screenshot, ui.invoke, ui.commands, ui.menus, ui.tiles.list | The window's control endpoint (WindowEndpoint) |
- * | ui.tiles.show, ui.tiles.hide, ui.layout.reset, ui.inspector.mode, ui.sidebar.toggle | The window's layout per step (WindowLayout), undoable |
+ * | ui.tiles.show, ui.tiles.hide, ui.layout.reset, ui.inspector.mode, ui.inspector.toggle, ui.sidebar.toggle | The window's layout per step (WindowLayout), undoable |
  *
  * Commands run on the application's thread (the thread that made it): a call from the control channel waits for
  * the next update of the frame. A command that computes long (add_compute_command()) holds that thread only to plan
