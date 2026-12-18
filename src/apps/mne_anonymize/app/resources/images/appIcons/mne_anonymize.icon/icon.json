@@ -35,14 +35,14 @@
               }
             }
           ],
-          "glass" : false,
+          "glass" : true,
           "image-name" : "letters.png",
           "name" : "letters"
         }
       ],
       "shadow" : {
-        "kind" : "none",
-        "opacity" : 0.5
+        "kind" : "neutral",
+        "opacity" : 0.35
       },
       "specular" : false,
       "translucency" : {

@@ -85,6 +85,10 @@ class MakeMacosAppIconTests(unittest.TestCase):
         self.assertIs(group["layers"][0]["glass"], False)
         self.assertEqual((group["shadow"]["kind"], group["specular"], group["translucency"]["enabled"]), ("none", False, False))
         self.assertNotIn("fill-specializations", icon.layer_group("brain", "brain.svg")["layers"][0])
+        # A soft shadow: the system draws it below glass layers only; specular highlight and translucency stay off
+        shadowed = icon.layer_group("letters", "letters.png", shadow=0.35)
+        self.assertEqual((shadowed["layers"][0]["glass"], shadowed["shadow"], shadowed["specular"], shadowed["translucency"]["enabled"]),
+                         (True, {"kind": "neutral", "opacity": 0.35}, False, False))
         self.assertEqual(icon.layer_group("brain", "brain.svg", scale=2.0)["position"]["scale"], 2.0)
         document = icon.icon_document({"solid": icon.srgb(icon.WHITE)}, [group])
         self.assertEqual(document["supported-platforms"], {"squares": ["macOS"]})

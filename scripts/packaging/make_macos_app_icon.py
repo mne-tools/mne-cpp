@@ -192,17 +192,21 @@ def with_contrast(colour: tuple[int, int, int], against: tuple[int, int, int], r
     return towards
 
 
-def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None) -> dict:
-    """A group of icon.json with one layer, the image @p image of Assets/, drawn flat: no glass, no shadow, no specular
-    highlight, opaque (each set off explicitly, so a newer Icon Composer default cannot turn them on; the system still
-    draws the edge of the tile). With @p colours the layer is filled with the first colour in the light appearance,
+def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None,
+                shadow: float = 0.0) -> dict:
+    """A group of icon.json with one layer, the image @p image of Assets/, drawn flat: no specular highlight, opaque,
+    and no glass and no shadow unless @p shadow gives the opacity of the system's soft neutral shadow below it. The
+    system draws that shadow only below a glass layer; without the specular highlight and translucency the glass
+    leaves the layer's colour as it is (each set explicitly, so a newer Icon Composer default cannot turn them on; the
+    system still draws the edge of the tile). With @p colours the layer is filled with the first colour in the light appearance,
     the second in the dark one and white in the tinted and clear ones, which the system tints by brightness; its
     alpha is kept. Without, it keeps its own colours. @p scale scales it about the centre."""
-    layer: dict = {"glass": False, "image-name": image, "name": name}
+    layer: dict = {"glass": shadow > 0, "image-name": image, "name": name}
     if colours is not None:
         layer["fill-specializations"] = [{"value": {"solid": srgb(colours[0])}}, {"appearance": "dark", "value": {"solid": srgb(colours[1])}},
                                          {"appearance": "tinted", "value": {"solid": srgb(WHITE)}}]
-    group: dict = {"layers": [layer], "shadow": {"kind": "none", "opacity": 0.5}, "specular": False, "translucency": {"enabled": False, "value": 0.5}}
+    group: dict = {"layers": [layer], "shadow": {"kind": "neutral", "opacity": shadow} if shadow > 0 else {"kind": "none", "opacity": 0.5},
+                   "specular": False, "translucency": {"enabled": False, "value": 0.5}}
     if scale is not None:
         group["position"] = {"scale": scale, "translation-in-points": [0, 0]}
     return group

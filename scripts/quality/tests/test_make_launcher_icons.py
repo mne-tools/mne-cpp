@@ -96,10 +96,13 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertTrue((icon.folder / f"{icon.iconset}.icns").is_file(), icon.ident)
             self.assertTrue((icon.folder / f"{icon.iconset}.icon" / "icon.json").is_file(), icon.ident)
             self.assertEqual([group["layers"][0]["image-name"] for group in document["groups"]], ["letters.png", "artwork.png"])
-            # Flat: no glass, shadow, specular highlight or translucency on any layer
+            # Flat: no specular highlight or translucency on any layer; only the letters cast the system's soft shadow,
+            # which it draws below glass layers only
+            letters_group, artwork_group = document["groups"]
+            self.assertEqual((letters_group["layers"][0]["glass"], letters_group["shadow"]), (True, {"kind": "neutral", "opacity": icons.LETTER_SHADOW}))
+            self.assertEqual((artwork_group["layers"][0]["glass"], artwork_group["shadow"]["kind"]), (False, "none"))
             for group in document["groups"]:
-                self.assertIs(group["layers"][0]["glass"], False, icon.ident)
-                self.assertEqual((group["shadow"]["kind"], group["specular"], group["translucency"]["enabled"]), ("none", False, False), icon.ident)
+                self.assertEqual((group["specular"], group["translucency"]["enabled"]), (False, False), icon.ident)
             # Letters and artwork in the application's colour on white, readable; in the dark appearance the colour on
             # the dark plate; in the tinted and clear ones white, which the system tints
             fills = document["groups"][0]["layers"][0]["fill-specializations"]
@@ -143,6 +146,7 @@ class MakeLauncherIconsTests(unittest.TestCase):
         document, assets = icons.launcher_document()
         self.assertEqual(document["fill-specializations"][0]["value"], {"solid": macos.srgb(macos.WHITE)})
         self.assertEqual(document["groups"][0]["position"]["scale"], icons.BRAIN_SCALE)
+        self.assertEqual(document["groups"][0]["shadow"], {"kind": "neutral", "opacity": icons.LETTER_SHADOW})
         self.assertEqual(assets["brain.svg"], icons.BRAIN.read_bytes())
         # A changed document is found: its icon.json, a layer, a layer too many
         with tempfile.TemporaryDirectory() as folder:

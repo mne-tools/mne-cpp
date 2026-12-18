@@ -24,15 +24,16 @@ renders them again and compares them with the committed files (scripts/quality/t
 
 macOS 26 and later draw an application's icon themselves from its Icon Composer document ``<app>.icon`` (beside the
 ``.icns``, compiled into the bundle by cmake/MneApplication.cmake): the family's white field, full bleed for the
-system's mask, without a frame or shadow of our own (the system draws the shape and its edge), and flat - no glass,
-shadow, specular highlight or translucency on any layer. In front of the white, in the application's colour
+system's mask, without a frame of our own (the system draws the shape and its edge), and flat - no specular highlight
+or translucency on any layer; only the letters (and MNE Launcher's brain) cast the system's soft shadow
+(LETTER_SHADOW), which it draws below glass layers only, so they are glass without the highlight. In front of the white, in the application's colour
 (darkened until it reaches 3:1 on white: MNE Browse's green, MNE Inspect's yellow), the letters at the same cap height,
 left edge and baseline (layer ``letters.png``) and the artwork (``artwork.png``: the coverage of the file of
 ``resources/design/icons`` as one colour, so no shade or dark fringe of the 2.x drawing shows when the system fills
 it, its faint strokes strengthened a little so the waves and lines do not vanish at 32 px and below). Both layers
 are white with only their alpha varying; their fill gives the colour: in the dark appearance the application's colour
 (lightened until it reaches 4.5:1) on a dark background, in the tinted and clear ones white, which the system tints.
-MNE Launcher's document has the brain (``MNE-CPP_Brain.svg``) on white, flat as well.
+MNE Launcher's document has the brain (``MNE-CPP_Brain.svg``) on white, flat as well, with the same soft shadow.
 
 MNE Launcher carries the MNE-CPP logo (D63): the low-poly brain of ``resources/design/logos/MNE-CPP_Logo.svg``
 without the wordmark and without the crosses beside it. This script extracts the brain into
@@ -93,6 +94,7 @@ ARTWORK_GAMMA = 0.6  # the artwork's coverage in the macOS icon is raised to thi
 ARTWORK_SPREAD = 3  # and widened by a maximum filter of this size (pixels of the 1024 canvas)
 ARTWORK_FLOOR = 16  # coverage below this (6 %) is left out first: stray pixels of the 2.x artwork the gamma would show
 DARK_CONTRAST = 4.5  # of the letters and artwork on the dark background of the dark appearance
+LETTER_SHADOW = 0.35  # the opacity of the system's soft shadow below the letters and MNE Launcher's brain
 BRAIN_SCALE = 2.2  # the brain of MNE Launcher's macOS icon: 2.2 x 328 points, 70 % of the 1024 canvas
 CAP_HEIGHT = 330  # the letters' cap height
 LETTERS_LEFT = 116  # the left edge of the first letter's ink
@@ -329,7 +331,7 @@ def letter_document(icon: LetterIcon) -> tuple[dict, dict[str, Image.Image | byt
     """The Icon Composer document of an application of the family and its layers: the letters in front of the artwork."""
     colours = (light_colour(icon), dark_colour(icon))
     document = make_macos_app_icon.icon_document({"solid": make_macos_app_icon.srgb(make_macos_app_icon.WHITE)},
-                                                 [make_macos_app_icon.layer_group("letters", "letters.png", colours),
+                                                 [make_macos_app_icon.layer_group("letters", "letters.png", colours, shadow=LETTER_SHADOW),
                                                   make_macos_app_icon.layer_group("artwork", "artwork.png", colours)])
     return document, {"letters.png": white_layer(letters_coverage(icon)), "artwork.png": white_layer(strengthened(artwork_coverage(icon)))}
 
@@ -337,7 +339,7 @@ def letter_document(icon: LetterIcon) -> tuple[dict, dict[str, Image.Image | byt
 def launcher_document() -> tuple[dict, dict[str, Image.Image | bytes]]:
     """The Icon Composer document of MNE Launcher: the brain in its colours on white."""
     document = make_macos_app_icon.icon_document({"solid": make_macos_app_icon.srgb(make_macos_app_icon.WHITE)},
-                                                 [make_macos_app_icon.layer_group("brain", "brain.svg", scale=BRAIN_SCALE)])
+                                                 [make_macos_app_icon.layer_group("brain", "brain.svg", scale=BRAIN_SCALE, shadow=LETTER_SHADOW)])
     return document, {"brain.svg": BRAIN.read_bytes()}
 
 
