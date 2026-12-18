@@ -24,7 +24,7 @@ The channels panel shows the item lists of the channel selection: its groups, th
 
 With --browser the window shows the complete raw-data browser, TraceBrowserClient: the traces with the channel labels, the time ruler, the overview bar and the scroll bars, all drawn into one GPU frame.
 
-Usage: ex_viz_sdl [--browser &#124; --panel [projectors&#124;compensator&#124;average&#124;spectrum&#124;channels]] [--frames N]; with --frames the example renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display).
+Usage: ex_viz_sdl [--browser &#124; --panel [projectors&#124;compensator&#124;average&#124;spectrum&#124;channels]] [--frames N]; with --frames the example renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display). With MNE_CPP_FIGURE_DIR set and without --frames it opens no window: it draws the raw-data browser, the average and spectrum figures and the projectors panel offscreen with the software renderer and saves them there.
 
 ## Results
 
@@ -43,14 +43,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`SDLHost`](../../api/viz-sdl/sdl-host.mdx) | Visualization (SDL) |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
 | [`TextMetrics`](../../api/viz/text-metrics.mdx) | Visualization |
 | [`TraceBrowserClient`](../../api/viz/trace-browser-client.mdx) | Visualization |
-| [`Projection`](../../api/core/projection.mdx) | Data Model |
+| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
 | [`AverageLayoutFigure`](../../api/viz/average-layout-figure.mdx) | Visualization |
-| [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
+| [`FormView`](../../api/viz/form-view.mdx) | Visualization |
+| [`Projection`](../../api/core/projection.mdx) | Data Model |
 
 ## Used in the API reference
 
@@ -109,7 +109,9 @@ The documented classes this example uses most:
  * labels, the time ruler, the overview bar and the scroll bars, all drawn into one GPU frame.
  *
  * Usage: ex_viz_sdl [--browser | --panel [projectors|compensator|average|spectrum|channels]] [--frames N]; with --frames the example
- * renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display).
+ * renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display). With MNE_CPP_FIGURE_DIR set and without
+ * --frames it opens no window: it draws the raw-data browser, the average and spectrum figures and the projectors panel
+ * offscreen with the software renderer and saves them there.
  */
 
 //=============================================================================================================
@@ -142,6 +144,7 @@ The documented classes this example uses most:
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -179,15 +182,16 @@ Eigen::MatrixXd synthetic_block(int first, int samples)
  * Shows the averages of a synthetic evoked response at the positions of a 4 x 4 grid of EEG sensors through
  * FigureView: the wheel zooms, the right button pans, a double click fits and pressing a tile enlarges its name.
  *
- * @param[in] host      The window.
+ * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] metrics   Metrics of the fonts the host draws with.
  *
  * @return The number of frames drawn.
  */
-int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
+template<typename Host>
+int run_average_layout(Host& host, const TextMetrics& metrics)
 {
     constexpr int kSensors = 16;
-    constexpr int kSamples = 300;
+    constexpr int kSamples = 500; // -100 to 400 ms
     constexpr int kPreStimulus = 100;
     //! [average_layout_panel_usage]
     // An N100-like deflection that grows towards the back of the grid, and a later positive wave
@@ -220,7 +224,7 @@ int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
     AverageLayoutPanel panel;
     panel.set_info(info);
     panel.set_selection(std::move(selection));
-    panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
+    panel.set_scale_map({{FIFFV_EEG_CH, 2.5e-5f}}); // the bottom row reaches 20 uV
     panel.set_average_colors({{"auditory", Color{31, 111, 235}}});
     EvokedAverages evoked;
     evoked.averages = {{"auditory", auditory.data(), kSamples, kSensors}};
@@ -241,12 +245,13 @@ int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
  * Shows the spectra of eight synthetic channels with an alpha peak through FigureView: the wheel scrolls the rows,
  * the pointer reads out a bin and a double click freezes the spectra.
  *
- * @param[in] host      The window.
+ * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] metrics   Metrics of the fonts the host draws with.
  *
  * @return The number of frames drawn.
  */
-int run_spectrum(sdl::SDLHost& host, const TextMetrics& metrics)
+template<typename Host>
+int run_spectrum(Host& host, const TextMetrics& metrics)
 {
     constexpr int kSpectrumChannels = 8;
     constexpr int kBins = 256;
@@ -283,12 +288,13 @@ int run_spectrum(sdl::SDLHost& host, const TextMetrics& metrics)
  * Shows the channel selection through FormView: the layout and group files, the selection groups, the channels of
  * the chosen group and the picked channels as lists that a click, the arrow keys and Delete edit.
  *
- * @param[in] host      The window.
+ * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] metrics   Metrics of the fonts the host draws with.
  *
  * @return The number of frames drawn.
  */
-int run_channel_selection(sdl::SDLHost& host, const TextMetrics& metrics)
+template<typename Host>
+int run_channel_selection(Host& host, const TextMetrics& metrics)
 {
     //! [channel_selection_panel_usage]
     // The Vectorview layout and the mne_browse_raw groups of the installed resources
@@ -313,12 +319,13 @@ int run_channel_selection(sdl::SDLHost& host, const TextMetrics& metrics)
  * Shows a 60 s synthetic recording in the complete raw-data browser: channel labels (click marks a channel bad,
  * Shift+drag moves it), time ruler (right click adds or removes a reference mark), overview bar and scroll bars.
  *
- * @param[in] host      The window.
+ * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] metrics   Metrics of the fonts the host draws with.
  *
  * @return The number of frames drawn.
  */
-int run_browser(sdl::SDLHost& host, const TextMetrics& metrics)
+template<typename Host>
+int run_browser(Host& host, const TextMetrics& metrics)
 {
     constexpr int kSeconds = 60;
     TraceBuffer buffer;
@@ -384,13 +391,14 @@ int run_browser(sdl::SDLHost& host, const TextMetrics& metrics)
 /**
  * Shows a tool panel through FormView, the toolkit-free view of any SettingsForm, without a view of its own.
  *
- * @param[in] host      The window.
+ * @param[in] host      The window, or FigureHost for the gallery.
  * @param[in] which     "projectors", "compensator", "average", "spectrum" or "channels".
  * @param[in] metrics   Metrics of the fonts the host draws with.
  *
  * @return The number of frames drawn.
  */
-int run_panel(sdl::SDLHost& host, const std::string& which, const TextMetrics& metrics)
+template<typename Host>
+int run_panel(Host& host, const std::string& which, const TextMetrics& metrics)
 {
     if (which == "average") {
         return run_average_layout(host, metrics);
@@ -438,6 +446,93 @@ int run_panel(sdl::SDLHost& host, const std::string& which, const TextMetrics& m
     //! [form_view_usage]
 }
 
+//=============================================================================================================
+/**
+ * Draws a client once offscreen, with the software renderer an SDLHost with Rendering::Software draws its frames with,
+ * and saves the image as a figure: the host of the views for the gallery (MNE_CPP_FIGURE_DIR set), without a window.
+ */
+class FigureHost
+{
+public:
+    /**
+     * @param[in] width     Width in logical units.
+     * @param[in] height    Height in logical units.
+     * @param[in] name      Name of the figure.
+     * @param[in] caption   Caption of the figure.
+     */
+    FigureHost(int width, int height, std::string name, std::string caption)
+    : m_width(width)
+    , m_height(height)
+    , m_name(std::move(name))
+    , m_caption(std::move(caption))
+    {
+    }
+
+    /**
+     * Draws @p client at twice the logical resolution and saves it.
+     *
+     * @param[in] client   The view, with its text metrics set.
+     *
+     * @return 1 for the frame drawn, 0 if the figure was not written.
+     */
+    int run(RenderSurfaceClient& client)
+    {
+        constexpr double kRatio = 2.0;
+        RenderSurfaceSize size;
+        size.width = m_width;
+        size.height = m_height;
+        size.pixel_width = static_cast<int>(m_width * kRatio);
+        size.pixel_height = static_cast<int>(m_height * kRatio);
+        size.device_pixel_ratio = kRatio;
+        client.resize(size);
+        GPUFrameTarget target;
+        target.pixel_width = size.pixel_width;
+        target.pixel_height = size.pixel_height;
+        target.device_pixel_ratio = kRatio;
+        SoftwareRenderer renderer;
+        renderer.set_fonts(FontLibrary::shared());
+        // The frame first: a client knows its resources once it built a frame
+        const GPUFrame frame = client.frame(target);
+        const Image image = renderer.render(frame, client.resources());
+        return FigureWriter::save(image, m_name, m_caption).empty() ? 0 : 1;
+    }
+
+private:
+    int m_width;
+    int m_height;
+    std::string m_name;
+    std::string m_caption;
+};
+
+//=============================================================================================================
+/**
+ * For the gallery: draws the raw-data browser and the panels of the window offscreen and saves them as figures.
+ *
+ * @return 0 when every figure was written.
+ */
+int save_figures()
+{
+    const FontTextMetrics metrics(FontLibrary::shared());
+    FigureHost browser(1200, 720, "raw_browser",
+                       "TraceBrowserClient, the raw-data browser of the SDL window: the first 10 s and 12 of the 32 channels of a synthetic recording "
+                       "(alpha-like oscillations of 6 to 18.4 Hz, spikes every 2 s on every fourth channel), EEG 6 marked bad, "
+                       "the events every 2 s, a blink annotation, the time ruler and the overview bar.");
+    FigureHost average(900, 640, "average_layout",
+                       "AverageLayoutFigure through FigureView: a synthetic auditory response from -100 to 400 ms at a 4 x 4 grid of "
+                       "EEG sensors, an N100-like deflection at 100 ms that grows from 5 uV in the top row to 20 uV in the bottom row and a "
+                       "positive wave of 3 uV at 300 ms; EEG 6 is bad and drawn faded.");
+    FigureHost spectrum(800, 1140, "spectrum",
+                        "SpectrumFigure through FigureView: spectra of eight synthetic channels up to 60 Hz, a 1/f background in dB "
+                        "with an alpha peak at 10 Hz that grows from EEG 1 to EEG 8.");
+    FigureHost projectors(420, 360, "projectors_panel",
+                          "ProjectorsPanel through FormView, the toolkit-free view of any SettingsForm: four projectors, "
+                          "PCA-v2 (axial) switched off.");
+    const int written = run_browser(browser, metrics) + run_panel(average, "average", metrics) + run_panel(spectrum, "spectrum", metrics) +
+        run_panel(projectors, "projectors", metrics);
+    std::printf("Saved %d figures of the SDL3 example's views, drawn offscreen by the software renderer of mne_viz\n", written);
+    return written == 4 ? 0 : 1;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -467,6 +562,11 @@ int main(int argc, char* argv[])
                 return 1;
             }
         }
+    }
+
+    // The gallery (MNE_CPP_FIGURE_DIR set) gets the views as figures instead of a window, unless --frames asks for one
+    if (FigureWriter::enabled() && options.frame_limit < 0) {
+        return save_figures();
     }
 
     //! [sdl_host_usage]

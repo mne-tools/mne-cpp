@@ -229,6 +229,17 @@ jobs:
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
 
+    # The pinned SDL3 (D65): ex_viz_sdl publishes its figures in the gallery too (G11)
+    - name: Download SDL3
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind sdl \
+          --version "$SDL_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/sdl"
+
     # Read-only: the Linux build of UI build (Qt backend) of pull requests uses the same flags; staging keeps it warm.
     - name: Set up ccache
       run: |
@@ -256,7 +267,7 @@ jobs:
       id: build
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON \
-          -DMNE_PRECOMPILED_HEADERS=ON -DBUILD_TESTS=OFF
+          -DMNE_PRECOMPILED_HEADERS=ON -DBUILD_TESTS=OFF -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR"
         targets=$(cmake --build build --target help | sed -n 's/^\.\.\. \(ex_[A-Za-z0-9_]*\).*/\1/p' | sort -u)
         # shellcheck disable=SC2086
         cmake --build build --parallel "$(nproc)" --target mne_doc_shots $targets \

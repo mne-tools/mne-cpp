@@ -39,4 +39,7 @@ if(BUILD_TESTS)
                  ENVIRONMENT SDL_VIDEODRIVER=dummy LABELS example unit TIMEOUT 120)
     mne_add_test(${PROJECT_NAME}_channels COMMAND $<TARGET_FILE:${PROJECT_NAME}> --panel channels --frames 5
                  ENVIRONMENT SDL_VIDEODRIVER=dummy LABELS example unit TIMEOUT 120)
+    # The gallery's run: the views drawn offscreen as figures, without a window
+    mne_add_test(${PROJECT_NAME}_figures COMMAND $<TARGET_FILE:${PROJECT_NAME}>
+                 ENVIRONMENT MNE_CPP_FIGURE_DIR=${CMAKE_CURRENT_BINARY_DIR}/figures LABELS example unit TIMEOUT 120)
 endif()
