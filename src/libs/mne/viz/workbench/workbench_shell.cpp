@@ -1094,7 +1094,7 @@ void WorkbenchShell::trigger(const std::string& command)
             return;
         }
         close_dialog();
-    } else if (starts_with(command, "dialog.cancel.")) {
+    } else if (starts_with(command, "dialog.cancel.") || starts_with(command, "dialog.alternative.")) {
         close_dialog();
     } else if (starts_with(command, "alert.acknowledge.")) {
         const std::string id = command.substr(18);
@@ -2901,13 +2901,20 @@ DisplayList WorkbenchShell::draw_dialog(const Rect& layer, const Rect& card)
     }
     const std::string cancel = "dialog.cancel." + d.id;
     const std::string confirm = "dialog.confirm." + d.id;
-    const double cw = std::max(96.0, painter.button_width(d.confirm_label));
+    // A destructive confirmation carries an icon: its width keeps the label whole
+    const double cw = std::max(96.0, painter.button_width(d.confirm_label, d.destructive));
     const double kw = std::max(88.0, painter.button_width(d.cancel_label));
     const Rect confirmRect{card.right() - 24.0 - cw, card.bottom() - 24.0 - 34.0, cw, 34.0};
     const Rect cancelRect{confirmRect.x - 10.0 - kw, confirmRect.y, kw, 34.0};
     canvas.set_pen(Pen{t.separator, 1.0});
     canvas.draw_line({card.x + 1.0, confirmRect.y - 16.5}, {card.right() - 1.0, confirmRect.y - 16.5});
     const bool enabled = d.acknowledgement.empty() || m_dialogAcknowledged;
+    if (!d.alternative_label.empty()) {
+        const std::string alternative = "dialog.alternative." + d.id;
+        const Rect alternativeRect{card.x + 24.0, confirmRect.y, std::max(88.0, painter.button_width(d.alternative_label)), 34.0};
+        painter.button(alternativeRect, d.alternative_label, ButtonKind::Secondary, control_state(alternative));
+        m_dialogRegions.add(HitRegion{alternativeRect, alternative, {}, true});
+    }
     painter.button(cancelRect, d.cancel_label, ButtonKind::Secondary, control_state(cancel));
     painter.button(confirmRect, d.confirm_label, d.destructive ? ButtonKind::Danger : ButtonKind::Primary, control_state(confirm, enabled),
                    d.destructive ? std::optional<Icon>(Icon::Stop) : std::nullopt);

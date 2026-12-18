@@ -169,6 +169,34 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] guard     Called before the window runs a command (menu, palette, shortcut, form, ui.invoke) with
+     *                      its id and parameters; returns false when the application asks first instead, e.g. shows
+     *                      a dialog and runs the command again itself with the answer. Empty: every command runs.
+     *
+     * @since 3.0.0
+     */
+    void set_command_guard(std::function<bool(const std::string& id, const JSONObject& params)> guard);
+
+    //=========================================================================================================
+    /**
+     * @param[in] handler   What closing the window would lose beyond the session document, one row per kind of
+     *                      work, e.g. {"Averages", "4, not saved to a file"}; asked before closing. Empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_unsaved_handler(std::function<std::vector<InspectorRow>()> handler);
+
+    //=========================================================================================================
+    /**
+     * @param[in] handler   What "Save…" in the question before closing does instead of app.save, e.g. showing the
+     *                      application's save step; the window then stays open. Empty: app.save, then the window closes.
+     *
+     * @since 3.0.0
+     */
+    void set_save_handler(std::function<void()> handler);
+
+    //=========================================================================================================
+    /**
      * @param[in] handler   Called before screenshot() draws: brings what the application's views still compute on
      *                      other threads (e.g. a source estimate being loaded) into them, so the image shows the
      *                      state its commands report; empty for none.
@@ -284,6 +312,9 @@ private:
     std::function<void(const Theme&)> m_themeListener;
     std::function<bool(const std::string&)> m_chromeHandler;
     std::function<JSONObject()> m_inspectHandler;
+    std::function<bool(const std::string&, const JSONObject&)> m_commandGuard;
+    std::function<std::vector<InspectorRow>()> m_unsavedHandler;
+    std::function<void()> m_saveHandler;
     std::function<void(const std::vector<std::filesystem::path>&)> m_dropHandler;
     std::function<void()> m_settleHandler;
     std::function<void(std::int64_t)> m_frameHandler;

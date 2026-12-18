@@ -916,8 +916,30 @@ void test_frame(const std::filesystem::path& dir)
     CHECK(frame.commands().find("example.later") != nullptr);
     frame.notify("Hello", std::string(300, 'x'), StatusSeverity::Positive);
 
-    // Closing with unsaved changes asks first; without a host the frame's runner ends
+    // A guard of the application stops the commands the window starts, e.g. to ask first
+    const int counted = counter.count;
+    frame.set_command_guard([](const std::string& id, const JSONObject&) { return id != "example.add"; });
+    frame.trigger("example.add");
+    frame.update(steady_now_ms());
+    CHECK(counter.count == counted);
+    frame.set_command_guard({});
+
+    // Closing with unsaved changes asks first, names what is not saved and offers to save it
     CHECK(application.run("example.add").has_value());
+    bool saved = false;
+    frame.set_unsaved_handler([] { return std::vector<InspectorRow>{InspectorRow{.label = "Averages", .value = "4", .severity = StatusSeverity::Warning, .mono = false, .level = -1.0}}; });
+    frame.set_save_handler([&saved] { saved = true; });
+    CHECK(!frame.request_close());
+    const JSONValue asked = frame.inspect()["dialog"];
+    CHECK(asked["buttons"]["alternative"].to_std_string() == "Save\xE2\x80\xA6" && asked["buttons"]["confirm"].to_std_string() == "Quit without saving");
+    CHECK(asked["details"].to_array(JSONArray()).size() == 2 && asked["details"].to_array(JSONArray()).at(0)["label"].to_std_string() == "Averages");
+    CHECK(asked["message"].to_std_string().find("app.save") == std::string::npos);
+    frame.trigger("dialog.alternative.close");
+    CHECK(saved && !application.quit_requested() && frame.inspect()["dialog"].is_null());
+    frame.set_unsaved_handler({});
+    frame.set_save_handler({});
+
+    // Without unsaved work of the application only the session is asked about; without a host the frame's runner ends
     CHECK(!frame.request_close());
     CHECK(frame.inspect()["dialog"]["id"].to_string() == "close");
     frame.trigger("dialog.confirm.close");

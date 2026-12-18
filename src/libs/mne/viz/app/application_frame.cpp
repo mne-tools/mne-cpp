@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <utility>
 
 //=============================================================================================================
@@ -136,6 +137,20 @@ std::vector<FileDialogFilter> file_filters(const RegistryCommand& command)
         filters = {FileDialogFilter{"Sessions", "json"}, FileDialogFilter{"All files", "*"}};
     }
     return filters;
+}
+
+/** @return A dialog for ui.inspect: what it asks, its facts and the labels of its buttons. */
+JSONObject dialog_json(const ConfirmationDialog& dialog)
+{
+    JSONArray details;
+    for (const InspectorRow& row : dialog.details) {
+        details.append(JSONObject{{"label", row.label}, {"value", row.value}});
+    }
+    JSONObject buttons{{"cancel", dialog.cancel_label}, {"confirm", dialog.confirm_label}};
+    if (!dialog.alternative_label.empty()) {
+        buttons.insert("alternative", dialog.alternative_label);
+    }
+    return JSONObject{{"id", dialog.id}, {"title", dialog.title}, {"message", dialog.message}, {"details", details}, {"buttons", buttons}};
 }
 
 } // namespace
@@ -280,6 +295,27 @@ bool ApplicationFrame::drop_files(const std::vector<std::filesystem::path>& file
 void ApplicationFrame::set_inspect_handler(std::function<JSONObject()> handler)
 {
     m_inspectHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_command_guard(std::function<bool(const std::string& id, const JSONObject& params)> guard)
+{
+    m_commandGuard = std::move(guard);
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_unsaved_handler(std::function<std::vector<InspectorRow>()> handler)
+{
+    m_unsavedHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_save_handler(std::function<void()> handler)
+{
+    m_saveHandler = std::move(handler);
 }
 
 //=============================================================================================================
@@ -487,6 +523,20 @@ void ApplicationFrame::on_command(const std::string& command)
         close_window();
         return;
     }
+    if (command == "dialog.alternative.close") {
+        // Save: the application's own way, or the session document and then close
+        if (m_saveHandler) {
+            m_saveHandler();
+        } else if (const RegistryCommand* save = m_commands.find("app.save")) {
+            run_command(*save, {}, [this](bool saved) {
+                if (saved && !(m_unsavedHandler && !m_unsavedHandler().empty())) {
+                    m_closing = true;
+                    close_window();
+                }
+            });
+        }
+        return;
+    }
     if (command == "dialog.confirm.grant") {
         if (const RegistryCommand* grant = m_commands.find("app.grant_agents")) {
             run_command(*grant, {});
@@ -538,14 +588,18 @@ void ApplicationFrame::on_command(const std::string& command)
 
 void ApplicationFrame::run_command(const RegistryCommand& command, const JSONObject& params, std::function<void(bool succeeded)> after)
 {
+    if (m_commandGuard && !m_commandGuard(command.id, params)) {
+        return;
+    }
     const std::string id = command.id;
     const std::string label = command.label.empty() ? command.id : command.label;
     const bool observe = command.observe_only();
     const bool file = takes_a_file(command);
+    const bool writes = std::ranges::find(command.effects, std::string("write_file")) != command.effects.end();
     // Started, not run: a command that computes long computes on in the background and its outcome comes at a later
     // update, the frame drawing meanwhile; the others end at once
     const std::optional<std::string> job = m_application.start(
-        id, params, [this, alive = std::weak_ptr<bool>(m_alive), id, label, observe, file, params, after = std::move(after)](const CommandOutcome& outcome) {
+        id, params, [this, alive = std::weak_ptr<bool>(m_alive), id, label, observe, file, writes, params, after = std::move(after)](const CommandOutcome& outcome) {
             if (alive.expired()) {
                 return;
             }
@@ -567,6 +621,10 @@ void ApplicationFrame::run_command(const RegistryCommand& command, const JSONObj
             if (observe) {
                 const std::string text = JSONDocument(outcome->is_object() ? outcome->to_object() : JSONObject{{"result", *outcome}}).to_json(JSONDocument::Compact);
                 notify(label, text);
+            } else if (writes && outcome->is_object() && outcome->to_object().contains("file")) {
+                // What was written and where, so a save is never silent
+                const std::string written = (*outcome)["summary"].to_std_string();
+                notify(label, written.empty() ? std::format("Wrote {}", (*outcome)["file"].to_std_string()) : written, StatusSeverity::Positive);
             }
         });
     if (job && m_triggering) {
@@ -726,15 +784,27 @@ std::vector<PaletteEntry> ApplicationFrame::palette_entries() const
 
 bool ApplicationFrame::request_close()
 {
-    if (m_closing || !m_application.session().dirty()) {
+    std::vector<InspectorRow> unsaved = m_unsavedHandler ? m_unsavedHandler() : std::vector<InspectorRow>{};
+    const bool dirty = m_application.session().dirty();
+    if (m_closing || (!dirty && unsaved.empty())) {
         return true;
     }
     ConfirmationDialog dialog;
     dialog.id = "close";
-    dialog.title = "Close without saving?";
-    dialog.message = "The session has changes that are not saved; app.save writes them.";
+    dialog.title = std::format("Quit {} without saving?", title());
+    if (unsaved.empty()) {
+        dialog.message = "The session (the open files, what was done with them and the layout) has changes that are not saved. Save keeps them in a "
+                         "session file.";
+    } else {
+        dialog.message = "This work is not saved and is lost when you quit. Save\xE2\x80\xA6 shows where to save it.";
+        if (dirty && unsaved.size() < 5) {
+            unsaved.push_back(InspectorRow{.label = "Session", .value = "changed", .severity = StatusSeverity::Neutral, .mono = false, .level = -1.0});
+        }
+    }
+    dialog.details = std::move(unsaved);
     dialog.severity = StatusSeverity::Warning;
-    dialog.confirm_label = "Close without saving";
+    dialog.confirm_label = "Quit without saving";
+    dialog.alternative_label = "Save\xE2\x80\xA6";
     dialog.destructive = true;
     m_shell.show_dialog(dialog);
     return false;
@@ -790,7 +860,7 @@ JSONObject ApplicationFrame::inspect()
                          {"focused", m_workspace.layout().focused_tile()},
                          {"palette_open", m_shell.palette().is_open()},
                          {"menu_open", m_root->menu_open()},
-                         {"dialog", dialog ? JSONValue(JSONObject{{"id", dialog->id}, {"title", dialog->title}}) : JSONValue(nullptr)},
+                         {"dialog", dialog ? JSONValue(dialog_json(*dialog)) : JSONValue(nullptr)},
                          {"form", m_formCommand},
                          {"toasts", toasts},
                          {"session", JSONObject{{"file", utf8_from_path(session.file())}, {"dirty", session.dirty()}}},

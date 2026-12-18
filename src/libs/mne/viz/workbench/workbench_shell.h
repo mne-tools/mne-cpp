@@ -345,12 +345,13 @@ struct AlertEntry
  */
 struct ConfirmationDialog
 {
-    std::string id;                                    /**< "dialog.confirm.<id>" or "dialog.cancel.<id>" is reported. */
+    std::string id;                                    /**< "dialog.confirm.<id>", "dialog.cancel.<id>" or "dialog.alternative.<id>" is reported. */
     std::string title;                                 /**< Headline. */
     std::string message;                               /**< Explanation. */
     StatusSeverity severity = StatusSeverity::Warning; /**< Severity: its icon and colour. */
     std::string confirm_label = "Confirm";             /**< Text of the confirming button. */
     std::string cancel_label = "Cancel";               /**< Text of the cancelling button. */
+    std::string alternative_label;                     /**< Text of a third button at the left, e.g. "Save…"; empty for none. It reports "dialog.alternative.<id>". @since 3.0.0 */
     bool destructive = false;                          /**< Whether confirming destroys or stops something (red button). */
     std::string acknowledgement;                       /**< A statement to tick before confirming; empty for none. */
     std::vector<InspectorRow> details;                 /**< Facts shown in the dialog, e.g. file and duration. */
