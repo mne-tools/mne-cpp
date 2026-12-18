@@ -288,6 +288,8 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     frame.set_save_handler([this]() { run("browse.step", JSONObject{{"step", "save"}}); });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     m_listener = session.add_listener([this](BrowseSession::Change change) { on_change(change); });
+    // The Save step lists what is not saved
+    session.set_saved_listener([this]() { m_application.post([this]() { refresh_side_panel(); }); });
     commands.set_step_listener([this](const std::string& step) { on_step(step); });
 
     frame.shell().set_rail(rail_entries(), {});
@@ -320,6 +322,7 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
 BrowseWindow::~BrowseWindow()
 {
     m_session.remove_listener(m_listener);
+    m_session.set_saved_listener({});
     m_commands.set_step_listener({});
 }
 
@@ -377,7 +380,7 @@ bool BrowseWindow::ask_first(const std::string& id, const JSONObject& params)
         dialog.title = std::format("Write the bad channels into {}?", name);
         dialog.message = "Only the list of bad channels in this file changes; its data, annotations, projectors and events stay as they are. Save As\xE2\x80\xA6 "
                          "writes a copy instead.";
-        dialog.details = {InspectorRow{.label = "File", .value = utf8_from_path(m_session.file()), .severity = StatusSeverity::Neutral, .mono = false, .level = -1.0},
+        dialog.details = {InspectorRow{.label = "Folder", .value = utf8_from_path(m_session.file().parent_path()), .severity = StatusSeverity::Neutral, .mono = false, .level = -1.0},
                           InspectorRow{.label = "Bad channels",
                                        .value = m_session.bads().empty() ? std::string("none") : join(m_session.bads(), ", "),
                                        .severity = StatusSeverity::Neutral,
@@ -1195,7 +1198,8 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
     } else if (step == "save") {
         title = "Save";
         for (const auto& [kind, value] : m_session.unsaved()) {
-            form->add_info("unsaved." + kind, kind, value + ", not saved", "Not saved");
+            const std::string shown = kind == "Bad channels" ? std::format("{} channels", m_session.bads().size()) : value;
+            form->add_info("unsaved." + kind, kind, shown + ", not saved", "Not saved");
         }
         add_secondary(*form, "bads.save", "Bad channels\xE2\x80\xA6", "Files");
         add_secondary(*form, "events.save", "Events\xE2\x80\xA6", "Files");

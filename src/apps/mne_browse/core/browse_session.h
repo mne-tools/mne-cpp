@@ -295,6 +295,9 @@ public:
      */
     void set_saved(std::initializer_list<Change> changes) const;
 
+    /** @param[in] listener  Called after work was saved (unsaved() shrank); empty for none. @since 3.0.0 */
+    void set_saved_listener(std::function<void()> listener);
+
     /** @return The view. @since 3.0.0 */
     [[nodiscard]] const BrowseView& view() const noexcept;
 
@@ -824,6 +827,7 @@ private:
     std::string m_layoutName;
     std::vector<std::pair<int, Listener>> m_listeners;
     mutable std::set<Change> m_unsaved;
+    std::function<void()> m_savedListener;
     int m_nextListener = 1;
 };
 

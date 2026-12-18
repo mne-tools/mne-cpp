@@ -385,7 +385,7 @@ std::vector<std::pair<std::string, std::string>> BrowseSession::unsaved() const
         return work;
     }
     if (m_unsaved.contains(Change::Bads)) {
-        work.emplace_back("Bad channels", m_info.bads.empty() ? std::string("none") : join(m_info.bads, ", "));
+        work.emplace_back("Bad channels", m_info.bads.empty() ? std::string("none") : std::format("{}: {}", m_info.bads.size(), join(m_info.bads, ", ")));
     }
     if (m_unsaved.contains(Change::Annotations)) {
         work.emplace_back("Annotations", std::to_string(m_annotations.size()));
@@ -410,9 +410,20 @@ std::vector<std::pair<std::string, std::string>> BrowseSession::unsaved() const
 
 void BrowseSession::set_saved(std::initializer_list<Change> changes) const
 {
+    std::size_t erased = 0;
     for (const Change change : changes) {
-        m_unsaved.erase(change);
+        erased += m_unsaved.erase(change);
     }
+    if (erased > 0 && m_savedListener) {
+        m_savedListener();
+    }
+}
+
+//=============================================================================================================
+
+void BrowseSession::set_saved_listener(std::function<void()> listener)
+{
+    m_savedListener = std::move(listener);
 }
 
 //=============================================================================================================
