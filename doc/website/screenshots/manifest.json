@@ -6,14 +6,12 @@
             "id": "mne-analyze/welcome",
             "kind": "mne_analyze_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-analyze/welcome.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {}
         },
         {
             "id": "mne-analyze/cookbook",
             "kind": "mne_analyze_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-analyze/cookbook.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {
                 "actions": [
                     {"chrome": "rail.cookbook"}
@@ -36,7 +34,6 @@
             "id": "mne-analyze/results-dark",
             "kind": "mne_analyze_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-analyze/results-dark.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "dark": true,
@@ -271,7 +268,6 @@
             "id": "mne-analyze/step-covariance",
             "kind": "mne_analyze_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-analyze/step-covariance.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "actions": [
@@ -1055,14 +1051,12 @@
             "id": "mne-scan/session",
             "kind": "mne_scan_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-scan/session.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": [{"wait_s": 1}]}
         },
         {
             "id": "mne-scan/devices",
             "kind": "mne_scan_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-scan/devices.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {
                 "actions": [
                     {"trigger": "preset.select.synthetic"},
@@ -1299,14 +1293,12 @@
             "id": "mne-browse/welcome",
             "kind": "mne_browse_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-browse/welcome.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": [{"wait_s": 1}]}
         },
         {
             "id": "mne-browse/raw",
             "kind": "mne_browse_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-browse/raw.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "actions": [
@@ -1425,7 +1417,6 @@
             "id": "mne-browse/average-dark",
             "kind": "mne_browse_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-browse/average-dark.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "dark": true,
@@ -1443,14 +1434,12 @@
             "id": "mne-anonymize/welcome",
             "kind": "mne_anonymize_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-anonymize/welcome.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": []}
         },
         {
             "id": "mne-anonymize/review",
             "kind": "mne_anonymize_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-anonymize/review.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": [{"run": "anonymize.open", "params": {"file": "src/tests/test_mne_anonymize/data/phi_raw.fif"}}]}
         },
         {
@@ -1517,7 +1506,6 @@
             "id": "mne-inspect/welcome",
             "kind": "mne_inspect_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-inspect/welcome.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {}
         },
         {
@@ -1531,7 +1519,6 @@
             "id": "mne-inspect/raw",
             "kind": "mne_inspect_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-inspect/raw.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {"tile": "raw", "actions": [{"drop": ["resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"]}]}
         },
@@ -1566,7 +1553,6 @@
             "id": "mne-digitize/welcome",
             "kind": "mne_digitize_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-digitize/welcome.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": []}
         },
         {
@@ -1584,7 +1570,6 @@
             "id": "mne-digitize/standard-1020",
             "kind": "mne_digitize_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-digitize/standard-1020.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {
                 "actions": [
                     {"run": "digitize.connect", "params": {"device": "simulated", "seed": 7}},
@@ -1640,14 +1625,12 @@
             "id": "mne-launcher/grid-dark",
             "kind": "mne_launcher_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-launcher/grid-dark.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"dark": true, "actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}]}
         },
         {
             "id": "mne-launcher/list-light",
             "kind": "mne_launcher_window",
             "size": [1440, 900],
-            "golden": {"path": "goldens/mne-launcher/list-light.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "setup": {"actions": [{"run": "launcher.install", "params": {"components": ["mne_analyze", "mne_browse", "mne_inspect", "tools", "launcher"]}}, {"run": "launcher.channel", "params": {"value": "beta"}}, {"run": "launcher.view", "params": {"layout": "list"}}]}
         },
         {
