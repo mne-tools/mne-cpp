@@ -75,6 +75,24 @@ IOSHARED_EXPORT void write_meas_info(FIFFStream& stream, const Info& info);
 
 //=============================================================================================================
 /**
+ * Replaces the bad channels of a FIFF file in place, as MNE-C's mne_mark_bad_channels
+ * (mne_add_replace_bad_channel_list): the old list in the bad-channel block of the measurement info is marked free,
+ * the new one is appended to the file and linked into that block (a new block before the end of the measurement
+ * info if there was none). Every other tag keeps its bytes and position; a directory at the end of the file is
+ * dropped, so readers scan the tags.
+ *
+ * @param[in] path   The FIFF file, smaller than 2 GiB (FIFF tags point to 32-bit positions).
+ * @param[in] bads   The bad channels; each must be a channel of the file.
+ *
+ * @return Nothing, or why the file was not changed: Io, Format (no measurement info), InvalidArgument (an unknown
+ *         channel or a file too large).
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<void> replace_bad_channels(const std::filesystem::path& path, const StringList& bads);
+
+//=============================================================================================================
+/**
  * Read MEG and EEG channel information from a FIFF file, excluding bad channels.
  *
  * Opens the file, reads measurement info, and splits channels into MEG and EEG

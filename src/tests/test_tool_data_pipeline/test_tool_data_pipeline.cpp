@@ -27,6 +27,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_info_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
@@ -2501,10 +2502,13 @@ public:
         static_cast<void>(mne::test::write_file(badFile, "MEG 0113\n"
                                                          "MEG 0112\n"));
 
+        const auto size = std::filesystem::file_size(mne::path_from_utf8(copyPath));
         MNE_COMPARE(runToolExitCode("mne_mark_bad_channels", {"--bad", badFile, "--fif", copyPath}, 60000),
                     0);
-        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(copyPath)));
-        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(copyPath))) > 0);
+        // As MNE-C: the list of bad channels replaced in place, the rest of the file (int16 data) as it was
+        MNE_COMPARE(mne::read_info(mne::path_from_utf8(copyPath)).value().bads, (mne::StringList{"MEG 0113", "MEG 0112"}));
+        const auto updated = std::filesystem::file_size(mne::path_from_utf8(copyPath));
+        MNE_VERIFY(updated < size + 256 && updated + 65536 > size);
     }
 
     //=========================================================================================================

@@ -20,6 +20,7 @@
 #include "fiff_constants.h"
 #include "fiff_dir_node.h"
 #include "fiff_stream.h"
+#include "fiff_tag.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -35,8 +36,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
+#include <limits>
+#include <optional>
 #include <memory>
 #include <string_view>
 
@@ -190,6 +195,104 @@ void mne::write_meas_info(FIFFStream& stream, const Info& info)
     //
     //
     stream.end_block(FIFFB_MEAS_INFO);
+}
+
+//=============================================================================================================
+
+mne::Expected<void> mne::replace_bad_channels(const std::filesystem::path& path, const StringList& bads)
+{
+    const std::string name = utf8_from_path(path);
+    const Expected<Info> info = read_info(path);
+    if (!info) {
+        return std::unexpected(info.error());
+    }
+    for (const std::string& bad : bads) {
+        if (std::ranges::find(info->ch_names, bad) == info->ch_names.end()) {
+            return fail(ErrorCode::InvalidArgument, "there is no channel called {} in {}", bad, name);
+        }
+    }
+    std::error_code error;
+    if (std::filesystem::file_size(path, error) >= static_cast<std::uintmax_t>(std::numeric_limits<fiff_int_t>::max()) - 65536U) {
+        return fail(ErrorCode::InvalidArgument, "{} is too large to be changed in place (FIFF tags point to 32-bit positions)", name);
+    }
+    std::unique_ptr<FIFFStream> stream = FIFFStream::open_update(path);
+    if (!stream) {
+        return fail(ErrorCode::Io, "cannot open {} for update", name);
+    }
+    const std::vector<FIFFDirEntry> dir = stream->dir();
+
+    // The first measurement info: its end, its bad-channel block and the name lists in it
+    std::vector<fiff_int_t> blocks;
+    std::ptrdiff_t infoEnd = -1;
+    std::ptrdiff_t badBlock = -1;
+    std::vector<std::ptrdiff_t> lists;
+    for (std::ptrdiff_t k = 0; k < std::ssize(dir) && infoEnd < 0; ++k) {
+        const FIFFDirEntry& entry = dir[static_cast<std::size_t>(k)];
+        const bool inInfo = std::ranges::find(blocks, FIFFB_MEAS_INFO) != blocks.end();
+        if (entry.kind == FIFF_BLOCK_START || entry.kind == FIFF_BLOCK_END) {
+            const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
+            const fiff_int_t block = tag && tag->to_int() ? *tag->to_int() : -1;
+            if (entry.kind == FIFF_BLOCK_START) {
+                blocks.push_back(block);
+                if (block == FIFFB_MNE_BAD_CHANNELS && inInfo && badBlock < 0) {
+                    badBlock = k;
+                }
+            } else {
+                if (block == FIFFB_MEAS_INFO) {
+                    infoEnd = k;
+                }
+                if (!blocks.empty()) {
+                    blocks.pop_back();
+                }
+            }
+        } else if (entry.kind == FIFF_MNE_CH_NAME_LIST && inInfo && !blocks.empty() && blocks.back() == FIFFB_MNE_BAD_CHANNELS) {
+            lists.push_back(k);
+        }
+    }
+    if (infoEnd < 1) {
+        return fail(ErrorCode::Format, "{} has no measurement info", name);
+    }
+
+    // The old lists become free space of the same size
+    for (const std::ptrdiff_t k : lists) {
+        const fiff_long_t pos = dir[static_cast<std::size_t>(k)].pos;
+        std::optional<FIFFTag> tag = stream->read_tag(pos);
+        if (!tag) {
+            return fail(ErrorCode::Io, "cannot read the bad channels of {}", name);
+        }
+        tag->kind = FIFF_FREE_BLOCK;
+        stream->write_tag(*tag, pos);
+    }
+
+    // The new list goes to the end of the file, linked in after the block start or before the end of the info
+    if (!bads.empty()) {
+        const FIFFDirEntry& where = dir[static_cast<std::size_t>(badBlock >= 0 ? badBlock : infoEnd - 1)];
+        std::optional<FIFFTag> after = stream->read_tag(where.pos);
+        if (!after) {
+            return fail(ErrorCode::Io, "cannot read {}", name);
+        }
+        const auto resume = static_cast<fiff_int_t>(after->next > 0 ? after->next : where.pos + 16 + where.size);
+        mne::ByteStream& bytes = stream->byte_stream();
+        bytes.seek(bytes.size());
+        fiff_long_t first = -1;
+        if (badBlock >= 0) {
+            first = stream->write_name_list(FIFF_MNE_CH_NAME_LIST, bads);
+            std::optional<FIFFTag> list = stream->read_tag(first);
+            if (!list) {
+                return fail(ErrorCode::Io, "cannot write {}", name);
+            }
+            list->next = resume;
+            stream->write_tag(*list, first);
+        } else {
+            first = stream->start_block(FIFFB_MNE_BAD_CHANNELS);
+            stream->write_name_list(FIFF_MNE_CH_NAME_LIST, bads);
+            stream->end_block(FIFFB_MNE_BAD_CHANNELS, resume);
+        }
+        after->next = static_cast<fiff_int_t>(first);
+        stream->write_tag(*after, where.pos);
+    }
+    stream->close();
+    return {};
 }
 
 //=============================================================================================================

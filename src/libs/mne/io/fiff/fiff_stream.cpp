@@ -35,6 +35,7 @@
 #include "fiff_annotations_json.h"
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
+#include "fiff_info_io.h"
 #include <mne/core/compensation.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
@@ -2895,52 +2896,38 @@ fiff_long_t FIFFStream::write_evoked_set(const EvokedSet& p_EvokedSet)
     if (p_EvokedSet.evoked.empty())
         return -1;
 
-    this->start_block(FIFFB_MEAS);
-    this->write_id(FIFF_BLOCK_ID);
+    // As mne.evoked._write_evokeds: the whole measurement info (band limits, measurement date, digitizer, ...), then
+    // the evoked responses in one processed-data block, each with its time axis and baseline
+    write_meas_info(*this, p_EvokedSet.info);
 
-    if (p_EvokedSet.info.meas_id.version != -1)
-        this->write_id(FIFF_PARENT_BLOCK_ID, p_EvokedSet.info.meas_id);
-
-    //
-    //  Write measurement info so that the file can be read back
-    //
-    this->start_block(FIFFB_MEAS_INFO);
-
-    this->write_int(FIFF_NCHAN, &p_EvokedSet.info.nchan);
-
-    float sfreq = p_EvokedSet.info.sfreq;
-    this->write_float(FIFF_SFREQ, &sfreq);
-
-    for (int k = 0; k < p_EvokedSet.info.nchan; ++k) {
-        ChannelInfo ch = p_EvokedSet.info.chs[k];
-        ch.scanNo = k + 1;
-        this->write_ch_info(ch);
-    }
-
-    if (!p_EvokedSet.info.dev_head_t.empty())
-        this->write_coord_trans(p_EvokedSet.info.dev_head_t);
-
-    if (!p_EvokedSet.info.projs.empty())
-        this->write_proj(p_EvokedSet.info.projs);
-
-    if (!p_EvokedSet.info.bads.empty())
-        this->write_bad_channels(p_EvokedSet.info.bads);
-
-    this->end_block(FIFFB_MEAS_INFO);
-
+    this->start_block(FIFFB_PROCESSED_DATA);
     for (int j = 0; j < std::ssize(p_EvokedSet.evoked); ++j) {
         const Evoked& evoked = p_EvokedSet.evoked[j];
 
-        this->start_block(FIFFB_PROCESSED_DATA);
         this->start_block(FIFFB_EVOKED);
 
-        this->write_string(FIFF_COMMENT, evoked.comment);
+        if (!evoked.comment.empty()) {
+            this->write_string(FIFF_COMMENT, evoked.comment);
+        }
+
+        if (evoked.times.size() > 0) {
+            const float firstTime = evoked.times(0);
+            this->write_float(FIFF_FIRST_TIME, &firstTime);
+            const auto samples = static_cast<int>(evoked.times.size());
+            this->write_int(FIFF_NO_SAMPLES, &samples);
+        }
 
         int first = evoked.first;
         this->write_int(FIFF_FIRST_SAMPLE, &first);
 
         int last = evoked.last;
         this->write_int(FIFF_LAST_SAMPLE, &last);
+
+        // (-1, -1) and other empty intervals mean no baseline, as mne writes none for baseline=None
+        if (evoked.baseline.first != evoked.baseline.second) {
+            this->write_float(FIFF_MNE_BASELINE_MIN, &evoked.baseline.first);
+            this->write_float(FIFF_MNE_BASELINE_MAX, &evoked.baseline.second);
+        }
 
         this->start_block(FIFFB_ASPECT);
 
@@ -2961,8 +2948,8 @@ fiff_long_t FIFFStream::write_evoked_set(const EvokedSet& p_EvokedSet)
 
         this->end_block(FIFFB_ASPECT);
         this->end_block(FIFFB_EVOKED);
-        this->end_block(FIFFB_PROCESSED_DATA);
     }
+    this->end_block(FIFFB_PROCESSED_DATA);
 
     this->end_block(FIFFB_MEAS);
 

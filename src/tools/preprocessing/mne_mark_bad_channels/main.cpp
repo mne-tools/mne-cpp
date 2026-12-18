@@ -20,12 +20,6 @@
 #include <mne/io/io.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -34,7 +28,6 @@
 #include <fstream>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -112,57 +105,11 @@ int main(int argc, char* argv[])
         Log::info("  {}", ch);
     }
 
-    // Open the FIFF file and read raw data
-    Raw raw;
-    try {
-        raw = read_raw_fif(path_from_utf8(fifName)).value();
-    } catch (const std::exception& error) {
-        Log::critical("Cannot read FIFF file {}: {}", fifName, error.what());
+    // As MNE-C: only the list of bad channels in the file changes, every other tag keeps its bytes
+    if (Expected<void> replaced = replace_bad_channels(path_from_utf8(fifName), bads); !replaced) {
+        Log::critical("Cannot update the bad channels of {}: {}", fifName, replaced.error().what());
         return 1;
     }
-    if (raw.info.empty()) {
-        Log::critical("Cannot read FIFF file: {}", fifName);
-        return 1;
-    }
-
-    // Update bad channels
-    Log::info("Previous bad channels: {}", static_cast<long long>(raw.info.bads.size()));
-    raw.info.bads = bads;
-    Log::info("New bad channels: {}", static_cast<long long>(raw.info.bads.size()));
-
-    // Read all data
-    Eigen::MatrixXd data;
-    Eigen::MatrixXd times;
-    if (!raw.read_raw_segment(data, times)) {
-        Log::critical("Cannot read raw data segment.");
-        return 1;
-    }
-
-    // Write to temp file, then replace
-    const std::string tmpName = fifName + ".tmp";
-    Eigen::RowVectorXd cals;
-    auto outStream = FIFFStream::start_writing_raw(path_from_utf8(tmpName), raw.info, cals);
-    if (!outStream) {
-        Log::critical("Cannot open temp file for writing.");
-        return 1;
-    }
-
-    // Write data in chunks
-    int nSamples = static_cast<int>(data.cols());
-    int nChan = static_cast<int>(data.rows());
-    int chunkSize = 10000;
-    for (int start = 0; start < nSamples; start += chunkSize) {
-        int end = std::min(start + chunkSize, nSamples);
-        Eigen::MatrixXd chunk = data.block(0, start, nChan, end - start);
-        outStream->write_raw_buffer(chunk);
-    }
-
-    outStream->finish_writing_raw();
-
-    // Replace original with temp
-    std::error_code error;
-    std::filesystem::remove(path_from_utf8(fifName), error);
-    std::filesystem::rename(path_from_utf8(tmpName), path_from_utf8(fifName), error);
 
     Log::info("Successfully updated bad channels in {}", fifName);
 

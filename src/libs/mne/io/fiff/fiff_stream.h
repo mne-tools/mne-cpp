@@ -838,9 +838,10 @@ public:
     /**
      * fiff_write_evoked_set
      *
-     * Writes a complete evoked data set to a fif stream (file).
-     * This writes FIFFB_MEAS containing measurement info and one FIFFB_EVOKED/FIFFB_ASPECT
-     * block per evoked response.
+     * Writes a complete evoked data set to a fif stream (file), as mne.write_evokeds: FIFFB_MEAS with the whole
+     * measurement info (write_meas_info()) and one FIFFB_PROCESSED_DATA block holding one FIFFB_EVOKED per evoked
+     * response with its comment, first time, number of samples, first and last sample, baseline (unless it is the
+     * empty interval (-1, -1)) and FIFFB_ASPECT.
      *
      * @param[in] p_EvokedSet   The evoked data set to write.
      *

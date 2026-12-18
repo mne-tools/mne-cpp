@@ -48,6 +48,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <cstdio>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -149,6 +150,7 @@ public:
     void readsFromAByteStream();
     void opensAndStartsFilesByPath();
     void readsRawByPathAndStream();
+    void replacesBadChannelsInPlace();
     void readsASegmentStartingOnTheLastSampleOfABuffer();
     void writersStable_data();
     void writersStable();
@@ -601,7 +603,7 @@ void TestFiffRWR::writersStable_data()
     mne::test::add_column<std::int64_t>("size");
     mne::test::add_column<bool>("layoutOnly");
     mne::test::new_row("raw") << "raw" << std::uint64_t(0x538acd11962edeacULL) << std::int64_t(12036856) << false;
-    mne::test::new_row("evoked") << "evoked" << std::uint64_t(0xf6bbb2083ff32b99ULL) << std::int64_t(2581903) << true;
+    mne::test::new_row("evoked") << "evoked" << std::uint64_t(0x17b42ea6c0b36aa3ULL) << std::int64_t(2587427) << true;
     mne::test::new_row("covariance") << "cov" << std::uint64_t(0x698353a3817538d8ULL) << std::int64_t(546446) << false;
     mne::test::new_row("transform") << "trans" << std::uint64_t(0x9199331869f76d3eULL) << std::int64_t(212) << false;
     mne::test::new_row("digitizer") << "dig" << std::uint64_t(0xc59bdb7c1024cdc8ULL) << std::int64_t(5468) << false;
@@ -765,6 +767,84 @@ void TestFiffRWR::textWritersStable()
 
 //=============================================================================================================
 
+void TestFiffRWR::replacesBadChannelsInPlace()
+{
+    // A raw file with annotations after the measurement info and no bad channels, as raw.save writes it
+    const Raw source = read_raw_fif(testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
+    MatrixXd data, times;
+    MNE_VERIFY(source.read_raw_segment(data, times, source.first_samp, source.first_samp + 999));
+    Info info = source.info;
+    info.bads.clear();
+    Annotations annotations;
+    annotations.append(source.first_samp / static_cast<double>(info.sfreq) + 1.0, 0.5, "BAD_blink"); // from the measurement date, as raw.annotations
+    const std::filesystem::path path = m_tempDir.file_path("bads_raw.fif");
+    {
+        RowVectorXd cals;
+        auto stream = FIFFStream::start_writing_raw(path, info, cals, defaultMatrixXi, true, FIFFT_FLOAT, &annotations, info.meas_date);
+        MNE_VERIFY(stream);
+        stream->write_int(FIFF_FIRST_SAMPLE, &source.first_samp);
+        stream->write_raw_buffer(data, cals);
+        stream->finish_writing_raw();
+    }
+    const std::string before = readFile(path);
+    // The number of tags of the original that keep their bytes at their position (only links between tags may change),
+    // or -1 if one does not
+    const auto unchanged = [&](const std::string& after) -> int {
+        FIFFStream original(m_tempDir.file_path("bads_original.fif"));
+        if (!original.open()) {
+            return -1;
+        }
+        int same = 0;
+        for (const FIFFDirEntry& entry : original.dir()) {
+            if (entry.kind < 0 || entry.kind == FIFF_DIR) {
+                continue;
+            }
+            const auto at = static_cast<std::size_t>(entry.pos);
+            const auto size = static_cast<std::size_t>(entry.size);
+            if (at + 16 + size > after.size() || before.compare(at, 12, after, at, 12) != 0 || before.compare(at + 16, size, after, at + 16, size) != 0) {
+                std::printf("tag %d at %d changed\n", entry.kind, entry.pos);
+                return -1;
+            }
+            ++same;
+        }
+        return same;
+    };
+    {
+        std::ofstream copy(m_tempDir.file_path("bads_original.fif"), std::ios::binary);
+        copy << before;
+    }
+
+    // No bad-channel block yet: one is linked in before the end of the measurement info
+    MNE_VERIFY(replace_bad_channels(path, {"MEG 0113"}).has_value());
+    MNE_COMPARE(read_info(path).value().bads, (StringList{"MEG 0113"}));
+    std::string after = readFile(path);
+    MNE_VERIFY(after.size() < before.size() + 128);
+    MNE_VERIFY(unchanged(after) > 300);
+    // The annotations and the data are read as before
+    TimedAnnotations kept = read_annotations(path).value();
+    MNE_COMPARE(kept.annotations.size(), std::size_t{1});
+    MNE_COMPARE(kept.annotations[0].description, std::string("BAD_blink"));
+    const Raw reread = read_raw_fif(mne::utf8_from_path(path)).value();
+    MatrixXd again;
+    MNE_VERIFY(reread.read_raw_segment(again, times, reread.first_samp, reread.first_samp + 999));
+    MNE_VERIFY((again - data).cwiseAbs().maxCoeff() <= 1e-6 * data.cwiseAbs().maxCoeff());
+    MNE_COMPARE(reread.annotations.size(), std::size_t{1});
+
+    // A block: its old list becomes free space, the new list is linked in after the block start
+    MNE_VERIFY(replace_bad_channels(path, {"MEG 0113", "EEG 001"}).has_value());
+    MNE_COMPARE(read_info(path).value().bads, (StringList{"MEG 0113", "EEG 001"}));
+    MNE_VERIFY(replace_bad_channels(path, {}).has_value());
+    MNE_VERIFY(read_info(path).value().bads.empty());
+    after = readFile(path);
+    MNE_VERIFY(unchanged(after) > 300);
+
+    // An unknown channel leaves the file as it is
+    MNE_COMPARE(replace_bad_channels(path, {"MEG 9999"}).error().code, mne::ErrorCode::InvalidArgument);
+    MNE_COMPARE(readFile(path), after);
+}
+
+//=============================================================================================================
+
 void TestFiffRWR::cleanupTestCase()
 {
 }
@@ -773,4 +853,4 @@ void TestFiffRWR::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffRWR, MNE_TEST(compareData), MNE_TEST(compareTimes), MNE_TEST(compareInfo), MNE_TEST_DATA(tagsRewriteByteIdentical), MNE_TEST(readsFromAByteStream), MNE_TEST(opensAndStartsFilesByPath), MNE_TEST(readsRawByPathAndStream), MNE_TEST(readsASegmentStartingOnTheLastSampleOfABuffer), MNE_TEST_DATA(writersStable), MNE_TEST_DATA(textWritersStable))
+MNE_TEST_MAIN(TestFiffRWR, MNE_TEST(compareData), MNE_TEST(compareTimes), MNE_TEST(compareInfo), MNE_TEST_DATA(tagsRewriteByteIdentical), MNE_TEST(readsFromAByteStream), MNE_TEST(opensAndStartsFilesByPath), MNE_TEST(readsRawByPathAndStream), MNE_TEST(replacesBadChannelsInPlace), MNE_TEST(readsASegmentStartingOnTheLastSampleOfABuffer), MNE_TEST_DATA(writersStable), MNE_TEST_DATA(textWritersStable))
