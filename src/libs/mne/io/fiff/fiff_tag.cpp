@@ -46,6 +46,98 @@
 using namespace mne;
 
 //=============================================================================================================
+// DEFINE STATIC FUNCTIONS
+//=============================================================================================================
+
+namespace
+{
+
+/**
+ * Swaps the bytes of a matrix tag: the trailing dimensions ([nz,] dims..., ndim), the indices of a sparse matrix and
+ * its values. The dimensions come from the file, so a matrix whose values or indices would not fit before them in
+ * the tag is left as it is (its readers refuse it through FIFFTag::matrix_dimensions) instead of swapping past the
+ * end of the tag.
+ *
+ * @param[in, out] tag        The matrix tag.
+ * @param[in] fromFile        Whether the tag is in the file's byte order (the dimensions are swapped before use).
+ */
+void swap_matrix(FIFFTag& tag, bool fromFile)
+{
+    if (FIFFTag::fiff_type_fundamental(tag.type) != FIFFTS_FS_MATRIX || tag.data() == nullptr || tag.size() < sizeof(fiff_int_t))
+        return;
+    const std::int64_t words = static_cast<std::int64_t>(tag.size() / sizeof(fiff_int_t));
+    auto* ints = reinterpret_cast<fiff_int_t*>(tag.data());
+    // the trailing dimension word, as the other words at a multiple of 4 bytes
+    fiff_int_t* dimp = ints + (words - 1);
+    if (fromFile)
+        swap_intp(dimp);
+    const fiff_int_t ndim = *dimp;
+    if (!fromFile)
+        swap_intp(dimp);
+
+    const int coding = FIFFTag::fiff_type_matrix_coding(tag.type);
+    const bool sparse = coding == FIFFTS_MC_CCS || coding == FIFFTS_MC_RCS;
+    if (coding != FIFFTS_MC_DENSE && !sparse)
+        return;
+    const std::int64_t trailer = static_cast<std::int64_t>(ndim) + (sparse ? 2 : 1);
+    if (ndim <= 0 || ndim > FIFFC_MATRIX_MAX_DIM || (sparse && ndim > 2) || trailer > words)
+        return;
+
+    // the dimensions in native order, swapped in the tag
+    fiff_int_t* dims = dimp - (trailer - 1);
+    std::vector<std::int64_t> native(static_cast<std::size_t>(trailer - 1));
+    for (std::size_t k = 0; k < native.size(); ++k) {
+        if (fromFile)
+            swap_intp(dims + k);
+        native[k] = dims[k];
+        if (!fromFile)
+            swap_intp(dims + k);
+    }
+
+    // values, and indices of a sparse matrix, must fit before the trailer (capped products cannot overflow)
+    const std::int64_t room = (words - trailer) * static_cast<std::int64_t>(sizeof(fiff_int_t));
+    std::int64_t values = 1;
+    std::int64_t indices = 0;
+    if (sparse) {
+        // [nz, m, n]: nz values, then nz + n + 1 (CCS) or nz + m + 1 (RCS) indices
+        if (native.size() != 3 || native[0] < 0 || native[1] < 0 || native[2] < 0)
+            return;
+        values = std::min(native[0], room);
+        indices = std::min(values + (coding == FIFFTS_MC_CCS ? native[2] : native[1]) + 1, room);
+    } else {
+        for (const std::int64_t dim : native) {
+            if (dim < 0)
+                return;
+            values = std::min(values * dim, room);
+        }
+    }
+    const int base = FIFFTag::fiff_type_base(tag.type);
+    const std::int64_t valueSize = base == FIFFT_DOUBLE || base == FIFFT_COMPLEX_FLOAT ? 8 : base == FIFFT_COMPLEX_DOUBLE ? 16
+                                                                                                                          : 4;
+    if (values * valueSize + indices * static_cast<std::int64_t>(sizeof(fiff_int_t)) > room)
+        return;
+
+    if (sparse) {
+        for (std::int64_t k = 0; k < indices; ++k)
+            swap_intp(ints + values + k);
+    }
+    if (base == FIFFT_INT) {
+        for (std::int64_t k = 0; k < values; ++k)
+            swap_intp(ints + k);
+    } else if (base == FIFFT_FLOAT || base == FIFFT_COMPLEX_FLOAT) {
+        auto* fdata = reinterpret_cast<float*>(tag.data());
+        for (std::int64_t k = 0; k < values * (base == FIFFT_COMPLEX_FLOAT ? 2 : 1); ++k)
+            swap_floatp(fdata + k);
+    } else if (base == FIFFT_DOUBLE || base == FIFFT_COMPLEX_DOUBLE) {
+        auto* ddata = reinterpret_cast<double*>(tag.data());
+        for (std::int64_t k = 0; k < values * (base == FIFFT_COMPLEX_DOUBLE ? 2 : 1); ++k)
+            swap_doublep(ddata + k);
+    }
+}
+
+} // namespace
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -295,74 +387,7 @@ void FIFFTag::convert_matrix_from_file_data(FIFFTag& tag)
  * Assumes that the input is in the non-native byte order and needs to be swapped to the other one
  */
 {
-    int ndim;
-    int k;
-    int *dimp, *data, kind, np, nz;
-    float* fdata;
-    double* ddata;
-    const std::size_t tsize = tag.size();
-
-    if (fiff_type_fundamental(tag.type) != FIFFTS_FS_MATRIX)
-        return;
-    if (tag.data() == nullptr)
-        return;
-    if (tsize < sizeof(fiff_int_t))
-        return;
-
-    dimp = reinterpret_cast<fiff_int_t*>(tag.data() + (tsize - sizeof(fiff_int_t))); // the trailing dimension word
-    swap_intp(dimp);
-    ndim = *dimp;
-    if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_DENSE) {
-        if (tsize < (ndim + 1) * sizeof(fiff_int_t))
-            return;
-        dimp = dimp - ndim;
-        for (k = 0, np = 1; k < ndim; k++) {
-            swap_intp(dimp + k);
-            np = np * dimp[k];
-        }
-    } else {
-        if (tsize < (ndim + 2) * sizeof(fiff_int_t))
-            return;
-        if (ndim > 2) /* Not quite sure what to do */
-            return;
-        dimp = dimp - ndim - 1;
-        for (k = 0; k < ndim + 1; k++)
-            swap_intp(dimp + k);
-        nz = dimp[0];
-        if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_CCS)
-            np = nz + dimp[2] + 1; /* nz + n + 1 */
-        else if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_RCS)
-            np = nz + dimp[1] + 1; /* nz + m + 1 */
-        else
-            return; /* Don't know what to do */
-        /*
-         * Take care of the indices
-        */
-        for (data = reinterpret_cast<int*>(tag.data()) + nz, k = 0; k < np; k++)
-            swap_intp(data + k);
-        np = nz;
-    }
-    /*
-     * Now convert data...
-     */
-    kind = fiff_type_base(tag.type);
-    if (kind == FIFFT_INT) {
-        for (data = reinterpret_cast<int*>(tag.data()), k = 0; k < np; k++)
-            swap_intp(data + k);
-    } else if (kind == FIFFT_FLOAT) {
-        for (fdata = reinterpret_cast<float*>(tag.data()), k = 0; k < np; k++)
-            swap_floatp(fdata + k);
-    } else if (kind == FIFFT_DOUBLE) {
-        for (ddata = reinterpret_cast<double*>(tag.data()), k = 0; k < np; k++)
-            swap_doublep(ddata + k);
-    } else if (kind == FIFFT_COMPLEX_FLOAT) {
-        for (fdata = reinterpret_cast<float*>(tag.data()), k = 0; k < 2 * np; k++)
-            swap_floatp(fdata + k);
-    } else if (kind == FIFFT_COMPLEX_DOUBLE) {
-        for (ddata = reinterpret_cast<double*>(tag.data()), k = 0; k < 2 * np; k++)
-            swap_doublep(ddata + k);
-    }
-    return;
+    swap_matrix(tag, true);
 }
 
 //=============================================================================================================
@@ -372,72 +397,7 @@ void FIFFTag::convert_matrix_to_file_data(FIFFTag& tag)
  * Assumes that the input is in the NATIVE_ENDIAN byte order and needs to be swapped to the other one
  */
 {
-    int ndim;
-    int k;
-    int *dimp, *data, kind, np;
-    float* fdata;
-    double* ddata;
-    const std::size_t tsize = tag.size();
-
-    if (fiff_type_fundamental(tag.type) != FIFFTS_FS_MATRIX)
-        return;
-    if (tag.data() == nullptr)
-        return;
-    if (tsize < sizeof(fiff_int_t))
-        return;
-
-    dimp = reinterpret_cast<fiff_int_t*>(tag.data() + (tsize - sizeof(fiff_int_t))); // the trailing dimension word
-    ndim = *dimp;
-    swap_intp(dimp);
-
-    if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_DENSE) {
-        if (tsize < (ndim + 1) * sizeof(fiff_int_t))
-            return;
-        dimp = dimp - ndim;
-        for (k = 0, np = 1; k < ndim; k++) {
-            np = np * dimp[k];
-            swap_intp(dimp + k);
-        }
-    } else {
-        if (tsize < (ndim + 2) * sizeof(fiff_int_t))
-            return;
-        if (ndim > 2) /* Not quite sure what to do */
-            return;
-        dimp = dimp - ndim - 1;
-        const int nz = dimp[0];
-        if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_CCS)
-            np = nz + dimp[2] + 1; /* nz + n + 1 */
-        else if (fiff_type_matrix_coding(tag.type) == FIFFTS_MC_RCS)
-            np = nz + dimp[1] + 1; /* nz + m + 1 */
-        else
-            return; /* Don't know what to do */
-        for (k = 0; k < ndim + 1; k++)
-            swap_intp(dimp + k);
-        for (data = reinterpret_cast<int*>(tag.data()) + nz, k = 0; k < np; k++)
-            swap_intp(data + k);
-        np = nz;
-    }
-    /*
-     * Now convert data...
-     */
-    kind = fiff_type_base(tag.type);
-    if (kind == FIFFT_INT) {
-        for (data = reinterpret_cast<int*>(tag.data()), k = 0; k < np; k++)
-            swap_intp(data + k);
-    } else if (kind == FIFFT_FLOAT) {
-        for (fdata = reinterpret_cast<float*>(tag.data()), k = 0; k < np; k++)
-            swap_floatp(fdata + k);
-    } else if (kind == FIFFT_DOUBLE) {
-        for (ddata = reinterpret_cast<double*>(tag.data()), k = 0; k < np; k++)
-            swap_doublep(ddata + k);
-    } else if (kind == FIFFT_COMPLEX_FLOAT) {
-        for (fdata = reinterpret_cast<float*>(tag.data()), k = 0; k < 2 * np; k++)
-            swap_floatp(fdata + k);
-    } else if (kind == FIFFT_COMPLEX_DOUBLE) {
-        for (ddata = reinterpret_cast<double*>(tag.data()), k = 0; k < 2 * np; k++)
-            swap_doublep(ddata + k);
-    }
-    return;
+    swap_matrix(tag, false);
 }
 
 //=============================================================================================================

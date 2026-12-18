@@ -55,6 +55,11 @@
 #include <utility>
 #include <cmath>
 #include <memory>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -110,6 +115,9 @@ public:
     // --- Covariance ---
     void testCovarianceFromFile();
     void testCovarianceDimensions();
+
+    // --- Tag byte order ---
+    void testMatrixByteSwapStaysInTag();
 
     void cleanupTestCase();
 
@@ -611,12 +619,47 @@ void TestFiffCoverage::testCovarianceDimensions()
 
 //=============================================================================================================
 
+void TestFiffCoverage::testMatrixByteSwapStaysInTag()
+{
+    // A 2 x 3 float matrix: values, then its dimensions and their number, as a FIFF file stores them
+    const std::vector<float> values{1.0F, 2.0F, 3.0F, 4.0F, 5.0F, 6.0F};
+    const std::vector<std::int32_t> trailer{2, 3, 2};
+    FIFFTag tag;
+    tag.kind = FIFF_PROJ_ITEM_VECTORS;
+    tag.type = FIFFT_MATRIX | FIFFT_FLOAT;
+    tag.resize((values.size() * sizeof(float)) + (trailer.size() * sizeof(std::int32_t)));
+    std::memcpy(tag.data(), values.data(), values.size() * sizeof(float));
+    std::memcpy(tag.data() + (values.size() * sizeof(float)), trailer.data(), trailer.size() * sizeof(std::int32_t));
+    const FIFFTag native = tag;
+
+    // to the file's byte order and back gives the matrix again
+    FIFFTag::convert_tag_data(tag, FIFFV_NATIVE_ENDIAN, FIFFV_BIG_ENDIAN);
+    FIFFTag damaged = tag;
+    FIFFTag::convert_tag_data(tag, FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
+    MNE_VERIFY(std::equal(tag.data(), tag.data() + tag.size(), native.data()));
+    MNE_COMPARE(tag.to_float_matrix().rows(), Eigen::Index{2});
+    MNE_COMPARE(tag.to_float_matrix()(1, 2), 6.0F);
+
+    // a damaged file whose matrix claims 1000 x 1000 values in these 32 bytes: nothing is swapped past the tag, and
+    // the readers refuse the matrix
+    const std::array<std::byte, 4> thousand{std::byte{0x00}, std::byte{0x00}, std::byte{0x03}, std::byte{0xE8}};
+    std::memcpy(damaged.data() + (values.size() * sizeof(float)), thousand.data(), thousand.size());
+    std::memcpy(damaged.data() + (values.size() * sizeof(float)) + sizeof(std::int32_t), thousand.data(), thousand.size());
+    FIFFTag::convert_tag_data(damaged, FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
+    std::int32_t ndim = 0;
+    std::vector<std::int32_t> dims;
+    MNE_VERIFY(!damaged.matrix_dimensions(ndim, dims));
+    MNE_COMPARE(damaged.to_float_matrix().size(), Eigen::Index{0});
+}
+
+//=============================================================================================================
+
 void TestFiffCoverage::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffCoverage, MNE_TEST(testGetEvokedEntries), MNE_TEST(testGetEvokedEntriesCount), MNE_TEST(testReadDigitizerData), MNE_TEST(testReadDigitizerDataPoints), MNE_TEST(testReadMeasInfoBase), MNE_TEST(testReadMeasInfoBaseChannels), MNE_TEST(testWriteReadEvokedSetRoundTrip), MNE_TEST(testWriteReadEvokedSetPreserveData), MNE_TEST(testWriteBadChannels), MNE_TEST(testOpenUpdateAttachEnv), MNE_TEST(testReadNamedMatrix), MNE_TEST(testCtfCompRoundTrip), MNE_TEST(testReadMeasTransform), MNE_TEST(testCoordTransInverse), MNE_TEST(testCoordTransApply), MNE_TEST(testNamedMatrixConstruction), MNE_TEST(testNamedMatrixTranspose), MNE_TEST(testCovarianceFromFile), MNE_TEST(testCovarianceDimensions))
+MNE_TEST_MAIN(TestFiffCoverage, MNE_TEST(testGetEvokedEntries), MNE_TEST(testGetEvokedEntriesCount), MNE_TEST(testReadDigitizerData), MNE_TEST(testReadDigitizerDataPoints), MNE_TEST(testReadMeasInfoBase), MNE_TEST(testReadMeasInfoBaseChannels), MNE_TEST(testWriteReadEvokedSetRoundTrip), MNE_TEST(testWriteReadEvokedSetPreserveData), MNE_TEST(testWriteBadChannels), MNE_TEST(testOpenUpdateAttachEnv), MNE_TEST(testReadNamedMatrix), MNE_TEST(testCtfCompRoundTrip), MNE_TEST(testReadMeasTransform), MNE_TEST(testCoordTransInverse), MNE_TEST(testCoordTransApply), MNE_TEST(testNamedMatrixConstruction), MNE_TEST(testNamedMatrixTranspose), MNE_TEST(testCovarianceFromFile), MNE_TEST(testCovarianceDimensions), MNE_TEST(testMatrixByteSwapStaysInTag))
 
 #include <vector>
