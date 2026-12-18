@@ -163,7 +163,7 @@ Jacobi ellipj(double u, double m)
         twon *= 2.0;
     }
     double phi = twon * a[i] * u;
-    double previous = phi;
+    double previous = 0.0;
     do {
         const double t = c[i] * std::sin(phi) / a[i];
         previous = phi;
@@ -767,6 +767,7 @@ Expected<ZeroPoleGain> mne::iirfilter_zpk(int order, const std::vector<double>& 
     double k = prototype->gain;
     constexpr double fs = 2.0;
     std::vector<double> warped;
+    warped.reserve(wn.size());
     for (const double w : wn) {
         warped.push_back(2.0 * fs * std::tan(kPi * w / fs));
     }

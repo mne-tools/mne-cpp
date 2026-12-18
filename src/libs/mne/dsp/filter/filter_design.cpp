@@ -196,6 +196,7 @@ Expected<RowVectorXd> construct_fir(DesignedFilter& f, const std::vector<double>
 {
     const double nyquist = f.sfreq / 2.0;
     std::vector<double> normalised;
+    normalised.reserve(freq.size());
     for (const double v : freq) {
         normalised.push_back(v / nyquist);
     }
@@ -722,6 +723,7 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
     } else {
         const IirFamily family = iir_family_of(design.family);
         std::vector<double> wp;
+        wp.reserve(edges.size());
         for (const double e : edges) {
             wp.push_back(e / nyquist);
         }

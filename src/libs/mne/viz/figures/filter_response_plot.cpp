@@ -399,9 +399,9 @@ void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect&
                 canvas.draw_line({area.left(), py}, {area.right(), py});
                 canvas.set_pen(reference);
                 const std::string label = tick_label(db) + " dB";
-                const double labelWidth = metrics.advance(font, label);
-                labelRight = std::abs(py - previousY) < lineHeight ? labelRight - labelWidth - 8.0 : area.right() - 4.0;
-                canvas.draw_text(Rect{labelRight - labelWidth, py - lineHeight - 1.0, labelWidth, lineHeight}, Align::Right | Align::Bottom, label);
+                const double levelWidth = metrics.advance(font, label);
+                labelRight = std::abs(py - previousY) < lineHeight ? labelRight - levelWidth - 8.0 : area.right() - 4.0;
+                canvas.draw_text(Rect{labelRight - levelWidth, py - lineHeight - 1.0, levelWidth, lineHeight}, Align::Right | Align::Bottom, label);
                 previousY = py;
             }
         }
