@@ -1,0 +1,30 @@
+{
+ "generator": "make_readback_oracle.py",
+ "mne": "1.13.2",
+ "files": {
+  "mnecpp_ctf_raw.fif": {
+   "sha256": "110027aee85fe43f5b360b10abd0488bfc6887da04c95455f3963c45dac7e31e"
+  },
+  "mnecpp_ctf-eve.txt": {
+   "sha256": "eca72db85b3e7b24d40b05c8fbbe43456c443d6251411e6ec5fc785415b25454"
+  },
+  "mnecpp_kit_raw.fif": {
+   "sha256": "b325b742062dea757a76a7ae0726aca13e1c0e98ebaddcd08d9d61b12bf83906"
+  },
+  "mnecpp_tufts_raw.fif": {
+   "sha256": "ee46b6049890b5f336462adb972862487b94d14813bbde97362ae83fbdc5a0bb"
+  },
+  "mnecpp_synth-dig.fif": {
+   "sha256": "7a76729c4184d6d297beef62fa513be60e84fc6b2e31e00f3e3f48e00d267d8a"
+  },
+  "mnecpp_dig.hpts": {
+   "sha256": "cb8bd0e8a7fc61612b13673b90f8d6abefbb3939d9d7388bc34a809de1806ab9"
+  },
+  "mnecpp_lspcov-cov.fif": {
+   "sha256": "c945039f16ce71205f58520e39883f2dee13ea93e164cffd97acdbf1e8d7891a"
+  },
+  "mnecpp_cor.fif": {
+   "sha256": "ebc9def981fcce75bcbb41bb336ca1eb2e7246bb89555ba1ab8dd7c1b6cea939"
+  }
+ }
+}

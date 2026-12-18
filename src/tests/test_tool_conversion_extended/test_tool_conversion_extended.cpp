@@ -10,9 +10,11 @@
  * @brief    Tests for extended conversion tools (ctf_dig2fiff, tufts2fiff, ctf2fiff, kit2fiff and others).
  *
  *           The tool tests run the built binaries on the synthetic fixtures of data/ (make_conversion_fixtures.py)
- *           and compare the output with data/conversion_oracle.json, which mne.io.read_raw_ctf,
- *           mne.coreg.fit_matched_points, mne.transforms.get_ras_to_neuromag_trans and mne.Covariance give for the
- *           same inputs. testReadBackWithMnePython then reads the converted files with MNE-Python itself.
+ *           and compare the output with data/conversion_oracle.json, whose expected values were generated with
+ *           MNE-Python 1.13.2: what mne.io.read_raw_ctf, mne.coreg.fit_matched_points,
+ *           mne.transforms.get_ras_to_neuromag_trans and mne.Covariance give for the same inputs.
+ *           testOutputsAreTheFilesMnePythonRead checks that the tools still write the files MNE-Python read back
+ *           and found that oracle in (make_readback_oracle.py, readback_oracle.json); no Python runs in the test.
  */
 
 //=============================================================================================================
@@ -73,6 +75,7 @@
 #include <mne/base/temporary_directory.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
+#include <mne/base/sha256.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -93,6 +96,8 @@
 #include <optional>
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
+#include <tuple>
 #include <string_view>
 
 //=============================================================================================================
@@ -140,7 +145,7 @@ public:
     void testMakeCorSetErrors();
     void testConvertLspcovMatchesMneCovariance();
     void testConvertLspcovErrors();
-    void testReadBackWithMnePython();
+    void testOutputsAreTheFilesMnePythonRead();
 
     void cleanupTestCase();
 
@@ -749,6 +754,24 @@ bool readMriSet(const std::string& path, MriSet& set)
     return true;
 }
 
+/** @return Kind, type and payload of every tag of a FIFF file but the file and block identifiers, in file order. */
+std::vector<std::tuple<int, int, std::vector<std::byte>>> fiffContent(const std::string& path)
+{
+    std::vector<std::tuple<int, int, std::vector<std::byte>>> tags;
+    auto stream = FIFFStream::open(path);
+    if (!stream)
+        return tags;
+    for (const FIFFDirEntry& entry : stream->dir()) {
+        if (entry.kind == FIFF_FILE_ID || entry.kind == FIFF_BLOCK_ID || entry.kind == FIFF_PARENT_FILE_ID || entry.kind == FIFF_PARENT_BLOCK_ID || entry.kind == FIFF_DIR_POINTER)
+            continue;
+        const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
+        if (!tag)
+            return {};
+        tags.emplace_back(entry.kind, entry.type, std::vector<std::byte>(tag->data(), tag->data() + tag->size()));
+    }
+    return tags;
+}
+
 /** @return The lines "sample 0 id" of an event text file as (sample, id) pairs. */
 std::vector<std::array<int, 2>> readEventText(const std::string& path)
 {
@@ -1181,31 +1204,45 @@ void TestToolConversionExtended::testConvertLspcovErrors()
 
 //=============================================================================================================
 
-void TestToolConversionExtended::testReadBackWithMnePython()
+void TestToolConversionExtended::testOutputsAreTheFilesMnePythonRead()
 {
-    // Reads the outputs of the tests above with MNE-Python (read_raw_fif, read_events, read_dig_fif,
-    // read_dig_hpts, read_cov and the FIFF tag reader) and compares them with the oracle
-    std::string python;
-    for (const std::string& candidate : {std::string("python3"), std::string("python")}) {
-        mne::ProcessOptions probeOptions;
-        probeOptions.timeout = std::chrono::milliseconds(30000);
-        if (mne::run_process(mne::path_from_utf8(candidate), mne::StringList{"-c", "import mne"}, probeOptions).ok()) {
-            python = candidate;
-            break;
+    // MNE-Python 1.13.2 read the outputs of the tool tests above, committed as data/mnecpp_*, with read_raw_fif,
+    // read_events, read_dig_fif, read_dig_hpts, read_cov and its FIFF tag reader and found the values of the
+    // conversion oracle in them (make_readback_oracle.py, readback_oracle.json lists each file it read with its
+    // SHA-256). The tools still write the same: text byte for byte, FIFF tag for tag apart from the file and block
+    // identifiers, which hold the time of writing. MNE_CPP_CONVERSION_FIXTURE_DIR=<data dir> writes them anew.
+    const std::array<std::string, 8> outputs = {"ctf_raw.fif", "ctf-eve.txt", "kit_raw.fif", "tufts_raw.fif", "synth-dig.fif", "dig.hpts", "lspcov-cov.fif", "cor.fif"};
+    for (const std::string& output : outputs) {
+        if (!std::filesystem::exists(mne::path_from_utf8(outPath(output))))
+            MNE_SKIP("Compares the outputs of the other tool tests; run the whole test case");
+    }
+    if (const char* fixtures = std::getenv("MNE_CPP_CONVERSION_FIXTURE_DIR")) {
+        for (const std::string& output : outputs) {
+            std::error_code error;
+            std::filesystem::copy_file(mne::path_from_utf8(outPath(output)), mne::path_from_utf8(std::string(fixtures) + "/mnecpp_" + output), std::filesystem::copy_options::overwrite_existing, error);
+            MNE_VERIFY2(!error, output);
         }
     }
-    if (python.empty())
-        MNE_SKIP("No Python with mne on PATH");
-    if (!std::filesystem::exists(mne::path_from_utf8(outPath("cor.fif"))) || !std::filesystem::exists(mne::path_from_utf8(outPath("lspcov-cov.fif"))))
-        MNE_SKIP("Reads the outputs of the other tool tests; run the whole test case");
-
-    mne::ProcessOptions options;
-    options.timeout = std::chrono::milliseconds(50000);
-    const mne::ProcessResult process = mne::test::run_process_merged(
-        mne::path_from_utf8(python), mne::StringList{dataPath("readback_mne_python.py"), mne::utf8_from_path(m_tempDir.path()), dataPath("conversion_oracle.json")}, options);
-    MNE_VERIFY(!process.timed_out);
-    const std::string output = process.std_out;
-    MNE_VERIFY2(process.exit_code == 0, output);
+    const std::optional<std::string> text = mne::test::read_file(dataPath("readback_oracle.json"));
+    MNE_VERIFY(text.has_value());
+    const mne::JSONObject readback = mne::JSONDocument::from_json(*text).object();
+    MNE_COMPARE(readback["generator"].to_std_string(), std::string("make_readback_oracle.py"));
+    const mne::JSONObject files = readback["files"].to_object();
+    MNE_COMPARE(files.size(), outputs.size());
+    for (const std::string& output : outputs) {
+        const std::string committed = "mnecpp_" + output;
+        MNE_VERIFY2(files.contains(committed), committed + ": MNE-Python did not read it");
+        const std::optional<std::string> bytes = mne::test::read_file(dataPath(committed));
+        MNE_VERIFY2(bytes.has_value() && mne::to_hex(mne::SHA256::hash(*bytes)) == files[committed].to_object()["sha256"].to_std_string(), committed + ": not the file MNE-Python read; rerun make_readback_oracle.py");
+        if (output.ends_with(".fif"))
+            MNE_VERIFY2(fiffContent(outPath(output)) == fiffContent(dataPath(committed)), committed + ": the tool writes other tags than MNE-Python read");
+        else {
+            std::optional<std::string> written = mne::test::read_file(outPath(output));
+            if (written)
+                std::erase(*written, '\r'); // written as text
+            MNE_VERIFY2(written == bytes, committed + ": the tool writes other text than MNE-Python read");
+        }
+    }
 }
 
 //=============================================================================================================
@@ -1216,4 +1253,4 @@ void TestToolConversionExtended::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolConversionExtended, MNE_TEST(testReadCtfDigBasic), MNE_TEST(testReadCtfDigFiducials), MNE_TEST(testReadCtfDigCoordConversion), MNE_TEST(testComputeHeadTransformIdentity), MNE_TEST(testComputeHeadTransformOrthogonal), MNE_TEST(testComputeHeadTransformRotated), MNE_TEST(testReadElpFileBasic), MNE_TEST(testReadElpFileCoordinates), MNE_TEST(testReadCalibrationBasic), MNE_TEST(testReadCalibrationValues), MNE_TEST(testCtfChannelMappingAndData), MNE_TEST(testKitHeaderLayoutTransformAndData), MNE_TEST(testWriteCorDescription), MNE_TEST(testReadMghFloatAndMgz), MNE_TEST(testParseLspMatrix), MNE_TEST(testParseCtfMarkers), MNE_TEST(testCtf2FiffMatchesReadRawCtf), MNE_TEST(testCtf2FiffErrors), MNE_TEST(testConvertCtfMarkersMatchesReadRawCtf), MNE_TEST(testConvertCtfMarkersSfreqAndErrors), MNE_TEST(testKit2FiffMatchesOracle), MNE_TEST(testKit2FiffOptionsAndErrors), MNE_TEST(testTufts2FiffMatchesOracle), MNE_TEST(testTufts2FiffDefaultsAndErrors), MNE_TEST(testCtfDig2FiffMatchesNeuromagHeadFrame), MNE_TEST(testCtfDig2FiffErrors), MNE_TEST(testMakeCorSetFromMgh), MNE_TEST(testMakeCorSetFromCorDirectory), MNE_TEST(testMakeCorSetErrors), MNE_TEST(testConvertLspcovMatchesMneCovariance), MNE_TEST(testConvertLspcovErrors), MNE_TEST(testReadBackWithMnePython))
+MNE_TEST_MAIN(TestToolConversionExtended, MNE_TEST(testReadCtfDigBasic), MNE_TEST(testReadCtfDigFiducials), MNE_TEST(testReadCtfDigCoordConversion), MNE_TEST(testComputeHeadTransformIdentity), MNE_TEST(testComputeHeadTransformOrthogonal), MNE_TEST(testComputeHeadTransformRotated), MNE_TEST(testReadElpFileBasic), MNE_TEST(testReadElpFileCoordinates), MNE_TEST(testReadCalibrationBasic), MNE_TEST(testReadCalibrationValues), MNE_TEST(testCtfChannelMappingAndData), MNE_TEST(testKitHeaderLayoutTransformAndData), MNE_TEST(testWriteCorDescription), MNE_TEST(testReadMghFloatAndMgz), MNE_TEST(testParseLspMatrix), MNE_TEST(testParseCtfMarkers), MNE_TEST(testCtf2FiffMatchesReadRawCtf), MNE_TEST(testCtf2FiffErrors), MNE_TEST(testConvertCtfMarkersMatchesReadRawCtf), MNE_TEST(testConvertCtfMarkersSfreqAndErrors), MNE_TEST(testKit2FiffMatchesOracle), MNE_TEST(testKit2FiffOptionsAndErrors), MNE_TEST(testTufts2FiffMatchesOracle), MNE_TEST(testTufts2FiffDefaultsAndErrors), MNE_TEST(testCtfDig2FiffMatchesNeuromagHeadFrame), MNE_TEST(testCtfDig2FiffErrors), MNE_TEST(testMakeCorSetFromMgh), MNE_TEST(testMakeCorSetFromCorDirectory), MNE_TEST(testMakeCorSetErrors), MNE_TEST(testConvertLspcovMatchesMneCovariance), MNE_TEST(testConvertLspcovErrors), MNE_TEST(testOutputsAreTheFilesMnePythonRead))
