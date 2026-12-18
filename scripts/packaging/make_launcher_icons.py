@@ -27,7 +27,9 @@ macOS 26 and later draw an application's icon themselves from its Icon Composer 
 or shadow of our own (the system draws the shape, its edge and shadow). The application's colour, which the frame
 carries on the white field, becomes the background (darkened until the white letters reach a contrast of 3:1); in
 front of it, white, the letters at the same cap height, left edge and baseline (layer ``letters.png``) and the
-artwork (``artwork.png``, the file of ``resources/design/icons``). In the dark appearance the background is dark and
+artwork (``artwork.png``: the coverage of the file of ``resources/design/icons`` as one colour, so no shade or dark
+fringe of the 2.x drawing shows when the system fills it), drawn flat (no glass: the system's glass lights the edges
+of its many faint strokes as dark marks). Both layers are white with only their alpha varying. In the dark appearance the background is dark and
 letters and artwork take the application's colour (lightened until they reach 4.5:1); the tinted and clear
 appearances the system derives from the white layers. MNE Launcher's document has the brain
 (``MNE-CPP_Brain.svg``) on white.
@@ -250,10 +252,11 @@ def ink_left(font: ImageFont.FreeTypeFont, letter: str) -> int:
     return probe.getbbox()[0] - CANVAS // 2
 
 
-def draw_letters(image: Image.Image, icon: LetterIcon) -> None:
-    """Draws the icon's letters in its colour at the common cap height, left edge and baseline."""
+def draw_letters(image: Image.Image, icon: LetterIcon, fill: int | tuple[int, ...] | None = None) -> None:
+    """Draws the icon's letters at the common cap height, left edge and baseline, in its colour or in @p fill."""
     font, _ = letter_font()
-    ImageDraw.Draw(image).text((LETTERS_LEFT - ink_left(font, icon.letters[0]), BASELINE), icon.letters, font=font, fill=icon.colour + (255,), anchor="ls")
+    ImageDraw.Draw(image).text((LETTERS_LEFT - ink_left(font, icon.letters[0]), BASELINE), icon.letters, font=font,
+                               fill=icon.colour + (255,) if fill is None else fill, anchor="ls")
 
 
 def letter_icon(icon: LetterIcon, artwork: Image.Image) -> Image.Image:
@@ -275,15 +278,48 @@ def dark_colour(icon: LetterIcon) -> tuple[int, int, int]:
     return make_macos_app_icon.with_contrast(icon.colour, make_macos_app_icon.DARK_PLATE, DARK_CONTRAST, make_macos_app_icon.WHITE)
 
 
+def white_layer(coverage: Image.Image) -> Image.Image:
+    """A layer of the macOS document: white everywhere, @p coverage its alpha. The system fills the layer with the
+    colour of the appearance; one colour under every alpha leaves no dark fringe where it blends or tints."""
+    layer = Image.new("RGBA", coverage.size, make_macos_app_icon.WHITE + (0,))
+    layer.putalpha(coverage)
+    return layer
+
+
+def letters_coverage(icon: LetterIcon) -> Image.Image:
+    """The coverage of the icon's letters, 0 to 255."""
+    coverage = Image.new("L", (CANVAS, CANVAS), 0)
+    draw_letters(coverage, icon, 255)
+    return coverage
+
+
+def artwork_coverage(icon: LetterIcon) -> Image.Image:
+    """The coverage of the icon's artwork as one colour, 0 to 255: per pixel the alpha at which the icon's colour over
+    white matches the artwork over white best (least squares over R, G and B), clamped to 0..1.
+
+    The artwork of the 2.x icons has shades of the colour and dark anti-aliased pixels under a low alpha (its white was
+    made transparent); recoloured as they are they show as grey fringes. As coverage of one colour the drawing looks
+    the same on white, and any colour can fill it."""
+    with Image.open(ARTWORK / f"{icon.ident}.png") as artwork:
+        on_white = Image.new("RGBA", artwork.size, make_macos_app_icon.WHITE + (255,))
+        on_white.alpha_composite(artwork.convert("RGBA"))
+    ink = ImageChops.invert(on_white.convert("RGB"))
+    weights = [255 - value for value in icon.colour]
+    norm = sum(weight * weight for weight in weights)
+    coverage = Image.new("L", ink.size, 0)
+    for band, weight in zip(ink.split(), weights):
+        if weight:
+            coverage = ImageChops.add(coverage, band.point(lambda v, w=weight: round(v * w * 255 / norm)))
+    return coverage
+
+
 def letter_document(icon: LetterIcon) -> tuple[dict, dict[str, Image.Image | bytes]]:
     """The Icon Composer document of an application of the family and its layers: the letters in front of the artwork."""
-    letters = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    draw_letters(letters, icon)
     colours = (make_macos_app_icon.WHITE, dark_colour(icon))
     document = make_macos_app_icon.icon_document({"automatic-gradient": make_macos_app_icon.srgb(plate_colour(icon))},
                                                  [make_macos_app_icon.layer_group("letters", "letters.png", colours),
-                                                  make_macos_app_icon.layer_group("artwork", "artwork.png", colours)])
-    return document, {"letters.png": letters, "artwork.png": (ARTWORK / f"{icon.ident}.png").read_bytes()}
+                                                  make_macos_app_icon.layer_group("artwork", "artwork.png", colours, glass=False)])
+    return document, {"letters.png": white_layer(letters_coverage(icon)), "artwork.png": white_layer(artwork_coverage(icon))}
 
 
 def launcher_document() -> tuple[dict, dict[str, Image.Image | bytes]]:

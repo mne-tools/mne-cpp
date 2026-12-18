@@ -192,11 +192,16 @@ def with_contrast(colour: tuple[int, int, int], against: tuple[int, int, int], r
     return towards
 
 
-def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None) -> dict:
+def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None,
+                glass: bool = True) -> dict:
     """A group of icon.json with one layer, the image @p image of Assets/, opaque, with the system's neutral shadow and
     specular highlight. With @p colours the layer is filled with the first (light appearance) or the second colour
-    (dark appearance), its alpha kept; without, it keeps its own colours. @p scale scales it about the centre."""
+    (dark appearance), its alpha kept; without, it keeps its own colours. @p scale scales it about the centre. Without
+    @p glass the layer is drawn flat: the system's glass lights the edges of the alpha, which on fine line art (many
+    thin, faint strokes) shows as dark marks."""
     layer: dict = {"image-name": image, "name": name}
+    if not glass:
+        layer["glass"] = False
     if colours is not None:
         layer["fill-specializations"] = [{"value": {"solid": srgb(colours[0])}}, {"appearance": "dark", "value": {"solid": srgb(colours[1])}}]
     group: dict = {"layers": [layer], "shadow": {"kind": "neutral", "opacity": 0.5}, "specular": True, "translucency": {"enabled": False, "value": 0.5}}

@@ -80,6 +80,8 @@ class MakeMacosAppIconTests(unittest.TestCase):
         self.assertEqual(group["layers"][0]["fill-specializations"][1],
                          {"appearance": "dark", "value": {"solid": "srgb:0.33333,0.54118,0.76471,1.00000"}})
         self.assertNotIn("position", group)
+        self.assertNotIn("glass", group["layers"][0])
+        self.assertIs(icon.layer_group("artwork", "artwork.png", glass=False)["layers"][0]["glass"], False)
         self.assertEqual(icon.layer_group("brain", "brain.svg", scale=2.0)["position"]["scale"], 2.0)
         document = icon.icon_document({"solid": icon.srgb(icon.WHITE)}, [group])
         self.assertEqual(document["supported-platforms"], {"squares": ["macOS"]})

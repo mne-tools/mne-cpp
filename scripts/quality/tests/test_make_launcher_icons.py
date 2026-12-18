@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging"))
 import make_launcher_icons as icons  # noqa: E402
@@ -96,6 +96,8 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertTrue((icon.folder / f"{icon.iconset}.icns").is_file(), icon.ident)
             self.assertTrue((icon.folder / f"{icon.iconset}.icon" / "icon.json").is_file(), icon.ident)
             self.assertEqual([group["layers"][0]["image-name"] for group in document["groups"]], ["letters.png", "artwork.png"])
+            # The fine line art is drawn flat: the glass would light the edges of its faint strokes as dark marks
+            self.assertEqual([group["layers"][0].get("glass", True) for group in document["groups"]], [True, False])
             # White letters on the application's colour, readable; in the dark appearance the colour on the dark plate
             self.assertGreaterEqual(macos.contrast(icons.plate_colour(icon), macos.WHITE), icons.PLATE_CONTRAST, icon.ident)
             self.assertGreaterEqual(macos.contrast(icons.dark_colour(icon), macos.DARK_PLATE), icons.DARK_CONTRAST, icon.ident)
@@ -105,11 +107,23 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertEqual(letters.size, (icons.CANVAS, icons.CANVAS))
             for point in [(4, 512), (512, 4), (1019, 512), (512, 1019), (900, 900)]:
                 self.assertEqual(letters.getpixel(point)[3], 0, (icon.ident, point))
-            left, top, _, bottom = letters.getbbox()
+            left, top, _, bottom = letters.getchannel("A").getbbox()
             self.assertLessEqual(abs(left - icons.LETTERS_LEFT), 2, icon.ident)
             self.assertLessEqual(abs(top - (icons.BASELINE - icons.CAP_HEIGHT)), 12, icon.ident)
             self.assertLessEqual(abs(bottom - icons.BASELINE), 120, icon.ident)
-            self.assertEqual(assets["artwork.png"], (icons.ARTWORK / f"{icon.ident}.png").read_bytes())
+            # One colour under every alpha, so the system's fill leaves no dark or grey fringe in any appearance
+            for name in ("letters.png", "artwork.png"):
+                red, green, blue, alpha = assets[name].split()
+                self.assertEqual([band.getextrema() for band in (red, green, blue)], [(255, 255)] * 3, (icon.ident, name))
+                self.assertGreater(alpha.getextrema()[1], 200, (icon.ident, name))
+            # The artwork as coverage of the icon's colour looks on white as the drawing of resources/design/icons
+            with Image.open(icons.ARTWORK / f"{icon.ident}.png") as original:
+                drawn = Image.new("RGBA", original.size, (255, 255, 255, 255))
+                drawn.alpha_composite(original.convert("RGBA"))
+            again = Image.new("RGBA", drawn.size, (255, 255, 255, 255))
+            again.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", drawn.size, icon.colour).split(), assets["artwork.png"].getchannel("A"))))
+            difference = ImageChops.difference(drawn.convert("RGB"), again.convert("RGB")).convert("L").histogram()
+            self.assertLess(sum(difference[64:]), drawn.size[0] * drawn.size[1] // 100, icon.ident)
         document, assets = icons.launcher_document()
         self.assertEqual(document["fill-specializations"][0]["value"], {"solid": macos.srgb(macos.WHITE)})
         self.assertEqual(document["groups"][0]["position"]["scale"], icons.BRAIN_SCALE)

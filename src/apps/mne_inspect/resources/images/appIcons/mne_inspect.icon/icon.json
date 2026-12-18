@@ -59,6 +59,7 @@
               }
             }
           ],
+          "glass" : false,
           "image-name" : "artwork.png",
           "name" : "artwork"
         }
