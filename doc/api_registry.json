@@ -20502,8 +20502,8 @@
         "python": "mne.io.read_raw_edf",
         "status": "implemented",
         "mne_cpp": "read_raw_edf (EDFReader) / mne_edf2fiff (CLI)",
-        "note": "",
-        "test": "test_io_read_raw",
+        "note": "every signal at the highest data rate (lower ones resampled as mne.filter.resample), EDF+ annotations, prefiltering band",
+        "test": "test_io_edf_python",
         "equivalence": "equivalent"
       },
       {

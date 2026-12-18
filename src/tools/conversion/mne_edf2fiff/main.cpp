@@ -79,8 +79,12 @@ int main(int argc, char* argv[])
     }
 
     const Raw fiffRaw = reader.to_raw();
+    // The EDF+ annotations as raw.save writes them: from the measurement date, which is the first sample
+    const Annotations annotations = reader.annotations();
+    const bool dated = measurement_date(fiffRaw.info).has_value();
     RowVectorXd cals;
-    auto outfid = FIFFStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals);
+    auto outfid = FIFFStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals, defaultMatrixXi, true, FIFFT_FLOAT, &annotations,
+                                                dated ? fiffRaw.info.meas_date : nullptr);
     if (!outfid) {
         Log::critical("Could not write {}", sOutputFile);
         return 1;

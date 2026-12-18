@@ -22,6 +22,14 @@
 #include <mne/base/string_utils.h>
 
 #include <mne/core/constants.h>
+#include <mne/io/annotations_crop_p.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+#include <unsupported/Eigen/FFT>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -29,8 +37,17 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <cmath>
+#include <complex>
 #include <cstdint>
+#include <format>
+#include <map>
 #include <memory>
+#include <numbers>
+#include <numeric>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -139,6 +156,152 @@ bool isAutoStimLabel(std::string_view label)
 std::string headerText(std::string_view field)
 {
     return mne::latin1_to_utf8(mne::trimmed(field));
+}
+
+// mne.io.edf.edf._find_tal_idx: the time-stamped annotation lists of EDF+ and BDF+
+bool isAnnotationLabel(std::string_view label)
+{
+    return label == "EDF Annotations" || label == "BDF Annotations";
+}
+
+/** @return The largest prime factor of @p n. */
+Index largestPrimeFactor(Index n)
+{
+    Index largest = 1;
+    for (Index f = 2; f * f <= n; ++f) {
+        while (n % f == 0) {
+            largest = f;
+            n /= f;
+        }
+    }
+    return std::max(largest, n);
+}
+
+/**
+ * @return The discrete Fourier transform sum_n x_n exp(sign 2 pi i n k / N) of any length, without scaling: Eigen's
+ *         FFT for lengths of small prime factors, Bluestein's chirp-z algorithm with power-of-two FFTs otherwise.
+ */
+VectorXcd dft(const VectorXcd& x, int sign)
+{
+    const Index n = x.size();
+    if (n <= 1) {
+        return x; // kissfft takes no transform of length 1
+    }
+    FFT<double> fft;
+    fft.SetFlag(FFT<double>::Unscaled);
+    VectorXcd y;
+    if (largestPrimeFactor(n) <= 7) {
+        if (sign < 0) {
+            fft.fwd(y, x);
+        } else {
+            fft.inv(y, x);
+        }
+        return y;
+    }
+    Index m = 1;
+    while (m < 2 * n - 1) {
+        m <<= 1;
+    }
+    // c_k = exp(sign i pi k^2 / N), k^2 taken modulo 2 N to keep the phase exact
+    VectorXcd chirp(n);
+    for (Index k = 0; k < n; ++k) {
+        const auto k2 = static_cast<long long>(k) * static_cast<long long>(k) % (2LL * static_cast<long long>(n));
+        const double phase = sign * std::numbers::pi * static_cast<double>(k2) / static_cast<double>(n);
+        chirp(k) = std::complex<double>(std::cos(phase), std::sin(phase));
+    }
+    VectorXcd a = VectorXcd::Zero(m);
+    VectorXcd b = VectorXcd::Zero(m);
+    a.head(n) = x.cwiseProduct(chirp);
+    b(0) = std::conj(chirp(0));
+    for (Index k = 1; k < n; ++k) {
+        b(k) = std::conj(chirp(k));
+        b(m - k) = std::conj(chirp(k));
+    }
+    VectorXcd fa;
+    VectorXcd fb;
+    fft.fwd(fa, a);
+    fft.fwd(fb, b);
+    VectorXcd product = fa.cwiseProduct(fb);
+    VectorXcd convolved;
+    fft.inv(convolved, product);
+    y = convolved.head(n).cwiseProduct(chirp) / static_cast<double>(m);
+    return y;
+}
+
+/**
+ * @return @p x upsampled to @p length samples as mne.filter.resample(x, length, x.size(), npad=0) does: the real
+ *         spectrum with its Nyquist bin halved, scaled by the ratio of the lengths and transformed back at the new
+ *         length (mne.cuda._fft_resample with the boxcar window).
+ */
+VectorXd upsample(const VectorXd& x, Index length)
+{
+    const Index n = x.size();
+    if (n == 0 || length == n) {
+        return x;
+    }
+    VectorXcd spectrum = dft(x.cast<std::complex<double>>(), -1);
+    if (n % 2 == 0) {
+        spectrum(n / 2) *= 0.5;
+    }
+    const double ratio = static_cast<double>(length) / static_cast<double>(n);
+    // irfft of the bins 0 ... n / 2 at the new length: Hermitian, the zero (and an even length's Nyquist) bin real
+    VectorXcd full = VectorXcd::Zero(length);
+    const Index half = length / 2 + 1;
+    for (Index k = 0; k < std::min(half, n / 2 + 1); ++k) {
+        full(k) = spectrum(k) * ratio;
+    }
+    full(0) = full(0).real();
+    if (length % 2 == 0) {
+        full(length / 2) = full(length / 2).real();
+    }
+    for (Index k = 1; k < half; ++k) {
+        if (length - k != k) {
+            full(length - k) = std::conj(full(k));
+        }
+    }
+    return dft(full, 1).real() / static_cast<double>(length);
+}
+
+/** @return The value of "HP:" or "LP:" in a prefiltering field, as mne.io.edf.edf._parse_prefilter_string; empty for none. */
+std::string prefilterText(std::string_view text, std::string_view type)
+{
+    std::string value;
+    const std::string key = std::string(type) + ":";
+    for (std::size_t at = text.find(key); at != std::string_view::npos; at = text.find(key, at + 1)) {
+        std::size_t p = at + key.size();
+        while (p < text.size() && std::isspace(static_cast<unsigned char>(text[p])) != 0) {
+            ++p;
+        }
+        const std::size_t first = p;
+        while (p < text.size() && (std::isalnum(static_cast<unsigned char>(text[p])) != 0 || text[p] == ',' || text[p] == '.')) {
+            ++p;
+        }
+        if (p > first) {
+            std::string found(text.substr(first, p - first));
+            for (std::size_t hz = found.find("Hz"); hz != std::string::npos; hz = found.find("Hz")) {
+                found.erase(hz, 2);
+            }
+            std::ranges::replace(found, ',', '.');
+            value = found;
+        }
+    }
+    return value;
+}
+
+/** @return A prefilter value as mne.io.edf.edf._prefilter_float: "DC" 0, a decimal number, else none (NaN). */
+std::optional<double> prefilterValue(const std::string& text)
+{
+    if (text == "DC") {
+        return 0.0;
+    }
+    std::string digits = text;
+    if (const std::size_t dot = digits.find('.'); dot != std::string::npos) {
+        digits.erase(dot, 1);
+    }
+    if (digits.empty() || !std::ranges::all_of(digits, [](char c) { return c >= '0' && c <= '9'; })) {
+        return std::nullopt;
+    }
+    return mne::to_double(text);
 }
 
 } // namespace
@@ -298,25 +461,30 @@ bool EDFReader::parse_header()
     }
 
     m_numBytesPerDataRecord = 0;
-    long maxSamplesPerRecord = 0;
+    m_recordDuration = recordDuration;
     for (std::size_t i = 0; i < count; ++i) {
         EDFChannelInfo& ch = m_allChannels[i];
         ch.channelNumber = static_cast<int>(i);
         ch.sampleCount = ch.samplesPerRecord * m_numDataRecords;
         ch.frequency = recordDuration > 0.0f ? static_cast<float>(ch.samplesPerRecord) / recordDuration : 0.0f;
         m_numBytesPerDataRecord += ch.samplesPerRecord * m_bytesPerSample;
-        maxSamplesPerRecord = std::max(maxSamplesPerRecord, ch.samplesPerRecord);
     }
 
-    // Measurement channels are those with the highest sample rate
+    // As mne.io.read_raw_edf: every signal but the annotation signals is a channel, at the highest rate of a data
+    // (not stimulus) channel; the others are resampled to it
     m_measChannels.clear();
+    long dataMax = 0;
+    long anyMax = 0;
     for (EDFChannelInfo& ch : m_allChannels) {
-        ch.isMeasurement = ch.samplesPerRecord == maxSamplesPerRecord;
+        ch.isMeasurement = !isAnnotationLabel(ch.label);
         if (ch.isMeasurement) {
             m_measChannels.push_back(ch);
+            anyMax = std::max(anyMax, ch.samplesPerRecord);
+            dataMax = isAutoStimLabel(ch.label) ? dataMax : std::max(dataMax, ch.samplesPerRecord);
         }
     }
-    return true;
+    m_samplesPerRecord = dataMax > 0 ? dataMax : anyMax;
+    return !m_measChannels.empty() && m_samplesPerRecord > 0;
 }
 
 //=============================================================================================================
@@ -334,6 +502,42 @@ Info EDFReader::info() const
     info.sfreq = sfreq();
     if (m_measDate) {
         info.set_meas_date(*m_measDate);
+    }
+    // mne.io.edf.edf._set_prefilter over the data channels: one value, or the highest high-pass and the lowest
+    // low-pass when they differ; none, NaN or 0 leave 0 Hz and Nyquist
+    info.highpass = 0.0f;
+    info.lowpass = info.sfreq / 2.0f;
+    for (const bool high : {true, false}) {
+        std::vector<std::string> texts;
+        for (const EDFChannelInfo& ch : m_measChannels) {
+            if (!isAutoStimLabel(ch.label)) {
+                texts.push_back(prefilterText(ch.prefiltering, high ? "HP" : "LP"));
+            }
+        }
+        if (texts.empty()) {
+            continue;
+        }
+        std::optional<double> value;
+        if (std::set<std::string>(texts.begin(), texts.end()).size() > 1) {
+            for (const std::string& text : texts) {
+                if (const std::optional<double> v = prefilterValue(text)) {
+                    value = !value ? *v : (high ? std::max(*value, *v) : std::min(*value, *v));
+                }
+            }
+        } else {
+            value = prefilterValue(texts.front());
+        }
+        if (value && *value != 0.0) {
+            (high ? info.highpass : info.lowpass) = static_cast<float>(*value);
+        }
+    }
+    if (!(info.lowpass > 0.0f)) {
+        info.lowpass = info.sfreq / 2.0f;
+    }
+    if (info.highpass > info.lowpass) {
+        mne::Log::warning("[EDFReader] the high-pass {} Hz lies above the low-pass {} Hz; 0 Hz and Nyquist are kept", info.highpass, info.lowpass);
+        info.highpass = 0.0f;
+        info.lowpass = info.sfreq / 2.0f;
     }
     return info;
 }
@@ -360,7 +564,7 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
         return MatrixXd();
     }
     const long numSamples = last - first;
-    const long perRecord = m_measChannels.front().samplesPerRecord;
+    const long perRecord = m_samplesPerRecord;
     if (numSamples <= 0 || perRecord <= 0) {
         return MatrixXd();
     }
@@ -376,7 +580,8 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
         mne::Log::warning("[EDFReader::read_raw_segment] File ends before sample {}", last);
     }
 
-    // Channels are interleaved per record; demultiplex and scale the measurement channels
+    // Channels are interleaved per record; demultiplex and scale them. Signals sampled lower are resampled over the
+    // records read, as mne.io.read_raw_edf(preload=True) does over the whole recording, stimulus signals are held.
     MatrixXd result(static_cast<Index>(m_measChannels.size()), numSamples);
     Index row = 0;
     long channelOffset = 0;
@@ -386,25 +591,43 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
             const double physRange = ch.physicalMax - ch.physicalMin;
             const double si = ch.to_si();
             const bool stim = isAutoStimLabel(ch.label);
-            for (long s = 0; s < numSamples; ++s) {
-                const long sample = offsetInRecord + s;
-                const unsigned char* bytes = records.data() + static_cast<std::size_t>(sample / perRecord) * recordBytes + static_cast<std::size_t>((channelOffset + sample % perRecord) * m_bytesPerSample);
-                // Little-endian signed integers: 16 bit (EDF) or 24 bit (BDF)
-                int raw = bytes[0] | (bytes[1] << 8);
-                if (m_bytesPerSample == 3) {
-                    raw |= bytes[2] << 16;
-                    raw = (raw & 0x800000) ? raw - 0x1000000 : raw;
-                } else {
-                    raw = static_cast<std::int16_t>(raw);
-                }
-                const double physical = (raw - ch.digitalMin) / digRange * physRange + ch.physicalMin;
-                // mne read_raw_bdf keeps the raw stim value; both readers keep its low 17 bits
-                if (stim) {
-                    result(row, s) = static_cast<double>(static_cast<int>(m_bytesPerSample == 3 ? raw : physical) & 0x1FFFF);
-                } else {
-                    result(row, s) = physical * si;
+            const long own = ch.samplesPerRecord;
+            VectorXd samples(numRecords * own);
+            for (long r = 0; r < numRecords; ++r) {
+                for (long j = 0; j < own; ++j) {
+                    const unsigned char* bytes = records.data() + static_cast<std::size_t>(r) * recordBytes + static_cast<std::size_t>((channelOffset + j) * m_bytesPerSample);
+                    // Little-endian signed integers: 16 bit (EDF) or 24 bit (BDF)
+                    int raw = bytes[0] | (bytes[1] << 8);
+                    if (m_bytesPerSample == 3) {
+                        raw |= bytes[2] << 16;
+                        raw = (raw & 0x800000) ? raw - 0x1000000 : raw;
+                    } else {
+                        raw = static_cast<std::int16_t>(raw);
+                    }
+                    const double physical = (raw - ch.digitalMin) / digRange * physRange + ch.physicalMin;
+                    double value = physical * si;
+                    if (stim) {
+                        // mne read_raw_bdf keeps the raw stim value; both readers keep its low 17 bits at the full rate
+                        value = own == perRecord ? static_cast<double>(static_cast<int>(m_bytesPerSample == 3 ? raw : physical) & 0x1FFFF) : (m_bytesPerSample == 3 ? raw : physical);
+                    }
+                    samples(r * own + j) = value;
                 }
             }
+            VectorXd full;
+            if (own == perRecord) {
+                full = std::move(samples);
+            } else if (stim) {
+                // interp1d(kind="zero") within each record
+                full.resize(numRecords * perRecord);
+                for (long r = 0; r < numRecords; ++r) {
+                    for (long j = 0; j < perRecord; ++j) {
+                        full(r * perRecord + j) = samples(r * own + j * own / perRecord);
+                    }
+                }
+            } else {
+                full = upsample(samples, numRecords * perRecord);
+            }
+            result.row(row) = full.segment(offsetInRecord, numSamples).transpose();
             ++row;
         }
         channelOffset += ch.samplesPerRecord;
@@ -414,16 +637,156 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
 
 //=============================================================================================================
 
+Annotations EDFReader::annotations() const
+{
+    Annotations annotations;
+    if (!m_file || m_numDataRecords <= 0) {
+        return annotations;
+    }
+    // The bytes of the annotation signals, record after record (BDF: 3 bytes per sample)
+    std::string tals;
+    const auto recordBytes = static_cast<std::size_t>(m_numBytesPerDataRecord);
+    std::vector<unsigned char> record(recordBytes);
+    for (long r = 0; r < m_numDataRecords; ++r) {
+        m_file->seek(static_cast<std::uint64_t>(m_numBytesInHeader) + static_cast<std::uint64_t>(r) * recordBytes);
+        if (m_file->read(record.data(), recordBytes) != recordBytes) {
+            break;
+        }
+        long channelOffset = 0;
+        for (const EDFChannelInfo& ch : m_allChannels) {
+            if (isAnnotationLabel(ch.label)) {
+                const auto at = static_cast<std::size_t>(channelOffset * m_bytesPerSample);
+                tals.append(reinterpret_cast<const char*>(record.data() + at), static_cast<std::size_t>(ch.samplesPerRecord * m_bytesPerSample));
+            }
+            channelOffset += ch.samplesPerRecord;
+        }
+    }
+    if (tals.empty()) {
+        return annotations;
+    }
+
+    // re.findall("([+-]\d+\.?\d*)(\x15(\d+\.?\d*))?(\x14.*?)\x14\x00") of mne.io.edf.edf._read_annotations_edf
+    const auto digits = [&](std::size_t p) {
+        while (p < tals.size() && tals[p] >= '0' && tals[p] <= '9') {
+            ++p;
+        }
+        return p;
+    };
+    const auto number = [&](std::size_t p) -> std::size_t {
+        std::size_t q = digits(p);
+        if (q == p) {
+            return std::string::npos;
+        }
+        if (q < tals.size() && tals[q] == '.') {
+            q = digits(q + 1);
+        }
+        return q;
+    };
+    struct Entry
+    {
+        double onset;
+        double duration;
+        std::string description;
+        std::vector<std::string> ch_names;
+    };
+    std::vector<Entry> entries;
+    std::map<std::string, std::size_t> keys;
+    double offset = 0.0;
+    int k = 0;
+    const std::vector<std::string> channels = info().ch_names;
+    for (std::size_t p = 0; p < tals.size();) {
+        if (tals[p] != '+' && tals[p] != '-') {
+            ++p;
+            continue;
+        }
+        const std::size_t onsetEnd = number(p + 1);
+        if (onsetEnd == std::string::npos) {
+            ++p;
+            continue;
+        }
+        std::size_t q = onsetEnd;
+        std::string durationText;
+        if (q < tals.size() && tals[q] == '\x15') {
+            const std::size_t durationEnd = number(q + 1);
+            if (durationEnd != std::string::npos) {
+                durationText = tals.substr(q + 1, durationEnd - q - 1);
+                q = durationEnd;
+            }
+        }
+        if (q >= tals.size() || tals[q] != '\x14') {
+            ++p;
+            continue;
+        }
+        // The shortest text up to "\x14\x00" without a line break
+        std::size_t close = q + 1;
+        while (close + 1 < tals.size() && !(tals[close] == '\x14' && tals[close + 1] == '\0') && tals[close] != '\n') {
+            ++close;
+        }
+        if (close + 1 >= tals.size() || tals[close] == '\n') {
+            ++p;
+            continue;
+        }
+        const double onset = mne::to_double(tals.substr(p, onsetEnd - p)).value_or(0.0) + offset;
+        const double duration = durationText.empty() ? 0.0 : mne::to_double(durationText).value_or(0.0);
+        const std::string_view middle = std::string_view(tals).substr(q + 1, close - q - 1);
+        const mne::StringList descriptions = middle.empty() ? mne::StringList{std::string()} : mne::split(middle, '\x14');
+        for (const std::string& description : descriptions) {
+            if (!description.empty()) {
+                const std::size_t at = description.find("@@");
+                const std::string channel = at == std::string::npos ? std::string() : description.substr(at + 2);
+                if (at != std::string::npos && channel.find("@@") == std::string::npos && std::ranges::find(channels, channel) != channels.end()) {
+                    const std::string text = description.substr(0, at);
+                    const std::string key = std::format("{}_{}_{}", onset, duration, text);
+                    if (const auto found = keys.find(key); found != keys.end()) {
+                        entries[found->second].ch_names.push_back(channel);
+                    } else {
+                        keys.emplace(key, entries.size());
+                        entries.push_back({onset, duration, text, {channel}});
+                    }
+                } else {
+                    std::string key = std::format("{}_{}_{}", onset, duration, description);
+                    if (keys.contains(key)) {
+                        key += std::format("_{}", k);
+                    }
+                    keys.insert_or_assign(key, entries.size());
+                    entries.push_back({onset, duration, description, {}});
+                }
+            } else if (k == 0) {
+                // The first list of the first record gives the start of the recording after the header's start time
+                offset = -onset;
+            }
+        }
+        ++k;
+        p = close + 2;
+    }
+    for (Entry& entry : entries) {
+        annotations.append(entry.onset, entry.duration, std::move(entry.description), std::move(entry.ch_names));
+    }
+    // As mne.Annotations (sorted by onset and duration) set on the raw data (cropped in microseconds)
+    std::vector<std::size_t> order(annotations.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::stable_sort(order, [&](std::size_t a, std::size_t b) {
+        return annotations[a].onset != annotations[b].onset ? annotations[a].onset < annotations[b].onset : annotations[a].duration < annotations[b].duration;
+    });
+    Annotations sorted;
+    for (const std::size_t i : order) {
+        sorted.push_back(annotations[i]);
+    }
+    return mne::detail::crop_annotations_as_set(sorted, static_cast<double>(sample_count()) / static_cast<double>(sfreq()));
+}
+
+//=============================================================================================================
+
 long EDFReader::sample_count() const
 {
-    return m_measChannels.empty() ? 0 : m_measChannels.front().sampleCount;
+    return m_samplesPerRecord * m_numDataRecords;
 }
 
 //=============================================================================================================
 
 float EDFReader::sfreq() const
 {
-    return m_measChannels.empty() ? 0.0f : m_measChannels.front().frequency;
+    return m_recordDuration > 0.0f ? static_cast<float>(m_samplesPerRecord) / m_recordDuration : 0.0f;
 }
 
 //=============================================================================================================
@@ -473,7 +836,14 @@ mne::Expected<Raw> readRawWithExtension(const std::filesystem::path& path, std::
     if (!mne::iequals(mne::utf8_from_path(path.extension()), extension)) {
         return mne::fail(mne::ErrorCode::Format, "{} is not a {} file ({})", mne::utf8_from_path(path), format, extension);
     }
-    return mne::open_raw(std::make_unique<EDFReader>(), path);
+    // The annotation signals become the annotations of the raw data, as in mne.io.read_raw_edf
+    auto reader = std::make_unique<EDFReader>();
+    const EDFReader* edf = reader.get();
+    mne::Expected<Raw> raw = mne::open_raw(std::move(reader), path);
+    if (raw) {
+        raw->annotations = edf->annotations();
+    }
+    return raw;
 }
 
 } // namespace

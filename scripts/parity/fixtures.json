@@ -548,6 +548,14 @@
         "src/tests/test_io_bids_participants/data/participants_oracle.json": "3af362e03d9aaa3b202a0d93a46e8b11d79f7a40533f56a90cf14d34bbc070a2"
       }
     },
+    "test_io_edf_python": {
+      "generators": [
+        "src/tests/test_io_edf_python/make_edf_fixture.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_edf_python/data/edf_reduced.json": "298561527ce738e2b2fa245514b390a1d9da61cf6d0933f36375d75a28ba657c"
+      }
+    },
     "test_io_eeglab_python": {
       "generators": [
         "src/tests/test_io_eeglab_python/data/make_eeglab_oracle.py"

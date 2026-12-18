@@ -157,8 +157,10 @@ std::vector<FIFFTag> annotation_tags(const std::filesystem::path& path)
 /**
  * DECLARE CLASS TestIoAnnotationsPython
  *
- * @brief Annotation files of MNE-Python 1.13 read and written by MNE-CPP; the expected values were generated with
- *        MNE-Python (make_annotation_fixtures.py: mne.Annotations.save, mne.read_annotations, Raw.set_annotations).
+ * @brief Annotation files of MNE-Python 1.13 read and written by MNE-CPP.
+ *
+ * The expected values were generated with MNE-Python 1.13 (make_annotation_fixtures.py: mne.Annotations.save,
+ * mne.read_annotations, Raw.set_annotations).
  */
 class TestIoAnnotationsPython
 {

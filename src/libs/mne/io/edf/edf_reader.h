@@ -42,6 +42,7 @@
 
 #include <mne/io/io_global.h>
 #include <mne/io/raw_reader.h>
+#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -106,7 +107,10 @@ struct IOSHARED_EXPORT EDFChannelInfo
  *        the RawReader interface.
  *
  *        EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration
- *        "data records", with channels interleaved within each record.
+ *        "data records", with channels interleaved within each record. As mne.io.read_raw_edf(preload=True), every
+ *        signal but the annotation signals is a channel at the highest sampling rate of a data channel: signals
+ *        sampled lower are upsampled with mne.filter.resample (FFT, no padding) over the segment read, stimulus
+ *        signals are held; the band comes from the "HP:"/"LP:" prefiltering fields (else 0 Hz to Nyquist).
  *
  * @snippet ex_bids/main.cpp edf_reader_usage
  */
@@ -126,10 +130,19 @@ public:
     std::string_view format_name() const override;
     bool supports_extension(std::string_view extension) const override;
 
+    /**
+     * @return The annotations of the EDF+/BDF+ annotation signals ("EDF Annotations", "BDF Annotations"), as
+     *         mne.io.read_raw_edf sets them: onsets of the time-stamped annotation lists from the start of the first
+     *         data record, "description@@channel" as an annotation of that channel, cropped to the recording.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Annotations annotations() const;
+
     /** @return Infos for every signal in the EDF header, including annotation/extra channels. */
     const std::vector<EDFChannelInfo>& all_channel_infos() const;
 
-    /** @return Infos for the measurement channels only, in channel order. */
+    /** @return Infos for the measurement channels only (every signal but the annotation signals), in channel order. */
     const std::vector<EDFChannelInfo>& measurement_channel_infos() const;
 
 private:
@@ -151,6 +164,8 @@ private:
 
     std::vector<EDFChannelInfo> m_allChannels;
     std::vector<EDFChannelInfo> m_measChannels;
+    long m_samplesPerRecord{0}; /**< Samples per record at the sampling rate of the recording (the highest of a data channel). */
+    float m_recordDuration{0.0f};
 
     std::unique_ptr<mne::FileByteStream> m_file;
     int m_bytesPerSample{2}; // 3 for BDF

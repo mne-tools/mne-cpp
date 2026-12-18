@@ -125,7 +125,8 @@ void TestEDF2FIFFRWR::convertMatchesPython()
     MNE_COMPARE(raw.info.sfreq, 512.0f);
     MNE_COMPARE(raw.first_samp, 0);
     MNE_COMPARE(raw.last_samp, 3071);
-    MNE_COMPARE(raw.info.nchan, 126); // the 512 Hz channels of mne's 139
+    MNE_COMPARE(raw.info.nchan, 139);                    // as mne.io.read_raw_edf: the 13 channels sampled lower upsampled to 512 Hz
+    MNE_COMPARE(raw.annotations.size(), std::size_t{5}); // the EDF+ annotations: start, type A (3), type B
     MatrixXd data, times;
     MNE_VERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.last_samp));
 

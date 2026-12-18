@@ -655,7 +655,10 @@ void TestBids::testReadEdf()
     const mne::Info reducedInfo = reduced.info();
     const int a4 = mne::index_of(reducedInfo.ch_names, "A4");
     const int status = mne::index_of(reducedInfo.ch_names, "Status");
-    MNE_VERIFY(a4 < 0 && status >= 0); // A4 is sampled below the highest rate
+    MNE_VERIFY(a4 >= 0 && status >= 0); // A4 is sampled below the highest rate and upsampled, as in mne read_raw_edf
+    MNE_COMPARE(reducedInfo.nchan, 139);
+    MNE_COMPARE(reducedInfo.highpass, 0.0f); // no prefiltering: 0 Hz to Nyquist
+    MNE_COMPARE(reducedInfo.lowpass, 256.0f);
     const int a10 = mne::index_of(reducedInfo.ch_names, "A10");
     MNE_COMPARE(reducedInfo.chs[a10].kind, FIFFV_EEG_CH);
     MNE_COMPARE(reducedInfo.chs[a10].unit, FIFF_UNIT_V);

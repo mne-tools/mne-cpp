@@ -1229,6 +1229,9 @@
       "test_io_dicom": {
         "qt_free": true
       },
+      "test_io_edf_python": {
+        "qt_free": true
+      },
       "test_io_eeglab_python": {
         "qt_free": true
       },
