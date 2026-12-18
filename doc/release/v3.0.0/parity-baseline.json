@@ -206,13 +206,13 @@
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
-      "line": 79,
+      "line": 77,
       "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.8%",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
-      "line": 79,
+      "line": 77,
       "text": "MNE-Python APIs at parity, ratchet floor 28.8%",
       "status": "generated-with-denominator"
     },

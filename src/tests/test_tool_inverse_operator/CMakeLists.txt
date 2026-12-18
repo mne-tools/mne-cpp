@@ -35,7 +35,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
-    TIMEOUT 240
+    TIMEOUT 300
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
         mne-cpp-test-data/Result

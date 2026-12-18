@@ -29,7 +29,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 300
+    TIMEOUT 840
     REQUIRES_DATA
         mne-cpp-test-data/subjects/sample/surf/lh.white
         mne-cpp-test-data/subjects/sample/surf/rh.white

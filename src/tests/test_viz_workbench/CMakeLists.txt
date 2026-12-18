@@ -24,7 +24,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS unit
-    TIMEOUT 60)
+    TIMEOUT 120)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

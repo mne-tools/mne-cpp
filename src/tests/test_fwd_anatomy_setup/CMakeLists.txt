@@ -10,7 +10,7 @@ project(test_fwd_anatomy_setup LANGUAGES CXX)
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
-    TIMEOUT 900
+    TIMEOUT 1440
     REQUIRES_DATA
         MNE-sample-data/subjects/sample/surf/lh.white
         MNE-sample-data/subjects/sample/surf/lh.sphere

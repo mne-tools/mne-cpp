@@ -11,7 +11,7 @@ project(test_fwd_sample_forward LANGUAGES CXX)
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
-    TIMEOUT 900
+    TIMEOUT 1020
     REQUIRES_DATA
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif
         MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif

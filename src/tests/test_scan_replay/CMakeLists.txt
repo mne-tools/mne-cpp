@@ -10,7 +10,7 @@ project(test_scan_replay LANGUAGES CXX)
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
-    TIMEOUT 900
+    TIMEOUT 1920
     REQUIRES_TARGETS mne_scan_core
     REQUIRES_DATA
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif

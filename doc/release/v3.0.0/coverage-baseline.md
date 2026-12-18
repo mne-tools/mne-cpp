@@ -1,71 +1,66 @@
 # MNE-CPP v3.0.0 coverage baseline
 
-Commit: `4e4bef9ad10ee33ccfe778c84d332be8477def8c`
-Coverage source: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762
+Commit: `89ad82849c2dda4113ac222f89a512d00dffe062`
+Coverage source: https://github.com/chdinh/mne-cpp/actions/runs/50243551682
 
 ## Totals
 
-- Lines: 119,458 / 145,371 (82.17%)
-- Branches: 58,083 / 93,441 (62.16%)
-- Files: 1,532
-- Codecov model (partials as hits): 118,232 / 145,371 (81.33%)
+- Lines: 161,045 / 174,271 (92.41%)
+- Branches: 92,878 / 132,383 (70.16%)
+- Files: 1,314
+- Codecov model (partials as hits): 159,264 / 174,271 (91.39%)
 
 ## Scope
 
 | Scope | Lines | Coverage | Branches | Branch coverage |
 |---|---:|---:|---:|---:|
-| `src/libs` | 77,527 / 84,346 | 91.92% | 42,293 / 59,972 | 70.52% |
-| `src/apps` | 27,744 / 45,653 | 60.77% | 9,192 / 24,216 | 37.96% |
-| `src/tools` | 14,187 / 15,372 | 92.29% | 6,598 / 9,253 | 71.31% |
+| `src/libs` | 113,785 / 122,297 | 93.04% | 67,269 / 93,422 | 72.01% |
+| `src/apps` | 29,638 / 33,013 | 89.78% | 16,516 / 26,257 | 62.90% |
+| `src/tools` | 17,622 / 18,961 | 92.94% | 9,093 / 12,704 | 71.58% |
 
 ## Exclusions
 
 | Pattern | Reported files | Reported lines | Reason |
 |---|---:|---:|---|
-| `*_autogen/*` | 277 | 10,222 | Generated in the build tree by Qt AUTOMOC/AUTOUIC/AUTORCC; not maintained source, not in the repository, and not mappable by Codecov. |
+| `*_autogen/*` | 2 | 32 | Generated in the build tree by Qt AUTOMOC/AUTOUIC/AUTORCC; not maintained source, not in the repository, and not mappable by Codecov. |
 | `src/libs/mne/acq/devices/brainamp/brainamp_driver_win32.cpp` | 0 | 0 | Built only on Windows with Brain Products' BrainAmpIoCtl.h; needs the BrainAmp USB/PCI driver and an amplifier. brainamp://?simulate=1 covers the rest of the source. |
 | `src/libs/mne/acq/devices/gusbamp/gusbamp_driver_win32.cpp` | 0 | 0 | Built only on Windows; needs the g.USBamp API DLL and amplifiers. gusbamp://?simulate=1 covers the rest of the source. |
 | `src/libs/mne/acq/devices/tmsi/tmsi_driver_win32.cpp` | 0 | 0 | Built only on Windows; needs the TMSi SDK DLL and an amplifier. tmsi://?simulate=1 covers the rest of the source. |
-| `src/apps/mne_scan/plugins/dummytoolbox/*` | 0 | 0 | Template for plugin authors; no CMakeLists.txt adds its directory, so no target compiles it. |
-| `src/apps/mne_analyze/plugins/sampleplugin/*` | 0 | 0 | Template for plugin authors; its add_subdirectory() is commented out in mne_analyze/plugins/CMakeLists.txt. |
-| `src/libs/mne/viz/backends/sdl/*` | 0 | 0 | Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_scene_sdl with the dummy video driver. |
+| `src/libs/mne/viz/backends/sdl/*` | 0 | 0 | Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_viz_sdl with the dummy video driver. |
 | `src/tools/acquisition/mne_acq/acq_view_sdl.cpp` | 0 | 0 | The SDL window of mne_acq view, built only with mne_viz_sdl (BUILD_VIZ_SDL=ON, SDL3); the coverage build has no SDL3 and builds acq_view_qt.cpp instead. The Qt-free CI job builds it. |
-| `src/tools/visualization/mne_screenshot_regression/brain_render_unavailable.cpp` | 0 | 0 | Built only without mne_viz_qt (MNE_BUILD_QT=OFF), where it reports that rendering is unavailable; the coverage build has Qt and builds brain_render_qt.cpp instead. The Qt-free CI job builds it and test_tool_smoke runs the tool. |
 
 ## Completeness
 
-896 of 912 tracked translation units are in the report and 12 are excluded. 4 contain no executable code; 0 are missing; 0 reported files are untracked.
-- no executable code: `src/libs/mne/inv/dipole_fit/inv_dipole_forward.cpp`
-- no executable code: `src/libs/mne/inv/minimum_norm/inv_cmne_settings.cpp`
-- no executable code: `src/libs/mne/mne/mne_msh_eyes.cpp`
-- no executable code: `src/libs/mne/mne/mne_msh_light_set.cpp`
+774 of 786 tracked translation units are in the report and 10 are excluded. 2 contain no executable code; 0 are missing; 0 reported files are untracked.
+- no executable code: `src/libs/mne/inv/dipole_fit/dipole_forward.cpp`
+- no executable code: `src/libs/mne/inv/minimum_norm/cmne_settings.cpp`
 
 ## Priority files
 
 | Uncovered lines | Covered / found | File |
 |---:|---:|---|
-| 3,612 | 2,606 / 6,218 | `src/apps/mne_analyze_studio/workbench/mainwindow.cpp` |
-| 834 | 1,872 / 2,706 | `src/apps/mne_browse/Windows/mainwindow.cpp` |
-| 666 | 1,545 / 2,211 | `src/apps/mne_inspect/app/mainwindow.cpp` |
-| 628 | 499 / 1,127 | `src/apps/mne_analyze/plugins/cortical_surface/cortical_surface.cpp` |
-| 397 | 614 / 1,011 | `src/apps/mne_browse/Windows/datawindow.cpp` |
-| 371 | 258 / 629 | `src/apps/mne_browse/Models/rawmodel.cpp` |
-| 369 | 648 / 1,017 | `src/apps/mne_browse/Models/annotationmodel.cpp` |
-| 345 | 287 / 632 | `src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/rawmodel.cpp` |
-| 333 | 1,558 / 1,891 | `src/libs/mne/viz/backends/qt/3d/view/brainviewcore.cpp` |
-| 312 | 54 / 366 | `src/apps/mne_scan/plugins/hpi/hpi.cpp` |
-| 301 | 369 / 670 | `src/apps/mne_align/align_wizard.cpp` |
-| 281 | 307 / 588 | `src/apps/mne_scan/mne_scan/mainwindow.cpp` |
-| 223 | 94 / 317 | `src/apps/mne_scan/plugins/rtfwd/rtfwd.cpp` |
-| 217 | 156 / 373 | `src/apps/mne_scan/plugins/writetofile/writetofile.cpp` |
-| 213 | 163 / 376 | `src/apps/mne_align/mne_align.cpp` |
-| 204 | 177 / 381 | `src/apps/mne_analyze/libs/anShared/Model/eventmodel.cpp` |
-| 202 | 80 / 282 | `src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/eventmodel.cpp` |
-| 195 | 132 / 327 | `src/apps/mne_align/align_3d_view.cpp` |
-| 194 | 18 / 212 | `src/apps/mne_scan/libs/scDisp/realtimemultisamplearraywidget.cpp` |
-| 183 | 50 / 233 | `src/apps/mne_scan/libs/scDisp/realtimeevokedsetwidget.cpp` |
-| 172 | 169 / 341 | `src/apps/mne_analyze_studio/extensions/analysis_results_extension/analysisresultswidget.cpp` |
-| 171 | 438 / 609 | `src/apps/mne_browse/Windows/averagewindow.cpp` |
-| 155 | 1,636 / 1,791 | `src/libs/mne/fwd/fwd_bem_model.cpp` |
-| 153 | 53 / 206 | `src/apps/mne_analyze/libs/events/eventsharedmemmanager.cpp` |
-| 152 | 324 / 476 | `src/apps/mne_analyze_studio/workbench/llmsettingsdialog.cpp` |
+| 285 | 1,145 / 1,430 | `src/apps/mne_browse/ui/browse_commands.cpp` |
+| 206 | 1,079 / 1,285 | `src/apps/mne_scan/ui/scan_window.cpp` |
+| 191 | 1,711 / 1,902 | `src/libs/mne/viz/brain/brain_scene_view.cpp` |
+| 185 | 1,688 / 1,873 | `src/apps/mne_scan/core/scan_session.cpp` |
+| 171 | 1,098 / 1,269 | `src/apps/mne_analyze/app/analyze_views.cpp` |
+| 166 | 1,191 / 1,357 | `src/libs/mne/viz/workbench/tile_workspace.cpp` |
+| 161 | 757 / 918 | `src/apps/mne_browse/ui/browse_window.cpp` |
+| 159 | 1,686 / 1,845 | `src/libs/mne/fwd/bem/conductor_model.cpp` |
+| 151 | 726 / 877 | `src/apps/mne_scan/ui/scan_window_views.cpp` |
+| 143 | 1,499 / 1,642 | `src/apps/mne_analyze/app/analyze_window.cpp` |
+| 143 | 1,959 / 2,102 | `src/libs/mne/viz/workbench/workbench_shell.cpp` |
+| 136 | 626 / 762 | `src/apps/mne_analyze/core/analyze_commands.cpp` |
+| 127 | 734 / 861 | `src/apps/mne_scan/ui/scan_signal_views.cpp` |
+| 127 | 1,301 / 1,428 | `src/libs/mne/fwd/source_space/source_space.cpp` |
+| 114 | 490 / 604 | `src/apps/mne_analyze/app/analyze_brain_scene.cpp` |
+| 114 | 1,086 / 1,200 | `src/libs/mne/engine/launcher/launcher.cpp` |
+| 112 | 1,138 / 1,250 | `src/libs/mne/viz/panels/form_view.cpp` |
+| 107 | 1,110 / 1,217 | `src/apps/mne_analyze/core/analyze_session.cpp` |
+| 100 | 885 / 985 | `src/apps/mne_analyze/core/analyze_file_content.cpp` |
+| 99 | 801 / 900 | `src/libs/mne/viz/app/application.cpp` |
+| 97 | 582 / 679 | `src/apps/mne_analyze/core/analyze_coreg.cpp` |
+| 96 | 485 / 581 | `src/apps/mne_launcher/ui/launcher_catalog_figure.cpp` |
+| 96 | 926 / 1,022 | `src/apps/mne_scan/ui/scan_modality_views.cpp` |
+| 94 | 496 / 590 | `src/libs/mne/io/bids/bids_raw_data.cpp` |
+| 90 | 1,029 / 1,119 | `src/libs/mne/viz/host/trace_browser_client.cpp` |

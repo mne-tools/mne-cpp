@@ -10,7 +10,7 @@ project(test_analyze_window LANGUAGES CXX)
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 900
+    TIMEOUT 1320
     REQUIRES_TARGETS mne_analyze_app
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif

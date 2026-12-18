@@ -50,8 +50,8 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | Location | Claim | Status |
 |---|---|---|
 | `doc/website/docs/development/parity-matrix.mdx:21` | parity: **28.8 % | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | parity matrix](parity-matrix.mdx) (T24.1): 28.8% | generated-with-denominator |
-| `doc/website/docs/development/quality.mdx:79` | MNE-Python APIs at parity, ratchet floor 28.8% | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:77` | parity matrix](parity-matrix.mdx) (T24.1): 28.8% | generated-with-denominator |
+| `doc/website/docs/development/quality.mdx:77` | MNE-Python APIs at parity, ratchet floor 28.8% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:119` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:388` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
