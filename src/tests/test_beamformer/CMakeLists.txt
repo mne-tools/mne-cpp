@@ -8,10 +8,12 @@ project(test_beamformer LANGUAGES CXX)
 # BeamformerCompute is private to mne_inv, so the test compiles it
 set(SOURCES
     test_beamformer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/beamformer/detail/beamformer_compute.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
+mne_test_private_sources(${PROJECT_NAME}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/beamformer/detail/beamformer_compute.cpp
+)
 
 set(MNE_LIBS_REQUIRED
     mne_base

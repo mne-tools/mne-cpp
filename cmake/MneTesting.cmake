@@ -245,3 +245,23 @@ function(_mne_testing_check_executable name)
         message(FATAL_ERROR "mne_add_test(${name}): target '${name}' is a ${target_type}, not an executable.")
     endif()
 endfunction()
+
+#[=======================================================================[.rst:
+.. command:: mne_test_private_sources
+
+  ::
+
+    mne_test_private_sources(<target> <library source>...)
+
+  Compiles sources of a library class that the library does not export (a
+  private class, as ``AES128`` of ``mne_io``) into the test ``<target>``, so the
+  test can call it. With ``WITH_CODE_COV`` they get the instrumentation of
+  ``src/libs``, so the lines the test runs count for the library in the coverage
+  report as they would through the library itself.
+#]=======================================================================]
+function(mne_test_private_sources target)
+    target_sources(${target} PRIVATE ${ARGN})
+    if(WITH_CODE_COV)
+        set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS "--coverage;-O1;-g")
+    endif()
+endfunction()

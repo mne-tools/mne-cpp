@@ -8,10 +8,12 @@ project(test_mne_data_types LANGUAGES CXX)
 # EvokedValues is private to mne_inv, so the test compiles it
 set(SOURCES
     test_mne_data_types.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/evoked_values.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
+mne_test_private_sources(${PROJECT_NAME}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/inv/dipole_fit/detail/evoked_values.cpp
+)
 
 set(MNE_LIBS_REQUIRED
   mne_base

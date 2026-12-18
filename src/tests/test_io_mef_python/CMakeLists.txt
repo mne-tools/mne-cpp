@@ -14,7 +14,10 @@ if(MNE_TEST_SKIPPED)
 endif()
 
 # AES-128 is private to mne_io, so the test compiles it to check it against FIPS 197
-add_executable(${PROJECT_NAME} test_io_mef_python.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/io/mef/aes128.cpp)
+add_executable(${PROJECT_NAME} test_io_mef_python.cpp)
+mne_test_private_sources(${PROJECT_NAME}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/mne/io/mef/aes128.cpp
+)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_io mne_core mne_base Eigen3::Eigen)
 target_compile_definitions(${PROJECT_NAME} PRIVATE MEF_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
