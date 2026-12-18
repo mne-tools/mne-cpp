@@ -272,6 +272,12 @@ public:
         return m_scrollAnimating;
     }
 
+    /** @return Whether the person drags the traces through time (middle button, Alt + left or a left drag). @since 3.0.0 */
+    bool drag_scrolling() const
+    {
+        return m_dragging || (m_leftButtonDown && m_leftDragActivated);
+    }
+
     /** @return The end of the running scroll animation. */
     double scroll_target() const
     {

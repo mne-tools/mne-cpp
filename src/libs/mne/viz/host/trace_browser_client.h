@@ -206,7 +206,8 @@ public:
     struct Callbacks
     {
         std::function<void(int)> sample_clicked;                               /**< A click on the traces at an absolute sample. */
-        std::function<void(int)> scroll_changed;                               /**< The sample at the left edge changed. */
+        std::function<void(int)> scroll_changed;                               /**< The sample at the left edge changed; during a scroll (scrolling()) at every step. */
+        std::function<void(int)> scroll_settled;                               /**< A scroll came to rest: at once, or at the end of a drag or glide (scrolling()); the sample at the left edge. @since 3.0.0 */
         std::function<void(double)> zoom_changed;                              /**< The samples per pixel changed. */
         std::function<void(int)> channel_offset_changed;                       /**< The first visible row changed. */
         std::function<void(int, int)> range_selected;                          /**< A new annotation range, first and last sample. */
@@ -485,6 +486,17 @@ public:
      * @since 3.0.0
      */
     int visible_sample_count() const;
+
+    //=========================================================================================================
+    /**
+     * @return Whether the view is being scrolled: a drag through the overview bar, of the time scroll bar's thumb or
+     *         of the traces holds the pointer, or a scroll or zoom glides. Callbacks::scroll_changed then reports
+     *         every step and Callbacks::scroll_settled the end, so an application can follow the steps cheaply and
+     *         act on the end once.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool scrolling() const;
 
     //=========================================================================================================
     /**
@@ -1064,6 +1076,7 @@ private:
     bool pointer_labels(const PointerEvent& event);
     bool pointer_ruler(const PointerEvent& event);
     bool pointer_overview(const PointerEvent& event);
+    void settle_scroll();
     bool pointer_scrollbar(const PointerEvent& event, bool vertical);
     bool pointer_mode_button(const PointerEvent& event);
 
@@ -1103,6 +1116,7 @@ private:
     LabelDrag m_labelDrag;
     ThumbDrag m_thumbDrag;
     bool m_overviewDrag = false;
+    bool m_scrollUnsettled = false; // the view scrolled since the last Callbacks::scroll_settled
     bool m_modePressed = false;
 
     std::shared_ptr<const TraceOverview> m_overview;

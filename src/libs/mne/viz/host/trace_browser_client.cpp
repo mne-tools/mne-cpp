@@ -327,6 +327,8 @@ void TraceBrowserClient::install_effects()
         if (m_callbacks.scroll_changed) {
             m_callbacks.scroll_changed(static_cast<int>(sample));
         }
+        m_scrollUnsettled = true;
+        settle_scroll();
     };
     effects.zoom_changed = [this](double spp) {
         if (m_callbacks.zoom_changed) {
@@ -1038,7 +1040,28 @@ bool TraceBrowserClient::handle_pointer(const PointerEvent& event)
     if (event.type == PointerEvent::Type::Release && event.buttons == MouseButtons::None) {
         m_capture = TraceBrowserPart::None;
     }
+    settle_scroll();
     return used;
+}
+
+//=============================================================================================================
+
+bool TraceBrowserClient::scrolling() const
+{
+    return m_overviewDrag || m_thumbDrag.active || m_trace.view().drag_scrolling() || m_trace.animator().running();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::settle_scroll()
+{
+    if (!m_scrollUnsettled || scrolling()) {
+        return;
+    }
+    m_scrollUnsettled = false;
+    if (m_callbacks.scroll_settled) {
+        m_callbacks.scroll_settled(first_visible_sample());
+    }
 }
 
 //=============================================================================================================
@@ -1170,8 +1193,9 @@ bool TraceBrowserClient::pointer_overview(const PointerEvent& event)
     if (last <= first || overview.width <= 0.0) {
         return true;
     }
+    // A click glides there; a drag follows the pointer at once
     const double fraction = std::clamp((event.x - overview.x) / overview.width, 0.0, 1.0);
-    view().scroll_to(first + fraction * (last - first) - visible_sample_count() * 0.5, 150);
+    view().scroll_to(first + fraction * (last - first) - visible_sample_count() * 0.5, event.type == PointerEvent::Type::Press ? 150 : 0);
     return true;
 }
 
@@ -1383,7 +1407,9 @@ bool TraceBrowserClient::handle_key(const KeyEvent& event)
 
 bool TraceBrowserClient::tick(std::int64_t now_ms)
 {
-    return m_trace.tick(now_ms);
+    const bool running = m_trace.tick(now_ms);
+    settle_scroll();
+    return running;
 }
 
 //=============================================================================================================

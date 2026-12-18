@@ -121,6 +121,20 @@ void TraceBuffer::set_data(const Eigen::MatrixXd& data, int first_sample)
 
 //=============================================================================================================
 
+void TraceBuffer::set_rows(std::vector<std::vector<float>> rows, int first_sample)
+{
+    if (rows.empty() || rows.front().empty())
+        return;
+    {
+        std::unique_lock lk(m_lock);
+        m_data = std::move(rows);
+        m_firstSample = first_sample;
+    }
+    notify(Change::Data);
+}
+
+//=============================================================================================================
+
 void TraceBuffer::append_data(const Eigen::MatrixXd& data)
 {
     if (data.rows() == 0 || data.cols() == 0)

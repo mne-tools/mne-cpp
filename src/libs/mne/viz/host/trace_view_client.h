@@ -194,6 +194,12 @@ public:
         return m_animator;
     }
 
+    /** @return The scroll and zoom animations. @since 3.0.0 */
+    const ViewAnimator& animator() const
+    {
+        return m_animator;
+    }
+
     void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;

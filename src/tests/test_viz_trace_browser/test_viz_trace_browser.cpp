@@ -880,6 +880,74 @@ void test_overview_of_the_whole_recording()
 
 //=============================================================================================================
 
+void test_client_scroll_settles()
+{
+    // Every step of a scroll is reported; where it comes to rest once: at once for a scroll without a gesture, at the
+    // release of a drag, at the end of a glide
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(1.0);
+    client.resize(surface_size(800, 600));
+    int steps = 0;
+    std::vector<int> settled;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.scroll_changed = [&](int) {
+        ++steps;
+    };
+    callbacks.scroll_settled = [&](int sample) {
+        settled.push_back(sample);
+    };
+    client.set_callbacks(std::move(callbacks));
+    const TraceBrowserLayout layout = client.layout();
+    const int visible = client.visible_sample_count();
+
+    client.view().set_scroll_sample(100.0);
+    CHECK(steps == 1 && settled == std::vector<int>{100} && !client.scrolling());
+
+    // A drag through the overview bar follows the pointer at once and comes to rest at the release
+    steps = 0;
+    settled.clear();
+    const double y = layout.overview.y + layout.overview.height / 2.0;
+    client.handle_pointer(pointer(PointerEvent::Type::Press, layout.overview.x + layout.overview.width * 0.2, y));
+    bool followed = true;
+    for (int move = 1; move <= 10; ++move) {
+        const double fraction = 0.2 + 0.06 * move;
+        client.handle_pointer(pointer(PointerEvent::Type::Move, layout.overview.x + layout.overview.width * fraction, y));
+        const int want = std::clamp(static_cast<int>(fraction * 5000.0 - visible * 0.5), 0, 5000 - visible);
+        followed = followed && std::abs(client.first_visible_sample() - want) <= 1;
+    }
+    CHECK(followed && client.scrolling() && steps >= 10 && settled.empty());
+    client.handle_pointer(pointer(PointerEvent::Type::Release, layout.overview.x + layout.overview.width * 0.8, y));
+    CHECK(!client.scrolling() && settled == std::vector<int>{client.first_visible_sample()});
+    CHECK(std::abs(client.first_visible_sample() - static_cast<int>(0.8 * 5000.0 - visible * 0.5)) <= 1);
+
+    // The time scroll bar's thumb: the same
+    client.view().set_scroll_sample(0.0);
+    steps = 0;
+    settled.clear();
+    const double thumb = layout.time_scrollbar.width * visible / 5000.0;
+    const double track = layout.time_scrollbar.y + layout.time_scrollbar.height / 2.0;
+    client.handle_pointer(pointer(PointerEvent::Type::Press, thumb / 2.0, track));
+    for (int move = 1; move <= 10; ++move) {
+        client.handle_pointer(pointer(PointerEvent::Type::Move, thumb / 2.0 + 30.0 * move, track));
+    }
+    CHECK(client.scrolling() && steps == 10 && settled.empty());
+    client.handle_pointer(pointer(PointerEvent::Type::Release, thumb / 2.0 + 300.0, track));
+    CHECK(!client.scrolling() && settled.size() == 1 && settled.front() == client.first_visible_sample() && settled.front() > 0);
+
+    // A click on the overview bar glides there: it comes to rest at the end of the glide
+    settled.clear();
+    click(client, layout.overview.x + layout.overview.width * 0.5, y);
+    CHECK(client.scrolling() && settled.empty());
+    client.tick(1000);
+    CHECK(!client.scrolling() && settled == std::vector<int>{client.first_visible_sample()});
+}
+
+//=============================================================================================================
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -893,6 +961,7 @@ int main()
         {"client_frame", test_client_frame},
         {"client_sweep_mode", test_client_sweep_mode},
         {"client_scrolls_back_past_the_loaded_window", test_client_scrolls_back_past_the_loaded_window},
+        {"client_scroll_settles", test_client_scroll_settles},
         {"overview_of_the_whole_recording", test_overview_of_the_whole_recording},
     };
     for (const auto& [name, test] : tests) {

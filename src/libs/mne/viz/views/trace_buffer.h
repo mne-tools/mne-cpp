@@ -145,6 +145,17 @@ public:
 
     //=========================================================================================================
     /**
+     * Replaces all samples with rows prepared elsewhere, e.g. on another thread: taking them over costs nothing.
+     *
+     * @param[in] rows           A row of samples per channel, all of the same length; empty rows are ignored.
+     * @param[in] first_sample   Absolute sample of the first column.
+     *
+     * @since 3.0.0
+     */
+    void set_rows(std::vector<std::vector<float>> rows, int first_sample = 0);
+
+    //=========================================================================================================
+    /**
      * Appends samples, dropping the oldest beyond the capacity.
      *
      * @param[in] data   Channels x new samples; empty data is ignored.
