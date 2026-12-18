@@ -14,6 +14,7 @@ mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp headless.cpp headless.h
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_scan.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_scan.icns
+    MACOS_LAYERED_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_scan.icon
     BUNDLE_NAME "MNE Scan"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-scan)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -13,6 +13,7 @@ mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_digitize.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_digitize.icns
+    MACOS_LAYERED_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_digitize.icon
     BUNDLE_NAME "MNE Digitize"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-digitize)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_digitize_ui)

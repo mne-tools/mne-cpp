@@ -15,6 +15,7 @@ mne_add_application(${PROJECT_NAME}
     BACKENDS sdl
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_launcher.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_launcher.icns
+    MACOS_LAYERED_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_launcher.icon
     BUNDLE_NAME "MNE-CPP"
     BUNDLE_IDENTIFIER org.mne-cpp.launcher)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_launcher_ui)

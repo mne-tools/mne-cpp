@@ -16,7 +16,7 @@ run time (``--backend qt|sdl``, D43).
 
     mne_add_application(<target>
         SOURCES <file>...
-        [WINDOWS_ICON <file.ico>] [MACOS_ICON <file.icns>]
+        [WINDOWS_ICON <file.ico>] [MACOS_ICON <file.icns>] [MACOS_LAYERED_ICON <name.icon>]
         [BUNDLE_NAME <name> BUNDLE_IDENTIFIER <id>]
         [DOCUMENT_NAME <name> DOCUMENT_EXTENSIONS <ext>...]
         [BACKENDS <backend>...]
@@ -38,7 +38,13 @@ run time (``--backend qt|sdl``, D43).
   runs headless only.
 
   ``WINDOWS_ICON`` is the icon resource of the Windows executable and
-  ``MACOS_ICON`` the icon of the macOS bundle. With
+  ``MACOS_ICON`` the icon of the macOS bundle (``CFBundleIconFile``, the icon
+  of macOS 14 and 15). ``MACOS_LAYERED_ICON`` is the Icon Composer document
+  (``<name>.icon``, scripts/packaging/make_launcher_icons.py) from which macOS
+  26 and later draw the icon in every appearance (light, dark, tinted, clear):
+  where Xcode's ``actool`` (26 or newer) exists, it is compiled into the
+  bundle's ``Contents/Resources/Assets.car`` and named by ``CFBundleIconName``;
+  without it (Command Line Tools only) the bundle carries the ``.icns`` alone. With
   ``BUNDLE_NAME`` and ``BUNDLE_IDENTIFIER``, an application built with a window
   backend (Qt or SDL) is the app bundle ``<target>.app`` on macOS
   (``BUILD_MAC_APP_BUNDLE``) with the
@@ -73,8 +79,31 @@ run time (``--backend qt|sdl``, D43).
 
 set(_MNE_APPLICATION_TEMPLATES "${CMAKE_CURRENT_LIST_DIR}")
 
+# Xcode's actool, which compiles the Icon Composer documents of the app bundles (MACOS_LAYERED_ICON); it reads them
+# from Xcode 26 on. Empty without it, e.g. with the Command Line Tools only.
+function(_mne_find_actool)
+    if(DEFINED MNE_ACTOOL)
+        return()
+    endif()
+    set(actool "")
+    execute_process(COMMAND xcrun --find actool OUTPUT_VARIABLE found ERROR_QUIET RESULT_VARIABLE result OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(result EQUAL 0 AND EXISTS "${found}")
+        execute_process(COMMAND "${found}" --version OUTPUT_VARIABLE version ERROR_QUIET)
+        string(REGEX MATCH "<key>short-bundle-version</key>[ \t\r\n]*<string>([0-9]+)" _ "${version}")
+        if(CMAKE_MATCH_1 GREATER_EQUAL 26)
+            set(actool "${found}")
+        endif()
+    endif()
+    if(actool)
+        message(STATUS "macOS application icons: Icon Composer documents compiled with ${actool}")
+    else()
+        message(STATUS "macOS application icons: the .icns only (no actool of Xcode 26 or newer; macOS 26 shows them on a grey plate)")
+    endif()
+    set(MNE_ACTOOL "${actool}" CACHE FILEPATH "actool of Xcode 26 or newer, compiles the Icon Composer icons of the app bundles; empty: the .icns only")
+endfunction()
+
 function(mne_add_application target)
-    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME;BROWSER_ICON" "SOURCES;DOCUMENT_EXTENSIONS;BACKENDS;BROWSER_RESOURCES" ${ARGN})
+    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;MACOS_LAYERED_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME;BROWSER_ICON" "SOURCES;DOCUMENT_EXTENSIONS;BACKENDS;BROWSER_RESOURCES" ${ARGN})
     if(NOT APP_SOURCES)
         message(FATAL_ERROR "mne_add_application(${target}): SOURCES are missing")
     endif()
@@ -165,6 +194,29 @@ function(mne_add_application target)
             get_filename_component(MACOSX_BUNDLE_ICON_FILE "${APP_MACOS_ICON}" NAME)
             target_sources(${target} PRIVATE "${APP_MACOS_ICON}")
             set_source_files_properties("${APP_MACOS_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        endif()
+        # The icon macOS 26 and later draw themselves: the Icon Composer document compiled into Assets.car. actool
+        # also writes an .icns of it, which stays in the build folder: the bundle keeps MACOS_ICON for macOS 14 and 15
+        set(MNE_APPLICATION_ICON_NAME "")
+        if(APP_MACOS_LAYERED_ICON)
+            _mne_find_actool()
+        endif()
+        if(APP_MACOS_LAYERED_ICON AND MNE_ACTOOL)
+            get_filename_component(icon_name "${APP_MACOS_LAYERED_ICON}" NAME_WE)
+            file(GLOB_RECURSE icon_files CONFIGURE_DEPENDS "${APP_MACOS_LAYERED_ICON}/*")
+            set(compiled "${generated}/icon")
+            add_custom_command(OUTPUT "${compiled}/Assets.car"
+                COMMAND ${CMAKE_COMMAND} -E rm -rf "${compiled}"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${compiled}"
+                COMMAND "${MNE_ACTOOL}" "${APP_MACOS_LAYERED_ICON}" --compile "${compiled}" --platform macosx
+                        --minimum-deployment-target ${MNE_APPLICATION_MINIMUM_MACOS} --app-icon ${icon_name}
+                        --output-partial-info-plist "${compiled}/Info.plist" --errors --warnings --output-format human-readable-text
+                DEPENDS ${icon_files}
+                COMMENT "Compiling the macOS icon ${icon_name}.icon of ${target}"
+                VERBATIM)
+            target_sources(${target} PRIVATE "${compiled}/Assets.car")
+            set_source_files_properties("${compiled}/Assets.car" PROPERTIES GENERATED TRUE MACOSX_PACKAGE_LOCATION Resources)
+            set(MNE_APPLICATION_ICON_NAME "    <key>CFBundleIconName</key>\n    <string>${icon_name}</string>\n")
         endif()
         configure_file("${_MNE_APPLICATION_TEMPLATES}/MneApplicationInfo.plist.in" "${generated}/Info.plist")
         set_target_properties(${target} PROPERTIES

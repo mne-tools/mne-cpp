@@ -15,6 +15,7 @@ mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp
     WINDOWS_ICON ${MNE_BROWSE_ICONS}/icon_browse.ico
     MACOS_ICON ${MNE_BROWSE_ICONS}/mne_browse.icns
+    MACOS_LAYERED_ICON ${MNE_BROWSE_ICONS}/mne_browse.icon
     BUNDLE_NAME "MNE Browse"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-browse
     BROWSER_ICON ${MNE_BROWSE_ICONS}/icon_browse_1024x1024.png

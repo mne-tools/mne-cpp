@@ -33,6 +33,7 @@ mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne-analyze.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_analyze.icns
+    MACOS_LAYERED_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_analyze.icon
     BUNDLE_NAME "MNE Analyze"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-analyze
     BROWSER_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne-analyze_1024x1024.png

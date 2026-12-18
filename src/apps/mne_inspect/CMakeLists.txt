@@ -38,6 +38,7 @@ mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_inspect.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_inspect.icns
+    MACOS_LAYERED_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_inspect.icon
     BUNDLE_NAME "MNE Inspect"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-inspect
     DOCUMENT_NAME "MEG, EEG and MRI files"
