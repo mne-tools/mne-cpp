@@ -69,15 +69,14 @@ ConnectivityNetwork PartialDirectedCoherence::calculate(ConnectivityData& connec
 
     finalNetwork.set_sampling_frequency(connectivitySettings.getSamplingFrequency());
 
-    // Average trial data for MVAR fitting
-    const int nTrials = connectivitySettings.size();
-    MatrixXd matDataAvg = connectivitySettings.at(0).matData;
-    for (int t = 1; t < nTrials; ++t) {
-        matDataAvg += connectivitySettings.at(t).matData;
+    // One MVAR model of all trials; averaging them first would fit their evoked part, not the process
+    std::vector<MatrixXd> trials;
+    trials.reserve(static_cast<std::size_t>(connectivitySettings.size()));
+    for (int t = 0; t < connectivitySettings.size(); ++t) {
+        trials.push_back(connectivitySettings.at(t).matData);
     }
-    matDataAvg /= static_cast<double>(nTrials);
 
-    const int nCh = static_cast<int>(matDataAvg.rows());
+    const int nCh = static_cast<int>(trials.front().rows());
     const int iNfft = connectivitySettings.getFFTSize();
     const int iNFreqs = static_cast<int>(std::floor(iNfft / 2.0)) + 1;
 
@@ -89,7 +88,7 @@ ConnectivityNetwork PartialDirectedCoherence::calculate(ConnectivityData& connec
 
     // Fit MVAR model
     MVARModel model;
-    model.fit(matDataAvg);
+    model.fit(trials);
 
     // Compute A(f) = I - sum_{k=1}^{p} A_k * exp(-2*pi*i*f*k) at normalized frequencies
     VectorXd vecFreqs = VectorXd::LinSpaced(iNFreqs, 0.0, 0.5);

@@ -74,10 +74,11 @@ class ConnectivityData;
 /**
  * Spectral Granger Causality estimator (Geweke 1982 formulation).
  *
- * For every ordered channel pair @c (j -> i) the estimator fits an MVAR
- * model to the trial-concatenated time series via @ref MVARModel and
- * evaluates the log ratio of the unconditional and conditional spectra
- * of @c X_i,
+ * For every channel pair the estimator fits one bivariate MVAR model of the
+ * two channels to all trials via @ref MVARModel (pairwise, not conditioned on
+ * the other channels, as spectral_connectivity_epochs(method='gc') with one
+ * seed and one target) and evaluates, in both directions, the log ratio of the
+ * unconditional and conditional spectra of @c X_i,
  * @c GC_{j->i}(f) = ln( S_{ii}(f) / ( S_{ii}(f) - (Sigma_{jj} -
  * Sigma_{ij}^2 / Sigma_{ii}) * |H_{ij}(f)|^2 ) ).
  * The resulting @ref ConnectivityNetwork is directional and stores the band-averaged

@@ -29,7 +29,10 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -43,19 +46,60 @@ using namespace Eigen;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
+namespace
+{
+
+/**
+ * The regression of every trial on its p previous samples, each trial demeaned: Y (nCh x nObs) and the stacked past
+ * Z (nCh*p x nObs), the columns of all trials side by side. Trials not longer than p contribute nothing.
+ */
+std::pair<MatrixXd, MatrixXd> pooled_regression(std::span<const MatrixXd> trials, int p)
+{
+    const Index nCh = trials.front().rows();
+    Index nObs = 0;
+    for (const MatrixXd& trial : trials) {
+        nObs += std::max<Index>(trial.cols() - p, 0);
+    }
+    MatrixXd matY(nCh, nObs);
+    MatrixXd matZ(nCh * p, nObs);
+    Index col = 0;
+    for (const MatrixXd& trial : trials) {
+        const Index n = trial.cols() - p;
+        if (n <= 0) {
+            continue;
+        }
+        const MatrixXd centered = trial.colwise() - trial.rowwise().mean();
+        matY.middleCols(col, n) = centered.rightCols(n);
+        for (int k = 0; k < p; ++k) {
+            matZ.block(static_cast<Index>(k) * nCh, col, nCh, n) = centered.middleCols(p - 1 - k, n);
+        }
+        col += n;
+    }
+    return {std::move(matY), std::move(matZ)};
+}
+
+} // namespace
+
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
 void MVARModel::fit(const MatrixXd& data, int p)
 {
-    m_nChannels = static_cast<int>(data.rows());
+    fit(std::span<const MatrixXd>(&data, 1), p);
+}
+
+//=============================================================================================================
+
+void MVARModel::fit(std::span<const MatrixXd> trials, int p)
+{
+    m_nChannels = trials.empty() ? 0 : static_cast<int>(trials.front().rows());
 
     if (p <= 0) {
-        p = selectOrderBIC(data);
+        p = trials.empty() ? 1 : selectOrderBIC(trials);
     }
 
-    fitLevinsonDurbin(data, p);
+    fitLeastSquares(trials, p);
 }
 
 //=============================================================================================================
@@ -124,44 +168,28 @@ std::vector<MatrixXcd> MVARModel::spectralMatrix(const VectorXd& freqs) const
 
 //=============================================================================================================
 
-void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
+void MVARModel::fitLeastSquares(std::span<const MatrixXd> trials, int p)
 {
     m_order = p;
-    m_nChannels = static_cast<int>(data.rows());
-
     const int nCh = m_nChannels;
-    const int nSamples = static_cast<int>(data.cols());
-    const int nObs = nSamples - p;
+    Index nObs = 0;
+    for (const MatrixXd& trial : trials) {
+        nObs += std::max<Index>(trial.cols() - p, 0);
+    }
 
     if (nObs <= 0) {
-        mne::Log::warning("MVARModel::fitLevinsonDurbin - Not enough samples for model order {}", p);
+        mne::Log::warning("MVARModel::fitLeastSquares - Not enough samples for model order {}", p);
         m_order = 0;
         m_coeffs.clear();
         m_noiseCov = MatrixXd::Identity(nCh, nCh);
         return;
     }
 
-    // Subtract mean from each channel
-    MatrixXd dataCentered = data;
-    for (int i = 0; i < nCh; ++i) {
-        dataCentered.row(i).array() -= dataCentered.row(i).mean();
-    }
+    // Y = A * Z, Y the samples from p on, Z the p previous samples of each [x(t-1); x(t-2); ...; x(t-p)]
+    const auto [matY, matZ] = pooled_regression(trials, p);
+    const Index nRegressors = static_cast<Index>(nCh) * p;
 
-    // Build regression matrices for OLS solution of Yule-Walker equations
-    // Y = data(:, p:end)              -> nCh x nObs
-    // Z = [data(:, p-1:end-1);        -> nCh*p x nObs
-    //      data(:, p-2:end-2);
-    //      ...
-    //      data(:, 0:end-p)]
-    MatrixXd matY = dataCentered.rightCols(nObs);
-    const Eigen::Index nRegressors = static_cast<Eigen::Index>(nCh) * p;
-    MatrixXd matZ(nRegressors, nObs);
-
-    for (int k = 0; k < p; ++k) {
-        matZ.middleRows(static_cast<Eigen::Index>(k) * nCh, nCh) = dataCentered.middleCols(p - 1 - k, nObs);
-    }
-
-    // Solve Y = A * Z via least squares: A = Y * Z^T * (Z * Z^T)^{-1}
+    // Least squares: A = Y * Z^T * (Z * Z^T)^{-1}
     MatrixXd matZZT = matZ * matZ.transpose();
     MatrixXd matYZT = matY * matZ.transpose();
     MatrixXd matA = matYZT * matZZT.ldlt().solve(MatrixXd::Identity(nRegressors, nRegressors));
@@ -170,7 +198,7 @@ void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
     m_coeffs.clear();
     m_coeffs.reserve(p);
     for (int k = 0; k < p; ++k) {
-        m_coeffs.push_back(matA.middleCols(static_cast<Eigen::Index>(k) * nCh, nCh));
+        m_coeffs.push_back(matA.middleCols(static_cast<Index>(k) * nCh, nCh));
     }
 
     // Compute noise covariance from residuals
@@ -180,40 +208,30 @@ void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
 
 //=============================================================================================================
 
-int MVARModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
+int MVARModel::selectOrderBIC(std::span<const MatrixXd> trials, int maxOrder) const
 {
-    const int nCh = static_cast<int>(data.rows());
-    const int nSamples = static_cast<int>(data.cols());
-
-    // Limit max order to avoid underdetermined systems
-    maxOrder = std::min(maxOrder, nSamples / (nCh + 1));
-    if (maxOrder < 1) {
-        maxOrder = 1;
+    const int nCh = static_cast<int>(trials.front().rows());
+    Index shortest = std::numeric_limits<Index>::max();
+    for (const MatrixXd& trial : trials) {
+        shortest = std::min(shortest, trial.cols());
     }
 
-    // Subtract mean
-    MatrixXd dataCentered = data;
-    for (int i = 0; i < nCh; ++i) {
-        dataCentered.row(i).array() -= dataCentered.row(i).mean();
+    // Limit max order to avoid underdetermined systems
+    maxOrder = static_cast<int>(std::min<Index>(maxOrder, shortest / (nCh + 1)));
+    if (maxOrder < 1) {
+        maxOrder = 1;
     }
 
     double bestBIC = std::numeric_limits<double>::max();
     int bestOrder = 1;
 
     for (int p = 1; p <= maxOrder; ++p) {
-        const int nObs = nSamples - p;
-        if (nObs <= nCh * p) {
+        const auto [matY, matZ] = pooled_regression(trials, p);
+        const Index nObs = matY.cols();
+        if (nObs <= static_cast<Index>(nCh) * p) {
             break;
         }
-
-        // Build regression matrices
-        MatrixXd matY = dataCentered.rightCols(nObs);
-        const Eigen::Index nRegressors = static_cast<Eigen::Index>(nCh) * p;
-        MatrixXd matZ(nRegressors, nObs);
-
-        for (int k = 0; k < p; ++k) {
-            matZ.middleRows(static_cast<Eigen::Index>(k) * nCh, nCh) = dataCentered.middleCols(p - 1 - k, nObs);
-        }
+        const Index nRegressors = static_cast<Index>(nCh) * p;
 
         // Solve via OLS
         MatrixXd matZZT = matZ * matZ.transpose();
@@ -231,7 +249,7 @@ int MVARModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
         }
 
         const int nParams = p * nCh * nCh;
-        double bic = nObs * std::log(detSigma) + nParams * std::log(static_cast<double>(nObs));
+        double bic = static_cast<double>(nObs) * std::log(detSigma) + nParams * std::log(static_cast<double>(nObs));
 
         if (bic < bestBIC) {
             bestBIC = bic;

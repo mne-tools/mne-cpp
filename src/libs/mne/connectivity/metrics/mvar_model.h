@@ -53,6 +53,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -107,6 +108,18 @@ public:
      * @since 2.2.0
      */
     void fit(const Eigen::MatrixXd& data, int p = 0);
+
+    //=========================================================================================================
+    /**
+     * Fits one MVAR model of order p to several trials of the same process: the regressions of every trial on its
+     * own past (each trial demeaned) are pooled; no sample is predicted from another trial.
+     *
+     * @param[in] trials  The trials, each nChannels x nSamples.
+     * @param[in] p       The model order. If 0, the order is auto-selected via BIC.
+     *
+     * @since 3.0.0
+     */
+    void fit(std::span<const Eigen::MatrixXd> trials, int p = 0);
 
     //=========================================================================================================
     /**
@@ -167,23 +180,23 @@ public:
 private:
     //=========================================================================================================
     /**
-     * Fits the MVAR model using Levinson-Durbin recursion (Yule-Walker equations).
+     * Fits the MVAR model of order p by least squares on the pooled trials.
      *
-     * @param[in] data   The input data matrix (nChannels x nSamples).
-     * @param[in] p      The model order.
+     * @param[in] trials  The trials, each nChannels x nSamples.
+     * @param[in] p       The model order.
      */
-    void fitLevinsonDurbin(const Eigen::MatrixXd& data, int p);
+    void fitLeastSquares(std::span<const Eigen::MatrixXd> trials, int p);
 
     //=========================================================================================================
     /**
      * Selects the optimal model order via Bayesian Information Criterion.
      *
-     * @param[in] data       The input data matrix.
+     * @param[in] trials     The trials, each nChannels x nSamples.
      * @param[in] maxOrder   The maximum order to test.
      *
      * @return The order that minimizes BIC.
      */
-    int selectOrderBIC(const Eigen::MatrixXd& data, int maxOrder = 20) const;
+    int selectOrderBIC(std::span<const Eigen::MatrixXd> trials, int maxOrder = 20) const;
 
     std::vector<Eigen::MatrixXd> m_coeffs; /**< Coefficient matrices A_1..A_p. */
     Eigen::MatrixXd m_noiseCov;            /**< Noise covariance matrix. */
