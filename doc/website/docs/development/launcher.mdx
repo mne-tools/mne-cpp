@@ -226,17 +226,18 @@ every icon as a rounded square (corners of 22.5 %, as the Dock): the drawing ins
 rounded square (`Canvas::draw_image(..., radius)`) and the frame drawn again along the outline, so nothing pokes out at
 the corners and no second frame doubles it; an icon with transparent corners is drawn as it is.
 
-Since macOS 26 the system draws application icons itself - the shape, its edge highlight and shadow, and the dark,
-tinted and clear appearances - from an Icon Composer document, and shows an `.icns` shrunk on a grey plate. So the
-generator also writes `<app>.icon` beside each application's `.icns` (`icon.json` and the layers in `Assets/`): full
-bleed for the system's mask, without a frame or shadow of its own. The frame's colour becomes the background (an
-automatic gradient of it, darkened where white letters on it would fall below 3:1: MNE Browse's green and MNE Inspect's
-yellow); in front of it, white, the letters at the family's cap height, left edge and baseline (`letters.png`) and the
-artwork (`artwork.png`: the drawing of `resources/design/icons` as coverage of the application's colour, drawn
-flat; the system's glass would light the edges of its faint strokes as dark marks). Both layers are white with only
-their alpha varying, so no dark fringe shows when the system fills them. In the dark appearance letters and artwork take the
-application's colour, lightened to 4.5:1 where needed, on a dark plate; the tinted and clear appearances the system
-derives from the white layers. MNE Launcher's document has the brain (`MNE-CPP_Brain.svg`) on white.
+Since macOS 26 the system draws application icons itself - the shape, its edge, and the dark, tinted and clear
+appearances - from an Icon Composer document, and shows an `.icns` shrunk on a grey plate. So the generator also writes
+`<app>.icon` beside each application's `.icns` (`icon.json` and the layers in `Assets/`): the family's white field,
+full bleed for the system's mask, without a frame of its own, and flat - no glass, shadow, specular highlight or
+translucency on any layer (each set off explicitly; only the system's edge of the tile remains). In front of the white,
+in the application's colour (darkened where it would fall below 3:1 on white: MNE Browse's green and MNE Inspect's
+yellow), the letters at the family's cap height, left edge and baseline (`letters.png`) and the artwork (`artwork.png`:
+the drawing of `resources/design/icons` as coverage of the application's colour, its faint strokes a little stronger
+and wider so the waves and lines do not vanish at 32 px and below). Both layers are white with only their alpha
+varying, so no dark fringe shows when the system fills them: in the dark appearance with the application's colour,
+lightened to 4.5:1 where needed, on a dark plate; in the tinted and clear appearances with white, which the system
+tints. MNE Launcher's document has the brain (`MNE-CPP_Brain.svg`) on white, flat as well.
 `mne_add_application(... MACOS_LAYERED_ICON <app>.icon)` compiles the document with Xcode's `actool` (26 or newer) into
 the bundle's `Contents/Resources/Assets.car` and names it in `CFBundleIconName`; the `.icns` stays `CFBundleIconFile`,
 the icon of macOS 14 and 15. Without `actool` (the Command Line Tools only) the bundle carries the `.icns` alone and

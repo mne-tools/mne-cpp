@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging"))
 import make_launcher_icons as icons  # noqa: E402
@@ -96,12 +96,20 @@ class MakeLauncherIconsTests(unittest.TestCase):
             self.assertTrue((icon.folder / f"{icon.iconset}.icns").is_file(), icon.ident)
             self.assertTrue((icon.folder / f"{icon.iconset}.icon" / "icon.json").is_file(), icon.ident)
             self.assertEqual([group["layers"][0]["image-name"] for group in document["groups"]], ["letters.png", "artwork.png"])
-            # The fine line art is drawn flat: the glass would light the edges of its faint strokes as dark marks
-            self.assertEqual([group["layers"][0].get("glass", True) for group in document["groups"]], [True, False])
-            # White letters on the application's colour, readable; in the dark appearance the colour on the dark plate
-            self.assertGreaterEqual(macos.contrast(icons.plate_colour(icon), macos.WHITE), icons.PLATE_CONTRAST, icon.ident)
+            # Flat: no glass, shadow, specular highlight or translucency on any layer
+            for group in document["groups"]:
+                self.assertIs(group["layers"][0]["glass"], False, icon.ident)
+                self.assertEqual((group["shadow"]["kind"], group["specular"], group["translucency"]["enabled"]), ("none", False, False), icon.ident)
+            # Letters and artwork in the application's colour on white, readable; in the dark appearance the colour on
+            # the dark plate; in the tinted and clear ones white, which the system tints
+            fills = document["groups"][0]["layers"][0]["fill-specializations"]
+            self.assertEqual(fills, [{"value": {"solid": macos.srgb(icons.light_colour(icon))}},
+                                     {"appearance": "dark", "value": {"solid": macos.srgb(icons.dark_colour(icon))}},
+                                     {"appearance": "tinted", "value": {"solid": macos.srgb(macos.WHITE)}}])
+            self.assertEqual(document["groups"][1]["layers"][0]["fill-specializations"], fills)
+            self.assertGreaterEqual(macos.contrast(icons.light_colour(icon), macos.WHITE), icons.LIGHT_CONTRAST, icon.ident)
             self.assertGreaterEqual(macos.contrast(icons.dark_colour(icon), macos.DARK_PLATE), icons.DARK_CONTRAST, icon.ident)
-            self.assertEqual(document["fill-specializations"][0]["value"], {"automatic-gradient": macos.srgb(icons.plate_colour(icon))})
+            self.assertEqual(document["fill-specializations"][0]["value"], {"solid": macos.srgb(macos.WHITE)})
             # No frame and no plate of our own: the letters' layer is transparent at the edges and around the letters
             letters = assets["letters.png"]
             self.assertEqual(letters.size, (icons.CANVAS, icons.CANVAS))
@@ -117,13 +125,21 @@ class MakeLauncherIconsTests(unittest.TestCase):
                 self.assertEqual([band.getextrema() for band in (red, green, blue)], [(255, 255)] * 3, (icon.ident, name))
                 self.assertGreater(alpha.getextrema()[1], 200, (icon.ident, name))
             # The artwork as coverage of the icon's colour looks on white as the drawing of resources/design/icons
+            coverage = icons.artwork_coverage(icon)
             with Image.open(icons.ARTWORK / f"{icon.ident}.png") as original:
                 drawn = Image.new("RGBA", original.size, (255, 255, 255, 255))
                 drawn.alpha_composite(original.convert("RGBA"))
             again = Image.new("RGBA", drawn.size, (255, 255, 255, 255))
-            again.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", drawn.size, icon.colour).split(), assets["artwork.png"].getchannel("A"))))
+            again.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", drawn.size, icon.colour).split(), coverage)))
             difference = ImageChops.difference(drawn.convert("RGB"), again.convert("RGB")).convert("L").histogram()
             self.assertLess(sum(difference[64:]), drawn.size[0] * drawn.size[1] // 100, icon.ident)
+            # The macOS layer strengthens it, keeping its shapes: nowhere fainter, at most a pixel wider, and stray
+            # pixels below the floor gone
+            layer = assets["artwork.png"].getchannel("A")
+            self.assertEqual(ImageChops.subtract(coverage.point(lambda v: v if v >= icons.ARTWORK_FLOOR else 0), layer).getextrema()[1], 0, icon.ident)
+            self.assertGreater(sum(layer.histogram()[1:]), sum(coverage.point(lambda v: v if v >= icons.ARTWORK_FLOOR else 0).histogram()[1:]), icon.ident)
+            wider = coverage.point(lambda v: 255 if v >= icons.ARTWORK_FLOOR else 0).filter(ImageFilter.MaxFilter(icons.ARTWORK_SPREAD))
+            self.assertEqual(ImageChops.subtract(layer.point(lambda v: 255 if v else 0), wider).getextrema()[1], 0, icon.ident)
         document, assets = icons.launcher_document()
         self.assertEqual(document["fill-specializations"][0]["value"], {"solid": macos.srgb(macos.WHITE)})
         self.assertEqual(document["groups"][0]["position"]["scale"], icons.BRAIN_SCALE)

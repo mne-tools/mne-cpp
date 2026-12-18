@@ -76,12 +76,15 @@ class MakeMacosAppIconTests(unittest.TestCase):
         self.assertEqual(icon.with_contrast((31, 101, 176), icon.WHITE, 3.0, icon.BLACK), (31, 101, 176))
 
     def test_writes_an_icon_composer_document(self):
-        group = icon.layer_group("letters", "letters.png", (icon.WHITE, (85, 138, 195)))
-        self.assertEqual(group["layers"][0]["fill-specializations"][1],
-                         {"appearance": "dark", "value": {"solid": "srgb:0.33333,0.54118,0.76471,1.00000"}})
+        group = icon.layer_group("letters", "letters.png", ((31, 101, 176), (85, 138, 195)))
+        self.assertEqual(group["layers"][0]["fill-specializations"][1:],
+                         [{"appearance": "dark", "value": {"solid": "srgb:0.33333,0.54118,0.76471,1.00000"}},
+                          {"appearance": "tinted", "value": {"solid": "srgb:1.00000,1.00000,1.00000,1.00000"}}])
         self.assertNotIn("position", group)
-        self.assertNotIn("glass", group["layers"][0])
-        self.assertIs(icon.layer_group("artwork", "artwork.png", glass=False)["layers"][0]["glass"], False)
+        # Flat, every effect off explicitly
+        self.assertIs(group["layers"][0]["glass"], False)
+        self.assertEqual((group["shadow"]["kind"], group["specular"], group["translucency"]["enabled"]), ("none", False, False))
+        self.assertNotIn("fill-specializations", icon.layer_group("brain", "brain.svg")["layers"][0])
         self.assertEqual(icon.layer_group("brain", "brain.svg", scale=2.0)["position"]["scale"], 2.0)
         document = icon.icon_document({"solid": icon.srgb(icon.WHITE)}, [group])
         self.assertEqual(document["supported-platforms"], {"squares": ["macOS"]})

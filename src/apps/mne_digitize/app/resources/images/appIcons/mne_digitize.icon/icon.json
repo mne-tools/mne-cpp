@@ -2,7 +2,7 @@
   "fill-specializations" : [
     {
       "value" : {
-        "automatic-gradient" : "srgb:0.00000,0.47843,0.45490,1.00000"
+        "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
       }
     },
     {
@@ -19,7 +19,7 @@
           "fill-specializations" : [
             {
               "value" : {
-                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid" : "srgb:0.00000,0.47843,0.45490,1.00000"
               }
             },
             {
@@ -27,17 +27,24 @@
               "value" : {
                 "solid" : "srgb:0.18824,0.57647,0.55686,1.00000"
               }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
             }
           ],
+          "glass" : false,
           "image-name" : "letters.png",
           "name" : "letters"
         }
       ],
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "none",
         "opacity" : 0.5
       },
-      "specular" : true,
+      "specular" : false,
       "translucency" : {
         "enabled" : false,
         "value" : 0.5
@@ -49,13 +56,19 @@
           "fill-specializations" : [
             {
               "value" : {
-                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid" : "srgb:0.00000,0.47843,0.45490,1.00000"
               }
             },
             {
               "appearance" : "dark",
               "value" : {
                 "solid" : "srgb:0.18824,0.57647,0.55686,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
               }
             }
           ],
@@ -65,10 +78,10 @@
         }
       ],
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "none",
         "opacity" : 0.5
       },
-      "specular" : true,
+      "specular" : false,
       "translucency" : {
         "enabled" : false,
         "value" : 0.5

@@ -16,6 +16,7 @@
     {
       "layers" : [
         {
+          "glass" : false,
           "image-name" : "brain.svg",
           "name" : "brain"
         }
@@ -28,10 +29,10 @@
         ]
       },
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "none",
         "opacity" : 0.5
       },
-      "specular" : true,
+      "specular" : false,
       "translucency" : {
         "enabled" : false,
         "value" : 0.5

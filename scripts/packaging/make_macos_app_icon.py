@@ -192,19 +192,17 @@ def with_contrast(colour: tuple[int, int, int], against: tuple[int, int, int], r
     return towards
 
 
-def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None,
-                glass: bool = True) -> dict:
-    """A group of icon.json with one layer, the image @p image of Assets/, opaque, with the system's neutral shadow and
-    specular highlight. With @p colours the layer is filled with the first (light appearance) or the second colour
-    (dark appearance), its alpha kept; without, it keeps its own colours. @p scale scales it about the centre. Without
-    @p glass the layer is drawn flat: the system's glass lights the edges of the alpha, which on fine line art (many
-    thin, faint strokes) shows as dark marks."""
-    layer: dict = {"image-name": image, "name": name}
-    if not glass:
-        layer["glass"] = False
+def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tuple[int, int, int]] | None = None, scale: float | None = None) -> dict:
+    """A group of icon.json with one layer, the image @p image of Assets/, drawn flat: no glass, no shadow, no specular
+    highlight, opaque (each set off explicitly, so a newer Icon Composer default cannot turn them on; the system still
+    draws the edge of the tile). With @p colours the layer is filled with the first colour in the light appearance,
+    the second in the dark one and white in the tinted and clear ones, which the system tints by brightness; its
+    alpha is kept. Without, it keeps its own colours. @p scale scales it about the centre."""
+    layer: dict = {"glass": False, "image-name": image, "name": name}
     if colours is not None:
-        layer["fill-specializations"] = [{"value": {"solid": srgb(colours[0])}}, {"appearance": "dark", "value": {"solid": srgb(colours[1])}}]
-    group: dict = {"layers": [layer], "shadow": {"kind": "neutral", "opacity": 0.5}, "specular": True, "translucency": {"enabled": False, "value": 0.5}}
+        layer["fill-specializations"] = [{"value": {"solid": srgb(colours[0])}}, {"appearance": "dark", "value": {"solid": srgb(colours[1])}},
+                                         {"appearance": "tinted", "value": {"solid": srgb(WHITE)}}]
+    group: dict = {"layers": [layer], "shadow": {"kind": "none", "opacity": 0.5}, "specular": False, "translucency": {"enabled": False, "value": 0.5}}
     if scale is not None:
         group["position"] = {"scale": scale, "translation-in-points": [0, 0]}
     return group
@@ -212,7 +210,7 @@ def layer_group(name: str, image: str, colours: tuple[tuple[int, int, int], tupl
 
 def icon_document(background: dict, groups: list[dict]) -> dict:
     """The icon.json of a macOS icon: @p background (e.g. ``{"solid": srgb(WHITE)}``) behind @p groups, the frontmost
-    first; the dark appearance on DARK_PLATE."""
+    first; the dark appearance on DARK_PLATE (the tinted and clear appearances take the system's background)."""
     return {
         "fill-specializations": [{"value": background}, {"appearance": "dark", "value": {"solid": srgb(DARK_PLATE)}}],
         "groups": groups,

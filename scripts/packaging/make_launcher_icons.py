@@ -23,16 +23,16 @@ an application uses - ``<prefix>_<n>x<n>.png`` from 16 to 1024, the ``.ico``, th
 renders them again and compares them with the committed files (scripts/quality/tests/test_make_launcher_icons.py).
 
 macOS 26 and later draw an application's icon themselves from its Icon Composer document ``<app>.icon`` (beside the
-``.icns``, compiled into the bundle by cmake/MneApplication.cmake): full bleed for the system's mask, without a frame
-or shadow of our own (the system draws the shape, its edge and shadow). The application's colour, which the frame
-carries on the white field, becomes the background (darkened until the white letters reach a contrast of 3:1); in
-front of it, white, the letters at the same cap height, left edge and baseline (layer ``letters.png``) and the
-artwork (``artwork.png``: the coverage of the file of ``resources/design/icons`` as one colour, so no shade or dark
-fringe of the 2.x drawing shows when the system fills it), drawn flat (no glass: the system's glass lights the edges
-of its many faint strokes as dark marks). Both layers are white with only their alpha varying. In the dark appearance the background is dark and
-letters and artwork take the application's colour (lightened until they reach 4.5:1); the tinted and clear
-appearances the system derives from the white layers. MNE Launcher's document has the brain
-(``MNE-CPP_Brain.svg``) on white.
+``.icns``, compiled into the bundle by cmake/MneApplication.cmake): the family's white field, full bleed for the
+system's mask, without a frame or shadow of our own (the system draws the shape and its edge), and flat - no glass,
+shadow, specular highlight or translucency on any layer. In front of the white, in the application's colour
+(darkened until it reaches 3:1 on white: MNE Browse's green, MNE Inspect's yellow), the letters at the same cap height,
+left edge and baseline (layer ``letters.png``) and the artwork (``artwork.png``: the coverage of the file of
+``resources/design/icons`` as one colour, so no shade or dark fringe of the 2.x drawing shows when the system fills
+it, its faint strokes strengthened a little so the waves and lines do not vanish at 32 px and below). Both layers
+are white with only their alpha varying; their fill gives the colour: in the dark appearance the application's colour
+(lightened until it reaches 4.5:1) on a dark background, in the tinted and clear ones white, which the system tints.
+MNE Launcher's document has the brain (``MNE-CPP_Brain.svg``) on white, flat as well.
 
 MNE Launcher carries the MNE-CPP logo (D63): the low-poly brain of ``resources/design/logos/MNE-CPP_Logo.svg``
 without the wordmark and without the crosses beside it. This script extracts the brain into
@@ -88,7 +88,10 @@ CANVAS = 1024
 ARTWORK = REPO_ROOT / "resources" / "design" / "icons"
 WEBSITE = REPO_ROOT / "doc" / "website" / "static" / "img"
 FRAME = 16  # the frame at the edge of the 1024 icon
-PLATE_CONTRAST = 3.0  # of the white letters on the background of the macOS icon (large text, WCAG 2)
+LIGHT_CONTRAST = 3.0  # of the letters and artwork on the white background of the macOS icon (large text, WCAG 2)
+ARTWORK_GAMMA = 0.6  # the artwork's coverage in the macOS icon is raised to this power: faint strokes become stronger
+ARTWORK_SPREAD = 3  # and widened by a maximum filter of this size (pixels of the 1024 canvas)
+ARTWORK_FLOOR = 16  # coverage below this (6 %) is left out first: stray pixels of the 2.x artwork the gamma would show
 DARK_CONTRAST = 4.5  # of the letters and artwork on the dark background of the dark appearance
 BRAIN_SCALE = 2.2  # the brain of MNE Launcher's macOS icon: 2.2 x 328 points, 70 % of the 1024 canvas
 CAP_HEIGHT = 330  # the letters' cap height
@@ -268,9 +271,10 @@ def letter_icon(icon: LetterIcon, artwork: Image.Image) -> Image.Image:
     return image.convert("RGB")
 
 
-def plate_colour(icon: LetterIcon) -> tuple[int, int, int]:
-    """The background of the icon's macOS document: its colour, darkened until white on it reaches PLATE_CONTRAST."""
-    return make_macos_app_icon.with_contrast(icon.colour, make_macos_app_icon.WHITE, PLATE_CONTRAST, make_macos_app_icon.BLACK)
+def light_colour(icon: LetterIcon) -> tuple[int, int, int]:
+    """The letters and artwork of the icon's macOS document: its colour, darkened until it reaches LIGHT_CONTRAST on
+    white."""
+    return make_macos_app_icon.with_contrast(icon.colour, make_macos_app_icon.WHITE, LIGHT_CONTRAST, make_macos_app_icon.BLACK)
 
 
 def dark_colour(icon: LetterIcon) -> tuple[int, int, int]:
@@ -313,13 +317,21 @@ def artwork_coverage(icon: LetterIcon) -> Image.Image:
     return coverage
 
 
+def strengthened(coverage: Image.Image) -> Image.Image:
+    """@p coverage with its faint strokes stronger (ARTWORK_GAMMA) and a little wider (ARTWORK_SPREAD), shapes kept:
+    the macOS icon is drawn down to 16 px, where the 2.x artwork's thin, faint waves and lines would vanish. Coverage
+    below ARTWORK_FLOOR is dropped first, so stray pixels of the 2.x artwork do not become visible."""
+    floored = coverage.point(lambda v: v if v >= ARTWORK_FLOOR else 0)
+    return floored.filter(ImageFilter.MaxFilter(ARTWORK_SPREAD)).point(lambda v: round(255 * (v / 255) ** ARTWORK_GAMMA))
+
+
 def letter_document(icon: LetterIcon) -> tuple[dict, dict[str, Image.Image | bytes]]:
     """The Icon Composer document of an application of the family and its layers: the letters in front of the artwork."""
-    colours = (make_macos_app_icon.WHITE, dark_colour(icon))
-    document = make_macos_app_icon.icon_document({"automatic-gradient": make_macos_app_icon.srgb(plate_colour(icon))},
+    colours = (light_colour(icon), dark_colour(icon))
+    document = make_macos_app_icon.icon_document({"solid": make_macos_app_icon.srgb(make_macos_app_icon.WHITE)},
                                                  [make_macos_app_icon.layer_group("letters", "letters.png", colours),
-                                                  make_macos_app_icon.layer_group("artwork", "artwork.png", colours, glass=False)])
-    return document, {"letters.png": white_layer(letters_coverage(icon)), "artwork.png": white_layer(artwork_coverage(icon))}
+                                                  make_macos_app_icon.layer_group("artwork", "artwork.png", colours)])
+    return document, {"letters.png": white_layer(letters_coverage(icon)), "artwork.png": white_layer(strengthened(artwork_coverage(icon)))}
 
 
 def launcher_document() -> tuple[dict, dict[str, Image.Image | bytes]]:
