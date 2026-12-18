@@ -364,6 +364,18 @@ int main()
         }
     }
     CHECK(application.run("browse.step", JSONObject{{"step", "data"}}).has_value() && frame.shell().side_panel_title() == "Recording");
+    // The Recording panel holds the file actions, the inspector what is in the file, titled after it; nothing else in
+    // the window is called Recording
+    CHECK(frame.shell().side_panel_shown() && frame.shell().inspector_shown() && frame.shell().inspector_title() == "sample_audvis_raw.fif");
+    CHECK(std::ranges::none_of(frame.shell().inspector_sections(), [](const InspectorSection& section) { return section.title.find("Recording") != std::string::npos; }));
+    {
+        const std::function<bool(const std::vector<MenuItemDescription>&)> mentions = [&mentions](const std::vector<MenuItemDescription>& items) {
+            return std::ranges::any_of(items, [&mentions](const MenuItemDescription& item) { return item.label.find("Recording") != std::string::npos || mentions(item.children); });
+        };
+        CHECK(!mentions(frame.menus()));
+        CHECK(std::ranges::none_of(frame.palette_entries(), [](const PaletteEntry& entry) { return entry.group == "Recording" || entry.label.find("Recording") != std::string::npos; }));
+    }
+    shoot(application, frame, "mne_browse_recording_panel");
 
     // The view follows its commands; scroll and pages
     CHECK(application.run("browse.view", JSONObject{{"start", 40.0}, {"duration", 5.0}}).has_value());

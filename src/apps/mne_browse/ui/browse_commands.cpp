@@ -427,7 +427,7 @@ void BrowseCommands::add_recording_commands()
 
     add(CommandEntry{.id = "browse.open",
                      .label = "Open Raw Data",
-                     .group = "Recording",
+                     .group = "File",
                      .menu_path = "File/Open Raw Data\xE2\x80\xA6",
                      .default_shortcut = "Ctrl+O",
                      .description = "Opens a raw data file (FIFF, EDF, BDF, BrainVision) and reads it into memory; its projectors are on, "
@@ -448,7 +448,7 @@ void BrowseCommands::add_recording_commands()
 
     add(CommandEntry{.id = "browse.sample.open",
                      .label = "Open the MNE Sample Data",
-                     .group = "Recording",
+                     .group = "File",
                      .menu_path = "File/Open the MNE Sample Data",
                      .description = "Opens sample_audvis_raw.fif of the MNE sample data set: MEG and EEG of auditory and visual stimuli (events 1 to 4).",
                      .kind = CommandKind::Instant,
@@ -464,7 +464,7 @@ void BrowseCommands::add_recording_commands()
 
     add(CommandEntry{.id = "browse.close",
                      .label = "Close Raw Data",
-                     .group = "Recording",
+                     .group = "File",
                      .menu_path = "File/Close Raw Data",
                      .description = "Closes the recording; what was not saved is lost.",
                      .kind = CommandKind::Instant,
@@ -477,9 +477,9 @@ void BrowseCommands::add_recording_commands()
                      }});
 
     add(CommandEntry{.id = "browse.info",
-                     .label = "About the Recording",
-                     .group = "Recording",
-                     .menu_path = "Help/About the Recording",
+                     .label = "About This File",
+                     .group = "File",
+                     .menu_path = "Help/About This File",
                      .description = "The open recording: file, channels by type, sampling rate, samples, duration, bad channels, filter, projectors, "
                                     "events by id, annotations, averages and the noise covariance.",
                      .kind = CommandKind::Status,
@@ -532,7 +532,7 @@ void BrowseCommands::add_recording_commands()
 
     add(CommandEntry{.id = "browse.data",
                      .label = "Read Data",
-                     .group = "Recording",
+                     .group = "File",
                      .description = "The samples of a time span as the traces show them (filtered with the active filter, projected with the projectors that "
                                     "are on) or as recorded; at most 2,000,000 values.",
                      .kind = CommandKind::Status,
@@ -587,7 +587,7 @@ void BrowseCommands::add_recording_commands()
 
     add(CommandEntry{.id = "browse.raw.save",
                      .label = "Save Raw Data",
-                     .group = "Recording",
+                     .group = "File",
                      .menu_path = "File/Save Raw Data\xE2\x80\xA6",
                      .default_shortcut = "Ctrl+Shift+S",
                      .description = "Saves the recording as a raw FIFF file with the bad channels and projectors, as raw.save: filtered with the filter, and "
