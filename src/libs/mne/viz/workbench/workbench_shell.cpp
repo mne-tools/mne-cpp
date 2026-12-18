@@ -3252,6 +3252,30 @@ const std::string& WorkbenchShell::side_panel_title() const
 
 //=============================================================================================================
 
+void WorkbenchShell::mark_panel_menu_items(std::vector<MenuItemDescription>& menus) const
+{
+    for (MenuItemDescription& item : menus) {
+        if (item.id == "ui.sidebar.toggle" || item.id == "panel.side_panel") {
+            item.checkable = true;
+            item.checked = side_panel_shown();
+            item.enabled = item.enabled && has_side_panel();
+        } else if (item.id == "ui.inspector.toggle" || item.id == "panel.inspector") {
+            item.checkable = true;
+            item.checked = inspector_shown();
+        }
+        mark_panel_menu_items(item.children);
+    }
+}
+
+//=============================================================================================================
+
+unsigned WorkbenchShell::panel_menu_state() const
+{
+    return (side_panel_shown() ? 1U : 0U) | (has_side_panel() ? 2U : 0U) | (inspector_shown() ? 4U : 0U);
+}
+
+//=============================================================================================================
+
 bool WorkbenchShell::layout_popover_open() const
 {
     return m_arrangeOpen;

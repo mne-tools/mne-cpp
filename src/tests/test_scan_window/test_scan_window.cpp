@@ -876,6 +876,25 @@ void TestScanWindow::startsTheServiceAndShowsTheWelcome()
     const std::vector<MenuItemDescription> menus = m_window->menus();
     MNE_VERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
     MNE_VERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "View"; }));
+    // The View menu names the inspector with its shortcut and a check mark of its state; closed, the entry opens it again
+    const auto inspector_entry = [this]() {
+        for (const MenuItemDescription& menu : m_window->menus()) {
+            for (const MenuItemDescription& item : menu.children) {
+                if (item.id == "panel.inspector") {
+                    return std::optional<MenuItemDescription>(item);
+                }
+            }
+        }
+        return std::optional<MenuItemDescription>();
+    };
+    MNE_VERIFY(inspector_entry() && inspector_entry()->checkable && inspector_entry()->label == "Inspector" && inspector_entry()->shortcut == "Ctrl+Alt+I");
+    const bool open = m_window->shell().inspector_shown();
+    MNE_COMPARE(inspector_entry()->checked, open);
+    m_window->trigger("panel.inspector");
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->shell().inspector_shown() != open; }, 5s));
+    MNE_COMPARE(inspector_entry()->checked, !open);
+    m_window->trigger("panel.inspector");
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->shell().inspector_shown() == open; }, 5s));
     const std::optional<Image> welcome = m_window->screenshot({}, 1280, 800, 1.0);
     MNE_VERIFY(welcome.has_value());
     MNE_COMPARE(welcome->width, 1280);

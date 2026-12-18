@@ -1059,6 +1059,32 @@ void test_window_layout(const std::filesystem::path& dir)
         frame.trigger("panel.inspector");
         const CommandOutcome opened = application.run("ui.inspector.toggle", JSONObject{{"shown", true}});
         CHECK(opened && (*opened)["shown"].to_bool() && !(*opened)["closed"].to_bool(true) && (*opened)["mode"].to_string() == "always");
+        // Closed, the inspector comes back by each of its ways: its toggle in the title bar, its shortcut and its entry
+        // in the View menu, whose check mark follows it (the host is asked for new menus when it changes)
+        int menusChanged = 0;
+        frame.set_host(ApplicationHostHooks{.menus_changed = [&menusChanged]() { ++menusChanged; }, .close = {}});
+        const auto inspector_checked = [&frame]() {
+            const std::vector<MenuItemDescription> menus = frame.menus();
+            const MenuItemDescription* item = find_item(menus, "ui.inspector.toggle");
+            CHECK(item != nullptr && item->checkable && item->label == "Inspector" && item->shortcut == "Ctrl+Alt+I");
+            return item != nullptr && item->checked;
+        };
+        for (int way = 0; way < 3; ++way) {
+            CHECK(application.run("ui.inspector.toggle", JSONObject{{"shown", false}}).has_value() && !frame.shell().inspector_shown());
+            const int before = menusChanged;
+            frame.update(steady_now_ms());
+            CHECK(menusChanged == before + 1 && !inspector_checked());
+            if (way == 0) {
+                frame.trigger("panel.inspector");
+            } else if (way == 1) {
+                frame.shell().handle_key(KeyEvent{.key = Key::Character, .character = U'I', .modifiers = Modifier::Ctrl | Modifier::Alt});
+            } else {
+                frame.trigger("ui.inspector.toggle");
+            }
+            CHECK(frame.shell().inspector_shown() && !frame.shell().inspector_closed());
+            frame.update(steady_now_ms());
+            CHECK(menusChanged == before + 2 && inspector_checked());
+        }
         frame.trigger("arrange.inspector_mode.hidden");
         frame.shell().set_inspector("Pick", {section}, true);
         CHECK(!frame.shell().inspector_shown() && application.history().undo_label() == "Inspector hidden");
@@ -1076,6 +1102,26 @@ void test_window_layout(const std::filesystem::path& dir)
         CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the side panel");
         CHECK(application.run("edit.undo").has_value() && !frame.shell().side_collapsed());
         CHECK(application.run("ui.sidebar.toggle", JSONObject{{"shown", false}}).has_value() && frame.shell().side_collapsed());
+        // Collapsed, it comes back by its toggle, its shortcut and its View menu entry, which is checked while it is open
+        const auto side_checked = [&frame]() {
+            const std::vector<MenuItemDescription> menus = frame.menus();
+            const MenuItemDescription* item = find_item(menus, "ui.sidebar.toggle");
+            CHECK(item != nullptr && item->checkable && item->enabled && item->label == "Side Panel" && item->shortcut == "Ctrl+Alt+S");
+            return item != nullptr && item->checked;
+        };
+        for (int way = 0; way < 3; ++way) {
+            CHECK(frame.shell().side_collapsed() && !side_checked());
+            if (way == 0) {
+                frame.trigger("panel.side_panel");
+            } else if (way == 1) {
+                frame.shell().handle_key(KeyEvent{.key = Key::Character, .character = U'S', .modifiers = Modifier::Ctrl | Modifier::Alt});
+            } else {
+                frame.trigger("ui.sidebar.toggle");
+            }
+            CHECK(!frame.shell().side_collapsed() && side_checked());
+            CHECK(application.run("ui.sidebar.toggle", JSONObject{{"shown", false}}).has_value());
+        }
+        frame.set_host({});
         layout.enter("two");
         CHECK(!frame.shell().side_collapsed());
         layout.enter("one");

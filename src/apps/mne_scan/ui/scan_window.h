@@ -382,6 +382,7 @@ private:
     viz::Theme m_theme;
     viz::TileWorkspace m_workspace;
     viz::WorkbenchShell m_shell;
+    mutable unsigned m_panelMenuState = 0; // WorkbenchShell::panel_menu_state() of the menus the host shows
     viz::WindowLayout m_windowLayout;
     std::unique_ptr<viz::WorkbenchRoot> m_root;
     std::unique_ptr<viz::FontTextMetrics> m_metrics;

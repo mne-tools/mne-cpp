@@ -450,6 +450,9 @@ void ApplicationFrame::update(std::int64_t now_ms)
     }
     if (m_commandsChanged->load()) {
         refresh_commands();
+    } else if (m_shell.panel_menu_state() != m_panelMenuState && m_host.menus_changed) {
+        // The View menu's check marks of the panels follow them
+        m_host.menus_changed();
     }
     // Without a window no host ticks the chrome: panels slide in all the same, so ui.screenshot shows them at rest
     if (m_options.host == "headless") {
@@ -706,7 +709,10 @@ void ApplicationFrame::close_window()
 
 std::vector<MenuItemDescription> ApplicationFrame::menus() const
 {
-    return m_commands.menus();
+    std::vector<MenuItemDescription> menus = m_commands.menus();
+    m_shell.mark_panel_menu_items(menus);
+    m_panelMenuState = m_shell.panel_menu_state();
+    return menus;
 }
 
 //=============================================================================================================

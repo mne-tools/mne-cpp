@@ -378,6 +378,10 @@ void ScanWindow::update(std::int64_t now_ms)
         }
         update_chrome();
     }
+    if (m_shell.panel_menu_state() != m_panelMenuState && m_host.menus_changed) {
+        // The View menu's check marks of the panels follow them
+        m_host.menus_changed();
+    }
     m_link.drain([this](const ScanServiceLink::Notification& notification) { on_notification(notification); });
     if (m_registryDirty && m_now - m_registryRequested > 300) {
         refresh_registry();
@@ -1421,6 +1425,10 @@ void ScanWindow::build_window_commands()
         command("layout.rtfmri", "Layout: Real-time fMRI", "Layouts", "", "", Icon::Grid, "View/Layout/Real-time fMRI"),
         command("layout.fnirs", "Layout: fNIRS", "Layouts", "", "", Icon::Grid, "View/Layout/fNIRS"),
         command("layout.fus", "Layout: Functional ultrasound", "Layouts", "", "", Icon::Grid, "View/Layout/Functional Ultrasound"),
+        command("panel.side_panel", "Toggle side panel", "Layouts", std::string(WorkbenchShell::side_panel_shortcut), "The panel at the left", Icon::PanelLeft,
+                "View/Side Panel"),
+        command("panel.inspector", "Toggle inspector", "Layouts", std::string(WorkbenchShell::inspector_shortcut), "The panel at the right", Icon::PanelRight,
+                "View/Inspector"),
         command("theme.toggle", m_theme.is_dark ? "Switch to Light" : "Switch to Dark", "Display", "", "Low glare for dim rooms", m_theme.is_dark ? Icon::Sun : Icon::Moon,
                 "View/Toggle Theme"),
         command("device.impedances", "Measure impedances", "Devices", "", "Not while acquiring", Icon::Target, ""),
@@ -1470,7 +1478,10 @@ void ScanWindow::update_palette_and_menus()
 
 std::vector<MenuItemDescription> ScanWindow::menus() const
 {
-    return m_commands.menus();
+    std::vector<MenuItemDescription> menus = m_commands.menus();
+    m_shell.mark_panel_menu_items(menus);
+    m_panelMenuState = m_shell.panel_menu_state();
+    return menus;
 }
 
 //=============================================================================================================

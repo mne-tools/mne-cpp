@@ -23,6 +23,7 @@
 #include "command_palette.h"
 #include "hit_regions.h"
 #include "icons.h"
+#include "popup_menu.h"
 #include "surface_compositor.h"
 #include "tile_workspace.h"
 #include <mne/viz/figures/text_metrics.h>
@@ -730,6 +731,21 @@ public:
 
     /** @return The heading of the side panel the application shows; empty for none. @since 3.0.0 */
     [[nodiscard]] const std::string& side_panel_title() const;
+
+    //=========================================================================================================
+    /**
+     * Gives the View menu's entries of the panels (the commands ui.sidebar.toggle and ui.inspector.toggle, or the
+     * commands of their toggles in the title bar, panel.side_panel and panel.inspector) the check mark of their panel, as the toggles in the title bar show it; the side panel's entry is disabled while the step
+     * shows none. A window asks for new menus when panel_menu_state() changes.
+     *
+     * @param[in, out] menus    The window's menus, e.g. CommandModel::menus().
+     *
+     * @since 3.0.0
+     */
+    void mark_panel_menu_items(std::vector<MenuItemDescription>& menus) const;
+
+    /** @return What the panels' menu entries show (mark_panel_menu_items()), as bits that change with it. @since 3.0.0 */
+    [[nodiscard]] unsigned panel_menu_state() const;
 
     //=========================================================================================================
     /**

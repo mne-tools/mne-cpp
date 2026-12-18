@@ -609,7 +609,7 @@ void WindowEndpoint::register_commands()
         .id = "ui.inspector.toggle",
         .label = "Toggle inspector",
         .group = "Layout",
-        .menu_path = "View/Toggle Inspector",
+        .menu_path = "View/Inspector",
         .default_shortcut = std::string(WorkbenchShell::inspector_shortcut),
         .description = "Closes the inspector at the right or opens it again, as its toggle in the title bar does; with \"shown\" sets it. Closed, it stays "
                        "closed in every step and mode until opened again, also when something is picked; kept in the person's settings. Undoable.",
@@ -637,7 +637,7 @@ void WindowEndpoint::register_commands()
         .id = "ui.sidebar.toggle",
         .label = "Toggle side panel",
         .group = "Layout",
-        .menu_path = "View/Toggle Side Panel",
+        .menu_path = "View/Side Panel",
         .default_shortcut = std::string(WorkbenchShell::side_panel_shortcut),
         .description = "Collapses the side panel at the left or opens it again, as its toggle in the title bar or a click on its active rail entry does; with "
                        "\"shown\" sets it. The step keeps it so. Undoable.",
