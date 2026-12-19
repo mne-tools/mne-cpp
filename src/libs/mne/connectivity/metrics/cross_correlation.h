@@ -10,25 +10,19 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     January 2018
- * @brief    Time-lagged cross-correlation between every channel pair, computed via the inverse FFT of the cross-spectrum.
+ * @brief    Peak normalised cross-correlation between every channel pair, the mean over the trials.
  *
- * For two zero-mean signals @c x and @c y the cross-correlation is
+ * For two signals @c x and @c y of a trial, their means removed, the normalised cross-correlation at lag @c tau is
  *
- *   c_{xy}(tau) = E[ x[t] * y[t + tau] ]
+ *   r_{xy}(tau) = sum_t x[t + tau] * y[t] / (||x|| * ||y||),
  *
- * which by the Wiener-Khinchin theorem equals the inverse Fourier
- * transform of the cross-spectrum @c S_{xy}(f). This implementation
- * therefore reuses the DPSS-tapered FFTs computed by the spectral metrics
- * and runs an @c IFFT on @c S_{xy} to obtain @c c_{xy}(tau) for all lags
- * in @c [-Nfft/2, Nfft/2); the edge weight stored on the @ref mne::ConnectivityNetwork is
- * the maximum absolute correlation over the lag axis, which gives a
- * lag-robust scalar similarity measure suitable for detecting delayed
- * coupling that zero-lag @ref mne::Correlation would miss.
+ * scipy.signal.correlate(x, y, mode="full") divided by the norms (MATLAB's xcorr(x, y, "coeff")), in [-1, 1] and 1 at
+ * lag 0 of a signal with itself. The edge weight stored on the @ref mne::ConnectivityNetwork is the peak of |r_{xy}|
+ * over all lags, averaged over the trials: a measure in [0, 1] that, unlike the zero-lag @ref mne::Correlation, also
+ * finds delayed or inverted coupling. It has no counterpart in MNE-Python or mne-connectivity.
  *
- * Like @ref mne::Correlation this is a broadband time-domain estimator with no
- * rejection of volume conduction or common-reference mixing; the lag at
- * which the maximum occurs can however be inspected separately and used
- * as a coarse conduction-delay estimate.
+ * Like @ref mne::Correlation this is a broadband time-domain estimator with no rejection of volume conduction or
+ * common-reference mixing: band-pass the data first for a band.
  */
 
 #ifndef CONNECTIVITY_CROSS_CORRELATION_H
@@ -49,13 +43,6 @@
 #include <Eigen/Core>
 
 //=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <utility>
-#include <mutex>
-
-//=============================================================================================================
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
@@ -74,16 +61,11 @@ class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
- * Computes the time-lagged cross-correlation between every channel pair via
- * the inverse FFT of the DPSS-tapered cross-spectrum, and reduces it to
- * the maximum absolute correlation over the lag axis.
+ * Computes the peak over all lags of the absolute normalised cross-correlation of every channel pair of each trial,
+ * scipy.signal.correlate(x, y, mode="full") of the demeaned rows divided by their norms, and averages it over the
+ * trials. Per-trial computations run on the global @ref mne::ThreadPool.
  *
- * Per-trial computations run on the global @ref mne::ThreadPool
- * and are accumulated under a single mutex. The estimator is broadband
- * and does not reject zero-lag mixing, but - unlike @ref Correlation -
- * is sensitive to delayed coupling because the lag axis is searched.
- *
- * @brief Time-lagged cross-correlation estimator; broadband, sensitive to delayed coupling.
+ * @brief Peak normalised cross-correlation (MATLAB's xcorr "coeff"); broadband, sensitive to delayed coupling.
  *
  * @snippet ex_connectivity_metrics/main.cpp cross_correlation_calculate
  */
@@ -109,21 +91,13 @@ public:
 protected:
     //=========================================================================================================
     /**
-     * Calculates the connectivity matrix for a given input data matrix based on the cross correlation coefficient.
+     * Calculates the peak absolute normalised cross-correlation of every pair of rows of a trial.
      *
-     * @param[in]   inputData           The input data.
-     * @param[out]   matDist             The sum of all edge weights.
-     * @param[in]   mutex               The mutex used to safely access matDist.
-     * @param[in]   iNfft               The FFT length.
-     * @param[in]   tapers              The taper information.
-     * @param[in] keepTrialData         Whether to keep the tapered spectra and cross-spectra of the trial.
+     * @param[in] inputData      The trial.
+     *
+     * @return                   The peaks, rows x rows; 0 for a constant row.
      */
-    static void compute(ConnectivityData::IntermediateTrialData& inputData,
-                        Eigen::MatrixXd& matDist,
-                        std::mutex& mutex,
-                        int iNfft,
-                        const std::pair<Eigen::MatrixXd, Eigen::VectorXd>& tapers,
-                        bool keepTrialData);
+    static Eigen::MatrixXd compute(const ConnectivityData::IntermediateTrialData& inputData);
 };
 
 //=============================================================================================================

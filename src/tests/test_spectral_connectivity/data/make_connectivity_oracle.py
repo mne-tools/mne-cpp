@@ -17,6 +17,15 @@ connectivity_oracle.json holds, per method, the mean over the 902 frequencies, w
 ConnectivityNetwork of the pair holds, and the largest difference per frequency from the reference files of
 mne-cpp-test-data/Result/Connectivity, which an earlier MNE-Python computed.
 
+MNE-CPP's XCOR, the peak over the lags of the absolute normalised cross-correlation averaged over the trials, has no
+counterpart in mne-connectivity; its closed form is scipy's:
+
+    np.mean([np.max(np.abs(scipy.signal.correlate(x - x.mean(), y - y.mean(), "full")))
+             / (np.linalg.norm(x - x.mean()) * np.linalg.norm(y - y.mean())) for x, y in data])
+
+(the reference file ref_spectral_connectivity_xcor.txt of mne-cpp-test-data is of MNE-CPP's earlier XCOR, the
+convolution of the tapered spectra without normalisation, and is not used).
+
 Run from this directory with the pinned reference environment, mne-connectivity 0.9.0 (the version
 doc/parity/mne_python_parity.json pins; e.g. ``pip install --no-deps mne-connectivity==0.9.0 xarray``) and the
 MNE-CPP test data in resources/data/mne-cpp-test-data: python make_connectivity_oracle.py
@@ -28,6 +37,7 @@ import warnings
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import correlate
 
 import mne
 
@@ -65,6 +75,12 @@ def main():
         reference = np.loadtxt(DATA / "Result" / "Connectivity" / f"ref_spectral_connectivity_{suffix}.txt")
         oracle["methods"][method] = {"mean": float(values.mean()), "n_freqs": int(values.size),
                                      "max_abs_diff_to_reference_file": float(np.max(np.abs(values - reference)))}
+    peaks = []
+    for x, y in data:
+        x = x - x.mean()
+        y = y - y.mean()
+        peaks.append(np.max(np.abs(correlate(x, y, mode="full"))) / (np.linalg.norm(x) * np.linalg.norm(y)))
+    oracle["xcorr_peak"] = {"mean": float(np.mean(peaks)), "first_trial": float(peaks[0])}
     (HERE / "connectivity_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8")
 
 

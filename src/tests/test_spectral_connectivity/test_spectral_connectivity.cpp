@@ -313,37 +313,13 @@ void TestSpectralConnectivity::spectralConnectivityWPLI2()
 
 void TestSpectralConnectivity::spectralConnectivityXCOR()
 {
-    //*********************************************************************************************************
-    // Compute Connectivity
-    //*********************************************************************************************************
-
-    std::string outputResultFile("ref_spectral_connectivity_xcorr.txt");
+    // The peak over the lags of the absolute normalised cross-correlation, the mean over the trials: scipy's closed
+    // form (make_connectivity_oracle.py), as mne-connectivity has none
     ConnectivityNetwork network = CrossCorrelation::calculate(m_connectivitySettings);
-    m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
-    mne::write_matrix(network.connectivity_matrix(), outputResultFile);
-
-    //*********************************************************************************************************
-    // Load Results As Reference
-    //*********************************************************************************************************
-
-    MatrixXd refConnectivity;
-    std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_xcor.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity(0, 1);
-
-    //*********************************************************************************************************
-    // Compare Connectivity
-    //*********************************************************************************************************
-
-    compareConnectivity();
-
-    //*********************************************************************************************************
-    // Cleanup
-    //*********************************************************************************************************
-
-    if (std::filesystem::exists(mne::path_from_utf8(outputResultFile))) {
-        std::filesystem::remove(mne::path_from_utf8(outputResultFile));
-    }
+    const double actual = network.connectivity_matrix()(0, 1);
+    const double expected = m_oracle["xcorr_peak"].to_object()["mean"].to_double();
+    std::printf("xcorr_peak: MNE-CPP %.17g, scipy %.17g\n", actual, expected);
+    MNE_VERIFY2(std::fabs(actual - expected) < kTolerance, "xcorr_peak");
 }
 
 //=============================================================================================================

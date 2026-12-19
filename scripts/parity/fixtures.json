@@ -897,7 +897,7 @@
         "src/tests/test_spectral_connectivity/data/make_connectivity_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_spectral_connectivity/data/connectivity_oracle.json": "fdc3b9e27bca4d9d71016f5101cbbb0e9e410a674aa323961cb7d3bbb3d33ac3"
+        "src/tests/test_spectral_connectivity/data/connectivity_oracle.json": "0b3d703dd35fd62dada61775d21ee9bdaf88c190f0ea2c2b1dac1de928f36a50"
       }
     },
     "test_stats_covariance_estimation": {

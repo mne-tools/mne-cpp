@@ -9,7 +9,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     January 2018
- * @brief    Implementation of @ref mne::CrossCorrelation - lag-resolved cross-correlation between every channel pair, computed via the inverse FFT of the DPSS-tapered cross-spectrum.
+ * @brief    Implementation of @ref mne::CrossCorrelation - the peak absolute normalised cross-correlation of every channel pair, the mean over the trials.
  */
 
 //=============================================================================================================
@@ -34,7 +34,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -66,44 +66,20 @@ ConnectivityNetwork CrossCorrelation::calculate(ConnectivityData& connectivitySe
         return finalNetwork;
     }
 
-    if (!connectivitySettings.keeps_trial_data()) {
-        connectivitySettings.clearIntermediateData();
-    }
-
     finalNetwork.set_sampling_frequency(connectivitySettings.getSamplingFrequency());
 
-    //Create nodes
-    int rows = connectivitySettings.at(0).matData.rows();
+    const int rows = static_cast<int>(connectivitySettings.at(0).matData.rows());
     add_nodes(finalNetwork, rows, connectivitySettings.getNodePositions());
 
-    // Generate tapers
-    int iSignalLength = connectivitySettings.at(0).matData.cols();
-    int iNfft = connectivitySettings.getFFTSize();
-
-    std::pair<MatrixXd, VectorXd> tapers = connectivitySettings.tapers(iSignalLength);
-
-    // Compute the cross correlation in parallel
-    std::mutex mutex;
-    MatrixXd matDist;
-
-    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
-        compute(inputData,
-                matDist,
-                mutex,
-                iNfft,
-                tapers,
-                connectivitySettings.keeps_trial_data());
-    };
-    // Calculate connectivity matrix over epochs and average afterwards
-    auto& items = connectivitySettings.getTrialData();
-    ThreadPool::global().parallel_for(0, items.size(), [&](std::size_t k) { computeLambda(items[k]); });
-
-    matDist /= connectivitySettings.size();
-    //Add edges to network
-    int j = 0;
+    const std::vector<MatrixXd> trialMatrices = ThreadPool::global().parallel_map(connectivitySettings.getTrialData(), compute);
+    MatrixXd matDist = MatrixXd::Zero(rows, rows);
+    for (const MatrixXd& trialMatrix : trialMatrices) {
+        matDist += trialMatrix;
+    }
+    matDist /= static_cast<double>(connectivitySettings.size());
 
     for (int i = 0; i < matDist.rows(); ++i) {
-        for (j = i; j < matDist.cols(); ++j) {
+        for (int j = i; j < matDist.cols(); ++j) {
             finalNetwork.add_edge(NetworkEdge(i, j, MatrixXd::Constant(1, 1, matDist(i, j))));
         }
     }
@@ -112,84 +88,41 @@ ConnectivityNetwork CrossCorrelation::calculate(ConnectivityData& connectivitySe
 
 //=============================================================================================================
 
-void CrossCorrelation::compute(ConnectivityData::IntermediateTrialData& inputData,
-                               MatrixXd& matDist,
-                               std::mutex& mutex,
-                               int iNfft,
-                               const std::pair<MatrixXd, VectorXd>& tapers,
-                               bool keepTrialData)
+MatrixXd CrossCorrelation::compute(const ConnectivityData::IntermediateTrialData& inputData)
 {
-    // Calculate tapered spectra if not available already
-    RowVectorXd vecInputFFT, rowData;
-    RowVectorXcd vecResultFreq;
-
+    const Index rows = inputData.matData.rows();
+    const Index samples = inputData.matData.cols();
+    MatrixXd peaks = MatrixXd::Zero(rows, rows);
+    if (rows == 0 || samples == 0) {
+        return peaks;
+    }
+    // Zero padded to at least 2 n - 1 samples: the circular correlation of the spectra is the linear one at every lag
+    Index nfft = 1;
+    while (nfft < 2 * samples - 1) {
+        nfft *= 2;
+    }
     FFT<double> fft;
     fft.SetFlag(fft.HalfSpectrum);
-
-    int i = 0, j = 0;
-    int iNRows = inputData.matData.rows();
-
-    // Calculate tapered spectra if not available already
-    // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
-    if (inputData.vecTapSpectra.empty()) {
-        int iNFreqs = int(floor(iNfft / 2.0)) + 1;
-        MatrixXcd matTapSpectrum(tapers.first.rows(), iNFreqs);
-
-        for (i = 0; i < iNRows; ++i) {
-            // Substract mean
-            rowData.array() = inputData.matData.row(i).array() - inputData.matData.row(i).mean();
-
-            // Calculate tapered spectra
-            for (j = 0; j < tapers.first.rows(); j++) {
-                // Zero padd if necessary. The zero padding in Eigen's FFT is only working for column vectors.
-                if (rowData.cols() < iNfft) {
-                    vecInputFFT.setZero(iNfft);
-                    vecInputFFT.block(0, 0, 1, rowData.cols()) = rowData.cwiseProduct(tapers.first.row(j));
-                    ;
-                } else {
-                    vecInputFFT = rowData.cwiseProduct(tapers.first.row(j));
-                }
-
-                // FFT for freq domain returning the half spectrum and multiply taper weights
-                fft.fwd(vecResultFreq, vecInputFFT, iNfft);
-                matTapSpectrum.row(j) = vecResultFreq * tapers.second(j);
+    std::vector<VectorXcd> spectra(static_cast<std::size_t>(rows));
+    VectorXd norms(rows);
+    VectorXd padded = VectorXd::Zero(nfft);
+    for (Index i = 0; i < rows; ++i) {
+        padded.head(samples) = (inputData.matData.row(i).array() - inputData.matData.row(i).mean()).matrix().transpose();
+        norms(i) = padded.head(samples).norm();
+        fft.fwd(spectra[static_cast<std::size_t>(i)], padded);
+    }
+    VectorXd lags;
+    for (Index i = 0; i < rows; ++i) {
+        for (Index j = i; j < rows; ++j) {
+            const double denom = norms(i) * norms(j);
+            if (!(denom > 0.0)) {
+                continue;
             }
-
-            inputData.vecTapSpectra.push_back(matTapSpectrum);
+            const VectorXcd cross = spectra[static_cast<std::size_t>(i)].cwiseProduct(spectra[static_cast<std::size_t>(j)].conjugate());
+            fft.inv(lags, cross, nfft);
+            peaks(i, j) = lags.cwiseAbs().maxCoeff() / denom;
+            peaks(j, i) = peaks(i, j);
         }
     }
-    // Perform multiplication and transform back to time domain to find max XCOR coefficient
-    // Note that the result in time domain is mirrored around the center of the data (compared to Matlab)
-    MatrixXd matDistTrial = MatrixXd::Zero(iNRows, iNRows);
-    RowVectorXcd vecResultXCor;
-    int idx = 0;
-    double denom = tapers.second.sum();
-
-    for (i = 0; i < std::ssize(inputData.vecTapSpectra); ++i) {
-        vecResultFreq = inputData.vecTapSpectra.at(i).colwise().sum() / denom;
-
-        for (j = i; j < std::ssize(inputData.vecTapSpectra); ++j) {
-            vecResultXCor = vecResultFreq.cwiseProduct(inputData.vecTapSpectra.at(j).colwise().sum() / denom);
-
-            fft.inv(vecInputFFT, vecResultXCor, iNfft);
-
-            vecInputFFT.maxCoeff(&idx);
-
-            matDistTrial(i, j) = vecInputFFT(idx);
-        }
-    }
-    // Sum up weights
-    {
-        const std::lock_guard lock(mutex);
-
-        if (matDist.rows() != matDistTrial.rows() || matDist.cols() != matDistTrial.cols()) {
-            matDist.resize(matDistTrial.rows(), matDistTrial.cols());
-            matDist.setZero();
-        }
-
-        matDist += matDistTrial;
-    }
-    if (!keepTrialData) {
-        inputData.vecTapSpectra.clear();
-    }
+    return peaks;
 }

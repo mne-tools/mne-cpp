@@ -40,5 +40,9 @@
    "n_freqs": 902,
    "max_abs_diff_to_reference_file": 3.7492231541591536e-13
   }
+ },
+ "xcorr_peak": {
+  "mean": 0.3501530028037231,
+  "first_trial": 0.391856915049147
  }
 }

@@ -18,6 +18,7 @@
 #include <mne/connectivity/metrics/mvar_model.h>
 #include <mne/connectivity/metrics/weighted_phase_lag_index.h>
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <string_view>
@@ -297,6 +298,43 @@ public:
 
         std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         MNE_COMPARE(networks.size(), 1);
+
+        // The peak over every lag of |sum_t x[t + tau] y[t]| / (|x| |y|) of the demeaned rows (scipy.signal.correlate
+        // "full"), the mean over the trials
+        MatrixXd expected = MatrixXd::Zero(4, 4);
+        for (int t = 0; t < settings.size(); ++t) {
+            const MatrixXd c = settings.at(t).matData.colwise() - settings.at(t).matData.rowwise().mean();
+            const Eigen::Index n = c.cols();
+            for (int i = 0; i < 4; ++i) {
+                for (int j = 0; j < 4; ++j) {
+                    double peak = 0.0;
+                    for (Eigen::Index lag = -(n - 1); lag < n; ++lag) {
+                        double sum = 0.0;
+                        for (Eigen::Index k = std::max<Eigen::Index>(0, -lag); k < std::min<Eigen::Index>(n, n - lag); ++k) {
+                            sum += c(i, k + lag) * c(j, k);
+                        }
+                        peak = std::max(peak, std::abs(sum));
+                    }
+                    expected(i, j) += peak / (c.row(i).norm() * c.row(j).norm()) / settings.size();
+                }
+            }
+        }
+        const MatrixXd actual = networks.front().connectivity_matrix(EdgeSet::full, false);
+        for (int i = 0; i < 4; ++i) {
+            for (int j = i + 1; j < 4; ++j) {
+                MNE_VERIFY2(std::abs(actual(i, j) - expected(i, j)) < 1e-12, std::format("XCOR({},{}) {} vs {}", i, j, actual(i, j), expected(i, j)));
+            }
+        }
+        // A delayed and inverted copy is found at its lag
+        ConnectivityData delayed;
+        MatrixXd pair = MatrixXd::Zero(2, 200);
+        pair.row(0) = RowVectorXd::Random(200);
+        pair.row(1).tail(190) = -pair.row(0).head(190);
+        delayed.append(pair);
+        delayed.append(pair);
+        delayed.setConnectivityMethods({"XCOR"});
+        const double copy = compute_connectivity(delayed).front().connectivity_matrix()(0, 1);
+        MNE_VERIFY2(copy > 0.9 && copy <= 1.0, std::format("XCOR of a delayed inverted copy {}", copy));
     }
 
     void testCalculateCoherence()
