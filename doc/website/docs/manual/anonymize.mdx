@@ -126,7 +126,9 @@ channel and agents run the same code:
 | `anonymize.log`, `anonymize.status` | The log; the session in short |
 
 [The command reference](anonymize-commands.mdx) lists every command with its menu, parameters and defaults, generated
-from the registry.
+from the registry. The workflow scenario `mne-anonymize/anonymize-files` (in `src/tests/workflows`) anonymizes three
+recordings in one batch in Central European time, shifted back by 140 days across a change of the clocks, and checks
+every field of the written files against `mne.io.anonymize_info`.
 
 `mne_anonymize_gui --headless --control` serves these commands without a window over the control channel.
 The MCP gateway [`mne_mcp`](../development/automation-architecture.mdx) offers them as the tool

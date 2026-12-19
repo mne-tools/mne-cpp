@@ -1,0 +1,66 @@
+{
+ "mne_version": "1.13.2",
+ "daysback": 140,
+ "phi": {
+  "input": {
+   "measurement.date": "2021-03-04 05:06:07 UTC",
+   "measurement.utc_offset": "+01:00",
+   "measurement.experimenter": "Dr. Alice Example",
+   "measurement.other_dates": "2021-03-04 04:00:00 UTC",
+   "device.helium_guid": "0123-abcd",
+   "subject.id": "7",
+   "subject.his_id": "HIS-12345",
+   "subject.first_name": "Jane",
+   "subject.middle_name": "Quinn",
+   "subject.last_name": "Doe",
+   "subject.birthday": "1985-06-07",
+   "subject.sex": "female",
+   "subject.hand": "left",
+   "subject.weight": "61.5",
+   "subject.height": "172",
+   "project.id": "42",
+   "project.name": "Secret project",
+   "device.serial": "SN-0815",
+   "device.site": "Example Hospital"
+  },
+  "anonymized": {
+   "measurement.date": "2020-10-15 05:06:07 UTC",
+   "measurement.utc_offset": null,
+   "measurement.experimenter": "mne_anonymize",
+   "measurement.other_dates": "2020-10-15 04:00:00 UTC",
+   "device.helium_guid": "mne_anonymize",
+   "subject.id": "0",
+   "subject.his_id": "0",
+   "subject.first_name": "mne_anonymize",
+   "subject.middle_name": "mne_anonymize",
+   "subject.last_name": "mne_anonymize",
+   "subject.birthday": "1985-01-18",
+   "subject.sex": "unknown",
+   "subject.hand": "unknown",
+   "subject.weight": "0",
+   "subject.height": "0",
+   "project.id": "0",
+   "project.name": "mne_anonymize",
+   "device.serial": "mne_anonymize",
+   "device.site": "mne_anonymize"
+  }
+ },
+ "sample": {
+  "input": {
+   "measurement.date": "2002-12-03 19:01:10 UTC",
+   "measurement.utc_offset": null,
+   "measurement.experimenter": "MEG",
+   "subject.hand": null,
+   "project.id": "1",
+   "project.name": "test"
+  },
+  "anonymized": {
+   "measurement.date": "2002-07-16 19:01:10 UTC",
+   "measurement.utc_offset": null,
+   "measurement.experimenter": "mne_anonymize",
+   "subject.hand": null,
+   "project.id": "0",
+   "project.name": "mne_anonymize"
+  }
+ }
+}
