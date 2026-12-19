@@ -1000,7 +1000,7 @@ void BrowseWindow::build_projector_form()
         }
         if (const bool* on = std::get_if<bool>(&*value)) {
             const int projector = std::atoi(key.substr(5).c_str());
-            m_application.post([this, projector, on = *on]() { run("browse.proj.toggle", JSONObject{{"index", projector}, {"on", on}}); });
+            m_application.post([this, projector, enabled = *on]() { run("browse.proj.toggle", JSONObject{{"index", projector}, {"on", enabled}}); });
         }
     });
     auto view = std::make_unique<FormView>(*form, panel_theme(m_theme));
@@ -1244,9 +1244,9 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
                 run("browse.proj.toggle", JSONObject{{"index", std::atoi(key.substr(5).c_str())}, {"on", *std::get_if<bool>(&*value)}});
             } else if (key == "proj.eeg") {
                 run("browse.proj.eeg_reference");
-            } else if (const std::optional<JSONObject> params = filter_form_params(key, value, m_session)) {
+            } else if (const std::optional<JSONObject> filterParams = filter_form_params(key, value, m_session)) {
                 // A change the session cannot realise stays in the panel with its reason
-                const CommandOutcome done = m_application.run("browse.filter", *params);
+                const CommandOutcome done = m_application.run("browse.filter", *filterParams);
                 m_filterError = done ? std::string() : done.error().message;
                 if (!done) {
                     m_frame.notify("Filter not changed", done.error().message, StatusSeverity::Negative);
