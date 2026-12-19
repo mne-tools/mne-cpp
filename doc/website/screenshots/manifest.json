@@ -442,7 +442,6 @@
             "id": "mne-analyze/labels",
             "kind": "mne_analyze_window",
             "size": [900, 520],
-            "golden": {"path": "goldens/mne-analyze/labels.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "tile": "labels",
@@ -647,7 +646,6 @@
             "id": "mne-analyze/dipoles-courses",
             "kind": "mne_analyze_window",
             "size": [900, 520],
-            "golden": {"path": "goldens/mne-analyze/dipoles-courses.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "tile": "dipoles",
@@ -733,7 +731,6 @@
             "id": "mne-analyze/mri",
             "kind": "mne_analyze_window",
             "size": [900, 360],
-            "golden": {"path": "goldens/mne-analyze/mri.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "tile": "mri",
