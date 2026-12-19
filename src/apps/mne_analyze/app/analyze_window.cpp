@@ -415,7 +415,10 @@ void AnalyzeWindow::report_failure(const std::string& id, const CommandError& er
         offer(toast, "analyze.evoked.eeg_reference", JSONObject{});
         return;
     }
-    m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+    // The command's name as the person sees it on its button or in the menu
+    const RegistryCommand* command = m_frame.commands().find(id);
+    const std::string label = command != nullptr && !command->label.empty() ? command->label : id;
+    m_frame.notify(std::format("{} failed", label), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
 }
 
 //=============================================================================================================
@@ -1251,6 +1254,20 @@ void AnalyzeWindow::read_view_form()
     m_viewForm->set_value("analyze.view.surface", view.surface);
     m_viewForm->set_value("analyze.view.hemisphere", view.hemisphere);
     m_viewForm->set_value("analyze.view.preset", view.preset);
+    // "auto" names the map it stands for now, so picking that map by name visibly changes nothing for a reason
+    if (const SettingField* colormaps = m_viewForm->field("analyze.view.colormap"); colormaps != nullptr) {
+        std::vector<SettingChoice> choices = colormaps->choices;
+        const AnalyzeEstimate* estimate = m_session.estimate();
+        const bool negative = estimate != nullptr && estimate->stc.data.size() > 0 && estimate->stc.data.minCoeff() < 0.0;
+        for (SettingChoice& choice : choices) {
+            if (choice.value == "auto") {
+                choice.label = estimate == nullptr ? std::string("auto") : std::format("auto ({})", viz::auto_source_colormap(negative));
+            }
+        }
+        if (choices != colormaps->choices) {
+            m_viewForm->set_choices("analyze.view.colormap", std::move(choices));
+        }
+    }
     m_viewForm->set_value("analyze.view.colormap", view.colormap);
     m_viewForm->set_value("analyze.view.time", view.time);
     m_viewForm->set_value("analyze.view.condition", std::to_string(view.condition));
