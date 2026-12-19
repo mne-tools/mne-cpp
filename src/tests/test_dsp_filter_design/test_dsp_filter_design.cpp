@@ -43,6 +43,7 @@
 #include <mne/dsp/filter/fir_design.h>
 #include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/raw_processing.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/io/raw_reader.h>
 
 //=============================================================================================================

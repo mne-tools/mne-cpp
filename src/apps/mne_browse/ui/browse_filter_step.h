@@ -21,6 +21,7 @@
 
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================

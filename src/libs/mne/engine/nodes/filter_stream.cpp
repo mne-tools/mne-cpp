@@ -16,6 +16,8 @@
 
 #include "filter_stream.h"
 
+#include <mne/dsp/filter/iir_design.h>
+
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
 
@@ -43,6 +45,9 @@ using namespace Eigen;
 
 namespace
 {
+
+// FilterStream::Parameters::family is value-initialised in the header, where IirFamily is only declared
+static_assert(IirFamily{} == IirFamily::Butterworth);
 
 constexpr std::array<const char*, 4> kTypeNames{"lowpass", "highpass", "bandpass", "bandstop"};
 constexpr std::array<IirFamily, 5> kFamilies{IirFamily::Butterworth, IirFamily::ChebyshevI, IirFamily::ChebyshevII, IirFamily::Elliptic, IirFamily::Bessel};

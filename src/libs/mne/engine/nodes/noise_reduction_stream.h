@@ -26,7 +26,6 @@
 //=============================================================================================================
 
 #include <mne/core/info.h>
-#include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_parameter.h>

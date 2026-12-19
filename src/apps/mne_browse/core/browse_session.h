@@ -28,6 +28,7 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
+#include <mne/dsp/raw_filter.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

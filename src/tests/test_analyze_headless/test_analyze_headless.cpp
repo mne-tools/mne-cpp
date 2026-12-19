@@ -35,6 +35,7 @@
 #include <mne/dsp/channel_interpolation.h>
 #include <mne/dsp/filter/resample.h>
 #include <mne/dsp/raw_processing.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/fwd/fwd.h>
 #include <mne/fwd/surface/head_to_mri_fit.h>
 #include <mne/inv/source_estimate.h>

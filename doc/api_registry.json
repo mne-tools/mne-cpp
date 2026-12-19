@@ -10286,7 +10286,7 @@
     {
       "name": "RawFilter",
       "module": "dsp",
-      "header": "dsp/raw_processing.h",
+      "header": "dsp/raw_filter.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.io.Raw.filter",
@@ -10480,7 +10480,7 @@
     {
       "name": "RawFilterDesign",
       "module": "dsp",
-      "header": "dsp/raw_processing.h",
+      "header": "dsp/raw_filter.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,

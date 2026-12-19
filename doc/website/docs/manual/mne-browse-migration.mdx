@@ -46,7 +46,7 @@ results equal MNE-Python's; the [MNE Browse](browse-raw.mdx) page shows the comp
 
 | 2.x | 3.0 |
 |---|---|
-| `Models/` (raw, event, annotation, average models), `Utils/` (filter operators, session filter) | `BrowseSession` of `src/apps/mne_browse/core` and the raw processing functions of `mne_dsp` (`dsp/raw_processing.h`: `filter_raw`, `cut_epochs`, `average_epochs`, `raw_covariance`, `raw_projectors`, ...) |
+| `Models/` (raw, event, annotation, average models), `Utils/` (filter operators, session filter) | `BrowseSession` of `src/apps/mne_browse/core` and the raw processing functions of `mne_dsp` (`dsp/raw_filter.h`: `filter_raw`; `dsp/raw_processing.h`: `cut_epochs`, `average_epochs`, `raw_covariance`, `raw_projectors`, ...) |
 | `Windows/`, `Views/`, `Delegates/`, `mne_browse.qrc` | `BrowseWindow` and its views (`BrowseTraces`, `BrowseEvokedFigure`, `BrowseTopographyFigure`, `BrowseFilterFigure`, `BrowseCovarianceFigure`) of `src/apps/mne_browse/ui` on `ApplicationFrame` |
 | Signals and slots between windows | The `browse.*` commands of the registry (`BrowseCommands`), with undo through the frame's history |
 | `test_mne_browse_app`, `test_mne_browse_data`, `test_browse_virtual_channels` | `test_browse_core` (against MNE-Python), `test_browse_headless`, `test_browse_window`, the smoke tests `mne_browse_registry`, `mne_browse_headless`, `mne_browse_qt`, `mne_browse_sdl`, and `scripts/parity/check_browse_parity.py` |

@@ -17,7 +17,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
@@ -42,6 +41,8 @@
 
 namespace mne
 {
+
+enum class IirFamily;
 
 //=============================================================================================================
 /**
@@ -68,7 +69,7 @@ public:
         int order = 4;                                    /**< Butterworth order, at least one. */
         double l_freq = 1.0;                              /**< Lower cut-off in Hz: high-pass, band-pass and band-stop. */
         double h_freq = 40.0;                             /**< Upper cut-off in Hz: low-pass, band-pass and band-stop. */
-        IirFamily family = IirFamily::Butterworth;        /**< The prototype: Butterworth, Chebyshev I and II, elliptic, Bessel (since 3.0.0). */
+        IirFamily family{};                               /**< The prototype (iir_design.h): Butterworth (the default), Chebyshev I and II, elliptic, Bessel (since 3.0.0). */
         double rp = 1.0;                                  /**< Pass-band ripple in dB of Chebyshev I and elliptic filters (since 3.0.0). */
         double rs = 40.0;                                 /**< Stop-band attenuation in dB of Chebyshev II and elliptic filters (since 3.0.0). */
         std::vector<int> picks{};                         /**< Rows to filter; empty for every channel that is not a stimulus channel. */

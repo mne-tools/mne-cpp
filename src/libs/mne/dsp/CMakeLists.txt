@@ -14,6 +14,7 @@ set(SOURCES
   projection_reconstruction.cpp
   rank_one_update.cpp
   raw_editing.cpp
+  raw_filter.cpp
   raw_processing.cpp
   recursive_covariance.cpp
   simulate.cpp
@@ -71,6 +72,7 @@ set(HEADERS
   projection_reconstruction.h
   rank_one_update.h
   raw_editing.h
+  raw_filter.h
   raw_processing.h
   recursive_covariance.h
   simulate.h

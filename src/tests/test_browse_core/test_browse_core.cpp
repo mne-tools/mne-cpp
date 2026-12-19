@@ -27,6 +27,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/dsp/raw_processing.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/engine/command_registry.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_dir_node.h>

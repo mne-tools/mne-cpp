@@ -26,6 +26,10 @@
 
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
+#include <mne/dsp/filter/filter_design.h>
+#include <mne/dsp/filter/fir_design.h>
+#include <mne/dsp/filter/iir_design.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================

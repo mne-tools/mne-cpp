@@ -22,6 +22,8 @@
 #include "analyze_session.h"
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
+#include <mne/dsp/filter/filter_design.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/engine/engine.h>
 #include <mne/io/io.h>
 
