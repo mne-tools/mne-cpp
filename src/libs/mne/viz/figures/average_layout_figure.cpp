@@ -134,6 +134,13 @@ AverageLayout AverageLayoutFigure::average_layout() const
 
 //=============================================================================================================
 
+bool AverageLayoutFigure::zoomable() const
+{
+    return true;
+}
+
+//=============================================================================================================
+
 Rect AverageLayoutFigure::bounds() const
 {
     Rect united;

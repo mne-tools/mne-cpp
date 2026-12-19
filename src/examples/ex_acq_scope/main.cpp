@@ -421,6 +421,12 @@ public:
         return Rect{0.0, 0.0, m_width, m_height};
     }
 
+    // At least 900 x 600: a smaller window shows it fitted
+    bool zoomable() const override
+    {
+        return true;
+    }
+
     void resize(double width, double height) override
     {
         m_width = std::max(width, 900.0);

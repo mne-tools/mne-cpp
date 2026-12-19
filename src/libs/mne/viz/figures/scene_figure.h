@@ -86,7 +86,9 @@ public:
 
     //=========================================================================================================
     /**
-     * @return Whether the host fits, zooms and pans the figure; otherwise it lays itself out to the view size.
+     * @return Whether the host fits, zooms and pans the figure (with the wheel and drags); otherwise, the default
+     *         since 3.0.0, it lays itself out to the view size and the wheel scrolls it only where it is taller than
+     *         its view, else what holds it (an inspector section, a panel).
      */
     virtual bool zoomable() const;
 

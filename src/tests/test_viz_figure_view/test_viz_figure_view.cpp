@@ -297,6 +297,54 @@ void test_clicks_hovers_and_bands()
 
 //=============================================================================================================
 
+/** A figure with a fixed layout as tall as its view, e.g. the playback of MNE Analyze's inspector: zoomable() as the base. */
+class FixedLayoutFigure : public SceneFigure
+{
+public:
+    Rect bounds() const override
+    {
+        return Rect{0.0, 0.0, width, height};
+    }
+
+    void draw(Canvas& canvas, const TextMetrics& /*metrics*/, const Font& /*font*/) const override
+    {
+        canvas.set_brush(Brush::solid(Color{0, 120, 200}));
+        canvas.draw_rect(Rect{10.0, 10.0, 40.0, 20.0});
+    }
+
+    void resize(double w, double h) override
+    {
+        width = w;
+        height = h;
+        changed(Change::Bounds);
+    }
+
+    double width = 0.0;
+    double height = 0.0;
+};
+
+void test_fixed_layout_keeps_its_place()
+{
+    // A figure that lays itself out to its view is not zoomed: the wheel over it (an inspector section, a panel)
+    // leaves it in place and goes on to what holds it, which scrolls
+    FixedLayoutFigure figure;
+    CHECK(!figure.zoomable());
+    FigureView view(figure);
+    view.set_view_size(327, 156);
+    const Point corner = view.map_from_scene({10, 10});
+    const Point far = view.map_from_scene({300, 150});
+    for (const double delta : {-120.0, 120.0, -360.0, 360.0}) {
+        CHECK(!view.handle_wheel(wheel(160, 80, delta)));
+    }
+    CHECK(near(view.zoom(), 1.0));
+    CHECK(near(view.map_from_scene({10, 10}).x, corner.x) && near(view.map_from_scene({10, 10}).y, corner.y));
+    CHECK(near(view.map_from_scene({300, 150}).x, far.x) && near(view.map_from_scene({300, 150}).y, far.y));
+    // The layouts of sensors and averages stay zoomable
+    CHECK(SensorLayoutFigure().zoomable());
+}
+
+//=============================================================================================================
+
 void test_scrolling_figure()
 {
     // A figure that is not zoomable lays itself out to the view and only scrolls
@@ -1286,6 +1334,7 @@ int main()
     test_zoom_pan_and_fit();
     test_clicks_hovers_and_bands();
     test_scrolling_figure();
+    test_fixed_layout_keeps_its_place();
     test_sensor_layout_figure();
     test_channel_scale();
     test_average_layout_panel();

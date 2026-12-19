@@ -153,6 +153,13 @@ std::vector<SensorLayout::Sensor> SensorLayoutFigure::selection() const
 
 //=============================================================================================================
 
+bool SensorLayoutFigure::zoomable() const
+{
+    return true;
+}
+
+//=============================================================================================================
+
 Rect SensorLayoutFigure::bounds() const
 {
     return m_layout.bounds();

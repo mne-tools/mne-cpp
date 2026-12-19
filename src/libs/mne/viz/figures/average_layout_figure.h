@@ -145,6 +145,9 @@ public:
     AverageLayout average_layout() const;
 
     Rect bounds() const override;
+
+    /** @return True: the layout is fitted, zoomed and panned in its view. @since 3.0.0 */
+    bool zoomable() const override;
     void draw(Canvas& canvas, const TextMetrics& metrics, const Font& font) const override;
     bool press(Point point, Modifier modifiers) override;
     void release(Point point) override;

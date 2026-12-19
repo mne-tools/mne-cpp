@@ -38,7 +38,9 @@ SceneFigure::~SceneFigure() = default;
 
 bool SceneFigure::zoomable() const
 {
-    return true;
+    // A figure lays itself out to its view unless it says it is zoomed: the wheel over a fixed layout (an inspector
+    // section, a panel) then scrolls what holds it instead of shrinking the figure in its place
+    return false;
 }
 
 //=============================================================================================================
