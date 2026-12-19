@@ -86,6 +86,35 @@ std::vector<std::string> wrap_text(const std::string& text, const TextMetrics& m
     return lines;
 }
 
+/** @return A code reference such as "mne.minimum_norm.make_inverse_operator" broken into lines no wider than @p width
+ *  after its dots and underscores, never cut. */
+std::vector<std::string> wrap_code(const std::string& code, const TextMetrics& metrics, const Font& font, double width)
+{
+    std::vector<std::string> lines;
+    std::string rest = code;
+    while (!rest.empty() && metrics.advance(font, rest) > width) {
+        // The longest head that fits and ends after a dot or an underscore, else as many characters as fit
+        std::size_t cut = 0;
+        std::size_t fits = 0;
+        for (std::size_t i = 1; i <= rest.size(); ++i) {
+            if (metrics.advance(font, rest.substr(0, i)) > width) {
+                break;
+            }
+            fits = i;
+            if (rest[i - 1] == '.' || rest[i - 1] == '_') {
+                cut = i;
+            }
+        }
+        cut = cut > 0 ? cut : std::max<std::size_t>(fits, 1);
+        lines.push_back(rest.substr(0, cut));
+        rest.erase(0, cut);
+    }
+    if (!rest.empty()) {
+        lines.push_back(rest);
+    }
+    return lines;
+}
+
 /** Draws @p lines from @p y down with @p spacing between their tops; @return the y below them. */
 double draw_lines(Canvas& canvas, const std::vector<std::string>& lines, double x, double y, double width, double spacing)
 {
@@ -1325,7 +1354,8 @@ void AnalyzeCookbookFigure::set_click_handler(std::function<void(const std::stri
 
 Rect AnalyzeCookbookFigure::bounds() const
 {
-    return {0.0, 0.0, m_width, m_height};
+    // As tall as its content once drawn, so the view scrolls from its first line to its last and no further
+    return {0.0, 0.0, m_width, std::max(m_height, m_contentHeight)};
 }
 
 //=============================================================================================================
@@ -1357,20 +1387,21 @@ bool AnalyzeCookbookFigure::press(Point point, Modifier /*modifiers*/)
 void AnalyzeCookbookFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font& /*font*/) const
 {
     canvas.set_antialiasing(true);
-    canvas.fill_rect(Rect{0.0, 0.0, m_width, m_height}, Brush::solid(m_theme.surface));
+    canvas.fill_rect(Rect{0.0, 0.0, m_width, std::max(m_height, m_contentHeight)}, Brush::solid(m_theme.surface));
     m_rows.clear();
     const std::vector<AnalyzeStep>& steps = analyze_steps();
     const auto found = std::ranges::find(steps, m_step, &AnalyzeStep::id);
-    if (found != steps.end()) {
-        draw_step(canvas, metrics, *found, static_cast<std::size_t>(found - steps.begin()));
-    } else {
-        draw_timeline(canvas, metrics);
+    const double bottom = found != steps.end() ? draw_step(canvas, metrics, *found, static_cast<std::size_t>(found - steps.begin())) : draw_timeline(canvas, metrics);
+    // The content's height follows the text laid out at this width: the host learns it and scrolls as far as it goes
+    if (const double content = std::ceil(bottom + 16.0); std::abs(content - m_contentHeight) > 0.5) {
+        m_contentHeight = content;
+        changed(Change::Bounds);
     }
 }
 
 //=============================================================================================================
 
-void AnalyzeCookbookFigure::draw_step(Canvas& canvas, const TextMetrics& metrics, const AnalyzeStep& step, std::size_t index) const
+double AnalyzeCookbookFigure::draw_step(Canvas& canvas, const TextMetrics& metrics, const AnalyzeStep& step, std::size_t index) const
 {
     const Theme& t = m_theme;
     constexpr double kPad = 18.0;
@@ -1421,8 +1452,8 @@ void AnalyzeCookbookFigure::draw_step(Canvas& canvas, const TextMetrics& metrics
             if (end == std::string::npos) {
                 end = step.python.size();
             }
-            canvas.draw_text(Rect{kPad, y, width, 18.0}, Align::Left | Align::VCenter, step.python.substr(start, end - start));
-            y += 20.0;
+            // A long name continues on the next line after a dot, never cut
+            y = draw_lines(canvas, wrap_code(step.python.substr(start, end - start), metrics, mono, width), kPad, y, width, 18.0) + 2.0;
             start = end + 2;
         }
         y += 14.0;
@@ -1433,13 +1464,14 @@ void AnalyzeCookbookFigure::draw_step(Canvas& canvas, const TextMetrics& metrics
         canvas.set_pen(t.muted_text);
         const std::string until = "Open the files of this step - source spaces, BEM surfaces, -trans.fif, -fwd.fif, -cov.fif, -inv.fif - in the Data step: "
                                   "MNE Analyze shows their structure, metadata and coordinate frames, and places them in the views.";
-        draw_lines(canvas, wrap_text(until, metrics, body, width), kPad, y, width, 21.0);
+        y = draw_lines(canvas, wrap_text(until, metrics, body, width), kPad, y, width, 21.0);
     }
+    return y;
 }
 
 //=============================================================================================================
 
-void AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& metrics) const
+double AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& metrics) const
 {
     const Theme& t = m_theme;
     constexpr double kLeft = 18.0;
@@ -1452,10 +1484,14 @@ void AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& met
     const std::vector<AnalyzeStep>& steps = analyze_steps();
     // Each step's block: its height first, so the line between the dots can be drawn below them
     std::vector<double> tops;
+    const auto reference = [&steps](std::size_t i) {
+        return steps[i].python.substr(0, steps[i].python.find(", "));
+    };
     double y = 16.0;
-    for (const AnalyzeStep& step : steps) {
+    for (std::size_t i = 0; i < steps.size(); ++i) {
         tops.push_back(y);
-        y += 26.0 + 17.0 * static_cast<double>(wrap_text(step.summary, metrics, body, width).size()) + 18.0 + 16.0;
+        y += 26.0 + 17.0 * static_cast<double>(wrap_text(steps[i].summary, metrics, body, width).size()) + 16.0 * static_cast<double>(wrap_code(reference(i), metrics, mono, width).size()) +
+            2.0 + 16.0;
     }
     canvas.set_pen(Pen{t.border_strong, 1.5});
     canvas.draw_line(Point{kLeft + kDot / 2.0, tops.front() + kDot}, Point{kLeft + kDot / 2.0, tops.back()});
@@ -1498,9 +1534,10 @@ void AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& met
         const double below = draw_lines(canvas, wrap_text(step.summary, metrics, body, width), textLeft, top + 26.0, width, 17.0);
         canvas.set_font(mono);
         canvas.set_pen(step.available ? t.accent_foreground : t.subtle_text);
-        const std::string python = step.python.substr(0, step.python.find(", "));
-        canvas.draw_text(Rect{textLeft, below + 2.0, width, 16.0}, Align::Left | Align::VCenter, python);
+        // The function of MNE-Python, continued after a dot when it is wider than the panel
+        draw_lines(canvas, wrap_code(reference(i), metrics, mono, width), textLeft, below + 2.0, width, 16.0);
     }
+    return y;
 }
 
 //=============================================================================================================

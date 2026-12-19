@@ -20,6 +20,7 @@
 #include <analyze_brain_scene.h>
 #include <analyze_commands.h>
 #include <analyze_session.h>
+#include <analyze_views.h>
 #include <analyze_window.h>
 
 #include "../common/fake_window_host.h"
@@ -32,7 +33,10 @@
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/brain/brain_scene_view.h>
 #include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/forms/settings_form.h>
+#include <mne/viz/panels/figure_view.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
@@ -239,6 +243,48 @@ SettingsForm* view_form(ApplicationFrame& frame)
     return nullptr;
 }
 
+/** The cookbook in the side panel scrolls from its first step at the top to its last at the bottom, and no further. */
+void check_cookbook_scroll()
+{
+    const FontTextMetrics metrics(FontLibrary::shared());
+    AnalyzeSession session;
+    AnalyzeCookbookFigure figure(session);
+    FigureView view(figure);
+    view.set_text_metrics(&metrics);
+    // It lays itself out to the panel: the wheel scrolls it and does not zoom it (an empty gap opened above step 1)
+    CHECK(!figure.zoomable());
+    view.set_view_size(280.0, 400.0);
+    static_cast<void>(view.draw());
+    static_cast<void>(view.draw());
+    const double content = figure.bounds().height;
+    CHECK(content > 1000.0);
+    WheelEvent down;
+    down.x = 140.0;
+    down.y = 200.0;
+    down.angle_delta_y = -120.0;
+    for (int i = 0; i < 200; ++i) {
+        view.handle_wheel(down);
+    }
+    // At the end the last step's bottom is the view's bottom, at the top the first step's top is the view's top
+    CHECK(std::abs(view.map_to_scene({0.0, 400.0}).y - content) < 0.5);
+    CHECK(std::abs(view.zoom() - 1.0) < 1e-9);
+    WheelEvent up = down;
+    up.angle_delta_y = 120.0;
+    for (int i = 0; i < 200; ++i) {
+        view.handle_wheel(up);
+    }
+    CHECK(std::abs(view.map_to_scene({0.0, 0.0}).y) < 0.5);
+    // Wider, the text takes fewer lines: the content is shorter and the scroll stays within it
+    for (int i = 0; i < 200; ++i) {
+        view.handle_wheel(down);
+    }
+    view.set_view_size(700.0, 400.0);
+    static_cast<void>(view.draw());
+    static_cast<void>(view.draw());
+    CHECK(figure.bounds().height < content);
+    CHECK(view.map_to_scene({0.0, 400.0}).y <= figure.bounds().bottom() + 0.5);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -248,6 +294,7 @@ SettingsForm* view_form(ApplicationFrame& frame)
 int main()
 {
     const TemporaryDirectory dir("test_analyze_window");
+    check_cookbook_scroll();
     Application application(analyze_application_description(), dir.path() / "settings");
     AnalyzeSession session;
     const AnalyzeCommands commands(application, session, resource_path("data/MNE-sample-data"));

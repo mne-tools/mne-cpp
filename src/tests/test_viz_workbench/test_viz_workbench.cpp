@@ -1450,6 +1450,62 @@ void test_inspector_tall_section()
 
 //=============================================================================================================
 
+/** A view of one colour that leaves the wheel to what holds it, as a section of fixed layout does. */
+class FixedView : public SolidView
+{
+public:
+    using SolidView::SolidView;
+
+    bool handle_wheel(const WheelEvent& /*event*/) override
+    {
+        return false;
+    }
+};
+
+void test_inspector_scroll_range()
+{
+    // The inspector scrolls as far as its content goes and no further, also when its content becomes shorter: a short
+    // section shown after a long one scrolled to its end starts at the top, without an empty gap above it
+    const FontTextMetrics metrics(FontLibrary::shared());
+    SolidView view(Color{250, 250, 250});
+    FixedView tall(Color{200, 30, 120, 255});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    shell.set_text_metrics(&metrics);
+    build_shell(shell, workspace, view);
+    InspectorSection section;
+    section.id = "tall";
+    section.title = "Tall";
+    section.client = &tall;
+    section.client_height = 2000.0;
+    shell.set_inspector("Inspector", {section}, true);
+    shell.set_view_size(900.0, 560.0);
+    static_cast<void>(shell.frame(target_of(900, 560, 1.0)));
+    const std::optional<Rect> inspector = shell.child_rect("inspector");
+    CHECK(inspector.has_value());
+    if (!inspector) {
+        return;
+    }
+    WheelEvent down;
+    down.x = inspector->x + 20.0;
+    down.y = inspector->y + 10.0;
+    down.angle_delta_y = -120.0;
+    for (int i = 0; i < 100; ++i) {
+        shell.handle_wheel(down);
+    }
+    // At the end the section ends above the inspector's bottom by the section spacing (10) and fills it to its top
+    const std::optional<Rect> end = shell.child_rect("section:tall");
+    CHECK(end && std::abs(end->y - inspector->y) < 0.5 && std::abs(end->bottom() - (inspector->bottom() - 10.0)) < 0.5);
+    section.id = "short";
+    section.client_height = 100.0;
+    shell.set_inspector("Inspector", {section}, true);
+    static_cast<void>(shell.frame(target_of(900, 560, 1.0)));
+    const std::optional<Rect> shortSection = shell.child_rect("section:short");
+    CHECK(shortSection && std::abs(shortSection->height - 100.0) < 0.5 && shortSection->y < inspector->y + 60.0);
+}
+
+//=============================================================================================================
+
 void test_goldens()
 {
     const FontTextMetrics metrics(FontLibrary::shared());
@@ -2395,6 +2451,7 @@ int main()
     test_event_strip_ticks();
     test_narrow_headers();
     test_inspector_tall_section();
+    test_inspector_scroll_range();
     test_layout_hide_show();
     test_workspace_hide();
     test_shell_window_management();

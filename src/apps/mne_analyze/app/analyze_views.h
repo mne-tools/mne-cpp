@@ -318,8 +318,8 @@ public:
     bool press(viz::Point point, viz::Modifier modifiers) override;
 
 private:
-    void draw_step(viz::Canvas& canvas, const viz::TextMetrics& metrics, const AnalyzeStep& step, std::size_t index) const;
-    void draw_timeline(viz::Canvas& canvas, const viz::TextMetrics& metrics) const;
+    double draw_step(viz::Canvas& canvas, const viz::TextMetrics& metrics, const AnalyzeStep& step, std::size_t index) const;
+    double draw_timeline(viz::Canvas& canvas, const viz::TextMetrics& metrics) const;
 
     AnalyzeSession& m_session;
     viz::Theme m_theme;
@@ -328,6 +328,7 @@ private:
     mutable std::vector<std::pair<viz::Rect, std::string>> m_rows;
     double m_width = 300.0;
     double m_height = 600.0;
+    mutable double m_contentHeight = 0.0; /**< The height of what draw() laid out last; bounds() reports it. */
 };
 
 //=============================================================================================================

@@ -959,6 +959,11 @@ void WorkbenchShell::layout_children(double ratio)
         }
     }
     if (a.inspector.width > 1.0) {
+        // The scroll stays within the content as it is now: sections collapse, content shrinks, the window grows
+        if (const double scroll = std::clamp(m_inspectorScroll, 0.0, std::max(0.0, inspector_content_height() - (a.inspector.height - kPanelHeader))); scroll != m_inspectorScroll) {
+            m_inspectorScroll = scroll;
+            invalidate("inspector");
+        }
         double y = a.inspector.y + kPanelHeader - m_inspectorScroll;
         for (const InspectorSection& section : m_sections) {
             y += kSectionHeader;
