@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+#
+# @since    3.0.0
+# @date     December, 2026
+#
+#
+# @brief    Fixtures for the UI effect sweep.
+"""Fixtures for ``ui_effect_sweep.py``: images, the comparison of drawings and states, the changes made to each kind of
+control, how a trial is judged and the reports."""
+
+from __future__ import annotations
+
+import importlib.util
+import struct
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+_QUALITY_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, _QUALITY_DIR / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+sweep = _load("ui_effect_sweep")
+
+
+def _image(width: int, height: int, color=(10, 20, 30)) -> "sweep.Image":
+    return sweep.Image(width, height, bytes(color) * (width * height))
+
+
+def _with_pixels(image, pixels, color=(250, 250, 250)):
+    data = bytearray(image.rgb)
+    for x, y in pixels:
+        offset = (y * image.width + x) * 3
+        data[offset:offset + 3] = bytes(color)
+    return sweep.Image(image.width, image.height, bytes(data))
+
+
+def _png_with_filter(image, kind: int) -> bytes:
+    """A PNG of @p image whose rows are all filtered with @p kind (1 Sub, 2 Up), as mne_viz filters with Sub."""
+    stride = image.width * 3
+    rows = []
+    previous = bytes(stride)
+    for y in range(image.height):
+        row = image.rgb[y * stride:(y + 1) * stride]
+        if kind == 1:
+            filtered = bytes((row[i] - (row[i - 3] if i >= 3 else 0)) & 0xFF for i in range(stride))
+        else:
+            filtered = bytes((row[i] - previous[i]) & 0xFF for i in range(stride))
+        rows.append(bytes([kind]) + filtered)
+        previous = row
+
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+
+    header = struct.pack(">IIBBBBB", image.width, image.height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b"")
+
+
+class ImageTests(unittest.TestCase):
+    def test_png_round_trip(self):
+        image = _with_pixels(_image(7, 5), [(0, 0), (6, 4), (3, 2)], (1, 128, 255))
+        self.assertEqual(sweep.decode_png(sweep.encode_png(image)), image)
+
+    def test_decodes_the_filters_mne_viz_writes(self):
+        image = _with_pixels(_image(9, 4, (200, 3, 77)), [(1, 1), (8, 3)], (5, 250, 9))
+        for kind in (1, 2):
+            self.assertEqual(sweep.decode_png(_png_with_filter(image, kind)), image, f"filter {kind}")
+
+    def test_rejects_other_files(self):
+        with self.assertRaises(ValueError):
+            sweep.decode_png(b"GIF89a")
+
+    def test_files(self):
+        image = _with_pixels(_image(4, 3), [(2, 1)])
+        with tempfile.TemporaryDirectory(dir=_QUALITY_DIR) as folder:
+            path = Path(folder) / "a" / "b.png"
+            sweep.write_png(path, image)
+            self.assertEqual(sweep.read_png(path), image)
+
+    def test_crop_and_downscale(self):
+        image = _with_pixels(_image(20, 10), [(5, 5)])
+        cut = sweep.crop(image, (5, 5, 6, 6), margin=1)
+        self.assertEqual((cut.width, cut.height), (3, 3))
+        self.assertEqual(cut.pixel(1, 1), (250, 250, 250))
+        self.assertEqual(sweep.downscale(image), image)
+        wide = _image(1000, 4)
+        self.assertEqual((sweep.downscale(wide).width, sweep.downscale(wide).height), (500, 2))
+
+
+class CompareTests(unittest.TestCase):
+    def test_identical_drawings_do_not_differ(self):
+        difference = sweep.compare(_image(30, 30), _image(30, 30))
+        self.assertFalse(difference.visible)
+        self.assertEqual(difference.changed, 0)
+        self.assertIsNone(difference.box)
+
+    def test_small_noise_is_below_the_tolerance(self):
+        noisy = _image(30, 30, (12, 22, 32))
+        self.assertFalse(sweep.compare(_image(30, 30), noisy).visible)
+
+    def test_a_changed_region_is_visible_with_its_box(self):
+        after = _with_pixels(_image(40, 40), [(x, y) for x in range(10, 20) for y in range(5, 8)])
+        difference = sweep.compare(_image(40, 40), after)
+        self.assertTrue(difference.visible)
+        self.assertEqual(difference.changed, 30)
+        self.assertEqual(difference.box, (10, 5, 20, 8))
+
+    def test_a_few_pixels_are_not_a_visible_change(self):
+        after = _with_pixels(_image(40, 40), [(1, 1), (2, 2)])
+        self.assertFalse(sweep.compare(_image(40, 40), after).visible)
+
+    def test_pixels_that_change_by_themselves_are_left_out(self):
+        moving = [(x, 0) for x in range(40)]
+        first = _image(40, 40)
+        second = _with_pixels(first, moving)
+        dynamic = sweep.changed_mask(first, second)
+        after = _with_pixels(first, moving, (0, 255, 0))
+        self.assertFalse(sweep.compare(first, after, dynamic).visible)
+        self.assertTrue(sweep.compare(first, after).visible)
+
+    def test_a_resized_drawing_is_visible(self):
+        self.assertTrue(sweep.compare(_image(10, 10), _image(12, 10)).visible)
+
+    def test_merge_masks(self):
+        self.assertIsNone(sweep.merge_masks([None]))
+        self.assertEqual(sweep.merge_masks([[True, False], [False, False], None]), [True, False])
+
+
+class StateTests(unittest.TestCase):
+    def test_flatten(self):
+        self.assertEqual(sweep.flatten({"a": {"b": [1, {"c": 2}]}, "d": []}), {"/a/b/0": 1, "/a/b/1/c": 2, "/d": []})
+
+    def test_shown_state_leaves_out_the_window_itself(self):
+        inspected = {"tiles": [{"id": "brain"}], "state": {"view": {"layers": {"helmet": True}}}, "history": {"undo": ["x"]}, "toasts": ["Saved"],
+                     "dialog": None, "theme": "light", "layout": {"step": "results"}}
+        self.assertEqual(sweep.shown_state(inspected), {"/tiles/0/id": "brain", "/state/view/layers/helmet": True})
+
+    def test_state_changes_without_volatile_paths(self):
+        before = {"/a": 1, "/b": 2, "/t": 0.1}
+        after = {"/a": 1, "/b": 3, "/t": 0.2, "/c": 4}
+        self.assertEqual(sweep.state_changes(before, after), ["/b", "/c", "/t"])
+        self.assertEqual(sweep.state_changes(before, after, ["/t"]), ["/b", "/c"])
+
+
+class ControlTests(unittest.TestCase):
+    def test_changes_of_each_kind(self):
+        self.assertEqual(sweep.changes_of({"kind": "bool", "value": False}), [("False -> True", True, False)])
+        self.assertEqual(sweep.changes_of({"kind": "int", "value": 5, "minimum": 0, "maximum": 10, "step": 1}), [("5 -> 6", 6, 5)])
+        # At its maximum a number steps down
+        self.assertEqual(sweep.changes_of({"kind": "double", "value": 1.0, "minimum": 0.0, "maximum": 1.0, "step": 0.5})[0][1], 0.5)
+        self.assertEqual(sweep.changes_of({"kind": "int", "value": 0, "minimum": 0, "maximum": 0, "step": 1}), [])
+        choices = [{"value": "a"}, {"value": "b"}, {"value": "c"}]
+        self.assertEqual([change[1] for change in sweep.changes_of({"kind": "choice", "value": "b", "choices": choices})], ["a", "c"])
+        self.assertEqual([change[1:] for change in sweep.changes_of({"kind": "stepper", "value": "10 s"})], [("inc", "dec"), ("dec", "inc")])
+        self.assertEqual(sweep.changes_of({"kind": "action"}), [("press", None, None)])
+        self.assertEqual(sweep.changes_of({"kind": "text", "value": "x"}), [])
+
+    def test_unsafe_buttons(self):
+        for label in ("Open file\u2026", "Save as", "Export report", "Quit", "Start recording", "Browse"):
+            self.assertTrue(sweep.unsafe({"label": label, "key": "x"}), label)
+        self.assertTrue(sweep.unsafe({"label": "Go", "key": "file.open"}))
+        self.assertFalse(sweep.unsafe({"label": "Compute source estimate", "key": "analyze.results.apply_inverse"}))
+        self.assertFalse(sweep.unsafe({"label": "Fit", "key": "coreg.fit"}))
+
+    def test_view_surfaces(self):
+        self.assertTrue(sweep.is_view_surface("inspector:view"))
+        self.assertTrue(sweep.is_view_surface("tile:brain"))
+        self.assertFalse(sweep.is_view_surface("side"))
+
+
+class ClassifyTests(unittest.TestCase):
+    def judge(self, control, surface="inspector:view", pixels=0, tiles=(), reported=(), value_changed=True, toast="", dialog=False, action=False):
+        return sweep.classify(control, surface, pixels, list(tiles), list(reported), value_changed, toast, dialog, action)[0]
+
+    def test_a_visible_change(self):
+        self.assertEqual(self.judge({"kind": "bool"}, pixels=900, tiles=["brain"]), "visible")
+
+    def test_a_layer_that_reports_a_change_but_draws_nothing_is_flagged(self):
+        self.assertEqual(self.judge({"kind": "bool"}, reported=["/state/view/layers/helmet"]), "state_not_shown")
+
+    def test_a_view_control_that_changes_only_itself_is_flagged(self):
+        self.assertEqual(self.judge({"kind": "bool"}), "view_unchanged")
+
+    def test_a_parameter_of_a_button_is_not_flagged(self):
+        self.assertEqual(self.judge({"kind": "double"}, surface="side", action=True), "parameter")
+        self.assertEqual(self.judge({"kind": "double"}, surface="side", action=False), "view_unchanged")
+
+    def test_feedback_and_dialogs_explain(self):
+        self.assertEqual(self.judge({"kind": "action"}, toast="No raw data open", value_changed=False), "feedback")
+        self.assertEqual(self.judge({"kind": "menu"}, dialog=True, value_changed=False), "dialog")
+
+    def test_a_button_that_does_nothing_is_flagged(self):
+        self.assertEqual(self.judge({"kind": "action"}, surface="side", value_changed=False, action=True), "no_effect")
+
+    def test_flagged_trials(self):
+        trial = sweep.Trial("analyze", "sample", "inspector:view", "layer:helmet", "Helmet", "bool", outcome="state_not_shown")
+        self.assertTrue(trial.flagged)
+        trial.outcome = "disabled_with_reason"
+        self.assertFalse(trial.flagged)
+
+
+class WheelTests(unittest.TestCase):
+    def test_a_section_that_moves_its_content_is_flagged(self):
+        outcome, _ = sweep.judge_wheel("inspector:playback", "target", 4000, False)
+        self.assertEqual(outcome, "wheel_moves_fixed_content")
+        self.assertIn(outcome, sweep.FLAGGED)
+
+    def test_the_inspector_scrolls(self):
+        self.assertEqual(sweep.judge_wheel("inspector:playback", "container", 90000, False)[0], "wheel_scrolls_container")
+
+    def test_tiles_and_panels_may_use_the_wheel(self):
+        self.assertEqual(sweep.judge_wheel("tile:brain", "target", 50000, False)[0], "wheel_used")
+        self.assertEqual(sweep.judge_wheel("side", "target", 50000, False)[0], "wheel_used")
+        self.assertNotIn("wheel_used", sweep.FLAGGED)
+
+    def test_values_stepped_and_nothing_moved(self):
+        self.assertEqual(sweep.judge_wheel("inspector:view", "target", 300, True)[0], "wheel_steps_value")
+        self.assertEqual(sweep.judge_wheel("inspector:playback", "none", 0, False)[0], "wheel_ignored")
+        self.assertEqual(sweep.judge_wheel("inspector:playback", "target", 3, False)[0], "wheel_ignored")
+
+
+def _panel(height: int, first: int, last: int, width: int = 20):
+    """A panel drawing of @p height rows, background but for content rows first..last-1."""
+    return _with_pixels(_image(width, height, (255, 255, 255)), [(x, y) for x in range(width) for y in range(first, last) if (x + y) % 3 == 0], (0, 0, 0))
+
+
+class ScrollTests(unittest.TestCase):
+    def test_empty_rows(self):
+        panel = _panel(100, 10, 70)
+        self.assertEqual(sweep.empty_rows(panel, False), 10)
+        self.assertEqual(sweep.empty_rows(panel, True), 30)
+
+    def test_a_panel_that_scrolls_end_to_end(self):
+        self.assertEqual(sweep.judge_scroll(_panel(100, 8, 100), _panel(100, 0, 90), _panel(100, 8, 100))[0], "scroll_ends")
+
+    def test_a_gap_after_the_last_item_is_flagged(self):
+        outcome, detail = sweep.judge_scroll(_panel(200, 8, 200), _panel(200, 0, 110), _panel(200, 8, 200))
+        self.assertEqual(outcome, "scroll_gap")
+        self.assertIn("below the last item", detail)
+
+    def test_a_gap_above_the_first_item_is_flagged(self):
+        # As the cookbook did: scrolled back up, its first step sits 80 px below the top
+        self.assertEqual(sweep.judge_scroll(_panel(200, 8, 200), _panel(200, 0, 190), _panel(200, 88, 200))[0], "scroll_gap")
+
+    def test_not_back_where_it_was_and_content_that_fits(self):
+        start = _panel(200, 8, 200)
+        moved = _with_pixels(start, [(x, y) for x in range(20) for y in range(100, 110)], (255, 0, 0))
+        self.assertEqual(sweep.judge_scroll(start, _panel(200, 0, 190), moved)[0], "scroll_does_not_return")
+        self.assertEqual(sweep.judge_scroll(start, start, start)[0], "scroll_fits")
+        self.assertIn("scroll_gap", sweep.FLAGGED)
+
+
+class ReportTests(unittest.TestCase):
+    def test_reports(self):
+        trials = [sweep.Trial("analyze", "sample", "inspector:view", "layer:helmet", "Helmet", "bool", change="False -> True", outcome="state_not_shown",
+                              detail="the window reports a change", images={"brain:before": "analyze/a.png"}),
+                  sweep.Trial("analyze", "sample", "inspector:view", "layer:bem", "BEM surfaces", "bool", outcome="disabled_with_reason",
+                              reason="No BEM: open a -bem.fif"),
+                  sweep.Trial("analyze", "sample", "inspector:view", "views", "Views", "choice", change="1 -> 2", outcome="visible")]
+        self.assertEqual(sweep.counts(trials), {"disabled_with_reason": 1, "state_not_shown": 1, "visible": 1})
+        with tempfile.TemporaryDirectory(dir=_QUALITY_DIR) as folder:
+            document = sweep.write_reports(Path(folder), "analyze", "MNE Analyze", trials, ["a note"])
+            self.assertEqual(document["flagged"], 1)
+            text = (Path(folder) / "analyze.md").read_text(encoding="utf-8")
+            self.assertIn("**1 flagged**", text)
+            self.assertIn("![brain:before](analyze/a.png)", text)
+            self.assertIn("No BEM: open a -bem.fif", text)
+            self.assertIn("| [MNE Analyze](analyze.md) | **1** |", sweep.summary([document]))
+
+    def test_profiles_name_every_application(self):
+        known = sweep.profiles(Path("sample"))
+        self.assertEqual(sorted(known), ["analyze", "anonymize", "browse", "digitize", "inspect", "launcher", "scan"])
+        for name, profile in known.items():
+            self.assertTrue(profile.states and profile.reduced, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

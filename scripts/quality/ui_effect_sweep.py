@@ -1,0 +1,1139 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+#
+# @since    3.0.0
+# @date     December, 2026
+#
+#
+# @brief    UI effect sweep: change every control of an application and flag those without a visible effect or a reason.
+"""Change every control of an MNE-CPP application one by one and flag those that do nothing visible without a reason.
+
+The sweep starts an application with its window and its control channel (``--control``; with ``--backend sdl``, the
+default, on SDL's ``dummy`` video driver, which runs the window's frame loop and animations off screen, unless
+``--visible``), brings it into a defined state (``analyze.sample.open``, ``browse.sample.open``, a
+replay session in MNE Scan, ...) and lists every control the person can use (``ui.controls.list``): the fields of
+the side panel's form and of the inspector's forms (e.g. MNE Analyze's view: layers, surfaces, colour map), each
+tile's view kinds, quick controls and overflow menu and, with ``--commands``, the palette's commands
+(``ui.commands``). For each control it
+
+1. draws every shown tile (``ui.screenshot``, the real software render path) and reads the window (``ui.inspect``),
+2. changes the control as the person does (``ui.controls.set``: toggles a bool, steps a number, picks each option,
+   presses a button; ``ui.invoke`` for a command),
+3. draws and reads again and compares: the pixels of the tiles (outside what changes by itself, measured on two
+   drawings of the unchanged window), what the tiles report (``ui.inspect``), toasts and dialogs,
+4. sets the control back (and checks the window is as before; else undoes or starts the application again).
+
+A control is **flagged** when the person would see nothing happen and the window gives no reason:
+
+* ``no_effect``: neither the pixels nor anything the window reports changed;
+* ``state_not_shown``: what the tiles report changed, their pixels did not (e.g. a layer switched on without data);
+* ``view_unchanged``: a view control (inspector, tile) changed only its own value;
+* ``disabled_without_reason``: the control is disabled and says not why;
+* ``wheel_moves_fixed_content``: the wheel over an inspector section moved or zoomed the section's content in its place
+  (``ui.wheel``) instead of scrolling the inspector; a section has a fixed layout and only the inspector scrolls.
+
+* ``scroll_gap``: the side panel or the inspector scrolled to an end shows an empty gap before its first or after its
+  last item (the scroll range is not content height minus view height);
+* ``scroll_does_not_return``: scrolled to the end and back to the top, it does not look as it did.
+
+Over every inspector section, the side panel and every tile the sweep also turns the wheel one notch down and back up
+and reports who took it: what holds it (``wheel_scrolls_container``), the view itself (``wheel_used``: a tile zooms
+or scrolls its traces, a long panel scrolls; ``wheel_steps_value``: a number field under the pointer stepped) or
+nothing (``wheel_ignored``).
+
+Not flagged: a visible change, a toast or dialog, a disabled control with a reason (``reason`` of
+``ui.controls.list``, shown under it), a parameter of a button in the same form (``parameter``: it acts when the
+button is pressed), and controls that are not swept (free text, paths, colours, buttons and commands that open file
+dialogs, write files, quit or record; ``skipped``).
+
+Reports go to ``--out``: ``<app>.json`` (every trial), ``<app>.md`` (counts, the flagged controls with before/after
+images of the tiles under ``<app>/``) and ``summary.md``.
+
+Usage
+-----
+    python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app analyze
+    python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app all --commands
+    python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app analyze --reduced --strict
+
+``--reduced`` sweeps a short profile per application (MNE Analyze: the view's layers and the panels of one step;
+MNE Browse: the side panel and the tiles), as the CTest ``test_ui_effect_sweep`` does; ``--strict`` makes a flagged
+control fail the run.
+
+Exit codes
+----------
+    0   the sweep ran (with --strict: and flagged nothing)
+    1   with --strict: a control was flagged
+    2   the sweep could not run (no application, no sample data, the application did not answer)
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import time
+import zlib
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+try:  # numpy makes the pixel comparison fast; the sweep runs without it
+    import numpy as np
+except ImportError:  # pragma: no cover - exercised where numpy is missing
+    np = None
+
+REPO = Path(__file__).resolve().parents[2]
+SAMPLE = REPO / "resources" / "data" / "MNE-sample-data"
+
+# A pixel differs when a channel moves by more than this; a drawing changed when this many pixels differ
+PIXEL_TOLERANCE = 8
+MIN_CHANGED_PIXELS = 24
+
+# Outcomes of one trial; the flagged ones are listed first in the reports
+FLAGGED = ("no_effect", "state_not_shown", "view_unchanged", "disabled_without_reason", "wheel_moves_fixed_content", "scroll_gap", "scroll_does_not_return")
+EXPLAINED = ("visible", "feedback", "dialog", "disabled_with_reason", "parameter", "hidden", "skipped", "refused", "failed", "wheel_scrolls_container",
+             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits")
+
+# Labels of buttons and commands the sweep does not press: file dialogs, writing, quitting, recording, network
+UNSAFE_WORDS = re.compile(r"(\u2026|\.\.\.|\b(open|save|export|import|browse|choose|load|write|delete|remove|quit|exit|close|record|"
+                          r"download|upload|install|update|connect|disconnect|anonymi[sz]e|restart|reset all|print|report|send|"
+                          r"grant|revoke|clear history|forget)(s|es|ed|ing)?\b)", re.IGNORECASE)
+UNSAFE_IDS = re.compile(r"(^|[._:])(open|save|export|import|quit|exit|close|record|write|delete|remove|download|upload|install|"
+                        r"update|connect|disconnect|grant|revoke|restart|drop|browse|choose|print|palette|anonymize|run_all)"
+                        r"($|[._:])", re.IGNORECASE)
+
+
+# ======================================================================================================================
+# Images
+# ======================================================================================================================
+
+@dataclass
+class Image:
+    """An RGB image: rows of width * 3 bytes."""
+
+    width: int
+    height: int
+    rgb: bytes
+
+    def pixel(self, x: int, y: int) -> Tuple[int, int, int]:
+        offset = (y * self.width + x) * 3
+        return self.rgb[offset], self.rgb[offset + 1], self.rgb[offset + 2]
+
+
+def _paeth(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def _unfilter_row(kind: int, row: bytearray, previous: bytes, bpp: int) -> bytearray:
+    if kind == 0:
+        return row
+    if kind == 2:
+        if np is not None:
+            return bytearray(((np.frombuffer(bytes(row), np.uint8).astype(np.uint16) + np.frombuffer(previous, np.uint8)) & 0xFF).astype(np.uint8).tobytes())
+        return bytearray((row[i] + previous[i]) & 0xFF for i in range(len(row)))
+    if kind == 1 and np is not None:
+        # Each channel is the running sum of its differences
+        values = np.frombuffer(bytes(row), np.uint8).reshape(-1, bpp).astype(np.uint32)
+        return bytearray((np.cumsum(values, axis=0) & 0xFF).astype(np.uint8).tobytes())
+    out = bytearray(row)
+    for i in range(len(out)):
+        left = out[i - bpp] if i >= bpp else 0
+        up = previous[i]
+        upper_left = previous[i - bpp] if i >= bpp else 0
+        if kind == 1:
+            out[i] = (out[i] + left) & 0xFF
+        elif kind == 3:
+            out[i] = (out[i] + ((left + up) >> 1)) & 0xFF
+        elif kind == 4:
+            out[i] = (out[i] + _paeth(left, up, upper_left)) & 0xFF
+        else:
+            raise ValueError(f"unknown PNG filter {kind}")
+    return out
+
+
+def decode_png(data: bytes) -> Image:
+    """Decodes an 8-bit RGB or RGBA PNG without interlacing, as mne_viz writes them, to RGB."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG file")
+    offset = 8
+    width = height = color = 0
+    compressed = bytearray()
+    while offset < len(data):
+        (length,) = struct.unpack(">I", data[offset:offset + 4])
+        kind = data[offset + 4:offset + 8]
+        chunk = data[offset + 8:offset + 8 + length]
+        offset += 12 + length
+        if kind == b"IHDR":
+            width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", chunk)
+            if depth != 8 or color not in (2, 6) or interlace != 0:
+                raise ValueError(f"unsupported PNG: depth {depth}, colour type {color}, interlace {interlace}")
+        elif kind == b"IDAT":
+            compressed += chunk
+        elif kind == b"IEND":
+            break
+    bpp = 3 if color == 2 else 4
+    stride = width * bpp
+    raw = zlib.decompress(bytes(compressed))
+    previous = bytes(stride)
+    rows = []
+    for y in range(height):
+        start = y * (stride + 1)
+        row = _unfilter_row(raw[start], bytearray(raw[start + 1:start + 1 + stride]), previous, bpp)
+        previous = bytes(row)
+        rows.append(previous)
+    pixels = b"".join(rows)
+    if bpp == 4:
+        if np is not None:
+            pixels = np.frombuffer(pixels, np.uint8).reshape(-1, 4)[:, :3].tobytes()
+        else:
+            pixels = bytes(b for i, b in enumerate(pixels) if i % 4 != 3)
+    return Image(width, height, pixels)
+
+
+def encode_png(image: Image) -> bytes:
+    """Encodes an RGB image as PNG (filter None per row)."""
+    stride = image.width * 3
+    raw = b"".join(b"\x00" + image.rgb[y * stride:(y + 1) * stride] for y in range(image.height))
+
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
+
+    header = struct.pack(">IIBBBBB", image.width, image.height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
+
+
+def read_png(path: Path) -> Image:
+    return decode_png(path.read_bytes())
+
+
+def write_png(path: Path, image: Image) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(encode_png(image))
+
+
+@dataclass
+class Difference:
+    """How two drawings of a tile differ."""
+
+    changed: int = 0                                   # pixels that differ outside the mask
+    total: int = 0                                     # pixels compared
+    box: Optional[Tuple[int, int, int, int]] = None    # x0, y0, x1, y1 (exclusive) of the changed pixels
+    resized: bool = False                              # the drawings differ in size
+
+    @property
+    def visible(self) -> bool:
+        return self.resized or self.changed >= MIN_CHANGED_PIXELS
+
+    @property
+    def fraction(self) -> float:
+        return self.changed / self.total if self.total else 0.0
+
+
+def changed_mask(a: Image, b: Image, tolerance: int = PIXEL_TOLERANCE) -> Optional[List[bool]]:
+    """@return Per pixel whether @p a and @p b differ by more than @p tolerance in a channel; None if their sizes differ."""
+    if (a.width, a.height) != (b.width, b.height):
+        return None
+    if np is not None:
+        first = np.frombuffer(a.rgb, np.uint8).reshape(-1, 3).astype(np.int16)
+        second = np.frombuffer(b.rgb, np.uint8).reshape(-1, 3).astype(np.int16)
+        return (np.abs(first - second).max(axis=1) > tolerance).tolist()
+    return [max(abs(a.rgb[i] - b.rgb[i]), abs(a.rgb[i + 1] - b.rgb[i + 1]), abs(a.rgb[i + 2] - b.rgb[i + 2])) > tolerance for i in range(0, len(a.rgb), 3)]
+
+
+def compare(before: Image, after: Image, dynamic: Optional[Sequence[bool]] = None, tolerance: int = PIXEL_TOLERANCE) -> Difference:
+    """Counts the pixels of @p after that differ from @p before, leaving out those @p dynamic marks (they change by
+    themselves), and the box around them."""
+    mask = changed_mask(before, after, tolerance)
+    if mask is None:
+        return Difference(resized=True, total=after.width * after.height, box=(0, 0, after.width, after.height))
+    if np is not None:
+        changed = np.array(mask, dtype=bool).reshape(after.height, after.width)
+        if dynamic is not None and len(dynamic) == len(mask):
+            changed &= ~np.array(dynamic, dtype=bool).reshape(after.height, after.width)
+        count = int(changed.sum())
+        box = None
+        if count:
+            ys, xs = np.nonzero(changed)
+            box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        return Difference(changed=count, total=len(mask), box=box)
+    count = 0
+    x0 = y0 = 1 << 30
+    x1 = y1 = -1
+    for index, differs in enumerate(mask):
+        if not differs or (dynamic is not None and dynamic[index]):
+            continue
+        count += 1
+        y, x = divmod(index, after.width)
+        x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x + 1), max(y1, y + 1)
+    return Difference(changed=count, total=len(mask), box=(x0, y0, x1, y1) if count else None)
+
+
+def merge_masks(masks: Iterable[Optional[Sequence[bool]]]) -> Optional[List[bool]]:
+    """@return The pixels any of @p masks marks; None if there is none."""
+    merged: Optional[List[bool]] = None
+    for mask in masks:
+        if mask is None:
+            continue
+        merged = list(mask) if merged is None or len(merged) != len(mask) else [a or b for a, b in zip(merged, mask)]
+    return merged
+
+
+def crop(image: Image, box: Tuple[int, int, int, int], margin: int = 16) -> Image:
+    """@return The part of @p image in @p box, with a margin, clipped to the image."""
+    x0, y0 = max(0, box[0] - margin), max(0, box[1] - margin)
+    x1, y1 = min(image.width, box[2] + margin), min(image.height, box[3] + margin)
+    rows = [image.rgb[(y * image.width + x0) * 3:(y * image.width + x1) * 3] for y in range(y0, y1)]
+    return Image(x1 - x0, y1 - y0, b"".join(rows))
+
+
+# ======================================================================================================================
+# What the window reports
+# ======================================================================================================================
+
+def flatten(value: Any, prefix: str = "") -> Dict[str, Any]:
+    """@return Every leaf of a JSON value by its JSON pointer."""
+    if isinstance(value, dict):
+        out: Dict[str, Any] = {}
+        for key, item in value.items():
+            out.update(flatten(item, f"{prefix}/{key}"))
+        return out
+    if isinstance(value, list):
+        out = {}
+        for index, item in enumerate(value):
+            out.update(flatten(item, f"{prefix}/{index}"))
+        if not value:
+            out[prefix] = []
+        return out
+    return {prefix: value}
+
+
+# What the window reports about itself and not about what it shows: left out of the comparison of states
+REPORTED_ELSEWHERE = re.compile(r"^/(history|control|session|focused|palette_open|menu_open|theme|title|host|layout|form)(/|$)")
+
+
+def shown_state(inspected: Dict[str, Any]) -> Dict[str, Any]:
+    """@return What the window reports about what it shows: its tiles and the application's state, flattened."""
+    return {path: value for path, value in flatten(inspected).items() if not REPORTED_ELSEWHERE.match(path) and not path.startswith("/toasts")
+            and not path.startswith("/dialog")}
+
+
+def state_changes(before: Dict[str, Any], after: Dict[str, Any], volatile: Iterable[str] = ()) -> List[str]:
+    """@return The paths whose values differ between two flattened states, leaving out @p volatile ones."""
+    skip = set(volatile)
+    paths = sorted(set(before) | set(after))
+    return [path for path in paths if path not in skip and before.get(path) != after.get(path)]
+
+
+# ======================================================================================================================
+# Controls and trials
+# ======================================================================================================================
+
+@dataclass
+class Trial:
+    """One change of one control and what it did."""
+
+    app: str
+    state: str
+    surface: str
+    key: str
+    label: str
+    kind: str
+    group: str = ""
+    change: str = ""
+    outcome: str = ""
+    detail: str = ""
+    reason: str = ""
+    pixels: int = 0
+    tiles_changed: List[str] = field(default_factory=list)
+    state_changed: List[str] = field(default_factory=list)
+    toast: str = ""
+    images: Dict[str, str] = field(default_factory=dict)
+
+    @property
+    def flagged(self) -> bool:
+        return self.outcome in FLAGGED
+
+
+def is_view_surface(surface: str) -> bool:
+    """@return Whether the controls of a surface are there for the view: the inspector's forms and the tiles."""
+    return surface.startswith("inspector:") or surface.startswith("tile:")
+
+
+def unsafe(control: Dict[str, Any]) -> bool:
+    """@return Whether pressing a button, a menu entry or a command could open a file dialog, write, quit or record."""
+    return bool(UNSAFE_WORDS.search(control.get("label", "")) or UNSAFE_IDS.search(control.get("key", "")))
+
+
+def changes_of(control: Dict[str, Any]) -> List[Tuple[str, Any, Any]]:
+    """@return The changes the sweep makes to a control, each as (description, value, value that sets it back); a
+    value of None presses a button, a menu entry or a toggle of a tile."""
+    kind = control.get("kind")
+    value = control.get("value")
+    if kind == "bool":
+        return [(f"{value} -> {not value}", not value, value)]
+    if kind in ("int", "double"):
+        step = control.get("step") or 1
+        low, high = control.get("minimum", float("-inf")), control.get("maximum", float("inf"))
+        target = value + step if value + step <= high else value - step
+        if target < low or target == value:
+            return []
+        if kind == "int":
+            target = int(round(target))
+        return [(f"{value} -> {target}", target, value)]
+    if kind in ("choice", "view_kind", "quick_choice"):
+        return [(f"{value} -> {choice['value']}", choice["value"], value) for choice in control.get("choices", []) if choice["value"] != value]
+    if kind == "stepper":
+        return [("+1 step", "inc", "dec"), ("-1 step", "dec", "inc")]
+    if kind == "toggle":
+        return [(f"{value} -> {not value}", None, None)]
+    if kind in ("action", "menu", "quick_action", "command"):
+        return [("press", None, None)]
+    return []
+
+
+def classify(control: Dict[str, Any], surface: str, difference_pixels: int, tiles_changed: Sequence[str], reported: Sequence[str],
+             value_changed: bool, toast: str, dialog: bool, form_has_action: bool) -> Tuple[str, str]:
+    """@return The outcome of a trial and its detail, from what changed."""
+    if tiles_changed:
+        return "visible", f"{difference_pixels} pixels changed in {', '.join(tiles_changed)}"
+    if dialog:
+        return "dialog", "a dialog opened"
+    if toast:
+        return "feedback", f"toast: {toast}"
+    if reported:
+        return "state_not_shown", "the window reports a change (" + ", ".join(reported[:4]) + ("" if len(reported) <= 4 else ", ...") + ") but the tiles look the same"
+    kind = control.get("kind")
+    if value_changed and kind not in ("action", "menu", "quick_action", "command"):
+        if not is_view_surface(surface) and form_has_action:
+            return "parameter", "changes a parameter of a button of the panel"
+        return "view_unchanged", "only the control's own value changed; the tiles look the same"
+    return "no_effect", "nothing the window shows or reports changed"
+
+
+# An end of a scrolled panel may keep this much empty room (its padding) before its first or after its last item
+MAX_SCROLL_GAP = 40
+
+
+def empty_rows(image: Image, from_bottom: bool, tolerance: int = PIXEL_TOLERANCE) -> int:
+    """@return How many rows at the top (or bottom) of @p image are of one colour, the colour of the first such row."""
+    count = 0
+    reference: Optional[Tuple[int, int, int]] = None
+    rows = range(image.height - 1, -1, -1) if from_bottom else range(image.height)
+    for y in rows:
+        row = image.rgb[y * image.width * 3:(y + 1) * image.width * 3]
+        first = (row[0], row[1], row[2]) if reference is None else reference
+        if any(abs(row[i + c] - first[c]) > tolerance for i in range(0, len(row), 3) for c in range(3)):
+            break
+        reference = first
+        count += 1
+    return count
+
+
+def judge_scroll(start: Image, end: Image, back: Image) -> Tuple[str, str]:
+    """@return The outcome of scrolling a panel from @p start (at its top) to its end and @p back to the top."""
+    if not compare(start, end).visible:
+        return "scroll_fits", "its content fits: nothing scrolls"
+    top_gap = empty_rows(back, False) - empty_rows(start, False)
+    bottom_gap = empty_rows(end, True)
+    if bottom_gap > MAX_SCROLL_GAP and bottom_gap < end.height:
+        return "scroll_gap", f"scrolled to the end, {bottom_gap} px stay empty below the last item"
+    if top_gap > MAX_SCROLL_GAP // 2:
+        return "scroll_gap", f"scrolled back to the top, {top_gap} px more stay empty above the first item"
+    if compare(start, back).visible:
+        return "scroll_does_not_return", "scrolled to the end and back, it does not look as before"
+    return "scroll_ends", f"scrolls from its first item to its last ({bottom_gap} px below the last)"
+
+
+def judge_wheel(target: str, taken: str, moved: int, stepped: bool) -> Tuple[str, str]:
+    """@return The outcome of a wheel notch over @p target and its detail: who took it (ui.wheel's taken_by), how many
+    pixels of the target moved in its place and whether a value under the pointer stepped."""
+    if taken == "container":
+        return "wheel_scrolls_container", "what holds it scrolled"
+    if stepped:
+        return "wheel_steps_value", "a number field under the pointer stepped its value instead of scrolling"
+    if taken == "target" and moved >= MIN_CHANGED_PIXELS:
+        if target.startswith("inspector:"):
+            return "wheel_moves_fixed_content", f"{moved} pixels of it moved in its place: a section must not scroll or zoom by itself"
+        return "wheel_used", f"{moved} pixels of it moved in its place (it scrolls or zooms)"
+    return "wheel_ignored", "nothing moved"
+
+
+# ======================================================================================================================
+# The application
+# ======================================================================================================================
+
+class SweepError(Exception):
+    """The sweep cannot go on."""
+
+
+class Application:
+    """An application with its window, driven over its control channel as its operator."""
+
+    def __init__(self, executable: Path, arguments: Sequence[str], settings: Path, visible: bool = False, timeout_s: float = 180.0, backend: str = "qt"):
+        settings.mkdir(parents=True, exist_ok=True)
+        environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0")
+        if not visible:
+            environment.setdefault("QT_QPA_PLATFORM", "offscreen")
+            environment.setdefault("SDL_VIDEODRIVER", "dummy")
+        self.log_path = settings / f"{executable.stem}.log"
+        self.log = open(self.log_path, "w", encoding="utf-8")
+        command = [str(executable), "--backend", backend, "--control", "--size", "1600x1000", *arguments]
+        self.process = subprocess.Popen(command, env=environment, stdout=self.log, stderr=subprocess.STDOUT)
+        instance = None
+        deadline = time.time() + timeout_s
+        while instance is None and time.time() < deadline and self.process.poll() is None:
+            for file in (settings / "instances").glob(f"*-{self.process.pid}.json"):
+                try:
+                    instance = json.loads(file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    instance = None
+            time.sleep(0.2)
+        if instance is None:
+            self.stop()
+            raise SweepError(f"{executable.name} did not open its control channel; see {self.log_path}")
+        self.socket = socket.create_connection((instance["host"], instance["port"]), timeout=900)
+        self.stream = self.socket.makefile("rwb")
+        self.number = 0
+        self.call("control.hello", {"token": instance["token"], "client": {"name": "ui_effect_sweep.py", "kind": "operator"}})
+
+    def call(self, method: str, params: Optional[Dict[str, Any]] = None) -> Any:
+        """@return The result of a command; raises SweepError with the application's error."""
+        self.number += 1
+        message = {"jsonrpc": "2.0", "id": self.number, "method": method, "params": params or {}}
+        self.stream.write((json.dumps(message) + "\n").encode("utf-8"))
+        self.stream.flush()
+        while True:
+            line = self.stream.readline()
+            if not line:
+                raise SweepError(f"{method}: the application closed the control channel; see {self.log_path}")
+            reply = json.loads(line)
+            if reply.get("id") == self.number:
+                if "error" in reply:
+                    error = reply["error"]
+                    data = error.get("data") if isinstance(error, dict) else None
+                    raise SweepError(json.dumps(data if data else error))
+                return reply.get("result")
+
+    def try_call(self, method: str, params: Optional[Dict[str, Any]] = None) -> Tuple[Any, str]:
+        try:
+            return self.call(method, params), ""
+        except SweepError as error:
+            return None, str(error)
+
+    def stop(self) -> None:
+        if getattr(self, "process", None) is not None and self.process.poll() is None:
+            try:
+                if getattr(self, "stream", None) is not None:
+                    self.try_call("app.quit", {})
+                self.process.wait(timeout=30)
+            except (subprocess.TimeoutExpired, OSError):
+                pass
+            if self.process.poll() is None:
+                self.process.kill()
+                self.process.wait(timeout=30)
+        if getattr(self, "socket", None) is not None:
+            self.socket.close()
+            self.socket = None
+        if getattr(self, "log", None) is not None:
+            self.log.close()
+            self.log = None
+
+
+# ======================================================================================================================
+# Profiles: how each application is started and brought into its states
+# ======================================================================================================================
+
+Setup = List[Tuple[str, Dict[str, Any]]]
+
+
+@dataclass
+class SweepState:
+    """A state of the application whose controls are swept, reached from the started application by its setup."""
+
+    name: str
+    setup: Setup
+    surfaces: Optional[List[str]] = None       # the surfaces swept in the state itself ("inspector:view", "tile:" as prefix); None for all
+    steps: Optional[List[str]] = None          # the workflow steps gone to ("step.<id>"), None for all
+    rails: Optional[List[str]] = None          # the rail entries opened ("rail.<id>"), None for all
+    step_surfaces: List[str] = field(default_factory=lambda: ["side", "tile:"])  # the surfaces swept in each step
+
+
+@dataclass
+class Profile:
+    program: str
+    title: str
+    arguments: List[str]
+    states: List[SweepState]
+    reduced: List[SweepState]
+    requires: List[Path] = field(default_factory=list)
+
+
+def invoke(command: str, wait_s: float = 900.0) -> Tuple[str, Dict[str, Any]]:
+    return "ui.invoke", {"command": command, "wait_s": wait_s}
+
+
+def profiles(sample: Path) -> Dict[str, Profile]:
+    raw = sample / "MEG" / "sample" / "sample_audvis_raw.fif"
+    analyze = [invoke("analyze.sample.open")]
+    browse = [invoke("browse.sample.open")]
+    scan = [invoke("welcome.preset.replay")]
+    return {
+        "analyze": Profile("mne_analyze", "MNE Analyze", [], [SweepState("sample", analyze)],
+                           [SweepState("sample", analyze, ["inspector:view"], ["step.inverse"], [], ["side"])], [sample / "MEG" / "sample" / "sample_audvis-ave.fif"]),
+        "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)], [SweepState("sample", browse, ["tile:"], [], None, ["side"])], [raw]),
+        "scan": Profile("mne_scan", "MNE Scan", [], [SweepState("replay", scan)], [SweepState("replay", scan, [], [], None, ["side"])], [raw]),
+        "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample folder", [])], [SweepState("sample folder", [], [], [], None, ["side"])],
+                           [sample]),
+        "anonymize": Profile("mne_anonymize", "MNE Anonymize", [str(raw)], [SweepState("sample raw", [])], [SweepState("sample raw", [], [], [], None, ["side"])], [raw]),
+        "digitize": Profile("mne_digitize", "MNE Digitize", [], [SweepState("demo", [])], [SweepState("demo", [], [], [], None, ["side"])]),
+        "launcher": Profile("mne_launcher", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])]),
+    }
+
+
+# ======================================================================================================================
+# The sweep
+# ======================================================================================================================
+
+class Sweep:
+    """Sweeps the controls of one application through its states."""
+
+    def __init__(self, app: str, profile: Profile, executable: Path, out: Path, visible: bool, commands: bool, reduced: bool,
+                 log: Callable[[str], None] = print, backend: str = "sdl"):
+        self.app = app
+        self.profile = profile
+        self.executable = executable
+        self.out = out
+        self.visible = visible
+        self.commands = commands
+        self.reduced = reduced
+        self.log = log
+        self.backend = backend
+        self.trials: List[Trial] = []
+        self.notes: List[str] = []
+        self.application: Optional[Application] = None
+        self.state: Optional[SweepState] = None
+        self.dynamic: Dict[str, Optional[List[bool]]] = {}
+        self.volatile: List[str] = []
+        self.shot_number = 0
+        self.images = out / app
+
+    # -- application -----------------------------------------------------------------------------------------------
+    def start(self, state: SweepState) -> None:
+        self.stop()
+        self.application = Application(self.executable, self.profile.arguments, self.out / "settings" / self.app, self.visible, backend=self.backend)
+        for method, params in state.setup:
+            result, error = self.application.try_call(method, params)
+            if error:
+                self.notes.append(f"{state.name}: {method} {json.dumps(params)} failed: {error}")
+                self.log(f"  setup {method} failed: {error}")
+            elif isinstance(result, dict) and result.get("jobs"):
+                failed = [job for job in result["jobs"] if job.get("state") not in ("done", "succeeded", "finished")]
+                if failed:
+                    self.notes.append(f"{state.name}: {method} {json.dumps(params)}: job {failed}")
+        self.state = state
+        # Let the window settle (loading, first drawings) and measure what changes by itself
+        time.sleep(2.0)
+        self.baseline()
+
+    def stop(self) -> None:
+        if self.application is not None:
+            self.application.stop()
+            self.application = None
+
+    def baseline(self) -> None:
+        first = self.shoot("baseline-a")
+        state_a = shown_state(self.inspect())
+        time.sleep(1.0)
+        second = self.shoot("baseline-b")
+        state_b = shown_state(self.inspect())
+        self.dynamic = {tile: changed_mask(first[tile], second[tile]) if tile in second else None for tile in first}
+        self.volatile = state_changes(state_a, state_b)
+        moving = [tile for tile, mask in self.dynamic.items() if mask is not None and sum(mask) >= MIN_CHANGED_PIXELS]
+        if moving:
+            self.notes.append(f"{self.state.name if self.state else ''}: tiles change by themselves ({', '.join(moving)}); their changing pixels are left out")
+
+    # -- observation -------------------------------------------------------------------------------------------------
+    def inspect(self) -> Dict[str, Any]:
+        assert self.application is not None
+        return self.application.call("ui.inspect", {})
+
+    def shown_tiles(self) -> List[str]:
+        assert self.application is not None
+        listed = self.application.call("ui.tiles.list", {})
+        tiles = listed.get("tiles", []) if isinstance(listed, dict) else []
+        return [tile["id"] for tile in tiles if tile.get("shown", True) and not tile.get("hidden", False) and not tile.get("undocked", False)]
+
+    def shoot(self, name: str) -> Dict[str, Image]:
+        assert self.application is not None
+        images = {}
+        folder = self.out / "settings" / self.app / "shots"
+        folder.mkdir(parents=True, exist_ok=True)
+        for tile in self.shown_tiles():
+            self.shot_number += 1
+            path = folder / f"{self.shot_number:05d}-{tile}.png"
+            _, error = self.application.try_call("ui.screenshot", {"tile": tile, "file": str(path)})
+            if not error and path.exists():
+                images[tile] = read_png(path)
+                path.unlink()
+        return images
+
+    def controls(self, surface: Optional[str] = None) -> List[Dict[str, Any]]:
+        assert self.application is not None
+        result, error = self.application.try_call("ui.controls.list", {"surface": surface} if surface else {})
+        if error or not isinstance(result, dict):
+            return []
+        return result.get("surfaces", [])
+
+    # -- trials ------------------------------------------------------------------------------------------------------
+    def set_control(self, surface: str, control: Dict[str, Any], value: Any) -> str:
+        assert self.application is not None
+        if control.get("kind") == "command":
+            result, error = self.application.try_call("ui.invoke", {"command": control["key"], "wait_s": 120})
+            return error
+        params: Dict[str, Any] = {"surface": surface, "control": control["key"]}
+        if value is not None:
+            params["value"] = value
+        _, error = self.application.try_call("ui.controls.set", params)
+        return error
+
+    @staticmethod
+    def matches(surface: str, prefixes: Optional[Sequence[str]]) -> bool:
+        if prefixes is None:
+            return True
+        return any(surface == prefix or (prefix.endswith(":") and surface.startswith(prefix)) for prefix in prefixes)
+
+    def sweep_surface(self, surface: Dict[str, Any]) -> None:
+        keys = [(control["key"], control.get("kind", "")) for control in surface.get("controls", [])]
+        self.log(f"  {surface['id']} ({surface.get('title', '')}): {len(keys)} controls")
+        form_has_action = any(kind == "action" for _, kind in keys)
+        for key, _ in keys:
+            self.sweep_control(surface["id"], key, form_has_action)
+
+    def sweep_surfaces(self, prefixes: Optional[Sequence[str]]) -> None:
+        for surface in self.controls():
+            if surface.get("kind") != "navigation" and self.matches(surface["id"], prefixes):
+                self.sweep_surface(surface)
+
+    def navigation(self, surface: str) -> List[Dict[str, Any]]:
+        listed = self.controls(surface)
+        return listed[0].get("controls", []) if listed else []
+
+    def go(self, state: SweepState, surface: str, entry: Dict[str, Any], prefixes: Sequence[str]) -> None:
+        """Goes to a step or opens a rail entry as the person does, then sweeps what it shows."""
+        assert self.application is not None
+        moved = SweepState(f"{state.name} / {entry.get('label', entry['key'])}", state.setup + [("ui.controls.set", {"surface": surface, "control": entry["key"]})])
+        if not entry.get("enabled", True):
+            self.notes.append(f"{moved.name}: not reachable now")
+            return
+        # The active rail entry collapses its panel when clicked again: it is shown already
+        listed = self.application.call("ui.tiles.list", {})
+        side = listed.get("side_panel", {}) if isinstance(listed, dict) else {}
+        already = surface == "rail" and entry.get("value") and side.get("shown")
+        _, error = ("", "") if already else self.application.try_call("ui.controls.set", {"surface": surface, "control": entry["key"]})
+        if error:
+            self.notes.append(f"{moved.name}: {error}")
+            return
+        self.state = moved
+        time.sleep(1.0)
+        self.baseline()
+        self.log(f"{self.profile.title}: {moved.name}")
+        self.sweep_surfaces(prefixes)
+        self.sweep_wheel()
+        self.sweep_scroll()
+
+    def sweep_state(self, state: SweepState) -> None:
+        self.log(f"{self.profile.title}: {state.name}")
+        self.start(state)
+        self.sweep_surfaces(state.surfaces)
+        self.sweep_wheel()
+        self.sweep_scroll()
+        # Every workflow step with what it shows, then every side panel of the rail, as the person goes there
+        for entry in self.navigation("steps"):
+            if state.steps is None or entry["key"] in state.steps:
+                self.go(state, "steps", entry, state.step_surfaces)
+        if state.rails is None or state.rails:
+            if self.navigation("steps"):
+                self.start(state)
+            for entry in self.navigation("rail"):
+                if state.rails is None or entry["key"] in state.rails:
+                    self.go(state, "rail", entry, ["side"])
+        if self.commands:
+            self.state = state
+            self.start(state)
+            self.sweep_commands(state)
+
+    def current(self, surface: str, key: str) -> Optional[Dict[str, Any]]:
+        for listed in self.controls(surface):
+            for control in listed.get("controls", []):
+                if control["key"] == key:
+                    return dict(control, surface_shown=listed.get("shown", True))
+        return None
+
+    def record(self, trial: Trial) -> None:
+        self.trials.append(trial)
+        mark = "FLAG" if trial.flagged else "    "
+        self.log(f"    {mark} {trial.outcome:24s} {trial.surface} {trial.key} [{trial.change}] {trial.detail[:100]}")
+
+    def sweep_control(self, surface: str, key: str, form_has_action: bool) -> None:
+        control = self.current(surface, key)
+        if control is None:
+            return
+        base = Trial(self.app, self.state.name if self.state else "", surface, key, control.get("label", ""), control.get("kind", ""), control.get("group", ""))
+        kind = control.get("kind")
+        if kind in ("info", "custom"):
+            return
+        if kind in ("text", "path", "directory", "color"):
+            self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": f"free input ({kind})"}))
+            return
+        if not control.get("visible", True):
+            self.record(Trial(**{**asdict(base), "outcome": "hidden", "detail": "not shown now"}))
+            return
+        if not control.get("enabled", True):
+            reason = control.get("reason", "")
+            self.record(Trial(**{**asdict(base), "outcome": "disabled_with_reason" if reason else "disabled_without_reason", "reason": reason,
+                                 "detail": reason or "disabled; the window says not why"}))
+            return
+        if kind in ("action", "menu", "quick_action") and unsafe(control):
+            self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": "may open a file dialog, write, quit or record"}))
+            return
+        for description, value, back in changes_of(control):
+            self.trial(base, surface, control, description, value, back, form_has_action)
+
+    def trial(self, base: Trial, surface: str, control: Dict[str, Any], description: str, value: Any, back: Any, form_has_action: bool) -> None:
+        assert self.application is not None
+        before = self.shoot("before")
+        inspected_before = self.inspect()
+        state_before = shown_state(inspected_before)
+        toasts_before = list(inspected_before.get("toasts", []))
+        error = self.set_control(surface, control, value)
+        if error:
+            self.record(Trial(**{**asdict(base), "change": description, "outcome": "refused", "detail": error[:300]}))
+            return
+        time.sleep(0.4)
+        after = self.shoot("after")
+        changed = self.changed_tiles(before, after)
+        if not changed:
+            # Loading and drawing may take a moment
+            time.sleep(1.6)
+            after = self.shoot("after")
+            changed = self.changed_tiles(before, after)
+        inspected_after = self.inspect()
+        reported = state_changes(state_before, shown_state(inspected_after), self.volatile)
+        toast = next((toast for toast in inspected_after.get("toasts", []) if toast not in toasts_before), "")
+        dialog = inspected_after.get("dialog") is not None
+        now = self.current(surface, control["key"])
+        value_changed = now is not None and now.get("value") != control.get("value")
+        pixels = sum(difference.changed for difference in changed.values())
+        outcome, detail = classify(control, surface, pixels, sorted(changed), reported, value_changed or value is not None, toast if isinstance(toast, str) else json.dumps(toast),
+                                   dialog, form_has_action)
+        trial = Trial(**{**asdict(base), "change": description, "outcome": outcome, "detail": detail, "pixels": pixels, "tiles_changed": sorted(changed),
+                         "state_changed": reported[:20], "toast": toast if isinstance(toast, str) else json.dumps(toast)})
+        if trial.flagged:
+            trial.images = self.keep_images(trial, before, after)
+        self.record(trial)
+        self.restore(surface, control, back, inspected_before, dialog)
+
+    def changed_tiles(self, before: Dict[str, Image], after: Dict[str, Image]) -> Dict[str, Difference]:
+        out = {}
+        for tile in sorted(set(before) | set(after)):
+            if tile not in before or tile not in after:
+                out[tile] = Difference(resized=True)
+                continue
+            difference = compare(before[tile], after[tile], self.dynamic.get(tile))
+            if difference.visible:
+                out[tile] = difference
+        return out
+
+    def keep_images(self, trial: Trial, before: Dict[str, Image], after: Dict[str, Image]) -> Dict[str, str]:
+        kept = {}
+        slug = re.sub(r"[^A-Za-z0-9]+", "_", f"{trial.state}_{trial.surface}_{trial.key}_{trial.change}").strip("_")[:120]
+        for tile in sorted(before):
+            if tile not in after:
+                continue
+            for name, image in (("before", before[tile]), ("after", after[tile])):
+                # Half size: the whole tile, as nothing changed in it
+                small = downscale(image)
+                path = self.images / f"{slug}-{tile}-{name}.png"
+                write_png(path, small)
+                kept[f"{tile}:{name}"] = str(path.relative_to(self.out))
+        return kept
+
+    def restore(self, surface: str, control: Dict[str, Any], back: Any, inspected_before: Dict[str, Any], dialog: bool) -> None:
+        assert self.application is not None
+        if dialog:
+            inspected = self.inspect()
+            if isinstance(inspected.get("dialog"), dict) and inspected["dialog"].get("id"):
+                self.application.try_call("ui.invoke", {"command": "dialog.cancel." + inspected["dialog"]["id"]})
+        kind = control.get("kind")
+        if back is not None or kind == "toggle":
+            now = self.current(surface, control["key"])
+            if now is not None and now.get("enabled", True):
+                self.set_control(surface, control, back)
+        if shown_state(self.inspect()) == shown_state(inspected_before) or not state_changes(shown_state(inspected_before), shown_state(self.inspect()), self.volatile):
+            return
+        if kind in ("action", "menu", "quick_action", "command"):
+            self.application.try_call("ui.invoke", {"command": "edit.undo"})
+            if not state_changes(shown_state(inspected_before), shown_state(self.inspect()), self.volatile):
+                return
+        self.notes.append(f"{self.state.name if self.state else ''}: {surface} {control['key']} could not be set back; the application was started again")
+        self.log("    (started again)")
+        assert self.state is not None
+        self.start(self.state)
+
+    def window_shot(self) -> Optional[Image]:
+        assert self.application is not None
+        self.shot_number += 1
+        folder = self.out / "settings" / self.app / "shots"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{self.shot_number:05d}-window.png"
+        _, error = self.application.try_call("ui.screenshot", {"file": str(path)})
+        if error or not path.exists():
+            return None
+        image = read_png(path)
+        path.unlink()
+        return image
+
+    def wheel_targets(self) -> List[Tuple[str, str]]:
+        targets = [(surface["id"], surface.get("title", "")) for surface in self.controls()
+                   if surface.get("shown", True) and (surface["id"] == "side" or surface["id"].startswith("inspector:"))]
+        return targets + [(f"tile:{tile}", tile) for tile in self.shown_tiles()]
+
+    def sweep_wheel(self) -> None:
+        """Turns the wheel one notch down over every inspector section, the side panel and every tile, and back up."""
+        assert self.application is not None
+        for target, title in self.wheel_targets():
+            base = Trial(self.app, self.state.name if self.state else "", target, "wheel", f"Wheel over {title or target}", "wheel", change="one notch down")
+            values_before = self.controls(target)
+            before = self.window_shot()
+            result, error = self.application.try_call("ui.wheel", {"target": target, "notches": -1})
+            if error or not isinstance(result, dict):
+                self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": f"not reachable: {error[:200]}"}))
+                continue
+            time.sleep(0.3)
+            after = self.window_shot()
+            values_after = self.controls(target)
+            taken = result.get("taken_by", "none")
+            x, y, w, h = (int(round(v)) for v in result.get("rect", [0, 0, 0, 0]))
+            box = (x, y, x + w, y + h)
+            moved = 0
+            if before is not None and after is not None and w > 0 and h > 0:
+                moved = compare(crop(before, box, 0), crop(after, box, 0)).changed
+            stepped = taken == "target" and json.dumps(values_before, sort_keys=True) != json.dumps(values_after, sort_keys=True)
+            outcome, detail = judge_wheel(target, taken, moved, stepped)
+            trial = Trial(**{**asdict(base), "outcome": outcome, "detail": detail, "pixels": moved})
+            if trial.flagged and before is not None and after is not None:
+                slug = re.sub(r"[^A-Za-z0-9]+", "_", f"{trial.state}_{target}_wheel").strip("_")[:120]
+                for name, image in (("before", before), ("after", after)):
+                    path = self.images / f"{slug}-{name}.png"
+                    write_png(path, crop(image, box, 8))
+                    trial.images[name] = str(path.relative_to(self.out))
+            self.record(trial)
+            # Back up, so the next target is reached as before
+            self.application.try_call("ui.wheel", {"target": target, "notches": 1})
+            time.sleep(0.2)
+
+    def scrolled(self, target: str, notches: int) -> Tuple[Optional[Image], Optional[Tuple[int, int, int, int]]]:
+        """Turns the wheel over @p target until it stops moving (at most @p notches), then @return its drawing."""
+        assert self.application is not None
+        box = None
+        step = 5 if notches > 0 else -5
+        for _ in range(0, abs(notches), 5):
+            result, error = self.application.try_call("ui.wheel", {"target": target, "notches": step})
+            if error or not isinstance(result, dict):
+                return None, None
+            x, y, w, h = (int(round(v)) for v in result.get("rect_after", result.get("rect", [0, 0, 0, 0])))
+            box = (x, y, x + w, y + h)
+            if result.get("taken_by") == "none":
+                break
+        window = self.window_shot()
+        return (crop(window, box, 0) if window is not None and box is not None and box[2] > box[0] and box[3] > box[1] else None), box
+
+    def sweep_scroll(self) -> None:
+        """Scrolls the side panel and the inspector to their end and back: no gap before the first or after the last item."""
+        assert self.application is not None
+        for target, title in (("side", "the side panel"), ("inspector", "the inspector")):
+            result, error = self.application.try_call("ui.wheel", {"target": target, "notches": 0})
+            if error or not isinstance(result, dict):
+                continue
+            base = Trial(self.app, self.state.name if self.state else "", target, "scroll", f"Scrolling {title}", "scroll", change="to the end and back")
+            start, _ = self.scrolled(target, 200)  # up: to its top first
+            end, box = self.scrolled(target, -200)
+            back, _ = self.scrolled(target, 200)
+            if start is None or end is None or back is None:
+                continue
+            outcome, detail = judge_scroll(start, end, back)
+            trial = Trial(**{**asdict(base), "outcome": outcome, "detail": detail})
+            if trial.flagged:
+                slug = re.sub(r"[^A-Za-z0-9]+", "_", f"{trial.state}_{target}_scroll").strip("_")[:120]
+                for name, image in (("top", start), ("end", end), ("back", back)):
+                    path = self.images / f"{slug}-{name}.png"
+                    write_png(path, image)
+                    trial.images[name] = str(path.relative_to(self.out))
+            self.record(trial)
+
+    def sweep_commands(self, state: SweepState) -> None:
+        assert self.application is not None
+        listed = self.application.call("ui.commands", {})
+        commands = [entry for entry in listed.get("commands", []) if entry.get("id")]
+        self.log(f"  commands: {len(commands)}")
+        for entry in commands:
+            control = {"key": entry["id"], "label": entry.get("label", ""), "kind": "command", "enabled": entry.get("enabled", True)}
+            base = Trial(self.app, state.name, "commands", entry["id"], entry.get("label", ""), "command", entry.get("group", ""))
+            if not entry.get("enabled", True):
+                self.record(Trial(**{**asdict(base), "outcome": "disabled_with_reason", "detail": "disabled in the palette"}))
+                continue
+            if unsafe(control) or entry["id"].startswith(("ui.", "rail.", "dialog.", "theme.", "view.palette", "app.", "control.", "help.")):
+                self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": "opens a dialog, writes, quits, or changes the window itself"}))
+                continue
+            self.trial(base, "commands", control, "invoke", None, None, False)
+
+
+def downscale(image: Image) -> Image:
+    """@return The image at half size (every other pixel) when it is wider than 640 pixels."""
+    if image.width <= 640:
+        return image
+    rows = []
+    for y in range(0, image.height, 2):
+        row = image.rgb[y * image.width * 3:(y + 1) * image.width * 3]
+        rows.append(b"".join(row[x * 3:x * 3 + 3] for x in range(0, image.width, 2)))
+    return Image((image.width + 1) // 2, (image.height + 1) // 2, b"".join(rows))
+
+
+# ======================================================================================================================
+# Reports
+# ======================================================================================================================
+
+def counts(trials: Sequence[Trial]) -> Dict[str, int]:
+    out: Dict[str, int] = {}
+    for trial in trials:
+        out[trial.outcome] = out.get(trial.outcome, 0) + 1
+    return dict(sorted(out.items()))
+
+
+def markdown(app: str, title: str, trials: Sequence[Trial], notes: Sequence[str]) -> str:
+    flagged = [trial for trial in trials if trial.flagged]
+    lines = [f"# UI effect sweep: {title}", "", f"{len(trials)} changes of {len({(t.state, t.surface, t.key) for t in trials})} controls; "
+             f"**{len(flagged)} flagged** ({len({(t.state, t.surface, t.key) for t in flagged})} controls).", "", "| Outcome | Changes |", "|---|---|"]
+    lines += [f"| {'**' + outcome + '**' if outcome in FLAGGED else outcome} | {count} |" for outcome, count in counts(trials).items()]
+    if notes:
+        lines += ["", "## Notes", ""] + [f"- {note}" for note in notes]
+    lines += ["", "## Flagged", ""]
+    if not flagged:
+        lines.append("None.")
+    for trial in flagged:
+        lines += [f"### {trial.label or trial.key} ({trial.state}, {trial.surface})", "",
+                  f"- Control: `{trial.key}` ({trial.kind}{', ' + trial.group if trial.group else ''}), change {trial.change}",
+                  f"- Outcome: **{trial.outcome}**: {trial.detail}"]
+        if trial.state_changed:
+            lines.append("- Reported: " + ", ".join(f"`{path}`" for path in trial.state_changed[:8]))
+        for name, path in sorted(trial.images.items()):
+            lines.append(f"- {name}: ![{name}]({path})")
+        lines.append("")
+    lines += ["## Every change", "", "| State | Surface | Control | Change | Outcome | Detail |", "|---|---|---|---|---|---|"]
+    for trial in trials:
+        detail = (trial.reason or trial.detail).replace("|", "\\|")[:160]
+        lines.append(f"| {trial.state} | {trial.surface} | {trial.label or trial.key} | {trial.change} | {trial.outcome} | {detail} |")
+    return "\n".join(lines) + "\n"
+
+
+def write_reports(out: Path, app: str, title: str, trials: Sequence[Trial], notes: Sequence[str]) -> Dict[str, Any]:
+    out.mkdir(parents=True, exist_ok=True)
+    document = {"app": app, "title": title, "counts": counts(trials), "flagged": sum(1 for t in trials if t.flagged), "notes": list(notes),
+                "trials": [asdict(trial) for trial in trials]}
+    (out / f"{app}.json").write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
+    (out / f"{app}.md").write_text(markdown(app, title, trials, notes), encoding="utf-8")
+    return document
+
+
+def summary(documents: Sequence[Dict[str, Any]]) -> str:
+    outcomes = sorted({outcome for document in documents for outcome in document["counts"]}, key=lambda o: (o not in FLAGGED, o))
+    lines = ["# UI effect sweep", "", "| Application | Flagged | " + " | ".join(outcomes) + " |", "|---|---|" + "---|" * len(outcomes)]
+    for document in documents:
+        lines.append(f"| [{document['title']}]({document['app']}.md) | **{document['flagged']}** | " +
+                     " | ".join(str(document["counts"].get(outcome, 0)) for outcome in outcomes) + " |")
+    return "\n".join(lines) + "\n"
+
+
+# ======================================================================================================================
+# Command line
+# ======================================================================================================================
+
+def find_program(bin_dir: Path, program: str) -> Optional[Path]:
+    for candidate in (bin_dir / program, bin_dir / f"{program}.exe", bin_dir / f"{program}.app" / "Contents" / "MacOS" / program):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--bin", type=Path, default=REPO / "out" / "Release" / "bin", help="the folder of the applications")
+    parser.add_argument("--out", type=Path, default=REPO / "build" / "ui-effect-sweep", help="where the reports go")
+    parser.add_argument("--app", action="append", default=[], help="analyze, browse, scan, inspect, anonymize, digitize, launcher or all (repeatable)")
+    parser.add_argument("--sample", type=Path, default=SAMPLE, help="the MNE sample data")
+    parser.add_argument("--reduced", action="store_true", help="the short profile of each application (CI)")
+    parser.add_argument("--commands", action="store_true", help="also run the palette's commands of the first state")
+    parser.add_argument("--visible", action="store_true", help="show the windows instead of the offscreen platform")
+    parser.add_argument("--backend", choices=("sdl", "qt"), default="sdl",
+                        help="the window's toolkit: sdl (default; with SDL's dummy video driver it runs its frame loop and animations off screen) or qt")
+    parser.add_argument("--strict", action="store_true", help="fail when a control is flagged")
+    parser.add_argument("--state", action="append", default=[], help="only the states of these names")
+    arguments = parser.parse_args(argv)
+
+    known = profiles(arguments.sample)
+    apps = list(known) if not arguments.app or "all" in arguments.app else arguments.app
+    unknown = [app for app in apps if app not in known]
+    if unknown:
+        parser.error(f"unknown application(s): {', '.join(unknown)}")
+    documents = []
+    flagged = 0
+    for app in apps:
+        profile = known[app]
+        executable = find_program(arguments.bin, profile.program)
+        if executable is None:
+            print(f"{profile.program} not found in {arguments.bin}", file=sys.stderr)
+            return 2
+        missing = [str(path) for path in profile.requires if not path.exists()]
+        if missing:
+            print(f"{profile.title}: missing {', '.join(missing)}", file=sys.stderr)
+            return 2
+        sweep = Sweep(app, profile, executable, arguments.out, arguments.visible, arguments.commands, arguments.reduced, backend=arguments.backend)
+        states = profile.reduced if arguments.reduced else profile.states
+        if arguments.state:
+            states = [state for state in states if state.name in arguments.state]
+        try:
+            for state in states:
+                sweep.sweep_state(state)
+        except SweepError as error:
+            sweep.notes.append(f"the sweep stopped: {error}")
+            print(f"{profile.title}: {error}", file=sys.stderr)
+            sweep.stop()
+            document = write_reports(arguments.out, app, profile.title, sweep.trials, sweep.notes)
+            documents.append(document)
+            (arguments.out / "summary.md").write_text(summary(documents), encoding="utf-8")
+            return 2
+        finally:
+            sweep.stop()
+        document = write_reports(arguments.out, app, profile.title, sweep.trials, sweep.notes)
+        documents.append(document)
+        flagged += document["flagged"]
+        print(f"{profile.title}: {document['flagged']} flagged, {document['counts']}")
+    (arguments.out / "summary.md").write_text(summary(documents), encoding="utf-8")
+    return 1 if arguments.strict and flagged else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
