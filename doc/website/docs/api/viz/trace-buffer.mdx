@@ -112,6 +112,22 @@ Replaces all samples.
 
 ---
 
+### set_rows(rows, first_sample)
+
+Replaces all samples with rows prepared elsewhere, e.g.
+
+on another thread: taking them over costs nothing.
+
+**Parameters:**
+
+- **rows** : *std::vector&lt; std::vector&lt; float &gt; &gt;*
+  A row of samples per channel, all of the same length; empty rows are ignored.
+
+- **first_sample** : *int*
+  Absolute sample of the first column.
+
+---
+
 ### append_data(data)
 
 Appends samples, dropping the oldest beyond the capacity.

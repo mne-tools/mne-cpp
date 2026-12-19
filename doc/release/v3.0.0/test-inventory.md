@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 ## Registration
 
-- Test directories: 383
-- Registered unconditionally: 378
+- Test directories: 386
+- Registered unconditionally: 381
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,9 +18,9 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 482 | 0 | 16 | `test_connectivity_directed` |
-| ubuntu-24.04 | 482 | 0 | 17 | `test_connectivity_directed` |
-| windows-2025-vs2026 | 482 | 0 | 17 | `test_connectivity_directed` |
+| macos-26 | 482 | 0 | 16 | `test_browse_scrolling`, `test_connectivity_directed`, `test_io_annotations_python`, `test_io_edf_python` |
+| ubuntu-24.04 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_io_annotations_python`, `test_io_edf_python` |
+| windows-2025-vs2026 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_io_annotations_python`, `test_io_edf_python` |
 
 ## Run-time requirements (lexical signals)
 
@@ -29,9 +29,9 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 | freesurfer | 4 |
 | python | 16 |
 | sample-data | 57 |
-| test-data | 134 |
+| test-data | 135 |
 | GUI (`QTEST_MAIN`) | 3 |
-| Contains `QSKIP` | 112 |
+| Contains `QSKIP` | 113 |
 
 ## Conditional and unregistered tests
 

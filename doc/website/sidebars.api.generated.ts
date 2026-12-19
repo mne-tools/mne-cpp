@@ -129,7 +129,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/matlab-value',
         'api/io/mef-reader',
         'api/io/mef-subject',
-        'api/io/epochs-file'
+        'api/io/epochs-file',
+        'api/io/timed-annotations'
       ],
     },
     {
@@ -1001,7 +1002,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/tray-icon-options',
         'api/viz/tray-icon',
         'api/viz/tray-backend',
-        'api/viz/application-icon'
+        'api/viz/application-icon',
+        'api/viz/trace-overview',
+        'api/viz/trace-overview-envelope'
       ],
     },
     {

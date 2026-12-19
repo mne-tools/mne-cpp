@@ -22,14 +22,14 @@ The window management of a [`WorkbenchShell`](/docs/api/viz/workbench-shell) (D5
 `user_settings_dir()`/mne_analyze/layout.json:
 
 ```cpp
-{"schema": "mne-cpp.window-layout/1", "inspector": "automatic",
+{"schema": "mne-cpp.window-layout/1", "inspector": "automatic", "inspector_closed": true,
  "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...], "detached": [...]}, "side_panel": false,
                       "windows": {"brain": {"screen": "DELL U2720Q", "x": 40, "y": 30, "width": 900, "height": 600}}}}}
 ```
 
 A tile the person undocks (`undock()`, the Undock button of its header) is shown in a window of the host (`set_host()`) that can go to any screen; the step remembers it undocked with the screen, position and size of its window and opens the window there again - on start only on a screen that is still connected, else the tile stays docked. Closing the window docks the tile where it was (`dock()`). Entering a step keeps the windows of the tiles it shows unless the step remembers otherwise.
 
-The application gives the base layout of every tile (`set_base()`), declares its steps (`set_steps()`) and enters a step whenever it changes (`enter()`); a step without a declaration shows every tile. `reset()` forgets the person's changes of the current step. The shell's layout popover and the hide, undock and dock buttons of the tiles end here through `handle_command()` and the workspace's callbacks; `hide()`, `show()`, `undock()`, `dock()`, `reset()`, `set_inspector_mode()` and `set_side_panel_shown()` are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
+The application gives the base layout of every tile (`set_base()`), declares its steps (`set_steps()`) and enters a step whenever it changes (`enter()`); a step without a declaration shows every tile. `reset()` forgets the person's changes of the current step. The side panel is kept collapsed or open per step; the inspector closed by the person ("inspector_closed", `WorkbenchShell::inspector_closed()`) and its mode for the whole application. The shell's layout popover, its panel toggles and the hide, undock and dock buttons of the tiles end here through `handle_command()` and the workspace's callbacks; `hide()`, `show()`, `undock()`, `dock()`, `reset()`, `set_inspector_mode()`, `set_inspector_shown()` and `set_side_panel_shown()` are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode, ui.inspector.toggle and ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
 
 ```cpp title="src/examples/ex_viz_application/main.cpp"
 // The window management (D57): the tiles a step shows, what a person changes in it, the inspector mode; the
@@ -272,6 +272,17 @@ Docks an undocked tile where it was; the step keeps where its window was.
 
 ---
 
+### set_inspector_shown(shown)
+
+Closes or opens the inspector as its toggle does (`WorkbenchShell::set_inspector_shown()`); a closed inspector stays closed in every step and the next time the application starts, until the person opens it.
+
+**Parameters:**
+
+- **shown** : *bool*
+  Whether it is shown.
+
+---
+
 ### set_side_panel_shown(shown)
 
 Opens or collapses the side panel of the current step.
@@ -289,7 +300,7 @@ Opens or collapses the side panel of the current step.
 
 ### handle_command(command)
 
-Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands, "side.close", "inspector.close" and "rail.*", which the shell carried out, are remembered.
+Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands (also those of the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*", which the shell carried out, are remembered.
 
 **Parameters:**
 
@@ -315,7 +326,7 @@ Takes a command of the shell: "arrange.reset" resets the step; the other "arrang
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — The window's layout as JSON: \{"step", "tiles": [\{"id", "title", "visible", "hidden", "undocked", "window" (\{"screen", "x", "y", "width", "height"\} of an undocked tile, if the host tells), "focused", "maximised", "in_step"\}], "can_undock", "side_panel": \{"available", "shown", "title"\}, "inspector": \{"mode", "shown", "title"\}, "changed" (whether the person changed the step), "layout"\}.
+- *[JSONObject](/docs/api/base/json-object)* — The window's layout as JSON: \{"step", "tiles": [\{"id", "title", "visible", "hidden", "undocked", "window" (\{"screen", "x", "y", "width", "height"\} of an undocked tile, if the host tells), "focused", "maximised", "in_step"\}], "can_undock", "side_panel": \{"available", "shown", "title"\}, "inspector": \{"mode", "shown", "closed" (by the person), "unseen" (new content while closed), "title"\}, "changed" (whether the person changed the step), "layout"\}.
 
 ---
 

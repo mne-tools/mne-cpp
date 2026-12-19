@@ -32,7 +32,7 @@ The application registers its own namespace (e.g. "analyze.*"); the [`Applicatio
 | edit.undo, edit.redo | Walks the [`CommandHistory`](/docs/api/viz/command-history) of the undoable commands |
 | view.theme, view.palette, view.focus, view.maximise, view.layout | The window's theme (Light or Dark), palette and tiles |
 | ui.inspect, ui.screenshot, ui.invoke, ui.commands, ui.menus, ui.tiles.list | The window's control endpoint ([`WindowEndpoint`](/docs/api/viz/window-endpoint)) |
-| ui.tiles.show, ui.tiles.hide, ui.layout.reset, ui.inspector.mode, ui.sidebar.toggle | The window's layout per step ([`WindowLayout`](/docs/api/viz/window-layout)), undoable |
+| ui.tiles.show, ui.tiles.hide, ui.layout.reset, ui.inspector.mode, ui.inspector.toggle, ui.sidebar.toggle | The window's layout per step ([`WindowLayout`](/docs/api/viz/window-layout)), undoable |
 
 Commands run on the application's thread (the thread that made it): a call from the control channel waits for the next update of the frame. A command that computes long (`add_compute_command()`) holds that thread only to plan and to commit; it computes on the caller's thread and answers with its result when done, while the window keeps updating; started by the window (`start()`) it computes on a thread of its own as a job and the window learns its outcome at the commit. A long command (a job) plans its work there and returns \{"job": id\} at once; the work runs on a thread of its own with progress and cancellation, and its result is applied on the application's thread again. The control channel is off by default (control); agents observe until the operator grants acting (app.grant_agents, control.grant), except in a headless instance started with grant-agents by the gateway an agent uses.
 

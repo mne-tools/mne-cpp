@@ -7,7 +7,7 @@
   ],
   "kept": {
     "viz/backends/qt": {
-      "Files dropped on the window": "WorkbenchWindow takes local files dropped on it from the file manager (dragEnterEvent, dropEvent) for viz::WorkbenchHost::set_drop_handler(), so MNE Inspect and MNE Analyze open what is dropped on them (D62, T27.1); this raised the viz/backends/qt ceilings once (tokens 1384 -> 1390, other 430 -> 436). The file a double click in Finder opens with the application (QFileOpenEvent to the application object) arrives the same way, so MNE Inspect is the default viewer of the files MNE reads; this raised them once more (tokens 1390 -> 1393, files 40 -> 41, global 271 -> 272, objects_signals 153 -> 154); test_viz_qt_render_surface_view, which sends drags, drops and file-open events to the window, 272 -> 313 tokens, one of them the Qt version check that picks the QPointF drag constructor of Qt 6.12 (the QPoint one is deprecated) over the QPoint one of Qt 6.10 and 6.11).",
+      "Files dropped on the window": "WorkbenchWindow takes local files dropped on it from the file manager (dragEnterEvent, dropEvent) for viz::WorkbenchHost::set_drop_handler(), so MNE Inspect and MNE Analyze open what is dropped on them (D62, T27.1); this raised the viz/backends/qt ceilings once (tokens 1384 -> 1390, other 430 -> 436). The file a double click in Finder opens with the application (QFileOpenEvent to the application object) arrives the same way, so MNE Inspect is the default viewer of the files MNE reads; this raised them once more (tokens 1390 -> 1393, files 40 -> 41, global 271 -> 272, objects_signals 153 -> 154); test_viz_qt_render_surface_view, which sends drags, drops and file-open events to the window, 272 -> 313 tokens, one of them the Qt version check that picks the QPointF drag constructor of Qt 6.12 (the QPoint one is deprecated) over the QPoint one of Qt 6.10 and 6.11). The regression test of the crash of a detached tile's window (its native window had a raster surface, on which the Metal swap chain failed) compares the surfaces of the views' windows: 313 -> 317 tokens (QVERIFY, QVERIFY2, QSurface).",
       "Generic surface host (trace browser)": "RenderSurfaceView (kit/render_surface_view.h) hosts any Qt-free viz::RenderSurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
       "Qt input translation shared with the brain view": "to_scene_pointer_event() and to_scene_wheel_event() (plots/helpers/sceneinput.h), which ChannelRhiRenderer and disp3D's BrainViewCore share instead of each translating Qt events, raised the disp ceilings once (tokens 4543 -> 4549); the brain view's camera, input, layout and overlay moving to mne_scene lowered disp3D from 1961 to 1807 tokens.",
       "QRhi backend of the GPU frame description": "RhiFrameRenderer (plots/helpers/rhiframerenderer.h) executes the Qt-free scene::GPUFrame of any view with QRhi: pipelines, buffers, textures and shader reflection checks in one place instead of in each renderer. ChannelRhiRenderer lost its own QRhi code to it, net raising the disp ceilings once (tokens 4529 -> 4546); the brain view moving onto it lowers disp3D.",
@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 139
+      "files": 141
     },
     "units": {
       "mne_analyze": {
@@ -1209,7 +1209,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 9,
+        "files": 11,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 383,
+      "units": 386,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2254,8 +2254,8 @@
         "test_viz_qt_render_surface_view",
         "test_viz_qt_viewers2"
       ],
-      "tokens": 1129,
-      "testing_tokens": 490
+      "tokens": 1133,
+      "testing_tokens": 493
     },
     "units": {
       "test_acq_acquisition_device": {
@@ -2675,6 +2675,14 @@
         "modules": []
       },
       "test_browse_headless": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_browse_scrolling": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4106,6 +4114,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_io_annotations_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_io_bci2000": {
         "tokens": 0,
         "by_category": {},
@@ -4131,6 +4147,14 @@
         "modules": []
       },
       "test_io_dicom": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_io_edf_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -5273,7 +5297,7 @@
         ]
       },
       "test_viz_qt_render_surface_view": {
-        "tokens": 313,
+        "tokens": 317,
         "by_category": {
           "containers": 1,
           "files": 8,
@@ -5281,9 +5305,9 @@
           "gui": 46,
           "logging": 2,
           "objects_signals": 4,
-          "other": 46,
+          "other": 47,
           "strings": 27,
-          "testing": 139
+          "testing": 142
         },
         "files": 1,
         "qt_files": 1,

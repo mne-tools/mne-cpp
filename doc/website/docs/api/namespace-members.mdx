@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 782 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 783 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -31,6 +31,8 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **annotate_muscle_zscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
 - **annotate_nan** `[fn]` in [mne](/docs/api/core/) — Annotates the spans of NaN of every channel as mne.preprocessing.annotate_nan(raw): one "BAD_NAN" annotation per run of NaN samples of a channel, for that channel, from the first NaN sample to the sample after the run (to the last sample for a run at the end), in the order of their onsets.
 - **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
+- **annotations_in_recording** `[fn]` in [mne](/docs/api/core/) — Places annotations in a recording as Raw.set_annotations does: with orig_time, the onsets are moved from it to the measurement date, without one they count from the first sample; the annotations are cropped to the recording in microseconds as `mne.Annotations.crop` does.
+- **annotations_of_recording** `[fn]` in [mne](/docs/api/core/) — The annotations of a recording for an annotation file, as raw.annotations.save writes them: with a measurement date the onsets count from it (orig_time = meas_date, onset = first_time + time from the first sample); without one they count from the first sample and have no orig_time, so that `mne.read_annotations` followed by Raw.set_annotations places them where they were.
 - **append_raw** `[fn]` in [mne](/docs/api/core/) — Appends another recording of the same channels in time as raw.append(other): its samples after this one's, its annotations shifted behind this one's, and at the junction the annotations "BAD boundary" and "EDGE boundary" of duration 0.
 - **apply_forward** `[fn]` in [mne](/docs/api/core/) — [`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
 - **apply_hilbert** `[fn]` in [mne](/docs/api/core/) — The analytic signal of every row as raw.apply_hilbert(n_fft): scipy.signal.hilbert with the row zero-padded to `n_fft` samples, cut back to the samples of the row.
@@ -80,6 +82,7 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **bytes_per_sample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **channel_names_python_json** `[fn]` in [mne](/docs/api/core/)
 - **check_json_schema** `[fn]` in [mne](/docs/api/core/) — Validates a value against a schema of the subset described in `command_schema.h`.
 - **check_parameter_value** `[fn]` in [mne](/docs/api/core/) — Checks a value against a parameter's description and brings it into the parameter's type: an integer for a Double parameter becomes a double, a whole double for an Int parameter an integer.
 - **cholesky_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the lower Cholesky factor L of A = L Lᵀ into the factor of A + sigma x xᵀ in place, in O(n^2) by plane rotations (LINPACK dchud/dchdd).
@@ -213,6 +216,7 @@ landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nas
 - **exponentially_weighted_covariance** `[fn]` in [mne](/docs/api/core/) — The weighted covariance of every row of `data` over the whole recording, the newest sample with weight 1 and each older one `decay` times the next: numpy.cov(data, aweights=decay ** (N - 1 - t)).
 - **extract_tar_gz** `[fn]` in [mne](/docs/api/core/) — Unpacks a .tar.gz, or a plain .tar, into `destination` (created if needed); an entry that exists is replaced.
 - **extras_from_json** `[fn]` in [mne](/docs/api/core/)
+- **extras_python_json** `[fn]` in [mne](/docs/api/core/)
 - **extras_to_json** `[fn]` in [mne](/docs/api/core/)
 - **factor_analysis_covariance** `[fn]` in [mne](/docs/api/core/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
 - **fail** `[fn]` in [mne](/docs/api/core/)
@@ -520,9 +524,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36): `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
 - **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
 - **read_agent_consent** `[fn]` in [mne](/docs/api/core/)
-- **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a .json or .csv file; other extensions are tried as JSON, then as CSV.
-- **read_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a CSV file ("onset,duration,description" after a header row); rows whose onset or duration is not a number are skipped.
-- **read_annotations_json** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a JSON file (\{"annotations": [\{"onset", "duration", "description", "channel_names", "comment", "extras"\}, ...]\}).
+- **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads an annotation file by its extension, as `mne.read_annotations`: ".fif" (the FIFFB_MNE_ANNOTATIONS block of an -annot.fif or a raw file), ".txt" (MNE text: "# MNE-Annotations", "# orig_time : ...", onsets in seconds), ".csv" (MNE CSV: onsets as dates; the first date is the time origin, the date 1970-01-01 00:00:00 none) and ".json" (MNE-CPP's \{"orig_time", "annotations": [...]\}).
 - **read_bad_channels_file** `[fn]` in [mne](/docs/api/core/) — Read bad channel names from a plain text file (one name per line, '#' comments skipped).
 - **read_beamformer** `[fn]` in [mne](/docs/api/core/) — Reads the [`LCMV`](/docs/api/inv/lcmv) or [`DICS`](/docs/api/inv/dics) filter MNE-Python saved (filters.save, read by mne.beamformer.read_beamformer): the weights (one matrix per frequency for [`DICS`](/docs/api/inv/dics)), whitener, SSP projector, channels, the vertices of each source space, source normals, pick_ori, weight_norm, inversion, rank, max_power_ori, src_type, subject and, for [`DICS`](/docs/api/inv/dics), the frequencies of its CSD.
 - **read_cov** `[fn]` in [mne](/docs/api/core/) — Reads the noise covariance stored in a FIFF file, like `mne.read_cov`.
@@ -625,6 +627,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **remove_instance_file** `[fn]` in [mne](/docs/api/core/)
 - **remove_mcp_client_entry** `[fn]` in [mne](/docs/api/core/) — Removes the server "mne" from the client's configuration file if it starts mne_mcp; everything else is kept.
 - **reorder_channels** `[fn]` in [mne](/docs/api/core/) — Puts the channels in the order of `ch_names` as raw.reorder_channels(ch_names); channels not listed are dropped.
+- **replace_bad_channels** `[fn]` in [mne](/docs/api/core/) — Replaces the bad channels of a FIFF file in place, as MNE-C's mne_mark_bad_channels (mne_add_replace_bad_channel_list): the old list in the bad-channel block of the measurement info is marked free, the new one is appended to the file and linked into that block (a new block before the end of the measurement info if there was none).
 - **resample_raw** `[fn]` in [mne](/docs/api/core/) — Resamples a recording in place as raw.resample(sfreq, events=events, method=method) with its defaults: the channels by `Resample::resampleFft()` ("fft") or `Resample::resamplePolyphase()` ("polyphase") to round(samples · sfreq / old sfreq) samples, the stimulus channels by taking the first non-zero value of each new sample's span (as MNE-C's decimate_stimch), first_samp scaled and rounded, the info's sfreq set and its lowpass limited to the new Nyquist frequency, and the events' samples scaled and rounded (at most the last sample).
 - **rescale_channels** `[fn]` in [mne](/docs/api/core/) — Multiplies the channels of each type by its factor as raw.rescale(scalings).
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
@@ -759,9 +762,7 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
 - **write_agent_consent** `[fn]` in [mne](/docs/api/core/) — Sets the switch in the person's settings.
-- **write_annotations** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a .csv file, or to JSON for any other extension.
-- **write_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Writes onset, duration and description of the annotations to a CSV file.
-- **write_annotations_json** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a JSON file.
+- **write_annotations** `[fn]` in [mne](/docs/api/core/) — Writes an annotation file by its extension, as mne.Annotations.save: ".fif" (FIFF annotations block; the name should end in -annot.fif), ".txt" (MNE text) or ".csv" (MNE CSV, onsets as dates truncated to microseconds), or ".json".
 - **write_beamformer** `[fn]` in [mne](/docs/api/core/) — Writes `filters` as MNE-Python's Beamformer.save does, so that read_beamformer reads them back and apply_lcmv / apply_dics_csd apply them as MNE-CPP does (is_ssp True: the projector is checked against the data's).
 - **write_cov** `[fn]` in [mne](/docs/api/core/) — Writes a covariance to a new FIFF file, like `mne.write_cov`.
 - **write_csd** `[fn]` in [mne](/docs/api/core/) — Writes `csd` as MNE-Python's CrossSpectralDensity.save does (the upper triangle of each matrix).

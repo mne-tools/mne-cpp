@@ -1,0 +1,57 @@
+---
+id: timed-annotations
+title: "mne::TimedAnnotations"
+sidebar_label: TimedAnnotations
+sidebar_position: 85
+---
+
+# TimedAnnotations
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_annotations_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_annotations_io.h)
+
+:::info[Python equivalent]
+`mne.Annotations` in MNE-Python.
+:::
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_annotations_io.h>`
+
+```cpp
+struct mne::TimedAnnotations
+```
+
+[`Annotations`](/docs/api/core/annotations) with the time origin of their onsets, as `mne.Annotations`: onsets in seconds after orig_time, or, without orig_time, after the first sample of the recording they belong to.
+
+```cpp title="src/examples/ex_core_api/main.cpp"
+MatrixXi firstThree = events.events.topRows(3);
+Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+annotations.append(5.5, 1.0, "BAD_blink"); // onset s from the first sample, duration s, description
+// As raw.annotations.save: onsets from the measurement date, which the CSV stores as dates
+const std::filesystem::path csv = tmp.file_path("annot.csv");
+const bool annotationsWritten = write_annotations(csv, annotations_of_recording(annotations, info, raw.first_samp)).has_value();
+// As raw.set_annotations(mne.read_annotations(csv)): back to seconds from the first sample
+const Annotations annotationsBack = annotations_in_recording(read_annotations(csv).value(), info, raw.first_samp, raw.last_samp - raw.first_samp + 1).value();
+const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Annotations <|-- TimedAnnotations
+    click Annotations href "../../core/annotations/"
+```
+
+---
+
+## Example
+
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

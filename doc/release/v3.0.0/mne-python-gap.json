@@ -14,7 +14,7 @@
       "missing": 130,
       "not-applicable": 8
     },
-    "equivalent": 143,
+    "equivalent": 145,
     "by_domain": {
       "io": {
         "implemented": 22,
@@ -28,7 +28,7 @@
         "partial": 14,
         "missing": 4,
         "not-applicable": 3,
-        "equivalent": 28
+        "equivalent": 30
       },
       "preprocessing": {
         "implemented": 19,
@@ -275,7 +275,7 @@
       "domain": "io",
       "status": "implemented",
       "mne_cpp": "read_raw_edf (EDFReader) / mne_edf2fiff (CLI)",
-      "note": "",
+      "note": "every signal at the highest data rate (lower ones resampled as mne.filter.resample), EDF+ annotations, prefiltering band",
       "evidence": "parity-record",
       "equivalence": "equivalent"
     },
@@ -874,10 +874,10 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "Annotations",
+      "mne_cpp": "TimedAnnotations",
       "note": "",
       "evidence": "registry-class",
-      "equivalence": ""
+      "equivalence": "equivalent"
     },
     {
       "python": "mne.Evoked",
@@ -1198,10 +1198,10 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "read_annotations",
-      "note": "",
+      "mne_cpp": "mne::read_annotations, mne::annotations_in_recording",
+      "note": "-annot.fif, MNE text and MNE CSV as Annotations.save writes them; placed as Raw.set_annotations",
       "evidence": "parity-record",
-      "equivalence": ""
+      "equivalence": "equivalent"
     },
     {
       "python": "mne.read_evokeds",

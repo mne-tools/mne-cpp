@@ -1,0 +1,57 @@
+---
+id: trace-overview
+title: "mne::viz::TraceOverview"
+sidebar_label: TraceOverview
+sidebar_position: 299
+---
+
+# TraceOverview
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/trace_browser_client.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/trace_browser_client.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/host/trace_browser_client.h>`
+
+```cpp
+struct mne::viz::TraceOverview
+```
+
+The whole recording reduced to bins, for the overview bar of a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client) whose [`TraceSource`](/docs/api/viz/trace-source) holds only the samples around the view: the application computes it once per file and processing (e.g.
+
+filter) and hands it to `TraceBrowserClient::set_overview()`.
+
+Bin b covers the samples [bin_start(b), bin_start(b + 1)), bin_start(b) = first_sample + b * sample_count / bins (integer division), numbered as the [`TraceSource`](/docs/api/viz/trace-source) numbers its samples; the values are in the units of `TraceSource::value_at()`, the channels its indices.
+
+---
+
+## Public Methods
+
+### bin_start(bin)
+
+**Parameters:**
+
+- **bin** : *int*
+  A bin, 0..bins.
+
+**Returns:**
+
+- *int* — Its first sample; bin_start(bins) is one past the last.
+
+---
+
+### valid()
+
+**Returns:**
+
+- *bool* — Whether the sizes agree: bins in 1..sample_count, channels x bins values of each.
+
+---
+
+## Example
+
+No example of its own: Data the application hands to TraceBrowserClient::set_overview() (MNE Browse); covered by test_viz_trace_browser and test_browse_window.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

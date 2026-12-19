@@ -337,7 +337,7 @@ Reads the first MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS) below `p_No
 
 ### write_annotations(annotations, origTime)
 
-Writes `annotations` as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS): onsets and ends as float, descriptions as a colon-separated list, channel names and extras as JSON.
+Writes `annotations` as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS): onsets and ends as float, descriptions as a colon-separated list, channel names (if any has some) and the extras of every annotation as JSON, as mne.annotations._write_annotations.
 
 **Parameters:**
 
@@ -964,7 +964,7 @@ Writes a named single-precision floating-point matrix
 
 fiff_write_evoked_set
 
-Writes a complete evoked data set to a fif stream (file). This writes FIFFB_MEAS containing measurement info and one FIFFB_EVOKED/FIFFB_ASPECT block per evoked response.
+Writes a complete evoked data set to a fif stream (file), as `mne.write_evokeds`: FIFFB_MEAS with the whole measurement info (`write_meas_info()`) and one FIFFB_PROCESSED_DATA block holding one FIFFB_EVOKED per evoked response with its comment, first time, number of samples, first and last sample, baseline (unless it is the empty interval (-1, -1)) and FIFFB_ASPECT.
 
 **Parameters:**
 
@@ -1261,7 +1261,7 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 342"
+````cpp title="src/examples/ex_core_api/main.cpp, line 344"
 FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);

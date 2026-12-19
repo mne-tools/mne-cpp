@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 621,
-    "exported_free_functions": 521,
-    "registered_classes": 899,
+    "exported_classes": 622,
+    "exported_free_functions": 522,
+    "registered_classes": 902,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 265,
+    "registered_header_only": 267,
     "registered_stale": 0,
-    "registered_with_test": 811,
+    "registered_with_test": 814,
     "registered_test_unresolved": 0,
-    "registered_with_example": 640,
+    "registered_with_example": 641,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 151,
+    "registered_with_python_equiv": 152,
     "registered_without_api_page": 0,
-    "with_snippet": 691,
-    "public_api_units": 899,
-    "example_eligible": 637,
-    "example_exempt": 262,
-    "eligible_backed_by_registry_example": 637,
+    "with_snippet": 694,
+    "public_api_units": 902,
+    "example_eligible": 638,
+    "example_exempt": 264,
+    "eligible_backed_by_registry_example": 638,
     "eligible_used_by_some_example": 17,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -117,13 +117,13 @@
       "with_snippet": 49
     },
     "io": {
-      "public": 56,
-      "registered": 56,
-      "with_test": 38,
-      "eligible": 35,
-      "eligible_with_registry_example": 35,
+      "public": 57,
+      "registered": 57,
+      "with_test": 39,
+      "eligible": 36,
+      "eligible_with_registry_example": 36,
       "eligible_used_by_example": 2,
-      "with_snippet": 39
+      "with_snippet": 40
     },
     "math": {
       "public": 11,
@@ -189,13 +189,13 @@
       "with_snippet": 13
     },
     "viz": {
-      "public": 264,
-      "registered": 264,
-      "with_test": 263,
+      "public": 266,
+      "registered": 266,
+      "with_test": 265,
       "eligible": 133,
       "eligible_with_registry_example": 133,
       "eligible_used_by_example": 0,
-      "with_snippet": 154
+      "with_snippet": 156
     }
   },
   "exported_free_functions": [
@@ -2632,6 +2632,11 @@
     {
       "name": "to_rgba_image",
       "header": "viz/gpu/software_renderer.h",
+      "library": "viz"
+    },
+    {
+      "name": "trace_overview_envelope",
+      "header": "viz/host/trace_browser_client.h",
       "library": "viz"
     },
     {
@@ -13818,6 +13823,27 @@
       "exempt_reason": "registry: The RawReader of EEGLAB .set files (MAT-files of MATLAB v5 to v7.3, T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
     },
     {
+      "name": "TimedAnnotations",
+      "header": "io/fiff/fiff_annotations_io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_io_annotations_python",
+      "test_resolves": true,
+      "example": "ex_core_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_core_api/main.cpp#fiff_annotations_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/timed-annotations.mdx",
+      "python_equiv": "mne.Annotations",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "FIFFDataRef",
       "header": "io/fiff/fiff_data_ref.h",
       "library": "io",
@@ -20255,6 +20281,48 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "TraceOverview",
+      "header": "viz/host/trace_browser_client.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_sdl/main.cpp#trace_browser_client_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/trace-overview.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Data the application hands to TraceBrowserClient::set_overview() (MNE Browse); covered by test_viz_trace_browser and test_browse_window."
+    },
+    {
+      "name": "TraceOverviewEnvelope",
+      "header": "viz/host/trace_browser_client.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_sdl/main.cpp#trace_browser_client_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/trace-overview-envelope.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: What the overview bar of TraceBrowserClient draws (trace_overview_envelope()); covered by test_viz_trace_browser against the data."
     },
     {
       "name": "TraceViewClient",

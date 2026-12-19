@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 383,
+    "directories": 386,
     "registration": {
-      "unconditional": 378,
+      "unconditional": 381,
       "conditional": 4,
       "unregistered": 1
     },
@@ -20,10 +20,10 @@
       "freesurfer": 4,
       "python": 16,
       "sample-data": 57,
-      "test-data": 134
+      "test-data": 135
     },
     "gui": 3,
-    "with_qskip": 112,
+    "with_qskip": 113,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -32,7 +32,10 @@
         "failures": 0,
         "skipped": 16,
         "registered_not_executed": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -143,7 +146,10 @@
         "failures": 0,
         "skipped": 17,
         "registered_not_executed": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -254,7 +260,10 @@
         "failures": 0,
         "skipped": 17,
         "registered_not_executed": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -2146,6 +2155,36 @@
         "macos-26": "run",
         "ubuntu-24.04": "run",
         "windows-2025-vs2026": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_browse_scrolling",
+      "cmake": "src/tests/test_browse_scrolling/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_browse_scrolling"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 900,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
       },
       "registry_classes": []
     },
@@ -8009,6 +8048,38 @@
       "registry_classes": []
     },
     {
+      "name": "test_io_annotations_python",
+      "cmake": "src/tests/test_io_annotations_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_annotations_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "TimedAnnotations"
+      ]
+    },
+    {
       "name": "test_io_bci2000",
       "cmake": "src/tests/test_io_bci2000/CMakeLists.txt",
       "registration": {
@@ -8132,6 +8203,39 @@
         "DICOMImage",
         "DICOMWriteOptions"
       ]
+    },
+    {
+      "name": "test_io_edf_python",
+      "cmake": "src/tests/test_io_edf_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_edf_python"
+      ],
+      "labels": [
+        "parity",
+        "requires-data",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_io_eeglab_python",
@@ -12990,6 +13094,8 @@
         "TraceBrowserLayout",
         "TraceBrowserMetrics",
         "TraceChannelOrder",
+        "TraceOverview",
+        "TraceOverviewEnvelope",
         "TraceRulerTick",
         "TraceScrollBar"
       ]

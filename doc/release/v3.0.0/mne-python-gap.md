@@ -8,7 +8,7 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 455
-- Implemented: **222**, of which **143** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Implemented: **222**, of which **145** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
 - Partial: **95**
 - Missing: **130**
 - Not-applicable: **8**
@@ -21,7 +21,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | I/O & Readers | 22 | 12 | 3 | 36 | 0 | 61 |
-| Core Data Containers | 43 | 28 | 14 | 4 | 3 | 64 |
+| Core Data Containers | 43 | 30 | 14 | 4 | 3 | 64 |
 | Preprocessing & Artifacts | 19 | 11 | 9 | 16 | 1 | 45 |
 | Channels & Montages | 16 | 9 | 10 | 16 | 1 | 43 |
 | Epochs & Evoked | 13 | 11 | 2 | 1 | 0 | 16 |

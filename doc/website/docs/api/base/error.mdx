@@ -56,24 +56,6 @@ Logs the message as critical and aborts the program: what `Expected::value()` do
 
 ## Used in examples
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
-
-The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-
-````cpp title="src/examples/ex_core_api/main.cpp, line 235"
-const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
-const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
-const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
-float r[3] = {0.0f, 0.0f, 0.0f};
-mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
-if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
-    ok = false; // all-trans.fif holds no MRI -> device transform
-} else {
-    std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
-}
-const mne::Transform back = devHead.inverted();
-````
-
 ### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
@@ -97,7 +79,28 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 }
 ````
 
-Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 349"
+        printf("Error while read events.\n");
+        return 0;
+    }
+    printf("Binary event file %s read\n", t_sEventName.c_str());
+} else {
+    //
+    //   Text file
+    //
+    printf("Text file %s is not supported jet.\n", t_sEventName.c_str());
+    //            try
+    //                events = load(eventname);
+    //            catch
+    //                error(me,mne_omit_first_line(lasterr));
+    //            end
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

@@ -277,6 +277,27 @@ Sets the samples of the whole file, the range of the time scroll bar and overvie
 
 ---
 
+### set_overview(overview)
+
+Gives the overview bar the whole recording, for a source that holds only the samples around the view: the bar draws its envelope (`trace_overview_envelope()`) instead of sampling the source, each type's lane scaled to its largest column, so the quiet and the busy parts of the recording (e.g.
+
+blinks, movements) stand apart. Where the view shows samples the source does not hold (yet), each row shows the band between the smallest and largest value of its channel in the overview's bins, centred on the row and lighter than a trace, until they arrive.
+
+**Parameters:**
+
+- **overview** : *std::shared_ptr&lt; const [TraceOverview](/docs/api/viz/trace-overview) &gt;*
+  The recording in bins, of the source's channels; nullptr to sample the source.
+
+---
+
+### overview()
+
+**Returns:**
+
+- *const std::shared_ptr&lt; const [TraceOverview](/docs/api/viz/trace-overview) &gt; &* — The overview given with `set_overview()`; nullptr for none.
+
+---
+
 ### first_visible_sample()
 
 **Returns:**
@@ -290,6 +311,14 @@ Sets the samples of the whole file, the range of the time scroll bar and overvie
 **Returns:**
 
 - *int* — The number of visible samples.
+
+---
+
+### scrolling()
+
+**Returns:**
+
+- *bool* — Whether the view is being scrolled: a drag through the overview bar, of the time scroll bar's thumb or of the traces holds the pointer, or a scroll or zoom glides. `Callbacks::scroll_changed` then reports every step and `Callbacks::scroll_settled` the end, so an application can follow the steps cheaply and act on the end once.
 
 ---
 

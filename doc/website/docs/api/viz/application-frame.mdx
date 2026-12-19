@@ -159,6 +159,33 @@ Shows a short message in the window.
 
 ---
 
+### set_command_guard(guard)
+
+**Parameters:**
+
+- **guard** : *std::function&lt; bool(const std::string &id, const [JSONObject](/docs/api/base/json-object) &params)&gt;*
+  Called before the window runs a command (menu, palette, shortcut, form, ui.invoke) with its id and parameters; returns false when the application asks first instead, e.g. shows a dialog and runs the command again itself with the answer. Empty: every command runs.
+
+---
+
+### set_unsaved_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; std::vector&lt; [InspectorRow](/docs/api/viz/inspector-row) &gt;()&gt;*
+  What closing the window would lose beyond the session document, one row per kind of work, e.g. \{"Averages", "4, not saved to a file"\}; asked before closing. Empty for none.
+
+---
+
+### set_save_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void()&gt;*
+  What "Save…" in the question before closing does instead of app.save, e.g. showing the application's save step; the window then stays open. Empty: app.save, then the window closes.
+
+---
+
 ### set_settle_handler(handler)
 
 **Parameters:**

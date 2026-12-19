@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 382,
+      "registered": 385,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -31,13 +31,22 @@
       },
       "ci_not_executed": {
         "macos-26": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ],
         "ubuntu-24.04": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ],
         "windows-2025-vs2026": [
-          "test_connectivity_directed"
+          "test_browse_scrolling",
+          "test_connectivity_directed",
+          "test_io_annotations_python",
+          "test_io_edf_python"
         ]
       },
       "ci_failures": 0,
@@ -61,19 +70,19 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 899,
+      "public_api_units": 902,
       "exported_not_registered": 0,
-      "example_eligible": 637,
+      "example_eligible": 638,
       "eligible_backed_percent": 100.0,
-      "snippets": 691,
-      "registered_test_percent": 90.21
+      "snippets": 694,
+      "registered_test_percent": 90.24
     },
     "G4_screenshots": {
       "referenced_images": 117,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
-      "golden_comparisons": 23
+      "golden_comparisons": 6
     },
     "G5_maintainability": {
       "compiler_warnings": 0,
@@ -98,17 +107,17 @@
         "missing": 130,
         "not-applicable": 8
       },
-      "claims": 441,
+      "claims": 442,
       "claims_by_evidence": {
-        "cross-validated-static": 270,
+        "cross-validated-static": 272,
         "cross-validated-live": 0,
-        "tested": 171,
+        "tested": 170,
         "unverified": 0
       },
       "claims_by_status": {
-        "equivalent": 165,
+        "equivalent": 167,
         "exceeds": 0,
-        "implemented": 181,
+        "implemented": 180,
         "partial": 95
       },
       "equivalence_without_static_evidence": [],

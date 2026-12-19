@@ -6529,6 +6529,7 @@
    ],
    "api": [
     "Annotations",
+    "TimedAnnotations",
     "BadSpan"
    ],
    "oracles": [

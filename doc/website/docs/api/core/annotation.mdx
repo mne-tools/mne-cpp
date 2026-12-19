@@ -24,10 +24,12 @@ Field-for-field counterpart of one row of ``mne.Annotations`` in MNE-Python. Ons
 ```cpp title="src/examples/ex_core_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
-annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
+annotations.append(5.5, 1.0, "BAD_blink"); // onset s from the first sample, duration s, description
+// As raw.annotations.save: onsets from the measurement date, which the CSV stores as dates
 const std::filesystem::path csv = tmp.file_path("annot.csv");
-const bool annotationsWritten = write_annotations(csv, annotations).has_value();
-const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
+const bool annotationsWritten = write_annotations(csv, annotations_of_recording(annotations, info, raw.first_samp)).has_value();
+// As raw.set_annotations(mne.read_annotations(csv)): back to seconds from the first sample
+const Annotations annotationsBack = annotations_in_recording(read_annotations(csv).value(), info, raw.first_samp, raw.last_samp - raw.first_samp + 1).value();
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
 ```
 

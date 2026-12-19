@@ -350,7 +350,7 @@ Events, annotations, epochs, averaging and evoked responses.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
-| `mne.Annotations` | parity | `mne_browse:browse.annotations.add`, `mne_browse:browse.annotations.list`; `Annotations`, `BadSpan` | `test_browse_core` |  |
+| `mne.Annotations` | parity | `mne_browse:browse.annotations.add`, `mne_browse:browse.annotations.list`; `Annotations`, `TimedAnnotations`, `BadSpan` | `test_browse_core` |  |
 | `mne.Epochs` | parity | `mne_browse:browse.average.parameters`, `mne_analyze:analyze.evoked.average`; `Epochs`, `EpochParameters`, `EpochGroup`, `EpochsFile` | `test_epochs`, `test_browse_core` |  |
 | `mne.Epochs.average` | parity | `mne_browse:browse.average`, `mne_analyze:analyze.evoked.average`; `Epochs::average` | `test_browse_core`, `test_analyze_core`, `test_stats_covariance_estimation` |  |
 | `mne.Epochs.reconstruct_proj` | parity | `reconstruct_proj()`, `ReconstructionRank` | `test_dsp_reconstruct_proj` | one mapping for all epochs. mne.Epochs.reconstruct_proj of MNE-Python 1.13.2 raises AttributeError (it writes to self.data); the oracle is mne.Evoked.reconstruct_proj of every epoch |

@@ -19,7 +19,7 @@ class mne::EDFReader
 
 The [`EDFReader`](/docs/api/io/edf-reader) reads European Data Format (EDF/EDF+) files and exposes them through the [`RawReader`](/docs/api/io/raw-reader) interface.
 
-EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration "data records", with channels interleaved within each record.
+EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration "data records", with channels interleaved within each record. As mne.io.read_raw_edf(preload=True), every signal but the annotation signals is a channel at the highest sampling rate of a data channel: signals sampled lower are upsampled with mne.filter.resample (FFT, no padding) over the segment read, stimulus signals are held; the band comes from the "HP:"/"LP:" prefiltering fields (else 0 Hz to Nyquist).
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EDFReader directly
@@ -168,7 +168,7 @@ Formats that store doubles, or whose scaling to SI units MNE-Python does in doub
 
 **Returns:**
 
-- *const std::vector&lt; [EDFChannelInfo](/docs/api/io/edf-channel-info) &gt; &* — Infos for the measurement channels only, in channel order.
+- *const std::vector&lt; [EDFChannelInfo](/docs/api/io/edf-channel-info) &gt; &* — Infos for the measurement channels only (every signal but the annotation signals), in channel order.
 
 ---
 

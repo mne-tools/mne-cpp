@@ -21,9 +21,11 @@ The application chrome of the workbench around a [`TileWorkspace`](/docs/api/viz
 
 Top bar (brand, session identity, workflow stepper, the layout button, command search, health chips, the Record control), icon rail with a side panel, the workspace or a welcome screen, an inspector with collapsible sections, an event strip with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user action is reported as a command id through `Callbacks::command` (also those of palette entries and shortcuts), so the same actions are available to menus, scripts and agents. Side panel, inspector sections and tiles are child render-surface clients composed into one frame.
 
-Window management: a click on the active rail entry collapses the side panel and another click opens it again (reported as "arrange.side_panel"); the close button of the side panel collapses it too. The layout button ("arrange.open") opens a popover with every tile of the workspace and both side panels, each with a show/hide toggle ("arrange.tile.&lt;id&gt;", "arrange.side_panel", "arrange.inspector"), the inspector mode ("arrange.inspector_mode.&lt;name&gt;", `InspectorMode`) and "arrange.reset", which the shell reports for the owner of the step layouts ([`WindowLayout`](/docs/api/viz/window-layout)) to reset. The shell carries out the others itself and reports them afterwards.
+Window management: both side panels stay anchored, the side panel of the step at the left and the inspector at the right; only tiles can be undocked. Closing a panel (its close button) collapses it, and a toggle of the top bar brings it back in one click: "panel.side_panel" (PanelLeft, side_panel_shortcut) and "panel.inspector" (PanelRight, inspector_shortcut), highlighted while their panel is shown. The toggles and their shortcuts are reported as "arrange.side_panel" and "arrange.inspector", as the rows of the layout popover, so the owner of the layout ([`WindowLayout`](/docs/api/viz/window-layout)) keeps one vocabulary. A click on the active rail entry collapses the side panel and another click opens it again (reported as "arrange.side_panel"); the close button of the side panel ("side.close") collapses it too. The layout button ("arrange.open") opens a popover with every tile of the workspace and both side panels, each with a show/hide toggle ("arrange.tile.&lt;id&gt;", "arrange.side_panel", "arrange.inspector"), the inspector mode ("arrange.inspector_mode.&lt;name&gt;", `InspectorMode`) and "arrange.reset", which the shell reports for the owner of the step layouts ([`WindowLayout`](/docs/api/viz/window-layout)) to reset. The shell carries out the others itself and reports them afterwards.
 
-Keys: Ctrl+K (or Cmd+K) opens the palette; Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+When the inspector is shown: never while the person keeps it closed (`inspector_closed()`); else in `InspectorMode::Automatic` while the application asks for it (`set_inspector()` with open) or the person opened it, in `InspectorMode::Always` while it has sections or is asked for, in `InspectorMode::Hidden` never. The person closes it with its close button ("inspector.close"), its toggle, inspector_shortcut, the Inspector row of the layout popover or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until the person opens it again (the toggle, the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the layout popover. Opening shows it at once; opened from `InspectorMode::Hidden` it changes to `InspectorMode::Automatic`. While it is closed, the application putting new content into it (a title or sections other than before) marks its toggle with a dot (`inspector_has_unseen_content()`) until it is opened.
+
+Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels; Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
 
 ```cpp title="src/examples/ex_viz_workbench/main.cpp"
 WorkbenchShell& shell = screen.shell();
@@ -246,6 +248,22 @@ Sets the rail.
 
 ---
 
+### rail_entries()
+
+**Returns:**
+
+- *const std::vector&lt; [RailEntry](/docs/api/viz/rail-entry) &gt; &* — The entries of the rail.
+
+---
+
+### rail_active()
+
+**Returns:**
+
+- *const std::string &* — Id of the rail entry whose side panel is shown; empty for none.
+
+---
+
 ### set_side_panel(title, client, animate)
 
 Shows or hides the side panel; while the person keeps it collapsed (`set_side_collapsed()`) a new panel waits collapsed.
@@ -323,6 +341,33 @@ Sets when the inspector is shown; `set_inspector()` asks for it to be open or cl
 
 ---
 
+### set_inspector_shown(shown)
+
+Closes or opens the inspector as the person does with its toggle: closed, it stays closed in every mode until opened again; opened, it is shown at once (`InspectorMode::Hidden` changes to `InspectorMode::Automatic`) and the dot of unseen content goes.
+
+**Parameters:**
+
+- **shown** : *bool*
+  Whether it is shown.
+
+---
+
+### inspector_closed()
+
+**Returns:**
+
+- *bool* — Whether the person keeps the inspector closed.
+
+---
+
+### inspector_has_unseen_content()
+
+**Returns:**
+
+- *bool* — Whether the application put new content into the closed inspector: its toggle shows a dot.
+
+---
+
 ### set_side_collapsed(collapsed)
 
 Collapses or opens the side panel; a collapsed panel keeps its content and opens again where it was, and the panels the application shows next stay collapsed until the person opens one (a rail entry, the layout popover).
@@ -363,6 +408,27 @@ Collapses or opens the side panel; a collapsed panel keeps its content and opens
 **Returns:**
 
 - *const std::string &* — The heading of the side panel the application shows; empty for none.
+
+---
+
+### mark_panel_menu_items(menus)
+
+Gives the View menu's entries of the panels (the commands ui.sidebar.toggle and ui.inspector.toggle, or the commands of their toggles in the title bar, panel.side_panel and panel.inspector) the check mark of their panel, as the toggles in the title bar show it; the side panel's entry is disabled while the step shows none.
+
+A window asks for new menus when `panel_menu_state()` changes.
+
+**Parameters:**
+
+- **menus** : *std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The window's menus, e.g. `CommandModel::menus()`.
+
+---
+
+### panel_menu_state()
+
+**Returns:**
+
+- *unsigned* — What the panels' menu entries show (`mark_panel_menu_items()`), as bits that change with it.
 
 ---
 

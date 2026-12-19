@@ -33,31 +33,31 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 441,
+    "claims": 442,
     "by_evidence": {
-      "cross-validated-static": 270,
+      "cross-validated-static": 272,
       "cross-validated-live": 0,
-      "tested": 171,
+      "tested": 170,
       "unverified": 0
     },
     "by_claim": {
-      "equivalent": 165,
+      "equivalent": 167,
       "exceeds": 0,
-      "implemented": 181,
+      "implemented": 180,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 82,
+        "cross-validated-static": 83,
         "cross-validated-live": 0,
         "tested": 69,
         "unverified": 0
       },
       "parity": {
-        "cross-validated-static": 188,
+        "cross-validated-static": 189,
         "cross-validated-live": 0,
-        "tested": 102,
+        "tested": 101,
         "unverified": 0
       }
     },
@@ -142,9 +142,11 @@
         "test_inv_source_morph_io_python",
         "test_inv_source_placement",
         "test_inv_sparse",
+        "test_io_annotations_python",
         "test_io_bci2000",
         "test_io_bids_copyfile_mef",
         "test_io_bids_participants",
+        "test_io_edf_python",
         "test_io_eeglab_python",
         "test_io_epochs_python",
         "test_io_mef_python",
@@ -328,6 +330,16 @@
       "claimed": "implemented",
       "equivalence": "equivalent",
       "test": "test_fiff_raw_io",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TimedAnnotations",
+      "python": "mne.Annotations",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_io_annotations_python",
       "evidence": "cross-validated-static",
       "tolerance": "exact"
     },
@@ -2910,9 +2922,9 @@
       "python": "mne.io.read_raw_edf",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_io_read_raw",
+      "test": "test_io_edf_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-06"
+      "tolerance": "1e-09"
     },
     {
       "source": "parity",
@@ -3574,12 +3586,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "read_annotations",
+      "mne_cpp": "mne::read_annotations, mne::annotations_in_recording",
       "python": "mne.read_annotations",
       "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_core_annotations",
-      "evidence": "tested"
+      "equivalence": "equivalent",
+      "test": "test_io_annotations_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",
