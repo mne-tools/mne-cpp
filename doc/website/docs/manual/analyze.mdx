@@ -92,7 +92,7 @@ window](app-window.mdx)).
 | Labels | Brain, Label time courses | the estimate on the cortex, not the head, points or helmet of the Alignment |
 | Morph | Brain, Evoked responses | the morphed estimate on the cortex |
 | Movie | Brain | the estimate on the cortex, as the movie draws it |
-| Dipoles | Brain, MRI, Dipoles | the dipoles inside the X-ray cortex and the glass inner skull, without the sensors and points of the measurement |
+| Dipoles | Brain, MRI, Dipole time courses | the dipoles inside the X-ray cortex and the glass inner skull, without the sensors and points of the measurement |
 
 The panel of a step shows the last job of that step, or **Idle** if it ran none.
 
@@ -107,7 +107,7 @@ The panel of a step shows the last job of that step, or **Idle** if it ran none.
 | **MRI** | The axial, coronal and sagittal planes of the T1 through the crosshair, in the neurological convention with the directions at the edges, and the crosshair in MRI surface RAS, scanner RAS and voxels. A click moves the crosshair. |
 | **Evoked responses** | A butterfly plot of the gradiometers, magnetometers or EEG of the condition shown, the mean before the stimulus subtracted and the bad channels left out (as MNE-Python's `Evoked.plot()`), with the time shown and the peak of the estimate. |
 | **Label time courses** | The time course of each label and mode of the Labels step. |
-| **Dipoles** | The goodness of fit and the amplitude of the dipoles over time, each in the colour of its arrow in the brain; the selected one ringed, a click selects another. |
+| **Dipole time courses** | The goodness of fit and the amplitude of the dipoles over time, each in the colour of its arrow in the brain; the selected one ringed, a click selects another. |
 
 ![The dSPM estimate on the inflated cortex](/img/manual/auto/mne-analyze/brain.png)
 
@@ -570,7 +570,7 @@ scanned for its subspace correlation with it; the topography found is projected 
 TRAP-MUSIC keeps one dimension less of the subspace after each dipole. The amplitudes are fitted by least squares. Each
 dipole lies at a source of the source space and is shown at its largest amplitude; `analyze.dipoles.list` gives its
 source, subspace correlation and its amplitude and share of the goodness of fit at every time (`course`), and the
-variance the dipoles explain together (`explained_percent`); the **Dipoles** tile draws the courses in the colours of
+variance the dipoles explain together (`explained_percent`); the **Dipole time courses** tile draws the courses in the colours of
 the arrows. Dipoles in both hemispheres are shown together from above.
 
 For the left auditory response of the sample data from 50 to 150 ms with two dipoles (MNE-Python's examples
@@ -600,7 +600,7 @@ fits their amplitudes together at every sample of a window, their places and ori
 model: the data and each dipole's field are whitened and projected as for a fit, the amplitudes are the least-squares
 fit of the fields to the data, each dipole's share of the goodness of fit is MNE-Python's `_split_gof`; with one dipole
 the amplitudes and the goodness of fit are those of `mne.fit_dipole(evoked, cov, bem, trans, pos=pos, ori=ori)`. The
-**Dipoles** tile draws the course of each, the inspector the model's explained variance. `analyze.dipoles.forget`
+**Dipole time courses** tile draws the course of each, the inspector the model's explained variance. `analyze.dipoles.forget`
 removes kept dipoles. Keeping, forgetting and refitting are undone and redone.
 
 ![Two kept dipoles of the left-ear tones from above: the right auditory cortex (blue, fitted to the right temporal channels) and the left one (orange, to the left temporal channels)](/img/manual/auto/mne-analyze/dipoles-refit-brain.png)

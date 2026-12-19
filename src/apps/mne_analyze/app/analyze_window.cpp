@@ -774,7 +774,7 @@ void AnalyzeWindow::show_tiles(bool shown)
     evoked.view_kinds = {"Gradiometers", "Magnetometers", "EEG"};
     m_frame.add_view(evoked, "mri", DockSide::Bottom);
     m_frame.add_view(tile_of("labels", "Label time courses", Icon::Topomap, m_labelView.get()), "evoked", DockSide::Center);
-    m_frame.add_view(tile_of("dipoles", "Dipoles", Icon::Target, m_dipoleView.get()), "labels", DockSide::Center);
+    m_frame.add_view(tile_of("dipoles", "Dipole time courses", Icon::Target, m_dipoleView.get()), "labels", DockSide::Center);
     if (m_profile.extension != nullptr) {
         for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
             m_frame.add_view(tile, "brain", DockSide::Center);

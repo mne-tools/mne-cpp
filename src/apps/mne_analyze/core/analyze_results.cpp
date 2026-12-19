@@ -202,9 +202,9 @@ void AnalyzeCommands::register_results_commands()
 
     CommandEntry courses;
     courses.id = "analyze.labels.time_courses";
-    courses.label = "Label time courses";
+    courses.label = "Compute label time courses";
     courses.group = "Labels";
-    courses.menu_path = "Labels/Label Time Courses\xE2\x80\xA6";
+    courses.menu_path = "Labels/Compute Label Time Courses\xE2\x80\xA6";
     courses.description = "Reduces the estimate shown to labels of a parcellation, as mne.extract_label_time_course(stc, labels, src, mode) for each mode: the "
                           "mean over the label's sources, the mean with the sources whose normals point against the label's flipped (mean_flip), the first "
                           "principal component signed the same way (pca_flip) or the largest absolute value (max). Signed estimates "

@@ -45,7 +45,7 @@
    "analyze.forward.status": "Forward status",
    "analyze.inverse.make": "Make the inverse operator",
    "analyze.labels.list": "Labels of a parcellation",
-   "analyze.labels.time_courses": "Label time courses",
+   "analyze.labels.time_courses": "Compute label time courses",
    "analyze.morph.compute": "Morph the estimate",
    "analyze.morph.show": "Show the morphed or the subject's estimate",
    "analyze.movie.export": "Export a movie",

@@ -963,7 +963,7 @@ void AnalyzeLabelFigure::draw(Canvas& canvas, const TextMetrics& metrics, const 
     const AnalyzeLabelCourses* courses = m_session.label_courses();
     if (courses == nullptr || courses->courses.size() == 0 || courses->times.size() < 2) {
         ChromePainter(canvas, m_theme, metrics)
-            .empty_state(Rect{0.0, 0.0, m_width, m_height}, Icon::Topomap, "No label time courses", "Labels \xE2\x80\xBA Label Time Courses reduces the estimate to labels");
+            .empty_state(Rect{0.0, 0.0, m_width, m_height}, Icon::Topomap, "No label time courses", "Labels \xE2\x80\xBA Compute Label Time Courses reduces the estimate to labels");
         return;
     }
     // The plot area with room for the axes, the title and the legend
