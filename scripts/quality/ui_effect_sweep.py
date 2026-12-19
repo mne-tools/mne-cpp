@@ -959,7 +959,12 @@ class Sweep:
                     self.go_safely(state, "rail", entry, ["side"])
         # The names, once every step and rail entry showed its panel
         self.state = state
-        self.sweep_names()
+        try:
+            self.sweep_names()
+        except SweepError as error:
+            self.notes.append(f"{state.name}: the window stopped answering before its names were compared ({str(error)[:120]}); compared after a new start")
+            self.start(state)
+            self.sweep_names()
         if self.commands:
             self.state = state
             self.start(state)
@@ -1218,12 +1223,18 @@ class Sweep:
             for title in sorted(set(self.panel_of.values()) | ({listed["side_panel"]["title"]} if listed.get("side_panel", {}).get("title") else set())):
                 elements.append(("side panel", title, "panel:" + title))
         # A step and a rail entry that show the same side panel are one place
-        # (Help › About opens the panel of the rail entry Help)
+        # (Help › About opens the About panel of the rail)
+        about = next((rail for rail, title in self.panel_of.items() if title.startswith("About ")), "rail.help")
         place = lambda key: (  # noqa: E731
-            "panel:" + self.panel_of["rail.help" if key == "app.about" else key] if ("rail.help" if key == "app.about" else key) in self.panel_of else target_of(key))
+            "panel:" + self.panel_of[about if key == "app.about" else key] if (about if key == "app.about" else key) in self.panel_of else target_of(key))
+        # A rail entry that opens no panel brings its view: the tile of its name
+        tiles = {tile.get("title", "").lower(): "tile:" + tile["id"] for tile in (listed.get("tiles", []) if isinstance(listed, dict) else [])}
         for surface in ("steps", "rail"):
             for entry in self.navigation(surface):
-                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), place(entry["key"])))
+                target = place(entry["key"])
+                if surface == "rail" and entry["key"] not in self.panel_of and entry.get("label", "").lower() in tiles:
+                    target = tiles[entry.get("label", "").lower()]
+                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), target))
         menus = self.application.call("ui.menus", {})
         for path, entry in menu_leaves(menus.get("menus", []) if isinstance(menus, dict) else []):
             elements.append((f"menu entry ({path})", entry.get("label", ""), place(entry["id"])))
