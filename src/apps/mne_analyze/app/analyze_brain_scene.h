@@ -116,6 +116,19 @@ public:
         return m_notes;
     }
 
+    /**
+     * Why switching a layer of the view (analyze.view.layer) changes nothing the scene shows now, with what makes it
+     * shown, e.g. "Needs a MEG measurement: open a raw or evoked file" or "Lies in the head: choose the pial or white
+     * surface".
+     *
+     * @param[in] layer     A layer of analyze_layer_names(), e.g. "helmet".
+     *
+     * @return The reason; empty if switching the layer changes the scene.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string layer_unavailable(const std::string& layer) const;
+
     /** @return What the scene shows: surface, layers in the scene, estimate, slices, electrodes, notes. */
     [[nodiscard]] JSONObject inspect() const;
 

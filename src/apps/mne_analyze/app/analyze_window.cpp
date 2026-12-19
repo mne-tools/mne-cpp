@@ -34,6 +34,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <cctype>
 #include <format>
 #include <future>
 #include <map>
@@ -158,6 +159,15 @@ bool view_flag(const AnalyzeViewState& view, const ViewFlag& flag)
     const std::map<std::string, bool>& map = command == "analyze.view.bem_layer" ? view.bem_layers : (command == "analyze.view.sensors" ? view.sensor_types : view.digitizer_kinds);
     const auto found = map.find(flag.name);
     return found == map.end() || found->second;
+}
+
+/** @return The text with its first letter in lower case, to follow a colon. */
+std::string lowercase_first(std::string text)
+{
+    if (!text.empty()) {
+        text.front() = static_cast<char>(std::tolower(static_cast<unsigned char>(text.front())));
+    }
+    return text;
 }
 
 std::string layer_label(const std::string& layer)
@@ -646,6 +656,8 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             build_step_form();
             break;
     }
+    // Which layers have something to show follows the files, the step and the view
+    read_view_form();
     m_shownView = m_session.view();
     update_scene_tiles();
     update_identity();
@@ -1264,13 +1276,43 @@ void AnalyzeWindow::read_view_form()
         const auto found = view.layers.find(layer);
         return found != view.layers.end() && found->second;
     };
+    // A layer that changes nothing the brain or the multimodal view shows says why and what shows it
+    const auto tile_shown = [this](const char* tile) {
+        const std::vector<std::string>& tiles = m_frame.workspace().layout().tiles();
+        return std::ranges::find(tiles, tile) != tiles.end() && !m_frame.workspace().is_hidden(tile);
+    };
+    const bool brainShown = tile_shown("brain");
+    const bool multimodalShown = tile_shown("inspect");
+    std::map<std::string, std::string> unavailable;
+    for (const char* layer : kFormLayers) {
+        const std::string brain = m_brain->layer_unavailable(layer);
+        const std::string multimodal = m_multimodal->layer_unavailable(layer);
+        std::string reason;
+        if (brainShown && multimodalShown) {
+            reason = brain.empty() || multimodal.empty() ? std::string() : brain;
+        } else if (brainShown || multimodalShown) {
+            reason = brainShown ? brain : multimodal;
+        } else {
+            reason = "No view of the brain in this step";
+        }
+        m_viewForm->set_enabled(std::string(kLayerPrefix) + layer, reason.empty(), reason);
+        unavailable[layer] = reason;
+    }
+    // What a layer holds is chosen while the layer is shown and has something to show
     for (const ViewFlag& flag : kViewFlags) {
         const std::string_view command = flag.command;
-        m_viewForm->set_enabled(flag.key, command == "analyze.view.bem_layer" ? layer_on("bem") : command == "analyze.view.sensors" ? layer_on("sensors")
-                                                                                                                                    : layer_on("digitizer"));
+        const char* layer = command == "analyze.view.bem_layer" ? "bem" : command == "analyze.view.sensors" ? "sensors"
+                                                                                                            : "digitizer";
+        const std::string& reason = unavailable[layer];
+        m_viewForm->set_enabled(flag.key, layer_on(layer) && reason.empty(),
+                                !reason.empty() ? layer_label(layer) + ": " + lowercase_first(reason) : std::format("Switch {} on to choose", layer_label(layer)));
     }
     for (const char* key : {"field:meg", "field:eeg", "field:contours", "field:meg_surface"}) {
-        m_viewForm->set_enabled(key, layer_on("field"));
+        // The field's own choices stay open while they are why it shows nothing
+        const std::string& reason = unavailable["field"];
+        const bool choosing = reason.starts_with("Choose") || reason.starts_with("Lies on");
+        m_viewForm->set_enabled(key, layer_on("field") && (reason.empty() || choosing),
+                                !reason.empty() && !choosing ? "Sensor field: " + lowercase_first(reason) : std::string("Switch Sensor field on to choose"));
     }
     m_applyingForm = false;
 }

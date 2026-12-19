@@ -765,7 +765,8 @@ void AnalyzeBrainScene::apply_view_target()
         const bool layer = !forward && inHead && shown("bem") && flag(state.bem_layers, name);
         m_view->setBemVisible(name, (alignment && name == "head") || layer || (dipoleStep && name == "inner_skull") || (name == "head" && scalpField));
     }
-    m_view->setSourceSpaceVisible(forward || (inHead && shown("source_space")));
+    const bool sourceSpaceShown = forward || (inHead && shown("source_space") && std::ranges::find(m_placed, "source_space") != m_placed.end());
+    m_view->setSourceSpaceVisible(sourceSpaceShown);
     // The network of the labels: the edges of at least a fraction of the strongest. It lies in the brain, so it is shown in
     // the Labels step too (which hides what lies in the head), on every surface but the inflated one and the sphere
     const bool inBrain = surface != "inflated" && surface != "sphere";
@@ -831,7 +832,8 @@ void AnalyzeBrainScene::apply_view_target()
     // The Dipoles step sees through the cortex to the dipoles in its sulci
     if (m_mode == Mode::Cortex) {
         // as the network's nodes and edges between the labels inside it
-        m_view->setShaderMode((dipoleStep && dipolesShown) || networkShown ? "XRay" : shader_name(state.cortex_shading));
+        // and as the sources of a source space on the white matter surface, under any other surface
+        m_view->setShaderMode((dipoleStep && dipolesShown) || networkShown || (sourceSpaceShown && surface != "white") ? "XRay" : shader_name(state.cortex_shading));
     }
     // The camera frames the hemispheres shown of the surface shown
     if (alignment) {
@@ -900,6 +902,175 @@ void AnalyzeBrainScene::apply_view_target()
         const Eigen::Quaternionf target = analyze_view_rotation(state.preset, state.hemisphere, m_session.subject().talairach_rotation);
         m_view->setInitialCameraRotation(target * viz::perspective_preset_rotation().inverse());
     }
+}
+
+//=============================================================================================================
+
+std::string AnalyzeBrainScene::layer_unavailable(const std::string& layer) const
+{
+    const AnalyzeViewState& state = m_session.view();
+    const std::string& step = m_session.step();
+    const auto step_label = [&step]() {
+        const auto found = std::ranges::find(analyze_steps(), step, &AnalyzeStep::id);
+        return found != analyze_steps().end() ? found->label : step;
+    };
+    const auto shown = [&state](const char* name) {
+        const auto found = state.layers.find(name);
+        return found != state.layers.end() && found->second;
+    };
+    const bool multimodal = m_mode == Mode::Multimodal;
+    if (layer == "mri" || layer == "electrodes") {
+        if (!multimodal) {
+            return "Shown in the Multimodal view, not on the brain";
+        }
+        if (layer == "mri") {
+            return m_slicedVolume || m_session.mri() ? std::string() : "No MRI: open the subject's T1 (mri/T1.mgz)";
+        }
+        return m_electrodes ? std::string() : "No electrodes: open intracranial electrodes (_electrodes.tsv)";
+    }
+    if (multimodal && layer != "annotation" && layer != "estimate") {
+        return "Shown on the brain, not in the Multimodal view";
+    }
+    if (m_session.subject().empty()) {
+        return "No subject: open a subject or the MNE sample data";
+    }
+    if (m_session.morph_shown() && layer != "annotation" && layer != "estimate") {
+        return std::format("The estimate is morphed to {}: the head of {} is not shown on it", m_session.subject().name, m_session.morph_other_subject());
+    }
+    // As apply_view_target() shows the layers
+    const bool forward = step == "forward";
+    const bool dipoleStep = step == "dipoles";
+    const bool anatomy = step == "anatomy";
+    const bool alignment = step == "alignment" && m_session.coregistration().active();
+    const bool cortexStep = step == "labels" || step == "morph" || step == "movie";
+    const bool anatomical = state.surface != "inflated" && state.surface != "sphere";
+    const std::string surface = forward ? std::string("white") : dipoleStep && !anatomical ? std::string("pial")
+                                                                                           : state.surface;
+    const bool inHead = (alignment || (surface != "inflated" && surface != "sphere")) && !cortexStep;
+    const std::string noTransform = "Needs the head to MRI transform: open a -trans.fif (or an inverse operator)";
+    const std::string noMeasurement = "Needs a measurement: open a raw or evoked file";
+    const auto in_head = [&]() -> std::string {
+        if (cortexStep) {
+            return std::format("The {} step shows the cortex alone: go to Results to see what lies in the head", step_label());
+        }
+        if (!inHead) {
+            return std::format("Lies in the head: choose the pial or white surface (the {} cortex has no place in it)", surface);
+        }
+        return {};
+    };
+    const bool hasMeasurement = m_session.latest(AnalyzeFileKind::Evoked) != nullptr || m_session.latest(AnalyzeFileKind::Raw) != nullptr ||
+        m_session.latest(AnalyzeFileKind::Digitizer) != nullptr || m_session.coregistration().active();
+    if (layer == "annotation") {
+        if (!m_session.subject().aparc[0] && !m_session.subject().aparc[1]) {
+            return "No parcellation: open a subject with its label/?h.aparc.annot";
+        }
+        if (!anatomy && !alignment && !forward && !dipoleStep && shown("estimate") && m_session.estimate() != nullptr) {
+            return "Hidden under the source estimate: switch the Source estimate layer off";
+        }
+        return {};
+    }
+    if (layer == "estimate") {
+        if (m_session.estimate() == nullptr) {
+            return "No source estimate: compute one in the Inverse step or open an -lh.stc";
+        }
+        if (anatomy || alignment || forward || dipoleStep) {
+            return std::format("The {} step shows no estimate: go to Results", step_label());
+        }
+        return {};
+    }
+    if (layer == "network") {
+        if (m_session.network() == nullptr) {
+            return "No connectivity network: compute one in the Connectivity step";
+        }
+        if (anatomy || alignment || forward || dipoleStep) {
+            return std::format("The {} step shows no network: go to Results or Labels", step_label());
+        }
+        return anatomical ? std::string() : std::format("Lies in the brain: choose the pial or white surface (the {} cortex has no place in it)", state.surface);
+    }
+    if (layer == "dipoles") {
+        if (m_dipoleNode < 0) {
+            const bool any = m_session.dipoles() != nullptr || m_session.latest(AnalyzeFileKind::Dipoles) != nullptr;
+            return !any ? std::string("No dipoles: fit them in the Dipoles step or open a .dip or .bdip file") : !m_session.head_to_mri() ? noTransform
+                                                                                                                                          : std::string("No dipoles to show");
+        }
+        if (anatomy || alignment || forward) {
+            return std::format("The {} step shows no dipoles: go to Dipoles or Results", step_label());
+        }
+        return in_head();
+    }
+    if (layer == "sensors" || layer == "helmet" || layer == "digitizer") {
+        const bool helmet = layer == "helmet";
+        if (forward && layer != "digitizer") {
+            return std::format("The Forward step always shows the {}", helmet ? "helmet" : "sensors");
+        }
+        if (!hasMeasurement) {
+            return helmet ? std::string("Needs a MEG measurement: open a raw or evoked file") : noMeasurement;
+        }
+        if (!m_session.head_to_mri()) {
+            return noTransform;
+        }
+        if (anatomy || dipoleStep || (forward && layer == "digitizer")) {
+            return std::format("The {} step shows no {}: go to Alignment or Results", step_label(), helmet ? "helmet" : layer == "sensors" ? "sensors"
+                                                                                                                                           : "digitized points");
+        }
+        if (helmet && !m_view->surfaces().contains("sens_surface_meg")) {
+            return m_hasSensors ? std::string("The measurement has no MEG helmet (no MEG channels, or no helmet surface for its system)") : std::string("Needs a MEG measurement: open a raw or evoked file");
+        }
+        if (layer == "sensors" && !m_hasSensors) {
+            return "The measurement's sensors could not be placed";
+        }
+        if (layer == "digitizer" && m_coregMarkers.empty() &&
+            std::ranges::none_of(m_tree->nodes(), [this](int id) { return m_tree->node(id).kind == viz::BrainSceneTree::Kind::Digitizer; })) {
+            return "The measurement holds no digitized points";
+        }
+        if (helmet && shown("field") && state.field_meg && state.field_meg_surface != "scalp" && m_hasField && !anatomy && !cortexStep) {
+            return "Shown with the MEG field on it: switch the Sensor field off to hide it";
+        }
+        return in_head();
+    }
+    if (layer == "bem") {
+        if (forward) {
+            return "The Forward step shows no BEM: go to Anatomy or Results";
+        }
+        if (m_bemNames.empty()) {
+            return "No BEM: open a -bem.fif or make one in the Anatomy step";
+        }
+        return in_head();
+    }
+    if (layer == "source_space") {
+        if (forward) {
+            return "The Forward step always shows the source space";
+        }
+        if (std::ranges::find(m_placed, "source_space") == m_placed.end()) {
+            return "No source space: open a -src.fif or set one up in the Anatomy step";
+        }
+        return in_head();
+    }
+    if (layer == "field") {
+        if (m_session.latest(AnalyzeFileKind::Evoked) == nullptr) {
+            return "Needs evoked responses and a field map: open an -ave.fif";
+        }
+        if (!m_session.head_to_mri()) {
+            return noTransform;
+        }
+        if (anatomy || cortexStep) {
+            return std::format("The {} step shows no field: go to Results", step_label());
+        }
+        if (!state.field_meg && !state.field_eeg) {
+            return "Choose the MEG or the EEG field below";
+        }
+        const bool hasScalp = m_bemNodes.contains("head");
+        const bool megShown = state.field_meg && (state.field_meg_surface == "scalp" ? hasScalp : m_view->surfaces().contains("sens_surface_meg"));
+        if (!megShown && !(state.field_eeg && hasScalp)) {
+            return state.field_eeg || state.field_meg_surface == "scalp" ? std::string("Lies on the scalp: the subject has no head surface (bem/<subject>-head.fif)")
+                                                                         : std::string("Lies on the MEG helmet, which the measurement has not");
+        }
+        if (m_fieldCondition >= 0 && !m_hasField) {
+            return "The field of the evoked responses could not be mapped (see the log)";
+        }
+        return {};
+    }
+    return {};
 }
 
 //=============================================================================================================
