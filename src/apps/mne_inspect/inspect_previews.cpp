@@ -368,7 +368,9 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     const bool fits = cortical && surface.rr().rows() > 0 && (largest == own->vertices.end() || static_cast<Eigen::Index>(largest->value()) < surface.rr().rows());
     if (!fits) {
         // Without the cortex: the course of the strongest source over time
-        const std::string why = !cortical ? std::string("not on the cortex") : (!subject ? std::string("no subject found") : std::format("not of {}", subject->subject));
+        // Why the cortex is not drawn, in words: no surface estimate, no subject beside it, or one whose cortex
+        // has fewer vertices than the estimate's (an estimate of another subject)
+        const std::string why = !cortical ? std::string("no surface estimate") : (!subject ? std::string("no subject beside it") : std::format("vertices beyond {}'s cortex", subject->subject));
         Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {} \xC2\xB7 peak {:.0f} ms", cortical ? hemisphere : std::string("all sources"), why, peakMs));
         Band band{"max", Color{60, 60, 60, 255}, {}};
         band.traces.push_back(own->data.cwiseAbs().colwise().maxCoeff());

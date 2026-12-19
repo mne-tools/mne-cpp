@@ -1089,6 +1089,10 @@ void TestInspectLibrary::libraryWindow()
     }
     MNE_VERIFY(std::ranges::find(sections, "library_item") != sections.end());
     MNE_VERIFY(std::ranges::find(sections, "library_annotation") != sections.end());
+    // With the library in front the inspector holds the file of the library alone, not the view settings, frames
+    // and files of the views behind it (IN-008)
+    MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("library"));
+    MNE_COMPARE(sections.size(), std::size_t{2});
     MNE_COMPARE(frame.shell().inspector_title(), session.library()->find(firstId)->title());
     MNE_VERIFY(view->annotation_form() != nullptr);
     MNE_VERIFY(view->annotation_form()->set_value("flag", std::string("pick")));

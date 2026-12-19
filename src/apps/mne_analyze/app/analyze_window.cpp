@@ -2234,6 +2234,22 @@ void AnalyzeWindow::update_inspector()
         expanded[section.id] = section.expanded;
     }
     std::vector<InspectorSection> sections = m_profile.extension != nullptr ? m_profile.extension->inspector_sections() : std::vector<InspectorSection>();
+    // A tile of the extension in front (MNE Inspect's library or comparison): the inspector holds what it says alone,
+    // not the view settings and files of the views behind it
+    if (m_profile.extension != nullptr) {
+        const std::string focused = m_frame.workspace().layout().focused_tile();
+        const std::vector<WorkbenchTile> own = m_profile.extension->tiles();
+        if (std::ranges::any_of(own, [&focused](const WorkbenchTile& tile) { return tile.id == focused; })) {
+            for (InspectorSection& section : sections) {
+                if (const auto found = expanded.find(section.id); found != expanded.end()) {
+                    section.expanded = found->second;
+                }
+            }
+            const bool shown = !sections.empty();
+            m_frame.shell().set_inspector(m_profile.extension->inspector_title(), std::move(sections), shown);
+            return;
+        }
+    }
     // The file shown in the File contents tile: its metadata and frames
     if (const AnalyzeSession::File* file = m_session.file(m_session.selected_file())) {
         const AnalyzeFileReport& report = file->content->report;

@@ -129,8 +129,8 @@ std::string haystack_of(const InspectLibraryItem& item, const InspectAnnotation&
     return to_lower(text);
 }
 
-/** The facts of the file inspector the library shows otherwise (its file, size, and the rows of the measurement info). */
-constexpr std::array<std::string_view, 6> kShownFacts = {"File", "Size", "Channels", "Sampling rate", "Bad channels", "Digitizer points"};
+/** The facts of the file inspector of a measurement info, which the library shows as its own rows. */
+constexpr std::array<std::string_view, 4> kShownFacts = {"Channels", "Sampling rate", "Bad channels", "Digitizer points"};
 
 /** The schema of the cache of headers. */
 constexpr std::string_view kHeaderSchema = "mne-cpp.inspect-headers/1";
@@ -331,8 +331,12 @@ Expected<void> mne::inspect_read_metadata(InspectLibraryItem& item)
     if (!content->report.format.empty()) {
         info.facts.emplace_back("Format", content->report.format);
     }
+    // Less what the library shows of its own: the file, its size, and the rows of a measurement info it has
+    const bool measurement = !info.channel_types.empty();
     for (const auto& [label, value] : content->report.facts) {
-        if (std::ranges::find(kShownFacts, label) == kShownFacts.end()) {
+        const bool shown = label == "File" || label == "Size" || (measurement && std::ranges::find(kShownFacts, label) != kShownFacts.end()) ||
+            (label == "Bad channels" && content->covariance);
+        if (!shown) {
             info.facts.emplace_back(label, value);
         }
     }

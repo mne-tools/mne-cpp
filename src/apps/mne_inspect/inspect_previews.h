@@ -90,7 +90,7 @@ class InspectPreviewCache
 {
 public:
     /** Changes when the drawing of previews changes, so old previews are drawn again. @since 3.0.0 */
-    static constexpr int kVersion = 1;
+    static constexpr int kVersion = 2;
 
     //=========================================================================================================
     /**
