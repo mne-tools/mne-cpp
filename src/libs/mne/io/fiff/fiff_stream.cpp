@@ -1840,11 +1840,9 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(const std::filesystem:
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
-                                                          fiff_int_t dataType,
-                                                          const Annotations* annotations,
-                                                          const fiff_int_t* annotationsOrigTime)
+                                                          fiff_int_t dataType)
 {
-    return start_writing_raw(start_file(path), info, cals, std::move(sel), bResetRange, dataType, annotations, annotationsOrigTime);
+    return start_writing_raw(start_file(path), info, cals, std::move(sel), bResetRange, dataType);
 }
 
 //=============================================================================================================
@@ -1868,9 +1866,7 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
-                                                          fiff_int_t dataType,
-                                                          const Annotations* annotations,
-                                                          const fiff_int_t* annotationsOrigTime)
+                                                          fiff_int_t dataType)
 {
     fiff_int_t data_type = dataType;
 
@@ -2016,10 +2012,6 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
     //
     //
     t_pStream->end_block(FIFFB_MEAS_INFO);
-    // The annotations follow the measurement info, as mne.io.base._write_raw_metadata writes them
-    if (annotations != nullptr && !annotations->empty()) {
-        t_pStream->write_annotations(*annotations, annotationsOrigTime);
-    }
     //
     // Start the raw data
     //

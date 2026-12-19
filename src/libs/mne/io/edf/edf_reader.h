@@ -42,7 +42,6 @@
 
 #include <mne/io/io_global.h>
 #include <mne/io/raw_reader.h>
-#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -130,15 +129,6 @@ public:
     std::string_view format_name() const override;
     bool supports_extension(std::string_view extension) const override;
 
-    /**
-     * @return The annotations of the EDF+/BDF+ annotation signals ("EDF Annotations", "BDF Annotations"), as
-     *         mne.io.read_raw_edf sets them: onsets of the time-stamped annotation lists from the start of the first
-     *         data record, "description@@channel" as an annotation of that channel, cropped to the recording.
-     *
-     * @since 3.0.0
-     */
-    [[nodiscard]] mne::Annotations annotations() const;
-
     /** @return Infos for every signal in the EDF header, including annotation/extra channels. */
     const std::vector<EDFChannelInfo>& all_channel_infos() const;
 
@@ -164,8 +154,6 @@ private:
 
     std::vector<EDFChannelInfo> m_allChannels;
     std::vector<EDFChannelInfo> m_measChannels;
-    long m_samplesPerRecord{0}; /**< Samples per record at the sampling rate of the recording (the highest of a data channel). */
-    float m_recordDuration{0.0f};
 
     std::unique_ptr<mne::FileByteStream> m_file;
     int m_bytesPerSample{2}; // 3 for BDF
@@ -174,7 +162,8 @@ private:
 //=============================================================================================================
 /**
  * Opens an EDF or EDF+ file, like mne.io.read_raw_edf(path, preload=False): reads the header and keeps the
- * file for reading segments through a @ref mne::RawReaderSource.
+ * file for reading segments through a @ref mne::RawReaderSource. The EDF+ annotation signals ("EDF Annotations")
+ * become the annotations, "description@@channel" one of that channel, cropped to the recording.
  *
  * @param[in] path   The EDF file; its extension must be .edf (in any letter case), as in MNE-Python.
  *

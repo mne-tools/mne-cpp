@@ -79,12 +79,8 @@ int main(int argc, char* argv[])
     }
 
     const Raw fiffRaw = reader.to_raw();
-    // The EDF+ annotations as raw.save writes them: from the measurement date, which is the first sample
-    const Annotations annotations = reader.annotations();
-    const bool dated = measurement_date(fiffRaw.info).has_value();
     RowVectorXd cals;
-    auto outfid = FIFFStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals, defaultMatrixXi, true, FIFFT_FLOAT, &annotations,
-                                                dated ? fiffRaw.info.meas_date : nullptr);
+    auto outfid = FIFFStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals);
     if (!outfid) {
         Log::critical("Could not write {}", sOutputFile);
         return 1;
@@ -99,7 +95,15 @@ int main(int argc, char* argv[])
         const int iEnd = std::min(iStart + iBufferSamples, iSampleCount);
         outfid->write_raw_buffer(reader.read_raw_segment(iStart, iEnd).cast<double>(), cals);
     }
-    outfid->finish_writing_raw();
+    // The EDF+ annotations as raw.save writes them: from the measurement date, which is the first sample
+    outfid->end_block(FIFFB_RAW_DATA);
+    if (const Expected<Raw> edf = read_raw(inputPath); edf && !edf->annotations.empty()) {
+        const TimedAnnotations annotations = annotations_of_recording(edf->annotations, fiffRaw.info, 0);
+        outfid->write_annotations(annotations, annotations.orig_time ? fiffRaw.info.meas_date : nullptr);
+    }
+    outfid->end_block(FIFFB_MEAS);
+    outfid->end_file();
+    outfid->close();
 
     Log::info("Wrote {}", sOutputFile);
     return 0;

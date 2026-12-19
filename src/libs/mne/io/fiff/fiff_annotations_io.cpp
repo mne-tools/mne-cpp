@@ -57,7 +57,7 @@ using mne::fail;
 namespace
 {
 
-using Microseconds = TimedAnnotations::Time;
+using Microseconds = std::chrono::sys_time<std::chrono::microseconds>;
 
 /** The columns every annotation file has. */
 constexpr std::array<std::string_view, 4> kColumns{"onset", "duration", "description", "ch_names"};
@@ -464,9 +464,9 @@ Expected<void> write_fif(const std::filesystem::path& path, const TimedAnnotatio
     }
     if (timed.orig_time) {
         const std::array<fiff_int_t, 2> stamp = stamp_of(*timed.orig_time);
-        stream->write_annotations(timed.annotations, stamp.data());
+        stream->write_annotations(timed, stamp.data());
     } else {
-        stream->write_annotations(timed.annotations);
+        stream->write_annotations(timed);
     }
     stream->end_file();
     return {};
@@ -569,7 +569,7 @@ Expected<TimedAnnotations> read_txt(const std::filesystem::path& path)
             annotations[i].extras.insert_or_assign(columns[c], typed[i]);
         }
     }
-    timed.annotations = sorted(annotations);
+    static_cast<Annotations&>(timed) = sorted(annotations);
     return timed;
 }
 
@@ -577,7 +577,7 @@ Expected<TimedAnnotations> read_txt(const std::filesystem::path& path)
 
 Expected<void> write_txt(const std::filesystem::path& path, const TimedAnnotations& timed)
 {
-    const Annotations& annotations = timed.annotations;
+    const Annotations& annotations = timed;
     const bool channels = std::ranges::any_of(annotations, [](const Annotation& a) { return !a.ch_names.empty(); });
     const std::vector<std::string> extras = extras_columns(annotations);
     std::string text = "# MNE-Annotations\n";
@@ -762,7 +762,7 @@ Expected<TimedAnnotations> read_csv(const std::filesystem::path& path)
             annotations[i].extras.insert_or_assign(columns[c], typed[i]);
         }
     }
-    timed.annotations = sorted(annotations);
+    static_cast<Annotations&>(timed) = sorted(annotations);
     return timed;
 }
 
@@ -775,7 +775,7 @@ Expected<void> write_csv(const std::filesystem::path& path, const TimedAnnotatio
                     "MNE's CSV annotation files store onsets as dates and take the first as time origin, so annotations without orig_time (a recording "
                     "without measurement date) cannot be stored in them; save as .txt or -annot.fif");
     }
-    const Annotations& annotations = timed.annotations;
+    const Annotations& annotations = timed;
     const bool channels = std::ranges::any_of(annotations, [](const Annotation& a) { return !a.ch_names.empty(); });
     const std::vector<std::string> extras = extras_columns(annotations);
     // mne.utils._convert_times: pandas.to_timedelta(onset, unit="s") + orig_time, cut off to microseconds
@@ -849,7 +849,7 @@ Expected<TimedAnnotations> read_json(const std::filesystem::path& path)
                                obj.value("comment").to_std_string(),
                                extras_from_json(obj.value("extras").to_object())});
     }
-    timed.annotations = sorted(annotations);
+    static_cast<Annotations&>(timed) = sorted(annotations);
     return timed;
 }
 
@@ -858,8 +858,8 @@ Expected<TimedAnnotations> read_json(const std::filesystem::path& path)
 Expected<void> write_json(const std::filesystem::path& path, const TimedAnnotations& timed)
 {
     mne::JSONArray arr;
-    arr.reserve(timed.annotations.size());
-    for (const Annotation& a : timed.annotations) {
+    arr.reserve(timed.size());
+    for (const Annotation& a : timed) {
         arr.push_back(mne::JSONObject{{"onset", a.onset},
                                       {"duration", a.duration},
                                       {"description", a.description},
@@ -872,6 +872,15 @@ Expected<void> write_json(const std::filesystem::path& path, const TimedAnnotati
         object.insert("orig_time", format_date(std::chrono::floor<std::chrono::microseconds>(*timed.orig_time), 6));
     }
     return mne::write_text_file(path, mne::JSONDocument(std::move(object)).to_json());
+}
+
+/** @return The measurement date of @p info; none for MNE-Python's DATE_NONE (0, 2^31 - 1) or MNE-CPP's (-1, 0). */
+std::optional<Microseconds> measurement_date(const Info& info)
+{
+    if ((info.meas_date[0] == 0 && info.meas_date[1] == 2147483647) || (info.meas_date[0] == -1 && info.meas_date[1] == 0)) {
+        return std::nullopt;
+    }
+    return Microseconds(std::chrono::seconds(info.meas_date[0]) + std::chrono::microseconds(info.meas_date[1]));
 }
 
 } // namespace
@@ -1001,13 +1010,13 @@ Expected<TimedAnnotations> mne::read_annotations(const std::filesystem::path& pa
 
 Expected<void> mne::write_annotations(const std::filesystem::path& path, const TimedAnnotations& annotations)
 {
-    for (const Annotation& a : annotations.annotations) {
+    for (const Annotation& a : annotations) {
         if (a.description.find("{COLON}") != std::string::npos || std::ranges::any_of(a.ch_names, [](const std::string& n) { return n.find("{COLON}") != std::string::npos; })) {
             return fail(ErrorCode::InvalidArgument, "the text {{COLON}} in the description or channels of '{}' is not supported, as in MNE-Python", a.description);
         }
     }
     // Sorted as mne.Annotations always is: the first CSV date is the time origin MNE-Python reads
-    const TimedAnnotations ordered{sorted(annotations.annotations), annotations.orig_time};
+    const TimedAnnotations ordered{sorted(annotations), annotations.orig_time};
     const std::string name = lower_name(path);
     if (name.ends_with(".fif")) {
         return write_fif(path, ordered);
@@ -1027,19 +1036,9 @@ Expected<void> mne::write_annotations(const std::filesystem::path& path, const T
 
 //=============================================================================================================
 
-std::optional<TimedAnnotations::Time> mne::measurement_date(const Info& info)
+Expected<Annotations> mne::annotations_in_recording(const TimedAnnotations& timed, const Info& info, int first_sample, int samples, std::size_t* omitted)
 {
-    // MNE-Python's DATE_NONE and MNE-CPP's default (-1, 0)
-    if ((info.meas_date[0] == 0 && info.meas_date[1] == 2147483647) || (info.meas_date[0] == -1 && info.meas_date[1] == 0)) {
-        return std::nullopt;
-    }
-    return Microseconds(std::chrono::seconds(info.meas_date[0]) + std::chrono::microseconds(info.meas_date[1]));
-}
-
-//=============================================================================================================
-
-Expected<Annotations> mne::annotations_in_recording(const TimedAnnotations& annotations, const Info& info, int first_sample, int samples, std::size_t* omitted)
-{
+    const TimedAnnotations& annotations = timed;
     const std::optional<Microseconds> measDate = measurement_date(info);
     if (annotations.orig_time && !measDate) {
         return fail(ErrorCode::InvalidArgument,
@@ -1048,7 +1047,7 @@ Expected<Annotations> mne::annotations_in_recording(const TimedAnnotations& anno
                     format_date(std::chrono::floor<std::chrono::microseconds>(*annotations.orig_time), 6));
     }
     std::vector<std::string> unknown;
-    for (const Annotation& a : annotations.annotations) {
+    for (const Annotation& a : annotations) {
         for (const std::string& channel : a.ch_names) {
             if (std::ranges::find(info.ch_names, channel) == info.ch_names.end() && std::ranges::find(unknown, channel) == unknown.end()) {
                 unknown.push_back(channel);
@@ -1078,7 +1077,7 @@ Expected<Annotations> mne::annotations_in_recording(const TimedAnnotations& anno
     const std::int64_t tmax = tmin + microseconds(end);
     Annotations placed;
     std::size_t dropped = 0;
-    for (const Annotation& a : annotations.annotations) {
+    for (const Annotation& a : annotations) {
         const double duration = std::isnan(a.duration) ? 0.0 : a.duration;
         std::int64_t onset = origin + microseconds(a.onset);
         std::int64_t offset = onset + microseconds(duration);
@@ -1111,7 +1110,7 @@ TimedAnnotations mne::annotations_of_recording(const Annotations& annotations, c
     TimedAnnotations timed{annotations, measurement_date(info)};
     if (timed.orig_time) {
         const double firstTime = first_sample / static_cast<double>(info.sfreq);
-        for (Annotation& a : timed.annotations) {
+        for (Annotation& a : timed) {
             a.onset = firstTime + a.onset;
         }
     }

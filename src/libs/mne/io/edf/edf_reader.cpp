@@ -288,6 +288,18 @@ std::string prefilterText(std::string_view text, std::string_view type)
     return value;
 }
 
+/** @return The samples per record of the recording: the most of a data (not stimulus) channel, else of any channel. */
+long samplesPerRecordOf(const std::vector<EDFChannelInfo>& channels)
+{
+    long data = 0;
+    long any = 0;
+    for (const EDFChannelInfo& ch : channels) {
+        any = std::max(any, ch.samplesPerRecord);
+        data = isAutoStimLabel(ch.label) ? data : std::max(data, ch.samplesPerRecord);
+    }
+    return data > 0 ? data : any;
+}
+
 /** @return A prefilter value as mne.io.edf.edf._prefilter_float: "DC" 0, a decimal number, else none (NaN). */
 std::optional<double> prefilterValue(const std::string& text)
 {
@@ -461,7 +473,6 @@ bool EDFReader::parse_header()
     }
 
     m_numBytesPerDataRecord = 0;
-    m_recordDuration = recordDuration;
     for (std::size_t i = 0; i < count; ++i) {
         EDFChannelInfo& ch = m_allChannels[i];
         ch.channelNumber = static_cast<int>(i);
@@ -473,18 +484,13 @@ bool EDFReader::parse_header()
     // As mne.io.read_raw_edf: every signal but the annotation signals is a channel, at the highest rate of a data
     // (not stimulus) channel; the others are resampled to it
     m_measChannels.clear();
-    long dataMax = 0;
-    long anyMax = 0;
     for (EDFChannelInfo& ch : m_allChannels) {
         ch.isMeasurement = !isAnnotationLabel(ch.label);
         if (ch.isMeasurement) {
             m_measChannels.push_back(ch);
-            anyMax = std::max(anyMax, ch.samplesPerRecord);
-            dataMax = isAutoStimLabel(ch.label) ? dataMax : std::max(dataMax, ch.samplesPerRecord);
         }
     }
-    m_samplesPerRecord = dataMax > 0 ? dataMax : anyMax;
-    return !m_measChannels.empty() && m_samplesPerRecord > 0;
+    return !m_measChannels.empty() && samplesPerRecordOf(m_measChannels) > 0 && recordDuration > 0.0f;
 }
 
 //=============================================================================================================
@@ -564,7 +570,7 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
         return MatrixXd();
     }
     const long numSamples = last - first;
-    const long perRecord = m_samplesPerRecord;
+    const long perRecord = samplesPerRecordOf(m_measChannels);
     if (numSamples <= 0 || perRecord <= 0) {
         return MatrixXd();
     }
@@ -637,26 +643,97 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
 
 //=============================================================================================================
 
-Annotations EDFReader::annotations() const
+//=============================================================================================================
+
+long EDFReader::sample_count() const
+{
+    return samplesPerRecordOf(m_measChannels) * m_numDataRecords;
+}
+
+//=============================================================================================================
+
+float EDFReader::sfreq() const
+{
+    const long perRecord = samplesPerRecordOf(m_measChannels);
+    const auto ch = std::ranges::find_if(m_measChannels, [perRecord](const EDFChannelInfo& c) { return c.samplesPerRecord == perRecord; });
+    return ch != m_measChannels.end() ? ch->frequency : 0.0f;
+}
+
+//=============================================================================================================
+
+int EDFReader::channel_count() const
+{
+    return static_cast<int>(m_measChannels.size());
+}
+
+//=============================================================================================================
+
+std::string_view EDFReader::format_name() const
+{
+    return "EDF";
+}
+
+//=============================================================================================================
+
+bool EDFReader::supports_extension(std::string_view extension) const
+{
+    return mne::iequals(extension, ".edf") || mne::iequals(extension, ".bdf");
+}
+
+//=============================================================================================================
+
+const std::vector<EDFChannelInfo>& EDFReader::all_channel_infos() const
+{
+    return m_allChannels;
+}
+
+//=============================================================================================================
+
+const std::vector<EDFChannelInfo>& EDFReader::measurement_channel_infos() const
+{
+    return m_measChannels;
+}
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/**
+ * @return The annotations of the EDF+/BDF+ annotation signals of an opened file, as mne.io.read_raw_edf sets them:
+ *         the time-stamped annotation lists from the start of the first data record, "description@@channel" as an
+ *         annotation of that channel, sorted and cropped to the recording.
+ */
+Annotations annotationsOf(const std::filesystem::path& path, const EDFReader& reader)
 {
     Annotations annotations;
-    if (!m_file || m_numDataRecords <= 0) {
+    const std::vector<EDFChannelInfo>& all = reader.all_channel_infos();
+    const int bytesPerSample = mne::iequals(mne::utf8_from_path(path.extension()), ".bdf") ? 3 : 2;
+    const long numRecords = all.empty() || all.front().samplesPerRecord <= 0 ? 0 : all.front().sampleCount / all.front().samplesPerRecord;
+    std::unique_ptr<mne::FileByteStream> file = mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read);
+    if (!file || numRecords <= 0 || std::ranges::none_of(all, [](const EDFChannelInfo& ch) { return isAnnotationLabel(ch.label); })) {
         return annotations;
     }
     // The bytes of the annotation signals, record after record (BDF: 3 bytes per sample)
     std::string tals;
-    const auto recordBytes = static_cast<std::size_t>(m_numBytesPerDataRecord);
+    std::size_t recordBytes = 0;
+    for (const EDFChannelInfo& ch : all) {
+        recordBytes += static_cast<std::size_t>(ch.samplesPerRecord * bytesPerSample);
+    }
+    const std::uint64_t headerBytes = 256U * (all.size() + 1U);
     std::vector<unsigned char> record(recordBytes);
-    for (long r = 0; r < m_numDataRecords; ++r) {
-        m_file->seek(static_cast<std::uint64_t>(m_numBytesInHeader) + static_cast<std::uint64_t>(r) * recordBytes);
-        if (m_file->read(record.data(), recordBytes) != recordBytes) {
+    for (long r = 0; r < numRecords; ++r) {
+        file->seek(headerBytes + static_cast<std::uint64_t>(r) * recordBytes);
+        if (file->read(record.data(), recordBytes) != recordBytes) {
             break;
         }
         long channelOffset = 0;
-        for (const EDFChannelInfo& ch : m_allChannels) {
+        for (const EDFChannelInfo& ch : all) {
             if (isAnnotationLabel(ch.label)) {
-                const auto at = static_cast<std::size_t>(channelOffset * m_bytesPerSample);
-                tals.append(reinterpret_cast<const char*>(record.data() + at), static_cast<std::size_t>(ch.samplesPerRecord * m_bytesPerSample));
+                const auto at = static_cast<std::size_t>(channelOffset * bytesPerSample);
+                tals.append(reinterpret_cast<const char*>(record.data() + at), static_cast<std::size_t>(ch.samplesPerRecord * bytesPerSample));
             }
             channelOffset += ch.samplesPerRecord;
         }
@@ -693,7 +770,7 @@ Annotations EDFReader::annotations() const
     std::map<std::string, std::size_t> keys;
     double offset = 0.0;
     int k = 0;
-    const std::vector<std::string> channels = info().ch_names;
+    const std::vector<std::string> channels = reader.info().ch_names;
     for (std::size_t p = 0; p < tals.size();) {
         if (tals[p] != '+' && tals[p] != '-') {
             ++p;
@@ -772,64 +849,10 @@ Annotations EDFReader::annotations() const
     for (const std::size_t i : order) {
         sorted.push_back(annotations[i]);
     }
-    return mne::detail::crop_annotations_as_set(sorted, static_cast<double>(sample_count()) / static_cast<double>(sfreq()));
+    return mne::detail::crop_annotations_as_set(sorted, static_cast<double>(reader.sample_count()) / static_cast<double>(reader.sfreq()));
 }
 
 //=============================================================================================================
-
-long EDFReader::sample_count() const
-{
-    return m_samplesPerRecord * m_numDataRecords;
-}
-
-//=============================================================================================================
-
-float EDFReader::sfreq() const
-{
-    return m_recordDuration > 0.0f ? static_cast<float>(m_samplesPerRecord) / m_recordDuration : 0.0f;
-}
-
-//=============================================================================================================
-
-int EDFReader::channel_count() const
-{
-    return static_cast<int>(m_measChannels.size());
-}
-
-//=============================================================================================================
-
-std::string_view EDFReader::format_name() const
-{
-    return "EDF";
-}
-
-//=============================================================================================================
-
-bool EDFReader::supports_extension(std::string_view extension) const
-{
-    return mne::iequals(extension, ".edf") || mne::iequals(extension, ".bdf");
-}
-
-//=============================================================================================================
-
-const std::vector<EDFChannelInfo>& EDFReader::all_channel_infos() const
-{
-    return m_allChannels;
-}
-
-//=============================================================================================================
-
-const std::vector<EDFChannelInfo>& EDFReader::measurement_channel_infos() const
-{
-    return m_measChannels;
-}
-
-//=============================================================================================================
-// DEFINE GLOBAL METHODS
-//=============================================================================================================
-
-namespace
-{
 
 mne::Expected<Raw> readRawWithExtension(const std::filesystem::path& path, std::string_view extension, std::string_view format)
 {
@@ -841,7 +864,7 @@ mne::Expected<Raw> readRawWithExtension(const std::filesystem::path& path, std::
     const EDFReader* edf = reader.get();
     mne::Expected<Raw> raw = mne::open_raw(std::move(reader), path);
     if (raw) {
-        raw->annotations = edf->annotations();
+        raw->annotations = annotationsOf(path, *edf);
     }
     return raw;
 }

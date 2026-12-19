@@ -43,20 +43,16 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Annotations with the time origin of their onsets, as an mne.Annotations object holds them: onsets in seconds
- * after orig_time, or, without orig_time, after the first sample of the recording they belong to.
+ * @brief Annotations with the time origin of their onsets, as mne.Annotations: onsets in seconds after orig_time, or,
+ * without orig_time, after the first sample of the recording they belong to.
  *
  * @snippet ex_core_api/main.cpp fiff_annotations_usage
  *
  * @since 3.0.0
  */
-struct IOSHARED_EXPORT TimedAnnotations
+struct IOSHARED_EXPORT TimedAnnotations : public Annotations
 {
-    /** A UTC time with microseconds, as FIFF and MNE-Python keep them. */
-    using Time = std::chrono::sys_time<std::chrono::microseconds>;
-
-    Annotations annotations;       /**< The annotations. */
-    std::optional<Time> orig_time; /**< UTC time origin of the onsets, as mne.Annotations.orig_time. */
+    std::optional<std::chrono::sys_time<std::chrono::microseconds>> orig_time; /**< UTC time origin of the onsets (microseconds), as mne.Annotations.orig_time. */
 };
 
 //=============================================================================================================
@@ -101,7 +97,7 @@ struct IOSHARED_EXPORT TimedAnnotations
  * measurement date, without one they count from the first sample; the annotations are cropped to the recording in
  * microseconds as mne.Annotations.crop does.
  *
- * @param[in] annotations   The annotations, e.g. of read_annotations().
+ * @param[in] timed         The annotations, e.g. of read_annotations().
  * @param[in] info          The measurement info of the recording: its measurement date and channels.
  * @param[in] first_sample  The first sample of the recording (first_samp).
  * @param[in] samples       The number of samples of the recording.
@@ -112,8 +108,7 @@ struct IOSHARED_EXPORT TimedAnnotations
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<Annotations>
-annotations_in_recording(const TimedAnnotations& annotations, const Info& info, int first_sample, int samples, std::size_t* omitted = nullptr);
+[[nodiscard]] IOSHARED_EXPORT Expected<Annotations> annotations_in_recording(const TimedAnnotations& timed, const Info& info, int first_sample, int samples, std::size_t* omitted = nullptr);
 
 //=============================================================================================================
 /**
@@ -131,16 +126,6 @@ annotations_in_recording(const TimedAnnotations& annotations, const Info& info, 
  * @since 3.0.0
  */
 [[nodiscard]] IOSHARED_EXPORT TimedAnnotations annotations_of_recording(const Annotations& annotations, const Info& info, int first_sample);
-
-//=============================================================================================================
-/**
- * @param[in] info  A measurement info.
- *
- * @return Its measurement date as a UTC time; none for MNE-Python's DATE_NONE (0, 2^31 - 1) or MNE-CPP's (-1, 0).
- *
- * @since 3.0.0
- */
-[[nodiscard]] IOSHARED_EXPORT std::optional<TimedAnnotations::Time> measurement_date(const Info& info);
 
 } // namespace mne
 

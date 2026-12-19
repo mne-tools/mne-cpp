@@ -220,7 +220,7 @@ void TestIoAnnotationsPython::readsWhatMnePythonWrites()
                                 clock.hours().count(), clock.minutes().count(), clock.seconds().count(), clock.subseconds().count()),
                     origTime);
     }
-    compare(read->annotations, annotations, true);
+    compare(*read, annotations, true);
 
     // raw.set_annotations: seconds from the first sample, cropped to the recording
     const Info info = recording(m_expected);

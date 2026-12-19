@@ -1020,7 +1020,7 @@ Expected<std::pair<Annotations, std::size_t>> BrowseSession::read_annotations(co
     if (!file) {
         return std::unexpected(file.error());
     }
-    if (file->annotations.empty()) {
+    if (file->empty()) {
         return fail(ErrorCode::NotFound, "{} holds no annotations", utf8_from_path(path));
     }
     std::size_t omitted = 0;
@@ -1029,7 +1029,7 @@ Expected<std::pair<Annotations, std::size_t>> BrowseSession::read_annotations(co
         return std::unexpected(placed.error());
     }
     if (placed->empty()) {
-        return fail(ErrorCode::NotFound, "all {} annotations of {} lie outside the recording{}", file->annotations.size(), utf8_from_path(path),
+        return fail(ErrorCode::NotFound, "all {} annotations of {} lie outside the recording{}", file->size(), utf8_from_path(path),
                     file->orig_time ? "; their time origin (orig_time) is not the measurement date of this recording" : "");
     }
     return std::pair{std::move(*placed), omitted};
@@ -1375,16 +1375,8 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
             info.lowpass = static_cast<float>(std::min<double>(info.lowpass, m_filter.lowpass));
         }
     }
-    // The annotations as raw.annotations: onsets from the measurement date, or in acquisition time without one
-    Annotations annotations = m_annotations;
-    const double firstTime = first_sample() / sfreq();
-    for (Annotation& annotation : annotations) {
-        annotation.onset = firstTime + annotation.onset;
-    }
-    const bool dated = measurement_date(info).has_value();
     RowVectorXd cals;
-    std::unique_ptr<FIFFStream> stream = FIFFStream::start_writing_raw(path, info, cals, Eigen::MatrixXi(), true, double_precision ? FIFFT_DOUBLE : FIFFT_FLOAT,
-                                                                       &annotations, dated ? info.meas_date : nullptr);
+    std::unique_ptr<FIFFStream> stream = FIFFStream::start_writing_raw(path, info, cals, Eigen::MatrixXi(), true, double_precision ? FIFFT_DOUBLE : FIFFT_FLOAT);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
@@ -1418,7 +1410,21 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
             stream->write_float(FIFF_DATA_BUFFER, single.data(), static_cast<fiff_int_t>(single.size()));
         }
     }
-    stream->finish_writing_raw();
+    // The annotations as raw.save writes raw.annotations: onsets from the measurement date, or in acquisition time
+    // (from first_samp / sfreq) without one
+    TimedAnnotations annotations = annotations_of_recording(m_annotations, m_info, first_sample());
+    if (!annotations.orig_time) {
+        for (Annotation& annotation : annotations) {
+            annotation.onset += first_sample() / sfreq();
+        }
+    }
+    stream->end_block(FIFFB_RAW_DATA);
+    if (!annotations.empty()) {
+        stream->write_annotations(annotations, annotations.orig_time ? info.meas_date : nullptr);
+    }
+    stream->end_block(FIFFB_MEAS);
+    stream->end_file();
+    stream->close();
     set_saved({Change::Bads, Change::Annotations, Change::Projectors});
     return {};
 }

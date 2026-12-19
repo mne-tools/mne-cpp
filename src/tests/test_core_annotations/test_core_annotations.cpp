@@ -44,7 +44,7 @@ namespace
 {
 
 /** The measurement date of the MNE sample data, 2002-12-03 19:01:10.720100 UTC. */
-const TimedAnnotations::Time kOrigin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
+const std::chrono::sys_time<std::chrono::microseconds> kOrigin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
 
 } // namespace
 
@@ -295,9 +295,9 @@ void TestCoreAnnotations::testWriteReadJson()
 
     const TimedAnnotations restored = read_annotations(path).value();
     MNE_VERIFY(restored.orig_time == kOrigin);
-    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
-    MNE_COMPARE(restored.annotations[0], original[0]); // channels, comment and every extras type survive
-    MNE_COMPARE(restored.annotations[1], original[1]);
+    MNE_COMPARE(restored.size(), std::size_t{2});
+    MNE_COMPARE(restored[0], original[0]); // channels, comment and every extras type survive
+    MNE_COMPARE(restored[1], original[1]);
 }
 
 //=============================================================================================================
@@ -314,8 +314,8 @@ void TestCoreAnnotations::testWriteReadJsonMultiple()
 
     const TimedAnnotations restored = read_annotations(path).value();
     MNE_VERIFY(!restored.orig_time);
-    MNE_COMPARE(restored.annotations.size(), std::size_t{100});
-    MNE_COMPARE(restored.annotations[99].description, std::string("event/99"));
+    MNE_COMPARE(restored.size(), std::size_t{100});
+    MNE_COMPARE(restored[99].description, std::string("event/99"));
 }
 
 //=============================================================================================================
@@ -334,11 +334,11 @@ void TestCoreAnnotations::testWriteReadCsv()
                                                           "2002-12-03 20:01:10.843556,0.3,\"resp, with \"\"quotes\"\"\",MEG 0111:EEG{COLON}1\n"));
     const TimedAnnotations restored = read_annotations(path).value();
     MNE_VERIFY(restored.orig_time == kOrigin);
-    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
-    MNE_COMPARE(restored.annotations[0].onset, 0.0); // sorted by onset, as mne.Annotations
-    MNE_VERIFY(std::abs(restored.annotations[1].onset - 3600.123456) < 1e-9);
-    MNE_COMPARE(restored.annotations[1].description, std::string("resp, with \"quotes\""));
-    MNE_COMPARE(restored.annotations[1].ch_names, (std::vector<std::string>{"MEG 0111", "EEG:1"}));
+    MNE_COMPARE(restored.size(), std::size_t{2});
+    MNE_COMPARE(restored[0].onset, 0.0); // sorted by onset, as mne.Annotations
+    MNE_VERIFY(std::abs(restored[1].onset - 3600.123456) < 1e-9);
+    MNE_COMPARE(restored[1].description, std::string("resp, with \"quotes\""));
+    MNE_COMPARE(restored[1].ch_names, (std::vector<std::string>{"MEG 0111", "EEG:1"}));
 }
 
 //=============================================================================================================
@@ -358,23 +358,23 @@ void TestCoreAnnotations::testWriteReadText()
                                                           "1e-05,0.3333333333333333,x:y,MEG 0111,3\n10.0,2.0,BAD_test,,4\n"));
     const TimedAnnotations restored = read_annotations(path).value();
     MNE_VERIFY(restored.orig_time == kOrigin);
-    MNE_COMPARE(restored.annotations[0], original[1]);
-    MNE_COMPARE(restored.annotations[1], original[0]);
+    MNE_COMPARE(restored[0], original[1]);
+    MNE_COMPARE(restored[1], original[0]);
 
     // MNE-Python ignores an orig_time without microseconds or with 'T' and counts the onsets from the first sample,
     // MNE-CPP takes it as written.
     const std::filesystem::path whole = file("whole.txt");
     std::ofstream(whole) << "# MNE-Annotations\n# orig_time : 2002-12-03T19:01:10\n# onset, duration, description\n1.5,0.0,a\n";
     const TimedAnnotations wholeSeconds = read_annotations(whole).value();
-    MNE_VERIFY(wholeSeconds.orig_time == TimedAnnotations::Time(std::chrono::seconds(1038942070)));
+    MNE_VERIFY(wholeSeconds.orig_time == std::chrono::sys_time<std::chrono::microseconds>(std::chrono::seconds(1038942070)));
 
     // A text file without header: onset, duration, description
     const std::filesystem::path bare = file("bare.txt");
     std::ofstream(bare) << "1.5, 0.5, BAD_x\n# comment\n\n2.5,0,eyes\n";
     const TimedAnnotations bareRead = read_annotations(bare).value();
     MNE_VERIFY(!bareRead.orig_time);
-    MNE_COMPARE(bareRead.annotations.size(), std::size_t{2});
-    MNE_COMPARE(bareRead.annotations[0].description, std::string("BAD_x"));
+    MNE_COMPARE(bareRead.size(), std::size_t{2});
+    MNE_COMPARE(bareRead[0].description, std::string("BAD_x"));
 }
 
 //=============================================================================================================
@@ -389,11 +389,11 @@ void TestCoreAnnotations::testWriteReadFif()
     MNE_VERIFY(write_annotations(path, TimedAnnotations{original, kOrigin}).has_value());
     const TimedAnnotations restored = read_annotations(path).value();
     MNE_VERIFY(restored.orig_time == kOrigin);
-    MNE_COMPARE(restored.annotations.size(), std::size_t{2});
+    MNE_COMPARE(restored.size(), std::size_t{2});
     // Onsets and ends are 32-bit floats in FIFF, as MNE-Python writes them
-    MNE_COMPARE(restored.annotations[0].onset, static_cast<double>(static_cast<float>(52.95597082905339)));
-    MNE_COMPARE(restored.annotations[1].description, std::string("eyes:closed"));
-    MNE_COMPARE(restored.annotations[1].ch_names, (std::vector<std::string>{"MEG 0113", "EEG 001"}));
+    MNE_COMPARE(restored[0].onset, static_cast<double>(static_cast<float>(52.95597082905339)));
+    MNE_COMPARE(restored[1].description, std::string("eyes:closed"));
+    MNE_COMPARE(restored[1].ch_names, (std::vector<std::string>{"MEG 0113", "EEG 001"}));
 }
 
 //=============================================================================================================
@@ -410,7 +410,7 @@ void TestCoreAnnotations::testPlaceInRecording()
     // Without measurement date: no orig_time, onsets from the first sample
     const TimedAnnotations undated = annotations_of_recording(annotations, info, 1000);
     MNE_VERIFY(!undated.orig_time);
-    MNE_COMPARE(undated.annotations[0].onset, 1.0);
+    MNE_COMPARE(undated[0].onset, 1.0);
     MNE_COMPARE(annotations_in_recording(undated, info, 1000, 500).value()[0].onset, 1.0);
     // orig_time in a recording without measurement date is ambiguous, as Raw.set_annotations says
     MNE_COMPARE(annotations_in_recording(TimedAnnotations{annotations, kOrigin}, info, 1000, 500).error().code, mne::ErrorCode::InvalidArgument);
@@ -420,7 +420,7 @@ void TestCoreAnnotations::testPlaceInRecording()
     info.meas_date[1] = 720100;
     const TimedAnnotations dated = annotations_of_recording(annotations, info, 1000);
     MNE_VERIFY(dated.orig_time == kOrigin);
-    MNE_COMPARE(dated.annotations[0].onset, 11.0);
+    MNE_COMPARE(dated[0].onset, 11.0);
     MNE_VERIFY(std::abs(annotations_in_recording(dated, info, 1000, 500).value()[0].onset - 1.0) < 1e-12);
 
     // Cropped to the recording (5 s), as mne.Annotations.crop; channels the recording lacks are refused
@@ -443,7 +443,7 @@ void TestCoreAnnotations::testEmptyAnnotations()
     MNE_VERIFY(write_annotations(path, TimedAnnotations{}).has_value());
 
     const TimedAnnotations restored = read_annotations(path).value();
-    MNE_COMPARE(restored.annotations.size(), std::size_t{0});
+    MNE_COMPARE(restored.size(), std::size_t{0});
 }
 
 //=============================================================================================================
@@ -496,9 +496,9 @@ void TestCoreAnnotations::testReadersReportWhyTheyFail()
     std::ofstream(seconds) << "onset,duration,description\n1.5,0.5,\"BAD_x, with comma\"\n";
     const TimedAnnotations csv = read_annotations(seconds).value();
     MNE_VERIFY(!csv.orig_time);
-    MNE_COMPARE(csv.annotations.size(), std::size_t{1});
-    MNE_COMPARE(csv.annotations[0].onset, 1.5);
-    MNE_COMPARE(csv.annotations[0].description, std::string("BAD_x, with comma"));
+    MNE_COMPARE(csv.size(), std::size_t{1});
+    MNE_COMPARE(csv[0].onset, 1.5);
+    MNE_COMPARE(csv[0].description, std::string("BAD_x, with comma"));
 }
 
 //=============================================================================================================

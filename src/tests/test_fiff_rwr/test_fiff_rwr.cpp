@@ -756,7 +756,7 @@ void TestFiffRWR::textWritersStable()
         annotations.append(1.5, 0.25, "BAD_blink");
         annotations.append(3.0, 0.0, "stim", {"STI 014"});
         // The CSV needs a time origin: the measurement date of the MNE sample data
-        const TimedAnnotations::Time origin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
+        const std::chrono::sys_time<std::chrono::microseconds> origin{std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)};
         MNE_VERIFY(write_annotations(mne::path_from_utf8(path), TimedAnnotations{annotations, writer == "annotations-json" ? std::nullopt : std::optional(origin)}));
     }
     const std::string bytes = readFile(mne::path_from_utf8(path));
@@ -769,7 +769,7 @@ void TestFiffRWR::textWritersStable()
 
 void TestFiffRWR::replacesBadChannelsInPlace()
 {
-    // A raw file with annotations after the measurement info and no bad channels, as raw.save writes it
+    // A raw file with annotations after the data and no bad channels, as MNE Browse saves it
     const Raw source = read_raw_fif(testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
     MatrixXd data, times;
     MNE_VERIFY(source.read_raw_segment(data, times, source.first_samp, source.first_samp + 999));
@@ -780,11 +780,15 @@ void TestFiffRWR::replacesBadChannelsInPlace()
     const std::filesystem::path path = m_tempDir.file_path("bads_raw.fif");
     {
         RowVectorXd cals;
-        auto stream = FIFFStream::start_writing_raw(path, info, cals, defaultMatrixXi, true, FIFFT_FLOAT, &annotations, info.meas_date);
+        auto stream = FIFFStream::start_writing_raw(path, info, cals);
         MNE_VERIFY(stream);
         stream->write_int(FIFF_FIRST_SAMPLE, &source.first_samp);
         stream->write_raw_buffer(data, cals);
-        stream->finish_writing_raw();
+        stream->end_block(FIFFB_RAW_DATA);
+        stream->write_annotations(annotations, info.meas_date);
+        stream->end_block(FIFFB_MEAS);
+        stream->end_file();
+        stream->close();
     }
     const std::string before = readFile(path);
     // The number of tags of the original that keep their bytes at their position (only links between tags may change),
@@ -822,8 +826,8 @@ void TestFiffRWR::replacesBadChannelsInPlace()
     MNE_VERIFY(unchanged(after) > 300);
     // The annotations and the data are read as before
     TimedAnnotations kept = read_annotations(path).value();
-    MNE_COMPARE(kept.annotations.size(), std::size_t{1});
-    MNE_COMPARE(kept.annotations[0].description, std::string("BAD_blink"));
+    MNE_COMPARE(kept.size(), std::size_t{1});
+    MNE_COMPARE(kept[0].description, std::string("BAD_blink"));
     const Raw reread = read_raw_fif(mne::utf8_from_path(path)).value();
     MatrixXd again;
     MNE_VERIFY(reread.read_raw_segment(again, times, reread.first_samp, reread.first_samp + 999));
