@@ -361,7 +361,8 @@ void AnalyzeCommands::register_file_commands()
                                 "the subject of the first file and whether an estimate is shown; notes say what is not drawn and why"),
         .ui_hints = open_hints(),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"file", "MEG/sample/sample_audvis-ave.fif"}}, JSONObject{{"file", "study.mna"}, {"kind", "project"}}},
+        .examples = {JSONObject{{"file", "MEG/sample/sample_audvis-ave.fif"}}, JSONObject{{"file", "MEG/sample/sample_audvis_raw.fif"}},
+                     JSONObject{{"file", "MEG/sample/sample_audvis-meg-lh.stc"}}, JSONObject{{"file", "session.mna"}, {"kind", "project"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string kindName = std::string(params["kind"].to_string("auto"));
             const AnalyzeFileKind kind = analyze_file_kind_from_name(kindName).value_or(AnalyzeFileKind::Unknown);
@@ -392,7 +393,7 @@ void AnalyzeCommands::register_file_commands()
                                            {"subject", JSONObject{{"type", "string"}, {"default", ""}, {"description", "The subject; empty for the subject open."}}}}),
         .result = result_schema("{\"id\", \"subject\", \"estimate_shown\"}"),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"subject", "sample"}}, JSONObject{{"id", "f3"}, {"subject", "fsaverage"}}},
+        .examples = {JSONObject{{"subject", "sample"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             std::string id = params["id"].to_std_string();
             if (id.empty()) {
@@ -508,7 +509,7 @@ void AnalyzeCommands::register_file_commands()
                                 {"subjects_dir", "subject"}),
         .result = result_schema("{\"subject\", \"surfaces\", \"parcellation\", \"notes\"}: notes say what of another subject is no longer drawn or used"),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"subjects_dir", "MNE-sample-data/subjects"}, {"subject", "sample"}}},
+        .examples = {JSONObject{{"subjects_dir", "subjects"}, {"subject", "sample"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             if (Expected<void> opened = m_session.open_subject(path_from_utf8(params["subjects_dir"].to_std_string()), params["subject"].to_std_string()); !opened) {
                 return std::unexpected(error_of(opened.error(), "SUBJECTS_DIR holds one folder per subject with surf/ and label/"));
@@ -532,6 +533,7 @@ void AnalyzeCommands::register_file_commands()
                                                                                                      "browser; empty for the installed sample data."}}}}),
         .result = result_schema("{\"sample_data\", \"files\", \"peak\"}"),
         .effects = EffectConfigure,
+        .examples = {JSONObject{}, JSONObject{{"folder", "."}}},
     };
     // The files open on the application's thread, the dSPM estimate is computed off it and shown on it
     add_compute(std::move(sampleOpen), [this](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
@@ -710,7 +712,7 @@ void AnalyzeCommands::register_workflow_commands()
         .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The id of an opened source estimate file (analyze.files)."}}}}, {"id"}),
         .result = result_schema("{\"id\", \"files\", \"sources\", \"samples\", \"peak\"}"),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"id", "f2"}}},
+        .examples = {JSONObject{{"id", "f6"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string id = params["id"].to_std_string();
             Expected<AnalyzeSession::EstimateState> replaced = m_session.show_estimate_file(id);

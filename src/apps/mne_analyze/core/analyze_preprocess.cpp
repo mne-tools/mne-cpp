@@ -250,9 +250,9 @@ void AnalyzeCommands::register_preprocess_commands()
     filter.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"l_freq\", \"h_freq\", \"notch\", \"method\", \"channels\", "
                                           "\"length\" (FIR taps) or \"padlen\" (IIR padding), \"design\", \"notch_design\" (describe_filter)}");
     filter.effects = EffectConfigure | EffectWriteFile;
-    filter.examples = {JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}}, JSONObject{{"h_freq", 40.0}, {"notch", JSONArray{60.0, 120.0}}},
-                       JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}},
-                       JSONObject{{"l_freq", 0.5}, {"h_freq", 40.0}, {"design", JSONObject{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}}}}};
+    filter.examples = {JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"overwrite", true}}, JSONObject{{"h_freq", 40.0}, {"notch", JSONArray{60.0, 120.0}}, {"overwrite", true}},
+                       JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}, {"overwrite", true}},
+                       JSONObject{{"l_freq", 0.5}, {"h_freq", 40.0}, {"design", JSONObject{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}}}, {"overwrite", true}}};
     add_job(std::move(filter), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -361,7 +361,7 @@ void AnalyzeCommands::register_preprocess_commands()
                             {"method", analyze_enum_schema({"fft", "polyphase"}, "fft (MNE-Python's default) or polyphase.", "fft")}});
     resample.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"sfreq\", \"n_times\", \"first_samp\"}");
     resample.effects = EffectConfigure | EffectWriteFile;
-    resample.examples = {JSONObject{{"sfreq", 100.0}}, JSONObject{{"sfreq", 200.0}, {"method", "polyphase"}}};
+    resample.examples = {JSONObject{{"sfreq", 100.0}, {"overwrite", true}}, JSONObject{{"sfreq", 200.0}, {"method", "polyphase"}, {"overwrite", true}}};
     add_job(std::move(resample), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -426,7 +426,7 @@ void AnalyzeCommands::register_preprocess_commands()
     maxwell.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"noisy\", \"flat\", \"bads\" (reconstructed), \"origin\" "
                                            "(head frame, mm), \"n_use_in\", \"condition\", \"tsss\"}");
     maxwell.effects = EffectConfigure | EffectWriteFile;
-    maxwell.examples = {JSONObject{}, JSONObject{{"calibration", "SSS/sss_cal_mgh.dat"}, {"cross_talk", "SSS/ct_sparse_mgh.fif"}, {"st_duration", 10.0}}};
+    maxwell.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"calibration", "SSS/sss_cal_mgh.dat"}, {"cross_talk", "SSS/ct_sparse_mgh.fif"}, {"st_duration", 10.0}, {"overwrite", true}}};
     add_job(std::move(maxwell), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -542,7 +542,7 @@ void AnalyzeCommands::register_preprocess_commands()
     }
     ssp.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"kind\", \"events\", \"projectors\": [{\"desc\", \"peak\"}]}");
     ssp.effects = EffectConfigure | EffectWriteFile;
-    ssp.examples = {JSONObject{{"kind", "ecg"}}, JSONObject{{"kind", "eog"}, {"n_eeg", 1}}};
+    ssp.examples = {JSONObject{{"kind", "ecg"}, {"overwrite", true}}, JSONObject{{"kind", "eog"}, {"n_eeg", 1}, {"overwrite", true}}};
     add_job(std::move(ssp), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -625,7 +625,7 @@ void AnalyzeCommands::register_preprocess_commands()
     ica.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"n_components\", \"n_iter\", \"eog\", \"ecg\", \"excluded\", "
                                        "\"components\": [{\"index\", \"labels\", \"peaks\" (channels of the largest weights)}]}");
     ica.effects = EffectConfigure | EffectWriteFile;
-    ica.examples = {JSONObject{}, JSONObject{{"n_components", 20}, {"method", "infomax"}}};
+    ica.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"n_components", 20}, {"method", "infomax"}, {"overwrite", true}}};
     add_job(std::move(ica), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {
@@ -754,7 +754,7 @@ void AnalyzeCommands::register_preprocess_commands()
     interpolate.params = with({{"reset_bads", analyze_bool_property("Reset bads", "Remove the interpolated channels from the bad channels.", true)}});
     interpolate.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"interpolated\", \"bads\" (left)}");
     interpolate.effects = EffectConfigure | EffectWriteFile;
-    interpolate.examples = {JSONObject{}, JSONObject{{"reset_bads", false}}};
+    interpolate.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"reset_bads", false}, {"overwrite", true}}};
     add_job(std::move(interpolate), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<std::filesystem::path> input = raw_input(params);
         if (!input) {

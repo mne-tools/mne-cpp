@@ -477,6 +477,7 @@ void ApplicationFrame::set_examples_of_tiles()
     if (tiles.empty()) {
         return;
     }
+    const std::string example = !m_exampleTile.empty() && std::ranges::find(tiles, m_exampleTile) != tiles.end() ? m_exampleTile : tiles.front();
     CommandRegistry& registry = m_application.registry();
     const auto set_examples = [&registry](const char* command, std::vector<JSONObject> examples) {
         if (std::optional<CommandEntry> entry = registry.find(command)) {
@@ -484,10 +485,17 @@ void ApplicationFrame::set_examples_of_tiles()
             static_cast<void>(registry.add(std::move(*entry), true));
         }
     };
-    m_endpoint->set_example_tile(tiles.front());
-    set_examples("view.focus", {JSONObject{{"tile", tiles.front()}}});
-    set_examples("view.maximise", {JSONObject{{"tile", tiles.front()}}});
+    m_endpoint->set_example_tile(example);
+    set_examples("view.focus", {JSONObject{{"tile", example}}});
+    set_examples("view.maximise", {JSONObject{{"tile", example}}});
     set_examples("view.layout", {JSONObject{{"layout", layout}}});
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_example_tile(std::string tile)
+{
+    m_exampleTile = std::move(tile);
 }
 
 //=============================================================================================================

@@ -552,7 +552,7 @@ void AnalyzeCommands::register_inverse_commands()
     forward.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"channels\": {\"meg\", \"eeg\"}, \"sources\": [lh, rh], "
                                            "\"omitted\": [lh, rh], \"mindist_mm\", \"gain_norm\": {\"meg\", \"eeg\"} (Frobenius norms of the gain rows), \"transform\"}");
     forward.effects = EffectConfigure | EffectWriteFile;
-    forward.examples = {JSONObject{}, JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
+    forward.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
     add_job(std::move(forward), [this, source_space_of, bem_solution_of, measurement_of, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> src = source_space_of(params);
         if (!src) {
@@ -603,7 +603,8 @@ void AnalyzeCommands::register_inverse_commands()
             std::unique_ptr<Forward> fwd = solver.calculateFwd();
             if (!fwd) {
                 return std::unexpected(CommandError{"failed", "the forward solution could not be computed",
-                                                    "the source space, the BEM solution and the measurement must belong together; see the log"});
+                                                    "the source space, the BEM solution and the measurement must belong together, and EEG needs a three-layer BEM "
+                                                    "solution (eeg: false for MEG alone); see the log"});
             }
             if (job.cancelled()) {
                 return std::unexpected(CommandError{"cancelled", "cancelled", {}});
@@ -684,9 +685,9 @@ void AnalyzeCommands::register_inverse_commands()
                                               "one method), \"rank\" (per channel type), \"estimators\": [{\"method\", \"loglik\", \"shrinkage\", \"n_components\"}] best first, "
                                               "\"regularized\", \"diagonal_mean\": {\"grad\", \"mag\", \"eeg\"} (mean noise variance per channel type)}");
     covariance.effects = EffectConfigure | EffectWriteFile;
-    covariance.examples = {JSONObject{{"events", JSONArray{1, 2, 3, 4}}},
-                           JSONObject{{"events", JSONArray{1}}, {"channels", "meg"}, {"method", JSONArray{"shrunk", "empirical"}}},
-                           JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}}};
+    covariance.examples = {JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}, {"overwrite", true}},
+                           JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"method", JSONArray{"shrunk", "empirical"}}, {"file", "MEG/sample/sample_audvis_shrunk-cov.fif"}, {"overwrite", true}},
+                           JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_events-cov.fif"}, {"overwrite", true}}};
     add_job(std::move(covariance), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
         if (!raw) {
@@ -870,7 +871,8 @@ void AnalyzeCommands::register_inverse_commands()
     average.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"events\", \"comment\", \"nave\" (epochs averaged), "
                                            "\"dropped\" (epochs rejected or outside the data), \"channels\": {\"meg\", \"eeg\"}, \"tmin\", \"tmax\", \"samples\"}");
     average.effects = EffectConfigure | EffectWriteFile;
-    average.examples = {JSONObject{{"events", JSONArray{1}}}, JSONObject{{"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}}};
+    average.examples = {JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}, {"file", "MEG/sample/sample_audvis_aud_l-ave.fif"}, {"overwrite", true}},
+                        JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_avg-ave.fif"}, {"overwrite", true}}};
     add_job(std::move(average), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
         if (!raw) {
@@ -1077,7 +1079,7 @@ void AnalyzeCommands::register_inverse_commands()
     inverse.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"channels\", \"sources\", \"orientation\", \"loose\", \"depth\", "
                                            "\"singular_values\": the five largest, \"rank\"}");
     inverse.effects = EffectConfigure | EffectWriteFile;
-    inverse.examples = {JSONObject{}, JSONObject{{"fixed", true}, {"overwrite", true}}, JSONObject{{"loose", 1.0}, {"depth", 0.0}}};
+    inverse.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"fixed", true}, {"overwrite", true}}, JSONObject{{"loose", 1.0}, {"depth", 0.0}, {"overwrite", true}}};
     add_job(std::move(inverse), [this, input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> fwd = input(params, "forward", {AnalyzeFileKind::Forward}, {});
         if (!fwd) {

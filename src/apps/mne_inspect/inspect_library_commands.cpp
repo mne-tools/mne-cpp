@@ -548,7 +548,7 @@ void InspectLibraryCommands::register_browsing()
     select.params = analyze_object_schema(JSONObject{{"item", item_property("The file.")}}, {"item"});
     select.result = analyze_result_schema("the file with its metadata, \"annotation\" and \"preview\"");
     select.effects = EffectConfigure;
-    select.examples = {JSONObject{{"item", "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif"}}};
+    select.examples = {JSONObject{{"item", "sub-01/meg/sub-01_task-rest_meg.fif"}}};
     select.handler = [this](const JSONObject& params) -> CommandOutcome {
         const std::expected<const InspectLibraryItem*, CommandError> item = item_of(params);
         if (!item) {
@@ -571,7 +571,7 @@ void InspectLibraryCommands::register_browsing()
     view.params = analyze_object_schema(JSONObject{{"item", item_property("The file.")}}, {"item"});
     view.result = analyze_result_schema("the result of analyze.file.open: {\"ids\", \"kind\"}");
     view.effects = EffectConfigure;
-    view.examples = {JSONObject{{"item", "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif"}}};
+    view.examples = {JSONObject{{"item", "sub-01/meg/sub-01_task-rest_meg.fif"}}};
     view.handler = [this](const JSONObject& params) -> CommandOutcome {
         const std::expected<const InspectLibraryItem*, CommandError> item = item_of(params);
         if (!item) {

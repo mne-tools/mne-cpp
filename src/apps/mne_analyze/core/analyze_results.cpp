@@ -190,6 +190,7 @@ void AnalyzeCommands::register_results_commands()
     list.params = analyze_object_schema(JSONObject{{"parcellation", JSONObject{{"type", "string"}, {"default", "aparc"}, {"description", "The parcellation, e.g. aparc or aparc.a2009s."}}}});
     list.result = analyze_result_schema("{\"parcellation\", \"labels\": [\"bankssts-lh\", ...]}");
     list.effects = EffectObserve;
+    list.examples = {JSONObject{}, JSONObject{{"parcellation", "aparc.a2009s"}}};
     list.handler = [this](const JSONObject& params) -> Outcome {
         const std::string parcellation(params["parcellation"].to_string("aparc"));
         Expected<std::vector<std::string>> names = m_session.label_names(parcellation);

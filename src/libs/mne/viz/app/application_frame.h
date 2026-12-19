@@ -125,6 +125,15 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] tile  The tile the examples of the commands that name a tile name: one that every step of the
+     *                  application shows (e.g. MNE Analyze's "brain"); empty: the first tile.
+     *
+     * @since 3.0.0
+     */
+    void set_example_tile(std::string tile);
+
+    //=========================================================================================================
+    /**
      * Adds a view of the application as a tile; without a base layout of the application's steps
      * (WindowLayout::set_base()) the layout of the tiles when the frame starts is what ui.layout.reset restores.
      *
@@ -316,6 +325,7 @@ private:
     std::unique_ptr<FontTextMetrics> m_metrics;
     std::unique_ptr<WorkbenchRoot> m_root;
     std::unique_ptr<WindowEndpoint> m_endpoint;
+    std::string m_exampleTile; // The tile the examples of the commands that name one name; empty: the first
     CommandModel m_commands;
     ApplicationHostHooks m_host;
     RenderSurfaceSize m_hostSize;

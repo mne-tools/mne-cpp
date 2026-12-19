@@ -1099,6 +1099,7 @@ void AnalyzeCommands::register_dipole_commands()
         JSONObject{{"index", JSONObject{{"type", "integer"}, {"minimum", -1}, {"default", -1}, {"description", "The dipole (analyze.dipoles.list); -1 for the selected one, else the best."}}}});
     inspect.result = analyze_result_schema("{\"index\", \"time_ms\", ..., \"position_mm\", \"scanner_ras_mm\", \"voxel\", \"label\"}");
     inspect.effects = EffectObserve;
+    inspect.examples = {JSONObject{}, JSONObject{{"index", 0}}};
     inspect.handler = [this](const JSONObject& params) -> Outcome {
         const AnalyzeDipoles* dipoles = m_session.dipoles();
         if (dipoles == nullptr || dipoles->set.empty()) {

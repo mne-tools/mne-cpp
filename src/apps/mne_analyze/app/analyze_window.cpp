@@ -352,6 +352,8 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     }
     // Files dropped on the window open as those of the command line
     frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { open_paths(files); });
+    // The brain is shown in every step: the tile the examples of ui.inspect, ui.screenshot and ui.tiles.* name
+    frame.set_example_tile("brain");
 
     frame.shell().set_rail(rail_entries(), {});
     frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+Shift+O) or drop them on the window.");

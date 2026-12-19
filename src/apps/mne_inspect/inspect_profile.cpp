@@ -261,7 +261,8 @@ void InspectCommands::add_handover(std::string id, std::string application, std:
     entry.result = JSONObject{{"type", "object"}, {"description", "{\"application\", \"program\", \"arguments\", \"launched\", \"pid\"}"}};
     // Starting another program changes nothing here and writes nothing, but acts beyond observing (D40)
     entry.effects = EffectConfigure;
-    entry.examples = {JSONObject{}, JSONObject{{"launch", false}}};
+    // An example starts no program: what scripts, agents and the tests run from the registry opens no window
+    entry.examples = {JSONObject{{"launch", false}}};
     const bool browse = application == "mne_browse";
     entry.enabled = [this, browse]() {
         return browse ? m_session.latest(AnalyzeFileKind::Raw) != nullptr : !m_session.files().empty() || !m_session.subject().empty();
