@@ -23,6 +23,7 @@
 #include <analyze_commands.h>
 #include <analyze_connectivity.h>
 #include <analyze_coreg.h>
+#include <analyze_dipoles.h>
 #include <analyze_file_content.h>
 #include <analyze_file_kind.h>
 #include <analyze_mri_planes.h>
@@ -401,6 +402,22 @@ void test_reports(const std::filesystem::path& dir)
         const JSONObject json = unknown ? unknown->report.to_json() : JSONObject();
         CHECK(json["kind"].to_string() == "unknown" && json["structure"]["children"].to_array().size() > 0);
     }
+}
+
+//=============================================================================================================
+
+/**
+ * A dipole file opened is the dipoles of the session while it has none (IN-010): analyze.dipoles.list lists them, the
+ * best selected - 34 dipoles of sample_audvis_set1.dip, the best #18 at 70 ms with 60.9 % (mne.read_dipole).
+ */
+void test_dipole_file_session()
+{
+    AnalyzeSession session;
+    const Expected<std::vector<std::string>> opened = session.open_file(data("MNE-sample-data/MEG/sample/sample_audvis_set1.dip"));
+    CHECK(opened.has_value());
+    const AnalyzeDipoles* dipoles = session.dipoles();
+    CHECK(dipoles != nullptr && dipoles->set.size() == 34 && dipoles->method == "file" && dipoles->selected == 18 && dipoles->best() == 18);
+    CHECK(dipoles != nullptr && near(dipoles->set[18].time, 0.070, 1e-6) && near(dipoles->set[18].good, 0.609, 1e-3));
 }
 
 //=============================================================================================================
@@ -1755,6 +1772,7 @@ int main()
     test_reports(dir.path());
     test_projects(dir.path());
     test_epochs_events_projectors(dir.path());
+    test_dipole_file_session();
     test_mri_planes();
     test_estimate_files();
     test_estimate_h5();

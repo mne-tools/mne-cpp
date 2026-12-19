@@ -659,6 +659,16 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
     }
     m_selected = ids.front();
     notify(Change::Files);
+    // The dipoles of a file opened are those of the Dipoles step while it has none (analyze.dipoles.list), as
+    // analyze.dipoles.load reads them
+    if (content->kind == AnalyzeFileKind::Dipoles && content->dipoles && content->dipoles->size() > 0 && (!m_dipoles || m_dipoles->set.empty())) {
+        AnalyzeDipoles fromFile;
+        fromFile.set = *content->dipoles;
+        fromFile.method = "file";
+        fromFile.file = absolute;
+        fromFile.selected = fromFile.best();
+        set_dipoles(std::move(fromFile));
+    }
     // An estimate read from files is shown as it opens, on its own subject; that of a project too
     std::vector<std::filesystem::path> tried;
     for (const std::string& id : ids) {
