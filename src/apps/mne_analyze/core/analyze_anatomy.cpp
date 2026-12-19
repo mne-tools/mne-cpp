@@ -543,7 +543,7 @@ void AnalyzeCommands::register_anatomy_commands()
                                                {"overwrite", overwrite_property()}});
     solution.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"unknowns\", \"solution_norm\": the Frobenius norm of the solution matrix, \"surfaces\": [...]}");
     solution.effects = EffectConfigure | EffectWriteFile;
-    solution.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"model", "subjects/sample/bem/sample-5120-5120-5120-bem.fif"}, {"overwrite", true}}};
+    solution.examples = {JSONObject{{"model", "subjects/sample/bem/sample-5120-5120-5120-bem.fif"}, {"overwrite", true}}, JSONObject{{"overwrite", true}}};
     add_job(std::move(solution), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         std::filesystem::path modelFile;
         const std::string given = params["model"].to_std_string();

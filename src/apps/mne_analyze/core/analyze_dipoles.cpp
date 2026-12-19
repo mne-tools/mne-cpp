@@ -776,7 +776,7 @@ void AnalyzeCommands::register_dipole_commands()
     fit.effects = EffectConfigure;
     fit.examples = {JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.08}},
                     JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.09}, {"selection", JSONArray{"Right-temporal"}}, {"keep", true}},
-                    JSONObject{{"condition", 1}, {"model", "sphere"}, {"origin", JSONArray{0.0, 0.0, 40.0}}, {"meg", true}, {"eeg", true}}};
+                    JSONObject{{"condition", 1}, {"model", "sphere"}, {"origin", JSONArray{0.0, 0.0, 40.0}}, {"meg", true}, {"eeg", true}, {"covariance", "MEG/sample/sample_audvis-cov.fif"}}};
     add_job(std::move(fit), [this, prepare](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         std::expected<PreparedFit, CommandError> prepared = prepare(params, 0.07, 0.08);
         if (!prepared) {

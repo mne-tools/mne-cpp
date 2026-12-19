@@ -552,7 +552,11 @@ void AnalyzeCommands::register_inverse_commands()
     forward.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"channels\": {\"meg\", \"eeg\"}, \"sources\": [lh, rh], "
                                            "\"omitted\": [lh, rh], \"mindist_mm\", \"gain_norm\": {\"meg\", \"eeg\"} (Frobenius norms of the gain rows), \"transform\"}");
     forward.effects = EffectConfigure | EffectWriteFile;
-    forward.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
+    forward.examples = {JSONObject{{"source_space", "subjects/sample/bem/sample-oct-6-src.fif"},
+                                   {"bem_solution", "subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif"},
+                                   {"measurement", "MEG/sample/sample_audvis_raw.fif"},
+                                   {"overwrite", true}},
+                        JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
     add_job(std::move(forward), [this, source_space_of, bem_solution_of, measurement_of, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> src = source_space_of(params);
         if (!src) {
@@ -1079,7 +1083,8 @@ void AnalyzeCommands::register_inverse_commands()
     inverse.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"channels\", \"sources\", \"orientation\", \"loose\", \"depth\", "
                                            "\"singular_values\": the five largest, \"rank\"}");
     inverse.effects = EffectConfigure | EffectWriteFile;
-    inverse.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"fixed", true}, {"overwrite", true}}, JSONObject{{"loose", 1.0}, {"depth", 0.0}, {"overwrite", true}}};
+    inverse.examples = {JSONObject{{"forward", "MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"}, {"covariance", "MEG/sample/sample_audvis-cov.fif"}, {"overwrite", true}},
+                        JSONObject{{"fixed", true}, {"overwrite", true}}, JSONObject{{"loose", 1.0}, {"depth", 0.0}, {"overwrite", true}}};
     add_job(std::move(inverse), [this, input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> fwd = input(params, "forward", {AnalyzeFileKind::Forward}, {});
         if (!fwd) {
