@@ -7,21 +7,31 @@ sidebar_position: 87
 
 # RawFilter
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/raw_processing.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/raw_processing.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/raw_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/raw_filter.h)
 
 :::info[Python equivalent]
 `mne.io.Raw.filter` in MNE-Python.
 :::
 
-`#include <mne/dsp/dsp.h>`
-
-Minimal include: `#include <mne/dsp/raw_processing.h>`
+`#include <mne/dsp/raw_filter.h>`
 
 ```cpp
 struct mne::RawFilter
 ```
 
-A filter of raw data: MNE-Python's FIR filter with its defaults - firwin design, Hamming window, zero phase, automatic transition bands and length - as a high-pass, low-pass or band-pass, followed by a notch filter at the line frequencies.
+A filter of raw data as raw.filter(l_freq=highpass, h_freq=lowpass, ...) followed by raw.notch_filter(notch, ...): a low-pass, high-pass, band-pass (highpass &lt; lowpass) or band-stop (highpass &gt; lowpass, passing below lowpass and above highpass) of the design `design`, and a notch filter of the design `notch_design` at the line frequencies.
+
+The default designs are MNE-Python's defaults (FIR, firwin, Hamming window, zero phase, automatic length and transition bandwidths; notch stop bands of f / 200 with 1 Hz of transitions), which is what a filter stored without a design meant before 3.0.0.
+
+```cpp title="src/examples/ex_dsp_filter/main.cpp"
+RawFilter settings; // raw.filter(1, 40, method="iir", iir_params=dict(order=4, ftype="butter")) then raw.notch_filter([60])
+settings.highpass = 1.0;
+settings.lowpass = 40.0;
+settings.notch = {60.0};
+settings.design.family = FilterFamily::Butterworth;
+Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+```
 
 ---
 
@@ -45,7 +55,27 @@ A filter of raw data: MNE-Python's FIR filter with its defaults - firwin design,
 
 ## Example
 
-No example of its own: Settings of filter_raw() (high-pass, low-pass, notch frequencies, FIR design as raw.filter); a plain struct filled by the caller.
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
+- Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
+- Build target: `ex_dsp_filter` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 309"
+RawFilter settings; // raw.filter(1, 40, method="iir", iir_params=dict(order=4, ftype="butter")) then raw.notch_filter([60])
+settings.highpass = 1.0;
+settings.lowpass = 40.0;
+settings.notch = {60.0};
+settings.design.family = FilterFamily::Butterworth;
+Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
+             "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
+````
 
 ## Authors of this file
 

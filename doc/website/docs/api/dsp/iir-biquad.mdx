@@ -57,6 +57,19 @@ double gainAt(const std::vector<IIRBiquad>& sos, double freq)
 }
 ````
 
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 300"
+Expected<ZeroPoleGain> zpk = iirfilter_zpk(4, {40.0 / (sfreq / 2.0)}, FilterBand::LowPass, IirFamily::ChebyshevI, 0.5, 0.0); // scipy.signal.cheby1(4, 0.5, ...)
+const std::vector<IIRBiquad> sections = zpk_to_sos(*zpk);                                                                    // zpk2sos, pairing "nearest"
+Expected<IirOrder> order = iir_order(IirFamily::Butterworth, {0.1}, {0.2}, 1.0, 40.0);                                       // scipy.signal.buttord
+const IIRBiquad line = iirnotch(60.0, 30.0, sfreq);                                                                          // scipy.signal.iirnotch
+ok &= expect(sections.size() == 2 && order && order->order == 8 && std::abs(sos_response({line}, 60.0, sfreq)) < 1e-12,
+             std::format("cheby1 of order 4 in {} sections, buttord gives order {}, iirnotch removes 60 Hz", sections.size(), order ? order->order : 0));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

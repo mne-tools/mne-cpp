@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 117,
-    "referenced_images": 117,
+    "manifest_shots": 118,
+    "referenced_images": 118,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -929,6 +929,18 @@
       "size": [
         1440,
         900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/filter-iir",
+      "kind": "mne_browse_window",
+      "size": [
+        1100,
+        760
       ],
       "producer": "implemented",
       "consumers": [

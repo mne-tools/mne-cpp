@@ -1,0 +1,56 @@
+---
+id: zero-pole-gain
+title: "mne::ZeroPoleGain"
+sidebar_label: ZeroPoleGain
+sidebar_position: 109
+---
+
+# ZeroPoleGain
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/iir_design.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_design.h)
+
+:::info[Python equivalent]
+`the (z, p, k) of scipy.signal.iirfilter(output='zpk')` in MNE-Python.
+:::
+
+`#include <mne/dsp/filter/iir_design.h>`
+
+```cpp
+struct mne::ZeroPoleGain
+```
+
+A transfer function by its zeros, poles and gain, H(s) or H(z) = gain prod(x - zeros) / prod(x - poles).
+
+```cpp title="src/examples/ex_dsp_filter/main.cpp"
+Expected<ZeroPoleGain> zpk = iirfilter_zpk(4, {40.0 / (sfreq / 2.0)}, FilterBand::LowPass, IirFamily::ChebyshevI, 0.5, 0.0); // scipy.signal.cheby1(4, 0.5, ...)
+const std::vector<IIRBiquad> sections = zpk_to_sos(*zpk);                                                                    // zpk2sos, pairing "nearest"
+Expected<IirOrder> order = iir_order(IirFamily::Butterworth, {0.1}, {0.2}, 1.0, 40.0);                                       // scipy.signal.buttord
+const IIRBiquad line = iirnotch(60.0, 30.0, sfreq);                                                                          // scipy.signal.iirnotch
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
+- Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
+- Build target: `ex_dsp_filter` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 300"
+Expected<ZeroPoleGain> zpk = iirfilter_zpk(4, {40.0 / (sfreq / 2.0)}, FilterBand::LowPass, IirFamily::ChebyshevI, 0.5, 0.0); // scipy.signal.cheby1(4, 0.5, ...)
+const std::vector<IIRBiquad> sections = zpk_to_sos(*zpk);                                                                    // zpk2sos, pairing "nearest"
+Expected<IirOrder> order = iir_order(IirFamily::Butterworth, {0.1}, {0.2}, 1.0, 40.0);                                       // scipy.signal.buttord
+const IIRBiquad line = iirnotch(60.0, 30.0, sfreq);                                                                          // scipy.signal.iirnotch
+ok &= expect(sections.size() == 2 && order && order->order == 8 && std::abs(sos_response({line}, 60.0, sfreq)) < 1e-12,
+             std::format("cheby1 of order 4 in {} sections, buttord gives order {}, iirnotch removes 60 Hz", sections.size(), order ? order->order : 0));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

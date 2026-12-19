@@ -4,24 +4,24 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 622,
-    "exported_free_functions": 522,
-    "registered_classes": 902,
+    "exported_free_functions": 559,
+    "registered_classes": 911,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 267,
+    "registered_header_only": 276,
     "registered_stale": 0,
-    "registered_with_test": 814,
+    "registered_with_test": 823,
     "registered_test_unresolved": 0,
-    "registered_with_example": 641,
+    "registered_with_example": 652,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 152,
+    "registered_with_python_equiv": 162,
     "registered_without_api_page": 0,
-    "with_snippet": 694,
-    "public_api_units": 902,
-    "example_eligible": 638,
-    "example_exempt": 264,
-    "eligible_backed_by_registry_example": 638,
-    "eligible_used_by_some_example": 17,
+    "with_snippet": 705,
+    "public_api_units": 911,
+    "example_eligible": 649,
+    "example_exempt": 262,
+    "eligible_backed_by_registry_example": 649,
+    "eligible_used_by_some_example": 27,
     "examples_on_disk": 95,
     "examples_built": 95
   },
@@ -72,13 +72,13 @@
       "with_snippet": 32
     },
     "dsp": {
-      "public": 75,
-      "registered": 75,
-      "with_test": 73,
-      "eligible": 65,
-      "eligible_with_registry_example": 65,
-      "eligible_used_by_example": 0,
-      "with_snippet": 70
+      "public": 84,
+      "registered": 84,
+      "with_test": 82,
+      "eligible": 75,
+      "eligible_with_registry_example": 75,
+      "eligible_used_by_example": 10,
+      "with_snippet": 80
     },
     "engine": {
       "public": 112,
@@ -192,10 +192,10 @@
       "public": 266,
       "registered": 266,
       "with_test": 265,
-      "eligible": 133,
-      "eligible_with_registry_example": 133,
+      "eligible": 134,
+      "eligible_with_registry_example": 134,
       "eligible_used_by_example": 0,
-      "with_snippet": 156
+      "with_snippet": 157
     }
   },
   "exported_free_functions": [
@@ -1150,6 +1150,141 @@
       "library": "dsp"
     },
     {
+      "name": "filter_family_name",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_family_of",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "is_iir",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_phase_name",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_phase_of",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_window_of",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "notch_method_name",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "create_filter",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "create_notch_filter",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "apply_filter",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_response",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_group_delay",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_frequency_response",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_impulse_response",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_characteristics",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "describe_filter",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_window_name",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "fir_window",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "kaiser_beta",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "kaiser_attenuation",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "window_length_factor",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "window_attenuation",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "firwin",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "firwin_steps",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "firwin2",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "remez",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "minimum_phase",
+      "header": "dsp/filter/fir_design.h",
+      "library": "dsp"
+    },
+    {
       "name": "minimum_phase_fir",
       "header": "dsp/filter/fir_stream_filter.h",
       "library": "dsp"
@@ -1157,6 +1292,56 @@
     {
       "name": "fir_filter_causal",
       "header": "dsp/filter/fir_stream_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filter_band_name",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iir_family_name",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iir_prototype",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iirfilter_zpk",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "zpk_to_sos",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iir_order",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "iirnotch",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "sos_response",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "sos_group_delay",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp"
+    },
+    {
+      "name": "sos_poles",
+      "header": "dsp/filter/iir_design.h",
       "library": "dsp"
     },
     {
@@ -7697,6 +7882,192 @@
       "exempt_reason": null
     },
     {
+      "name": "DesignedFilter",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/designed-filter.mdx",
+      "python_equiv": "the h of mne.filter.create_filter(method='fir') or the iir_params (sos, padlen) of mne.filter.construct_iir_filter",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FilterCharacteristics",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/filter-characteristics.mdx",
+      "python_equiv": "scipy.signal.freqz / sosfreqz, group_delay, sos2zpk and mne.filter.estimate_ringing_samples of the designed filter",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FilterDesign",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/filter-design.mdx",
+      "python_equiv": "mne.filter.create_filter(method, iir_params, phase, fir_window, fir_design, filter_length, l_trans_bandwidth, h_trans_bandwidth); scipy.signal.remez",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FilterResponse",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/filter-response.mdx",
+      "python_equiv": "scipy.signal.freqz / sosfreqz and group_delay",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ImpulseResponse",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/impulse-response.mdx",
+      "python_equiv": "scipy.signal.dimpulse of the filter as applied",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "NotchDesign",
+      "header": "dsp/filter/filter_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_iir_usage",
+        "ex_dsp_filter/main.cpp#fir_design_usage",
+        "ex_dsp_filter/main.cpp#notch_design_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage",
+        "ex_dsp_filter/main.cpp#apply_filter_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage",
+        "ex_dsp_filter/main.cpp#filter_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/notch-design.mdx",
+      "python_equiv": "mne.filter.notch_filter(method='fir', notch_widths, trans_bandwidth, phase); scipy.signal.iirnotch",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "FilterKernel",
       "header": "dsp/filter/filter_kernel.h",
       "library": "dsp",
@@ -7803,6 +8174,54 @@
       ],
       "api_page": "doc/website/docs/api/dsp/fir-stream-filter.mdx",
       "python_equiv": "scipy.signal.lfilter with zi (causal FIR); scipy.signal.minimum_phase",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IirOrder",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#iir_design_usage",
+        "ex_dsp_filter/main.cpp#iir_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/iir-order.mdx",
+      "python_equiv": "scipy.signal.buttord / cheb1ord / cheb2ord / ellipord",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ZeroPoleGain",
+      "header": "dsp/filter/iir_design.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#iir_design_usage",
+        "ex_dsp_filter/main.cpp#iir_design_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/zero-pole-gain.mdx",
+      "python_equiv": "the (z, p, k) of scipy.signal.iirfilter(output='zpk')",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -8128,6 +8547,54 @@
       "exempt_reason": null
     },
     {
+      "name": "RawFilter",
+      "header": "dsp/raw_filter.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#raw_filter_usage",
+        "ex_dsp_filter/main.cpp#raw_filter_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/raw-filter.mdx",
+      "python_equiv": "mne.io.Raw.filter",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawFilterDesign",
+      "header": "dsp/raw_filter.h",
+      "library": "dsp",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_filter_design",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#raw_filter_usage",
+        "ex_dsp_filter/main.cpp#raw_filter_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/raw-filter-design.mdx",
+      "python_equiv": "the filters of mne.io.Raw.filter and mne.io.Raw.notch_filter",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "BadSpan",
       "header": "dsp/raw_processing.h",
       "library": "dsp",
@@ -8183,25 +8650,6 @@
       "python_equiv": "mne.Epochs",
       "example_eligible": false,
       "exempt_reason": "registry: Settings of cut_epochs() and epochs_covariance() (window, baseline, rejection, projection as mne.Epochs); a plain struct filled by the caller."
-    },
-    {
-      "name": "RawFilter",
-      "header": "dsp/raw_processing.h",
-      "library": "dsp",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_browse_core",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/dsp/raw-filter.mdx",
-      "python_equiv": "mne.io.Raw.filter",
-      "example_eligible": false,
-      "exempt_reason": "registry: Settings of filter_raw() (high-pass, low-pass, notch frequencies, FIR design as raw.filter); a plain struct filled by the caller."
     },
     {
       "name": "RecursiveCovariance",
@@ -18738,14 +19186,16 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": null,
-      "example_state": "none",
+      "example": "ex_dsp_filter",
+      "example_state": "built",
       "including_examples": [],
-      "snippets": [],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#filter_response_figure_usage"
+      ],
       "api_page": "doc/website/docs/api/viz/filter-response-figure.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Figure of FilterDesignPanel, shown by the panel hosts; it draws FilterResponsePlot, whose example shows the plot."
+      "python_equiv": "mne.viz.plot_filter",
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "FilterResponsePlot",

@@ -17,11 +17,11 @@ Minimal include: `#include <mne/engine/nodes/filter_stream.h>`
 class mne::FilterStream
 ```
 
-Filters every block with second-order sections of a Butterworth design (`IIRFilter::designButterworth`), carrying the state of each section from block to block.
+Filters every block with second-order sections of an IIR design - Butterworth (`IIRFilter::designButterworth`), or Chebyshev I, Chebyshev II, elliptic or Bessel (`iirfilter_zpk()` and `zpk_to_sos()`, as scipy.signal.iirfilter) - carrying the state of each section from block to block.
 
 The result is causal and does not depend on how the stream is cut into blocks: it equals `IIRFilter::applySos` over the whole recording bit for bit. Stimulus channels pass unfiltered, so triggers keep their values for the nodes downstream. Type, order and cut-offs are live parameters: a change is designed on the control thread and swapped in at a block boundary (`CompiledGraph::set_parameter()`).
 
-Causal Butterworth filter node: low-, high-, band-pass or band-stop, state carried across blocks.
+Causal IIR filter node: low-, high-, band-pass or band-stop of a chosen family, state carried across blocks.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
 // replay -> causal band-pass 1-40 Hz -> moving average of the newest 50 epochs of every event code (more than the

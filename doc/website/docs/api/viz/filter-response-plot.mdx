@@ -21,9 +21,9 @@ Minimal include: `#include <mne/viz/figures/filter_response_plot.h>`
 class mne::viz::FilterResponsePlot
 ```
 
-Magnitude response of a filter from 0 Hz to the Nyquist frequency, in dB relative to its maximum.
+Magnitude response of a filter from 0 Hz to the Nyquist frequency in dB, with its phase or group delay and its impulse response.
 
-The response is normalised to its largest value, so the pass band sits at 0 dB, and cut at the floor (-100 dB by default). Cut-off frequencies are vertical marker lines. When the response has more points than the plot has pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible. With a phase response (`set_phase()`) the plot has two panels side by side, "Magnitude" and "Phase" from -180 to 180 degrees, both with the cut-off markers.
+The response is normalised to its largest value, so the pass band sits at 0 dB (or, with set_normalized(false), shown in dB re a gain of 1, so pass-band loss stays visible), and cut at the floor (-100 dB by default). Cut-off (pass-band) frequencies are solid vertical marker lines, stop-band edges (`set_stop_edges()`) dashed ones, reference levels (`set_reference_levels()`, e.g. -3 and -6 dB) dotted horizontal lines. When the response has more points than the plot has pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible. With a phase response (`set_phase()`) alone the plot has two panels side by side, "Magnitude" and "Phase" from -180 to 180 degrees. With a group delay (`set_group_delay()`) or an impulse response (`set_impulse_response()`) the magnitude spans the width on top and the phase or group delay (in ms over frequency) and the impulse response (over time in ms) share the row below.
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Magnitude of a 5-pole Butterworth low pass at 30 Hz, sampled at 250 Hz
@@ -97,6 +97,90 @@ Sets the cut-off frequencies drawn as markers.
 
 ---
 
+### set_stop_edges(frequencies)
+
+Sets the stop-band edges, drawn as dashed markers in the colour of the cut-offs.
+
+**Parameters:**
+
+- **frequencies** : *std::vector&lt; double &gt;*
+  Frequencies in Hz.
+
+---
+
+### stop_edges()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The stop-band edges in Hz.
+
+---
+
+### set_reference_levels(decibels)
+
+Sets levels of the magnitude drawn as dotted, labelled horizontal lines, e.g.
+
+-3 and -6 dB.
+
+**Parameters:**
+
+- **decibels** : *std::vector&lt; double &gt;*
+  Levels in dB.
+
+---
+
+### set_normalized(normalized)
+
+Sets whether the magnitude is normalised to its largest value (the default) or shown in dB re a gain of 1.
+
+**Parameters:**
+
+- **normalized** : *bool*
+  true: 0 dB is the largest value; false: 0 dB is a gain of 1.
+
+---
+
+### set_group_delay(milliseconds)
+
+Sets the group delay, drawn in its own panel over frequency (instead of the phase).
+
+**Parameters:**
+
+- **milliseconds** : *std::vector&lt; double &gt;*
+  Group delay in ms at the frequencies of the magnitude response, NaN where it is undefined (not drawn); empty for none.
+
+---
+
+### group_delay()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The group delay in ms; empty if none is drawn.
+
+---
+
+### set_impulse_response(times, values)
+
+Sets the impulse response, drawn in its own panel over time.
+
+**Parameters:**
+
+- **times** : *std::vector&lt; double &gt;*
+  Time of each sample in s, increasing (negative before the impulse of a non-causal filter).
+
+- **values** : *std::vector&lt; double &gt;*
+  The response at each time; empty for none.
+
+---
+
+### impulse_response()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The values of the impulse response; empty if none is drawn.
+
+---
+
 ### set_title(title)
 
 Sets the title above the plot, e.g.
@@ -139,7 +223,23 @@ Sets the colours.
 
 **Returns:**
 
-- *std::vector&lt; double &gt;* — The response in dB relative to its maximum, cut at the floor; empty without a response.
+- *std::vector&lt; double &gt;* — The response in dB relative to its maximum (re 1 if not normalised), cut at the floor; empty without a response.
+
+---
+
+### foreground()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the axes, labels and response.
+
+---
+
+### cutoff_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the cut-off markers.
 
 ---
 

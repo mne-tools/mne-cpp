@@ -433,28 +433,18 @@ ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decod
              "CBORValue encoded and decoded a header with a byte string");
 ````
 
-### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
 
-A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_engine_inference/main.cpp, line 100"
-// The ONNX backend registers once; the node loads the model by path and links its state output to its state input
-register_onnx_backend();
-auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONValue(JSONArray{"state_out", "state"})}}, {"threads", JSONArray{1, 2}}});
-if (!node) {
-    std::println("inference_stream: {}", node.error().message);
-    return EXIT_FAILURE;
-}
-NodeGraph graph;
-graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
-CompileOptions options;
-options.block_size = kBlock;
-auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
-if (!compiled) {
-    std::println("compile: {}", compiled.error().message);
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 314"
+Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
+             "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
 ````
 
-Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
+Also used in [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
 
 ## Authors of this file
 

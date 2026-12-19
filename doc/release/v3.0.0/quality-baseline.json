@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 385,
+      "registered": 386,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -33,18 +33,21 @@
         "macos-26": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
         "ubuntu-24.04": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
         "windows-2025-vs2026": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ]
@@ -70,15 +73,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 902,
+      "public_api_units": 911,
       "exported_not_registered": 0,
-      "example_eligible": 638,
+      "example_eligible": 649,
       "eligible_backed_percent": 100.0,
-      "snippets": 694,
-      "registered_test_percent": 90.24
+      "snippets": 705,
+      "registered_test_percent": 90.34
     },
     "G4_screenshots": {
-      "referenced_images": 117,
+      "referenced_images": 118,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -107,17 +110,17 @@
         "missing": 130,
         "not-applicable": 8
       },
-      "claims": 442,
+      "claims": 452,
       "claims_by_evidence": {
-        "cross-validated-static": 272,
+        "cross-validated-static": 280,
         "cross-validated-live": 0,
-        "tested": 170,
+        "tested": 172,
         "unverified": 0
       },
       "claims_by_status": {
-        "equivalent": 167,
+        "equivalent": 169,
         "exceeds": 0,
-        "implemented": 180,
+        "implemented": 188,
         "partial": 95
       },
       "equivalence_without_static_evidence": [],

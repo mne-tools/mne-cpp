@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 902 documented public classes in MNE-CPP, sorted alphabetically.
+All 911 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -192,6 +192,7 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [DebiasedSquaredWeightedPhaseLagIndex](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) | Connectivity Library | `connectivity/metrics/debiased_squared_weighted_phase_lag_index.h` |
 | [DenormalFlushScope](/docs/api/base/denormal-flush-scope) | Base Library | `base/denormal_flush.h` |
 | [DerivationRule](/docs/api/channels/derivation-rule) | Channels Library | `channels/channel_derivation.h` |
+| [DesignedFilter](/docs/api/dsp/designed-filter) | DSP Library | `dsp/filter/filter_design.h` |
 | [DetachedTileView](/docs/api/viz/detached-tile-view) | Visualization Library | `viz/workbench/tile_workspace.h` |
 | [DeviceBackend](/docs/api/acq/device-backend) | Acquisition Library | `acq/device_backend.h` |
 | [DeviceControlEvent](/docs/api/acq/device-control-event) | Acquisition Library | `acq/device_control.h` |
@@ -311,11 +312,14 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [FileDialogFilter](/docs/api/viz/file-dialog-filter) | Visualization Library | `viz/host/render_surface.h` |
 | [FileDialogRequest](/docs/api/viz/file-dialog-request) | Visualization Library | `viz/host/render_surface.h` |
 | [FileSettingsStore](/docs/api/viz/file-settings-store) | Visualization Library | `viz/host/settings_store.h` |
+| [FilterCharacteristics](/docs/api/dsp/filter-characteristics) | DSP Library | `dsp/filter/filter_design.h` |
 | [FilterChpi](/docs/api/dsp/filter-chpi) | DSP Library | `dsp/filter/filter_chpi.h` |
 | [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) | DSP Library | `dsp/filter/filter_chpi.h` |
+| [FilterDesign](/docs/api/dsp/filter-design) | DSP Library | `dsp/filter/filter_design.h` |
 | [FilterKernel](/docs/api/dsp/filter-kernel) | DSP Library | `dsp/filter/filter_kernel.h` |
 | [FilterKernelFile](/docs/api/dsp/filter-kernel-file) | DSP Library | `dsp/filter/filter_kernel_file.h` |
 | [FilterParameter](/docs/api/dsp/filter-parameter) | DSP Library | `dsp/filter/filter_kernel.h` |
+| [FilterResponse](/docs/api/dsp/filter-response) | DSP Library | `dsp/filter/filter_design.h` |
 | [FilterResponseFigure](/docs/api/viz/filter-response-figure) | Visualization Library | `viz/figures/filter_response_figure.h` |
 | [FilterResponsePlot](/docs/api/viz/filter-response-plot) | Visualization Library | `viz/figures/filter_response_plot.h` |
 | [FilterStream](/docs/api/engine/filter-stream) | Engine Library | `engine/nodes/filter_stream.h` |
@@ -419,11 +423,13 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [IEEGSurfaceMap](/docs/api/channels/ieeg-surface-map) | Channels Library | `channels/ieeg/ieeg_surface_map.h` |
 | [IIRBiquad](/docs/api/dsp/iir-biquad) | DSP Library | `dsp/filter/iir_filter.h` |
 | [IIRFilter](/docs/api/dsp/iir-filter) | DSP Library | `dsp/filter/iir_filter.h` |
+| [IirOrder](/docs/api/dsp/iir-order) | DSP Library | `dsp/filter/iir_design.h` |
 | [IIRStreamFilter](/docs/api/dsp/iir-stream-filter) | DSP Library | `dsp/filter/iir_filter.h` |
 | [ImagCoherence](/docs/api/connectivity/imag-coherence) | Connectivity Library | `connectivity/metrics/imag_coherence.h` |
 | [Image](/docs/api/viz/image) | Visualization Library | `viz/figures/display_list.h` |
 | [ImagePlot](/docs/api/viz/image-plot) | Visualization Library | `viz/figures/image_plot.h` |
 | [ImageShape](/docs/api/viz/image-shape) | Visualization Library | `viz/figures/display_list.h` |
+| [ImpulseResponse](/docs/api/dsp/impulse-response) | DSP Library | `dsp/filter/filter_design.h` |
 | [InferenceBackendRegistry](/docs/api/ml/inference-backend-registry) | Machine Learning Library | `ml/inference_backend_registry.h` |
 | [InferenceModel](/docs/api/ml/inference-model) | Machine Learning Library | `ml/inference_model.h` |
 | [InferencePlacement](/docs/api/ml/inference-placement) | Machine Learning Library | `ml/bound_inference.h` |
@@ -561,6 +567,7 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [NoisePSDStream](/docs/api/engine/noise-psd-stream) | Engine Library | `engine/nodes/noise_psd_stream.h` |
 | [NoiseReductionStream](/docs/api/engine/noise-reduction-stream) | Engine Library | `engine/nodes/noise_reduction_stream.h` |
 | [NoiseWhitener](/docs/api/inv/noise-whitener) | Inverse Library | `inv/noise_whitener.h` |
+| [NotchDesign](/docs/api/dsp/notch-design) | DSP Library | `dsp/filter/filter_design.h` |
 | [Numerics](/docs/api/math/numerics) | Math Library | `math/numerics.h` |
 | [ONNXModel](/docs/api/ml-onnx/onnx-model) | Machine Learning: ONNX Backend | `ml/backends/onnx/onnx_model.h` |
 | [OperationRegistry](/docs/api/engine/operation-registry) | Engine Library | `engine/operation_registry.h` |
@@ -640,7 +647,8 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [RasterOptions](/docs/api/viz/raster-options) | Visualization Library | `viz/figures/raster_renderer.h` |
 | [Raw](/docs/api/core/raw) | Core Library | `core/raw.h` |
 | [RawDisplayBuffer](/docs/api/engine/raw-display-buffer) | Engine Library | `engine/nodes/raw_display_buffer.h` |
-| [RawFilter](/docs/api/dsp/raw-filter) | DSP Library | `dsp/raw_processing.h` |
+| [RawFilter](/docs/api/dsp/raw-filter) | DSP Library | `dsp/raw_filter.h` |
+| [RawFilterDesign](/docs/api/dsp/raw-filter-design) | DSP Library | `dsp/raw_filter.h` |
 | [RawReader](/docs/api/io/raw-reader) | IO Library | `io/raw_reader.h` |
 | [RawReaderSource](/docs/api/io/raw-reader-source) | IO Library | `io/raw_reader.h` |
 | [RawSource](/docs/api/core/raw-source) | Core Library | `core/raw.h` |
@@ -913,3 +921,4 @@ All 902 documented public classes in MNE-CPP, sorted alphabetically.
 | [Xdawn](/docs/api/dsp/xdawn) | DSP Library | `dsp/xdawn.h` |
 | [XdawnTransformer](/docs/api/dsp/xdawn-transformer) | DSP Library | `dsp/xdawn.h` |
 | [XMLElement](/docs/api/base/xml-element) | Base Library | `base/xml.h` |
+| [ZeroPoleGain](/docs/api/dsp/zero-pole-gain) | DSP Library | `dsp/filter/iir_design.h` |

@@ -33,25 +33,25 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 442,
+    "claims": 452,
     "by_evidence": {
-      "cross-validated-static": 272,
+      "cross-validated-static": 280,
       "cross-validated-live": 0,
-      "tested": 170,
+      "tested": 172,
       "unverified": 0
     },
     "by_claim": {
-      "equivalent": 167,
+      "equivalent": 169,
       "exceeds": 0,
-      "implemented": 180,
+      "implemented": 188,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 83,
+        "cross-validated-static": 91,
         "cross-validated-live": 0,
-        "tested": 69,
+        "tested": 71,
         "unverified": 0
       },
       "parity": {
@@ -96,6 +96,7 @@
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
         "test_dsp_eog_regression_io_python",
+        "test_dsp_filter_design",
         "test_dsp_filter_python",
         "test_dsp_find_blinks",
         "test_dsp_fir_filter",
@@ -1426,9 +1427,98 @@
       "python": "mne.io.Raw.filter",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_browse_core",
+      "test": "test_dsp_filter_design",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-25 to 0.1"
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterDesign",
+      "python": "mne.filter.create_filter(method, iir_params, phase, fir_window, fir_design, filter_length, l_trans_bandwidth, h_trans_bandwidth); scipy.signal.remez",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "NotchDesign",
+      "python": "mne.filter.notch_filter(method='fir', notch_widths, trans_bandwidth, phase); scipy.signal.iirnotch",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DesignedFilter",
+      "python": "the h of mne.filter.create_filter(method='fir') or the iir_params (sos, padlen) of mne.filter.construct_iir_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterCharacteristics",
+      "python": "scipy.signal.freqz / sosfreqz, group_delay, sos2zpk and mne.filter.estimate_ringing_samples of the designed filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterResponse",
+      "python": "scipy.signal.freqz / sosfreqz and group_delay",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ImpulseResponse",
+      "python": "scipy.signal.dimpulse of the filter as applied",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ZeroPoleGain",
+      "python": "the (z, p, k) of scipy.signal.iirfilter(output='zpk')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IirOrder",
+      "python": "scipy.signal.buttord / cheb1ord / cheb2ord / ellipord",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "RawFilterDesign",
+      "python": "the filters of mne.io.Raw.filter and mne.io.Raw.notch_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_design",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "classes",
@@ -1494,6 +1584,15 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterResponseFigure",
+      "python": "mne.viz.plot_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_figure_view",
       "evidence": "tested"
     },
     {

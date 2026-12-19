@@ -106,7 +106,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 100,
+      "files": 108,
       "modules": []
     },
     "engine": {
@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 141
+      "files": 143
     },
     "units": {
       "mne_analyze": {
@@ -1209,7 +1209,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 11,
+        "files": 13,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 386,
+      "units": 387,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3099,6 +3099,14 @@
         "modules": []
       },
       "test_dsp_filter_chpi": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_dsp_filter_design": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

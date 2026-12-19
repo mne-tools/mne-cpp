@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 386,
+    "directories": 387,
     "registration": {
-      "unconditional": 381,
+      "unconditional": 382,
       "conditional": 4,
       "unregistered": 1
     },
@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 4,
       "python": 16,
-      "sample-data": 57,
+      "sample-data": 58,
       "test-data": 135
     },
     "gui": 3,
@@ -34,6 +34,7 @@
         "registered_not_executed": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -148,6 +149,7 @@
         "registered_not_executed": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -262,6 +264,7 @@
         "registered_not_executed": [
           "test_browse_scrolling",
           "test_connectivity_directed",
+          "test_dsp_filter_design",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -2116,8 +2119,7 @@
       "registry_classes": [
         "BadSpan",
         "EpochGroup",
-        "EpochParameters",
-        "RawFilter"
+        "EpochParameters"
       ]
     },
     {
@@ -3825,6 +3827,50 @@
       "registry_classes": [
         "FilterCHPIParams",
         "FilterChpi"
+      ]
+    },
+    {
+      "name": "test_dsp_filter_design",
+      "cmake": "src/tests/test_dsp_filter_design/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_filter_design"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "DesignedFilter",
+        "FilterCharacteristics",
+        "FilterDesign",
+        "FilterResponse",
+        "IirOrder",
+        "ImpulseResponse",
+        "NotchDesign",
+        "RawFilter",
+        "RawFilterDesign",
+        "ZeroPoleGain"
       ]
     },
     {

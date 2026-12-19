@@ -2977,7 +2977,9 @@
    "api": [
     "FIRFilter::designMne",
     "IIRFilter::designButterworth",
-    "FilterKernel"
+    "FilterKernel",
+    "FilterDesign",
+    "DesignedFilter"
    ],
    "oracles": [
     {
@@ -3119,7 +3121,8 @@
    "commands": [],
    "api": [
     "FIRFilter::notchData",
-    "FIRFilter::designMneNotch"
+    "FIRFilter::designMneNotch",
+    "NotchDesign"
    ],
    "oracles": [
     {
@@ -18661,7 +18664,8 @@
     "mne_browse:browse.filter.response"
    ],
    "api": [
-    "FilterResponsePlot"
+    "FilterResponsePlot",
+    "FilterResponseFigure"
    ],
    "oracles": [],
    "differences": "the gain at the band edges, the kernel length and delay; no impulse response plot",

@@ -9,6 +9,10 @@ sidebar_position: 184
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/filter_response_figure.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/filter_response_figure.h)
 
+:::info[Python equivalent]
+`mne.viz.plot_filter` in MNE-Python.
+:::
+
 `#include <mne/viz/viz.h>`
 
 Minimal include: `#include <mne/viz/figures/filter_response_figure.h>`
@@ -19,7 +23,13 @@ class mne::viz::FilterResponseFigure
 
 The magnitude response of a filter kernel in dB from 0 Hz to the Nyquist frequency, with its cut-off frequencies marked, as a [`SceneFigure`](/docs/api/viz/scene-figure).
 
-`set_plot()` shows any other response, e.g. of an IIR filter, with its phase. The figure is not zoomable: it lays the [`FilterResponsePlot`](/docs/api/viz/filter-response-plot) out to the view size. `picture()` renders it at any size, e.g. to export it with `write_svg()` or `to_raster()`.
+`set_filters()` shows designed filters (FIR or IIR) as they are applied, with their group delay and impulse response; `set_plot()` shows any other response. The figure is not zoomable: it lays the [`FilterResponsePlot`](/docs/api/viz/filter-response-plot) out to the view size. `picture()` renders it at any size, e.g. to export it with `write_svg()` or `to_raster()`.
+
+```cpp title="src/examples/ex_dsp_filter/main.cpp"
+FilterResponseFigure figure;
+figure.set_filters({&*bandPass, &*notch}, "FIR 1-40 Hz (firwin, Hamming, zero phase) and notch at 60, 120, 180 Hz");
+figure.resize(1000, 700);
+```
 
 ### Inheritance
 
@@ -41,6 +51,22 @@ Shows the response of `filter`, titled with its name; filters without coefficien
 
 - **filter** : *const [FilterKernel](/docs/api/dsp/filter-kernel) &*
   The filter kernel.
+
+---
+
+### set_filters(filters, title)
+
+Shows designed filters applied one after the other (e.g.
+
+a band filter and a notch, mne_dsp's `create_filter()` and `create_notch_filter()`) as they are applied: the magnitude of their product in dB re a gain of 1 on 16385 frequencies (-120 dB floor) with the -3 and -6 dB levels, their summed group delay in ms where the gain is above -60 dB (undefined where it vanishes, not drawn there), and the impulse response of the cascade, cut to where it exceeds 1e-3 of its peak; the pass-band edges and notch frequencies are solid markers, the stop-band edges dashed.
+
+**Parameters:**
+
+- **filters** : *const std::vector&lt; const [DesignedFilter](/docs/api/dsp/designed-filter) * &gt; &*
+  The filters; none shows nothing.
+
+- **title** : *std::string*
+  The title, e.g. the design.
 
 ---
 
@@ -150,9 +176,31 @@ The view size changed; figures that are not zoomable lay themselves out to it.
 
 ## Example
 
-No example of its own: Figure of FilterDesignPanel, shown by the panel hosts; it draws FilterResponsePlot, whose example shows the plot.
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
+- Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
+- Build target: `ex_dsp_filter` (runs under CTest)
 
 ## Used in examples
+
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 321"
+FilterResponseFigure figure;
+figure.set_filters({&*bandPass, &*notch}, "FIR 1-40 Hz (firwin, Hamming, zero phase) and notch at 60, 120, 180 Hz");
+figure.resize(1000, 700);
+const FontTextMetrics metrics(FontLibrary::shared());
+FigureWriter::save(figure.picture(1000, 700, metrics, Font{}), "filter_design_fir",
+                   "The band-pass and notch as applied to the sample data: magnitude in dB re 1 with the pass-band edges and line frequencies "
+                   "(solid), the stop-band edges (dashed) and the -3 and -6 dB levels, the group delay (none: zero phase) and the impulse response.");
+FilterResponseFigure causalFigure;
+causalFigure.set_filters({&*causal}, "IIR Butterworth low-pass 40 Hz, order 4, forward only (causal)");
+FigureWriter::save(causalFigure.picture(1000, 700, metrics, Font{}), "filter_design_butterworth",
+                   "A causal fourth-order Butterworth low-pass at 40 Hz: -3 dB at the edge, a group delay that grows towards the edge, an impulse "
+                   "response that starts at 0 s.");
+FilterResponseFigure ellipticFigure;
+````
 
 ### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
 

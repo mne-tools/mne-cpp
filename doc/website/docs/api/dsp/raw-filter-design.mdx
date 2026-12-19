@@ -1,0 +1,60 @@
+---
+id: raw-filter-design
+title: "mne::RawFilterDesign"
+sidebar_label: RawFilterDesign
+sidebar_position: 111
+---
+
+# RawFilterDesign
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/raw_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/raw_filter.h)
+
+:::info[Python equivalent]
+`the filters of mne.io.Raw.filter and mne.io.Raw.notch_filter` in MNE-Python.
+:::
+
+`#include <mne/dsp/raw_filter.h>`
+
+```cpp
+struct mne::RawFilterDesign
+```
+
+The designed filters of a [`RawFilter`](/docs/api/dsp/raw-filter): the band filter and the notch filter, each if there is one.
+
+```cpp title="src/examples/ex_dsp_filter/main.cpp"
+RawFilter settings; // raw.filter(1, 40, method="iir", iir_params=dict(order=4, ftype="butter")) then raw.notch_filter([60])
+settings.highpass = 1.0;
+settings.lowpass = 40.0;
+settings.notch = {60.0};
+settings.design.family = FilterFamily::Butterworth;
+Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
+- Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
+- Build target: `ex_dsp_filter` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 311"
+settings.lowpass = 40.0;
+settings.notch = {60.0};
+settings.design.family = FilterFamily::Butterworth;
+Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
+ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
+             "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

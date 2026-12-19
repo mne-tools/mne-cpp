@@ -210,12 +210,12 @@ Filters, resampling, re-referencing, projectors, ICA, Maxwell filtering, head mo
 | `mne.compute_proj_epochs` | parity | `Projection::compute_from_raw` | `test_fiff_core_python` |  |
 | `mne.compute_proj_raw` | parity | `mne_browse:browse.proj.compute`; `Projection::compute_from_raw` | `test_browse_core` | browse.proj.compute segments continuous data as MNE-Python; the library's Projection::compute_from_raw takes event-locked epochs |
 | `mne.filter.construct_iir_filter` | parity | `IIRFilter::designButterworth`, `estimate_ringing_samples()` | `test_dsp_filter_python` | ftype 'butter' (the default) with output 'sos'; Chebyshev, elliptic and Bessel designs are not ported |
-| `mne.filter.create_filter` | parity | `FIRFilter::designMne`, `IIRFilter::designButterworth`, `FilterKernel` | `test_dsp_filter_python` | the FIR kernel (firwin, Hamming, automatic length and transition bands; low-, high-, band-pass and band-stop) and the Butterworth sections; firwin2 and minimum phase are FIRFilter::firwin2 and minimum_phase_fir() |
+| `mne.filter.create_filter` | parity | `FIRFilter::designMne`, `IIRFilter::designButterworth`, `FilterKernel`, `FilterDesign`, `DesignedFilter` | `test_dsp_filter_python` | the FIR kernel (firwin, Hamming, automatic length and transition bands; low-, high-, band-pass and band-stop) and the Butterworth sections; firwin2 and minimum phase are FIRFilter::firwin2 and minimum_phase_fir() |
 | `mne.filter.design_mne_c_filter` | parity | `CosineFilter` | `test_filtering` |  |
 | `mne.filter.detrend` | parity | `detrend()` | `test_dsp_filter_python` |  |
 | `mne.filter.estimate_ringing_samples` | parity | `estimate_ringing_samples()` | `test_dsp_filter_python` |  |
 | `mne.filter.filter_data` | parity | `mne_browse:browse.filter`; `FIRFilter::filterData`, `iir_filter_data()`, `FIRFilter`, `IIRFilter` | `test_dsp_fir_filter`, `test_dsp_filter_python` |  |
-| `mne.filter.notch_filter` | parity | `FIRFilter::notchData`, `FIRFilter::designMneNotch` | `test_dsp_filter_python` | method 'fir' (the default); spectrum_fit is not ported |
+| `mne.filter.notch_filter` | parity | `FIRFilter::notchData`, `FIRFilter::designMneNotch`, `NotchDesign` | `test_dsp_filter_python` | method 'fir' (the default); spectrum_fit is not ported |
 | `mne.filter.resample` | parity | `Resample::resampleFft`, `Resample::resamplePolyphase`, `Resample` | `test_dsp_filter_python` |  |
 | `mne.io.Raw.add_channels` | parity | `add_channels()` | `test_dsp_preprocessing_python` |  |
 | `mne.io.Raw.add_proj` | parity | `mne_browse:browse.proj.load`; `add_proj()`, `Projection` | `test_dsp_preprocessing_python` |  |
@@ -1036,7 +1036,7 @@ Figures of MNE-Python and the MNE-CPP view that shows the same.
 | `mne.viz.plot_evoked_field` | partial | `mne_analyze:analyze.view.field`; `SensorFieldMapper`; view: MNE Analyze: the field layer on the helmet and the head | — |  |
 | `mne.viz.plot_evoked_topo` | partial | `mne_browse:browse.average.show`; `AverageLayoutFigure`; view: MNE Browse: the topographic layout of the averages | — |  |
 | `mne.viz.plot_evoked_topomap` | partial | `TopoMapFigure` | — | differs: topographic maps are drawn by TopoMapFigure; no view command shows them for evoked data |
-| `mne.viz.plot_filter` | partial | `mne_browse:browse.filter.response`; `FilterResponsePlot`; view: MNE Browse: the filter design | — | differs: the gain at the band edges, the kernel length and delay; no impulse response plot |
+| `mne.viz.plot_filter` | partial | `mne_browse:browse.filter.response`; `FilterResponsePlot`, `FilterResponseFigure`; view: MNE Browse: the filter design | — | differs: the gain at the band edges, the kernel length and delay; no impulse response plot |
 | `mne.viz.plot_layout` | partial | `SensorLayoutFigure` | — | differs: no view command |
 | `mne.viz.plot_montage` | partial | `mne_digitize:digitize.montage`, `mne_digitize:digitize.view`; view: MNE Digitize: the montage on the head | — |  |
 | `mne.viz.plot_raw` | partial | `mne_browse:browse.open`, `mne_browse:browse.view`, `mne_browse:browse.scroll`; `RawStreamBrowser`; view: MNE Browse: the traces | — |  |

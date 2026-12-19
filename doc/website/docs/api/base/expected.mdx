@@ -91,6 +91,21 @@ ok &= expect(cspSaved && cspLoaded && cspLoaded->transform(cspEpochs).isApprox(c
 ok &= expect(ssdSaved && ssdLoaded && ssdLoaded->transform(continuous).isApprox(rhythm, 1e-12), "SSD read back from its HDF5 file transforms as before");
 ````
 
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+Filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 235"
+FilterDesign fir; // MNE-Python's defaults: FIR window method, firwin, Hamming window, zero phase, automatic length and transitions
+Expected<DesignedFilter> bandPass = create_filter(sfreq, 1.0, 40.0, fir);
+const FilterCharacteristics firProperties = filter_characteristics(*bandPass);
+std::println("{}\n  -6 dB at {:.3f} and {:.3f} Hz, ripple {:.4f} dB, attenuation {:.1f} dB", describe_filter(*bandPass), firProperties.cutoff_6db[0],
+             firProperties.cutoff_6db[1], firProperties.passband_ripple, firProperties.stopband_attenuation);
+// The -6 dB points of MNE-Python's zero-phase FIR lie half a transition outside the edges: 1 - 1 / 2 and 40 + 10 / 2 Hz
+ok &= expect(std::fabs(firProperties.cutoff_6db[0] - 0.5) < 0.01 && std::fabs(firProperties.cutoff_6db[1] - 45.0) < 0.05,
+             std::format("FIR -6 dB points {:.3f} and {:.3f} Hz, half a transition outside the edges", firProperties.cutoff_6db[0], firProperties.cutoff_6db[1]));
+````
+
 ### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
@@ -105,20 +120,7 @@ if (!basis) {
 const std::vector<int>& meg = basis->meg_picks;
 ````
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
-
-BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 343"
-};
-// Which cortical regions touch along the triangles of the oct-6 source space (mne.label_adjacency)
-const Expected<SparseMatrix<int>> touching = label_adjacency(aparc, src);
-// The superior temporal gyrus touches the transverse temporal gyrus (Heschl's), not the lateral occipital cortex
-ok &= expect(touching && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("transversetemporal-lh")) == 1 && touching->coeff(aparcIndex("superiortemporal-lh"), aparcIndex("lateraloccipital-lh")) == 0,
-             std::format("label_adjacency: {} aparc labels, superior temporal touches transverse temporal, not lateral occipital", aparc.size()));
-````
-
-Also used in [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
+Also used in [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
 
 ## Authors of this file
 

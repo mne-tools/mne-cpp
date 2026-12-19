@@ -122,7 +122,7 @@ Reset the stored overlap matrices.
 
 ## Example
 
-- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — FIR filter design, application and storage with the dsp library.
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
 - Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
 - Build target: `ex_dsp_filter` (runs under CTest)
 
@@ -130,9 +130,9 @@ Reset the stored overlap matrices.
 
 ### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
 
-FIR filter design, application and storage with the dsp library.
+Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 146"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 155"
 OverlapAddFilter overlapAdd; // keeps the filter tail between calls
 const int block = 1000;
 MatrixXd streamed(2, n);

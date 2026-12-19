@@ -68,7 +68,7 @@ Constructs a [`CosineFilter`](/docs/api/dsp/cosine-filter) object.
 
 ## Example
 
-- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — FIR filter design, application and storage with the dsp library.
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
 - Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
 - Build target: `ex_dsp_filter` (runs under CTest)
 
@@ -76,9 +76,9 @@ Constructs a [`CosineFilter`](/docs/api/dsp/cosine-filter) object.
 
 ### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
 
-FIR filter design, application and storage with the dsp library.
+Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 113"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 122"
 // CosineFilter works in absolute Hz: low-pass edge 40 Hz with a 10 Hz slope, FFT length 1024
 CosineFilter cosineLp(1024, 40.0f, 10.0f, 0.0f, 0.0f, kSFreq, CosineFilter::LPF);
 const RowVectorXcd& response = cosineLp.m_vecFftCoeff; // one-sided response, bin k at k * 1000 / 1024 Hz
