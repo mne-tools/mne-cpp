@@ -283,6 +283,13 @@ public:
         MNE_COMPARE(session.digitization().hpi_count(), 5);
         MNE_VERIFY(application.run("edit.undo").has_value());
         MNE_COMPARE(session.digitization().hpi_count(), 4);
+        // A standard montage chosen in the form is used, and the choices list it once
+        MNE_VERIFY(window.setup_form().set_value("montage", std::string("colin27_1010")));
+        settle(frame);
+        MNE_COMPARE(session.montage_source(), std::string("colin27_1010"));
+        MNE_COMPARE(window.setup_form().field("montage")->choices.size(), static_cast<std::size_t>(4));
+        MNE_VERIFY(application.run("edit.undo").has_value());
+        MNE_COMPARE(session.montage_source(), std::string("colin27_1020"));
 
         // The reference check from the inspector, and a slip it finds
         window.actions_form().trigger("verify");

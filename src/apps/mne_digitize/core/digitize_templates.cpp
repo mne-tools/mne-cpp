@@ -127,6 +127,13 @@ Expected<DigitizeHeadSurface> read_scalp(const std::filesystem::path& path)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
+bool mne::is_standard_digitization_montage(std::string_view name)
+{
+    return name == "colin27_1020" || name == "colin27_1010" || name == "colin27_1005" || name == "none";
+}
+
+//=============================================================================================================
+
 Expected<DigitizationMontage> mne::standard_digitization_montage(std::string_view kind)
 {
     Expected<DigMontage> standard = make_standard_montage(kind);

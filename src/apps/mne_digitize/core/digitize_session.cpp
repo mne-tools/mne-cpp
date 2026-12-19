@@ -615,7 +615,7 @@ Expected<void> DigitizeSession::from_json(const JSONObject& section)
     HeadDigitization next = m_digitization;
     const std::string source = section["montage"].to_std_string();
     if (!source.empty() && source != montage_source()) {
-        const bool standard = source.starts_with("standard_") || source == "none";
+        const bool standard = is_standard_digitization_montage(source);
         Expected<DigitizationMontage> montage = source == "none" ? Expected<DigitizationMontage>(DigitizationMontage{"none", {}, std::nullopt})
             : standard                                           ? standard_digitization_montage(source)
                                                                  : montage_of_file(path_from_utf8(source));

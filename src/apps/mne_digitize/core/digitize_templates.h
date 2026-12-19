@@ -62,6 +62,19 @@ namespace mne
 
 //=============================================================================================================
 /**
+ * Whether a montage name is one of the standard montages of standard_digitization_montage (or "none"), not the name
+ * of a montage read from a file.
+ *
+ * @param[in] name   The name, e.g. "colin27_1020".
+ *
+ * @return Whether it is "colin27_1020", "colin27_1010", "colin27_1005" or "none".
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] bool is_standard_digitization_montage(std::string_view name);
+
+//=============================================================================================================
+/**
  * The EEG electrodes of a FIFF file's digitization as a montage, named as mne.channels.read_dig_fif names them
  * ("EEG000" for ident 0), with their head positions and the file's fiducials.
  *

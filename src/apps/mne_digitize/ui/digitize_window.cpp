@@ -17,6 +17,7 @@
 #include "digitize_window.h"
 
 #include <digitize_commands.h>
+#include <digitize_templates.h>
 
 #include <mne/base/base.h>
 
@@ -475,7 +476,7 @@ void DigitizeWindow::build_forms()
         // The montage of a file is chosen with its file (digitize.montage file=...)
         if (key == "montage" && std::holds_alternative<std::string>(*value)) {
             const std::string& chosen = std::get<std::string>(*value);
-            if (!chosen.starts_with("standard_") && chosen != "none") {
+            if (!is_standard_digitization_montage(chosen)) {
                 return;
             }
         }
@@ -511,8 +512,9 @@ void DigitizeWindow::read_forms()
     const HeadDigitization& digitization = m_session.digitization();
     m_applying = true;
     const bool connected = !m_session.device().empty();
-    m_actionsForm->set_enabled("take", connected);
-    m_actionsForm->set_enabled("verify", connected && digitization.count(FIFFV_POINT_CARDINAL) == 3);
+    m_actionsForm->set_enabled("take", connected, "Connect the digitizer first");
+    m_actionsForm->set_enabled("verify", connected && digitization.count(FIFFV_POINT_CARDINAL) == 3,
+                               connected ? "Take the LPA, nasion and RPA first" : "Connect the digitizer first");
     m_actionsForm->set_label("take", std::format("Take {}", digitization.next_target().label));
     m_actionsForm->set_label("connect", connected ? "Disconnect" : "Connect digitizer");
     // A montage read from a file is a choice of its own while it is used
@@ -521,7 +523,7 @@ void DigitizeWindow::read_forms()
                                            SettingChoice{"colin27_1010", "10-10 (73 electrodes)"},
                                            SettingChoice{"colin27_1005", "10-05 (343 electrodes)"},
                                            SettingChoice{"none", "No EEG"}};
-    const bool fromFile = !source.starts_with("standard_") && source != "none";
+    const bool fromFile = !is_standard_digitization_montage(source);
     if (fromFile) {
         montages.push_back(SettingChoice{digitization.montage().name, std::format("{} ({} electrodes)", digitization.montage().name, digitization.montage().electrodes.size())});
     }
@@ -530,7 +532,7 @@ void DigitizeWindow::read_forms()
     m_setupForm->set_value("count", static_cast<double>(digitization.hpi_count()));
     const std::string& selected = m_points->selected();
     const bool electrode = std::ranges::find(digitization.montage().electrodes, selected, &DigitizationElectrode::name) != digitization.montage().electrodes.end();
-    m_pointForm->set_enabled("skip", electrode);
+    m_pointForm->set_enabled("skip", electrode, "Select an EEG electrode of the montage in the list");
     m_pointForm->set_label("repeat", selected.empty() ? std::string("Take again") : std::format("Take {} again", selected));
     m_applying = false;
 }
