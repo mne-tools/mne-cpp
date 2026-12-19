@@ -216,9 +216,17 @@ Writes the tag that ends a FIFF file; the file is complete once the stream is cl
 
 ---
 
-### finish_writing_raw()
+### finish_writing_raw(annotations, meas_date)
 
-Finishes a raw file by writing all necessary end tags.
+Finishes a raw file by writing all necessary end tags; with `annotations`, after the raw data, their FIFFB_MNE_ANNOTATIONS block as raw.save writes raw.annotations (none if empty), which mne.io.read_raw_fif reads.
+
+**Parameters:**
+
+- **annotations** : *const [Annotations](/docs/api/core/annotations) **
+  As `Raw::annotations`: onsets in acquisition time (the first sample at first_samp / sfreq), or nullptr.
+
+- **meas_date** : *const fiff_int_t **
+  The measurement date of the info (`Info::meas_date`), the time origin of the onsets; none for nullptr, MNE-Python's DATE_NONE or (-1, 0).
 
 ---
 
