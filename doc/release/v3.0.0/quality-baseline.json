@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 386,
+      "registered": 387,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -34,6 +34,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -41,6 +42,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -48,6 +50,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ]
@@ -112,9 +115,9 @@
       },
       "claims": 453,
       "claims_by_evidence": {
-        "cross-validated-static": 280,
+        "cross-validated-static": 281,
         "cross-validated-live": 0,
-        "tested": 173,
+        "tested": 172,
         "unverified": 0
       },
       "claims_by_status": {
@@ -128,12 +131,12 @@
         "apis": 1190,
         "in_scope": 940,
         "by_status": {
-          "parity": 271,
-          "partial": 265,
+          "parity": 272,
+          "partial": 264,
           "missing": 404,
           "out-of-scope": 250
         },
-        "parity_share": 28.8,
+        "parity_share": 28.9,
         "parity_share_floor": 28.8
       }
     },

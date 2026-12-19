@@ -19,7 +19,7 @@ class mne::NoiseReductionStream
 
 Reduces the noise of a stream with the steps of the 2.x noisereduction plugin, each switched on and off live:
 
-ssp, compensator: the SSP projectors of the measurement info (every one on), with the columns of bad channels zeroed, times the compensator of a grade, applied as P * C * x.
+ssp, compensator: the SSP projectors of the measurement info (every one on), with the columns of bad channels zeroed, times the compensator of a grade, applied as P * C * x. eeg_reference adds the average reference projector of the good EEG channels to the measurement info of the output first, as MNE-Python's set_eeg_reference(projection=True), which an EEG source estimate needs (since 3.0.0; a change restarts the node).
 
 
 filter: a causal FIR filter designed with [`FilterKernel`](/docs/api/dsp/filter-kernel) (filter_type, l_freq, h_freq, taps, transition, design) on the MEG, EEG, EOG, ECG and EMG channels of filter_channels; the other channels are delayed by the filter's group delay (taps / 2 samples), so all channels stay aligned. The filter continues across blocks of any size ([`FIRStreamFilter`](/docs/api/dsp/fir-stream-filter), FFT overlap-add), so its output does not depend on the block size.
@@ -88,6 +88,22 @@ A node that takes the measurement info from its input in `prepare()`.
 ---
 
 ### operator=()
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "eeg_reference".
+
+- **value** : *const NodeParameterValue &*
+  Whether the output's measurement info has the EEG average reference projector.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the settings and the change, or InvalidParameter.
 
 ---
 

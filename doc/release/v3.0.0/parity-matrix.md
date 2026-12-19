@@ -3,8 +3,8 @@
 > **Do not hand-edit.** Rendered by `scripts/parity/parity_matrix.py` from `doc/parity/mne_python_parity.json` (judgement), `doc/parity/mne_python_inventory.json` (pinned MNE-Python API), the command registries, `doc/api_registry.json` and the oracle tests. T24.1, D58.
 
 - Reference: MNE-Python **1.13.2**, mne-bids **0.21.0**, mne-connectivity **0.9.0**.
-- APIs: **1190**; at parity **271**, partial **265**, missing **404**, out of scope **250**.
-- Machine-rendered share at parity: **28.8 %** of 940 in-scope APIs (out of scope excluded).
+- APIs: **1190**; at parity **272**, partial **264**, missing **404**, out of scope **250**.
+- Machine-rendered share at parity: **28.9 %** of 940 in-scope APIs (out of scope excluded).
 
 ## By area
 
@@ -16,7 +16,7 @@
 | Events, epochs and evoked | Epochs and Evoked | 26 | 42 | 61 | 14 | 143 | 20.2 % |
 | Covariance | Source imaging | 8 | 6 | 2 | 1 | 17 | 50.0 % |
 | Time-frequency | Time-frequency | 10 | 27 | 30 | 5 | 72 | 14.9 % |
-| Connectivity | Connectivity | 0 | 7 | 20 | 0 | 27 | 0.0 % |
+| Connectivity | Connectivity | 1 | 6 | 20 | 0 | 27 | 3.7 % |
 | Statistics | Statistics | 21 | 0 | 10 | 0 | 31 | 67.7 % |
 | Anatomy, coregistration and forward | Source imaging | 32 | 39 | 22 | 12 | 105 | 34.4 % |
 | Source imaging | Source imaging | 32 | 31 | 35 | 6 | 104 | 32.7 % |
@@ -33,7 +33,7 @@
 |---|---:|---:|---:|---:|---:|---:|
 | mne | 265 | 251 | 357 | 249 | 1122 | 30.4 % |
 | mne-bids | 6 | 6 | 26 | 1 | 39 | 15.8 % |
-| mne-connectivity | 0 | 8 | 21 | 0 | 29 | 0.0 % |
+| mne-connectivity | 1 | 7 | 21 | 0 | 29 | 3.4 % |
 
 ## Largest gaps
 
@@ -600,16 +600,16 @@ Out of scope:
 
 mne-connectivity: spectral, envelope and effective connectivity.
 
-0 at parity, 7 partial, 20 missing, 0 out of scope.
+1 at parity, 6 partial, 20 missing, 0 out of scope.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
+| `mne_connectivity.envelope_correlation` | parity | `mne_analyze:analyze.connectivity.compute`; `AmplitudeEnvelopeCorrelation` | `test_connectivity_amplitude_envelope_correlation`, `test_analyze_core` |  |
 | `mne_connectivity.Connectivity` | partial | `ConnectivityNetwork`, `ConnectivityData` | — | differs: a network of nodes and weighted edges; no xarray container or I/O |
 | `mne_connectivity.SpectralConnectivity` | partial | `ConnectivityData` | — | differs: the result matrices of the metrics; no frequency axis object |
 | `mne_connectivity.degree` | partial | `ConnectivityNetwork::degree` | — | differs: per node of a thresholded network |
-| `mne_connectivity.envelope_correlation` | partial | `mne_analyze:analyze.connectivity.compute`; `AmplitudeEnvelopeCorrelation` | — | differs: pairwise and orthogonalized AEC; no absolute/log options |
-| `mne_connectivity.spectral_connectivity_epochs` | partial | `mne_analyze:analyze.connectivity.compute`; `Coherence`, `Coherency`, `ImagCoherence`, `PhaseLockingValue`, `PhaseLagIndex`, `WeightedPhaseLagIndex`, `UnbiasedSquaredPhaseLagIndex`, `DebiasedSquaredWeightedPhaseLagIndex`, `GrangerCausality`, `ConnectivityData` | `test_spectral_connectivity`, `test_connectivity_directed` | differs: bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity |
-| `mne_connectivity.symmetric_orth` | partial | `AmplitudeEnvelopeCorrelation` | — | differs: pairwise orthogonalization inside the orthogonalized AEC; no symmetric multivariate orthogonalization |
+| `mne_connectivity.spectral_connectivity_epochs` | partial | `mne_analyze:analyze.connectivity.compute`; `Coherence`, `Coherency`, `ImagCoherence`, `PhaseLockingValue`, `PhaseLagIndex`, `WeightedPhaseLagIndex`, `UnbiasedSquaredPhaseLagIndex`, `DebiasedSquaredWeightedPhaseLagIndex`, `GrangerCausality`, `ConnectivityData` | `test_spectral_connectivity`, `test_connectivity_directed`, `test_analyze_core` | differs: bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity |
+| `mne_connectivity.symmetric_orth` | partial | `AmplitudeEnvelopeCorrelation` | — | differs: pairwise orthogonalization inside the envelope correlation; no symmetric multivariate orthogonalization |
 | `mne_connectivity.vector_auto_regression` | partial | `MVARModel` | — | differs: the MVAR model of the Granger, PDC and DTF metrics |
 | `mne_connectivity.CoherencyDecomposition` | missing | — | — | no multivariate coherency decomposition |
 | `mne_connectivity.EpochConnectivity` | missing | — | — | no per-epoch connectivity container |

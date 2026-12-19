@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 387,
+      "units": 388,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -3379,6 +3379,14 @@
         "modules": []
       },
       "test_engine_covariance_stream": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_engine_covariance_stream_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

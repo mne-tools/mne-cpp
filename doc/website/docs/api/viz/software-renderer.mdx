@@ -124,7 +124,7 @@ Shaders therefore run on several threads at once and must not change shared stat
 **Parameters:**
 
 - **threads** : *int*
-  Most bands; 0 (the default) for one per core, at most 8; 1 draws on the caller's thread. The bands run on `mne::ThreadPool::global()`.
+  Most bands; 0 (the default) for one per worker of `ThreadPool::global()`, at most 8; 1 draws on the caller's thread. The bands run on `mne::ThreadPool::global()`.
 
 ---
 

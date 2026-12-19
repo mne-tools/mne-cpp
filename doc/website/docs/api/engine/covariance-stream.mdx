@@ -21,7 +21,7 @@ class mne::CovarianceStream
 
 Accumulates the weighted covariance of the MEG and EEG channels block by block.
 
-As a node it publishes the running covariance ("covariance") into a latest-value slot every publish_interval seconds, so `latest()` reads it on any thread while the graph runs. Live parameters: publish_interval (immediate) and half_life (by restart: the estimate starts anew).
+As a node it publishes the running covariance ("covariance") into a latest-value slot every publish_interval seconds, so `latest()` reads it on any thread while the graph runs. Live parameters: publish_interval (immediate) and half_life (by restart: the estimate starts anew). Without forgetting it is MNE-Python's mne.compute_raw_covariance(method="empirical") of the samples seen: numpy.cov, neither regularized nor projected (since 3.0.0; 2.x regularized it as `Covariance::regularize`(info, 0.05, 0.05, 0.1) with the projectors applied), with the projectors of the measurement info carried for the inverse.
 
 Estimates the noise covariance of the MEG and EEG channels from streaming data.
 
@@ -85,7 +85,7 @@ A block with a channel count other than the measurement info's or the used chann
 
 **Returns:**
 
-- *std::optional&lt; [Covariance](/docs/api/core/covariance) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, regularized like `mne::Covariance::regularize`; nfree is the effective number of samples. No value before two samples have arrived.
+- *std::optional&lt; [Covariance](/docs/api/core/covariance) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, neither regularized nor projected; nfree is the effective number of samples less one (numpy.cov's N - 1 without forgetting). No value before two samples have arrived.
 
 ---
 
@@ -215,7 +215,7 @@ Adds a block, like `update()`, into the statistics `prepare()` allocated.
 
 ### latest(cov)
 
-Reads the covariance the node published last, on any thread while the graph runs, regularized like `covariance()`.
+Reads the covariance the node published last, on any thread while the graph runs, as `covariance()` gives it.
 
 **Parameters:**
 
@@ -257,9 +257,9 @@ for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));
 }
 const Covariance cov = rtCov.covariance().value_or(Covariance());
-// regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
-ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
-             std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
+// The sample covariance as mne.compute_raw_covariance gives it: numpy.cov, nfree = samples - 1
+ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 3999 && (cov.data - numpyCov).cwiseAbs().maxCoeff() < 1e-9 * numpyCov.cwiseAbs().maxCoeff(),
+             std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov ({:.6g})", cov.data(0, 1)));
 ````
 
 ## Authors of this file

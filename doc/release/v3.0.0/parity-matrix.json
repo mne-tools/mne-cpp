@@ -126,13 +126,13 @@
  "summary": {
   "total": 1190,
   "by_status": {
-   "parity": 271,
-   "partial": 265,
+   "parity": 272,
+   "partial": 264,
    "missing": 404,
    "out-of-scope": 250
   },
   "in_scope": 940,
-  "parity_share": 28.8,
+  "parity_share": 28.9,
   "by_area": {
    "io": {
     "parity": 13,
@@ -189,13 +189,13 @@
     "parity_share": 14.9
    },
    "connectivity": {
-    "parity": 0,
-    "partial": 7,
+    "parity": 1,
+    "partial": 6,
     "missing": 20,
     "out-of-scope": 0,
     "total": 27,
     "in_scope": 27,
-    "parity_share": 0.0
+    "parity_share": 3.7
    },
    "statistics": {
     "parity": 21,
@@ -317,13 +317,13 @@
     "parity_share": 15.8
    },
    "mne-connectivity": {
-    "parity": 0,
-    "partial": 8,
+    "parity": 1,
+    "partial": 7,
     "missing": 21,
     "out-of-scope": 0,
     "total": 29,
     "in_scope": 29,
-    "parity_share": 0.0
+    "parity_share": 3.4
    }
   }
  },
@@ -2781,8 +2781,13 @@
    "oracles": [
     {
      "oracle": "test_dsp_eeg_reference",
-     "generators": [],
-     "fixtures": []
+     "generators": [
+      "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif",
+      "src/tests/test_dsp_eeg_reference/data/custom_reference.json"
+     ]
     }
    ],
    "differences": "",
@@ -3246,8 +3251,13 @@
    "oracles": [
     {
      "oracle": "test_dsp_eeg_reference",
-     "generators": [],
-     "fixtures": []
+     "generators": [
+      "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif",
+      "src/tests/test_dsp_eeg_reference/data/custom_reference.json"
+     ]
     }
    ],
    "differences": "",
@@ -4156,8 +4166,13 @@
    "oracles": [
     {
      "oracle": "test_dsp_eeg_reference",
-     "generators": [],
-     "fixtures": []
+     "generators": [
+      "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif",
+      "src/tests/test_dsp_eeg_reference/data/custom_reference.json"
+     ]
     }
    ],
    "differences": "",
@@ -5335,8 +5350,13 @@
    "oracles": [
     {
      "oracle": "test_dsp_eeg_reference",
-     "generators": [],
-     "fixtures": []
+     "generators": [
+      "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif",
+      "src/tests/test_dsp_eeg_reference/data/custom_reference.json"
+     ]
     }
    ],
    "differences": "",
@@ -5361,8 +5381,13 @@
    "oracles": [
     {
      "oracle": "test_dsp_eeg_reference",
-     "generators": [],
-     "fixtures": []
+     "generators": [
+      "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+     ],
+     "fixtures": [
+      "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif",
+      "src/tests/test_dsp_eeg_reference/data/custom_reference.json"
+     ]
     }
    ],
    "differences": "",
@@ -11285,6 +11310,59 @@
    "deprecated": false
   },
   {
+   "python": "mne_connectivity.envelope_correlation",
+   "package": "mne-connectivity",
+   "kind": "function",
+   "area": "connectivity",
+   "status": "parity",
+   "commands": [
+    "mne_analyze:analyze.connectivity.compute"
+   ],
+   "api": [
+    "AmplitudeEnvelopeCorrelation"
+   ],
+   "oracles": [
+    {
+     "oracle": "test_connectivity_amplitude_envelope_correlation",
+     "generators": [
+      "src/tests/test_connectivity_amplitude_envelope_correlation/data/make_envelope_correlation_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_connectivity_amplitude_envelope_correlation/data/envelope_correlation_oracle.json"
+     ]
+    },
+    {
+     "oracle": "test_analyze_core",
+     "generators": [
+      "src/tests/test_analyze_core/data/make_analyze_oracle.py",
+      "src/tests/test_analyze_core/data/make_connectivity_epochs_oracle.py",
+      "src/tests/test_analyze_core/data/make_cookbook_oracle.py",
+      "src/tests/test_analyze_core/data/make_dipole_oracle.py",
+      "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
+      "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
+      "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_analyze_core/data/analyze_oracle.json",
+      "src/tests/test_analyze_core/data/connectivity_epochs_oracle.json",
+      "src/tests/test_analyze_core/data/cookbook_oracle.json",
+      "src/tests/test_analyze_core/data/dipole_oracle.json",
+      "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
+      "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
+      "src/tests/test_analyze_core/data/signed_colour_oracle.json",
+      "src/tests/test_analyze_core/data/walkthrough_oracle.json"
+     ]
+    }
+   ],
+   "differences": "",
+   "note": "",
+   "view": "",
+   "reason": "",
+   "deprecated": false
+  },
+  {
    "python": "mne_connectivity.Connectivity",
    "package": "mne-connectivity",
    "kind": "class",
@@ -11337,25 +11415,6 @@
    "deprecated": false
   },
   {
-   "python": "mne_connectivity.envelope_correlation",
-   "package": "mne-connectivity",
-   "kind": "function",
-   "area": "connectivity",
-   "status": "partial",
-   "commands": [
-    "mne_analyze:analyze.connectivity.compute"
-   ],
-   "api": [
-    "AmplitudeEnvelopeCorrelation"
-   ],
-   "oracles": [],
-   "differences": "pairwise and orthogonalized AEC; no absolute/log options",
-   "note": "",
-   "view": "",
-   "reason": "",
-   "deprecated": false
-  },
-  {
    "python": "mne_connectivity.spectral_connectivity_epochs",
    "package": "mne-connectivity",
    "kind": "function",
@@ -11394,6 +11453,30 @@
      "fixtures": [
       "src/tests/test_connectivity_directed/data/directed_oracle.json"
      ]
+    },
+    {
+     "oracle": "test_analyze_core",
+     "generators": [
+      "src/tests/test_analyze_core/data/make_analyze_oracle.py",
+      "src/tests/test_analyze_core/data/make_connectivity_epochs_oracle.py",
+      "src/tests/test_analyze_core/data/make_cookbook_oracle.py",
+      "src/tests/test_analyze_core/data/make_dipole_oracle.py",
+      "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
+      "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
+      "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
+     ],
+     "fixtures": [
+      "src/tests/test_analyze_core/data/analyze_oracle.json",
+      "src/tests/test_analyze_core/data/connectivity_epochs_oracle.json",
+      "src/tests/test_analyze_core/data/cookbook_oracle.json",
+      "src/tests/test_analyze_core/data/dipole_oracle.json",
+      "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
+      "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
+      "src/tests/test_analyze_core/data/signed_colour_oracle.json",
+      "src/tests/test_analyze_core/data/walkthrough_oracle.json"
+     ]
     }
    ],
    "differences": "bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity",
@@ -11413,7 +11496,7 @@
     "AmplitudeEnvelopeCorrelation"
    ],
    "oracles": [],
-   "differences": "pairwise orthogonalization inside the orthogonalized AEC; no symmetric multivariate orthogonalization",
+   "differences": "pairwise orthogonalization inside the envelope correlation; no symmetric multivariate orthogonalization",
    "note": "",
    "view": "",
    "reason": "",

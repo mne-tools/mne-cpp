@@ -477,7 +477,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **nearest_sources_on_surface** `[fn]` in [mne](/docs/api/core/) — The nearest source of every vertex of a surface along its edges: Dijkstra from all sources at once, as scipy.sparse.csgraph.dijkstra(min_only=True) on mne.surface.mesh_dist does in add_source_space_distances.
-- **needs_eeg_average_ref_proj** `[fn]` in [mne](/docs/api/core/) — Whether inverse modelling of `info` needs an average reference projector first, as MNE-Python's _needs_eeg_average_ref_proj: it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them.
+- **needs_eeg_average_ref_proj** `[fn]` in [mne](/docs/api/core/) — Whether inverse modelling of `info` needs an average reference projector first, as MNE-Python's _needs_eeg_average_ref_proj: no custom reference is applied (info.custom_ref_applied) and it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them.
 - **next_fast_len** `[fn]` in [mne](/docs/api/core/)
 - **node_parameter_schema** `[fn]` in [mne](/docs/api/core/)
 - **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.

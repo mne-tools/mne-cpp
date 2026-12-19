@@ -5,7 +5,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 386 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_io_annotations_python, test_io_edf_python; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_io_annotations_python, test_io_edf_python; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_io_annotations_python, test_io_edf_python | **open** |
+| G1 | Every registered test runs in CI | 387 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 92.41% (0 lines short) | met |
@@ -21,8 +21,8 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G5 | Debt metrics ratcheted | null_macro 0, typedef_struct 0, c_style_cast 0, raw_new 0, raw_delete 0, console_io 0, numeric_define 0, qt_new_unparented 0 | baseline recorded |
 | G6 | Pinned reference environment | MNE-Python 1.13.2; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |
 | G6 | Equivalent/exceeds claims are cross-validated | equivalent 169, exceeds 0, implemented 189, partial 95; 0 without embedded MNE-Python values | met |
-| G6 | Every claim has evidence, none compares live | cross-validated-static 280, cross-validated-live 0, tested 173, unverified 0 | met |
-| G6 | Parity matrix: share at parity does not fall (T24.1) | 28.8% of 940 in-scope APIs at parity (ratchet floor 28.8%, may only rise); parity 271, partial 265, missing 404, out-of-scope 250 | met |
+| G6 | Every claim has evidence, none compares live | cross-validated-static 281, cross-validated-live 0, tested 172, unverified 0 | met |
+| G6 | Parity matrix: share at parity does not fall (T24.1) | 28.9% of 940 in-scope APIs at parity (ratchet floor 28.8%, may only rise); parity 272, partial 264, missing 404, out-of-scope 250 | met |
 | G11 | Every example publishes a figure | 0 of 95 examples without a figure (ratchet ceiling 0, may only fall) | met |
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |

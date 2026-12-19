@@ -35,9 +35,9 @@
   "summary": {
     "claims": 453,
     "by_evidence": {
-      "cross-validated-static": 280,
+      "cross-validated-static": 281,
       "cross-validated-live": 0,
-      "tested": 173,
+      "tested": 172,
       "unverified": 0
     },
     "by_claim": {
@@ -49,9 +49,9 @@
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 91,
+        "cross-validated-static": 92,
         "cross-validated-live": 0,
-        "tested": 72,
+        "tested": 71,
         "unverified": 0
       },
       "parity": {
@@ -76,6 +76,7 @@
         "test_channels_meg_canonical_info",
         "test_channels_standard_montage",
         "test_compute_raw_inverse",
+        "test_connectivity_amplitude_envelope_correlation",
         "test_connectivity_directed",
         "test_core_annotation_spans",
         "test_core_covariance_python",
@@ -111,6 +112,7 @@
         "test_dsp_tfr_io_python",
         "test_dsp_universal_brain_python",
         "test_edf2fiff_rwr",
+        "test_engine_covariance_stream_python",
         "test_epochs",
         "test_field_map",
         "test_fiff_core_python",
@@ -205,13 +207,13 @@
     {
       "path": "doc/website/docs/development/parity-matrix.mdx",
       "line": 21,
-      "text": "parity: **28.8 %",
+      "text": "parity: **28.9 %",
       "status": "generated-with-denominator"
     },
     {
       "path": "doc/website/docs/development/quality.mdx",
       "line": 77,
-      "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.8%",
+      "text": "parity matrix](parity-matrix.mdx) (T24.1): 28.9%",
       "status": "generated-with-denominator"
     },
     {
@@ -222,7 +224,7 @@
     },
     {
       "path": "doc/website/docs/manual/analyze-cookbook.mdx",
-      "line": 127,
+      "line": 132,
       "text": "MNE-Python's own shrunk covariance moves by 0.8 %",
       "status": "unsupported"
     },
@@ -234,25 +236,25 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 407,
+      "line": 429,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 509,
+      "line": 531,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 594,
+      "line": 616,
       "text": "48.3 % of the whitened data, as the same model in MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 594,
+      "line": 616,
       "text": "0.3 % of their peak; with MNE-Python",
       "status": "unsupported"
     },
@@ -880,7 +882,8 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_connectivity_amplitude_envelope_correlation",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-10"
     },
     {
       "source": "classes",

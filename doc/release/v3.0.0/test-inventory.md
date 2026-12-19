@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 ## Registration
 
-- Test directories: 387
-- Registered unconditionally: 382
+- Test directories: 388
+- Registered unconditionally: 383
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,9 +18,9 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 482 | 0 | 16 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_io_annotations_python`, `test_io_edf_python` |
-| ubuntu-24.04 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_io_annotations_python`, `test_io_edf_python` |
-| windows-2025-vs2026 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_io_annotations_python`, `test_io_edf_python` |
+| macos-26 | 482 | 0 | 16 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_io_annotations_python`, `test_io_edf_python` |
+| ubuntu-24.04 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_io_annotations_python`, `test_io_edf_python` |
+| windows-2025-vs2026 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_io_annotations_python`, `test_io_edf_python` |
 
 ## Run-time requirements (lexical signals)
 

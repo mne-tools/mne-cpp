@@ -255,9 +255,13 @@ The calling thread works through its own block of partitions and takes over ever
 
 ### global()
 
+The pool shared by the libraries, made at the first call: one worker per hardware thread, or as many workers as the environment variable MNE_CPP_THREADS names when it holds a whole number from 1 to 1024.
+
+The variable lets a test run on as few threads as a small machine has (ctest's ENVIRONMENT, e.g. MNE_CPP_THREADS=1), and a machine shared with other work leave cores to it.
+
 **Returns:**
 
-- *[ThreadPool](/docs/api/base/thread-pool) &* — The pool shared by the libraries, with one worker per hardware thread.
+- *[ThreadPool](/docs/api/base/thread-pool) &* — The shared pool.
 
 ---
 

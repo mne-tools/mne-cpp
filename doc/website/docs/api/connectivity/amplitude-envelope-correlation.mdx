@@ -66,6 +66,58 @@ For each pair (i, j): orthogonalize j w.r.t. i, compute envelope correlation, th
 
 ---
 
+### envelopeCorrelation(epoch, orthogonalize, log, absolute)
+
+The envelope correlation of one epoch as mne_connectivity.envelope_correlation(epoch[None], orthogonalize,
+log, absolute).get_data("dense")[..., 0] (Hipp et al.
+
+2012; Khan et al. 2018): the analytic signal of every row (scipy.signal.hilbert zero padded to mne.filter.next_fast_len samples), its magnitude the envelope, squared and logged with `log`. With `orthogonalize` ("pairwise") the envelope of row i orthogonalised to row k, |Im(z_i conj(z_k) / |z_k|)|, is correlated with the envelope of row k; the matrix is made symmetric, (C + C^T) / 2, after the absolute values with `absolute`, and its diagonal is 0. Without, the Pearson correlation of the envelopes, signed, its diagonal 1.
+
+**Parameters:**
+
+- **epoch** : *const Eigen::MatrixXd &*
+  Band-passed data of one epoch (n_signals x n_samples).
+
+- **orthogonalize** : *bool*
+  Pairwise orthogonalisation (MNE-Python's "pairwise"), else none (False).
+
+- **log** : *bool*
+  Whether the envelopes are squared and logged first.
+
+- **absolute** : *bool*
+  Whether the orthogonalised correlations are made absolute before symmetrising.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — n_signals x n_signals.
+
+---
+
+### envelopeCorrelation(epochs, orthogonalize, log, absolute)
+
+The envelope correlation of epochs as mne_connectivity.envelope_correlation(epochs, orthogonalize, log,
+absolute).combine("mean"): `envelopeCorrelation()` of each epoch, averaged over them.
+
+**Parameters:**
+
+- **epochs** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
+  Band-passed epochs, each n_signals x n_samples.
+
+- **orthogonalize** : *bool*
+  Pairwise orthogonalisation, else none.
+
+- **log** : *bool*
+  Whether the envelopes are squared and logged first.
+
+- **absolute** : *bool*
+  Whether the orthogonalised correlations are made absolute before symmetrising.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — n_signals x n_signals; empty without epochs or when they differ in signals.
+
+---
+
 ### hilbertEnvelope(signal, nFft)
 
 Compute the analytic signal envelope via Hilbert transform (using FFT), like `numpy.abs`(scipy.signal.hilbert(signal, N=nFft)[:n_samples]).

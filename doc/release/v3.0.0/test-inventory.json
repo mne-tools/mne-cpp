@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 387,
+    "directories": 388,
     "registration": {
-      "unconditional": 382,
+      "unconditional": 383,
       "conditional": 4,
       "unregistered": 1
     },
@@ -35,6 +35,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -150,6 +151,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -265,6 +267,7 @@
           "test_browse_scrolling",
           "test_connectivity_directed",
           "test_dsp_filter_design",
+          "test_engine_covariance_stream_python",
           "test_io_annotations_python",
           "test_io_edf_python"
         ],
@@ -1842,7 +1845,7 @@
       "timeout": 60,
       "requirements": [],
       "gui": false,
-      "qskip_sites": 2,
+      "qskip_sites": 4,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -2201,7 +2204,9 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_browse_window"
+        "test_browse_window",
+        "test_browse_window_one_thread",
+        "test_browse_window_two_threads"
       ],
       "labels": [
         "integration",
@@ -2464,6 +2469,7 @@
         "test_connectivity_amplitude_envelope_correlation"
       ],
       "labels": [
+        "parity",
         "unit"
       ],
       "timeout": 60,
@@ -4991,6 +4997,37 @@
       "registry_classes": [
         "CovarianceStream"
       ]
+    },
+    {
+      "name": "test_engine_covariance_stream_python",
+      "cmake": "src/tests/test_engine_covariance_stream_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_covariance_stream_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_engine_evoked_stream",
