@@ -137,7 +137,7 @@ void PhaseLockingValue::compute(ConnectivityData::IntermediateTrialData& inputDa
         return;
     }
 
-    int i;
+    int i = 0;
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
@@ -252,7 +252,7 @@ void PhaseLockingValue::computePLV(ConnectivityData& connectivitySettings,
     // Compute final PLV and create the ConnectivityNetwork
     MatrixXd matNom;
     MatrixXd matWeight;
-    int j;
+    int j = 0;
 
     for (int i = 0; i < connectivitySettings.at(0).matData.rows(); ++i) {
         matNom = connectivitySettings.getIntermediateSumData().vecPairCsdNormalizedSum.at(i).second.cwiseAbs() / connectivitySettings.size();

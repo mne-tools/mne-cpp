@@ -322,7 +322,7 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
     //
     // Assemble input data
     //
-    std::int32_t offset;
+    std::int32_t offset = 0;
 
     MatrixXd t_MT_new;
 
@@ -422,8 +422,8 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         //
         MatrixXd t_MT_partial;
 
-        std::int32_t nClusters;
-        std::int32_t nSens;
+        std::int32_t nClusters = 0;
+        std::int32_t nSens = 0;
         std::vector<RegionMT>::const_iterator itIn;
         itIn = m_qListRegionMTIn.begin();
         for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
@@ -586,7 +586,7 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     Info gain_info;
     MatrixXd gain;
     MatrixXd whitener;
-    std::int32_t n_nzero;
+    std::int32_t n_nzero = 0;
     Covariance p_outNoiseCov;
     forward.prepare_forward(info, p_noise_cov, false, gain_info, gain, p_outNoiseCov, whitener, n_nzero);
 
@@ -721,7 +721,7 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
             has_meg = true;
     }
 
-    std::int32_t p_iMethods;
+    std::int32_t p_iMethods = 0;
 
     if (has_eeg && has_meg)
         p_iMethods = FIFFV_MNE_MEG_EEG;
@@ -802,7 +802,7 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
     //
     inv.whitener = MatrixXd::Zero(inv.noise_cov.dim, inv.noise_cov.dim);
 
-    std::int32_t nnzero, k;
+    std::int32_t nnzero = 0, k = 0;
     if (inv.noise_cov.diag == 0) {
         //
         //   Omit the zeroes due to projection. The eigenvalues are sorted per channel type, not
@@ -851,7 +851,7 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
                 noise_norm[k] = sqrt(one.dot(one));
             }
         } else {
-            double c;
+            double c = 0.0;
             for (k = 0; k < inv.eigen_leads.nrow; ++k) {
                 c = sqrt(inv.source_cov.data(k, 0));
                 one = c * (inv.eigen_leads.data.row(k).transpose()).cwiseProduct(noise_weight);

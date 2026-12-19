@@ -140,7 +140,7 @@ void WeightedPhaseLagIndex::compute(ConnectivityData::IntermediateTrialData& inp
         return;
     }
 
-    int i;
+    int i = 0;
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
@@ -257,7 +257,7 @@ void WeightedPhaseLagIndex::computeWPLI(ConnectivityData& connectivitySettings,
     // Compute final WPLI and create the ConnectivityNetwork
     MatrixXd matDenom, matNom;
     MatrixXd matWeight;
-    int j;
+    int j = 0;
 
     for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdSum); ++i) {
         matDenom = connectivitySettings.getIntermediateSumData().vecPairCsdImagAbsSum.at(i).second;

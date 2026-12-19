@@ -63,17 +63,9 @@ namespace mne
 template<class T>
 class Expected;
 class Forward;
-}
-
-namespace mne
-{
 class FreeSurferSurfaceSet;
-}
-
-namespace mne
-{
 class Info;
-}
+} // namespace mne
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne

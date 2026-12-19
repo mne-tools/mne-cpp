@@ -187,7 +187,7 @@ void Coherency::compute(ConnectivityData::IntermediateTrialData& inputData,
         bNfftEven = true;
     }
 
-    int i, j;
+    int i = 0, j = 0;
 
     if (std::ssize(inputData.vecTapSpectra) != iNRows) {
         FFT<double> fft;

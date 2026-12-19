@@ -138,7 +138,7 @@ void UnbiasedSquaredPhaseLagIndex::compute(ConnectivityData::IntermediateTrialDa
         return;
     }
 
-    int i;
+    int i = 0;
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
@@ -255,7 +255,7 @@ void UnbiasedSquaredPhaseLagIndex::computeUSPLI(ConnectivityData& connectivitySe
     // Compute final DSWPLV and create the ConnectivityNetwork
     MatrixXd matNom;
     MatrixXd matWeight;
-    int j;
+    int j = 0;
     double dNTrials = double(connectivitySettings.size() - 1.0);
 
     for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum); ++i) {

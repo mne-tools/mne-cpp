@@ -142,7 +142,7 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivityData::Intermediat
         return;
     }
 
-    int i;
+    int i = 0;
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
@@ -279,7 +279,7 @@ void DebiasedSquaredWeightedPhaseLagIndex::computeDSWPLI(ConnectivityData& conne
     // Compute final DSWPLI and create the ConnectivityNetwork
     MatrixXd matNom, matDenom;
     MatrixXd matWeight;
-    int j;
+    int j = 0;
 
     for (int i = 0; i < connectivitySettings.at(0).matData.rows(); ++i) {
         matNom = connectivitySettings.getIntermediateSumData().vecPairCsdSum.at(i).second.imag().array().square();

@@ -100,7 +100,7 @@ ConnectivityNetwork CrossCorrelation::calculate(ConnectivityData& connectivitySe
 
     matDist /= connectivitySettings.size();
     //Add edges to network
-    int j;
+    int j = 0;
 
     for (int i = 0; i < matDist.rows(); ++i) {
         for (j = i; j < matDist.cols(); ++j) {
@@ -126,7 +126,7 @@ void CrossCorrelation::compute(ConnectivityData::IntermediateTrialData& inputDat
     FFT<double> fft;
     fft.SetFlag(fft.HalfSpectrum);
 
-    int i, j;
+    int i = 0, j = 0;
     int iNRows = inputData.matData.rows();
 
     // Calculate tapered spectra if not available already

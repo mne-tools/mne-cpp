@@ -137,7 +137,7 @@ void PhaseLagIndex::compute(ConnectivityData::IntermediateTrialData& inputData,
         return;
     }
 
-    int i;
+    int i = 0;
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
@@ -252,7 +252,7 @@ void PhaseLagIndex::computePLI(ConnectivityData& connectivitySettings,
     // Compute final PLI and create the ConnectivityNetwork
     MatrixXd matNom;
     MatrixXd matWeight;
-    int j;
+    int j = 0;
 
     for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum); ++i) {
         matNom = connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum.at(i).second.cwiseAbs() / connectivitySettings.size();
