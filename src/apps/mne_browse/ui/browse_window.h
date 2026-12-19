@@ -100,6 +100,7 @@ private:
     void on_step(const std::string& step);
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
+    void find_events();
     bool ask_first(const std::string& id, const JSONObject& params);
     [[nodiscard]] std::vector<viz::InspectorRow> unsaved_rows() const;
     void show_tiles(bool shown);

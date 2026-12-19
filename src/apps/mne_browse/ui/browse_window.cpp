@@ -315,6 +315,20 @@ BrowseWindow::~BrowseWindow()
 
 //=============================================================================================================
 
+void BrowseWindow::find_events()
+{
+    // Finding the events again finds the same ones: the note says what was found
+    const std::string channel = m_session.default_stim_channel();
+    const CommandOutcome done = m_application.run("browse.events.find", {});
+    if (!done) {
+        const CommandError& error = done.error();
+        m_frame.notify("Find Events failed", error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+        return;
+    }
+    m_frame.notify("Find Events", std::format("{} events on {}", m_session.events().rows(), channel.empty() ? std::string("the stimulus channel") : channel),
+                   StatusSeverity::Positive);
+}
+
 void BrowseWindow::run(const std::string& id, const JSONObject& params)
 {
     if (ask_first(id, params)) {
@@ -1048,7 +1062,7 @@ void BrowseWindow::build_events_form()
     form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
         m_application.post([this, key]() {
             if (key == "events.find") {
-                run("browse.events.find");
+                find_events();
             } else if (key == "events.save") {
                 m_frame.trigger("browse.events.save");
             } else if (key.starts_with("event.")) {
@@ -1245,7 +1259,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
             } else if (key.starts_with("selection.")) {
                 run("browse.selection", JSONObject{{"name", key.substr(10)}});
             } else if (key == "events.find") {
-                run("browse.events.find");
+                find_events();
             } else if (key == "events.next" || key == "events.previous") {
                 run("browse.events.jump", JSONObject{{"direction", key == "events.next" ? "next" : "previous"}});
             } else if (key.starts_with("proj.") && value && std::get_if<bool>(&*value)) {

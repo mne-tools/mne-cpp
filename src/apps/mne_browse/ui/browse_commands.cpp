@@ -1283,15 +1283,21 @@ void BrowseCommands::add_event_commands()
                          if (index < 0) {
                              const int middle = m_session.first_sample() + static_cast<int>(std::lround((view.start + view.duration / 2.0) * m_session.sfreq()));
                              const bool next = params["direction"].to_std_string() != "previous";
+                             // An event whose centred window is the shown one (at an end of the recording) moves nothing: skip it
+                             const double length = m_session.samples() / m_session.sfreq();
+                             const auto moves = [&](Eigen::Index i) {
+                                 const double start = (events(i, 0) - m_session.first_sample()) / m_session.sfreq() - view.duration / 2.0;
+                                 return std::abs(std::clamp(start, 0.0, std::max(0.0, length - view.duration)) - view.start) > 0.5 / m_session.sfreq();
+                             };
                              index = -1;
                              for (Eigen::Index i = next ? 0 : events.rows() - 1; next ? i < events.rows() : i >= 0; i += next ? 1 : -1) {
-                                 if ((id == 0 || events(i, 2) == id) && (next ? events(i, 0) > middle + 1 : events(i, 0) < middle - 1)) {
+                                 if ((id == 0 || events(i, 2) == id) && (next ? events(i, 0) > middle + 1 : events(i, 0) < middle - 1) && moves(i)) {
                                      index = i;
                                      break;
                                  }
                              }
                              if (index < 0) {
-                                 return std::unexpected(CommandError{"not_found", "there is no such event", "Try the other direction or another id."});
+                                 return std::unexpected(CommandError{"not_found", next ? "there is no later event" : "there is no earlier event", "Try the other direction or another id."});
                              }
                          }
                          if (index >= events.rows()) {
