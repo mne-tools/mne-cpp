@@ -1227,8 +1227,15 @@ class Sweep:
         # A step and a rail entry that show the same side panel are one place
         # (Help › About opens the About panel of the rail)
         about = next((rail for rail, title in self.panel_of.items() if title.startswith("About ")), "rail.help")
-        place = lambda key: (  # noqa: E731
-            "panel:" + self.panel_of[about if key == "app.about" else key] if (about if key == "app.about" else key) in self.panel_of else target_of(key))
+        def place(key: str) -> str:
+            key = about if key == "app.about" else key
+            # A step and the rail entry of its name are one place, also when only one of them was visited
+            twin = "rail." + key[5:] if key.startswith("step.") else "step." + key[5:] if key.startswith("rail.") else key
+            for known in (key, twin):
+                if known in self.panel_of:
+                    return "panel:" + self.panel_of[known]
+            return target_of(key)
+
         # A rail entry that opens no panel brings its view: the tile of its name
         tiles = {tile.get("title", "").lower(): "tile:" + tile["id"] for tile in (listed.get("tiles", []) if isinstance(listed, dict) else [])}
         for surface in ("steps", "rail"):

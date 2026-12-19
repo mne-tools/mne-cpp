@@ -294,6 +294,27 @@ class NameTests(unittest.TestCase):
         elements.append(("command", "fNIRS", "palette.fnirs"))
         self.assertEqual(len(sweep.duplicate_names(elements)["fnirs"]), 3)
 
+    def test_a_step_and_its_rail_entry_are_one_place_when_one_was_visited(self):
+        # The short profile visits the step Inverse, not the rail entry Inverse that opens the same panel
+        class Window:
+            def try_call(self, method, params=None):
+                return self.call(method, params), ""
+
+            def call(self, method, params=None):
+                if method == "ui.tiles.list":
+                    return {"tiles": [], "side_panel": {"title": "Inverse operator"}}
+                if method in ("ui.menus", "ui.commands"):
+                    return {}
+                navigation = {"steps": [{"key": "step.inverse", "label": "Inverse"}], "rail": [{"key": "rail.inverse", "label": "Inverse"}]}
+                return {"surfaces": [{"id": params["surface"], "controls": navigation[params["surface"]]}]}
+
+        swept = object.__new__(sweep.Sweep)
+        swept.application = Window()
+        swept.panel_of = {"step.inverse": "Inverse operator"}
+        elements = swept.elements()
+        self.assertEqual({target for kind, _, target in elements if kind in ("step", "rail entry")}, {"panel:Inverse operator"})
+        self.assertEqual(sweep.duplicate_names(elements), {})
+
     def test_one_name_for_two_things_is_found(self):
         # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile
         elements = [("tile", "Inspector", "tile:files"), ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle"))]
