@@ -82,6 +82,13 @@ double now_ms()
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+/** Prints where the test is and since when it runs: a test ended at its timeout shows how far it got. */
+void section(const char* name)
+{
+    static const double start = now_ms();
+    std::printf("[%7.1f s] %s\n", (now_ms() - start) / 1000.0, name);
+}
+
 /** Updates the frame until @p done or @p limit has passed. @return Whether @p done. */
 bool pump(ApplicationFrame& frame, const std::function<bool()>& done, std::chrono::milliseconds limit = 5s)
 {
@@ -148,7 +155,8 @@ bool tile_shown(const JSONValue& inspected, const std::string& id)
  * does: a pointer move and a frame every 16 ms. Prints the time the window's thread spends on a move and its frame
  * (without rasterising it, which the application does on the GPU). The traces follow the pointer at once, the drag
  * reaches the session once (one browse.view at the release, no entry in the undo history) and ends at the sample under
- * the pointer with the samples of the session there.
+ * the pointer with the samples of the session there. Only the frame where the drag ends is rasterised, in software: a
+ * frame of 2000 x 1400 pixels per move made the test outrun its timeout in a coverage build.
  */
 void drag_through_the_recording(Application& application, ApplicationFrame& frame, BrowseWindow& window, BrowseSession& session, bool overview, const char* what)
 {
@@ -179,11 +187,9 @@ void drag_through_the_recording(Application& application, ApplicationFrame& fram
     target.pixel_width = 2 * size.width;
     target.pixel_height = 2 * size.height;
     target.device_pixel_ratio = 2.0;
-    SoftwareRenderer renderer;
     std::int64_t clock = 1'000'000;
     double worst = 0.0;
     double total = 0.0;
-    double raster = 0.0;
     int behind = 0;
     const auto event = [&](PointerEvent::Type type, double x) {
         PointerEvent e;
@@ -206,15 +212,13 @@ void drag_through_the_recording(Application& application, ApplicationFrame& fram
         const double took = now_ms() - start;
         worst = std::max(worst, took);
         total += took;
-        const Image image = renderer.render(drawn, client.resources());
-        raster += now_ms() - start - took;
         // The traces show the samples where the pointer is, not a window of the session's last view
         const int shown = client.first_visible_sample();
-        behind += image.width == target.pixel_width && shown >= window.traces().loaded().first && shown + visible - 1 <= window.traces().loaded().second ? 0 : 1;
+        behind += !drawn.passes.empty() && shown >= window.traces().loaded().first && shown + visible - 1 <= window.traces().loaded().second ? 0 : 1;
     }
     std::printf("%s drag across %d moves: %.1f ms per move and frame on average, %.1f ms at most; %d frames without the samples shown "
-                "loaded; %d view changes reached the session during the drag (software rasterisation, not timed: %.1f ms per frame)\n",
-                what, kMoves, total / kMoves, worst, behind, views, raster / kMoves);
+                "loaded; %d view changes reached the session during the drag\n",
+                what, kMoves, total / kMoves, worst, behind, views);
     CHECK(views == 0);
     CHECK(client.handle_pointer(event(PointerEvent::Type::Release, to)));
     clock += 400;
@@ -248,6 +252,9 @@ void drag_through_the_recording(Application& application, ApplicationFrame& fram
         }
     }
     CHECK(source != nullptr && largest > 0.0 && worstDifference < 1e-6);
+    // The frame where the drag ended draws the traces
+    const Image image = SoftwareRenderer().render(client.frame(target), client.resources());
+    CHECK(image.width == target.pixel_width && image.height == target.pixel_height && has_content(image));
     session.remove_listener(listener);
 }
 
@@ -275,6 +282,7 @@ int main()
     // The green accent of the MNE Browse icon
     CHECK(frame.theme().name == "Light" && frame.theme().accent.r == 33 && frame.theme().accent.g == 118 && frame.theme().accent.b == 44);
 
+    section("welcome screen");
     // The welcome screen: no tiles, the steps of mne_browse_raw
     JSONObject inspected = frame.inspect();
     CHECK(!inspected["state"]["open"].to_bool(true) && inspected["state"]["step"].to_std_string() == "data");
@@ -287,6 +295,7 @@ int main()
     }
     CHECK(!window.chrome_command("nothing.of.mine"));
 
+    section("the sample data");
     // The sample data through its card: the raw traces with the events of the file
     CHECK(window.chrome_command("welcome.preset.sample"));
     CHECK(session.is_open() && session.events().rows() == 320);
@@ -302,6 +311,7 @@ int main()
     CHECK(window.traces().client().first_visible_sample() == session.first_sample());
     shoot(application, frame, "mne_browse_raw");
 
+    section("overview");
     // The overview bar shows the whole recording, computed on a thread of its own: the bins of the session's overview,
     // and a column far from the samples the traces hold is not empty
     CHECK(pump(frame, [&window] { return window.traces().overview_ready(); }, 60s) && frame.inspect()["state"]["overview_ready"].to_bool());
@@ -318,14 +328,17 @@ int main()
         }
     }
 
+    section("drags");
     // A drag through the overview bar and one of the time scroll bar's thumb
     drag_through_the_recording(application, frame, window, session, true, "overview");
     drag_through_the_recording(application, frame, window, session, false, "scroll bar");
+    section("filtered overview");
     CHECK(application.run("browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}}).has_value());
     CHECK(pump(frame, [&window] { return window.traces().overview_ready(); }, 60s));
     drag_through_the_recording(application, frame, window, session, true, "filtered overview");
     CHECK(application.run("edit.undo").has_value() && !session.filter().applies());
 
+    section("inspector and rail");
     // The inspector is titled after the file it shows
     CHECK(frame.shell().inspector_title() == "sample_audvis_raw.fif" && frame.shell().inspector_shown());
     CHECK(!frame.shell().inspector_sections().empty() && frame.shell().inspector_sections().front().title == "Measurement");
@@ -377,6 +390,7 @@ int main()
     }
     shoot(application, frame, "mne_browse_recording_panel");
 
+    section("view and channels");
     // The view follows its commands; scroll and pages
     CHECK(application.run("browse.view", JSONObject{{"start", 40.0}, {"duration", 5.0}}).has_value());
     frame.update(now_ms());
@@ -388,6 +402,7 @@ int main()
     CHECK(application.run("edit.undo").has_value() && session.bads().size() == 2);
     CHECK(application.run("browse.selection", JSONObject{{"name", "All"}}).has_value() && session.view().selection == "All");
 
+    section("filter");
     // The filter and its response
     CHECK(window.chrome_command("step.filter") && commands.step() == "filter");
     CHECK(application.run("browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}}).has_value());
@@ -398,16 +413,19 @@ int main()
     shoot(application, frame, "mne_browse_filter");
     shoot(application, frame, "mne_browse_filter_response", "filter", 900, 500);
 
+    section("events");
     // Events and annotations
     CHECK(window.chrome_command("step.events") && commands.step() == "events");
     CHECK(application.run("browse.annotations.add", JSONObject{{"onset", 42.0}, {"duration", 1.0}, {"description", "BAD_blink"}}).has_value());
     shoot(application, frame, "mne_browse_events");
 
+    section("ssp");
     // SSP: the projectors of the file and the EEG reference
     CHECK(window.chrome_command("step.ssp") && commands.step() == "ssp");
     CHECK(window.chrome_command("health.ssp"));
     shoot(application, frame, "mne_browse_ssp");
 
+    section("averages");
     // Averages of the four conditions, as a butterfly plot and on the helmet. The person closed the inspector before:
     // it stays closed when the averages arrive, its toggle marked with a dot until it is opened again
     CHECK(window.chrome_command("step.average") && commands.step() == "average");
@@ -464,6 +482,7 @@ int main()
     CHECK(frame.inspect()["state"]["view"]["evoked_layout"].to_std_string() == "topography");
     shoot(application, frame, "mne_browse_average_topography", "averages", 1000, 800);
 
+    section("covariance");
     // The noise covariance
     CHECK(window.chrome_command("step.covariance") && commands.step() == "covariance");
     CHECK(application.run("browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}).has_value());
@@ -472,6 +491,7 @@ int main()
     shoot(application, frame, "mne_browse_covariance");
     shoot(application, frame, "mne_browse_covariance_tile", "covariance", 900, 600);
 
+    section("save and themes");
     // Save, the status bar chips, the dark theme
     CHECK(window.chrome_command("step.save") && commands.step() == "save");
     shoot(application, frame, "mne_browse_save");
@@ -487,6 +507,7 @@ int main()
     shoot(application, frame, "mne_browse_raw_dark");
     CHECK(window.chrome_command("status.theme"));
 
+    section("confirmations");
     // Apply Bad Channels asks first, naming the file it changes; Cancel writes nothing
     frame.trigger("browse.bads.apply");
     frame.update(now_ms());
