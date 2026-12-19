@@ -180,7 +180,7 @@ int main(int argc, char* argv[])
         MatrixXd chunk = data.block(0, start, data.rows(), end - start);
         outStream->write_raw_buffer(chunk, cals);
     }
-    outStream->finish_writing_raw();
+    outStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);
 
     Log::info("Written modified raw data to: {}", outFile);
     return 0;

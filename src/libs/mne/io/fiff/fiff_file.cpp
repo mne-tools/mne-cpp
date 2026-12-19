@@ -205,6 +205,6 @@ bool FIFFFile::write_raw(const std::filesystem::path& path, fiff_int_t idx) cons
         }
         outfid->write_raw_buffer(buffer, cals);
     }
-    outfid->finish_writing_raw();
+    outfid->finish_writing_raw(&data.annotations, data.info.meas_date);
     return true;
 }

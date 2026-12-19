@@ -174,7 +174,7 @@ bool mne::filter_file(const std::filesystem::path& path,
         matDataOverlap = matData.block(0, matData.cols() - iOrder, matData.rows(), iOrder);
     }
 
-    outfid->finish_writing_raw();
+    outfid->finish_writing_raw(&pRaw->annotations, pRaw->info.meas_date);
 
     return true;
 }

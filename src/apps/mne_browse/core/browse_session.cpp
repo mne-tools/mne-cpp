@@ -1410,21 +1410,12 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
             stream->write_float(FIFF_DATA_BUFFER, single.data(), static_cast<fiff_int_t>(single.size()));
         }
     }
-    // The annotations as raw.save writes raw.annotations: onsets from the measurement date, or in acquisition time
-    // (from first_samp / sfreq) without one
-    TimedAnnotations annotations = annotations_of_recording(m_annotations, m_info, first_sample());
-    if (!annotations.orig_time) {
-        for (Annotation& annotation : annotations) {
-            annotation.onset += first_sample() / sfreq();
-        }
+    // The annotations as raw.save writes raw.annotations: onsets in acquisition time
+    Annotations annotations = m_annotations;
+    for (Annotation& annotation : annotations) {
+        annotation.onset += first_sample() / sfreq();
     }
-    stream->end_block(FIFFB_RAW_DATA);
-    if (!annotations.empty()) {
-        stream->write_annotations(annotations, annotations.orig_time ? info.meas_date : nullptr);
-    }
-    stream->end_block(FIFFB_MEAS);
-    stream->end_file();
-    stream->close();
+    stream->finish_writing_raw(&annotations, info.meas_date);
     set_saved({Change::Bads, Change::Annotations, Change::Projectors});
     return {};
 }

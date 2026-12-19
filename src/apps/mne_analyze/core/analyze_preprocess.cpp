@@ -63,6 +63,7 @@ struct LoadedRaw
     Info info;
     MatrixXd data;
     int first_samp = 0;
+    Annotations annotations; /**< As Raw::annotations, written back with the data as raw.save does. */
 };
 
 std::expected<LoadedRaw, CommandError> read_recording(const std::filesystem::path& path)
@@ -78,12 +79,13 @@ std::expected<LoadedRaw, CommandError> read_recording(const std::filesystem::pat
     }
     recording.info = raw->info;
     recording.first_samp = raw->first_samp;
+    recording.annotations = raw->annotations;
     return recording;
 }
 
 Outcome write_recording(const LoadedRaw& recording, const std::filesystem::path& path)
 {
-    if (Expected<void> written = save_raw(path, recording.info, recording.first_samp, recording.data); !written) {
+    if (Expected<void> written = save_raw(path, recording.info, recording.first_samp, recording.data, recording.annotations); !written) {
         return std::unexpected(analyze_error_of(written.error()));
     }
     return JSONValue(utf8_from_path(path));

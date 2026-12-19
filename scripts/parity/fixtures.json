@@ -499,10 +499,13 @@
     },
     "test_io_annotations_python": {
       "generators": [
-        "src/tests/test_io_annotations_python/make_annotation_fixtures.py"
+        "src/tests/test_io_annotations_python/make_annotation_fixtures.py",
+        "src/tests/test_io_annotations_python/make_raw_annotation_fixtures.py"
       ],
       "fixtures": {
+        "src/tests/test_io_annotations_python/data/dated_raw.fif": "bc730d2348da0d1afd31da72e186bbd0b40a7d8e6be67f3ada5adc2cd2df309f",
         "src/tests/test_io_annotations_python/data/expected.json": "479fc89e27c9c8b257dc5356d1324b6f3923e762b20dbd8125f1fd758b5feddf",
+        "src/tests/test_io_annotations_python/data/expected_raw.json": "52c5bb65550e2c3a269701d48243c0a60bc631a01387386907dfe4ee5b59c331",
         "src/tests/test_io_annotations_python/data/extras-annot.fif": "4913003a6315b3a3fe86061aa51f1fd52bfb86db8cb11681b73e9c16278fc3b2",
         "src/tests/test_io_annotations_python/data/extras.csv": "033712ef42c0f409d5919a0daec0434479f9bc6c18d04cfb2e905066036bc99a",
         "src/tests/test_io_annotations_python/data/extras.txt": "5980a1f9f323e7db6bfe251f1c9d86adafae81592a6e84db3b194ccd57995603",
@@ -511,7 +514,8 @@
         "src/tests/test_io_annotations_python/data/noorig.txt": "46723316088e9dadafcaea5b794f239158bb02082f74e6be9b571aa752d4935f",
         "src/tests/test_io_annotations_python/data/orig-annot.fif": "e7dcf5064c1344d46a8b98400d5da4f36c6738bf07ed2332101a79ba2029650a",
         "src/tests/test_io_annotations_python/data/orig.csv": "fb08a2d97475a3d7ae9326c24169f736bc173d992112820b7b840095dac4dacf",
-        "src/tests/test_io_annotations_python/data/orig.txt": "382fb2dbd6e0f3f742b24186c4d0fc6b00edf0ab968cd9c7af76dda4923f7d0d"
+        "src/tests/test_io_annotations_python/data/orig.txt": "382fb2dbd6e0f3f742b24186c4d0fc6b00edf0ab968cd9c7af76dda4923f7d0d",
+        "src/tests/test_io_annotations_python/data/undated_raw.fif": "83b4323a9db5cb8cebe82b7030fb9a485ceb5ade85af3ef5b00520adfe0d798f"
       }
     },
     "test_io_bci2000": {

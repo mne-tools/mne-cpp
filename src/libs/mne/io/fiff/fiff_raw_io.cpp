@@ -611,7 +611,7 @@ bool mne::write_raw_fif(const std::filesystem::path& path,
         MatrixXd segTimes;
         if (!raw.read_raw_segment(segData, segTimes, samp, samp + nsamp - 1, picks)) {
             mne::Log::warning("[write_raw_fif] Error reading data at sample {}", samp);
-            pStream->finish_writing_raw();
+            pStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);
             return false;
         }
 
@@ -628,7 +628,8 @@ bool mne::write_raw_fif(const std::filesystem::path& path,
         pStream->write_raw_buffer(segData, calsOut);
     }
 
-    pStream->finish_writing_raw();
+    // As raw.save: every annotation of the recording, mne.io.read_raw_fif crops them to the data written
+    pStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);
 
     mne::Log::info("[write_raw_fif] Saved raw data from sample {} to {} (decim= {} )", firstSamp, lastSamp, decim);
     return true;
@@ -636,7 +637,7 @@ bool mne::write_raw_fif(const std::filesystem::path& path,
 
 //=============================================================================================================
 
-Expected<void> mne::save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const MatrixXd& data)
+Expected<void> mne::save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const MatrixXd& data, const Annotations& annotations)
 {
     if (data.rows() != info.nchan) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("save_raw: {} rows of data for {} channels", data.rows(), info.nchan)));
@@ -654,6 +655,6 @@ Expected<void> mne::save_raw(const std::filesystem::path& path, const Info& info
         const MatrixXf buffer = (inverse.transpose().asDiagonal() * data.middleCols(from, count)).cast<float>();
         stream->write_float(FIFF_DATA_BUFFER, buffer.data(), static_cast<fiff_int_t>(buffer.size()));
     }
-    stream->finish_writing_raw();
+    stream->finish_writing_raw(&annotations, info.meas_date);
     return {};
 }

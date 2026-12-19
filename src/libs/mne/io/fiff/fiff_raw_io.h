@@ -143,8 +143,8 @@ IOSHARED_EXPORT const FIFFRawSource* fiff_raw_source(const Raw& raw);
 
 //=============================================================================================================
 /**
- * Save raw data to a FIFF file, optionally with decimation and channel picking.
- * Ported from save.c (MNE-C).
+ * Save raw data to a FIFF file, optionally with decimation and channel picking, with every annotation of the
+ * recording as raw.save writes them (mne.io.read_raw_fif crops them to the data written). Ported from save.c (MNE-C).
  *
  * @param[in] path      The file to write.
  * @param[in] raw       The raw data.
@@ -168,18 +168,19 @@ IOSHARED_EXPORT bool write_raw_fif(const std::filesystem::path& path,
 /**
  * Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded Raw: the
  * measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in
- * single precision divided by each channel's calibration.
+ * single precision divided by each channel's calibration, and the annotations as raw.save writes raw.annotations.
  *
  * @param[in] path         The file to write.
  * @param[in] info         The measurement info of @p data.
  * @param[in] first_samp   The first sample of the recording.
  * @param[in] data         The recording, one row per channel of @p info, in SI units.
+ * @param[in] annotations  As Raw::annotations: onsets in acquisition time (from first_samp / sfreq). @since 3.0.0
  *
  * @return Nothing, or why the file was not written (rows that are not the channels, the file not writable).
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT Expected<void> save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const Eigen::MatrixXd& data);
+IOSHARED_EXPORT Expected<void> save_raw(const std::filesystem::path& path, const Info& info, int first_samp, const Eigen::MatrixXd& data, const Annotations& annotations = {});
 
 } // namespace mne
 

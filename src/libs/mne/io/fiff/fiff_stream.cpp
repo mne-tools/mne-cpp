@@ -289,9 +289,14 @@ void FIFFStream::end_file()
 
 //=============================================================================================================
 
-void FIFFStream::finish_writing_raw()
+void FIFFStream::finish_writing_raw(const Annotations* annotations, const fiff_int_t* meas_date)
 {
     this->end_block(FIFFB_RAW_DATA);
+    if (annotations != nullptr && !annotations->empty()) {
+        // mne.io.base._write_raw_metadata: orig_time = meas_date; DATE_NONE and MNE-CPP's (-1, 0) are none
+        const bool dated = meas_date != nullptr && !(meas_date[0] == 0 && meas_date[1] == 2147483647) && !(meas_date[0] == -1 && meas_date[1] == 0);
+        this->write_annotations(*annotations, dated ? meas_date : nullptr);
+    }
     this->end_block(FIFFB_MEAS);
     this->end_file();
     this->close();

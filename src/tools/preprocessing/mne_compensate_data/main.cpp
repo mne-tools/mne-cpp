@@ -128,6 +128,9 @@ int main(int argc, char* argv[])
         Log::critical("Cannot open output file: {}", outFile);
         return 1;
     }
+    // The data keep their place in the recording, and so do the annotations
+    fiff_int_t firstSample = raw.first_samp;
+    outStream->write_int(FIFF_FIRST_SAMPLE, &firstSample);
 
     // Write data in chunks
     int chunkSize = 10000;
@@ -137,7 +140,7 @@ int main(int argc, char* argv[])
         outStream->write_raw_buffer(chunk, cals);
     }
 
-    outStream->finish_writing_raw();
+    outStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);
     Log::info("Written compensated data to: {}", outFile);
 
     return 0;

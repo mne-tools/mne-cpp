@@ -293,7 +293,7 @@ int main(int argc, char* argv[])
         printf("[done]\n");
     }
 
-    outfid->finish_writing_raw();
+    outfid->finish_writing_raw(&raw.annotations, raw.info.meas_date); // the annotations as raw.save keeps them
 
     printf("Finished\n");
 

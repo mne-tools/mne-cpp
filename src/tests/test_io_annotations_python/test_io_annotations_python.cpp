@@ -8,7 +8,8 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    Annotation files against MNE-Python 1.13: what mne.Annotations.save writes, MNE-CPP reads as
- *           mne.read_annotations and Raw.set_annotations do, and what MNE-CPP writes are the bytes MNE-Python writes.
+ *           mne.read_annotations and Raw.set_annotations do, and what MNE-CPP writes are the bytes MNE-Python writes;
+ *           raw files written by write_raw_fif() and save_raw() keep their annotations as raw.save does.
  */
 
 //=============================================================================================================
@@ -24,6 +25,7 @@
 #include <mne/io/fiff/fiff_annotations_io.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 
@@ -131,6 +133,20 @@ void compare(const Annotations& annotations, const JSONObject& reported, bool ex
     }
 }
 
+/** Compares the annotations of raw data, from its first sample, with those MNE-Python read (onsets within 1 us). */
+void compare_placed(const Raw& raw, const JSONObject& reported)
+{
+    const auto [onsets, ends] = raw.get_annotation_spans();
+    const JSONArray wanted = reported.value("onset").to_array();
+    MNE_COMPARE(raw.annotations.size(), static_cast<std::size_t>(wanted.size()));
+    for (std::size_t i = 0; i < raw.annotations.size() && i < static_cast<std::size_t>(wanted.size()); ++i) {
+        MNE_VERIFY2(std::abs(onsets(static_cast<Eigen::Index>(i)) - wanted.at(i).to_double()) < 1e-6, std::format("onset {}: {} vs {}", i, onsets(static_cast<Eigen::Index>(i)), wanted.at(i).to_double()));
+        MNE_VERIFY2(std::abs(raw.annotations[i].duration - reported.value("duration").to_array().at(i).to_double()) < 1e-6, std::format("duration {}", i));
+        MNE_COMPARE(raw.annotations[i].description, reported.value("description").to_array().at(i).to_std_string());
+    }
+}
+
+//=============================================================================================================
 /** @return The tags of the first annotation block of a FIFF file, in order. */
 std::vector<FIFFTag> annotation_tags(const std::filesystem::path& path)
 {
@@ -172,6 +188,8 @@ public:
     void writesWhatMnePythonWrites();
     void writesTheAnnotationBlockOfMnePython_data();
     void writesTheAnnotationBlockOfMnePython();
+    void rawFilesKeepTheirAnnotations_data();
+    void rawFilesKeepTheirAnnotations();
     void cleanupTestCase();
 
 private:
@@ -297,6 +315,58 @@ void TestIoAnnotationsPython::writesTheAnnotationBlockOfMnePython()
 
 //=============================================================================================================
 
+void TestIoAnnotationsPython::rawFilesKeepTheirAnnotations_data()
+{
+    mne::test::add_column<std::string>("file");
+    mne::test::new_row("dated") << std::string("dated_raw.fif");
+    mne::test::new_row("undated") << std::string("undated_raw.fif");
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::rawFilesKeepTheirAnnotations()
+{
+    MNE_FETCH(std::string, file);
+    const JSONObject oracle = JSONDocument::from_json(read_text_file(data_file("expected_raw.json")).value()).object();
+    const JSONObject wanted = oracle.value("files").to_object().value(file).to_object();
+
+    // read_raw_fif as mne.io.read_raw_fif
+    const Raw raw = read_raw_fif(data_file(file)).value();
+    compare_placed(raw, wanted.value("read").to_object());
+    Eigen::MatrixXd data;
+    Eigen::MatrixXd times;
+    MNE_VERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.last_samp));
+
+    // write_raw_fif and save_raw write the annotation block of raw.save byte for byte, so MNE-Python reads it as its
+    // own, and read_raw_fif places the annotations where they were
+    const std::filesystem::path written = m_tempDir.file_path("written_" + file);
+    const std::filesystem::path saved = m_tempDir.file_path("saved_" + file);
+    MNE_VERIFY(write_raw_fif(written, raw));
+    MNE_VERIFY(save_raw(saved, raw.info, raw.first_samp, data, raw.annotations).has_value());
+    const std::vector<FIFFTag> theirs = annotation_tags(data_file(file));
+    MNE_VERIFY(!theirs.empty());
+    for (const std::filesystem::path& path : {written, saved}) {
+        const std::vector<FIFFTag> ours = annotation_tags(path);
+        MNE_COMPARE(ours.size(), theirs.size());
+        for (std::size_t i = 0; i < ours.size() && i < theirs.size(); ++i) {
+            MNE_COMPARE(ours[i].kind, theirs[i].kind);
+            MNE_COMPARE(ours[i].size(), theirs[i].size());
+            MNE_VERIFY2(std::equal(ours[i].data(), ours[i].data() + std::min(ours[i].size(), theirs[i].size()), theirs[i].data()), std::format("tag {} (kind {})", i, ours[i].kind));
+        }
+        compare_placed(read_raw_fif(path).value(), wanted.value("read").to_object());
+    }
+
+    // A part of the data, as raw.save(tmin=2.0, tmax=6.0): every annotation is written, the reader crops them
+    const std::filesystem::path cropped = m_tempDir.file_path("cropped_" + file);
+    const int from = wanted.value("cropped_first_samp").to_int();
+    MNE_VERIFY(write_raw_fif(cropped, raw, Eigen::RowVectorXi(), 1, from, from + wanted.value("cropped_n_times").to_int() - 1));
+    const Raw part = read_raw_fif(cropped).value();
+    MNE_COMPARE(part.first_samp, from);
+    compare_placed(part, wanted.value("cropped").to_object());
+}
+
+//=============================================================================================================
+
 void TestIoAnnotationsPython::cleanupTestCase()
 {
 }
@@ -308,4 +378,5 @@ void TestIoAnnotationsPython::cleanupTestCase()
 MNE_TEST_MAIN(TestIoAnnotationsPython,
               MNE_TEST_DATA(readsWhatMnePythonWrites),
               MNE_TEST_DATA(writesWhatMnePythonWrites),
-              MNE_TEST_DATA(writesTheAnnotationBlockOfMnePython))
+              MNE_TEST_DATA(writesTheAnnotationBlockOfMnePython),
+              MNE_TEST_DATA(rawFilesKeepTheirAnnotations))

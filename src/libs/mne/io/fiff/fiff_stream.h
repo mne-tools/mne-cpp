@@ -253,10 +253,15 @@ public:
 
     //=========================================================================================================
     /**
-     * Finishes a raw file by writing all necessary end tags.
+     * Finishes a raw file by writing all necessary end tags; with @p annotations, after the raw data, their
+     * FIFFB_MNE_ANNOTATIONS block as raw.save writes raw.annotations (none if empty), which mne.io.read_raw_fif reads.
      *
+     * @param[in] annotations   As Raw::annotations: onsets in acquisition time (the first sample at first_samp / sfreq),
+     *                          or nullptr. @since 3.0.0
+     * @param[in] meas_date     The measurement date of the info (Info::meas_date), the time origin of the onsets; none
+     *                          for nullptr, MNE-Python's DATE_NONE or (-1, 0). @since 3.0.0
      */
-    void finish_writing_raw();
+    void finish_writing_raw(const Annotations* annotations = nullptr, const fiff_int_t* meas_date = nullptr);
 
     //=========================================================================================================
     /**
