@@ -697,7 +697,9 @@ def profiles(sample: Path) -> Dict[str, Profile]:
         "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample files", inspect)], [SweepState("sample files", inspect, [], [], None, ["side"])],
                            [sample]),
         "anonymize": Profile("mne_anonymize_gui", "MNE Anonymize", [str(raw)], [SweepState("sample raw", [])], [SweepState("sample raw", [], [], [], None, ["side"])], [raw]),
-        "digitize": Profile("mne_digitize", "MNE Digitize", [], [SweepState("demo", [])], [SweepState("demo", [], [], [], None, ["side"])]),
+        # The controls of MNE Digitize are in the inspector of each step
+        "digitize": Profile("mne_digitize", "MNE Digitize", [], [SweepState("demo", [], step_surfaces=["side", "tile:", "inspector:"])],
+                            [SweepState("demo", [], [], [], None, ["side"])]),
         "launcher": Profile("mne_launcher_gui", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])],
                             skip=["background", "metered", "install", "agents"]),
     }
