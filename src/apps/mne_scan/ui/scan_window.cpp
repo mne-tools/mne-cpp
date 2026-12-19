@@ -378,8 +378,8 @@ void ScanWindow::update(std::int64_t now_ms)
         }
         update_chrome();
     }
-    if (m_shell.panel_menu_state() != m_panelMenuState && m_host.menus_changed) {
-        // The View menu's check marks of the panels follow them
+    if ((m_shell.panel_menu_state() != m_panelMenuState || m_windowLayout.tile_menu_state() != m_tileMenuState) && m_host.menus_changed) {
+        // The View menu's check marks of the panels and tiles follow them
         m_host.menus_changed();
     }
     m_link.drain([this](const ScanServiceLink::Notification& notification) { on_notification(notification); });
@@ -1481,6 +1481,8 @@ std::vector<MenuItemDescription> ScanWindow::menus() const
     std::vector<MenuItemDescription> menus = m_commands.menus();
     m_shell.mark_panel_menu_items(menus);
     m_panelMenuState = m_shell.panel_menu_state();
+    m_windowLayout.add_tile_menu(menus);
+    m_tileMenuState = m_windowLayout.tile_menu_state();
     return menus;
 }
 

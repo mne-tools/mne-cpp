@@ -23,9 +23,12 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <set>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -817,6 +820,59 @@ JSONObject WindowLayout::to_json() const
                       {"inspector", JSONObject{{"mode", std::string(inspector_mode_name(m_shell.inspector_mode()))}, {"shown", m_shell.inspector_shown()}, {"closed", m_shell.inspector_closed()}, {"unseen", m_shell.inspector_has_unseen_content()}, {"title", m_shell.inspector_title()}}},
                       {"changed", changed},
                       {"layout", JSONDocument::from_json(layout.to_json()).object()}};
+}
+
+//=============================================================================================================
+
+void WindowLayout::add_tile_menu(std::vector<MenuItemDescription>& menus) const
+{
+    const auto view = std::ranges::find(menus, std::string("View"), &MenuItemDescription::label);
+    if (view == menus.end()) {
+        return;
+    }
+    const TileWorkspace& workspace = m_shell.workspace();
+    const StepLayout* step = declaration();
+    MenuItemDescription tiles;
+    tiles.label = "Tiles";
+    for (const bool inStep : {true, false}) {
+        for (const std::string& id : workspace.tile_ids()) {
+            const WorkbenchTile* tile = workspace.tile(id);
+            const bool declared = step == nullptr || step->tiles.empty() || std::ranges::find(step->tiles, id) != step->tiles.end();
+            if (tile == nullptr || declared != inStep || (!declared && workspace.is_hidden(id))) {
+                continue;
+            }
+            MenuItemDescription entry;
+            entry.id = "arrange.tile." + id;
+            entry.label = tile->title;
+            entry.icon = tile->icon;
+            entry.checkable = true;
+            entry.checked = !workspace.is_hidden(id);
+            // An undocked tile is in its window; its Dock button brings it back
+            entry.enabled = !is_detached(workspace.layout(), id);
+            tiles.children.push_back(std::move(entry));
+        }
+    }
+    if (tiles.children.empty()) {
+        return;
+    }
+    std::erase_if(view->children, [](const MenuItemDescription& item) { return item.label == "Tiles" && !item.children.empty(); });
+    MenuItemDescription separator;
+    separator.separator = true;
+    view->children.insert(view->children.begin(), {std::move(tiles), std::move(separator)});
+}
+
+//=============================================================================================================
+
+std::size_t WindowLayout::tile_menu_state() const
+{
+    std::vector<MenuItemDescription> menus(1);
+    menus.front().label = "View";
+    add_tile_menu(menus);
+    std::size_t state = std::hash<std::string>{}(m_step);
+    for (const MenuItemDescription& item : menus.front().children.empty() ? std::vector<MenuItemDescription>() : menus.front().children.front().children) {
+        state = state * 31U + std::hash<std::string>{}(item.id) + (item.checked ? 1U : 0U) + (item.enabled ? 2U : 0U);
+    }
+    return state;
 }
 
 //=============================================================================================================

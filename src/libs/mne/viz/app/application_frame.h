@@ -323,7 +323,8 @@ private:
     std::vector<std::string> m_startedJobs;
     std::uint64_t m_formSerial = 0;
     bool m_started = false;
-    mutable unsigned m_panelMenuState = 0; // WorkbenchShell::panel_menu_state() of the menus the host shows
+    mutable unsigned m_panelMenuState = 0;   // WorkbenchShell::panel_menu_state() of the menus the host shows
+    mutable std::size_t m_tileMenuState = 0; // WindowLayout::tile_menu_state() of the menus the host shows
     bool m_closing = false;
     bool m_triggering = false;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);

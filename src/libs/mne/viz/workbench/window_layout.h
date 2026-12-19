@@ -28,6 +28,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -278,6 +279,21 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] JSONObject to_json() const;
+
+    //=========================================================================================================
+    /**
+     * Adds View › Tiles to a window's menus: every tile of the current step, then every other tile that is shown,
+     * checked while it is shown; choosing one shows or hides it ("arrange.tile.<id>", as the layout popover), so a
+     * hidden tile comes back with one click. An undocked tile is checked; its window docks it.
+     *
+     * @param[in, out] menus    The window's menus with a top-level "View" menu; without one nothing is added.
+     *
+     * @since 3.0.0
+     */
+    void add_tile_menu(std::vector<MenuItemDescription>& menus) const;
+
+    /** @return What View › Tiles shows, as a value that changes with it (add_tile_menu()). @since 3.0.0 */
+    [[nodiscard]] std::size_t tile_menu_state() const;
 
 private:
     struct Memory

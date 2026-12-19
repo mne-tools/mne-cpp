@@ -263,6 +263,26 @@ class ScrollTests(unittest.TestCase):
         self.assertIn("scroll_gap", sweep.FLAGGED)
 
 
+class NameTests(unittest.TestCase):
+    def test_menu_leaves(self):
+        menus = [{"label": "View", "children": [{"label": "Tiles", "children": [{"id": "arrange.tile.brain", "label": "Brain"}]}, {"separator": True},
+                                                 {"id": "ui.inspector.toggle", "label": "Inspector"}]}]
+        self.assertEqual([(path, item["id"]) for path, item in sweep.menu_leaves(menus)],
+                         [("View \u203a Tiles", "arrange.tile.brain"), ("View", "ui.inspector.toggle")])
+
+    def test_names_of_one_thing_agree(self):
+        elements = [("tile", "Brain", "tile:brain"), ("menu entry (View › Tiles)", "Brain", sweep.target_of("arrange.tile.brain")),
+                    ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle")), ("command", "Inspector\u2026", sweep.target_of("panel.inspector"))]
+        self.assertEqual(sweep.duplicate_names(elements), {})
+
+    def test_one_name_for_two_things_is_found(self):
+        # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile
+        elements = [("tile", "Inspector", "tile:files"), ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle"))]
+        self.assertEqual(sweep.duplicate_names(elements), {"inspector": ["menu entry (View) 'Inspector'", "tile 'Inspector'"]})
+        self.assertIn("duplicate_name", sweep.FLAGGED)
+        self.assertIn("tile_lost", sweep.FLAGGED)
+
+
 class ReportTests(unittest.TestCase):
     def test_reports(self):
         trials = [sweep.Trial("analyze", "sample", "inspector:view", "layer:helmet", "Helmet", "bool", change="False -> True", outcome="state_not_shown",

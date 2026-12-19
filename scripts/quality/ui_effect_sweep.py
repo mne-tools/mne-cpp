@@ -37,7 +37,10 @@ A control is **flagged** when the person would see nothing happen and the window
 
 * ``scroll_gap``: the side panel or the inspector scrolled to an end shows an empty gap before its first or after its
   last item (the scroll range is not content height minus view height);
-* ``scroll_does_not_return``: scrolled to the end and back to the top, it does not look as it did.
+* ``scroll_does_not_return``: scrolled to the end and back to the top, it does not look as it did;
+* ``tile_lost``: a tile hidden (``ui.tiles.hide``) cannot be brought back with its entry of View › Tiles;
+* ``duplicate_name``: two different elements of the window (tiles, panels, rail entries, steps, menu entries,
+  commands) carry the same name.
 
 Over every inspector section, the side panel and every tile the sweep also turns the wheel one notch down and back up
 and reports who took it: what holds it (``wheel_scrolls_container``), the view itself (``wheel_used``: a tile zooms
@@ -99,9 +102,10 @@ PIXEL_TOLERANCE = 8
 MIN_CHANGED_PIXELS = 24
 
 # Outcomes of one trial; the flagged ones are listed first in the reports
-FLAGGED = ("no_effect", "state_not_shown", "view_unchanged", "disabled_without_reason", "wheel_moves_fixed_content", "scroll_gap", "scroll_does_not_return")
+FLAGGED = ("no_effect", "state_not_shown", "view_unchanged", "disabled_without_reason", "wheel_moves_fixed_content", "scroll_gap", "scroll_does_not_return",
+           "tile_lost", "duplicate_name")
 EXPLAINED = ("visible", "feedback", "dialog", "disabled_with_reason", "parameter", "hidden", "skipped", "refused", "failed", "wheel_scrolls_container",
-             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits")
+             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits", "tile_comes_back", "names_unique")
 
 # Labels of buttons and commands the sweep does not press: file dialogs, writing, quitting, recording, network
 UNSAFE_WORDS = re.compile(r"(\u2026|\.\.\.|\b(open|save|export|import|browse|choose|load|write|delete|remove|quit|exit|close|record|"
@@ -457,6 +461,40 @@ def judge_scroll(start: Image, end: Image, back: Image) -> Tuple[str, str]:
     return "scroll_ends", f"scrolls from its first item to its last ({bottom_gap} px below the last)"
 
 
+def menu_leaves(items: Sequence[Dict[str, Any]], path: str = "") -> List[Tuple[str, Dict[str, Any]]]:
+    """@return Every entry of a menu tree that runs a command, with its path, e.g. ("View › Tiles", entry)."""
+    leaves = []
+    for item in items:
+        if item.get("separator"):
+            continue
+        if item.get("children"):
+            leaves += menu_leaves(item["children"], f"{path} \u203a {item.get('label', '')}" if path else item.get("label", ""))
+        elif item.get("id"):
+            leaves.append((path, item))
+    return leaves
+
+
+def target_of(element: str) -> str:
+    """@return What a tile, panel, rail entry, step, menu entry or command shows or does, so names of one thing agree."""
+    for prefix, kind in (("arrange.tile.", "tile:"), ("rail.", "rail:"), ("step.", "step:")):
+        if element.startswith(prefix):
+            return kind + element[len(prefix):]
+    panels = {"ui.inspector.toggle": "panel:inspector", "panel.inspector": "panel:inspector", "arrange.inspector": "panel:inspector",
+              "ui.sidebar.toggle": "panel:side", "panel.side_panel": "panel:side", "arrange.side_panel": "panel:side"}
+    return panels.get(element, element)
+
+
+def duplicate_names(elements: Sequence[Tuple[str, str, str]]) -> Dict[str, List[str]]:
+    """@return The names (lower case, without an ellipsis) that @p elements (kind, name, target) give to different
+    targets, with the elements carrying them."""
+    targets: Dict[str, Dict[str, List[str]]] = {}
+    for kind, name, target in elements:
+        key = name.replace("\u2026", "").replace("...", "").strip().lower()
+        if key:
+            targets.setdefault(key, {}).setdefault(target, []).append(f"{kind} '{name}'")
+    return {name: sorted(sum(by_target.values(), [])) for name, by_target in sorted(targets.items()) if len(by_target) > 1}
+
+
 def judge_wheel(target: str, taken: str, moved: int, stepped: bool) -> Tuple[str, str]:
     """@return The outcome of a wheel notch over @p target and its detail: who took it (ui.wheel's taken_by), how many
     pixels of the target moved in its place and whether a value under the pointer stepped."""
@@ -753,6 +791,8 @@ class Sweep:
         self.sweep_surfaces(prefixes)
         self.sweep_wheel()
         self.sweep_scroll()
+        self.sweep_tiles()
+        self.sweep_names()
 
     def sweep_state(self, state: SweepState) -> None:
         self.log(f"{self.profile.title}: {state.name}")
@@ -760,6 +800,8 @@ class Sweep:
         self.sweep_surfaces(state.surfaces)
         self.sweep_wheel()
         self.sweep_scroll()
+        self.sweep_tiles()
+        self.sweep_names()
         # Every workflow step with what it shows, then every side panel of the rail, as the person goes there
         for entry in self.navigation("steps"):
             if state.steps is None or entry["key"] in state.steps:
@@ -983,6 +1025,56 @@ class Sweep:
                     write_png(path, image)
                     trial.images[name] = str(path.relative_to(self.out))
             self.record(trial)
+
+    def elements(self) -> List[Tuple[str, str, str]]:
+        """@return Every named element of the window: (kind, name, what it shows or does)."""
+        assert self.application is not None
+        elements: List[Tuple[str, str, str]] = []
+        listed = self.application.call("ui.tiles.list", {})
+        for tile in listed.get("tiles", []) if isinstance(listed, dict) else []:
+            elements.append(("tile", tile.get("title", ""), "tile:" + tile["id"]))
+        if isinstance(listed, dict):
+            if listed.get("side_panel", {}).get("title"):
+                elements.append(("side panel", listed["side_panel"]["title"], "panel:side"))
+        for surface in ("steps", "rail"):
+            for entry in self.navigation(surface):
+                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), target_of(entry["key"])))
+        menus = self.application.call("ui.menus", {})
+        for path, entry in menu_leaves(menus.get("menus", []) if isinstance(menus, dict) else []):
+            elements.append((f"menu entry ({path})", entry.get("label", ""), target_of(entry["id"])))
+        commands = self.application.call("ui.commands", {})
+        for entry in commands.get("commands", []) if isinstance(commands, dict) else []:
+            elements.append(("command", entry.get("label", ""), target_of(entry.get("id", ""))))
+        return elements
+
+    def sweep_names(self) -> None:
+        """No two elements of the window carry the same name for different things."""
+        base = Trial(self.app, self.state.name if self.state else "", "window", "names", "Names of the window's elements", "names", change="compared")
+        duplicates = duplicate_names(self.elements())
+        if not duplicates:
+            self.record(Trial(**{**asdict(base), "outcome": "names_unique", "detail": "every name stands for one thing"}))
+        for name, carriers in duplicates.items():
+            self.record(Trial(**{**asdict(base), "key": f"names:{name}", "label": name, "outcome": "duplicate_name", "detail": "; ".join(carriers)[:400]}))
+
+    def sweep_tiles(self) -> None:
+        """Hides each tile shown and brings it back with its entry of View › Tiles."""
+        assert self.application is not None
+        for tile in self.shown_tiles():
+            base = Trial(self.app, self.state.name if self.state else "", f"tile:{tile}", f"arrange.tile.{tile}", f"Tile {tile}", "tile", change="hidden, then View › Tiles")
+            _, error = self.application.try_call("ui.tiles.hide", {"tile": tile})
+            if error:
+                self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": f"cannot be hidden: {error[:200]}"}))
+                continue
+            menus = self.application.call("ui.menus", {})
+            entry = next((item for path, item in menu_leaves(menus.get("menus", [])) if item.get("id") == f"arrange.tile.{tile}" and path.endswith("Tiles")), None)
+            if entry is not None and entry.get("enabled", True) and not entry.get("checked", True):
+                self.application.try_call("ui.invoke", {"command": entry["id"]})
+            back = tile in self.shown_tiles()
+            if not back:
+                self.application.try_call("ui.tiles.show", {"tile": tile})
+            detail = "View › Tiles brings it back" if back else ("View › Tiles has no unchecked entry for it" if entry is None or entry.get("checked", True)
+                                                                 else "its entry of View › Tiles did not bring it back")
+            self.record(Trial(**{**asdict(base), "outcome": "tile_comes_back" if back else "tile_lost", "detail": detail}))
 
     def sweep_commands(self, state: SweepState) -> None:
         assert self.application is not None

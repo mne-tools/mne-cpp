@@ -2042,6 +2042,23 @@ void test_window_layout()
         CHECK(layout.hide("c") && !layout.hide("c") && !layout.show("zz"));
         CHECK(labels.back() == "Hide Tile c");
 
+        // View › Tiles lists the step's tiles, checked while shown, so a hidden one comes back with one click
+        {
+            std::vector<MenuItemDescription> menus(1);
+            menus.front().label = "View";
+            const std::size_t before = layout.tile_menu_state();
+            layout.add_tile_menu(menus);
+            CHECK(!menus.front().children.empty() && menus.front().children.front().label == "Tiles");
+            const std::vector<MenuItemDescription> tiles = menus.front().children.empty() ? std::vector<MenuItemDescription>() : menus.front().children.front().children;
+            CHECK(tiles.size() == 2 && tiles[0].id == "arrange.tile.a" && tiles[1].id == "arrange.tile.b" && tiles[1].label == "Tile b");
+            CHECK(tiles.size() == 2 && tiles[0].checkable && tiles[0].checked && !tiles[1].checked);
+            shell.trigger("arrange.tile.b");
+            CHECK(layout.handle_command("arrange.tile.b") && !workspace.is_hidden("b") && labels.back() == "Show Tile b");
+            CHECK(layout.tile_menu_state() != before);
+            shell.trigger("arrange.tile.b");
+            CHECK(layout.handle_command("arrange.tile.b") && workspace.is_hidden("b"));
+        }
+
         // The side panel is kept collapsed per step
         shell.set_rail({RailEntry{"step", Icon::Sliders, "Step", 0, false}}, "step");
         shell.set_side_panel("Step one", &panel, false);

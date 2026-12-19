@@ -486,8 +486,8 @@ void ApplicationFrame::update(std::int64_t now_ms)
     }
     if (m_commandsChanged->load()) {
         refresh_commands();
-    } else if (m_shell.panel_menu_state() != m_panelMenuState && m_host.menus_changed) {
-        // The View menu's check marks of the panels follow them
+    } else if ((m_shell.panel_menu_state() != m_panelMenuState || m_windowLayout.tile_menu_state() != m_tileMenuState) && m_host.menus_changed) {
+        // The View menu's check marks of the panels and tiles follow them
         m_host.menus_changed();
     }
     // Without a window no host ticks the chrome: panels slide in all the same, so ui.screenshot shows them at rest
@@ -770,6 +770,8 @@ std::vector<MenuItemDescription> ApplicationFrame::menus() const
     std::vector<MenuItemDescription> menus = m_commands.menus();
     m_shell.mark_panel_menu_items(menus);
     m_panelMenuState = m_shell.panel_menu_state();
+    m_windowLayout.add_tile_menu(menus);
+    m_tileMenuState = m_windowLayout.tile_menu_state();
     return menus;
 }
 
