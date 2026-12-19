@@ -34,6 +34,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
+#include <mne/dsp/eeg_reference.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
 #include <mne/math/tiled_product.h>
@@ -81,6 +82,10 @@ std::string method_name(InverseMethod method)
     const auto it = std::ranges::find(kMethods, method, &std::pair<const char*, InverseMethod>::second);
     return it == kMethods.end() ? std::string("dSPM") : std::string(it->first);
 }
+
+constexpr const char* kEegReference = "an EEG source estimate needs the EEG average reference projector, as MNE-Python's apply_inverse(): switch on "
+                                      "'EEG average reference' of the noise reduction before it (noise_reduction_stream eeg_reference), or estimate from "
+                                      "the MEG channels only (channel_types meg)";
 
 /** The value of an integer field of a result summary, 0 if there is none. */
 std::int64_t summary_value(const Node& node, std::string_view result, const char* field)
@@ -279,6 +284,10 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         Log::warning("[SourceEstimateStream::update] No channel is in the measurement info, the covariance and the forward solution.");
         return nullptr;
     }
+    if (const std::string missing = missing_eeg_reference(); !missing.empty()) {
+        Log::warning("[SourceEstimateStream::update] No operator: {}.", missing);
+        return nullptr;
+    }
     auto op = std::make_shared<Operator>();
     op->method = method;
     op->lambda2 = m_settings.lambda2;
@@ -371,6 +380,25 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
     op->scale = s;
     op->noiseCov = std::move(cov);
     return op;
+}
+
+//=============================================================================================================
+
+std::string SourceEstimateStream::missing_eeg_reference() const
+{
+    // The good channels of the measurement info the forward solution has, as MNE-Python checks the info of the operator
+    std::vector<int> rows;
+    for (int row = 0; row < std::ssize(m_info.chs); ++row) {
+        const std::string& name = m_info.chs[static_cast<std::size_t>(row)].ch_name;
+        if (!has_channel(m_info.bads, name) && has_channel(m_forward.info.ch_names, name)) {
+            rows.push_back(row);
+        }
+    }
+    if (rows.empty()) {
+        return {};
+    }
+    const Info picked = m_info.pick_info(Map<const RowVectorXi>(rows.data(), std::ssize(rows)));
+    return needs_eeg_average_ref_proj(picked) ? std::string(kEegReference) : std::string();
 }
 
 //=============================================================================================================
@@ -608,6 +636,9 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     }
     if (m_forward.nsource <= 0) {
         return engine_error(EngineErrorCode::NotReady, "a source estimate needs a forward solution");
+    }
+    if (const std::string missing = missing_eeg_reference(); !missing.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, missing);
     }
     if (shared.covarianceSource && shared.covarianceVersion == 0) {
         Covariance cov;
@@ -962,9 +993,15 @@ EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_par
     } else if (id == "pick_normal") {
         s.pick_normal = std::get<bool>(value);
     } else if (id == "channel_types") {
+        const std::string before = s.channel_types;
         s.channel_types = std::get<std::string>(value);
         if (m_given) {
             adopt_forward(true);
+            if (std::string missing = missing_eeg_reference(); !missing.empty() && !m_info.chs.empty()) {
+                s.channel_types = before;
+                adopt_forward(true);
+                return engine_error(EngineErrorCode::InvalidParameter, std::move(missing));
+            }
         }
     } else if (id == "event_code") {
         s.event_code = static_cast<int>(std::get<std::int64_t>(value));

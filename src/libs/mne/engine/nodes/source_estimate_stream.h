@@ -88,7 +88,10 @@ namespace mne
  * from the start of the epoch), the time course of the source largest then and the largest value of every time. The
  * newest average is estimated again when the operator (a new covariance) or the time point changes. The method is
  * chosen explicitly (2.x showed MNE but computed dSPM); its default, dSPM, is what 2.x computed.
-
+ *
+ * An operator of EEG channels needs the EEG average reference projector in the measurement info, as MNE-Python's
+ * apply_inverse() (needs_eeg_average_ref_proj()); without it prepare() and a change of channel_types are refused with
+ * what to do (NoiseReductionStream's eeg_reference adds it).
  *
  * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
  *
@@ -376,6 +379,9 @@ private:
 
     /** Sizes @p workspace for @p op and blocks of up to @p samples. */
     static void allocate_workspace(const Operator& op, Workspace& workspace, Eigen::Index samples);
+
+    /** @return Why an operator of the channels of m_info and m_forward cannot be built: the EEG average reference is missing; empty if it can. */
+    [[nodiscard]] std::string missing_eeg_reference() const;
 
     /** Estimates the newest average with @p op and publishes it as "evoked_estimate"; on the side thread. */
     void publish_average(const Operator& op);

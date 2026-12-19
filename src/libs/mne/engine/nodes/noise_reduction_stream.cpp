@@ -22,6 +22,7 @@
 #include "raw_display_buffer.h"
 #include <mne/base/string_utils.h>
 #include <mne/core/projection.h>
+#include <mne/dsp/eeg_reference.h>
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -225,6 +226,13 @@ EngineExpected<std::vector<SignalInfo>> NoiseReductionStream::prepare(std::span<
         return engine_error(EngineErrorCode::ShapeMismatch, "noise reduction needs one input with the measurement info of its channels");
     }
     m_info = inputs.front().info;
+    if (m_settings.eeg_reference && needs_eeg_average_ref_proj(*m_info)) {
+        // An inactive projector, as MNE-Python's set_eeg_reference(projection=True); ssp applies it with the others
+        auto referenced = std::make_shared<Info>(*m_info);
+        MatrixXd unchanged;
+        set_eeg_reference(unchanged, *referenced, {}, true);
+        m_info = std::move(referenced);
+    }
     m_maxSamples = std::max<Index>(1, max_samples);
     m_work = MatrixXd::Zero(m_info->nchan, m_maxSamples);
     m_correction = make_correction();
@@ -234,7 +242,9 @@ EngineExpected<std::vector<SignalInfo>> NoiseReductionStream::prepare(std::span<
     }
     m_filter = std::move(*filter);
     m_sphara = make_sphara();
-    return std::vector<SignalInfo>{inputs.front()};
+    SignalInfo output = inputs.front();
+    output.info = m_info;
+    return std::vector<SignalInfo>{output};
 }
 
 //=============================================================================================================
@@ -324,6 +334,11 @@ std::vector<NodeParameterInfo> NoiseReductionStream::parameter_infos()
         return NodeParameterInfo{.id = id, .label = label, .group = group, .description = description, .type = NodeParameterType::Bool, .default_value = false};
     };
     infos.push_back(flag("ssp", "SSP", "Projectors", "Apply every SSP projector of the measurement info."));
+    NodeParameterInfo reference = flag("eeg_reference", "EEG average reference", "Projectors",
+                                       "Add the average reference projector of the good EEG channels, as MNE-Python's set_eeg_reference(projection=True); an EEG source "
+                                       "estimate needs it, SSP applies it.");
+    reference.apply = ParameterApply::Restart;
+    infos.push_back(std::move(reference));
     infos.push_back({.id = "compensator",
                      .label = "Compensator",
                      .group = "Projectors",
@@ -432,6 +447,9 @@ EngineExpected<NodeParameterValue> NoiseReductionStream::parameter(std::string_v
     if (id == "ssp" || id == "filter" || id == "sphara") {
         return NodeParameterValue(id == "ssp" ? s.ssp : (id == "filter" ? s.filter : s.sphara));
     }
+    if (id == "eeg_reference") {
+        return NodeParameterValue(s.eeg_reference);
+    }
     if (id == "compensator" || id == "taps" || id == "sphara_first" || id == "sphara_second") {
         const int value = id == "compensator" ? s.compensator : (id == "taps" ? s.taps : (id == "sphara_first" ? s.sphara_first : s.sphara_second));
         return NodeParameterValue(std::int64_t{value});
@@ -443,6 +461,18 @@ EngineExpected<NodeParameterValue> NoiseReductionStream::parameter(std::string_v
         return NodeParameterValue(id == "filter_type" ? s.filter_type : (id == "design" ? s.design : (id == "filter_channels" ? s.filter_channels : s.sphara_system)));
     }
     return engine_error(EngineErrorCode::InvalidParameter, std::format("noise reduction has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::shared_ptr<Node>> NoiseReductionStream::replacement(std::string_view id, const NodeParameterValue& value) const
+{
+    if (id != "eeg_reference") {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("noise reduction has no parameter '{}' that needs a restart", id));
+    }
+    Settings settings = m_settings;
+    settings.eeg_reference = std::get<bool>(value);
+    return std::shared_ptr<Node>(std::make_shared<NoiseReductionStream>(std::move(settings)));
 }
 
 //=============================================================================================================

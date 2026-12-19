@@ -57,7 +57,9 @@ namespace mne
  * Reduces the noise of a stream with the steps of the 2.x noisereduction plugin, each switched on and off live:
  *
  * 1. ssp, compensator: the SSP projectors of the measurement info (every one on), with the columns of bad channels
- *    zeroed, times the compensator of a grade, applied as P * C * x.
+ *    zeroed, times the compensator of a grade, applied as P * C * x. eeg_reference adds the average reference
+ *    projector of the good EEG channels to the measurement info of the output first, as MNE-Python's
+ *    set_eeg_reference(projection=True), which an EEG source estimate needs (since 3.0.0; a change restarts the node).
  * 2. filter: a causal FIR filter designed with FilterKernel (filter_type, l_freq, h_freq, taps, transition, design) on
  *    the MEG, EEG, EOG, ECG and EMG channels of filter_channels; the other channels are delayed by the filter's group
  *    delay (taps / 2 samples), so all channels stay aligned. The filter continues across blocks of any size
@@ -82,6 +84,7 @@ public:
     struct Settings
     {
         bool ssp = false;                         /**< Apply every SSP projector of the measurement info. */
+        bool eeg_reference = false;               /**< Add the EEG average reference projector to the output's measurement info. @since 3.0.0 */
         int compensator = 0;                      /**< Compensation grade (CTF 1-3, BabyMEG 101); 0 for none. */
         bool filter = false;                      /**< Apply the FIR filter. */
         std::string filter_type = "bandpass";     /**< bandpass, lowpass, highpass or bandstop. */
@@ -109,6 +112,17 @@ public:
     ~NoiseReductionStream() override;
     NoiseReductionStream(const NoiseReductionStream&) = delete;
     NoiseReductionStream& operator=(const NoiseReductionStream&) = delete;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "eeg_reference".
+     * @param[in] value   Whether the output's measurement info has the EEG average reference projector.
+     *
+     * @return A new node with the settings and the change, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const override;
 
     /** @return Type "noise_reduction_stream", input "in", output "out"; process() allocates nothing. */
     [[nodiscard]] NodeSpec spec() const override;
@@ -191,7 +205,7 @@ private:
     void reduce(const BlockView& input, const BlockWriteView& output) noexcept MNE_NONBLOCKING;
 
     Settings m_settings;                      /**< Control side: the settings as set last. */
-    std::shared_ptr<const Info> m_info;       /**< Measurement info of the input; from prepare(). */
+    std::shared_ptr<const Info> m_info;       /**< Measurement info of the output: the input's, with the EEG average reference if asked; from prepare(). */
     Eigen::Index m_maxSamples = 0;            /**< Most samples per block; 0 before prepare(). */
     Eigen::MatrixXd m_work;                   /**< A block between the steps. */
     std::unique_ptr<Correction> m_correction; /**< Real-time side: SSP and compensator. */

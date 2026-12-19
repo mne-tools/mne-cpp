@@ -25,7 +25,13 @@
  * mne::InverseOperator and mne::MinimumNorm, made from the average and the covariance the service publishes (the
  * operator MNE-Python's make_inverse_operator() makes, see inverse_made of the oracle: within 7.6e-5); MNE-Python's
  * apply_inverse() of the same average and covariance peaks at lh vertex 70819, superiortemporal-lh, at 99.9 ms.
-
+ *
+ * An EEG estimate of the sample inverse setup (channel_types eeg, the MEG and EEG forward solution) is refused without
+ * the EEG average reference projector, as MNE-Python's apply_inverse() refuses it; with the projector that
+ * noise_reduction_stream's eeg_reference adds it equals MNE-Python's dSPM of the averages with
+ * raw.set_eeg_reference(projection=True) (eeg of the oracle): the averages agree to 1.2e-14, the EEG operator made from
+ * the same forward solution and covariance differs from make_inverse_operator()'s by up to 9.8e-5 of the largest value
+ * (median 2.3e-5, 6e-6 at the peak), so the values are compared within 2e-4 and the peak within 1e-4.
  *
  * Tolerance and why. The replay reads the same samples, applies the same SSP projectors and averages the same epochs,
  * so the number of epochs, the peak channels, samples and times are equal and the evoked values agree to the
@@ -99,6 +105,7 @@ namespace
 
 constexpr double kEvokedTolerance = 1e-6;
 constexpr double kEstimateTolerance = 1e-4;
+constexpr double kEegValuesTolerance = 2e-4;
 constexpr double kPositionToleranceMm = 0.01;
 
 /** @return The resources next to the tests: MNE Scan's setups and the data. */
@@ -221,6 +228,7 @@ public:
     void placesThePeakOfAnEstimate();
     void replaysTheSampleRecordingLikeMnePython();
     void localizesTheAuditoryExampleAfterTheTone();
+    void localizesEegOnlyWithTheAverageReference();
 
 private:
     mne::TemporaryDirectory m_dir;
@@ -496,5 +504,98 @@ void TestScanReplay::localizesTheAuditoryExampleAfterTheTone()
     MNE_VERIFY(relative_error(matrix_of(binary["course"], evoked.data.cols(), 1), stc.data.row(largest).transpose()) < kEstimateTolerance);
 }
 
+//=============================================================================================================
+
+void TestScanReplay::localizesEegOnlyWithTheAverageReference()
+{
+    const JSONObject expected = oracle();
+    const JSONObject& want = expected["eeg"]["dspm"].to_object();
+    MNE_VERIFY(!want.empty());
+    // The sample inverse setup on the EEG channels of the MEG and EEG forward solution
+    const Expected<std::string> text = read_text_file(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
+    MNE_VERIFY(text.has_value());
+    std::string eeg = *text;
+    for (const auto& [from, to] : {std::pair<std::string, std::string>{"\"channel_types\": \"meg\"", "\"channel_types\": \"eeg\""},
+                                   std::pair<std::string, std::string>{"sample_audvis-meg-oct-6-fwd.fif", "sample_audvis-meg-eeg-oct-6-fwd.fif"}}) {
+        const std::size_t at = eeg.find(from);
+        MNE_VERIFY(at != std::string::npos);
+        eeg.replace(at, from.size(), to);
+    }
+    std::string referenced = eeg;
+    const std::string ssp = "\"ssp\": true,";
+    const std::size_t at = referenced.find(ssp);
+    MNE_VERIFY(at != std::string::npos);
+    referenced.insert(at + ssp.size(), " \"eeg_reference\": true,");
+    const std::filesystem::path plain = m_dir.file_path("eeg.mna");
+    const std::filesystem::path withReference = m_dir.file_path("eeg_reference.mna");
+    MNE_VERIFY(write_text_file(plain, eeg).has_value() && write_text_file(withReference, referenced).has_value());
+
+    // Without the projector the estimate is refused with what to do
+    {
+        ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                                 .version = "3.0.0",
+                                                 .output_dir = m_dir.file_path("eeg"),
+                                                 .presets_file = {},
+                                                 .shared_displays = false,
+                                                 .timing = false,
+                                                 .agents_act_on_simulation = true});
+        std::string refusal;
+        if (const auto loaded = session.load(plain); !loaded) {
+            refusal = loaded.error().message;
+        } else if (const auto started = session.start(); !started) {
+            refusal = started.error().message;
+        } else {
+            const auto deadline = std::chrono::steady_clock::now() + 60s;
+            while (session.run_error().empty() && !session.finished() && std::chrono::steady_clock::now() < deadline) {
+                session.poll();
+                std::this_thread::sleep_for(50ms);
+            }
+            refusal = session.run_error();
+        }
+        Log::info("EEG without the average reference: {} (MNE-Python: {})", refusal, want.empty() ? "" : expected["eeg"]["refusal"].to_std_string());
+        MNE_VERIFY2(refusal.find("EEG average reference") != std::string::npos && refusal.find("eeg_reference") != std::string::npos, refusal.c_str());
+    }
+
+    // With it, MNE-Python's estimate
+    ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                             .version = "3.0.0",
+                                             .output_dir = m_dir.file_path("eeg_reference"),
+                                             .presets_file = {},
+                                             .shared_displays = false,
+                                             .timing = false,
+                                             .agents_act_on_simulation = true});
+    const auto loaded = session.load(withReference);
+    MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    run_to_end(session);
+    JSONObject estimate;
+    const auto settled = std::chrono::steady_clock::now() + 120s;
+    do {
+        const auto published = session.result("inverse", "evoked_estimate", "json");
+        MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
+        estimate = (*published)["summary"].to_object();
+        std::this_thread::sleep_for(100ms);
+    } while (estimate["nave"].to_integer() != expected["evoked"]["nave"].to_integer() && std::chrono::steady_clock::now() < settled);
+    MNE_COMPARE(estimate["nave"].to_integer(), expected["evoked"]["nave"].to_integer());
+    const JSONObject& peak = estimate["peak"].to_object();
+    const JSONObject& atColumn = want["at_column"].to_object();
+    Log::info("EEG dSPM at {:.4f} s: {} vertex {} ({}) {:.6g} (MNE-Python {} vertex {} ({}) {:.6g})", estimate["time"].to_double(), peak["hemisphere"].to_string(), peak["vertex"].to_integer(),
+              peak["label"].to_string(), peak["value"].to_double(), atColumn["hemisphere"].to_string(), atColumn["vertex"].to_integer(), atColumn["label"].to_string(),
+              atColumn["value"].to_double());
+    MNE_VERIFY(std::abs(estimate["time"].to_double() - want["column_time"].to_double()) < 1e-6);
+    MNE_COMPARE(peak["hemisphere"].to_std_string(), atColumn["hemisphere"].to_std_string());
+    MNE_COMPARE(peak["vertex"].to_integer(), atColumn["vertex"].to_integer());
+    MNE_COMPARE(peak["label"].to_std_string(), atColumn["label"].to_std_string());
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        MNE_VERIFY(std::abs(peak["position_mm"][axis].to_double() - atColumn["position_mm"][axis].to_double()) <= kPositionToleranceMm);
+    }
+    MNE_VERIFY2(near(peak["value"].to_double(), atColumn["value"].to_double(), kEstimateTolerance), std::format("{} vs {}", peak["value"].to_double(), atColumn["value"].to_double()).c_str());
+    const CBORValue binary = binary_result(session, "inverse", "evoked_estimate");
+    const Eigen::MatrixXd values = matrix_of(binary["data"], binary["rows"].to_integer(), 1);
+    const Eigen::VectorXd everyHundredth = Eigen::Map<const Eigen::VectorXd, 0, Eigen::InnerStride<100>>(values.data(), (values.rows() + 99) / 100);
+    const double error = relative_error(everyHundredth, numbers(want["values_at_column"]));
+    Log::info("EEG dSPM values {:.3g} of MNE-Python's", error);
+    MNE_VERIFY2(error < kEegValuesTolerance, std::format("{} of MNE-Python's", error).c_str());
+}
+
 MNE_TEST_MAIN(TestScanReplay, MNE_TEST(findsThePeaksOfEvokedResponses), MNE_TEST(placesThePeakOfAnEstimate), MNE_TEST(replaysTheSampleRecordingLikeMnePython),
-              MNE_TEST(localizesTheAuditoryExampleAfterTheTone))
+              MNE_TEST(localizesTheAuditoryExampleAfterTheTone), MNE_TEST(localizesEegOnlyWithTheAverageReference))

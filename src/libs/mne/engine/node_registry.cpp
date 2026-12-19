@@ -271,6 +271,11 @@ void register_scan_nodes(NodeRegistry& registry)
         [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
             NoiseReductionStream::Settings settings;
             settings.sphara_dir = attributes["sphara_dir"].to_std_string();
+            auto reference = attribute_value<bool>(attributes, NoiseReductionStream::parameter_infos(), "eeg_reference");
+            if (!reference) {
+                return std::unexpected(reference.error());
+            }
+            settings.eeg_reference = *reference;
             auto node = std::make_shared<NoiseReductionStream>(std::move(settings));
             if (auto applied = apply_attributes(*node, attributes); !applied) {
                 return std::unexpected(applied.error());
