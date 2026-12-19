@@ -79,12 +79,44 @@ namespace mne
  *                              - Multiple channel names -> re-reference to mean of those channels.
  * @param[in]     projection    Average reference only: append an inactive average-reference projector over
  *                              the good EEG channels to info.projs (mne make_eeg_average_ref_proj) and leave
- *                              the data unchanged. Nothing is added if one is already present.
+ *                              the data unchanged. Nothing is added if one is already present
+ *                              (has_eeg_average_ref_proj()).
  */
 DSPSHARED_EXPORT void set_eeg_reference(Eigen::MatrixXd& data,
                                         mne::Info& info,
                                         const mne::StringList& refChannels = {},
                                         bool projection = false);
+
+//=============================================================================================================
+/**
+ * Whether the projectors of @p info hold an average reference of every good electrode channel (EEG, ECoG, sEEG,
+ * DBS), as MNE-Python's _has_eeg_average_ref_proj: projectors of kind FIFFV_PROJ_ITEM_EEG_AVREF or described
+ * "Average ... reference" whose channels together cover them.
+ *
+ * @param[in] info           Measurement info.
+ * @param[in] check_active   Whether only active projectors count (the reference applied to the data).
+ *
+ * @return Whether there is one; false without good electrode channels.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT bool has_eeg_average_ref_proj(const mne::Info& info, bool check_active = false);
+
+//=============================================================================================================
+/**
+ * Whether inverse modelling of @p info needs an average reference projector first, as MNE-Python's
+ * _needs_eeg_average_ref_proj: it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference
+ * projector of them. MNE-Python's make_inverse_operator() warns then and apply_inverse() refuses with "EEG average
+ * reference (using a projector) is mandatory for modeling"; set_eeg_reference(projection = true) adds it. (A custom
+ * reference, which MNE-Python's info["custom_ref_applied"] marks, is not read by MNE-CPP.)
+ *
+ * @param[in] info   Measurement info, e.g. picked to the channels of an inverse operator.
+ *
+ * @return Whether the projector is missing.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT bool needs_eeg_average_ref_proj(const mne::Info& info);
 
 //=============================================================================================================
 /**

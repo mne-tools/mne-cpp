@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "analyze_commands.h"
+#include "analyze_inverse.h"
 
 #include <mne/engine/engine.h>
 
@@ -108,6 +109,12 @@ std::string apply_inverse_hint(const AnalyzeSession& session, const Error& error
         return "snr is the signal to noise ratio of the evoked responses, e.g. 3 for lambda2 = 1/9";
     }
     const std::string_view message = error.what();
+    if (message.starts_with(kAnalyzeEegReferenceMessage)) {
+        return message.find("was made without") != std::string_view::npos
+            ? "make the inverse operator again for evoked responses with the EEG average reference projector (analyze.inverse.make)"
+            : "add the EEG average reference projector to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's "
+              "set_eeg_reference(projection=True)), then make the inverse operator for them (analyze.inverse.make)";
+    }
     if (message.find(placement_issue_tag(PlacementIssue::SourceOffMesh)) != std::string_view::npos) {
         const std::string subject = session.morph_shown() ? session.morph_other_subject() : session.subject().name;
         return std::format("the inverse operator was made for another subject: open its subject (analyze.subject.open), or make one on the source space of {} "
@@ -634,7 +641,12 @@ void AnalyzeCommands::register_workflow_commands()
         Expected<AnalyzeSession::EstimateRequest> planned = m_session.plan_estimate(std::string(params["method"].to_string("dSPM")), snr, condition,
                                                                                     params["baseline"].to_bool(true), params["pick_ori"].to_std_string() == "normal");
         if (!planned) {
-            return std::unexpected(error_of(planned.error(), apply_inverse_hint(m_session, planned.error(), condition, snr)));
+            CommandError error = error_of(planned.error(), apply_inverse_hint(m_session, planned.error(), condition, snr));
+            // The window offers to add the projector
+            if (std::string_view(planned.error().what()).starts_with(kAnalyzeEegReferenceMessage)) {
+                error.code = "eeg_reference_missing";
+            }
+            return std::unexpected(error);
         }
         return estimate_plan(std::move(*planned), [this](AnalyzeSession::EstimateState replaced) -> CommandOutcome {
             const std::string stepBefore = m_session.step();

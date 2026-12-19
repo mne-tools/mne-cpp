@@ -19,13 +19,20 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/core/projection.h>
 #include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <ranges>
+#include <set>
+#include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -84,9 +91,8 @@ void mne::set_eeg_reference(MatrixXd& data,
             Log::warning("set_eeg_reference: projection is only supported for the average reference.");
             return;
         }
-        for (const Projection& proj : std::as_const(info.projs)) {
-            if (proj.kind == FIFFV_PROJ_ITEM_EEG_AVREF)
-                return;
+        if (has_eeg_average_ref_proj(info)) {
+            return;
         }
         StringList names;
         for (int idx : findGoodEegIndices(info))
@@ -152,6 +158,45 @@ void mne::set_eeg_reference(MatrixXd& data,
     for (int idx : goodEegIdx) {
         data.row(idx) -= refSignal;
     }
+}
+
+//=============================================================================================================
+
+bool mne::has_eeg_average_ref_proj(const Info& info, bool check_active)
+{
+    std::vector<std::string> wanted;
+    for (int i = 0; i < info.nchan; ++i) {
+        const int kind = info.chs[static_cast<std::size_t>(i)].kind;
+        const bool electrode = kind == FIFFV_EEG_CH || kind == FIFFV_ECOG_CH || kind == FIFFV_SEEG_CH || kind == FIFFV_DBS_CH;
+        if (electrode && !info.isBad(info.ch_names[static_cast<std::size_t>(i)])) {
+            wanted.push_back(info.ch_names[static_cast<std::size_t>(i)]);
+        }
+    }
+    if (wanted.empty()) {
+        return false;
+    }
+    // "Average EEG reference", "Average ECoG/sEEG reference", ...: MNE-Python's "^Average .* reference$"
+    const auto average = [](const std::string& desc) {
+        return desc.starts_with("Average ") && desc.ends_with(" reference") && desc.size() > std::string_view("Average  reference").size();
+    };
+    std::set<std::string> found;
+    for (const Projection& proj : info.projs) {
+        if ((proj.kind == FIFFV_PROJ_ITEM_EEG_AVREF || average(proj.desc)) && (!check_active || proj.active)) {
+            found.insert(proj.data.col_names.begin(), proj.data.col_names.end());
+        }
+    }
+    return std::ranges::all_of(wanted, [&found](const std::string& name) { return found.contains(name); });
+}
+
+//=============================================================================================================
+
+bool mne::needs_eeg_average_ref_proj(const Info& info)
+{
+    const bool electrodes = std::ranges::any_of(std::views::iota(0, info.nchan), [&info](int i) {
+        const int kind = info.chs[static_cast<std::size_t>(i)].kind;
+        return (kind == FIFFV_EEG_CH || kind == FIFFV_ECOG_CH || kind == FIFFV_SEEG_CH || kind == FIFFV_DBS_CH) && !info.isBad(info.ch_names[static_cast<std::size_t>(i)]);
+    });
+    return electrodes && !has_eeg_average_ref_proj(info);
 }
 
 //=============================================================================================================

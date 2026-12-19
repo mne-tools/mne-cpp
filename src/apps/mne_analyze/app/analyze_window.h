@@ -290,6 +290,7 @@ public:
 private:
     bool run_ok(const std::string& id, const JSONObject& params = {});
     void offer(const viz::ToastMessage& toast, const std::string& command, const JSONObject& params);
+    void report_failure(const std::string& id, const CommandError& error);
     void tell_subject_notes();
     void on_change(AnalyzeSession::Change change);
     void apply_theme(const viz::Theme& theme);

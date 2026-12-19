@@ -33,10 +33,14 @@
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/evoked.h>
+#include <mne/core/projection.h>
+#include <mne/dsp/eeg_reference.h>
 #include <mne/engine/command_registry.h>
 #include <mne/fwd/bem/bem_model_setup.h>
 #include <mne/fwd/source_space/source_space_setup.h>
 #include <mne/inv/dipole_fit/dipole.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_session.h>
@@ -1143,6 +1147,102 @@ void test_subject_change(const std::filesystem::path& dir)
     CHECK(session.estimate() != nullptr && session.estimate()->subject == "sample");
 }
 
+/**
+ * EEG inverse modelling needs the average reference projector (AN-003): for the 'Left Auditory' responses of the sample
+ * data without it, the MEG and EEG inverse operator is not made and MNE-Python's operator is not applied (as
+ * MNE-Python's apply_inverse refuses); analyze.evoked.eeg_reference adds the projector MNE-Python's
+ * set_eeg_reference(projection=True) adds, and the operator then made gives MNE-Python's dSPM estimate
+ * (data/eeg_reference_oracle.json, generated with MNE-Python by make_eeg_reference_oracle.py).
+ */
+void test_eeg_reference(const std::filesystem::path& dir)
+{
+    const JSONDocument oracle = read_json(std::filesystem::path(DATA_DIR) / "eeg_reference_oracle.json");
+    viz::Application application(analyze_application_description(), dir / "settings-eeg");
+    AnalyzeSession session;
+    const AnalyzeCommands commands(application, session, data("MNE-sample-data"));
+    const std::filesystem::path meg = data("MNE-sample-data") / "MEG" / "sample";
+    CHECK(application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(data("MNE-sample-data") / "subjects")}, {"subject", "sample"}}).has_value());
+
+    // The responses without their average reference projector, as the oracle's
+    Expected<EvokedSet> shipped = read_evokeds(meg / "sample_audvis-ave.fif");
+    CHECK(shipped.has_value());
+    if (!shipped) {
+        return;
+    }
+    CHECK(!needs_eeg_average_ref_proj(shipped->info) && has_eeg_average_ref_proj(shipped->info, true));
+    EvokedSet unreferenced = *shipped;
+    const auto average = [](const Projection& proj) {
+        return proj.desc == "Average EEG reference";
+    };
+    std::erase_if(unreferenced.info.projs, average);
+    for (Evoked& response : unreferenced.evoked) {
+        std::erase_if(response.info.projs, average);
+    }
+    CHECK(unreferenced.info.projs.size() == 3 && needs_eeg_average_ref_proj(unreferenced.info));
+    const std::filesystem::path noReference = dir / "noref-ave.fif";
+    CHECK(write_evokeds(noReference, unreferenced).has_value());
+    for (const std::filesystem::path& file : {noReference, meg / "sample_audvis-meg-eeg-oct-6-fwd.fif", meg / "sample_audvis-cov.fif"}) {
+        CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(file)}}).has_value());
+    }
+
+    // Refused: the operator is not made, MNE-Python's is not applied
+    const viz::JobStatus refused = run_job(application, "analyze.inverse.make", JSONObject{{"file", utf8_from_path(dir / "noref-inv.fif")}});
+    CHECK(refused.state == viz::JobState::Failed && refused.error == "eeg_reference_missing" && refused.error_message.starts_with(kAnalyzeEegReferenceMessage));
+    CHECK(!std::filesystem::exists(dir / "noref-inv.fif"));
+    CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif")}}).has_value());
+    const CommandOutcome notApplied = application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}});
+    CHECK(!notApplied && notApplied.error().code == "eeg_reference_missing" && notApplied.error().hint.contains("analyze.evoked.eeg_reference"));
+    CHECK(!notApplied || oracle["refused"].to_std_string().starts_with(notApplied.error().message.substr(0, kAnalyzeEegReferenceMessage.size())));
+    CHECK(session.estimate() == nullptr);
+
+    // The projector of MNE-Python's set_eeg_reference(projection=True), inactive, the data unchanged
+    const CommandOutcome added = application.run("analyze.evoked.eeg_reference");
+    CHECK(added && (*added)["added"].to_bool(false));
+    const JSONValue& want = oracle["projector"];
+    CHECK(added && (*added)["projector"]["desc"].to_std_string() == want["desc"].to_std_string() && (*added)["projector"]["kind"].to_integer() == want["kind"].to_integer() &&
+          (*added)["projector"]["active"].to_bool(true) == want["active"].to_bool(false) && (*added)["projector"]["channels"].to_integer() == want["channels"].to_integer());
+    const std::filesystem::path referenced = dir / "noref-avgref-ave.fif";
+    CHECK(added && path_from_utf8((*added)["file"].to_std_string()) == referenced);
+    const Expected<EvokedSet> written = read_evokeds(referenced, {}, {}, false);
+    CHECK(written && written->info.projs.size() == 4 && !needs_eeg_average_ref_proj(written->info) && !has_eeg_average_ref_proj(written->info, true));
+    if (written && written->info.projs.size() == 4) {
+        const Projection& proj = written->info.projs.back();
+        CHECK(std::abs(proj.data.data(0, 0) - want["value"].to_double()) < 1e-7 && (proj.data.data.array() == proj.data.data(0, 0)).all());
+        const Expected<EvokedSet> before = read_evokeds(noReference, {}, {}, false);
+        CHECK(before && written->evoked.size() == before->evoked.size() && (written->evoked[0].data - before->evoked[0].data).cwiseAbs().maxCoeff() == 0.0);
+    }
+    const CommandOutcome again = application.run("analyze.evoked.eeg_reference");
+    CHECK(again && !(*again)["added"].to_bool(true));
+
+    // The operator made for them, applied, gives MNE-Python's estimate, where MNE-Python's lands
+    const viz::JobStatus made = run_job(application, "analyze.inverse.make", JSONObject{{"file", utf8_from_path(dir / "avgref-inv.fif")}});
+    CHECK(made.state == viz::JobState::Done && made.result["channels"].to_integer() == oracle["channels"].to_integer());
+    const CommandOutcome applied = application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"condition", 0}});
+    CHECK(applied.has_value());
+    const AnalyzeEstimate* estimate = session.estimate();
+    const std::optional<AnalyzePeak> peak = session.peak();
+    CHECK(estimate != nullptr && peak && estimate->stc.data.rows() == oracle["nsource"].to_integer());
+    if (estimate == nullptr || !peak) {
+        return;
+    }
+    const JSONValue& top = oracle["peak"];
+    std::printf("MEG and EEG dSPM with the average reference: MNE-CPP %s vertex %d '%s' %.4f s %.4f; MNE-Python %s vertex %lld %.4f s %.4f\n", peak->hemisphere == 0 ? "lh" : "rh",
+                peak->vertex, peak->label.c_str(), peak->time, peak->value, top["hemi"].to_integer() == 0 ? "lh" : "rh", static_cast<long long>(top["vertex"].to_integer()),
+                oracle["peak_time"].to_double(), top["value"].to_double());
+    CHECK(peak->sample == oracle["peak_sample"].to_integer() && peak->hemisphere == top["hemi"].to_integer() && peak->vertex == top["vertex"].to_integer());
+    CHECK(near(peak->value, top["value"].to_double(), 1e-4 * std::abs(top["value"].to_double())));
+    double worst = 0.0;
+    for (const auto& [row, value] : oracle["values_at_peak"].to_object()) {
+        worst = std::max(worst, std::abs(estimate->stc.data(std::stoi(row), peak->sample) - value.to_double()));
+    }
+    std::printf("  largest difference of the values at the peak: %.3g (peak %.4g)\n", worst, top["value"].to_double());
+    CHECK(worst < 1e-4 * std::abs(top["value"].to_double()));
+    const std::array<double, 3> limits = session.effective_thresholds();
+    for (std::size_t k = 0; k < 3; ++k) {
+        CHECK(near(limits.at(k), oracle["clim"].to_array().at(k).to_double(), 1e-3 * oracle["clim"].to_array().at(k).to_double()));
+    }
+}
+
 /** A source estimate from files opens with its other hemisphere and peaks on it; the sample data is not needed. */
 void test_estimate_files()
 {
@@ -1349,6 +1449,7 @@ int main()
     test_estimate_parts();
     test_sample(dir.path());
     test_subject_change(dir.path());
+    test_eeg_reference(dir.path());
     test_bem_on_mri();
     test_anatomy(dir.path());
     if (g_failures > 0) {

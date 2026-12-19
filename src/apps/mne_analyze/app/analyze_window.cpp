@@ -378,10 +378,28 @@ void AnalyzeWindow::run(const std::string& id, const JSONObject& params)
     // (its job shows in the step's panel), the others end at once
     static_cast<void>(m_application.start(id, params, [this, alive = std::weak_ptr<bool>(m_alive), id](const CommandOutcome& done) {
         if (!alive.expired() && !done) {
-            const CommandError& error = done.error();
-            m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+            report_failure(id, done.error());
         }
     }));
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::report_failure(const std::string& id, const CommandError& error)
+{
+    // EEG without the average reference projector: one click adds it, as MNE-Python's set_eeg_reference(projection=True)
+    if (error.code == "eeg_reference_missing") {
+        ToastMessage toast;
+        toast.id = "analyze.evoked.eeg_reference";
+        toast.title = "EEG average reference missing";
+        toast.message = error.hint.empty() ? error.message : error.message + ". " + error.hint;
+        toast.severity = StatusSeverity::Negative;
+        toast.action_label = "Add EEG average reference";
+        toast.duration_ms = 0;
+        offer(toast, "analyze.evoked.eeg_reference", JSONObject{});
+        return;
+    }
+    m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
 }
 
 //=============================================================================================================
@@ -415,8 +433,7 @@ bool AnalyzeWindow::run_ok(const std::string& id, const JSONObject& params)
 {
     const CommandOutcome done = m_application.run(id, params);
     if (!done) {
-        const CommandError& error = done.error();
-        m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+        report_failure(id, done.error());
     }
     return done.has_value();
 }
@@ -1958,6 +1975,8 @@ void AnalyzeWindow::on_job(const JobStatus& job)
         const std::optional<CommandEntry> entry = m_application.registry().find(job.command);
         if (job.state == JobState::Done) {
             m_frame.notify(job.label, std::format("Done in {:.1f} s", job.seconds), StatusSeverity::Positive);
+        } else if (job.error == "eeg_reference_missing") {
+            report_failure(job.command, CommandError{job.error, job.error_message, {}});
         } else if (!entry || entry->kind == CommandKind::Job) {
             m_frame.notify(job.label, job.error_message, job.state == JobState::Cancelled ? StatusSeverity::Warning : StatusSeverity::Negative);
         }

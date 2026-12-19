@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "analyze_session.h"
+#include "analyze_inverse.h"
 
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
@@ -956,6 +957,19 @@ Expected<AnalyzeSession::EstimateRequest> AnalyzeSession::plan_estimate(const st
     }
     if (snr <= 0.0) {
         return fail(ErrorCode::InvalidArgument, "the SNR must be positive");
+    }
+    // As MNE-Python's apply_inverse(): EEG needs the average reference projector, in the evoked responses and, for it
+    // to be applied, in the operator (D45)
+    const InverseOperator& inverse = *inverseFile->content->inverse;
+    if (analyze_needs_eeg_reference(set.info, inverse.noise_cov.names)) {
+        return fail(ErrorCode::InvalidArgument, "{}: {} holds EEG without the average reference projector", kAnalyzeEegReferenceMessage,
+                    utf8_from_path(evokedFile->content->path.filename()));
+    }
+    Info operatorProjectors = set.info;
+    operatorProjectors.projs = inverse.projs;
+    if (analyze_needs_eeg_reference(operatorProjectors, inverse.noise_cov.names)) {
+        return fail(ErrorCode::InvalidArgument, "{}: {} was made without the EEG average reference projector", kAnalyzeEegReferenceMessage,
+                    utf8_from_path(inverseFile->content->path.filename()));
     }
     EstimateRequest request;
     request.method = method;

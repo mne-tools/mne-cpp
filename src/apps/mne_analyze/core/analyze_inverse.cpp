@@ -388,6 +388,29 @@ std::string mne::analyze_covariance_summary(const JSONValue& result)
 }
 
 //=============================================================================================================
+
+bool mne::analyze_needs_eeg_reference(const Info& info, const std::vector<std::string>& channels)
+{
+    // The channels outside the operator are left out as bad ones are: only its good electrodes need the projector
+    Info picked = info;
+    if (!channels.empty()) {
+        for (const std::string& name : info.ch_names) {
+            if (std::ranges::find(channels, name) == channels.end() && !picked.isBad(name)) {
+                picked.bads.push_back(name);
+            }
+        }
+    }
+    return needs_eeg_average_ref_proj(picked);
+}
+
+//=============================================================================================================
+
+std::filesystem::path mne::analyze_eeg_reference_file(const std::filesystem::path& evoked)
+{
+    return evoked.parent_path() / path_from_utf8(analyze_fiff_stem(evoked) + "-avgref-ave.fif");
+}
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -927,6 +950,70 @@ void AnalyzeCommands::register_inverse_commands()
     });
 
     //=========================================================================================================
+    // EEG average reference
+    //=========================================================================================================
+
+    CommandEntry reference;
+    reference.id = "analyze.evoked.eeg_reference";
+    reference.label = "Add the EEG average reference";
+    reference.group = "Inverse";
+    reference.menu_path = "Inverse/Add the EEG Average Reference";
+    reference.description = "Adds the average reference projector of the good EEG channels to evoked responses, as MNE-Python's "
+                            "evoked.set_eeg_reference(projection=True): inactive, the data unchanged; the inverse operator made for them applies it, as "
+                            "inverse modelling of EEG needs. Writes them next to the evoked responses (<stem>-avgref-ave.fif) and opens them; nothing is "
+                            "written when they have one.";
+    reference.params = analyze_object_schema(
+        JSONObject{{"evoked", analyze_file_property("Evoked responses", "An opened file's id or an -ave.fif; empty for the evoked responses opened last.")},
+                   {"file", analyze_file_property("File", "Where to write them; empty for <stem>-avgref-ave.fif next to the evoked responses.")},
+                   {"overwrite", analyze_overwrite_property()}});
+    reference.result = analyze_result_schema("{\"added\", \"file\", \"id\", \"projector\": {\"desc\", \"kind\", \"active\", \"channels\"}}: added false (and no file) when the "
+                                             "evoked responses have the projector");
+    reference.effects = EffectConfigure | EffectWriteFile;
+    reference.examples = {JSONObject{}, JSONObject{{"evoked", "f1"}, {"overwrite", true}}};
+    reference.handler = [input, show](const JSONObject& params) -> CommandOutcome {
+        const std::optional<InputFile> evoked = input(params, "evoked", {AnalyzeFileKind::Evoked}, {});
+        if (!evoked) {
+            return std::unexpected(CommandError{"not_found", "no evoked responses", "open an -ave.fif or average the epochs (analyze.evoked.average)"});
+        }
+        // As they are: their projectors neither applied nor activated
+        Expected<EvokedSet> read = read_evokeds(evoked->path, {}, {}, false);
+        if (!read) {
+            return std::unexpected(analyze_error_of(read.error()));
+        }
+        EvokedSet set = std::move(*read);
+        const auto projector_json = [](const Info& info) {
+            for (const Projection& proj : info.projs) {
+                if (proj.kind == FIFFV_PROJ_ITEM_EEG_AVREF || proj.desc == "Average EEG reference") {
+                    return JSONObject{{"desc", proj.desc}, {"kind", proj.kind}, {"active", proj.active}, {"channels", static_cast<std::int64_t>(proj.data.col_names.size())}};
+                }
+            }
+            return JSONObject();
+        };
+        if (has_eeg_average_ref_proj(set.info)) {
+            return JSONValue(JSONObject{{"added", false}, {"file", utf8_from_path(evoked->path)}, {"id", evoked->id}, {"projector", projector_json(set.info)}});
+        }
+        Eigen::MatrixXd none;
+        set_eeg_reference(none, set.info, {}, true);
+        if (!has_eeg_average_ref_proj(set.info)) {
+            return std::unexpected(CommandError{"invalid_params", std::format("{} has no good EEG channel", utf8_from_path(evoked->path.filename())), "the average reference is of the good EEG channels"});
+        }
+        for (Evoked& response : set.evoked) {
+            response.info.projs = set.info.projs;
+        }
+        auto file = analyze_output_file(params, analyze_eeg_reference_file(evoked->path));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        if (Expected<void> written = write_evokeds(*file, set); !written) {
+            return std::unexpected(analyze_error_of(written.error()));
+        }
+        JSONObject result{{"added", true}, {"file", utf8_from_path(*file)}, {"projector", projector_json(set.info)}};
+        show(*file, "inverse", result);
+        return JSONValue(result);
+    };
+    add(std::move(reference));
+
+    //=========================================================================================================
     // Inverse
     //=========================================================================================================
 
@@ -990,6 +1077,14 @@ void AnalyzeCommands::register_inverse_commands()
             Expected<Info> info = read_info(measFile);
             if (!info) {
                 return std::unexpected(analyze_error_of(info.error()));
+            }
+            // The EEG forward model is of average-referenced data: as MNE-Python's apply_inverse(), the operator needs
+            // the projector (MNE-Python's make_inverse_operator() only warns; the estimate would be wrong)
+            if (analyze_needs_eeg_reference(*info, forwardRead->info.ch_names)) {
+                return std::unexpected(CommandError{"eeg_reference_missing",
+                                                    std::format("{}: {} holds EEG without the average reference projector", kAnalyzeEegReferenceMessage, utf8_from_path(measFile.filename())),
+                                                    "add it to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's set_eeg_reference(projection=True)) and "
+                                                    "make the operator for them, or leave the EEG out of the forward solution (analyze.forward.compute eeg false)"});
             }
             if (job.cancelled()) {
                 return std::unexpected(CommandError{"cancelled", "cancelled", {}});

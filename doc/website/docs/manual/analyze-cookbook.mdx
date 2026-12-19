@@ -96,6 +96,14 @@ response is the average of the same 55 epochs over the 306 MEG channels; the inv
 (the 305 good MEG channels), as the tutorial's. The cookbook's `method="auto"` adds `diagonal_fixed` and keeps `shrunk`
 too.
 
+With EEG, inverse modelling needs the average reference projector, as in MNE-Python, whose `apply_inverse` refuses
+responses without it ("EEG average reference (using a projector) is mandatory for modeling"): `analyze.inverse.make`
+and `analyze.results.apply_inverse` refuse EEG without it, and the notice offers to add it in one click.
+`analyze.evoked.eeg_reference` adds it as `evoked.set_eeg_reference(projection=True)` does (inactive, the data
+unchanged) to `<stem>-avgref-ave.fif`, for which the operator is then made. For the 'Left Auditory' responses of
+`sample_audvis-ave.fif` without their projector, the MEG and EEG operator so made gives MNE-Python's dSPM: the peak at
+lh vertex 66907 on the superior temporal gyrus at 104.9 ms, 28.916 (MNE-Python 28.916).
+
 ## Results, labels, morph and movie
 
 | Step | MNE Analyze | MNE-Python | MNE-C |

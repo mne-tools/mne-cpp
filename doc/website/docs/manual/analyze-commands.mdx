@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 82 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 83 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -82,6 +82,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.evoked.average` | Covariance › Average the Epochs… | job, configures, writes files | `baseline` (boolean, default `true`)<br/>`channels` (string, one of `meg+eeg`, `meg`, `eeg`, default `"meg+eeg"`)<br/>`comment` (string, default `""`)<br/>`events` (array)<br/>`file` (string, default `""`)<br/>`measurement` (string, default `""`)<br/>`overwrite` (boolean, default `false`)<br/>`reject` (object)<br/>`tmax` (number, s, default `0.5`)<br/>`tmin` (number, s, default `-0.2`) | Cuts epochs of raw data around events and averages them as MNE-Python does: mne.Epochs(raw, events, ids, tmin, tmax, baseline=(None, 0), reject, proj=True).average() over the data channels (the bad ones too), of the MEG and EEG channels or of one of them as the tutorial's epochs.average().pick("meg"). Writes the evoked response next to the data (&lt;stem>-ave.fif) and opens it: the inverse is applied to it. |
+| `analyze.evoked.eeg_reference` | Inverse › Add the EEG Average Reference | command, configures, writes files | `evoked` (string, default `""`)<br/>`file` (string, default `""`)<br/>`overwrite` (boolean, default `false`) | Adds the average reference projector of the good EEG channels to evoked responses, as MNE-Python's evoked.set_eeg_reference(projection=True): inactive, the data unchanged; the inverse operator made for them applies it, as inverse modelling of EEG needs. Writes them next to the evoked responses (&lt;stem>-avgref-ave.fif) and opens them; nothing is written when they have one. |
 
 ## `analyze.file`
 

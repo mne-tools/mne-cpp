@@ -428,6 +428,42 @@ public:
 
     //=========================================================================================================
     /**
+     * @brief Whether inverse modelling needs the average reference projector, as MNE-Python's
+     * _needs_eeg_average_ref_proj and _has_eeg_average_ref_proj: good EEG without a projector covering them needs one;
+     * the projector of set_eeg_reference(projection=True) covers them (inactive unless check_active); a projector of
+     * some of them, or described otherwise and of another kind, does not; without good EEG none is needed.
+     */
+    void testAverageProjectorNeeded()
+    {
+        Info info = makeTestInfo();
+        info.bads.push_back("EEG3");
+        MNE_VERIFY(needs_eeg_average_ref_proj(info) && !has_eeg_average_ref_proj(info));
+        MatrixXd data = makeTestData();
+        set_eeg_reference(data, info, {}, true);
+        MNE_VERIFY(!needs_eeg_average_ref_proj(info) && has_eeg_average_ref_proj(info) && !has_eeg_average_ref_proj(info, true));
+        info.projs.front().active = true;
+        MNE_VERIFY(has_eeg_average_ref_proj(info, true));
+
+        // EEG3 good again: the projector misses it
+        info.bads.clear();
+        MNE_VERIFY(needs_eeg_average_ref_proj(info));
+        // Another projector of the EEG is no average reference
+        info.projs.front().kind = 1;
+        info.projs.front().desc = "PCA-v1";
+        info.bads.push_back("EEG3");
+        MNE_VERIFY(needs_eeg_average_ref_proj(info));
+        // Recognised by its description, as MNE-Python's "^Average .* reference$"
+        info.projs.front().desc = "Average EEG reference";
+        MNE_VERIFY(!needs_eeg_average_ref_proj(info));
+
+        // Every EEG channel bad: nothing to reference
+        info.projs.clear();
+        info.bads = {"EEG1", "EEG2", "EEG3"};
+        MNE_VERIFY(!needs_eeg_average_ref_proj(info) && !has_eeg_average_ref_proj(info));
+    }
+
+    //=========================================================================================================
+    /**
      * @brief Edge case: empty data matrix does not crash.
      */
     void testEmptyData()
@@ -451,6 +487,6 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testEmptyData))
+MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testAverageProjectorNeeded), MNE_TEST(testEmptyData))
 
 //=============================================================================================================
