@@ -70,9 +70,10 @@ Usage
     python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app analyze --reduced --strict
     python3 scripts/quality/ui_effect_sweep.py --out build/sweep --summarize
 
-``--reduced`` sweeps a short profile per application (MNE Analyze: the view's layers and the panels of one step;
-MNE Browse: the side panel and the tiles), as the CTest ``test_ui_effect_sweep`` does; ``--strict`` makes a flagged
-control fail the run.
+``--reduced`` sweeps a short profile per application (MNE Analyze: the layers of the view; MNE Browse: the panel of
+one step; each with the wheel, scroll, View › Tiles and name checks), as the CTest ``test_ui_effect_sweep`` does on
+every push (about 3 minutes); the full sweep of every application runs in the nightly (UISweep in staging.yml).
+``--strict`` makes a flagged control fail the run.
 
 Exit codes
 ----------
@@ -119,7 +120,7 @@ MIN_CHANGED_PIXELS = 24
 FLAGGED = ("no_effect", "state_not_shown", "view_unchanged", "disabled_without_reason", "wheel_moves_fixed_content", "scroll_gap", "scroll_does_not_return",
            "tile_lost", "duplicate_name")
 EXPLAINED = ("visible", "feedback", "dialog", "disabled_with_reason", "parameter", "hidden", "skipped", "refused", "failed", "wheel_scrolls_container",
-             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits", "tile_comes_back", "names_unique")
+             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits", "tile_comes_back", "names_unique", "same_as_shown")
 
 # Labels of buttons and commands the sweep does not press: file dialogs, writing, quitting, recording, network
 UNSAFE_WORDS = re.compile(r"(\u2026|\.\.\.|\b(open|save|export|import|browse|choose|load|write|delete|remove|quit|exit|close|record|"
@@ -395,6 +396,15 @@ def unsafe(control: Dict[str, Any]) -> bool:
     return bool(UNSAFE_WORDS.search(control.get("label", "")) or UNSAFE_IDS.search(control.get("key", "")))
 
 
+def shown_as(control: Dict[str, Any], value: Any) -> str:
+    """@return The label of a choice's current value when it says that it stands for @p value, e.g. "auto (hot)" for
+    "hot"; picking that value changes nothing visible, and the window said so. Empty otherwise."""
+    if control.get("kind") != "choice" or not isinstance(value, str):
+        return ""
+    label = next((choice.get("label", "") for choice in control.get("choices", []) if choice.get("value") == control.get("value")), "")
+    return label if f"({value})" in label else ""
+
+
 def changes_of(control: Dict[str, Any]) -> List[Tuple[str, Any, Any]]:
     """@return The changes the sweep makes to a control, each as (description, value, value that sets it back); a
     value of None presses a button, a menu entry or a toggle of a tile."""
@@ -665,6 +675,7 @@ class SweepState:
     steps: Optional[List[str]] = None          # the workflow steps gone to ("step.<id>"), None for all
     rails: Optional[List[str]] = None          # the rail entries opened ("rail.<id>"), None for all
     step_surfaces: List[str] = field(default_factory=lambda: ["side", "tile:"])  # the surfaces swept in each step
+    controls: Optional[List[str]] = None       # the controls swept in the state's own surfaces, by key prefix; None for all
 
 
 @dataclass
@@ -686,13 +697,16 @@ def profiles(sample: Path) -> Dict[str, Profile]:
     """The applications with their states, on the sample data in @p sample (the sweep's own copy, never the shared one)."""
     raw = sample / "MEG" / "sample" / "sample_audvis_raw.fif"
     analyze = [("analyze.sample.open", {"folder": str(sample)})]
+    pial = [("analyze.view.surface", {"surface": "pial"})]
     browse = [("browse.open", {"file": str(raw)})]
     scan = [invoke("welcome.preset.replay")]
     inspect = [("ui.drop", {"files": [str(sample / "MEG" / "sample" / "sample_audvis-ave.fif"), str(raw)]})]
     return {
-        "analyze": Profile("mne_analyze", "MNE Analyze", [], [SweepState("sample", analyze)],
-                           [SweepState("sample", analyze, ["inspector:view"], ["step.inverse"], [], ["side"])], [sample / "MEG" / "sample" / "sample_audvis-ave.fif"]),
-        "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)], [SweepState("sample", browse, ["tile:"], [], None, ["side"])], [raw]),
+        # The sample opens on the inflated cortex; on the pial surface the layers in the head (helmet, sensors, BEM) show
+        "analyze": Profile("mne_analyze", "MNE Analyze", [], [SweepState("sample", analyze), SweepState("sample on the pial surface", analyze + pial, ["inspector:view"], [], [])],
+                           [SweepState("sample on the pial surface", analyze + pial, ["inspector:view"], [], [], controls=["layer:"])],
+                           [sample / "MEG" / "sample" / "sample_audvis-ave.fif"]),
+        "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)], [SweepState("sample", browse, [], ["step.ssp"], [], ["side"])], [raw]),
         "scan": Profile("mne_scan", "MNE Scan", [], [SweepState("replay", scan)], [SweepState("replay", scan, [], [], None, ["side"])], [raw]),
         "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample files", inspect)], [SweepState("sample files", inspect, [], [], None, ["side"])],
                            [sample]),
@@ -721,10 +735,14 @@ def data_copy(source: Path, target: Path, small_bytes: int = 20 * 1024 * 1024) -
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".partial")
     if partial.exists():
-        subprocess.run(["rm", "-rf", str(partial)], check=False)
+        shutil.rmtree(partial, ignore_errors=True)
     clone = ["cp", "-cR"] if sys.platform == "darwin" else ["cp", "-R", "--reflink=always"]
-    if subprocess.run(clone + [str(real), str(partial)], capture_output=True).returncode != 0:
-        subprocess.run(["rm", "-rf", str(partial)], check=False)
+    try:
+        cloned = sys.platform != "win32" and subprocess.run(clone + [str(real), str(partial)], capture_output=True).returncode == 0
+    except OSError:
+        cloned = False
+    if not cloned:
+        shutil.rmtree(partial, ignore_errors=True)
         for folder, _, files in os.walk(real):
             here = partial / Path(folder).relative_to(real)
             here.mkdir(parents=True, exist_ok=True)
@@ -732,10 +750,14 @@ def data_copy(source: Path, target: Path, small_bytes: int = 20 * 1024 * 1024) -
                 original = Path(folder) / name
                 if original.stat().st_size < small_bytes:
                     shutil.copy2(original, here / name)
-                else:
+                    continue
+                # A link where the system allows one (Windows asks for a privilege), else a copy
+                try:
                     os.symlink(original, here / name)
+                except OSError:
+                    shutil.copy2(original, here / name)
     if target.exists():
-        subprocess.run(["rm", "-rf", str(target)], check=False)
+        shutil.rmtree(target, ignore_errors=True)
     partial.rename(target)
     marker.write_text("A copy of " + str(real) + " for scripts/quality/ui_effect_sweep.py; the applications may write here.\n", encoding="utf-8")
     return target
@@ -780,7 +802,9 @@ class Sweep:
         self.visible = visible
         self.commands = commands
         self.reduced = reduced
-        self.log = log
+        # Every line with the seconds since the sweep began, so a slow phase shows
+        began = time.monotonic()
+        self.log = lambda line: log(f"{time.monotonic() - began:7.1f}s {line}")
         self.backend = backend
         self.environment = environment or {}
         self.trials: List[Trial] = []
@@ -887,18 +911,20 @@ class Sweep:
             return True
         return any(surface == prefix or (prefix.endswith(":") and surface.startswith(prefix)) for prefix in prefixes)
 
-    def sweep_surface(self, surface: Dict[str, Any]) -> None:
+    def sweep_surface(self, surface: Dict[str, Any], controls: Optional[Sequence[str]] = None) -> None:
         keys = [(control["key"], control.get("kind", "")) for control in surface.get("controls", [])]
+        if controls is not None:
+            keys = [(key, kind) for key, kind in keys if key.startswith(tuple(controls))]
         self.log(f"  {surface['id']} ({surface.get('title', '')}): {len(keys)} controls")
         form_has_action = any(kind == "action" for _, kind in keys)
         for key, _ in keys:
             self.sweep_control(surface["id"], key, form_has_action)
 
-    def sweep_surfaces(self, prefixes: Optional[Sequence[str]]) -> None:
+    def sweep_surfaces(self, prefixes: Optional[Sequence[str]], controls: Optional[Sequence[str]] = None) -> None:
         for surface in self.controls():
             # A hidden tile's controls are out of reach until it is shown again (View › Tiles)
             if surface.get("kind") != "navigation" and surface.get("shown", True) and self.matches(surface["id"], prefixes):
-                self.sweep_surface(surface)
+                self.sweep_surface(surface, controls)
 
     def navigation(self, surface: str) -> List[Dict[str, Any]]:
         listed = self.controls(surface)
@@ -945,7 +971,7 @@ class Sweep:
     def sweep_state(self, state: SweepState) -> None:
         self.log(f"{self.profile.title}: {state.name}")
         self.start(state)
-        self.sweep_surfaces(state.surfaces)
+        self.sweep_surfaces(state.surfaces, state.controls)
         self.sweep_wheel()
         self.sweep_scroll()
         self.sweep_tiles()
@@ -1027,6 +1053,8 @@ class Sweep:
             self.record(Trial(**{**asdict(base), "change": description, "outcome": "refused", "detail": error[:300]}))
             return
         time.sleep(0.4)
+        # A toast may be gone by the time the tiles are drawn and compared: read it first
+        inspected_early = self.inspect()
         after = self.shoot("after")
         changed = self.changed_tiles(before, after)
         if not changed:
@@ -1042,19 +1070,22 @@ class Sweep:
                 changed["side panel"] = moved
         inspected_after = self.inspect()
         reported = state_changes(state_before, shown_state(inspected_after), self.volatile)
-        toast = next((toast for toast in inspected_after.get("toast_titles", inspected_after.get("toasts", [])) if toast not in toasts_before), "")
-        dialog = inspected_after.get("dialog") is not None
+        toast = next((toast for inspected in (inspected_early, inspected_after) for toast in inspected.get("toast_titles", inspected.get("toasts", []))
+                      if toast not in toasts_before), "")
+        dialog = inspected_after.get("dialog") is not None or inspected_early.get("dialog") is not None
         now = self.current(surface, control["key"])
         value_changed = now is not None and now.get("value") != control.get("value")
         pixels = sum(difference.changed for difference in changed.values())
         outcome, detail = classify(control, surface, pixels, sorted(changed), reported, value_changed or value is not None, toast if isinstance(toast, str) else json.dumps(toast),
                                    dialog, form_has_action)
+        if outcome in ("view_unchanged", "no_effect") and shown_as(control, value):
+            outcome, detail = "same_as_shown", f"'{shown_as(control, value)}' already shows {value}"
         trial = Trial(**{**asdict(base), "change": description, "outcome": outcome, "detail": detail, "pixels": pixels, "tiles_changed": sorted(changed),
                          "state_changed": reported[:20], "toast": toast if isinstance(toast, str) else json.dumps(toast)})
         if trial.flagged:
             trial.images = self.keep_images(trial, before, after)
         self.record(trial)
-        self.restore(surface, control, back, inspected_before, dialog)
+        self.restore(surface, control, back, inspected_before, dialog, before)
 
     def side_box(self) -> Optional[Tuple[int, int, int, int]]:
         assert self.application is not None
@@ -1095,7 +1126,8 @@ class Sweep:
                 kept[f"{tile}:{name}"] = str(path.relative_to(self.out))
         return kept
 
-    def restore(self, surface: str, control: Dict[str, Any], back: Any, inspected_before: Dict[str, Any], dialog: bool) -> None:
+    def restore(self, surface: str, control: Dict[str, Any], back: Any, inspected_before: Dict[str, Any], dialog: bool,
+                before: Optional[Dict[str, Image]] = None) -> None:
         assert self.application is not None
         if dialog:
             inspected = self.inspect()
@@ -1106,7 +1138,12 @@ class Sweep:
             now = self.current(surface, control["key"])
             if now is not None and now.get("enabled", True):
                 self.set_control(surface, control, back)
+                # The window applies what it posted on its next frames
+                time.sleep(0.4)
         if shown_state(self.inspect()) == shown_state(inspected_before) or not state_changes(shown_state(inspected_before), shown_state(self.inspect()), self.volatile):
+            return
+        # Set back and drawn as before: what differs in the report is what the change left computed (a field map)
+        if back is not None and before is not None and not self.changed_tiles(before, self.shoot("restored")):
             return
         if kind in ("action", "menu", "quick_action", "command"):
             self.application.try_call("ui.invoke", {"command": "edit.undo"})

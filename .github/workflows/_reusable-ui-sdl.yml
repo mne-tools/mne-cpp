@@ -10,9 +10,10 @@
 # The tests are the backend's, not the library suite again (UI build (Qt backend) runs that): CTest selects them by
 # name (SDL_TESTS below) - the viz tests (test_viz_*, the backend conformance test included), the scenes
 # (test_multimodal_scene, test_mri_slicer), the applications (test_<app>_window|headless|background, the
-# <app>_registry|headless|sdl|files runs, test_engine_launcher, test_mne_launcher) and the examples of mne_viz
-# (ex_viz_*, ex_brain_scene*, ex_plot_widgets*, ex_acq_*_sdl), without the MNE-Python oracles (*_python, also run
-# by UI build (Qt backend)) and the Qt runs (*_qt*, not built here).
+# <app>_registry|headless|sdl|files runs, test_engine_launcher, test_mne_launcher), the short UI effect sweep
+# (test_ui_effect_sweep: MNE Analyze's layers and an MNE Browse step; the full sweep is nightly, UISweep in
+# staging.yml) and the examples of mne_viz (ex_viz_*, ex_brain_scene*, ex_plot_widgets*, ex_acq_*_sdl), without the
+# MNE-Python oracles (*_python, also run by UI build (Qt backend)) and the Qt runs (*_qt*, not built here).
 # GPU: the frames of test_viz_sdl_gpu and test_viz_backend_conformance go to Metal on macOS and to Direct3D 12 on the
 # WARP software adapter on Windows (the runners have no GPU; WARP is the only adapter DXGI lists there), and the job
 # fails unless they did; Linux has no adapter, so those tests skip themselves (SDL's dummy and offscreen drivers).
@@ -32,7 +33,7 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   SDL_TESTS: >-
-    ^(test_viz_.*|test_multimodal_scene|test_mri_slicer|test_(engine|mne)_launcher|test_(analyze|browse|anonymize|digitize|inspect|launcher|scan)_.*|mne_[a-z_]+_(registry|headless|sdl|files)|ex_viz_.*|ex_brain_scene.*|ex_plot_widgets.*|ex_acq_.*_sdl)$
+    ^(test_viz_.*|test_multimodal_scene|test_mri_slicer|test_(engine|mne)_launcher|test_(analyze|browse|anonymize|digitize|inspect|launcher|scan)_.*|test_ui_effect_sweep|mne_[a-z_]+_(registry|headless|sdl|files)|ex_viz_.*|ex_brain_scene.*|ex_plot_widgets.*|ex_acq_.*_sdl)$
   SDL_TESTS_EXCLUDED: '(_python|_qt|_qt_host)$'
 
 jobs:

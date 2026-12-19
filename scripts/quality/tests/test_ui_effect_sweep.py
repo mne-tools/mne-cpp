@@ -269,6 +269,16 @@ class ScrollTests(unittest.TestCase):
         self.assertIn("scroll_gap", sweep.FLAGGED)
 
 
+class ShownAsTests(unittest.TestCase):
+    def test_a_choice_that_names_what_it_stands_for(self):
+        # MNE Analyze's colour map "auto" draws a dSPM estimate with "hot": picking "hot" changes nothing, and it says so
+        control = {"kind": "choice", "value": "auto", "choices": [{"value": "auto", "label": "auto (hot)"}, {"value": "hot", "label": "hot"}]}
+        self.assertEqual(sweep.shown_as(control, "hot"), "auto (hot)")
+        self.assertEqual(sweep.shown_as(control, "mne"), "")
+        self.assertEqual(sweep.shown_as({**control, "choices": [{"value": "auto", "label": "auto"}]}, "hot"), "")
+        self.assertNotIn("same_as_shown", sweep.FLAGGED)
+
+
 class NameTests(unittest.TestCase):
     def test_menu_leaves(self):
         menus = [{"label": "View", "children": [{"label": "Tiles", "children": [{"id": "arrange.tile.brain", "label": "Brain"}]}, {"separator": True},
