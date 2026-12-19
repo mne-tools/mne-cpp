@@ -63,7 +63,15 @@ fwd = mne.read_forward_solution(DATA / TEST / "Result/ref-sample_audvis-meg-eeg-
 oracle[f"{TEST}/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"] = {"kind": "forward", "nsource": int(fwd["nsource"]), "nchan": int(fwd["nchan"])}
 
 inv = mne.minimum_norm.read_inverse_operator(DATA / SAMPLE / "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif")
-oracle[f"{SAMPLE}/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif"] = {"kind": "inverse", "nsource": int(inv["nsource"]), "nchan": int(inv["nchan"])}
+# How it was made: the loose prior of the tangential orientations, the depth weights, the rank of the whitened gain
+# (its non-zero singular values), the noise covariance's rank (non-zero eigenvalues) and the projectors
+loose = sorted({round(float(v), 4) for v in inv["orient_prior"]["data"]} - {1.0})
+oracle[f"{SAMPLE}/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif"] = {
+    "kind": "inverse", "nsource": int(inv["nsource"]), "nchan": int(inv["nchan"]),
+    "loose": loose[0] if loose else 1.0,
+    "depth": [float(inv["depth_prior"]["data"].min()), float(inv["depth_prior"]["data"].max())],
+    "rank": int((inv["sing"] > 0).sum()), "noise_rank": int((inv["noise_cov"]["eig"] > 0).sum()),
+    "projs": [p["desc"] for p in inv["projs"]]}
 
 src = mne.read_source_spaces(DATA / TEST / "subjects/sample/bem/sample-oct-6-src.fif")
 oracle[f"{TEST}/subjects/sample/bem/sample-oct-6-src.fif"] = {"kind": "source_space", "nuse": [int(s["nuse"]) for s in src], "np": [int(s["np"]) for s in src]}
@@ -88,7 +96,8 @@ oracle[f"{TEST}/subjects/sample/label/lh.V1.label"] = {"kind": "label", "vertice
 
 for name, kind in (("sample-5120-bem.fif", "bem"), ("sample-5120-bem-sol.fif", "bem_solution"), ("sample-1280-1280-1280-bem.fif", "bem")):
     surfs = mne.read_bem_surfaces(DATA / TEST / f"subjects/sample/bem/{name}")
-    oracle[f"{TEST}/subjects/sample/bem/{name}"] = {"kind": kind, "np": [int(s["np"]) for s in surfs], "ntri": [int(s["ntri"]) for s in surfs]}
+    oracle[f"{TEST}/subjects/sample/bem/{name}"] = {"kind": kind, "np": [int(s["np"]) for s in surfs], "ntri": [int(s["ntri"]) for s in surfs],
+                                                    "sigma": [float(s["sigma"]) for s in surfs]}
 
 trans = mne.read_trans(DATA / SAMPLE / "MEG/sample/sample_audvis_raw-trans.fif")
 oracle[f"{SAMPLE}/MEG/sample/sample_audvis_raw-trans.fif"] = {

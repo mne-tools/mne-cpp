@@ -753,6 +753,29 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             report.facts.emplace_back("Orientation", orientation_text(inverse->source_ori));
             report.facts.emplace_back("Coordinate frame", frame_text(inverse->coord_frame));
             report.facts.emplace_back("Averages (nave)", std::to_string(inverse->nave));
+            // How it was made (mne.minimum_norm.make_inverse_operator): the loose orientation prior of the tangential
+            // directions, depth weighting, the rank of the whitened gain and the noise covariance with its projectors
+            std::set<float> priors;
+            for (Eigen::Index i = 0; i < inverse->orient_prior.data.size(); ++i) {
+                priors.insert(std::round(static_cast<float>(inverse->orient_prior.data(i)) * 1e4f) / 1e4f);
+            }
+            priors.erase(1.0f);
+            report.facts.emplace_back("Loose", inverse->source_ori == FIFFV_MNE_FIXED_ORI ? std::string("0 (fixed orientation)") : priors.empty() ? std::string("1 (free orientation)")
+                                                                                                                                                  : std::format("{:g}", *priors.begin()));
+            if (inverse->depth_prior.data.size() > 0) {
+                report.facts.emplace_back("Depth weighting", std::format("yes, weights {:.3g} to {:.3g}", inverse->depth_prior.data.minCoeff(), inverse->depth_prior.data.maxCoeff()));
+            } else {
+                report.facts.emplace_back("Depth weighting", "none");
+            }
+            report.facts.emplace_back("Rank", std::format("{} of {}", (inverse->sing.array() > 0.0).count(), inverse->sing.size()));
+            const Covariance& noise = inverse->noise_cov;
+            const std::string noiseRank = noise.eig.size() > 0 ? std::format(", rank {}", (noise.eig.array() > 0.0).count()) : std::string();
+            report.facts.emplace_back("Noise covariance", std::format("{} channels{}, {} bad", noise.dim, noiseRank, noise.bads.size()));
+            std::vector<std::string> projectors;
+            for (const Projection& projector : inverse->projs) {
+                projectors.push_back(projector.desc);
+            }
+            report.facts.emplace_back("Projectors", projectors.empty() ? std::string("none") : std::format("{}: {}", projectors.size(), join(projectors, ", ")));
             report.facts.emplace_back("Methods", "MNE, dSPM, sLORETA, eLORETA");
             AnalyzeTreeNode spaces{"Source spaces", std::to_string(inverse->src.size()), {}};
             report_source_spaces(inverse->src, report, spaces);
@@ -933,6 +956,10 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             report.facts.emplace_back("Channels", std::to_string(beamformer->chNames.size()));
             report.facts.emplace_back("Orientation", std::format("{}, {}", beamformer->isFreOri ? "free" : "fixed", pick_ori_text(beamformer->pickOri)));
             report.facts.emplace_back("Weight normalization", weight_norm_text(beamformer->weightNorm));
+            // MNE-Python's default LCMV (max-power orientation, unit-noise-gain weights) has complex weights
+            const bool complex = !beamformer->complexWeights.empty();
+            const Eigen::Index rows = complex ? beamformer->complexWeights.front().rows() : (beamformer->weights.empty() ? 0 : beamformer->weights.front().rows());
+            report.facts.emplace_back("Weights", std::format("{} {} \xC3\x97 {}{}", complex ? "complex" : "real", rows, beamformer->nChannels(), complex ? "; MNE-CPP applies real filters only, so this one is shown, not applied" : ""));
             if (beamformer->frequencies.size() > 0) {
                 report.facts.emplace_back("Frequencies", frequencies_text(beamformer->frequencies.transpose()));
             }
@@ -1006,7 +1033,9 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             }
             report.facts.emplace_back("Surfaces", std::to_string(bem->size()));
             for (const BEMSurface& surface : *bem) {
-                report.facts.emplace_back(BEMSurface::id_name(surface.id), std::format("{} vertices, {} triangles", surface.np, surface.ntri));
+                // The conductivity of the compartment inside, as mne.make_bem_model takes it (S/m)
+                const std::string conductivity = surface.sigma > 0.0f ? std::format(", conductivity {:g} S/m", surface.sigma) : std::string();
+                report.facts.emplace_back(BEMSurface::id_name(surface.id), std::format("{} vertices, {} triangles{}", surface.np, surface.ntri, conductivity));
             }
             if (bem->size() > 0) {
                 report.frames.emplace_back("Surfaces", frame_text(bem->begin()->coord_frame));

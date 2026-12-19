@@ -52,6 +52,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <complex>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -375,7 +376,36 @@ void TestInvBeamformerIOPython::refusesOtherFiles()
         MNE_COMPARE(changed("lcmv-lcmv.h5", [](H5ioValue& state) { state = mne::test::h5io_without(state, "weights"); }), ErrorCode::Format);
         MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::integer(1))), ErrorCode::Format);
         MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::array(HDF5Value::fromStrings({"a"}, {1})))), ErrorCode::Format);
-        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}}, {1, 1})))), ErrorCode::Unsupported);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}}, {1, 1})))), ErrorCode::Format);
+        MNE_COMPARE(changed("lcmv-lcmv.h5", set("whitener", H5ioValue::array(HDF5Value::fromComplex({{1.0, 1.0}}, {1, 1})))), ErrorCode::Unsupported);
+        // Complex weights, as MNE-Python's default LCMV (pick_ori="max-power", weight_norm="unit-noise-gain-invariant")
+        // stores them (IN-006): read with their metadata, exactly, but not applied - MNE-CPP's filters are real
+        {
+            const Beamformer real = read_beamformer(kData / "lcmv-lcmv.h5").value();
+            const Eigen::MatrixXd& w = real.weights.front();
+            std::vector<std::complex<double>> values;
+            std::vector<std::complex<double>> orientations;
+            for (Eigen::Index r = 0; r < w.rows(); ++r) {
+                for (Eigen::Index c = 0; c < w.cols(); ++c) {
+                    values.emplace_back(w(r, c), 0.5 * w(r, c) + static_cast<double>(r));
+                }
+                for (int k = 0; k < 3; ++k) {
+                    orientations.emplace_back(k == 0 ? 1.0 : 0.0, 0.25);
+                }
+            }
+            const auto complex = read_beamformer(mne::test::h5io_variant(kData / "lcmv-lcmv.h5", "mnepython", dir.file_path("complex-lcmv.h5"), [&](H5ioValue& state) {
+                state.insert("weights", H5ioValue::array(HDF5Value::fromComplex(values, {static_cast<std::uint64_t>(w.rows()), static_cast<std::uint64_t>(w.cols())})));
+                state.insert("max_power_ori", H5ioValue::array(HDF5Value::fromComplex(orientations, {static_cast<std::uint64_t>(w.rows()), 3})));
+            }));
+            MNE_VERIFY2(complex.has_value(), complex ? "" : complex.error().what());
+            MNE_VERIFY(complex->weights.empty() && complex->complexWeights.size() == 1 && !complex->isValid());
+            MNE_COMPARE(complex->nChannels(), static_cast<int>(w.cols()));
+            MNE_COMPARE(complex->nSources(), real.nSources());
+            MNE_VERIFY((complex->complexWeights.front().real() - w).cwiseAbs().maxCoeff() == 0.0);
+            MNE_VERIFY((complex->complexWeights.front().imag() - 0.5 * w - Eigen::VectorXd::LinSpaced(w.rows(), 0.0, static_cast<double>(w.rows() - 1)).replicate(1, w.cols())).cwiseAbs().maxCoeff() < 1e-12);
+            MNE_VERIFY(complex->maxPowerOri.size() == 0);
+            MNE_VERIFY(complex->pickOri == real.pickOri && complex->weightNorm == real.weightNorm && complex->chNames == real.chNames);
+        }
         MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::matrix(Eigen::MatrixXd::Zero(42, 3)))), ErrorCode::Format);
         MNE_COMPARE(changed("lcmv-lcmv.h5", set("weights", H5ioValue::matrix(Eigen::MatrixXd::Zero(3, 52)))), ErrorCode::Format);
         MNE_COMPARE(changed("lcmv-lcmv.h5", set("whitener", H5ioValue::vector(Eigen::VectorXd::Zero(3)))), ErrorCode::Format);

@@ -43,7 +43,20 @@
   "MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif": {
     "kind": "inverse",
     "nsource": 7498,
-    "nchan": 305
+    "nchan": 305,
+    "loose": 0.2,
+    "depth": [
+      0.024967707693576813,
+      1.0
+    ],
+    "rank": 304,
+    "noise_rank": 302,
+    "projs": [
+      "PCA-v1",
+      "PCA-v2",
+      "PCA-v3",
+      "Average EEG reference"
+    ]
   },
   "mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif": {
     "kind": "source_space",
@@ -85,6 +98,9 @@
     ],
     "ntri": [
       5120
+    ],
+    "sigma": [
+      0.30000001192092896
     ]
   },
   "mne-cpp-test-data/subjects/sample/bem/sample-5120-bem-sol.fif": {
@@ -94,6 +110,9 @@
     ],
     "ntri": [
       5120
+    ],
+    "sigma": [
+      0.30000001192092896
     ]
   },
   "mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif": {
@@ -107,6 +126,11 @@
       1280,
       1280,
       1280
+    ],
+    "sigma": [
+      0.30000001192092896,
+      0.006000000052154064,
+      0.30000001192092896
     ]
   },
   "MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif": {

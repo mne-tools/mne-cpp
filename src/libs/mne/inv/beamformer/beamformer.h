@@ -116,8 +116,14 @@ public:
     std::string kind; /**< "LCMV" or "DICS". */
 
     // --- Spatial filter weights ---
-    std::vector<Eigen::MatrixXd> weights; /**< Filter weights, size 1 for LCMV, n_freqs for DICS.
-                                                Each matrix: (n_sources * n_orient, n_channels). */
+    std::vector<Eigen::MatrixXd> weights;         /**< Filter weights, size 1 for LCMV, n_freqs for DICS.
+                                                Each matrix: (n_sources * n_orient, n_channels). Empty when they
+                                                are complex (complexWeights). */
+    std::vector<Eigen::MatrixXcd> complexWeights; /**< Complex filter weights as MNE-Python stores them by default
+                                                       (make_lcmv with pick_ori="max-power" and a unit-noise-gain
+                                                       weight normalization); MNE-CPP applies real filters only, so
+                                                       such a filter is read for its metadata and is not valid
+                                                       (isValid()). Empty for real weights. @since 3.0.0 */
 
     // --- Whitening & projection ---
     Eigen::MatrixXd whitener; /**< Whitening matrix (n_channels, n_channels). */
@@ -142,7 +148,7 @@ public:
     int rank;                        /**< Data covariance rank used. */
 
     // --- Max-power orientation (if pickOri == MaxPower) ---
-    Eigen::MatrixX3d maxPowerOri; /**< Optimal orientation per source (n_sources, 3). Empty if not max-power. */
+    Eigen::MatrixX3d maxPowerOri; /**< Optimal orientation per source (n_sources, 3). Empty if not max-power or complex. */
 
     // --- Frequency info (DICS only) ---
     Eigen::VectorXd frequencies; /**< Center frequencies for DICS (Hz). Empty for LCMV. */
@@ -168,7 +174,10 @@ inline int Beamformer::nSources() const
 
 inline int Beamformer::nChannels() const
 {
-    return weights.empty() ? 0 : static_cast<int>(weights[0].cols());
+    if (!weights.empty()) {
+        return static_cast<int>(weights[0].cols());
+    }
+    return complexWeights.empty() ? 0 : static_cast<int>(complexWeights[0].cols());
 }
 
 //=============================================================================================================
@@ -182,7 +191,7 @@ inline int Beamformer::nOrient() const
 
 inline int Beamformer::nFreqs() const
 {
-    return static_cast<int>(weights.size());
+    return static_cast<int>(weights.empty() ? complexWeights.size() : weights.size());
 }
 
 } // NAMESPACE mne_inv

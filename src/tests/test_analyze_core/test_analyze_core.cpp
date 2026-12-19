@@ -250,8 +250,16 @@ void test_reports(const std::filesystem::path& dir)
     {
         const std::string file = "MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif";
         const AnalyzeFileContent inv = open(file);
-        CHECK(leading(inv.report.fact("Sources")) == expect(file)["nsource"].to_integer());
-        CHECK(leading(inv.report.fact("Channels")) == expect(file)["nchan"].to_integer());
+        const JSONObject want = expect(file);
+        CHECK(leading(inv.report.fact("Sources")) == want["nsource"].to_integer());
+        CHECK(leading(inv.report.fact("Channels")) == want["nchan"].to_integer());
+        // How it was made (IN-007): loose 0.2, depth weights, the rank of the whitened gain, the noise covariance's
+        // rank and the projectors, as MNE-Python reads them
+        CHECK(inv.report.fact("Loose") == std::format("{:g}", want["loose"].to_double()));
+        CHECK(inv.report.fact("Depth weighting") == std::format("yes, weights {:.3g} to {:.3g}", want["depth"][0].to_double(), want["depth"][1].to_double()));
+        CHECK(inv.report.fact("Rank") == std::format("{} of {}", want["rank"].to_integer(), want["nchan"].to_integer()));
+        CHECK(inv.report.fact("Noise covariance").contains(std::format("rank {}", want["noise_rank"].to_integer())));
+        CHECK(inv.report.fact("Projectors").starts_with(std::format("{}: {}", want["projs"].to_array().size(), want["projs"][0].to_std_string())));
     }
     {
         const std::string file = "mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif";
@@ -298,6 +306,9 @@ void test_reports(const std::filesystem::path& dir)
         std::size_t i = 0;
         for (const BEMSurface& surface : bem.bem ? *bem.bem : BEMSurfaceSet()) {
             CHECK(surface.np == want["np"].to_array().at(i).to_integer() && surface.ntri == want["ntri"].to_array().at(i).to_integer());
+            // The conductivity of each compartment (IN-007), as mne.read_bem_surfaces reads it
+            CHECK(near(surface.sigma, want["sigma"].to_array().at(i).to_double(), 1e-7));
+            CHECK(bem.report.fact(BEMSurface::id_name(surface.id)).ends_with(std::format("conductivity {:g} S/m", surface.sigma)));
             ++i;
         }
     }

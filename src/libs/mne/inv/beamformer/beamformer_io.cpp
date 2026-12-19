@@ -28,6 +28,7 @@
 #include <complex>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <numeric>
 #include <string>
 #include <string_view>
@@ -64,29 +65,54 @@ std::string text_of(const H5ioValue& dict, std::string_view key)
     return value != nullptr && value->kind() == H5ioKind::String ? value->text() : std::string();
 }
 
-/** The real values and shape of an array that MNE-Python may store complex; Unsupported if it is complex. */
-Expected<std::pair<std::vector<double>, std::vector<std::uint64_t>>> real_array(const H5ioValue& value, const std::filesystem::path& path, std::string_view key)
+/** The values and shape of an array that MNE-Python may store complex; the imaginary parts are empty for a real one. */
+struct ArrayValues
+{
+    std::vector<double> real;
+    std::vector<double> imag;
+    std::vector<std::uint64_t> shape;
+};
+
+/** The values of an array, complex ones with their imaginary parts unless all of them are 0. */
+Expected<ArrayValues> array_of(const H5ioValue& value, const std::filesystem::path& path, std::string_view key)
 {
     if (value.kind() != H5ioKind::Array) {
         return damaged(path, std::format("{} is not an array", key));
     }
     const HDF5Value& array = value.array();
-    std::vector<double> values;
+    ArrayValues values;
+    values.shape = array.shape();
     if (array.kind() == HDF5ValueKind::Complex) {
+        bool imaginary = false;
         for (const std::complex<double> v : array.complexes()) {
-            if (v.imag() != 0.0) {
-                return std::unexpected(Error(ErrorCode::Unsupported, std::format("{}: {} is complex; MNE-CPP's beamformers are real (real_filter=True)", utf8_from_path(path.filename()), key)));
-            }
-            values.push_back(v.real());
+            values.real.push_back(v.real());
+            values.imag.push_back(v.imag());
+            imaginary |= v.imag() != 0.0;
         }
-    } else {
-        auto doubles = array.toDoubles();
-        if (!doubles) {
-            return damaged(path, std::format("{} is not numeric", key));
+        if (!imaginary) {
+            values.imag.clear();
         }
-        values = *std::move(doubles);
+        return values;
     }
-    return std::pair(std::move(values), array.shape());
+    auto doubles = array.toDoubles();
+    if (!doubles) {
+        return damaged(path, std::format("{} is not numeric", key));
+    }
+    values.real = *std::move(doubles);
+    return values;
+}
+
+/** The real values and shape of an array that MNE-Python may store complex; Unsupported if it is complex. */
+Expected<std::pair<std::vector<double>, std::vector<std::uint64_t>>> real_array(const H5ioValue& value, const std::filesystem::path& path, std::string_view key)
+{
+    Expected<ArrayValues> values = array_of(value, path, key);
+    if (!values) {
+        return std::unexpected(values.error());
+    }
+    if (!values->imag.empty()) {
+        return std::unexpected(Error(ErrorCode::Unsupported, std::format("{}: {} is complex; MNE-CPP's beamformers are real (real_filter=True)", utf8_from_path(path.filename()), key)));
+    }
+    return std::pair(std::move(values->real), std::move(values->shape));
 }
 
 Eigen::MatrixXd matrix_from(const double* values, Eigen::Index rows, Eigen::Index cols)
@@ -112,7 +138,7 @@ Expected<Eigen::MatrixXd> optional_matrix(const H5ioValue& state, const std::fil
         return std::unexpected(array.error());
     }
     const auto& [values, shape] = *array;
-    if (shape.size() != 2) {
+    if (shape.size() != 2 || values.size() != shape[0] * shape[1]) {
         return damaged(path, std::format("{} is not a matrix", key));
     }
     return matrix_from(values.data(), static_cast<Eigen::Index>(shape[0]), static_cast<Eigen::Index>(shape[1]));
@@ -205,19 +231,29 @@ Expected<Beamformer> mne::read_beamformer(const std::filesystem::path& path)
     }
     const auto nCh = static_cast<Eigen::Index>(filters.chNames.size());
 
-    auto w = real_array(*weights, path, "weights");
+    // Complex weights (MNE-Python's make_lcmv with pick_ori="max-power" and a unit-noise-gain weight normalization)
+    // are kept as they are, for their metadata: MNE-CPP applies real filters only
+    auto w = array_of(*weights, path, "weights");
     if (!w) {
         return std::unexpected(w.error());
     }
-    const auto& [wValues, wShape] = *w;
+    const std::vector<std::uint64_t>& wShape = w->shape;
     const bool perFrequency = wShape.size() == 3;
-    if ((wShape.size() != 2 && !perFrequency) || wShape.back() != static_cast<std::uint64_t>(nCh)) {
+    if ((wShape.size() != 2 && !perFrequency) || wShape.back() != static_cast<std::uint64_t>(nCh) || w->real.size() != std::accumulate(wShape.begin(), wShape.end(), std::uint64_t{1}, std::multiplies<>())) {
         return damaged(path, "the weights do not match the channels");
     }
     const std::uint64_t nFreqs = perFrequency ? wShape[0] : 1;
     const auto rows = static_cast<Eigen::Index>(wShape[wShape.size() - 2]);
     for (std::uint64_t f = 0; f < nFreqs; ++f) {
-        filters.weights.push_back(matrix_from(wValues.data() + f * static_cast<std::uint64_t>(rows * nCh), rows, nCh));
+        const std::uint64_t offset = f * static_cast<std::uint64_t>(rows * nCh);
+        if (w->imag.empty()) {
+            filters.weights.push_back(matrix_from(w->real.data() + offset, rows, nCh));
+        } else {
+            Eigen::MatrixXcd complex(rows, nCh);
+            complex.real() = matrix_from(w->real.data() + offset, rows, nCh);
+            complex.imag() = matrix_from(w->imag.data() + offset, rows, nCh);
+            filters.complexWeights.push_back(std::move(complex));
+        }
     }
 
     auto whitener = optional_matrix(*state, path, "whitener");
@@ -264,19 +300,20 @@ Expected<Beamformer> mne::read_beamformer(const std::filesystem::path& path)
 
     if (const H5ioValue* nn = member(*state, "source_nn")) {
         auto a = real_array(*nn, path, "source_nn");
-        if (!a || a->second.size() != 2 || a->second[1] != 3) {
+        if (!a || a->second.size() != 2 || a->second[1] != 3 || a->first.size() != a->second[0] * 3) {
             return damaged(path, "source_nn is not n x 3");
         }
         filters.sourceNn = matrix_from(a->first.data(), static_cast<Eigen::Index>(a->second[0]), 3).cast<float>();
     }
     // max_power_ori: (n_sources, 3) for LCMV, (n_freqs, n_sources, 3) for DICS, of which MNE-CPP keeps the first
+    // (complex with complex weights: left out, as they are)
     if (const H5ioValue* mpo = member(*state, "max_power_ori")) {
-        auto a = real_array(*mpo, path, "max_power_ori");
+        auto a = array_of(*mpo, path, "max_power_ori");
         if (!a) {
             return std::unexpected(a.error());
         }
-        if (a->second.size() >= 2 && a->second.back() == 3) {
-            filters.maxPowerOri = matrix_from(a->first.data(), static_cast<Eigen::Index>(a->second[a->second.size() - 2]), 3);
+        if (a->imag.empty() && a->shape.size() >= 2 && a->shape.back() == 3 && a->real.size() >= a->shape[a->shape.size() - 2] * 3) {
+            filters.maxPowerOri = matrix_from(a->real.data(), static_cast<Eigen::Index>(a->shape[a->shape.size() - 2]), 3);
         }
     }
     // The frequencies of a DICS filter are those of its CSD (the mean of a frequency bin)
