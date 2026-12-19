@@ -920,10 +920,10 @@ void WindowEndpoint::register_commands()
                 for (const RailEntry& entry : shell.rail_entries()) {
                     rail.append(JSONObject{{"key", "rail." + entry.id}, {"kind", "navigation"}, {"label", entry.label}, {"enabled", true}, {"visible", true}, {"value", entry.id == shell.rail_active()}});
                 }
-                for (const auto& [id, title, controls] : {std::tuple<const char*, const char*, const JSONArray&>{"steps", "Workflow steps", steps},
-                                                          std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail}}) {
-                    if (!controls.empty() && (only.empty() || only == id)) {
-                        surfaces.append(JSONObject{{"id", id}, {"kind", "navigation"}, {"title", title}, {"shown", true}, {"controls", controls}});
+                for (const auto& [surfaceId, heading, listed] : {std::tuple<const char*, const char*, const JSONArray&>{"steps", "Workflow steps", steps},
+                                                                 std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail}}) {
+                    if (!listed.empty() && (only.empty() || only == surfaceId)) {
+                        surfaces.append(JSONObject{{"id", surfaceId}, {"kind", "navigation"}, {"title", heading}, {"shown", true}, {"controls", listed}});
                     }
                 }
                 for (const FormSurface& surface : form_surfaces(shell)) {
