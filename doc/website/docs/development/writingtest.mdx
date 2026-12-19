@@ -35,6 +35,18 @@ mne_add_test(${PROJECT_NAME}
 
 The executable of a test registered without `COMMAND` writes stdout line by line (`src/tests/common/line_buffered_output.cpp`, compiled into it by `mne_add_test()`; unbuffered on Windows): a test ended at its `TIMEOUT` keeps what it printed, so print where a long test is (`test_browse_window` prints each part it begins with the time). `ENVIRONMENT MNE_CPP_THREADS=1` runs a test on a global thread pool (`mne::ThreadPool::global()`) of one worker, as on a machine with few cores; `test_browse_window_one_thread` and `test_browse_window_two_threads` do so.
 
+### Reading every file of MNE-Python's data
+
+A reader that meets a file it does not expect must give an error, never crash. `test_inspect_readers` reads every
+file of MNE-Python's testing data and sample data (2146 files; where they are: `MNE_DATA` or `~/mne_data`, and
+`resources/data/MNE-sample-data`) as MNE Inspect does - its kind, its content as the File contents tile opens it, its
+metadata and its preview - and compares what it reads of the files MNE-Python reads with MNE-Python's values
+(`src/tests/test_inspect_readers/data/make_readers_oracle.py`). CI links only the sample data, so the testing data is a
+local check (`mne.datasets.testing.data_path()` downloads it). After changing a reader, run it once under
+AddressSanitizer and UndefinedBehaviorSanitizer (a build with `-fsanitize=address,undefined`,
+`ASAN_OPTIONS=abort_on_error=0 UBSAN_OPTIONS=print_stacktrace=1`); on 19 Dec 2026 it read all files in 23 minutes
+without a report.
+
 ## Structuring the Test
 
 Always keep our [Coding Conventions](contr-style.mdx) in mind. Tests use the test framework of MNE-CPP, `src/tests/common/mne_test.h`: header-only, without Qt, close to Qt Test in shape and output, so a test of Qt-free code builds and runs in the Qt-free SDK too. A test is a class named after it, `TestName`, whose public member functions are the test functions; `initTestCase()`, `init()`, `cleanup()` and `cleanupTestCase()` run around them when the class has them, and `MNE_TEST_MAIN` lists the functions in the order they run. A function with a data table names the function that fills it (`MNE_TEST_DATA`). An example is [`test_fiff_rwr`](https://github.com/mne-tools/mne-cpp/blob/main/src/tests/test_fiff_rwr/test_fiff_rwr.cpp).

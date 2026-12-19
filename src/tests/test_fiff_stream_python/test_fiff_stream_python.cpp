@@ -588,7 +588,7 @@ void TestFiffStreamPython::readsTagTypes()
     MNE_COMPARE(floats(*t)[3], 4.0f);
 
     // Dense matrices keep their trailing dimensions (ncol, nrow, ndim) in host order.
-    std::int32_t ndim;
+    std::int32_t ndim = 0;
     std::vector<std::int32_t> dims;
     t = tag(907);
     MNE_VERIFY(t->matrix_dimensions(ndim, dims));
