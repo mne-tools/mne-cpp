@@ -327,6 +327,12 @@ void add_characteristics(SettingsForm& form, const std::string& prefix, const st
     }
 }
 
+// GCC 14 at -O3 takes the moved JSON temporaries (std::variant) built here for uninitialized (-Wmaybe-uninitialized),
+// as in browse_commands.cpp; no other compiler does
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 /** The report of one designed filter. */
 JSONObject report_of(const DesignedFilter& f, bool coefficients)
 {
@@ -401,6 +407,9 @@ JSONObject report_of(const DesignedFilter& f, bool coefficients)
     }
     return out;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 JSONObject number(const std::string& title, const std::string& description, const std::string& unit = {})
 {
@@ -828,6 +837,12 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
 
 //=============================================================================================================
 
+// GCC 14 at -O3 takes the moved JSON temporaries (std::variant) built here for uninitialized (-Wmaybe-uninitialized),
+// as in browse_commands.cpp; no other compiler does
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 std::optional<JSONObject> mne::filter_form_params(const std::string& key, const std::optional<SettingValue>& value, const BrowseSession& session)
 {
     if (!key.starts_with("filter.") || !value) {
@@ -903,3 +918,6 @@ std::optional<JSONObject> mne::filter_form_params(const std::string& key, const 
     }
     return std::nullopt;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
