@@ -10,3 +10,6 @@ src/tests/test_scan2x_references/data/**/*.f64 binary
 src/tests/test_scan2x_references/data/**/*.fif binary
 # The bundled HED schema is checked against its SHA-256 (the hash of hedtools); no CRLF conversion on Windows checkouts
 resources/hed/*.xml -text
+# Annotation files are compared byte for byte with what MNE-Python writes; no CRLF conversion on Windows checkouts
+src/tests/test_io_annotations_python/data/*.txt -text
+src/tests/test_io_annotations_python/data/*.csv -text
