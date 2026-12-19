@@ -66,7 +66,10 @@ namespace mne
  * Accumulates the weighted covariance of the MEG and EEG channels block by block. As a node it publishes the running
  * covariance ("covariance") into a latest-value slot every publish_interval seconds, so latest() reads it on any
  * thread while the graph runs. Live parameters: publish_interval (immediate) and half_life (by restart: the estimate
- * starts anew).
+ * starts anew). Without forgetting it is MNE-Python's mne.compute_raw_covariance(method="empirical") of the samples
+ * seen: numpy.cov, neither regularized nor projected (since 3.0.0; 2.x regularized it as
+ * Covariance::regularize(info, 0.05, 0.05, 0.1) with the projectors applied), with the projectors of the measurement
+ * info carried for the inverse.
  *
  * @brief Estimates the noise covariance of the MEG and EEG channels from streaming data.
  *
@@ -107,8 +110,8 @@ public:
     //=========================================================================================================
     /**
      * @return The noise covariance of the used channels, the weighted equivalent of numpy.cov with
-     *         aweights, regularized like @ref mne::Covariance::regularize; nfree is the effective number of
-     *         samples. No value before two samples have arrived.
+     *         aweights, neither regularized nor projected; nfree is the effective number of samples less one
+     *         (numpy.cov's N - 1 without forgetting). No value before two samples have arrived.
      */
     [[nodiscard]] std::optional<Covariance> covariance() const;
 
@@ -207,8 +210,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Reads the covariance the node published last, on any thread while the graph runs, regularized like
-     * covariance().
+     * Reads the covariance the node published last, on any thread while the graph runs, as covariance() gives it.
      *
      * @param[out] cov   Receives the covariance.
      *
@@ -229,6 +231,12 @@ public:
 private:
     void publish_latest(std::uint64_t sample) noexcept MNE_NONBLOCKING;
     void select_channels();
+
+    /** @return The covariance @p data of the used channels with their names, the projectors and the bad channels. */
+    [[nodiscard]] Covariance make_covariance(Eigen::MatrixXd data, double weight, double weightSq) const;
+
+    /** @return The effective number of samples of the weights less one, numpy.cov's N - 1 without forgetting. */
+    [[nodiscard]] static int degrees_of_freedom(double weight, double weightSq);
 
     //=========================================================================================================
     /**

@@ -357,12 +357,16 @@ void covariance_stream_equals_covariance()
     bool processed = true;
     for (int index = 0; index < blocks; ++index) {
         processed = feed(*node, data->block(index, blockSize), static_cast<std::uint64_t>(index) * blockSize) && processed;
-        // The summary tells a new publication without regularizing it
+        // The summary tells a new publication without making the covariance; 2.x emitted it regularized as
+        // Covariance::regularize(info, 0.05, 0.05, 0.1) with the projectors applied, where the node publishes the sample
+        // covariance (mne.compute_raw_covariance) with nfree the effective number of samples less one
         if (const std::int64_t now = (*node->result_summary("covariance"))["version"].to_integer(); now != version) {
             version = now;
             Covariance cov;
             node->latest(cov);
-            emitted.push_back(std::move(cov));
+            Covariance regularized = cov.regularize(*data->info, 0.05, 0.05, 0.1, true, {});
+            regularized.nfree = cov.nfree + 1;
+            emitted.push_back(std::move(regularized));
         }
     }
     check(processed, "every block is processed");

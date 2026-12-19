@@ -956,6 +956,9 @@
       "test_engine_covariance_stream": {
         "qt_free": true
       },
+      "test_engine_covariance_stream_python": {
+        "qt_free": true
+      },
       "test_engine_evoked_stream": {
         "qt_free": true
       },

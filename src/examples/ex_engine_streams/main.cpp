@@ -157,9 +157,9 @@ int main(int argc, char* argv[])
     }
     const Covariance cov = rtCov.covariance().value_or(Covariance());
     //! [rt_cov_usage]
-    // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
-    ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
-                 std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
+    // The sample covariance as mne.compute_raw_covariance gives it: numpy.cov, nfree = samples - 1
+    ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 3999 && (cov.data - numpyCov).cwiseAbs().maxCoeff() < 1e-9 * numpyCov.cwiseAbs().maxCoeff(),
+                 std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov ({:.6g})", cov.data(0, 1)));
 
     // ---------------------------------------------------------------------------------------------------------
     // Noise spectrum: sin(25 Hz) + 0.1 cos(50 Hz) at 200 Hz in ten 64-sample blocks

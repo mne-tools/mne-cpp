@@ -189,8 +189,17 @@ std::optional<Covariance> CovarianceStream::covariance() const
     if (dof <= 0.0) {
         return std::nullopt;
     }
+    return make_covariance(m_estimate.covariance(), m_estimate.weight(), m_estimate.weight_squared());
+}
+
+//=============================================================================================================
+
+Covariance CovarianceStream::make_covariance(MatrixXd data, double weight, double weightSq) const
+{
+    // As mne.compute_raw_covariance(method="empirical") gives it: neither regularized nor projected, the projectors
+    // of the measurement info carried for the inverse
     Covariance cov;
-    cov.data = m_estimate.covariance();
+    cov.data = std::move(data);
     cov.kind = FIFFV_MNE_NOISE_COV;
     cov.diag = false;
     cov.dim = static_cast<int>(cov.data.rows());
@@ -200,8 +209,16 @@ std::optional<Covariance> CovarianceStream::covariance() const
     }
     cov.projs = m_info.projs;
     cov.bads = m_info.bads;
-    cov.nfree = static_cast<int>(std::lround(m_estimate.weight() * m_estimate.weight() / m_estimate.weight_squared()));
-    return cov.regularize(m_info, 0.05, 0.05, 0.1, true, {});
+    cov.nfree = degrees_of_freedom(weight, weightSq);
+    return cov;
+}
+
+//=============================================================================================================
+
+int CovarianceStream::degrees_of_freedom(double weight, double weightSq)
+{
+    // The effective number of samples less one: numpy.cov's N - 1 when every sample counts the same
+    return weightSq > 0.0 ? static_cast<int>(std::lround(weight * weight / weightSq)) - 1 : 0;
 }
 
 //=============================================================================================================
@@ -331,7 +348,7 @@ EngineExpected<JSONObject> CovarianceStream::result_summary(std::string_view nam
         summary.insert("version", static_cast<std::int64_t>(version));
         summary.insert("sample", static_cast<std::int64_t>(sample));
         summary.insert("channels", static_cast<std::int64_t>(published.lower.rows()));
-        summary.insert("nfree", published.weight_sq > 0.0 ? static_cast<std::int64_t>(std::llround(published.weight * published.weight / published.weight_sq)) : std::int64_t{0});
+        summary.insert("nfree", static_cast<std::int64_t>(degrees_of_freedom(published.weight, published.weight_sq)));
     });
     return summary;
 }
@@ -348,18 +365,6 @@ std::uint64_t CovarianceStream::latest(Covariance& cov) const
     if (version == 0) {
         return 0;
     }
-    Covariance estimate;
-    estimate.data = published.lower.selfadjointView<Lower>();
-    estimate.kind = FIFFV_MNE_NOISE_COV;
-    estimate.diag = false;
-    estimate.dim = static_cast<int>(estimate.data.rows());
-    estimate.names.reserve(m_picks.size());
-    for (const int pick : m_picks) {
-        estimate.names.push_back(m_info.ch_names[static_cast<std::size_t>(pick)]);
-    }
-    estimate.projs = m_info.projs;
-    estimate.bads = m_info.bads;
-    estimate.nfree = static_cast<int>(std::lround(published.weight * published.weight / published.weight_sq));
-    cov = estimate.regularize(m_info, 0.05, 0.05, 0.1, true, {});
+    cov = make_covariance(published.lower.selfadjointView<Lower>(), published.weight, published.weight_sq);
     return version;
 }

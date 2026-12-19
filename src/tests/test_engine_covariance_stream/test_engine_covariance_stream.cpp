@@ -73,7 +73,7 @@ public:
         MNE_VERIFY(!cov.covariance());
     }
 
-    void computesExpectedRegularizedCovariance()
+    void computesTheSampleCovariance()
     {
         CovarianceStream cov(*makeSyntheticInfo());
 
@@ -85,11 +85,11 @@ public:
         const std::optional<Covariance> result = cov.covariance();
         MNE_VERIFY(result);
         MNE_COMPARE(result->dim, 2);
-        MNE_COMPARE(result->nfree, 3);
+        MNE_COMPARE(result->nfree, 2);
         MNE_VERIFY(result->names == (StringList{"EEG001", "EEG002"}));
 
-        // Raw sample covariance is [[1, 2], [2, 4]]. EEG regularization adds 10% of mean(diag)=0.25 to the diagonal.
-        MNE_VERIFY((result->data - (Matrix2d() << 1.25, 2.0, 2.0, 4.25).finished()).cwiseAbs().maxCoeff() < 1e-9);
+        // numpy.cov of the block, as mne.compute_raw_covariance: not regularized
+        MNE_VERIFY((result->data - (Matrix2d() << 1.0, 2.0, 2.0, 4.0).finished()).cwiseAbs().maxCoeff() < 1e-12);
     }
 
     void blocksGiveTheCovarianceOfTheirConcatenation_data()
@@ -133,10 +133,9 @@ public:
         const double v1 = w.sum();
         const double v2 = w.squaredNorm();
         const MatrixXd centred = all.colwise() - all * w / v1;
-        const MatrixXd raw = centred * w.asDiagonal() * centred.transpose() / (v1 - v2 / v1);
-        const MatrixXd expected = raw + MatrixXd::Identity(2, 2) * 0.1 * raw.diagonal().mean();
+        const MatrixXd expected = centred * w.asDiagonal() * centred.transpose() / (v1 - v2 / v1);
         MNE_VERIFY((result.data - expected).cwiseAbs().maxCoeff() < 1e-12 * expected.cwiseAbs().maxCoeff());
-        MNE_COMPARE(result.nfree, static_cast<int>(std::lround(v1 * v1 / v2)));
+        MNE_COMPARE(result.nfree, static_cast<int>(std::lround(v1 * v1 / v2)) - 1);
     }
 
     void followsAChangeInTheNoise()
@@ -158,8 +157,8 @@ public:
             tracking.update(block);
             everything.update(block);
         }
-        const double variance = tracking.covariance().value().data(0, 0) / 1.1;
-        const double average = everything.covariance().value().data(0, 0) / 1.1;
+        const double variance = tracking.covariance().value().data(0, 0);
+        const double average = everything.covariance().value().data(0, 0);
         MNE_VERIFY2(std::fabs(variance - 9.0) < 0.1, std::format("{}", variance));
         MNE_VERIFY2(average < 2.0, std::format("{}", average));
     }
@@ -199,4 +198,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestEngineCovarianceStream, MNE_TEST(returnsNothingUntilTwoSamples), MNE_TEST(computesExpectedRegularizedCovariance), MNE_TEST_DATA(blocksGiveTheCovarianceOfTheirConcatenation), MNE_TEST(forgettingWeighsSamplesByTheirAge), MNE_TEST(followsAChangeInTheNoise), MNE_TEST(keepsPrecisionWithALargeOffset), MNE_TEST(resetStartsOver), MNE_TEST(needsMeasurementInfo))
+MNE_TEST_MAIN(TestEngineCovarianceStream, MNE_TEST(returnsNothingUntilTwoSamples), MNE_TEST(computesTheSampleCovariance), MNE_TEST_DATA(blocksGiveTheCovarianceOfTheirConcatenation), MNE_TEST(forgettingWeighsSamplesByTheirAge), MNE_TEST(followsAChangeInTheNoise), MNE_TEST(keepsPrecisionWithALargeOffset), MNE_TEST(resetStartsOver), MNE_TEST(needsMeasurementInfo))

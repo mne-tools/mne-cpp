@@ -281,6 +281,14 @@
         "src/tests/test_dsp_universal_brain_python/data/ubm_preprocessing_oracle.json": "6f27513e9dc81127cf1d0a8540fb896910351a7a0816c55b7cbecd2096afece4"
       }
     },
+    "test_engine_covariance_stream_python": {
+      "generators": [
+        "src/tests/test_engine_covariance_stream_python/data/make_covariance_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_engine_covariance_stream_python/data/covariance_oracle.json": "35987537c45fbc9f2c67885c340e2aa7221280a601f99a7a0fd6fcb4a213696c"
+      }
+    },
     "test_engine_inference_stream": {
       "generators": [
         "src/tests/test_engine_inference_stream/data/make_stateful_integrator.py"
