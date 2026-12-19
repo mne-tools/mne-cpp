@@ -74,9 +74,9 @@ constexpr std::array<Column, 13> kColumns{{{"", 22.0, 0},
                                            {"Run", 40.0, 4},
                                            {"Kind", 112.0, 0},
                                            {"Duration", 80.0, 7},
-                                           {"Channels", 80.0, 0},
+                                           {"Channels", 80.0, 9},
                                            {"Bads", 48.0, 0},
-                                           {"Rate", 80.0, 0},
+                                           {"Rate", 80.0, 8},
                                            {"Line", 52.0, 1},
                                            {"Events", 64.0, 2}}};
 
@@ -461,7 +461,7 @@ void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics)
     std::array<bool, kColumns.size()> shown{};
     shown.fill(true);
     double fixed = std::accumulate(kColumns.begin(), kColumns.end(), 0.0, [](double sum, const Column& column) { return sum + column.width; });
-    for (int drop = 1; fixed + 220.0 + 2.0 * kGap > m_width && drop <= 7; ++drop) {
+    for (int drop = 1; fixed + 220.0 + 2.0 * kGap > m_width && drop <= 9; ++drop) {
         for (std::size_t c = 0; c < kColumns.size(); ++c) {
             if (kColumns[c].drop == drop) {
                 shown[c] = false;
