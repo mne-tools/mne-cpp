@@ -536,10 +536,10 @@ void AnonymizeWindow::read_forms()
     m_optionsForm->set_value("brute", options.brute);
     m_optionsForm->set_value("mne_environment", options.mne_environment);
     // A date is replaced or shifted, not both
-    m_optionsForm->set_enabled("measurement_date", !options.shift_measurement_date);
-    m_optionsForm->set_enabled("measurement_date_offset", options.shift_measurement_date);
-    m_optionsForm->set_enabled("subject_birthday", !options.shift_subject_birthday);
-    m_optionsForm->set_enabled("subject_birthday_offset", options.shift_subject_birthday);
+    m_optionsForm->set_enabled("measurement_date", !options.shift_measurement_date, "The date is shifted: switch Shift off to replace it");
+    m_optionsForm->set_enabled("measurement_date_offset", options.shift_measurement_date, "Switch Shift on to shift the date by days");
+    m_optionsForm->set_enabled("subject_birthday", !options.shift_subject_birthday, "The birthday is shifted: switch Shift off to replace it");
+    m_optionsForm->set_enabled("subject_birthday_offset", options.shift_subject_birthday, "Switch Shift on to shift the birthday by days");
     m_outputForm->set_value("mode", AnonymizeOutput::mode_name(output.mode));
     m_outputForm->set_value("suffix", output.suffix);
     m_outputForm->set_value("folder", output.folder);
