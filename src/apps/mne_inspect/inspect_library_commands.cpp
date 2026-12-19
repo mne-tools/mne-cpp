@@ -687,12 +687,13 @@ void InspectLibraryCommands::register_scan()
                     }
                 }
                 hand_over();
+                static_cast<void>(InspectLibrary::cache_headers(root, read));
+                // The scan ends for the session once its headers are cached; the job ends right after
                 application->post([session, generation, alive]() {
                     if (!alive.expired()) {
                         session->end_scan(generation);
                     }
                 });
-                static_cast<void>(InspectLibrary::cache_headers(root, read));
                 const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
                 if (job.cancelled()) {
                     return std::unexpected(CommandError{"cancelled", std::format("reading the metadata was cancelled after {} of {} files", read.size(), items->size()),

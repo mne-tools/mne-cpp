@@ -241,6 +241,14 @@ void drag_through_the_recording(Application& application, ApplicationFrame& fram
         std::fprintf(stderr, "the drag ended at sample %d, not %d\n", client.first_visible_sample(), want);
     }
     CHECK(application.history().to_json() == history);
+    // The samples where the drag ended arrive a few frames later on a busy pool of one worker; until then they are
+    // unknown (0), never those of another time
+    const int ended = client.first_visible_sample();
+    CHECK(pump(frame, [&] {
+        clock += 16;
+        client.tick(clock);
+        const auto loaded = window.traces().loaded();
+        return ended >= loaded.first && ended + visible - 1 <= loaded.second; }, 30s));
     // The samples shown are those of the session
     const TraceSource* source = client.source();
     const Eigen::MatrixXd samples = session.segment(client.first_visible_sample(), client.first_visible_sample() + visible - 1);

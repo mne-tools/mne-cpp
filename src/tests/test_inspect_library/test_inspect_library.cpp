@@ -168,14 +168,22 @@ double hot_fraction(const RasterImage& image)
 }
 
 /** Runs what the application was handed until the scan of the library's metadata ended; returns whether it did. */
-bool settle_scan(viz::Application& application, const InspectLibrarySession& session)
+bool settle_scan(viz::Application& application, const InspectLibrarySession& session, std::string job = {})
 {
-    for (int i = 0; i < 2400 && !session.scan_job().empty(); ++i) {
+    if (job.empty()) {
+        job = session.scan_job();
+    }
+    const auto running = [&application, &job]() {
+        const std::optional<viz::JobStatus> status = job.empty() ? std::nullopt : application.job(job);
+        return status.has_value() && status->state == viz::JobState::Running;
+    };
+    // The session's scan and the application's job both end: the job is posted to end after the session's scan
+    for (int i = 0; i < 2400 && (!session.scan_job().empty() || running()); ++i) {
         application.process_posted();
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     application.process_posted();
-    return session.scan_job().empty();
+    return session.scan_job().empty() && !running();
 }
 
 /** Tasks handed to the application's thread, run when the test pumps them. */
@@ -623,7 +631,7 @@ void TestInspectLibrary::scansMetadataAsAJob()
     MNE_COMPARE(session.to_json()["scan"]["total"].to_int(), 4);
     // A second scan is refused while one runs
     MNE_COMPARE(application.run("inspect.library.scan").error().code, std::string("disabled"));
-    MNE_VERIFY(settle_scan(application, session));
+    MNE_VERIFY(settle_scan(application, session, job));
     MNE_VERIFY(std::ranges::find(changes, InspectLibrarySession::Change::Read) != changes.end());
     const std::optional<viz::JobStatus> status = application.job(job);
     MNE_VERIFY(status.has_value() && status->state == viz::JobState::Done && status->fraction == 1.0);
@@ -673,7 +681,7 @@ void TestInspectLibrary::scansMetadataAsAJob()
     MNE_VERIFY(third.has_value() && !(*third)["scan"].is_null());
     MNE_VERIFY(application.cancel_job((*third)["scan"].to_std_string()) || !application.job((*third)["scan"].to_std_string()).has_value() ||
                application.job((*third)["scan"].to_std_string())->state != viz::JobState::Running);
-    MNE_VERIFY(settle_scan(application, session));
+    MNE_VERIFY(settle_scan(application, session, (*third)["scan"].to_std_string()));
     const std::optional<viz::JobStatus> cancelled = application.job((*third)["scan"].to_std_string());
     MNE_VERIFY(cancelled.has_value() && (cancelled->state == viz::JobState::Cancelled || cancelled->state == viz::JobState::Done));
     MNE_VERIFY(application.run("inspect.library.list").has_value());
