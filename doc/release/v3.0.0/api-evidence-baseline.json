@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 622,
-    "exported_free_functions": 566,
+    "exported_free_functions": 568,
     "registered_classes": 912,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
@@ -2332,6 +2332,16 @@
     {
       "name": "save_raw",
       "header": "io/fiff/fiff_raw_io.h",
+      "library": "io"
+    },
+    {
+      "name": "fiff_int_of",
+      "header": "io/fiff/fiff_tag_values_p.h",
+      "library": "io"
+    },
+    {
+      "name": "fiff_float_of",
+      "header": "io/fiff/fiff_tag_values_p.h",
       "library": "io"
     },
     {

@@ -135,6 +135,7 @@
         "test_fwd_source_space_ops_python",
         "test_fwd_source_space_python",
         "test_inspect_library",
+        "test_inspect_readers",
         "test_inv_beamformer_io_python",
         "test_inv_cov_python",
         "test_inv_eloreta_python",
@@ -2027,7 +2028,7 @@
       "equivalence": "equivalent",
       "test": "test_inv_beamformer_io_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10"
+      "tolerance": "1e-12 to 1e-10"
     },
     {
       "source": "parity",
@@ -2134,7 +2135,7 @@
       "equivalence": "equivalent",
       "test": "test_inv_beamformer_io_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10"
+      "tolerance": "1e-12 to 1e-10"
     },
     {
       "source": "parity",

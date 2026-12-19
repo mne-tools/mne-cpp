@@ -11,7 +11,7 @@ Every action of [MNE Inspect](inspect.mdx) is one of these 53 commands of its re
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
-The `analyze.*` commands are those of the views and the file inspector of MNE Analyze that MNE Inspect shares; it holds only the commands that read or change what is shown ([Read-only](inspect.mdx#read-only)).
+The `analyze.*` commands are those of the views and the File contents tile of MNE Analyze that MNE Inspect shares; it holds only the commands that read or change what is shown ([Read-only](inspect.mdx#read-only)).
 
 ## `analyze`
 
@@ -38,9 +38,9 @@ The `analyze.*` commands are those of the views and the file inspector of MNE An
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.file.close` | - | command, configures | `id` (string, required) | Closes an opened file (a project with its files); an estimate made from it goes too. |
-| `analyze.file.inspect` | - | query | `id` (string, default `""`)<br/>`structure` (boolean, default `true`) | What the file inspector shows of an opened file: its format, metadata, channels, coordinate frames and structure (the FIFF block and tag tree, the MNA document tree or the parts of the file). |
-| `analyze.file.open` | File › Open File… | dialog, configures | `file` (string, required)<br/>`kind` (string, one of `auto`, `project`, `raw`, `evoked`, `covariance`, `forward`, `inverse`, `source_space`, `source_estimate`, `surface`, `annotation`, `label`, `bem`, `bem_solution`, `transform`, `digitizer`, `dipoles`, `mri`, `electrodes`, `contact_values`, `image`, `time_frequency`, `spectrum`, `cross_spectral_density`, `source_morph`, `beamformer`, `epochs`, `events`, `projectors`, default `"auto"`)<br/>`subject` (string, default `""`) | Opens a file of any kind MNE Analyze reads - FIFF (raw, evoked, covariance, forward, inverse, source spaces, BEM, transforms, digitizer), raw data of EDF, BDF, BrainVision, EEGLAB and SNIRF, MNA projects with every file they hold or name, FreeSurfer surfaces, parcellations, labels and volumes, source estimates (.stc, -stc.h5), MNE-Python's time-frequency power, spectra, cross-spectral densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the file inspector and its view. |
-| `analyze.file.select` | - | command, configures | `id` (string, required) | Shows an opened file in the file inspector: its structure, metadata, channels and coordinate frames. |
+| `analyze.file.contents` | - | query | `id` (string, default `""`)<br/>`structure` (boolean, default `true`) | What the File contents tile shows of an opened file: its format, metadata, channels, coordinate frames and structure (the FIFF block and tag tree, the MNA document tree or the parts of the file). |
+| `analyze.file.open` | File › Open File… | dialog, configures | `file` (string, required)<br/>`kind` (string, one of `auto`, `project`, `raw`, `evoked`, `covariance`, `forward`, `inverse`, `source_space`, `source_estimate`, `surface`, `annotation`, `label`, `bem`, `bem_solution`, `transform`, `digitizer`, `dipoles`, `mri`, `electrodes`, `contact_values`, `image`, `time_frequency`, `spectrum`, `cross_spectral_density`, `source_morph`, `beamformer`, `epochs`, `events`, `projectors`, default `"auto"`)<br/>`subject` (string, default `""`) | Opens a file of any kind MNE Analyze reads - FIFF (raw, evoked, covariance, forward, inverse, source spaces, BEM, transforms, digitizer), raw data of EDF, BDF, BrainVision, EEGLAB and SNIRF, MNA projects with every file they hold or name, FreeSurfer surfaces, parcellations, labels and volumes, source estimates (.stc, -stc.h5), MNE-Python's time-frequency power, spectra, cross-spectral densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the File contents tile and its view. |
+| `analyze.file.select` | - | command, configures | `id` (string, required) | Shows an opened file in the File contents tile: its structure, metadata, channels and coordinate frames. |
 | `analyze.file.subject` | - | command, configures | `id` (string, default `""`)<br/>`subject` (string, default `""`) | Names the subject an opened file belongs to: a source estimate read from an .stc, which does not name it (as MNE-Python's stc.subject; the other hemisphere's file too), a head to MRI transform or an operator. An estimate is drawn and a transform used on its own subject's cortex alone; an estimate of the subject open shows, unless its sources are no vertices of that subject. |
 
 ## `analyze.labels`
@@ -92,7 +92,7 @@ The `analyze.*` commands are those of the views and the file inspector of MNE An
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `inspect.handover.analyze` | File › Continue in MNE Analyze | command, configures | `launch` (boolean, default `true`) | Starts MNE Analyze with the subject and every file opened here, to analyze them along the cookbook; MNE Inspect stays open. |
-| `inspect.handover.browse` | File › Open in MNE Browse | command, configures | `launch` (boolean, default `true`) | Starts MNE Browse with the raw data shown in the file inspector (else the last raw data opened), to mark bad channels, filter, find events, average and save; MNE Inspect stays open. |
+| `inspect.handover.browse` | File › Open in MNE Browse | command, configures | `launch` (boolean, default `true`) | Starts MNE Browse with the raw data shown in the File contents tile (else the last raw data opened), to mark bad channels, filter, find events, average and save; MNE Inspect stays open. |
 
 ## `inspect.library`
 

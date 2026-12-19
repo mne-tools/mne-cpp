@@ -7279,9 +7279,11 @@
     {
      "oracle": "test_core_evoked_python",
      "generators": [
+      "src/tests/test_core_evoked_python/make_old_pack_evoked_fixture.py",
       "src/tests/test_core_evoked_python/make_old_style_evoked_fixture.py"
      ],
      "fixtures": [
+      "src/tests/test_core_evoked_python/data/old_pack-ave.fif",
       "src/tests/test_core_evoked_python/data/old_style-ave.fif"
      ]
     }

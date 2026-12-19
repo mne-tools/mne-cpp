@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 388,
+      "registered": 389,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -35,6 +35,7 @@
           "test_connectivity_directed",
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
+          "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_ui_effect_sweep"
@@ -44,6 +45,7 @@
           "test_connectivity_directed",
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
+          "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_ui_effect_sweep"
@@ -53,6 +55,7 @@
           "test_connectivity_directed",
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
+          "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_ui_effect_sweep"
