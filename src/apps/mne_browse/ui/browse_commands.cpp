@@ -482,6 +482,7 @@ void BrowseCommands::add_recording_commands()
                      .params = params_of({{"discard", discard_param()}}),
                      .result = result_of("browse.info of the opened recording"),
                      .effects = EffectConfigure,
+                     .examples = {JSONObject{{"discard", true}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::filesystem::path sample = browse_sample_raw();
                          if (sample.empty()) {
@@ -499,6 +500,7 @@ void BrowseCommands::add_recording_commands()
                      .params = params_of({{"discard", discard_param()}}),
                      .enabled = open,
                      .effects = EffectConfigure,
+                     .examples = {JSONObject{{"discard", true}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          if (std::optional<CommandError> unsaved = unsaved_error(params)) {
                              return std::unexpected(*unsaved);
@@ -922,7 +924,8 @@ void BrowseCommands::add_bad_channel_commands()
                               .params = params_of({{"file", file("The bad channel file.")}}, {"file"}),
                               .ui_hints = file_filters({{"Bad channel lists", "txt;bad"}}),
                               .enabled = open,
-                              .effects = EffectConfigure},
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"file", "sample_audvis_raw-bads.txt"}}}},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<StringList> bads = m_session.read_bads(path_from_utf8(params["file"].to_std_string()));
                      if (!bads) {
@@ -944,6 +947,7 @@ void BrowseCommands::add_bad_channel_commands()
                      .ui_hints = file_filters({{"Bad channel lists", "txt;bad"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_raw-bads.txt"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_bads(path_from_utf8(path)); !written) {
@@ -993,6 +997,7 @@ void BrowseCommands::add_bad_channel_commands()
                      .ui_hints = file_filters({{"Raw FIFF", "fif"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_bads_raw.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.apply_bads(path_from_utf8(path)); !written) {
@@ -1091,6 +1096,7 @@ void BrowseCommands::add_filter_commands()
                      .result = result_of("{filter, sfreq, band, notch, gain_db} or {filter, sfreq, problem}"),
                      .enabled = open,
                      .effects = EffectObserve,
+                     .examples = {JSONObject{{"coefficients", true}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          JSONObject report = browse_filter_report(m_session);
                          if (params["coefficients"].to_bool(false)) {
@@ -1168,6 +1174,7 @@ void BrowseCommands::add_event_commands()
                      .result = result_of("{count, events: [{index, sample, time, before, id}]}"),
                      .enabled = open,
                      .effects = EffectObserve,
+                     .examples = {JSONObject{{"id", 1}, {"limit", 10}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const int id = static_cast<int>(params["id"].to_integer());
                          const auto offset = static_cast<std::size_t>(params["offset"].to_integer());
@@ -1329,7 +1336,8 @@ void BrowseCommands::add_event_commands()
                               .params = params_of({{"file", file("The event file.")}}, {"file"}),
                               .ui_hints = file_filters({{"Event files", "fif;eve;txt"}}),
                               .enabled = open,
-                              .effects = EffectConfigure},
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"file", "sample_audvis_raw-eve.fif"}}}},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<Eigen::MatrixXi> events = m_session.read_events(path_from_utf8(params["file"].to_std_string()));
                      if (!events) {
@@ -1351,6 +1359,7 @@ void BrowseCommands::add_event_commands()
                      .ui_hints = file_filters({{"FIFF event files", "fif"}, {"Text event files", "eve;txt"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_raw-eve.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_events(path_from_utf8(path)); !written) {
@@ -1451,7 +1460,8 @@ void BrowseCommands::add_annotation_commands()
                               .params = params_of({{"file", file("The annotation file.")}}, {"file"}),
                               .ui_hints = file_filters({{"Annotations", "fif;txt;csv"}}),
                               .enabled = open,
-                              .effects = EffectConfigure},
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"file", "sample_audvis_raw-annot.fif"}}}},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<std::pair<Annotations, std::size_t>> read = m_session.read_annotations(path_from_utf8(params["file"].to_std_string()));
                      if (!read) {
@@ -1477,6 +1487,7 @@ void BrowseCommands::add_annotation_commands()
                      .ui_hints = file_filters({{"Annotations", "fif;txt;csv"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_raw-annot.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_annotations(path_from_utf8(path)); !written) {
@@ -1643,7 +1654,8 @@ void BrowseCommands::add_projector_commands()
                               .params = params_of({{"file", file("The projector file.")}, {"keep", boolean("Keep", "Keep the present projectors.", true)}}, {"file"}),
                               .ui_hints = file_filters({{"Projector files", "fif"}}),
                               .enabled = open,
-                              .effects = EffectConfigure},
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"file", "sample_audvis_ecg-proj.fif"}, {"keep", true}}}},
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<std::vector<Projection>> read = m_session.read_projectors(path_from_utf8(params["file"].to_std_string()));
                      if (!read) {
@@ -1670,6 +1682,7 @@ void BrowseCommands::add_projector_commands()
                      .ui_hints = file_filters({{"Projector files", "fif"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_browse-proj.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_projectors(path_from_utf8(path)); !written) {
@@ -1841,6 +1854,7 @@ void BrowseCommands::add_average_commands()
                      .ui_hints = file_filters({{"Evoked files", "fif"}}),
                      .enabled = open,
                      .effects = EffectConfigure,
+                     .examples = {JSONObject{{"file", "sample_audvis-ave.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          Expected<EvokedSet> read = read_evokeds(path_from_utf8(params["file"].to_std_string()), {}, std::nullopt, false);
                          if (!read) {
@@ -1869,6 +1883,7 @@ void BrowseCommands::add_average_commands()
                      .ui_hints = file_filters({{"Evoked files", "fif"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_browse-ave.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_averages(path_from_utf8(path)); !written) {
@@ -2001,6 +2016,7 @@ void BrowseCommands::add_covariance_commands()
                      .ui_hints = file_filters({{"Covariance files", "fif"}}),
                      .enabled = open,
                      .effects = EffectWriteFile,
+                     .examples = {JSONObject{{"file", "sample_audvis_browse-cov.fif"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_covariance(path_from_utf8(path)); !written) {

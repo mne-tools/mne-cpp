@@ -314,7 +314,7 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
                                               {"file", string_property("A FIFF file whose EEG electrodes are the montage; wins over montage.")}});
     montage.result = JSONObject{{"type", "object"}, {"description", "{\"status\"}"}};
     montage.ui_hints = JSONObject{{"file_filters", JSONArray{JSONObject{{"name", "FIFF files"}, {"pattern", "fif"}}}}};
-    montage.examples = {JSONObject{{"montage", "colin27_1010"}}, JSONObject{{"file", "sample_audvis_raw.fif"}}};
+    montage.examples = {JSONObject{{"file", "sample_audvis_raw.fif"}}, JSONObject{{"montage", "colin27_1010"}}};
     montage.handler = [s](const JSONObject& params) -> CommandOutcome {
         return edited(*s, s->set_montage(params["montage"].to_std_string(), path_from_utf8(params["file"].to_std_string())),
                       "Use colin27_1020, colin27_1010, colin27_1005 or none, or a FIFF file with EEG electrodes in head coordinates.");
@@ -416,11 +416,11 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
     entries.push_back(std::move(take));
 
     const auto label_command = [&entries, s](const char* id, const char* name, const char* description, const char* what,
-                                             Expected<void> (HeadDigitization::*call)(std::string_view)) {
+                                             Expected<void> (HeadDigitization::*call)(std::string_view), const char* example) {
         CommandEntry made = entry(id, name, "Digitization", CommandKind::Command, EffectConfigure, description);
         made.params = object_schema(JSONObject{{"label", string_property("The point, e.g. \"Nasion\", \"HPI 2\", \"Cz\" or \"Extra 7\".")}}, {"label"});
         made.result = JSONObject{{"type", "object"}, {"description", "{\"status\"}"}};
-        made.examples = {JSONObject{{"label", "Nasion"}}};
+        made.examples = {JSONObject{{"label", example}}};
         const std::string command = id;
         const std::string verb = what;
         made.handler = [s, command, verb, call](const JSONObject& params) -> CommandOutcome {
@@ -429,11 +429,11 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
         };
         entries.push_back(std::move(made));
     };
-    label_command("digitize.repeat", "Take Point Again", "Makes a point the next to take; taking it replaces it.", "Take again", &HeadDigitization::repeat);
+    label_command("digitize.repeat", "Take Point Again", "Makes a point the next to take; taking it replaces it.", "Take again", &HeadDigitization::repeat, "Nasion");
     label_command("digitize.remove", "Remove Point", "Removes a point; a fiducial, coil or electrode is then taken again in its order, head shape points move up.",
-                  "Remove", &HeadDigitization::remove);
+                  "Remove", &HeadDigitization::remove, "Nasion");
     label_command("digitize.skip", "Skip Electrode", "Skips an electrode of the montage that is not on the head; it is written as n/a in BIDS.", "Skip",
-                  &HeadDigitization::skip);
+                  &HeadDigitization::skip, "Cz");
 
     CommandEntry clear = entry("digitize.clear", "Clear Points", "Digitization", CommandKind::Instant, EffectConfigure, "Removes every point; the montage and coils stay.");
     clear.menu_path = "Digitization/Clear Points";
@@ -493,6 +493,7 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
                                 "the digitization only when it changed since the revision given.");
     mirror.params = object_schema(JSONObject{{"since", JSONObject{{"type", "integer"}, {"minimum", 0}, {"default", 0}, {"description", "The revision the caller holds; 0 for none."}}}});
     mirror.result = JSONObject{{"type", "object"}, {"description", "{\"revision\", \"digitization\", \"device\", \"description\", \"stylus\", \"view\"}"}};
+    mirror.examples = {JSONObject{}, JSONObject{{"since", 1}}};
     mirror.handler = [s](const JSONObject& params) -> CommandOutcome {
         return JSONValue(s->mirror_json(static_cast<std::uint64_t>(std::max<std::int64_t>(0, params["since"].to_integer(0)))));
     };

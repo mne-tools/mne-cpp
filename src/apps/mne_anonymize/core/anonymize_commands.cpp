@@ -121,6 +121,7 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     CommandEntry close = entry("anonymize.close", "Close All Files", "File", CommandKind::Instant, EffectConfigure, "Closes the file id, or every file without id.");
     close.menu_path = "File/Close All Files";
     close.params = object_schema(JSONObject{{"id", string_property("A file's id or path; every file without it.")}});
+    close.examples = {JSONObject{{"id", "1"}}};
     close.result = JSONObject{{"type", "object"}, {"description", "{\"files\": [...]}"}};
     close.enabled = [s]() {
         return !s->files().empty();
@@ -157,6 +158,7 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     CommandEntry fields = entry("anonymize.fields", "Fields", "File", CommandKind::Status, EffectObserve,
                                 "The personal information of an opened file, before and after anonymizing it with the current options.");
     fields.params = object_schema(JSONObject{{"id", string_property("A file's id or path; the file shown without it.")}});
+    fields.examples = {JSONObject{{"id", "1"}}, JSONObject{}};
     fields.result = JSONObject{{"type", "object"}, {"description", "{\"file\", \"output\", \"report\": {ok, fields: [{id, group, label, before, after, count, changed}], changed, mri, bytes, sha256, log}}"}};
     fields.handler = [s](const JSONObject& params) -> CommandOutcome {
         const std::string id = params.contains("id") ? params["id"].to_std_string() : s->selected();
@@ -190,7 +192,7 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     output.handler = [s](const JSONObject& params) -> CommandOutcome {
         AnonymizeOutput next = s->output();
         if (const std::expected<void, std::string> applied = next.apply(params); !applied) {
-            return std::unexpected(CommandError{"invalid_params", applied.error(), {}});
+            return std::unexpected(CommandError{"invalid_params", applied.error(), "Give mode suffix with a suffix, folder with a folder, or overwrite."});
         }
         s->set_output(next);
         return JSONValue(JSONObject{{"output", s->output().to_json()}});
