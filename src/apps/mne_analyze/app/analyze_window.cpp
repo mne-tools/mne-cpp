@@ -2148,6 +2148,8 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
             entry.group = std::string(analyze_file_kind_label(file.content->kind));
             entry.secondary = true;
             form->add(std::move(entry));
+            // The file shown is chosen already
+            form->set_enabled("file." + file.id, file.id != m_session.selected_file(), "Shown in the File contents tile");
         }
         if (m_session.files().empty()) {
             form->add_info("none", "No files", "Open a file with File \xE2\x80\xBA Open File (Ctrl+Shift+O)");
