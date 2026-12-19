@@ -167,6 +167,7 @@ const std::vector<AnonymizeField>& mne::anonymize_field_catalogue()
                                                        field("file.id_time", "File", "Time of the file IDs"),
                                                        field("measurement.date", "Measurement", "Measurement date"),
                                                        field("measurement.other_dates", "Measurement", "Other dates (helium, annotations)"),
+                                                       field("measurement.utc_offset", "Measurement", "UTC offset"),
                                                        field("measurement.description", "Measurement", "Description"),
                                                        field("measurement.experimenter", "Measurement", "Experimenter"),
                                                        field("subject.id", "Subject", "Subject ID"),
@@ -250,6 +251,10 @@ void AnonymizeFieldRecorder::record(std::int32_t block, const FIFFTag& before, c
             return;
         case FIFF_EXPERIMENTER:
             add("measurement.experimenter", text_of(before), text_of(after));
+            return;
+        case FIFF_UTC_OFFSET:
+            // Not written
+            add("measurement.utc_offset", text_of(before), "removed");
             return;
         case FIFF_SUBJ_ID:
             add("subject.id", int_text(before), int_text(after));

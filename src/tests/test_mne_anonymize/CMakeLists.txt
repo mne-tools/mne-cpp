@@ -8,9 +8,12 @@ cmake_minimum_required(VERSION 3.14)
 project(test_mne_anonymize LANGUAGES CXX)
 
 enable_testing()
+# In a time zone with daylight saving time (Central Europe), so that shifting a date across a change of the clocks is
+# tested: the dates written are UTC dates whatever the time zone
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
     TIMEOUT 60
+    ENVIRONMENT "TZ=CET-1CEST,M3.5.0,M10.5.0/3"
     REQUIRES_TARGETS mne_anonymize_core mne_anonymize
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample)

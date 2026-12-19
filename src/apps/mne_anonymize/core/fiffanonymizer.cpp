@@ -111,6 +111,7 @@ bool isReportedKind(mne::fiff_int_t kind)
         case kFiffOrigFileGuid:
         case FIFF_MNE_ENV_WORKING_DIR:
         case FIFF_MNE_ENV_COMMAND_LINE:
+        case FIFF_UTC_OFFSET:
             return true;
         default:
             return false;
@@ -141,38 +142,6 @@ std::optional<std::tm> localTm(std::int64_t secs)
     }
 #endif
     return tm;
-}
-
-std::int64_t daysFromCivil(int year, int month, int day)
-{
-    using namespace std::chrono;
-    const sys_days first{std::chrono::year{year} / std::chrono::month{static_cast<unsigned>(month)} / 1};
-    return first.time_since_epoch().count() + day - 1;
-}
-
-// Wall-clock seconds of a local time, as if the local time were UTC
-std::int64_t wallSecs(const std::tm& tm)
-{
-    return daysFromCivil(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday) * kSecsPerDay + tm.tm_hour * 3600 + tm.tm_min * 60 + tm.tm_sec;
-}
-
-// Seconds the local time zone is ahead of UTC at @p secs; before 1970, where Windows has no local time, that of 1970
-std::int64_t utcOffset(std::int64_t secs)
-{
-    std::optional<std::tm> tm = localTm(secs);
-    if (!tm) {
-        secs = 0;
-        tm = localTm(secs);
-    }
-    return tm ? wallSecs(*tm) - secs : 0;
-}
-
-// Seconds since the epoch of a local wall-clock time, given as if it were UTC
-std::int64_t secsFromWall(std::int64_t wall)
-{
-    std::int64_t secs = wall - utcOffset(wall);
-    secs = wall - utcOffset(secs);
-    return secs;
 }
 
 // Local date and time like QDateTime::toString("dd.MM.yyyy hh:mm:ss.zzz t")
@@ -461,7 +430,9 @@ int FiffAnonymizer::anonymizeFile()
             break;
         }
         censorAndReportTag();
-        writeTag();
+        if (!m_bDropTag) {
+            writeTag();
+        }
     }
 
     closeInOutStreams();
@@ -487,16 +458,15 @@ void FiffAnonymizer::setCallbacks(FiffAnonymizerCallbacks callbacks)
 
 std::int64_t FiffAnonymizer::censorMeasurementDate(std::int64_t inSecs) const
 {
+    // In UTC, as MNE-Python's anonymize_info: the file written does not depend on the time zone of the computer
     if (m_bUseMeasurementDateOffset) {
-        // Days are subtracted from the local date, keeping the local time of day like QDateTime::addDays
-        const std::int64_t wall = inSecs + utcOffset(inSecs);
-        return secsFromWall(wall - static_cast<std::int64_t>(m_iMeasurementDateOffset) * kSecsPerDay);
+        return inSecs - static_cast<std::int64_t>(m_iMeasurementDateOffset) * kSecsPerDay;
     }
     if (!isValidDate(m_dMeasurementDate)) {
         return 0;
     }
     const std::int64_t days = std::chrono::sys_days{m_dMeasurementDate}.time_since_epoch().count();
-    return secsFromWall(days * kSecsPerDay + 3600 + 60);
+    return days * kSecsPerDay + 3600 + 60;
 }
 
 //=============================================================================================================
@@ -789,6 +759,14 @@ void FiffAnonymizer::censorTag()
             printIfVerbose(std::string(field) + " changed: " + inStr + " -> " + outStr);
             break;
         }
+        case FIFF_UTC_OFFSET: {
+            // As MNE-Python's anonymize_info: the UTC offset tells where the measurement was made; it is not written
+            const std::string inStr(tagText());
+            setTagText(std::string());
+            m_bDropTag = true;
+            printIfVerbose("UTC offset removed: " + inStr);
+            break;
+        }
         case FIFF_MRI_PIXEL_DATA: {
             printIfVerbose("  ");
             printIfVerbose("Warning: The input fif file contains MRI data.");
@@ -840,6 +818,7 @@ void FiffAnonymizer::censorAndReportTag()
 
 void FiffAnonymizer::readTag()
 {
+    m_bDropTag = false;
     m_pTag = m_pInStream->read_tag(-1);
     if (!m_pTag) {
         // No FIFF file, or one that ends within a tag: nothing more is read

@@ -140,57 +140,20 @@ PathInfo fileInfo(const std::filesystem::path& path)
     return PathInfo{path};
 }
 
-/** Seconds since the epoch of a local date and time, as QDateTime(QDate, QTime, QTimeZone::LocalTime). */
-std::int64_t localSecs(int year, int month, int day, int hour, int minute, int second)
+/** Seconds since the epoch of a date and time in UTC. */
+std::int64_t utcSecs(int year, int month, int day, int hour, int minute, int second)
 {
-    std::tm tm{};
-    tm.tm_year = year - 1900;
-    tm.tm_mon = month - 1;
-    tm.tm_mday = day;
-    tm.tm_hour = hour;
-    tm.tm_min = minute;
-    tm.tm_sec = second;
-    tm.tm_isdst = -1;
-    return static_cast<std::int64_t>(std::mktime(&tm));
+    const std::chrono::sys_days date{std::chrono::year{year} / std::chrono::month{static_cast<unsigned>(month)} / std::chrono::day{static_cast<unsigned>(day)}};
+    return date.time_since_epoch().count() * 86400 + hour * 3600 + minute * 60 + second;
 }
 
-/** The local date and time of @p secs. */
-std::tm localTime(std::int64_t secs)
+/** The days from the UTC date of @p from to that of @p to. */
+std::int64_t utcDaysTo(std::int64_t from, std::int64_t to)
 {
-    const auto time = static_cast<std::time_t>(secs);
-    std::tm tm{};
-#ifdef _WIN32
-    // localtime_s() ends the process for a time before 1970 (the invalid parameter handler); such a time stays 1970
-    const std::time_t valid = time < 0 ? 0 : time;
-    localtime_s(&tm, &valid);
-#else
-    localtime_r(&time, &tm);
-#endif
-    return tm;
-}
-
-/** @p secs moved by @p days local days at the same local time of day, as QDateTime::addDays() in local time. */
-std::int64_t addLocalDays(std::int64_t secs, int days)
-{
-    std::tm tm = localTime(secs);
-    tm.tm_mday += days;
-    tm.tm_isdst = -1;
-    return static_cast<std::int64_t>(std::mktime(&tm));
-}
-
-/** The local date of @p secs as days since 1970-01-01. */
-std::int64_t localDay(std::int64_t secs)
-{
-    const std::tm tm = localTime(secs);
-    const std::chrono::sys_days day{std::chrono::year{tm.tm_year + 1900} / std::chrono::month{static_cast<unsigned>(tm.tm_mon + 1)} /
-                                    std::chrono::day{static_cast<unsigned>(tm.tm_mday)}};
-    return day.time_since_epoch().count();
-}
-
-/** The days from the local date of @p from to that of @p to, as QDateTime::daysTo(). */
-std::int64_t localDaysTo(std::int64_t from, std::int64_t to)
-{
-    return localDay(to) - localDay(from);
+    const auto day = [](std::int64_t secs) {
+        return secs >= 0 ? secs / 86400 : (secs - 86399) / 86400;
+    };
+    return day(to) - day(from);
 }
 
 /** The Julian day of a date, as QDate::toJulianDay(). */
@@ -503,14 +466,14 @@ private:
     void verifyTags(mne::FIFFStream& outStream,
                     std::string testArg = "blank");
     int mDaysToOffsetDates;
-    std::int64_t mDefaultMeasDate; /**< 2000-01-01 01:01:00 local time, in seconds since the epoch. */
+    std::int64_t mDefaultMeasDate; /**< 2000-01-01 01:01:00 UTC, in seconds since the epoch. */
 };
 
 //=============================================================================================================
 
 TestMneAnonymize::TestMneAnonymize()
 : mDaysToOffsetDates(35)
-, mDefaultMeasDate(localSecs(2000, 1, 1, 1, 1, 0))
+, mDefaultMeasDate(utcSecs(2000, 1, 1, 1, 1, 0))
 {
 }
 
@@ -742,7 +705,8 @@ void TestMneAnonymize::testCompactedAndSingleDashOptions()
 
 void TestMneAnonymize::testMeasurementDateOffsetAcrossDst()
 {
-    // Days are subtracted from the local date and keep the local time of day, as QDateTime::addDays does
+    // Days are subtracted in UTC, as MNE-Python's anonymize_info subtracts a timedelta: in a time zone with daylight
+    // saving time the date that results is the same as in UTC
     mne::TemporaryDirectory tempDir;
     const std::string sFileIn(copyInputTo(tempDir));
     MNE_VERIFY(!sFileIn.empty());
@@ -756,7 +720,7 @@ void TestMneAnonymize::testMeasurementDateOffsetAcrossDst()
     const std::optional<FIFFTag> inTag = firstTag(sFileIn, FIFF_MEAS_DATE);
     const std::optional<FIFFTag> outTag = firstTag(sFileOut, FIFF_MEAS_DATE);
     MNE_VERIFY(inTag && outTag);
-    const std::int64_t expected = addLocalDays(*inTag->to_int(), -days);
+    const std::int64_t expected = *inTag->to_int() - static_cast<std::int64_t>(days) * 86400;
     MNE_COMPARE(static_cast<std::int64_t>(*outTag->to_int()), expected);
 }
 
@@ -1089,15 +1053,16 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
             }
             case FIFF_MEAS_DATE: {
                 const std::int64_t inMeasDate = *pTag.to_int();
-                const std::int64_t originalDateInFile = localSecs(2002, 12, 3, 14, 1, 10);
+                // The measurement date of the sample data, 2002-12-03 19:01:10 UTC
+                const std::int64_t originalDateInFile = utcSecs(2002, 12, 3, 19, 1, 10);
 
                 Log::info("InMeasDate: {}", inMeasDate);
                 Log::info("originalDateInFile: {}", originalDateInFile);
-                Log::info("days in between: {}", localDaysTo(inMeasDate, originalDateInFile));
+                Log::info("days in between: {}", utcDaysTo(inMeasDate, originalDateInFile));
                 Log::info("days used as offset: {}", mDaysToOffsetDates);
 
                 if (testArg == "MeasDateOffset") {
-                    MNE_VERIFY(localDaysTo(inMeasDate, originalDateInFile) == mDaysToOffsetDates);
+                    MNE_VERIFY(utcDaysTo(inMeasDate, originalDateInFile) == mDaysToOffsetDates);
                 } else {
                     MNE_VERIFY(inMeasDate == mDefaultMeasDate);
                 }
@@ -1342,13 +1307,14 @@ void TestMneAnonymize::testMnePythonOracleDefault()
     MNE_COMPARE(expectedSubject["his_id"].to_std_string(), std::string("0"));
     MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), std::string("mne"));
     MNE_COMPARE(expectedSubject["middle_name"].to_std_string(), std::string("mne_anonymize"));
-    // ... sex, handedness, weight, height and the project only with --brute, and the UTC offset is kept
+    // ... sex, handedness, weight, height and the project only with --brute; the UTC offset is removed, as MNE-Python does
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{inputSubject["sex"].to_int()});
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{inputSubject["hand"].to_int()});
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(inputSubject["weight"].to_double())});
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{input["proj_id"].to_int()});
     MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), input["proj_name"].to_std_string());
-    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET), input["utc_offset"].to_std_string());
+    MNE_VERIFY(!input["utc_offset"].to_std_string().empty() && in->tag(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET) != nullptr);
+    MNE_VERIFY(out->tag(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET) == nullptr);
     MNE_VERIFY(expected["utc_offset"].is_null());
 }
 

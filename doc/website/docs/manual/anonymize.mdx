@@ -72,7 +72,7 @@ The inspector's **Options** are those of `mne_anonymize`; the fields follow ever
 
 | Option | In the window | On the command line | Default |
 |---|---|---|---|
-| Replace the measurement date by a date | *Measurement date* | `--md DDMMYYYY` | 2000-01-01 01:01:00 local time |
+| Replace the measurement date by a date | *Measurement date* | `--md DDMMYYYY` | 2000-01-01 01:01:00 UTC |
 | Shift the measurement date back by days | *Shift the measurement date*, *Days back* | `--mdo N` | off |
 | Replace the subject's birthday by a date | *Subject's birthday* | `--sb DDMMYYYY` | 2000-01-01 |
 | Shift the birthday back by days | *Shift the birthday*, *Days back* | `--sbo N` | off |
@@ -82,7 +82,9 @@ The inspector's **Options** are those of `mne_anonymize`; the fields follow ever
 
 Dates are given as YYYY-MM-DD (or as DDMMYYYY, like on the command line). A date that names no day, such as
 2001-02-31, is written as 0 and reported in the inspector. Shifting keeps the time of day and moves the dates of the
-file IDs, the helium info and the annotations with the measurement date. **Edit › Undo** (Ctrl+Z) takes a change of
+file IDs, the helium info and the annotations with the measurement date. Dates are in UTC, as in MNE-Python's
+`anonymize_info`, so a file anonymized on computers in different time zones is the same; the UTC offset of the
+measurement, which tells where it was made, is removed as MNE-Python removes it. **Edit › Undo** (Ctrl+Z) takes a change of
 the options back.
 
 ![Brute mode and shifted dates in Dark](/img/manual/auto/mne-anonymize/options.png)

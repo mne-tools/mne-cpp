@@ -44,12 +44,12 @@ MNE Anonymize can also be executed in command line mode. This is intended for us
 
 ## Modified FIFF *tags*
 
-It is important to remark that tags will not be deleted. The information in the tag will be substituted by other information, either specified by the user or defined in the application by default. This utility modifies the following `tags` from the fiff file:
+Tags are not deleted, with one exception: the UTC offset of the measurement (`FIFF_UTC_OFFSET`), which tells where it was made, is left out, as MNE-Python's `anonymize_info` leaves it out. The information in every other tag is substituted by other information, either specified by the user or defined in the application by default. Dates are written in UTC, so the output does not depend on the time zone of the computer. This utility modifies the following `tags` from the fiff file:
 
 | Tag | Description | Default Anonymization Value |
 |-----|-------------|-----------------------------|
-|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a measurement date and unique machine ID. The machine ID usually contains the hardware address of the primary LAN card. | 2000/01/01 01:01:00 (local time) and 00:00:00:00:00:00:00:00 |
-|`FIFF_MEAS_DATE`| The date of the measurement; also the date of the helium info and the `orig_time` of MNE-Python's annotations. | 2000/01/01 01:01:00 (local time), without fractions of a second |
+|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a measurement date and unique machine ID. The machine ID usually contains the hardware address of the primary LAN card. | 2000/01/01 01:01:00 UTC and 00:00:00:00:00:00:00:00 |
+|`FIFF_MEAS_DATE`| The date of the measurement; also the date of the helium info and the `orig_time` of MNE-Python's annotations. | 2000/01/01 01:01:00 UTC, without fractions of a second |
 |`FIFF_COMMENT` in the measurement block | Holds a (textual) description of the acquisition system. | 'mne_anonymize' |
 |`FIFF_EXPERIMENTER`| The experimenter's name. | 'mne_anonymize' |
 |`FIFF_SUBJ_ID`| The Subject ID. | 0 |
@@ -72,6 +72,7 @@ It is important to remark that tags will not be deleted. The information in the 
 |`FIFF_MNE_ENV_COMMAND_LINE` | The command used to create the file. | 'mne_anonymize' *mne_environment or brute mode only* |
 |`FIFF_DEVICE_SERIAL`, `FIFF_DEVICE_SITE` | Serial number and site of the acquisition device. | 'mne_anonymize' |
 |`FIFF_ORIG_FILE_GUID` | GUID of the original file in the helium info. | 'mne_anonymize' |
+|`FIFF_UTC_OFFSET` | The UTC offset of the measurement date (`+HH:MM`). | removed |
 
 | **Please note:** MNE Anonymize can also alter the measurement date or the subject's birthday date, by offsetting it some number of days before or after the date which is stored in the input file. |
 

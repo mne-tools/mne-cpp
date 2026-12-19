@@ -94,8 +94,8 @@ struct FiffAnonymizerCallbacks
  * @details The class is intentionally concieved as "not-smart" or restricted to the actual anonymization
  * process. It has several getters and setters, and a main anonymizer member method. Several member variable help
  * keep track of how the anonymization process should take place, but the anonymization flow is intended to be
- * taken care of by a controller. Dates are local dates and times, as the measurement and birthday dates in a FIFF
- * file are shown and replaced in the local time zone.
+ * taken care of by a controller. Dates are written in UTC, as MNE-Python's anonymize_info writes them, so the file
+ * written does not depend on the time zone of the computer; the UTC offset of the measurement is removed.
  *
  * @brief FiffAnonymizer class declaration.
  *
@@ -212,7 +212,7 @@ public:
     //=========================================================================================================
     /**
      * If found in the fiff file, the measurement date information will be overwritten with the date specified
-     * with this function, at 01:01:00 local time.
+     * with this function, at 01:01:00 UTC.
      *
      * @param[in] d     The desired measurement day; a date that is not ok() writes 0 seconds.
      */
@@ -221,7 +221,7 @@ public:
     //=========================================================================================================
     /**
      * If found in the fiff file, the measurement date information will be overwritten with the date specified
-     * with this function, at 01:01:00 local time.
+     * with this function, at 01:01:00 UTC.
      *
      * @param[in] s     The desired measurement day, as DDMMYYYY.
      */
@@ -339,7 +339,7 @@ public:
     //=========================================================================================================
     /**
      * Retrieve the value of Date to substitute the measuremnt date appearing in the file. The time is always
-     * 01:01:00 local time.
+     * 01:01:00 UTC.
      */
     std::chrono::year_month_day getMeasurementDate() const;
 
@@ -550,6 +550,7 @@ private:
     std::string m_sInName;                       /**< Name of the input stream. */
     std::string m_sOutName;                      /**< Name of the output stream. */
     bool m_bReadFailed = false;                  /**< A tag of the input could not be read. */
+    bool m_bDropTag = false;                     /**< The tag just read is not written, e.g. the UTC offset. */
 
     bool m_bVerboseMode;                /**< Verbosity mode enabler.*/
     bool m_bBruteMode;                  /**< Advanced anonymization. Anonymize also weight, height and some other fields.*/

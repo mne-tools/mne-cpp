@@ -12,13 +12,14 @@
 
 Runs the built ``mne_anonymize`` (the command line of MNE Anonymize, which runs the command ``anonymize.run`` of its
 window and of agents, so all three write the same bytes - ``test_anonymize_paths``) on test files with several
-options, in UTC, and reads every output with MNE-Python:
+options, in a time zone with daylight saving time (the dates it writes are UTC dates whatever the zone), and reads
+every output with MNE-Python:
 
 * MNE-Python reads the anonymized file without an error, and its data, channels, digitizer points, projectors and
   annotations' onsets equal those of the input (MNE Anonymize changes no measurement);
-* the identifying fields are gone: names, hospital ID, experimenter, description, device serial and site, the helium
-  info's file GUID and the MAC addresses of the file and measurement IDs;
-* the dates are what the options say: 2000-01-01 01:01:00 by default, a given date, or the input's shifted back by
+* the identifying fields are gone: names, hospital ID, experimenter, description, the UTC offset, device serial and
+  site, the helium info's file GUID and the MAC addresses of the file and measurement IDs;
+* the dates are what the options say: 2000-01-01 01:01:00 UTC by default, a given date, or the input's shifted back by
   whole days with the time of day kept; the birthday likewise;
 * brute mode clears the subject's sex, handedness, weight and height and the project's ID and name;
 * where the conventions overlap, the result equals ``mne.io.anonymize_info`` (``Raw.anonymize(daysback=N)``): with
@@ -121,6 +122,8 @@ def check_case(c: Checker, name: str, source: Path, out: Path, args: list[str]) 
         c.check(info_out["experimenter"] == DEFAULT_TEXT, f"{where}: experimenter replaced")
     if info_in["description"]:
         c.check(info_out["description"] == DEFAULT_TEXT, f"{where}: description replaced")
+    # As MNE-Python's anonymize_info: the UTC offset, which tells where the measurement was made, is removed
+    c.check(info_out.get("utc_offset") is None, f"{where}: UTC offset {info_in.get('utc_offset')!r} -> {info_out.get('utc_offset')!r}, expected None")
     device_in, device_out = info_in.get("device_info") or {}, info_out.get("device_info") or {}
     for key in ("serial", "site"):
         if key in device_in:
@@ -190,7 +193,8 @@ def main() -> int:
         print(f"error: {args.tool} is not built", file=sys.stderr)
         return 2
     args.work.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, TZ="UTC")
+    # In a time zone with daylight saving time: the dates written are UTC dates whatever the zone
+    env = dict(os.environ, TZ="CET-1CEST,M3.5.0,M10.5.0/3")
     checker = Checker()
     files = candidates()
     print(f"MNE-Python {mne.__version__}, {tool}")
