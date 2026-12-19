@@ -2162,7 +2162,8 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
                 form->add(std::move(entry));
                 // Whether it applies now, not when the commands were last read
                 const std::optional<CommandEntry> registered = m_application.registry().find(action);
-                form->set_enabled("action." + action, registered && (!registered->enabled || registered->enabled()));
+                form->set_enabled("action." + action, registered && (!registered->enabled || registered->enabled()),
+                                  action.ends_with(".browse") ? "Needs raw data: open a raw recording (-raw.fif)" : "Needs an opened file or subject");
             }
         }
         form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
