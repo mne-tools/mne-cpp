@@ -37,6 +37,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -274,7 +275,7 @@ struct AnalyzeEstimate
     double snr = 3.0;                           /**< The SNR it was computed with (lambda2 = 1 / SNR^2). */
     std::string inverse_id;                     /**< The file id of the inverse operator. */
     std::string evoked_id;                      /**< The file id of the evoked responses. */
-    std::string subject;                        /**< The subject whose cortex it lies on; empty for one read from files. @since 3.0.0 */
+    std::string subject;                        /**< The subject whose cortex it lies on, also of one read from files (as MNE-Python's stc.subject). @since 3.0.0 */
     bool normal = false;                        /**< Whether it is the component normal to the cortex (pick_ori="normal"), else the norm. @since 3.0.0 */
 };
 
@@ -381,6 +382,7 @@ public:
         std::string id;                                    /**< "f1", "f2", ... */
         std::shared_ptr<const AnalyzeFileContent> content; /**< What it holds. */
         std::string project;                               /**< The id of the project it came from; empty if opened alone. */
+        std::string subject;                               /**< The subject it belongs to: that of a source estimate (named by a -stc.h5 or given, an .stc names none), a head to MRI transform, a forward or inverse operator (the subject open when it opened, or the next one opened); empty when unknown or for files of no subject. @since 3.0.0 */
     };
 
     /**
@@ -448,7 +450,10 @@ public:
     //=========================================================================================================
     /**
      * Opens a FreeSurfer subject: its pial, white and inflated surfaces and the aparc parcellation of both
-     * hemispheres.
+     * hemispheres. What belongs to another subject is not shown on it (D45): the estimate of another subject goes
+     * (its file stays open; the Morph step morphs an estimate), the head to MRI transforms, forward and inverse
+     * operators and the coregistration of another subject are no longer used; subject_notes() says what went.
+     * Files opened before any subject belong to this one; an estimate file of this subject is shown.
      *
      * @param[in] subjects_dir  SUBJECTS_DIR.
      * @param[in] subject       The subject.
@@ -456,6 +461,18 @@ public:
      * @return Nothing, or why it does not open (NotFound without surfaces).
      */
     Expected<void> open_subject(const std::filesystem::path& subjects_dir, const std::string& subject);
+
+    /** @return What the last open_subject(), open_file() or set_file_subject() did not show or use, and why; one line each. @since 3.0.0 */
+    [[nodiscard]] const std::vector<std::string>& subject_notes() const
+    {
+        return m_subjectNotes;
+    }
+
+    /** @return A number that changes with every note of subject_notes(), so that each is told once. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t subject_notes_serial() const
+    {
+        return m_subjectNotesSerial;
+    }
 
     /** @return The subject. */
     [[nodiscard]] const AnalyzeSubject& subject() const
@@ -468,12 +485,32 @@ public:
      * Opens a file: reads it with the reader of its kind; a project opens every file it holds or names (a file
      * already open stays open once), a source estimate of one hemisphere the other one too.
      *
-     * @param[in] path  The file.
-     * @param[in] kind  Its kind; Unknown to find it.
+     * An estimate is shown when it belongs to the subject open (or none is open): a -stc.h5 names its subject, an
+     * .stc does not, so it waits for @p subject or set_file_subject(), as MNE-Python's stc.plot() needs a subject;
+     * subject_notes() says why one is not shown.
+     *
+     * @param[in] path      The file.
+     * @param[in] kind      Its kind; Unknown to find it.
+     * @param[in] subject   The subject it belongs to (File::subject); empty to take it from the file or, for a
+     *                      transform or an operator, the subject open. A -stc.h5 of another subject is refused.
      *
      * @return The ids of the opened files, the file itself first; or why it does not open.
      */
-    Expected<std::vector<std::string>> open_file(const std::filesystem::path& path, AnalyzeFileKind kind = AnalyzeFileKind::Unknown);
+    Expected<std::vector<std::string>> open_file(const std::filesystem::path& path, AnalyzeFileKind kind = AnalyzeFileKind::Unknown, const std::string& subject = {});
+
+    /**
+     * Names the subject an opened file belongs to: a source estimate read from an .stc (with the other hemisphere's
+     * file), a head to MRI transform or an operator. An estimate of the subject open is shown.
+     *
+     * @param[in] id        The file.
+     * @param[in] subject   The subject.
+     *
+     * @return Nothing, or why not: NotFound without the file, InvalidArgument for an estimate whose vertices are not
+     *         of the subject open or of a -stc.h5 that names another subject.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> set_file_subject(const std::string& id, const std::string& subject);
 
     /** @param[in] id   A file. @return Whether it was open. */
     bool close_file(const std::string& id);
@@ -492,6 +529,16 @@ public:
 
     /** @param[in] kind  A kind. @return The file of that kind opened last, or nullptr. */
     [[nodiscard]] const File* latest(AnalyzeFileKind kind) const;
+
+    /**
+     * @param[in] kind  A kind.
+     *
+     * @return The file of that kind opened last that belongs to the subject open (or to no subject while none is
+     *         open), or nullptr: a head to MRI transform of another subject places nothing on this one.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] const File* latest_of_subject(AnalyzeFileKind kind) const;
 
     /** @param[in] id   The file the file inspector shows. @return Whether it is open. */
     bool select_file(const std::string& id);
@@ -842,7 +889,9 @@ public:
 private:
     void notify(Change change);
     void swap_morph_sides();
-    std::string add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project);
+    std::string add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project, const std::string& subject);
+    [[nodiscard]] std::string subject_of(const AnalyzeFileContent& content, const std::string& given) const;
+    void add_subject_note(std::string note);
     Expected<void> load_estimate_files(const File& file);
     Expected<void> show_estimate_files(AnalyzeEstimate estimate);
     [[nodiscard]] std::string label_of(int hemisphere, int vertex) const;
@@ -865,6 +914,8 @@ private:
     int m_nextFile = 1;
     std::map<int, std::function<void(Change)>> m_listeners;
     int m_nextListener = 1;
+    std::vector<std::string> m_subjectNotes; // what the last change of subject or file did not show, and why
+    std::uint64_t m_subjectNotesSerial = 0;
     mutable std::optional<std::tuple<const double*, bool, std::array<double, 3>>> m_autoThresholds; // the automatic thresholds of the estimate's data, one- or two-sided
     mutable std::shared_ptr<const MRIVolume> m_t1;
     mutable std::filesystem::path m_t1Path;

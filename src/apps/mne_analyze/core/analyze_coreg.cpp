@@ -811,7 +811,7 @@ void AnalyzeCommands::register_coreg_commands()
     add_coreg(std::move(fromTrans), "Start from a transform", [this](const JSONObject& params, AnalyzeCoregistration& coreg) -> Outcome {
         std::filesystem::path file = path_from_utf8(params["file"].to_std_string());
         if (file.empty()) {
-            if (const AnalyzeSession::File* trans = m_session.latest(AnalyzeFileKind::Transform)) {
+            if (const AnalyzeSession::File* trans = m_session.latest_of_subject(AnalyzeFileKind::Transform)) {
                 file = trans->content->path;
             }
         }

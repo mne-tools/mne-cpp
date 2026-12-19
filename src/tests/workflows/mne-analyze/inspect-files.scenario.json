@@ -401,10 +401,11 @@
     },
     {
       "id": "open-estimate",
-      "goal": "Open a source estimate, both hemispheres",
+      "goal": "Open a source estimate, both hemispheres, of the sample subject (an .stc does not name its subject)",
       "command": "analyze.file.open",
       "params": {
-        "file": "${data:estimate}"
+        "file": "${data:estimate}",
+        "subject": "sample"
       },
       "budget_s": 60,
       "expect": [

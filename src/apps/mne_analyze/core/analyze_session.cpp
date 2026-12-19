@@ -506,19 +506,50 @@ Expected<void> AnalyzeSession::open_subject(const std::filesystem::path& subject
     if (!opened) {
         return std::unexpected(opened.error());
     }
+    const std::string previous = m_subject.name;
     m_subject = std::move(*opened);
+    const std::string& name = m_subject.name;
+    m_subjectNotes.clear();
     m_t1.reset();
     m_t1Path.clear();
     m_morphOther.reset();
     m_morphShown = false;
-    // An estimate on another subject's cortex is not shown on this one (D45)
-    const bool otherCortex = m_estimate && !m_estimate->subject.empty() && m_estimate->subject != m_subject.name;
+    // What was opened before any subject belongs to this one; what belongs to another is not used on it (D45)
+    for (File& f : m_files) {
+        const AnalyzeFileKind kind = f.content->kind;
+        const bool placing = kind == AnalyzeFileKind::Transform || kind == AnalyzeFileKind::Forward || kind == AnalyzeFileKind::Inverse;
+        if (placing && f.subject.empty()) {
+            f.subject = name;
+        } else if (placing && f.subject != name) {
+            add_subject_note(std::format("{} belongs to {}: not used for {}", utf8_from_path(f.content->path.filename()), f.subject, name));
+        }
+    }
+    // The coregistration fits the scalp of the subject it was made for
+    if (!previous.empty() && previous != name && (m_coreg.active() || m_coreg.transform || m_coreg.mri_fiducials)) {
+        m_coreg = AnalyzeCoregistration();
+        add_subject_note(std::format("The coregistration of {} is reset for {}", previous, name));
+        notify(Change::Coregistration);
+    }
+    // An estimate on another subject's cortex is not shown on this one; the Morph step morphs it
+    const bool otherCortex = m_estimate && m_estimate->subject != name;
     if (otherCortex) {
+        add_subject_note(std::format("The {} estimate of {} is not drawn on {}: morph it (Morph step) or open {} again",
+                                     m_estimate->method == "file" ? utf8_from_path(m_estimate->files[0].empty() ? m_estimate->files[1].filename() : m_estimate->files[0].filename())
+                                                                  : m_estimate->method,
+                                     m_estimate->subject, name, m_estimate->subject));
         m_estimate.reset();
         m_labels.reset();
         m_network.reset();
     }
     notify(Change::Subject);
+    // An estimate file of this subject shows
+    if (!m_estimate) {
+        for (auto it = m_files.rbegin(); it != m_files.rend(); ++it) {
+            if (it->content->kind == AnalyzeFileKind::SourceEstimate && it->subject == name && load_estimate_files(*it)) {
+                return {};
+            }
+        }
+    }
     if (otherCortex) {
         notify(Change::Estimate);
         notify(Change::Labels);
@@ -528,10 +559,11 @@ Expected<void> AnalyzeSession::open_subject(const std::filesystem::path& subject
 
 //=============================================================================================================
 
-std::string AnalyzeSession::add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project)
+std::string AnalyzeSession::add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project, const std::string& subject)
 {
     File file;
     file.id = std::format("f{}", m_nextFile++);
+    file.subject = subject_of(*content, subject);
     file.content = std::move(content);
     file.project = project;
     m_files.push_back(file);
@@ -540,16 +572,51 @@ std::string AnalyzeSession::add_file(std::shared_ptr<const AnalyzeFileContent> c
 
 //=============================================================================================================
 
-Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesystem::path& path, AnalyzeFileKind kind)
+void AnalyzeSession::add_subject_note(std::string note)
 {
-    // A file opened again replaces the one open
+    m_subjectNotes.push_back(std::move(note));
+    ++m_subjectNotesSerial;
+}
+
+//=============================================================================================================
+
+std::string AnalyzeSession::subject_of(const AnalyzeFileContent& content, const std::string& given) const
+{
+    switch (content.kind) {
+        case AnalyzeFileKind::SourceEstimate:
+            // As MNE-Python's stc.subject: named by a -stc.h5, given, or unknown (an .stc names none)
+            if (content.estimate && !content.estimate->subject.empty()) {
+                return content.estimate->subject;
+            }
+            return given;
+        case AnalyzeFileKind::Transform:
+        case AnalyzeFileKind::Forward:
+        case AnalyzeFileKind::Inverse:
+            return given.empty() ? m_subject.name : given;
+        default:
+            return {};
+    }
+}
+
+//=============================================================================================================
+
+Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesystem::path& path, AnalyzeFileKind kind, const std::string& subject)
+{
+    m_subjectNotes.clear();
+    // A file opened again replaces the one open; a subject given names it
     std::error_code error;
     const std::filesystem::path absolute = std::filesystem::absolute(path, error).lexically_normal();
     for (const File& open : m_files) {
         if (open.content->path == absolute && (kind == AnalyzeFileKind::Unknown || open.content->kind == kind)) {
-            m_selected = open.id;
+            const std::string id = open.id;
+            if (!subject.empty() && open.subject != subject) {
+                if (Expected<void> named = set_file_subject(id, subject); !named) {
+                    return std::unexpected(named.error());
+                }
+            }
+            m_selected = id;
             notify(Change::Selection);
-            return std::vector<std::string>{open.id};
+            return std::vector<std::string>{id};
         }
     }
     Expected<AnalyzeFileContent> read = read_analyze_file(absolute, kind);
@@ -557,7 +624,10 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
         return std::unexpected(read.error());
     }
     auto content = std::make_shared<const AnalyzeFileContent>(std::move(*read));
-    std::vector<std::string> ids{add_file(content, {})};
+    if (content->kind == AnalyzeFileKind::SourceEstimate && content->estimate && !content->estimate->subject.empty() && !subject.empty() && content->estimate->subject != subject) {
+        return fail(ErrorCode::InvalidArgument, "{} is an estimate of {}, not of {}", utf8_from_path(absolute.filename()), content->estimate->subject, subject);
+    }
+    std::vector<std::string> ids{add_file(content, {}, subject)};
     if (content->kind == AnalyzeFileKind::Project) {
         Project project = *content->project;
         std::vector<std::string> missing;
@@ -573,7 +643,7 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
                 part = read_analyze_file(member.path);
             }
             if (part) {
-                ids.push_back(add_file(std::make_shared<const AnalyzeFileContent>(std::move(*part)), ids.front()));
+                ids.push_back(add_file(std::make_shared<const AnalyzeFileContent>(std::move(*part)), ids.front(), subject));
             }
         }
     }
@@ -582,20 +652,29 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
         const bool partnerOpen = std::ranges::any_of(m_files, [&partner](const File& f) { return f.content->path == partner; });
         if (!partner.empty() && !partnerOpen && std::filesystem::exists(partner, error)) {
             if (Expected<AnalyzeFileContent> other = read_analyze_file(partner, AnalyzeFileKind::SourceEstimate)) {
-                ids.push_back(add_file(std::make_shared<const AnalyzeFileContent>(std::move(*other)), {}));
+                ids.push_back(add_file(std::make_shared<const AnalyzeFileContent>(std::move(*other)), {}, file(ids.front())->subject));
             }
         }
     }
     m_selected = ids.front();
     notify(Change::Files);
-    // An estimate read from files is shown as it opens; that of a project too
+    // An estimate read from files is shown as it opens, on its own subject; that of a project too
+    std::vector<std::filesystem::path> tried;
     for (const std::string& id : ids) {
         const File* opened = file(id);
-        if (opened != nullptr && opened->content->kind == AnalyzeFileKind::SourceEstimate) {
-            if (load_estimate_files(*opened)) {
+        // The other hemisphere's file is the same estimate
+        if (opened != nullptr && opened->content->kind == AnalyzeFileKind::SourceEstimate && std::ranges::find(tried, opened->content->path) == tried.end()) {
+            tried.push_back(analyze_stc_partner(opened->content->path));
+            const Expected<void> shown = load_estimate_files(*opened);
+            if (shown) {
                 break;
             }
+            add_subject_note(shown.error().what());
         }
+    }
+    // What was not drawn, for the window to say
+    if (!m_subjectNotes.empty()) {
+        notify(Change::Files);
     }
     return ids;
 }
@@ -606,6 +685,15 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
 {
     std::array<const File*, 2> halves{nullptr, nullptr};
     const int hemi = file.content->hemisphere;
+    const std::string name = utf8_from_path(file.content->path.filename());
+    // As MNE-Python's stc.plot(), an estimate needs its subject; it is drawn on that subject's cortex alone (D45)
+    if (file.subject.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{} names no subject (an .stc does not): it is not drawn until its subject is named (analyze.file.subject){}", name,
+                    m_subject.empty() ? std::string() : std::format(", e.g. {}", m_subject.name));
+    }
+    if (!m_subject.empty() && file.subject != m_subject.name) {
+        return fail(ErrorCode::InvalidArgument, "{} is an estimate of {}: not drawn on {}; open {} or morph it", name, file.subject, m_subject.name, file.subject);
+    }
     if (hemi < 0 && file.content->estimate && !file.content->estimate->spaceSizes.empty()) {
         // Every source space in one file (MNE-Python's -stc.h5): a surface estimate of both hemispheres is shown
         if (!analyze_is_cortical_pair(*file.content->estimate)) {
@@ -613,6 +701,7 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
         }
         AnalyzeEstimate estimate;
         estimate.method = "file";
+        estimate.subject = file.subject;
         estimate.files.at(0) = file.content->path;
         estimate.left_rows = file.content->estimate->spaceSizes.front();
         estimate.stc = *file.content->estimate;
@@ -630,6 +719,7 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
     }
     AnalyzeEstimate estimate;
     estimate.method = "file";
+    estimate.subject = file.subject;
     std::vector<VertexIndex> vertices;
     std::vector<const Eigen::MatrixXd*> blocks;
     Eigen::Index rows = 0;
@@ -667,6 +757,24 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
 
 Expected<void> AnalyzeSession::show_estimate_files(AnalyzeEstimate estimate)
 {
+    // Sources beyond the vertices of the subject's surfaces are not of this subject ([placement/source-off-mesh])
+    if (!m_subject.empty()) {
+        for (int hemi = 0; hemi < 2; ++hemi) {
+            const auto surface = m_subject.surfaces.find(hemi == 0 ? "lh_white" : "rh_white");
+            if (surface == m_subject.surfaces.end()) {
+                continue;
+            }
+            const Eigen::Index first = hemi == 0 ? 0 : estimate.left_rows;
+            const Eigen::Index last = hemi == 0 ? estimate.left_rows : static_cast<Eigen::Index>(estimate.stc.vertices.size());
+            for (Eigen::Index r = first; r < last; ++r) {
+                if (estimate.stc.vertices[static_cast<std::size_t>(r)].value() >= surface->second->rr().rows()) {
+                    return fail(ErrorCode::InvalidArgument, "{} the estimate's source at {} vertex {} is no vertex of {} ({} vertices): not drawn",
+                                placement_issue_tag(PlacementIssue::SourceOffMesh), hemi == 0 ? "lh" : "rh", estimate.stc.vertices[static_cast<std::size_t>(r)].value(), m_subject.name,
+                                surface->second->rr().rows());
+                }
+            }
+        }
+    }
     m_estimate = std::move(estimate);
     m_labels.reset();
     m_network.reset();
@@ -747,6 +855,63 @@ const AnalyzeSession::File* AnalyzeSession::latest(AnalyzeFileKind kind) const
         }
     }
     return nullptr;
+}
+
+//=============================================================================================================
+
+const AnalyzeSession::File* AnalyzeSession::latest_of_subject(AnalyzeFileKind kind) const
+{
+    for (auto it = m_files.rbegin(); it != m_files.rend(); ++it) {
+        if (it->content->kind == kind && (it->subject == m_subject.name || it->subject.empty())) {
+            return &*it;
+        }
+    }
+    return nullptr;
+}
+
+//=============================================================================================================
+
+Expected<void> AnalyzeSession::set_file_subject(const std::string& id, const std::string& subject)
+{
+    m_subjectNotes.clear();
+    const auto found = std::ranges::find(m_files, id, &File::id);
+    if (found == m_files.end()) {
+        return fail(ErrorCode::NotFound, "no file '{}' is open", id);
+    }
+    const AnalyzeFileContent& content = *found->content;
+    if (content.kind == AnalyzeFileKind::SourceEstimate && content.estimate && !content.estimate->subject.empty() && content.estimate->subject != subject) {
+        return fail(ErrorCode::InvalidArgument, "{} is an estimate of {}, not of {}", utf8_from_path(content.path.filename()), content.estimate->subject, subject);
+    }
+    found->subject = subject;
+    if (content.kind != AnalyzeFileKind::SourceEstimate) {
+        notify(Change::Files);
+        return {};
+    }
+    // The other hemisphere's file belongs to the same subject
+    const std::filesystem::path partner = analyze_stc_partner(content.path);
+    for (File& other : m_files) {
+        if (!partner.empty() && other.content->path == partner) {
+            other.subject = subject;
+        }
+    }
+    notify(Change::Files);
+    if (!m_subject.empty() && subject != m_subject.name) {
+        return {};
+    }
+    // Shown now that its subject is known, unless its sources are no vertices of it
+    const bool shownBefore = m_estimate && m_estimate->method == "file" && (m_estimate->files[0] == content.path || m_estimate->files[1] == content.path);
+    if (!shownBefore) {
+        if (Expected<void> shown = load_estimate_files(*found); !shown) {
+            found->subject.clear();
+            for (File& other : m_files) {
+                if (!partner.empty() && other.content->path == partner) {
+                    other.subject.clear();
+                }
+            }
+            return shown;
+        }
+    }
+    return {};
 }
 
 //=============================================================================================================
@@ -954,7 +1119,8 @@ bool AnalyzeSession::step_done(std::string_view step) const
     const std::map<std::string_view, AnalyzeFileKind> made = {
         {"forward", AnalyzeFileKind::Forward}, {"covariance", AnalyzeFileKind::Covariance}, {"inverse", AnalyzeFileKind::Inverse}};
     if (const auto kind = made.find(step); kind != made.end()) {
-        return latest(kind->second) != nullptr;
+        // An operator of another subject is not this subject's step done
+        return latest_of_subject(kind->second) != nullptr;
     }
     return (step == "results" && estimate() != nullptr) || (step == "labels" && label_courses() != nullptr) || (step == "morph" && !morph_other_subject().empty()) ||
         (step == "dipoles" && dipoles() != nullptr);
@@ -966,6 +1132,14 @@ void AnalyzeSession::exchange_estimate(EstimateState& state)
 {
     // The subject's own estimate lies on the side not shown while a morph is
     std::optional<AnalyzeEstimate>& own = m_morphShown && m_morphOther ? m_morphOther->second : m_estimate;
+    // An estimate of a subject closed since (undone after a change of subject) is not brought back onto another (D45)
+    const std::string& ownSubject = m_morphShown && m_morphOther ? m_morphOther->first.name : m_subject.name;
+    if (state.estimate && !ownSubject.empty() && state.estimate->subject != ownSubject) {
+        m_subjectNotes.clear();
+        add_subject_note(std::format("The {} estimate of {} is not drawn on {}", state.estimate->method, state.estimate->subject, ownSubject));
+        notify(Change::Files);
+        return;
+    }
     std::swap(own, state.estimate);
     std::swap(m_labels, state.labels);
     m_network.reset();
@@ -1584,13 +1758,14 @@ std::optional<Transform> AnalyzeSession::head_to_mri() const
     if (std::optional<Transform> coregistered = m_coreg.head_to_mri()) {
         return coregistered;
     }
-    if (const File* trans = latest(AnalyzeFileKind::Transform)) {
+    // A transform or operator of another subject places nothing on this one
+    if (const File* trans = latest_of_subject(AnalyzeFileKind::Transform)) {
         if (Expected<Transform> read = read_trans(trans->content->path, FIFFV_COORD_HEAD, FIFFV_COORD_MRI)) {
             return *read;
         }
     }
     for (const AnalyzeFileKind kind : {AnalyzeFileKind::Inverse, AnalyzeFileKind::Forward}) {
-        if (const File* operatorFile = latest(kind)) {
+        if (const File* operatorFile = latest_of_subject(kind)) {
             const Transform& mriHead = kind == AnalyzeFileKind::Inverse ? operatorFile->content->inverse->mri_head_t : operatorFile->content->forward->mri_head_t;
             if (mriHead.from == FIFFV_COORD_MRI && mriHead.to == FIFFV_COORD_HEAD) {
                 return mriHead.inverted();
@@ -1616,11 +1791,11 @@ std::string AnalyzeSession::head_to_mri_source() const
     if (m_coreg.transform) {
         return utf8_from_path(m_coreg.transform_file.filename());
     }
-    if (const File* trans = latest(AnalyzeFileKind::Transform)) {
+    if (const File* trans = latest_of_subject(AnalyzeFileKind::Transform)) {
         return utf8_from_path(trans->content->path.filename());
     }
     for (const AnalyzeFileKind kind : {AnalyzeFileKind::Inverse, AnalyzeFileKind::Forward}) {
-        if (const File* operatorFile = latest(kind)) {
+        if (const File* operatorFile = latest_of_subject(kind)) {
             const Transform& mriHead = kind == AnalyzeFileKind::Inverse ? operatorFile->content->inverse->mri_head_t : operatorFile->content->forward->mri_head_t;
             if (!mriHead.empty()) {
                 return utf8_from_path(operatorFile->content->path.filename());
@@ -1682,7 +1857,7 @@ JSONObject AnalyzeSession::to_json() const
     JSONArray fileList;
     for (const File& f : m_files) {
         if (f.project.empty()) {
-            fileList.append(JSONObject{{"path", utf8_from_path(f.content->path)}, {"kind", std::string(analyze_file_kind_name(f.content->kind))}});
+            fileList.append(JSONObject{{"path", utf8_from_path(f.content->path)}, {"kind", std::string(analyze_file_kind_name(f.content->kind))}, {"subject", f.subject}});
         }
     }
     JSONObject json{{"subject", JSONObject{{"subjects_dir", utf8_from_path(m_subject.subjects_dir)}, {"name", m_subject.name}}},
@@ -1744,7 +1919,7 @@ std::vector<std::string> AnalyzeSession::from_json(const JSONObject& json)
     for (const JSONValue& entry : json["files"].to_array(JSONArray())) {
         const std::string path = entry["path"].to_std_string();
         const AnalyzeFileKind kind = analyze_file_kind_from_name(entry["kind"].to_std_string()).value_or(AnalyzeFileKind::Unknown);
-        if (Expected<std::vector<std::string>> opened = open_file(path_from_utf8(path), kind); !opened) {
+        if (Expected<std::vector<std::string>> opened = open_file(path_from_utf8(path), kind, entry["subject"].to_std_string()); !opened) {
             problems.push_back(std::format("{}: {}", path, opened.error().what()));
         }
     }
@@ -1825,7 +2000,8 @@ JSONObject AnalyzeSession::status() const
                                    {"path", utf8_from_path(f.content->path)},
                                    {"name", utf8_from_path(f.content->path.filename())},
                                    {"kind", std::string(analyze_file_kind_name(f.content->kind))},
-                                   {"project", f.project}});
+                                   {"project", f.project},
+                                   {"subject", f.subject}});
     }
     JSONObject json{{"subject", JSONObject{{"subjects_dir", utf8_from_path(m_subject.subjects_dir)}, {"name", m_subject.name}, {"surfaces", static_cast<std::int64_t>(m_subject.surfaces.size())}, {"parcellation", m_subject.aparc[0] != nullptr || m_subject.aparc[1] != nullptr}}},
                     {"files", fileList},

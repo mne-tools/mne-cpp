@@ -84,6 +84,23 @@ std::optional<AnalyzeSubjectFolder> mne::analyze_subject_beside(const std::files
 
 //=============================================================================================================
 
+std::optional<AnalyzeSubjectFolder> mne::analyze_estimate_subject(const std::filesystem::path& file, const std::filesystem::path& subjects_dir)
+{
+    std::optional<AnalyzeSubjectFolder> beside = analyze_subject_beside(file, subjects_dir);
+    if (!beside) {
+        return std::nullopt;
+    }
+    const std::string name = utf8_from_path(file.filename());
+    if (const std::size_t end = name.find('_'); end != std::string::npos && name.substr(0, end) != beside->subject) {
+        if (std::optional<AnalyzeSubjectFolder> named = analyze_subject_folder(beside->subjects_dir / path_from_utf8(name.substr(0, end)))) {
+            return named;
+        }
+    }
+    return beside;
+}
+
+//=============================================================================================================
+
 AnalyzeCommandLine mne::analyze_command_line(std::span<char* const> arguments)
 {
     AnalyzeCommandLine line;

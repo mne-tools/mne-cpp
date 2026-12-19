@@ -423,6 +423,43 @@ bool AnalyzeWindow::run_ok(const std::string& id, const JSONObject& params)
 
 //=============================================================================================================
 
+void AnalyzeWindow::offer(const ToastMessage& toast, const std::string& command, const JSONObject& params)
+{
+    m_toastActions.insert_or_assign(toast.id, std::make_pair(command, params));
+    m_frame.shell().show_toast(toast);
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::tell_subject_notes()
+{
+    if (m_session.subject_notes_serial() == m_notesTold || m_session.subject_notes().empty()) {
+        return;
+    }
+    m_notesTold = m_session.subject_notes_serial();
+    std::string text;
+    for (const std::string& note : m_session.subject_notes()) {
+        text += (text.empty() ? "" : "; ") + note;
+    }
+    // An estimate whose subject is unknown is asked for: one click names the subject open
+    const auto& files = m_session.files();
+    const auto unnamed = std::find_if(files.rbegin(), files.rend(), [](const AnalyzeSession::File& f) { return f.content->kind == AnalyzeFileKind::SourceEstimate && f.subject.empty(); });
+    if (unnamed != files.rend() && !m_session.subject().empty() && m_session.estimate() == nullptr) {
+        ToastMessage toast;
+        toast.id = "analyze.file.subject";
+        toast.title = std::format("Which subject is {}?", utf8_from_path(unnamed->content->path.filename()));
+        toast.message = std::format("It names no subject. Is it an estimate of {}?", m_session.subject().name);
+        toast.severity = StatusSeverity::Warning;
+        toast.action_label = std::format("Draw on {}", m_session.subject().name);
+        toast.duration_ms = 0;
+        offer(toast, "analyze.file.subject", JSONObject{{"id", unnamed->id}, {"subject", m_session.subject().name}});
+        return;
+    }
+    m_frame.notify(m_session.subject().empty() ? std::string("Not drawn") : std::format("Not drawn on {}", m_session.subject().name), text, StatusSeverity::Warning);
+}
+
+//=============================================================================================================
+
 std::size_t AnalyzeWindow::open_paths(const std::vector<std::filesystem::path>& paths)
 {
     std::size_t opened = 0;
@@ -441,7 +478,15 @@ std::size_t AnalyzeWindow::open_paths(const std::vector<std::filesystem::path>& 
                 }
             }
         }
-        opened += run_ok("analyze.file.open", JSONObject{{"file", utf8_from_path(path)}}) ? 1 : 0;
+        // An estimate belongs to the subject it lies beside (an .stc names none), else its subject is asked for
+        JSONObject params{{"file", utf8_from_path(path)}};
+        if (const std::string name = utf8_from_path(path.filename()); name.ends_with(".stc") || name.ends_with("-stc.h5")) {
+            const char* subjects = std::getenv("SUBJECTS_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+            if (const std::optional<AnalyzeSubjectFolder> subject = analyze_estimate_subject(path, subjects != nullptr ? path_from_utf8(subjects) : std::filesystem::path())) {
+                params.insert("subject", subject->subject);
+            }
+        }
+        opened += run_ok("analyze.file.open", params) ? 1 : 0;
     }
     return opened;
 }
@@ -451,6 +496,16 @@ std::size_t AnalyzeWindow::open_paths(const std::vector<std::filesystem::path>& 
 bool AnalyzeWindow::chrome_command(const std::string& command)
 {
     if (m_profile.extension != nullptr && m_profile.extension->chrome_command(command)) {
+        return true;
+    }
+    if (command.starts_with("toast.action.")) {
+        const auto action = m_toastActions.find(command.substr(13));
+        if (action == m_toastActions.end()) {
+            return false;
+        }
+        const auto [id, params] = action->second;
+        m_toastActions.erase(action);
+        run(id, params);
         return true;
     }
     if (command.starts_with("step.")) {
@@ -508,6 +563,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
     switch (change) {
         case AnalyzeSession::Change::Subject:
         case AnalyzeSession::Change::Files:
+            tell_subject_notes();
             show_tiles(has_content());
             m_mriFigure->refresh();
             m_evokedFigure->refresh();

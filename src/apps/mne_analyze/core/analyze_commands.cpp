@@ -339,22 +339,70 @@ void AnalyzeCommands::register_file_commands()
                        "densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the file inspector and its view.",
         .kind = CommandKind::Dialog,
         .params = object_schema(JSONObject{{"file", JSONObject{{"type", "string"}, {"description", "The file."}}},
-                                           {"kind", enum_schema(kind_names(), "Its kind; auto finds it from its name and content.", "auto")}},
+                                           {"kind", enum_schema(kind_names(), "Its kind; auto finds it from its name and content.", "auto")},
+                                           {"subject", JSONObject{{"type", "string"}, {"default", ""}, {"description", "The subject a source estimate belongs to (an .stc does not name it; as MNE-Python's "
+                                                                                                                       "stc.subject), or a transform or operator; empty: named by the file, else unknown for "
+                                                                                                                       "an estimate (not drawn until analyze.file.subject names it) and the subject open for the "
+                                                                                                                       "others."}}}},
                                 {"file"}),
-        .result = result_schema("{\"ids\": [...], \"kind\"}: the opened files, a project's members after it"),
+        .result = result_schema("{\"ids\": [...], \"kind\", \"subject\", \"estimate_shown\", \"notes\"}: the opened files, a project's members after it; "
+                                "the subject of the first file and whether an estimate is shown; notes say what is not drawn and why"),
         .ui_hints = open_hints(),
         .effects = EffectConfigure,
         .examples = {JSONObject{{"file", "MEG/sample/sample_audvis-ave.fif"}}, JSONObject{{"file", "study.mna"}, {"kind", "project"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string kindName = std::string(params["kind"].to_string("auto"));
             const AnalyzeFileKind kind = analyze_file_kind_from_name(kindName).value_or(AnalyzeFileKind::Unknown);
-            Expected<std::vector<std::string>> opened = m_session.open_file(path_from_utf8(params["file"].to_std_string()), kind);
+            Expected<std::vector<std::string>> opened = m_session.open_file(path_from_utf8(params["file"].to_std_string()), kind, params["subject"].to_std_string());
             if (!opened) {
                 return std::unexpected(error_of(opened.error(), "analyze.file.open reads the kinds of analyze.file.inspect; give kind for a file named otherwise"));
             }
             const AnalyzeSession::File* first = m_session.file(opened->front());
+            const AnalyzeEstimate* shown = m_session.estimate();
+            const bool estimateShown = first != nullptr && shown != nullptr && shown->method == "file" &&
+                (shown->files[0] == first->content->path || shown->files[1] == first->content->path);
             return JSONValue(JSONObject{{"ids", JSONArray::from_string_list(*opened)},
-                                        {"kind", std::string(analyze_file_kind_name(first != nullptr ? first->content->kind : AnalyzeFileKind::Unknown))}});
+                                        {"kind", std::string(analyze_file_kind_name(first != nullptr ? first->content->kind : AnalyzeFileKind::Unknown))},
+                                        {"subject", first != nullptr ? first->subject : std::string()},
+                                        {"estimate_shown", estimateShown},
+                                        {"notes", JSONArray::from_string_list(m_session.subject_notes())}});
+        },
+    });
+    add(CommandEntry{
+        .id = "analyze.file.subject",
+        .label = "Name the subject of a file",
+        .group = "File",
+        .description = "Names the subject an opened file belongs to: a source estimate read from an .stc, which does not name it (as MNE-Python's "
+                       "stc.subject; the other hemisphere's file too), a head to MRI transform or an operator. An estimate is drawn and a transform used "
+                       "on its own subject's cortex alone; an estimate of the subject open shows, unless its sources are no vertices of that subject.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"default", ""}, {"description", "The file's id (analyze.files); empty for the estimate file opened last that names no subject."}}},
+                                           {"subject", JSONObject{{"type", "string"}, {"default", ""}, {"description", "The subject; empty for the subject open."}}}}),
+        .result = result_schema("{\"id\", \"subject\", \"estimate_shown\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"subject", "sample"}}, JSONObject{{"id", "f3"}, {"subject", "fsaverage"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            std::string id = params["id"].to_std_string();
+            if (id.empty()) {
+                const auto& files = m_session.files();
+                const auto unnamed = std::find_if(files.rbegin(), files.rend(), [](const AnalyzeSession::File& f) { return f.content->kind == AnalyzeFileKind::SourceEstimate && f.subject.empty(); });
+                if (unnamed == files.rend()) {
+                    return std::unexpected(CommandError{"not_found", "no estimate file without a subject is open", "give the file's id (analyze.files)"});
+                }
+                id = unnamed->id;
+            }
+            const std::string subject = params["subject"].to_std_string().empty() ? m_session.subject().name : params["subject"].to_std_string();
+            if (subject.empty()) {
+                return std::unexpected(CommandError{"invalid_params", "no subject is given and none is open", "give subject, or open it first (analyze.subject.open)"});
+            }
+            if (Expected<void> named = m_session.set_file_subject(id, subject); !named) {
+                return std::unexpected(error_of(named.error(), "an estimate is drawn on the cortex of its own subject; the Morph step morphs it to another"));
+            }
+            const AnalyzeEstimate* shown = m_session.estimate();
+            const AnalyzeSession::File* named = m_session.file(id);
+            const bool estimateShown = named != nullptr && shown != nullptr && shown->method == "file" &&
+                (shown->files[0] == named->content->path || shown->files[1] == named->content->path);
+            return JSONValue(JSONObject{{"id", id}, {"subject", subject}, {"estimate_shown", estimateShown}});
         },
     });
     add(CommandEntry{
@@ -440,12 +488,13 @@ void AnalyzeCommands::register_file_commands()
         .group = "File",
         .menu_path = "File/Open Subject\xE2\x80\xA6",
         .description = "Opens a FreeSurfer subject of SUBJECTS_DIR: its pial, white and inflated surfaces and the aparc parcellation; its T1 is read when the MRI "
-                       "viewer first shows it.",
+                       "viewer first shows it. What belongs to another subject is not used on it: the estimate of another subject is not drawn (the Morph step "
+                       "morphs it), its head to MRI transforms, operators and coregistration are not used; notes say what.",
         .kind = CommandKind::Dialog,
         .params = object_schema(JSONObject{{"subjects_dir", JSONObject{{"type", "string"}, {"description", "SUBJECTS_DIR, the folder of the subjects."}}},
                                            {"subject", JSONObject{{"type", "string"}, {"description", "The subject, a folder of SUBJECTS_DIR."}}}},
                                 {"subjects_dir", "subject"}),
-        .result = result_schema("{\"subject\", \"surfaces\", \"parcellation\"}"),
+        .result = result_schema("{\"subject\", \"surfaces\", \"parcellation\", \"notes\"}: notes say what of another subject is no longer drawn or used"),
         .effects = EffectConfigure,
         .examples = {JSONObject{{"subjects_dir", "MNE-sample-data/subjects"}, {"subject", "sample"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -455,7 +504,8 @@ void AnalyzeCommands::register_file_commands()
             const AnalyzeSubject& subject = m_session.subject();
             return JSONValue(JSONObject{{"subject", subject.name},
                                         {"surfaces", static_cast<std::int64_t>(subject.surfaces.size())},
-                                        {"parcellation", subject.aparc[0] != nullptr && subject.aparc[1] != nullptr}});
+                                        {"parcellation", subject.aparc[0] != nullptr && subject.aparc[1] != nullptr},
+                                        {"notes", JSONArray::from_string_list(m_session.subject_notes())}});
         },
     });
     CommandEntry sampleOpen{

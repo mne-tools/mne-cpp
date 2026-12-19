@@ -72,6 +72,22 @@ std::optional<AnalyzeSubjectFolder> analyze_subject_beside(const std::filesystem
 
 //=============================================================================================================
 /**
+ * Finds the subject a source estimate file (.stc, -stc.h5) belongs to by where it lies and its name, as MNE-Python's
+ * examples save them: an estimate morphed to another subject and saved beside the measurement starts with that
+ * subject's name ("fsaverage_audvis-meg-lh.stc" in MEG/sample is fsaverage's) when it is a subject of the same
+ * SUBJECTS_DIR; else analyze_subject_beside().
+ *
+ * @param[in] file          An estimate file.
+ * @param[in] subjects_dir  SUBJECTS_DIR to look in last; empty for none.
+ *
+ * @return The subject, or nothing if none is found.
+ *
+ * @since 3.0.0
+ */
+std::optional<AnalyzeSubjectFolder> analyze_estimate_subject(const std::filesystem::path& file, const std::filesystem::path& subjects_dir = {});
+
+//=============================================================================================================
+/**
  * @brief The command line of MNE Analyze or MNE Inspect split into what the shared frame reads and what the
  * application opens.
  *

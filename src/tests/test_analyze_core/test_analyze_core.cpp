@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include <analyze_anatomy.h>
+#include <analyze_command_line.h>
 #include <analyze_commands.h>
 #include <analyze_coreg.h>
 #include <analyze_file_content.h>
@@ -1084,16 +1085,80 @@ void test_estimate_parts()
 
 //=============================================================================================================
 
+/**
+ * An estimate belongs to its subject and is drawn on its cortex alone (AN-002): the sample estimate of the sample data
+ * (an .stc, named sample) peaks at lh vertex 70819 on the superior temporal gyrus as MNE-Python's stc.get_peak()
+ * finds it; with fsaverage opened it is no longer drawn or peaked (rather than drawn by sample's vertex numbers on
+ * fsaverage's cortex, where 70819 is precentral) and sample's head to MRI transform is not used; with sample opened
+ * again both come back. An estimate of another subject opened while sample is open is not drawn.
+ */
+void test_subject_change(const std::filesystem::path& dir)
+{
+    viz::Application application(analyze_application_description(), dir / "settings-subject");
+    AnalyzeSession session;
+    const AnalyzeCommands commands(application, session, data("MNE-sample-data"));
+    const std::filesystem::path subjects = data("MNE-sample-data") / "subjects";
+    const std::filesystem::path meg = data("MNE-sample-data") / "MEG" / "sample";
+    CHECK(application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(subjects)}, {"subject", "sample"}}).has_value());
+
+    // Opened without its subject: not drawn, the subject is asked for
+    const CommandOutcome unnamed = application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-lh.stc")}});
+    CHECK(unnamed && !(*unnamed)["estimate_shown"].to_bool(true) && (*unnamed)["subject"].to_std_string().empty() && session.estimate() == nullptr);
+    CHECK(unnamed && (*unnamed)["notes"].to_array(JSONArray()).size() == 1 && (*unnamed)["notes"].to_array().at(0).to_std_string().contains("analyze.file.subject"));
+    CHECK(application.run("analyze.results.peak").error().code == "not_found");
+    const CommandOutcome named = application.run("analyze.file.subject");
+    CHECK(named && (*named)["subject"].to_std_string() == "sample" && (*named)["estimate_shown"].to_bool(false) && session.estimate() != nullptr);
+    const CommandOutcome peak = application.run("analyze.results.peak");
+    CHECK(peak && (*peak)["hemisphere"].to_std_string() == "lh" && (*peak)["vertex"].to_integer() == 70819 && (*peak)["label"].to_std_string() == "superiortemporal");
+    CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis_raw-trans.fif")}}).has_value());
+    CHECK(session.head_to_mri() && session.head_to_mri_source() == "sample_audvis_raw-trans.fif");
+    const CommandOutcome status = application.run("analyze.files");
+    CHECK(status && (*status)["files"].to_array(JSONArray()).size() == 3 && (*status)["files"].to_array().at(2)["subject"].to_std_string() == "sample");
+
+    // fsaverage: neither the estimate nor the transform of sample is used on it
+    const CommandOutcome other = application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(subjects)}, {"subject", "fsaverage"}});
+    CHECK(other && session.subject().name == "fsaverage" && session.estimate() == nullptr);
+    const JSONArray notes = other ? (*other)["notes"].to_array(JSONArray()) : JSONArray();
+    for (const JSONValue& note : notes) {
+        std::printf("on fsaverage: %s\n", note.to_std_string().c_str());
+    }
+    CHECK(notes.size() == 2 && std::ranges::any_of(notes, [](const JSONValue& n) { return n.to_std_string().contains("sample_audvis_raw-trans.fif belongs to sample"); }) &&
+          std::ranges::any_of(notes, [](const JSONValue& n) { return n.to_std_string().contains("not drawn on fsaverage"); }));
+    CHECK(application.run("analyze.results.peak").error().code == "not_found");
+    CHECK(!session.head_to_mri() && session.head_to_mri_source().empty());
+    const CommandOutcome state = application.run("analyze.status");
+    CHECK(state && (*state)["head_to_mri"].to_std_string().empty() && !state->to_object().contains("estimate"));
+
+    // sample again: its estimate shows and its transform places the head again
+    CHECK(application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(subjects)}, {"subject", "sample"}}).has_value());
+    CHECK(session.estimate() != nullptr && session.estimate()->subject == "sample" && session.head_to_mri_source() == "sample_audvis_raw-trans.fif");
+    CHECK(session.peak() && session.peak()->vertex == 70819 && session.peak()->label == "superiortemporal");
+
+    // An estimate of fsaverage (named by its name beside the measurement, as the window finds it) is not drawn on sample
+    const std::optional<AnalyzeSubjectFolder> morphed = analyze_estimate_subject(meg / "fsaverage_audvis-meg-lh.stc");
+    CHECK(morphed && morphed->subject == "fsaverage" && analyze_estimate_subject(meg / "sample_audvis-meg-lh.stc")->subject == "sample");
+    const CommandOutcome foreign = application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "fsaverage_audvis-meg-lh.stc")}, {"subject", "fsaverage"}});
+    CHECK(foreign && !(*foreign)["estimate_shown"].to_bool(true) && (*foreign)["subject"].to_std_string() == "fsaverage");
+    CHECK(foreign && (*foreign)["notes"].to_array(JSONArray()).size() == 1 && (*foreign)["notes"].to_array().at(0).to_std_string().contains("is an estimate of fsaverage"));
+    CHECK(session.estimate() != nullptr && session.estimate()->subject == "sample");
+}
+
 /** A source estimate from files opens with its other hemisphere and peaks on it; the sample data is not needed. */
 void test_estimate_files()
 {
     AnalyzeSession session;
     CHECK(session.open_subject(data("mne-cpp-test-data/subjects"), "sample").has_value());
     CHECK(session.subject().surfaces.contains("lh_white") && session.subject().aparc[0] != nullptr);
+    // An .stc names no subject: as for MNE-Python's stc.plot() it needs one, so it is not drawn until it is named
     Expected<std::vector<std::string>> opened = session.open_file(data("mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc"));
-    CHECK(opened && opened->size() == 2);
+    CHECK(opened && opened->size() == 2 && session.estimate() == nullptr && !session.peak());
+    CHECK(session.subject_notes().size() == 1 && session.subject_notes().front().contains("names no subject"));
+    CHECK(opened && session.file(opened->back()) != nullptr && session.file(opened->back())->subject.empty());
+    CHECK(opened && session.set_file_subject(opened->front(), "sample").has_value());
+    // Named, both hemispheres' files belong to it
+    CHECK(opened && session.file(opened->back()) != nullptr && session.file(opened->back())->subject == "sample");
     const AnalyzeEstimate* estimate = session.estimate();
-    CHECK(estimate != nullptr && estimate->method == "file" && estimate->left_rows == 3732 && estimate->stc.data.rows() == 3732 + 3766);
+    CHECK(estimate != nullptr && estimate->method == "file" && estimate->subject == "sample" && estimate->left_rows == 3732 && estimate->stc.data.rows() == 3732 + 3766);
     const std::optional<AnalyzePeak> peak = session.peak();
     CHECK(peak && peak->label != "unknown" && peak->time >= 0.0);
     // The same file again is the open one
@@ -1283,6 +1348,7 @@ int main()
     test_hdf5_files(dir.path());
     test_estimate_parts();
     test_sample(dir.path());
+    test_subject_change(dir.path());
     test_bem_on_mri();
     test_anatomy(dir.path());
     if (g_failures > 0) {

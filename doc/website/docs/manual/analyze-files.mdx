@@ -26,7 +26,7 @@ inspector then shows
 | Forward solution | `-fwd.fif` | Sources, channels, orientation, coordinate frame, clustering | File inspector; its head to MRI transform places head coordinates |
 | Inverse operator | `-inv.fif` | Channels, sources, orientation, coordinate frame, methods, its MRI to head transform | Results: source estimates |
 | Source spaces | `-src.fif` | Hemispheres with their used and all vertices | Source space in the brain (MRI coordinates) |
-| Source estimate | `-lh.stc`, `-rh.stc`, MNE-Python's `-stc.h5` | Hemisphere (both of an `-stc.h5`) or source spaces, subject, sources, samples, time, values | The estimate on the cortex; the other hemisphere opens with it; volume, mixed and vector estimates in the file inspector |
+| Source estimate | `-lh.stc`, `-rh.stc`, MNE-Python's `-stc.h5` | Hemisphere (both of an `-stc.h5`) or source spaces, subject, sources, samples, time, values | The estimate on the cortex of its own subject; the other hemisphere opens with it; volume, mixed and vector estimates in the file inspector |
 | Time-frequency power | MNE-Python's `-tfr.h5` (`tfr.save`, `write_tfrs`) | Conditions or epochs with their method, averages, frequencies and times; the measurement info as for raw data | File inspector |
 | Power spectrum | MNE-Python's `-spectrum.h5` | Method, the data it was computed from, epochs, frequencies; the measurement info | File inspector |
 | Cross-spectral density | MNE-Python's `-csd.h5` | Channels, frequencies and bins, time, FFT length, projectors | File inspector |
@@ -46,6 +46,15 @@ inspector then shows
 
 A FIFF file of another kind opens too, with its structure and the facts every file has (name, size). [MNE Inspect](inspect.mdx)
 opens the same kinds in the same views, read-only, as the quick viewer.
+
+A source estimate, a head to MRI transform and a forward or inverse operator belong to a subject and are drawn or used
+on that subject alone, as MNE-Python's `stc.plot()` needs the estimate's subject. An `-stc.h5` names its subject; an
+`.stc` does not: opened beside its subject's measurement (`MEG/<subject>/`, or named after it, as
+`fsaverage_audvis-meg-lh.stc`) it belongs to that subject, else MNE Analyze asks which subject it is (one click names the
+subject open; `analyze.file.subject` names any). A transform or operator belongs to the subject open when it opens, or
+to the next one opened. When another subject is opened, the estimate, transforms, operators and coregistration of the
+previous one are no longer drawn or used, and a notice says which; opening that subject again brings them back. The
+Morph step morphs an estimate to another subject.
 
 A view without content says what it shows and how to fill it: the brain without a subject, the MRI without a volume,
 the evoked responses without an `-ave.fif`, a layer that is hidden. The opened files are listed by kind in the

@@ -191,9 +191,10 @@ void TestAnalyzeView::testEstimatesSwitch()
     viz::Application application(analyze_application_description());
     AnalyzeSession session;
     const AnalyzeCommands commands(application, session);
-    MNE_VERIFY(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(first)}}).has_value());
+    // An .stc names no subject: these are the sample subject's, as the window finds them beside the measurement
+    MNE_VERIFY(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(first)}, {"subject", "sample"}}).has_value());
     const std::string firstId = session.files().front().id;
-    MNE_VERIFY(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(second)}}).has_value());
+    MNE_VERIFY(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(second)}, {"subject", "sample"}}).has_value());
     const auto shows = [&session](const std::filesystem::path& file) {
         return session.estimate() != nullptr && session.estimate()->files[0].filename() == file.filename() && !session.estimate()->files[1].empty();
     };

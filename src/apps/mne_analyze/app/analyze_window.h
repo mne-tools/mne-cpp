@@ -32,11 +32,13 @@
 //=============================================================================================================
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -287,6 +289,8 @@ public:
 
 private:
     bool run_ok(const std::string& id, const JSONObject& params = {});
+    void offer(const viz::ToastMessage& toast, const std::string& command, const JSONObject& params);
+    void tell_subject_notes();
     void on_change(AnalyzeSession::Change change);
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
@@ -367,7 +371,9 @@ private:
     std::unique_ptr<viz::FormView> m_stepFormView;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true); /**< Tells the frames of a movie job whether the window is still there. */
     std::optional<JSONObject> m_lastMovie;
-    std::optional<JSONObject> m_lastCovariance; /**< The result of the last analyze.covariance.compute, for its estimator. */
+    std::map<std::string, std::pair<std::string, JSONObject>> m_toastActions; /**< The command and parameters of the action of each toast shown, by toast id. */
+    std::uint64_t m_notesTold = 0;                                            /**< The AnalyzeSession::subject_notes_serial() of the notes told. */
+    std::optional<JSONObject> m_lastCovariance;                               /**< The result of the last analyze.covariance.compute, for its estimator. */
     std::string m_pickFiducial;
     std::optional<viz::JobStatus> m_job;
     std::map<std::string, viz::JobStatus> m_stepJobs;
