@@ -934,7 +934,7 @@ void TestInspectLibrary::libraryWindow()
 
     // The filter bar in the rail's panel lists through inspect.library.list, and shows a filter set elsewhere
     MNE_VERIFY(window->chrome_command("rail.library"));
-    MNE_COMPARE(frame.shell().side_panel_title(), std::string("Library"));
+    MNE_COMPARE(frame.shell().side_panel_title(), std::string("Library filters"));
     MNE_VERIFY(view->filters().set_value("subject", std::string("01")));
     pump();
     MNE_COMPARE(session.listed().size(), std::size_t{3});
