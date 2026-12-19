@@ -26,9 +26,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <set>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -272,6 +274,9 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     // Closing, opening another recording and changing the open file ask first
     frame.set_command_guard([this](const std::string& id, const JSONObject& params) { return !ask_first(id, params); });
     frame.set_unsaved_handler([this]() { return unsaved_rows(); });
+    // A recording dropped on the window opens as with File > Open Raw Data
+    frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { run("browse.open", JSONObject{{"file", utf8_from_path(files.front())}}); },
+                           "sample_audvis_raw.fif");
     frame.set_save_handler([this]() { run("browse.step", JSONObject{{"step", "save"}}); });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     m_listener = session.add_listener([this](BrowseSession::Change change) { on_change(change); });

@@ -47,6 +47,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <utility>
@@ -467,6 +468,25 @@ CommandOutcome WindowEndpoint::on_window(const std::function<CommandOutcome()>& 
         return std::unexpected(CommandError{"timeout", "the window did not answer in time", "the window updates while its host runs; is it frozen or closed?"});
     }
     return future.get();
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::set_example_tile(const std::string& tile)
+{
+    const std::vector<std::pair<const char*, std::vector<JSONObject>>> examples{
+        {"ui.inspect", {JSONObject{}, JSONObject{{"tile", tile}}}},
+        {"ui.screenshot", {JSONObject{{"tile", tile}, {"width", 800}, {"height", 600}}}},
+        {"ui.tiles.hide", {JSONObject{{"tile", tile}}}},
+        {"ui.tiles.show", {JSONObject{{"tile", tile}}}},
+        {"ui.tiles.undock", {JSONObject{{"tile", tile}}}},
+        {"ui.tiles.dock", {JSONObject{{"tile", tile}}}}};
+    for (const auto& [id, list] : examples) {
+        if (std::optional<CommandEntry> entry = m_registry.find(id)) {
+            entry->examples = list;
+            static_cast<void>(m_registry.add(std::move(*entry), true));
+        }
+    }
 }
 
 //=============================================================================================================

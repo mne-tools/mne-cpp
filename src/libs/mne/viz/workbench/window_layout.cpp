@@ -898,6 +898,13 @@ bool WindowLayout::has_base() const noexcept
 
 //=============================================================================================================
 
+const std::optional<TileLayout>& WindowLayout::base() const noexcept
+{
+    return m_base;
+}
+
+//=============================================================================================================
+
 const std::string& WindowLayout::step() const noexcept
 {
     return m_step;

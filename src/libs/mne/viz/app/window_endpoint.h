@@ -167,6 +167,17 @@ public:
     std::expected<JSONValue, CommandError> on_window(const std::function<std::expected<JSONValue, CommandError>()>& task,
                                                      std::chrono::milliseconds timeout = std::chrono::seconds(20));
 
+    //=========================================================================================================
+    /**
+     * Makes the examples of the commands that name a tile (ui.inspect, ui.screenshot, ui.tiles.*) name a tile of
+     * this window, so that every example of the registry works in the application.
+     *
+     * @param[in] tile      The id of a tile of the window.
+     *
+     * @since 3.0.0
+     */
+    void set_example_tile(const std::string& tile);
+
 private:
     void register_commands();
 

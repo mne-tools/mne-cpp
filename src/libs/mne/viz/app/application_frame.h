@@ -114,6 +114,17 @@ public:
 
     //=========================================================================================================
     /**
+     * Makes the examples of the commands that name a tile or a layout (ui.inspect, ui.screenshot, ui.tiles.*,
+     * view.focus, view.maximise, view.layout) name the application's first tile and the layout of its tiles, so that
+     * every example of the registry works in the application. start() calls it once the application added its tiles,
+     * and the export of the registry (--registry-json) after the application's setup.
+     *
+     * @since 3.0.0
+     */
+    void set_examples_of_tiles();
+
+    //=========================================================================================================
+    /**
      * Adds a view of the application as a tile; without a base layout of the application's steps
      * (WindowLayout::set_base()) the layout of the tiles when the frame starts is what ui.layout.reset restores.
      *
@@ -154,10 +165,12 @@ public:
     /**
      * @param[in] handler   Opens the files the user drops on the window (or ui.drop drops), e.g. with the
      *                      application's command that opens a file; empty: the window takes no drops.
+     * @param[in] example   A file the window opens when it is dropped, e.g. "sample_audvis_raw.fif": the example of
+     *                      ui.drop in the registry; empty keeps the example.
      *
      * @since 3.0.0
      */
-    void set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler);
+    void set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler, const std::string& example = {});
 
     //=========================================================================================================
     /**

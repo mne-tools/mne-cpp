@@ -151,6 +151,9 @@ public:
     /** @return Whether a base layout was set. @since 3.0.0 */
     [[nodiscard]] bool has_base() const noexcept;
 
+    /** @return The base layout; none if none was set. @since 3.0.0 */
+    [[nodiscard]] const std::optional<TileLayout>& base() const noexcept;
+
     //=========================================================================================================
     /**
      * Shows a step: the person's layout of it, else its declaration on the base layout, and its side panel as the

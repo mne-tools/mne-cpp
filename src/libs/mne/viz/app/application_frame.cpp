@@ -37,7 +37,10 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -267,9 +270,15 @@ void ApplicationFrame::set_chrome_handler(std::function<bool(const std::string& 
 
 //=============================================================================================================
 
-void ApplicationFrame::set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler)
+void ApplicationFrame::set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler, const std::string& example)
 {
     m_dropHandler = std::move(handler);
+    if (!example.empty()) {
+        if (std::optional<CommandEntry> entry = m_application.registry().find("ui.drop")) {
+            entry->examples = {JSONObject{{"files", JSONArray{example}}}};
+            static_cast<void>(m_application.registry().add(std::move(*entry), true));
+        }
+    }
 }
 
 //=============================================================================================================
@@ -455,12 +464,41 @@ void ApplicationFrame::set_host(ApplicationHostHooks hooks)
 
 //=============================================================================================================
 
+void ApplicationFrame::set_examples_of_tiles()
+{
+    // The examples of the commands that name a tile or a layout are this application's: its first tile and the layout
+    // of its tiles, or of those it shows later (its base layout, e.g. MNE Browse's once a recording is open)
+    std::vector<std::string> tiles = m_workspace.tile_ids();
+    JSONObject layout = layout_json();
+    if (tiles.empty() && m_windowLayout.base()) {
+        tiles = m_windowLayout.base()->tiles();
+        layout = JSONDocument::from_json(m_windowLayout.base()->to_json()).object();
+    }
+    if (tiles.empty()) {
+        return;
+    }
+    CommandRegistry& registry = m_application.registry();
+    const auto set_examples = [&registry](const char* command, std::vector<JSONObject> examples) {
+        if (std::optional<CommandEntry> entry = registry.find(command)) {
+            entry->examples = std::move(examples);
+            static_cast<void>(registry.add(std::move(*entry), true));
+        }
+    };
+    m_endpoint->set_example_tile(tiles.front());
+    set_examples("view.focus", {JSONObject{{"tile", tiles.front()}}});
+    set_examples("view.maximise", {JSONObject{{"tile", tiles.front()}}});
+    set_examples("view.layout", {JSONObject{{"layout", layout}}});
+}
+
+//=============================================================================================================
+
 void ApplicationFrame::start()
 {
     if (m_started) {
         return;
     }
     m_started = true;
+    set_examples_of_tiles();
     if (!m_windowLayout.has_base()) {
         m_windowLayout.set_base(m_workspace.layout());
     }

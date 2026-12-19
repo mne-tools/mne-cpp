@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <optional>
@@ -35,6 +36,7 @@
 #include <system_error>
 #include <utility>
 #include <variant>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -205,6 +207,9 @@ DigitizeWindow::DigitizeWindow(ApplicationFrame& frame, Application& application
 
     frame.set_chrome_handler([this](const std::string& command) { return chrome_command(command); });
     frame.set_inspect_handler([this]() { return inspect(); });
+    // A file dropped on the window gives its digitization, as File > Use Digitization of File
+    frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { run("digitize.load", JSONObject{{"file", utf8_from_path(files.front())}}); },
+                           "sub-01-dig.fif");
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     // The Fastrak is read in every frame; its stylus button takes points
     frame.set_frame_handler([this](std::int64_t) {

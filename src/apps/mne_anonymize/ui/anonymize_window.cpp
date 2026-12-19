@@ -27,12 +27,14 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <optional>
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -241,6 +243,16 @@ AnonymizeWindow::AnonymizeWindow(ApplicationFrame& frame, Application& applicati
 
     frame.set_chrome_handler([this](const std::string& command) { return chrome_command(command); });
     frame.set_inspect_handler([this]() { return inspect(); });
+    // FIFF files dropped on the window open as with File > Open FIFF Files
+    frame.set_drop_handler(
+        [this](const std::vector<std::filesystem::path>& files) {
+            JSONArray more;
+            for (std::size_t i = 1; i < files.size(); ++i) {
+                more.append(utf8_from_path(files[i]));
+            }
+            run("anonymize.open", JSONObject{{"file", utf8_from_path(files.front())}, {"files", more}});
+        },
+        "sample_audvis_raw.fif");
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     m_listener = session.add_listener([this](AnonymizeSession::Change change) { on_change(change); });
 

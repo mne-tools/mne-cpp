@@ -1051,7 +1051,7 @@ void Application::register_common_commands()
         .params = object_schema(JSONObject{{"file", JSONObject{{"type", "string"}, {"description", "The session file (JSON); empty for the current one."}}}}),
         .result = result_schema("{\"file\"}"),
         .effects = EffectWriteFile,
-        .examples = {JSONObject{}, JSONObject{{"file", "session.json"}}},
+        .examples = {JSONObject{{"file", "session.json"}}, JSONObject{}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             save_session_state();
             if (auto written = m_session.write(path_from_utf8(params["file"].to_std_string())); !written) {
@@ -1370,6 +1370,7 @@ int Application::run(int argc, char* argv[], std::span<const ApplicationBackend>
         if (setup) {
             setup(frame);
         }
+        frame.set_examples_of_tiles();
         std::fputs(JSONDocument(m_registry->to_json()).to_json().c_str(), stdout);
         return ApplicationExitSuccess;
     }
