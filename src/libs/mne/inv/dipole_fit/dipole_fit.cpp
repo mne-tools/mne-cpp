@@ -268,12 +268,13 @@ std::unique_ptr<DipoleFitData> DipoleFit::setupFitData() const
             return nullptr;
     }
 
+    // The fit data owns the EEG model, also when its setup fails
     std::unique_ptr<DipoleFitData> fit_data(DipoleFitData::setup_dipole_fit_data(
         settings->mriname,
         settings->measname,
         settings->bemname,
         &settings->r0,
-        eeg_model.get(),
+        eeg_model.release(),
         settings->accurate,
         settings->badname,
         settings->noisename,
@@ -290,8 +291,6 @@ std::unique_ptr<DipoleFitData> DipoleFit::setupFitData() const
         settings->ch_names));
     if (!fit_data)
         return nullptr;
-
-    eeg_model.release(); // ownership transferred to fit_data->eeg_model
 
     fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
     fit_data->fit_tol = settings->fit_tol;

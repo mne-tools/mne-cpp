@@ -50,6 +50,7 @@ public:
     void initTestCase();
     void dipoleFitSimple();
     void dipoleFitAdvanced();
+    void setupThatFailsWithEeg();
     void cleanupTestCase();
 
 private:
@@ -283,6 +284,28 @@ void TestDipoleFit::dipoleFitAdvanced()
 
 //=============================================================================================================
 
+void TestDipoleFit::setupThatFailsWithEeg()
+{
+    // With EEG the setup makes an EEG sphere model; a noise covariance that cannot be read ends the setup after the fit
+    // data took the model. It was freed by the fit data and by DipoleFit once more (MNE Analyze ended in
+    // analyze.dipoles.fit); now the fit says that it found nothing
+    DipoleFitSettings settings;
+    settings.measname = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif";
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(settings.measname)));
+    settings.is_raw = false;
+    settings.setno = 1;
+    settings.include_meg = true;
+    settings.include_eeg = true;
+    settings.tmin = 0.07f;
+    settings.tmax = 0.08f;
+    settings.noisename = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/no-such-cov.fif";
+    settings.checkIntegrity();
+    const DipoleFit fit(&settings);
+    MNE_COMPARE(fit.calculateFit().size(), 0);
+}
+
+//=============================================================================================================
+
 void TestDipoleFit::compareFit()
 {
     //*********************************************************************************************************
@@ -342,4 +365,4 @@ void TestDipoleFit::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDipoleFit, MNE_TEST(dipoleFitSimple), MNE_TEST(dipoleFitAdvanced))
+MNE_TEST_MAIN(TestDipoleFit, MNE_TEST(dipoleFitSimple), MNE_TEST(dipoleFitAdvanced), MNE_TEST(setupThatFailsWithEeg))

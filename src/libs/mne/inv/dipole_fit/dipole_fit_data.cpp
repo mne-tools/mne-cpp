@@ -561,6 +561,8 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
                                                     const std::vector<std::string>& ch_names)
 {
     auto res = std::make_unique<DipoleFitData>();
+    // Owned from the start, so that it is freed once, also when the setup fails
+    res->eeg_model.reset(eeg_model);
     StringList badlist;
     int nbad = 0;
     StringList file_bads;
@@ -706,7 +708,6 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     if (r0) {
         res->r0 = *r0;
     }
-    res->eeg_model.reset(eeg_model);
     /*
        * Compensation data
        */

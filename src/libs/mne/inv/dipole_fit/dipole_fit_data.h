@@ -240,7 +240,7 @@ public:
      * @param[in] measname        Measurement file (provides MEG-to-head transform and channels).
      * @param[in] bemname         BEM model file (empty string to use sphere model only).
      * @param[in] r0              Sphere-model origin in head coordinates (may be nullptr).
-     * @param[in] eeg_model       EEG sphere model definition (may be nullptr).
+     * @param[in] eeg_model       EEG sphere model definition (may be nullptr); the fit data owns it, and frees it when the setup fails.
      * @param[in] accurate_coils  Use accurate coil definitions.
      * @param[in] badname         Bad-channel list file (empty to skip).
      * @param[in] noisename       Noise-covariance file (empty for ad-hoc noise).
