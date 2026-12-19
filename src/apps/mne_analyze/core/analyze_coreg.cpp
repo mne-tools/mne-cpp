@@ -501,18 +501,26 @@ Expected<AnalyzeCoregistration> mne::analyze_coreg_from_json(const std::filesyst
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void AnalyzeCommands::push_coreg_undo(const std::string& id, const std::string& label, const AnalyzeCoregistration& before, const AnalyzeCoregistration& after)
+void AnalyzeCommands::push_coreg_undo(const std::string& id, const std::string& label, const AnalyzeCoregistration& before, const AnalyzeCoregistration& after,
+                                      std::optional<std::pair<AnalyzeViewState, AnalyzeViewState>> views)
 {
+    // What the command showed (the digitizer and the helmet) goes back with it
     m_application.history().push(viz::UndoableChange{.command = id,
                                                      .label = label,
                                                      .undo =
-                                                         [this, before]() {
+                                                         [this, before, views]() {
                                                              m_session.set_coregistration(before);
+                                                             if (views) {
+                                                                 m_session.set_view(views->first);
+                                                             }
                                                              m_application.session().set_dirty();
                                                          },
                                                      .redo =
-                                                         [this, after]() {
+                                                         [this, after, views]() {
                                                              m_session.set_coregistration(after);
+                                                             if (views) {
+                                                                 m_session.set_view(views->second);
+                                                             }
                                                              m_application.session().set_dirty();
                                                          }});
     m_application.session().set_dirty();
@@ -527,6 +535,7 @@ void AnalyzeCommands::add_coreg(CommandEntry entry, std::string label, CoregChan
     const std::string id = entry.id;
     entry.handler = [this, id, label = std::move(label), change = std::move(change)](const JSONObject& params) -> CommandOutcome {
         const AnalyzeCoregistration before = m_session.coregistration();
+        const AnalyzeViewState viewBefore = m_session.view();
         AnalyzeCoregistration after = before;
         Outcome result = change(params, after);
         if (!result) {
@@ -536,7 +545,7 @@ void AnalyzeCommands::add_coreg(CommandEntry entry, std::string label, CoregChan
         if (m_session.step() != "alignment") {
             m_session.set_step("alignment");
         }
-        push_coreg_undo(id, label, before, after);
+        push_coreg_undo(id, label, before, after, std::pair{viewBefore, m_session.view()});
         JSONObject json = result->to_object(JSONObject());
         json.insert("done", label);
         return JSONValue(json);
@@ -912,7 +921,7 @@ void AnalyzeCommands::register_coreg_commands()
     saveFiducials.result = result_schema("{\"file\"}");
     saveFiducials.ui_hints = JSONObject{{"file_filters", JSONArray{JSONObject{{"name", "Fiducials"}, {"pattern", "fif"}}}}};
     saveFiducials.effects = EffectWriteFile;
-    saveFiducials.examples = {JSONObject{{"file", "sample-fiducials.fif"}, {"overwrite", true}}};
+    saveFiducials.examples = {JSONObject{{"file", "subjects/sample/bem/sample-fiducials.fif"}, {"overwrite", true}}};
     saveFiducials.handler = [this, subject_dir](const JSONObject& params) -> CommandOutcome {
         const AnalyzeCoregistration& coreg = m_session.coregistration();
         if (!coreg.mri_fiducials) {

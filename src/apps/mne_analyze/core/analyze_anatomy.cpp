@@ -16,6 +16,7 @@
 
 #include "analyze_anatomy.h"
 #include "analyze_commands.h"
+#include "analyze_schema.h"
 #include "analyze_session.h"
 
 #include <mne/base/base.h>
@@ -107,17 +108,8 @@ CommandError no_subject()
 /** The file a step writes: the "file" parameter or @p fallback; refused if it exists and may not be replaced. */
 std::expected<std::filesystem::path, CommandError> output_file(const JSONObject& params, const std::filesystem::path& fallback)
 {
-    const std::string given = params["file"].to_std_string();
-    const std::filesystem::path file = given.empty() ? fallback : path_from_utf8(given);
-    std::error_code error;
-    if (std::filesystem::exists(file, error) && !params["overwrite"].to_bool(false)) {
-        return std::unexpected(CommandError{"exists", std::format("{} exists", utf8_from_path(file)), "Allow overwrite, or give another file."});
-    }
-    std::filesystem::create_directories(file.parent_path(), error);
-    if (!std::filesystem::is_directory(file.parent_path(), error)) {
-        return std::unexpected(CommandError{"io_error", std::format("cannot make the folder {}", utf8_from_path(file.parent_path())), {}});
-    }
-    return file;
+    // A file without a folder is written in the working folder
+    return analyze_output_file(params, fallback);
 }
 
 /** Runs a FreeSurfer program with the environment it needs, its progress taken from its output lines. */
@@ -410,7 +402,7 @@ void AnalyzeCommands::register_anatomy_commands()
     sourceSpace.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"spacing\", \"hemispheres\": [{\"hemi\", \"vertices\", \"sources\", \"triangles\", \"patches\", "
                                        "\"source_vertices_sha256\": the SHA-256 of the source vertex numbers as little-endian int32, equal for the same sources}]}");
     sourceSpace.effects = EffectConfigure | EffectWriteFile;
-    sourceSpace.examples = {JSONObject{}, JSONObject{{"spacing", "ico4"}, {"file", "sample-ico-4-src.fif"}, {"overwrite", true}}};
+    sourceSpace.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"spacing", "ico4"}, {"file", "sample-ico-4-src.fif"}, {"overwrite", true}}};
     add_job(std::move(sourceSpace), [this, subject_dir](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         if (m_session.subject().empty()) {
             return std::unexpected(no_subject());
@@ -477,7 +469,8 @@ void AnalyzeCommands::register_anatomy_commands()
                    {"overwrite", overwrite_property()}});
     model.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"surfaces\": [...], \"thickness_mm\": [...]}");
     model.effects = EffectConfigure | EffectWriteFile;
-    model.examples = {JSONObject{}, JSONObject{{"model", "single-layer"}, {"ico", 4}}, JSONObject{{"conductivity", JSONArray{0.3, 0.006, 0.3}}, {"overwrite", true}}};
+    model.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"model", "single-layer"}, {"ico", 4}, {"overwrite", true}},
+                      JSONObject{{"conductivity", JSONArray{0.3, 0.006, 0.3}}, {"overwrite", true}}};
     add_job(std::move(model), [this, subject_dir](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         if (m_session.subject().empty()) {
             return std::unexpected(no_subject());
@@ -550,7 +543,7 @@ void AnalyzeCommands::register_anatomy_commands()
                                                {"overwrite", overwrite_property()}});
     solution.result = result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"unknowns\", \"solution_norm\": the Frobenius norm of the solution matrix, \"surfaces\": [...]}");
     solution.effects = EffectConfigure | EffectWriteFile;
-    solution.examples = {JSONObject{}, JSONObject{{"model", "f3"}, {"overwrite", true}}};
+    solution.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"model", "subjects/sample/bem/sample-5120-5120-5120-bem.fif"}, {"overwrite", true}}};
     add_job(std::move(solution), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         std::filesystem::path modelFile;
         const std::string given = params["model"].to_std_string();

@@ -37,6 +37,7 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <span>
@@ -565,6 +566,8 @@ std::string AnalyzeSession::add_file(std::shared_ptr<const AnalyzeFileContent> c
     File file;
     file.id = std::format("f{}", m_nextFile++);
     file.subject = subject_of(*content, subject);
+    std::error_code error;
+    file.modified = std::filesystem::last_write_time(content->path, error);
     file.content = std::move(content);
     file.project = project;
     m_files.push_back(file);
@@ -607,8 +610,24 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
     // A file opened again replaces the one open; a subject given names it
     std::error_code error;
     const std::filesystem::path absolute = std::filesystem::absolute(path, error).lexically_normal();
-    for (const File& open : m_files) {
-        if (open.content->path == absolute && (kind == AnalyzeFileKind::Unknown || open.content->kind == kind)) {
+    for (auto it = m_files.begin(); it != m_files.end(); ++it) {
+        if (it->content->path == absolute && (kind == AnalyzeFileKind::Unknown || it->content->kind == kind)) {
+            // Written again since it was read, e.g. a BEM model made again with other conductivities: read again, and
+            // it is the one opened last
+            if (const std::filesystem::file_time_type modified = std::filesystem::last_write_time(absolute, error); !error && modified != it->modified) {
+                Expected<AnalyzeFileContent> reread = read_analyze_file(absolute, it->content->kind);
+                if (!reread) {
+                    return std::unexpected(reread.error());
+                }
+                File again = *it;
+                again.content = std::make_shared<const AnalyzeFileContent>(std::move(*reread));
+                again.modified = modified;
+                m_files.erase(it);
+                m_files.push_back(std::move(again));
+                notify(Change::Files);
+                it = std::prev(m_files.end());
+            }
+            const File& open = *it;
             const std::string id = open.id;
             if (!subject.empty() && open.subject != subject) {
                 if (Expected<void> named = set_file_subject(id, subject); !named) {

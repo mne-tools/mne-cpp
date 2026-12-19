@@ -30,6 +30,7 @@
 #include <analyze_inverse.h>
 #include <analyze_project.h>
 #include <analyze_results.h>
+#include <analyze_schema.h>
 #include <analyze_session.h>
 
 #include <mne/base/json.h>
@@ -509,6 +510,21 @@ void test_projects(const std::filesystem::path& dir)
         // The files of a project close with it
         CHECK(other.close_file(project->front()) && other.files().empty());
     }
+    // A file written again since it was opened is read again when it is opened again, and is the one opened last
+    // (a BEM solution made again with other conductivities was the stale one); unchanged, it is not read again
+    const std::filesystem::path copied = dir / "again-ave.fif";
+    std::filesystem::copy_file(data("mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif"), copied, std::filesystem::copy_options::overwrite_existing);
+    AnalyzeSession reread;
+    const Expected<std::vector<std::string>> first = reread.open_file(copied);
+    CHECK(first && reread.open_file(data("mne-cpp-test-data/subjects/sample/label/lh.aparc.annot")).has_value());
+    const AnalyzeSession::File* read = first ? reread.file(first->front()) : nullptr;
+    const AnalyzeFileContent* content = read != nullptr ? read->content.get() : nullptr;
+    const Expected<std::vector<std::string>> same = reread.open_file(copied);
+    CHECK(same && first && *same == *first && reread.file(first->front())->content.get() == content && reread.files().back().id != first->front());
+    std::filesystem::last_write_time(copied, std::filesystem::last_write_time(copied) + std::chrono::seconds(10));
+    const Expected<std::vector<std::string>> changed = reread.open_file(copied);
+    CHECK(changed && first && *changed == *first && reread.files().size() == 2 && reread.files().back().id == first->front());
+    CHECK(first && reread.file(first->front())->content.get() != content && reread.latest(AnalyzeFileKind::Evoked) != nullptr);
     CHECK(analyze_kind_of_role(ProjectFileRole::Evoked) == AnalyzeFileKind::Evoked && analyze_role_of_kind(AnalyzeFileKind::Bem) == ProjectFileRole::Bem);
     CHECK(analyze_role_of_kind(AnalyzeFileKind::Image) == ProjectFileRole::Custom);
     // An opened project keeps its metadata and the files of roles MNE Analyze does not show
@@ -1012,12 +1028,21 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.coreg.save", JSONObject{{"file", utf8_from_path(written)}}).has_value());
     const Expected<Transform> reread = read_trans(written, FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     CHECK(shipped && reread && (reread->trans - shipped->trans).cwiseAbs().maxCoeff() < 1e-6);
+    // The step shows the points and the helmet; undone, the layers shown before are back (an agent's state did not match)
+    AnalyzeViewState hidden = session.view();
+    hidden.layers["digitizer"] = false;
+    hidden.layers["helmet"] = false;
+    session.set_view(hidden);
     const CommandOutcome points = application.run("analyze.coreg.digitization", JSONObject{{"file", utf8_from_path(data("MNE-sample-data") / "MEG" / "sample" / "sample_audvis_raw.fif")}});
     CHECK(points && session.coregistration().active() && session.coregistration().last_fit == "trans" && !session.coregistration().transform);
+    CHECK(session.view().layers.at("digitizer") && session.view().layers.at("helmet"));
     CHECK(shipped && session.coregistration().active() && (session.coregistration().fit->headToMri().cast<float>() - shipped->trans).cwiseAbs().maxCoeff() < 1e-6);
     CHECK(application.run("analyze.coreg.status") && application.run("analyze.coreg.status")->to_object().contains("distances_mm"));
     // Undone, the transform alone is back; reset drops it
     CHECK(application.run("edit.undo").has_value() && !session.coregistration().active() && session.coregistration().transform.has_value());
+    CHECK(!session.view().layers.at("digitizer") && !session.view().layers.at("helmet"));
+    CHECK(application.run("edit.redo").has_value() && session.view().layers.at("digitizer") && session.view().layers.at("helmet"));
+    CHECK(application.run("edit.undo").has_value() && !session.view().layers.at("helmet"));
     // (analyze.coreg.save opened the transform it wrote)
     CHECK(application.run("analyze.coreg.reset").has_value() && !session.coregistration().transform && session.head_to_mri_source() == "taken-trans.fif");
 
@@ -1734,6 +1759,11 @@ void test_hdf5_files(const std::filesystem::path& dir)
 /** The names of the files of the A4 steps and the frames of a movie. */
 void test_results_names()
 {
+    // Every error reaches the agent with a hint, the caller's or one for its kind
+    CHECK(analyze_error_of(Error(ErrorCode::Io, "unreadable"), "open another").hint == "open another");
+    for (const ErrorCode code : {ErrorCode::NotFound, ErrorCode::InvalidArgument, ErrorCode::Io, ErrorCode::Cancelled, ErrorCode::Format, ErrorCode::Unsupported}) {
+        CHECK(!analyze_error_of(Error(code, "x")).hint.empty());
+    }
     CHECK(analyze_fiff_stem("sample_audvis_raw.fif") == "sample_audvis" && analyze_fiff_stem("sample_audvis-ave.fif") == "sample_audvis");
     CHECK(analyze_source_space_spacing("sample-oct-6-src.fif") == "oct-6" && analyze_source_space_spacing("sample-all-src.fif") == "all");
     CHECK(analyze_forward_file("/d/sample_audvis_raw.fif", "/s/sample-oct-6-src.fif", true, true) == std::filesystem::path("/d/sample_audvis-meg-eeg-oct-6-fwd.fif"));

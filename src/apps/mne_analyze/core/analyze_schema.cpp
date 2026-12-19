@@ -99,24 +99,31 @@ JSONObject mne::analyze_overwrite_property()
 CommandError mne::analyze_error_of(const Error& error, std::string hint)
 {
     std::string code = "failed";
+    // Without a hint of the caller, what helps with this kind of error
+    std::string fallback = "see the log of MNE Analyze";
     switch (error.code) {
         case ErrorCode::NotFound:
             code = "not_found";
+            fallback = "analyze.files lists the opened files; analyze.status what is open";
             break;
         case ErrorCode::InvalidArgument:
             code = "invalid_params";
+            fallback = "check the parameters against the command's schema (analyze.status shows what is open)";
             break;
         case ErrorCode::Io:
             code = "io_error";
+            fallback = "give a file that exists and can be read (an opened file by its id, analyze.files), and a folder you may write in";
             break;
         case ErrorCode::Cancelled:
             code = "cancelled";
+            fallback = "run it again";
             break;
         case ErrorCode::Format:
         case ErrorCode::Unsupported:
+            fallback = "give a file of the kind the command reads (analyze.file.inspect tells the kind of an opened file)";
             break;
     }
-    return CommandError{code, error.what(), std::move(hint)};
+    return CommandError{code, error.what(), hint.empty() ? fallback : std::move(hint)};
 }
 
 //=============================================================================================================
@@ -132,7 +139,7 @@ std::expected<std::filesystem::path, CommandError> mne::analyze_output_file(cons
     if (!file.parent_path().empty()) {
         std::filesystem::create_directories(file.parent_path(), error);
         if (!std::filesystem::is_directory(file.parent_path(), error)) {
-            return std::unexpected(CommandError{"io_error", std::format("cannot make the folder {}", utf8_from_path(file.parent_path())), {}});
+            return std::unexpected(CommandError{"io_error", std::format("cannot make the folder {}", utf8_from_path(file.parent_path())), "Write into a folder you may write in."});
         }
     }
     return file;

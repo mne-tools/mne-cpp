@@ -384,6 +384,7 @@ public:
         std::shared_ptr<const AnalyzeFileContent> content; /**< What it holds. */
         std::string project;                               /**< The id of the project it came from; empty if opened alone. */
         std::string subject;                               /**< The subject it belongs to: that of a source estimate (named by a -stc.h5 or given, an .stc names none), a head to MRI transform, a forward or inverse operator (the subject open when it opened, or the next one opened); empty when unknown or for files of no subject. @since 3.0.0 */
+        std::filesystem::file_time_type modified{};        /**< When the file was written, as it was read: one written again since is read again when it is opened again. @since 3.0.0 */
     };
 
     /**

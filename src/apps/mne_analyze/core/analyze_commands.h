@@ -33,6 +33,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -139,7 +140,8 @@ private:
     using EstimateShown = std::function<std::expected<JSONValue, CommandError>(AnalyzeSession::EstimateState replaced)>;
     [[nodiscard]] viz::ComputePlan estimate_plan(AnalyzeSession::EstimateRequest request, EstimateShown shown);
     void add_coreg(CommandEntry entry, std::string label, CoregChange change);
-    void push_coreg_undo(const std::string& id, const std::string& label, const AnalyzeCoregistration& before, const AnalyzeCoregistration& after);
+    void push_coreg_undo(const std::string& id, const std::string& label, const AnalyzeCoregistration& before, const AnalyzeCoregistration& after,
+                         std::optional<std::pair<AnalyzeViewState, AnalyzeViewState>> views = std::nullopt);
     void show_anatomy(const std::filesystem::path& file, const std::string& layer, JSONObject& result);
     void register_anatomy_commands();
     void register_coreg_commands();
