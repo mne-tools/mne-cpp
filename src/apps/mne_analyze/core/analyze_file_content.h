@@ -28,6 +28,7 @@
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
+#include <mne/io/fiff/fiff_epochs_io.h>
 #include <mne/mna/mna.h>
 #include <mne/mri/mri.h>
 
@@ -147,6 +148,9 @@ struct AnalyzeFileContent
     std::shared_ptr<const CrossSpectralDensity> csd;                    /**< CrossSpectralDensity. @since 3.0.0 */
     std::shared_ptr<const SourceMorph> morph;                           /**< SourceMorph. @since 3.0.0 */
     std::shared_ptr<const Beamformer> beamformer;                       /**< Beamformer. @since 3.0.0 */
+    std::shared_ptr<const EpochsFile> epochs;                           /**< Epochs. @since 3.0.0 */
+    std::shared_ptr<const Events> events;                               /**< Events. @since 3.0.0 */
+    std::shared_ptr<const std::vector<Projection>> projectors;          /**< Projectors. @since 3.0.0 */
 };
 
 //=============================================================================================================

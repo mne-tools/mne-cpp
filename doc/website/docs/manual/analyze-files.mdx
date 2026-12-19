@@ -20,7 +20,8 @@ inspector then shows
 | Kind | Files | Metadata | View |
 |---|---|---|---|
 | MNA project | `.mna` (JSON), `.mnx` (CBOR container) | Name, schema, subjects, sessions, recordings, files (embedded), pipeline nodes | Every file the project holds or names opens with it |
-| Raw data | `*_raw.fif`, `*_raw_sss.fif`, FIFF with raw data, `.edf`, `.bdf`, `.vhdr`, EEGLAB `.set`, SNIRF `.snirf` | Channels by type, sampling rate, filter, bad channels, projectors, digitizer points, duration, first sample; MEG sensors in device, EEG in head coordinates | Raw data tile; sensors and digitizer points in the brain |
+| Raw data | `*_raw.fif`, `*_raw_sss.fif`, FIFF with raw data, `.edf`, `.bdf`, `.vhdr`, EEGLAB `.set`, SNIRF `.snirf` | Format, channels by type, sampling rate, filter, bad channels, projectors, digitizer points, duration, first sample; MEG sensors in device, EEG in head coordinates | Raw data tile; sensors and digitizer points in the brain |
+| Epochs | `-epo.fif`, FIFF with MNE-Python's epochs, an epoched EEGLAB `.set` | Epochs, events by name with their counts, time range, baseline, and the measurement info as for raw data | File inspector |
 | Evoked responses | `-ave.fif` | Conditions with their number of averages and time range, and the measurement info as for raw data | Evoked responses tile; the field on the helmet |
 | Noise covariance | `-cov.fif` | Channels, degrees of freedom, diagonal, projectors, bad channels, largest variance | File contents |
 | Forward solution | `-fwd.fif` | Sources, channels, orientation, coordinate frame, clustering | File contents; its head to MRI transform places head coordinates |
@@ -34,17 +35,21 @@ inspector then shows
 | Beamformer | MNE-Python's `-lcmv.h5`, `-dics.h5` | Kind, subject, sources, channels, orientation, weight normalization, frequencies | File contents |
 | BEM surfaces, BEM solution | `-bem.fif`, `-head.fif`, `-bem-sol.fif` | Surfaces with their vertices and triangles, their coordinate frame; the solution | BEM surfaces in the brain |
 | Coordinate transform | `-trans.fif` | From, to, translation, rotation | Places sensors, digitizer points and dipoles on the MRI |
-| Digitizer points | FIFF with an Isotrak block | Points: cardinal, HPI coils, EEG, extra | Digitizer points in the brain |
+| Digitizer points | `-dig.fif`, FIFF with an Isotrak block and no data | Points: cardinal, HPI coils, EEG, extra | Digitizer points in the brain |
+| Events | `-eve.fif`, MNE's text event files (`.eve`, `-eve.txt`) | Events, their count per id, first and last sample | File inspector |
+| SSP projectors | `-proj.fif`, FIFF with projectors only | Projectors with their description, channels and whether they are active | File inspector |
 | Dipoles | `.dip` (text), `.bdip` (binary of xfit) | Dipoles, time range, best goodness of fit; positions in head coordinates | Dipoles in the brain |
 | FreeSurfer surface | `lh.pial`, `rh.white`, `*.inflated`, `*.sphere`, `*.orig`, `*.smoothwm`, `*.surf` | Vertices, triangles, extent, curvature; MRI coordinates | The cortex in the brain; a subject's six surfaces are `analyze.view.surface` |
 | Parcellation | `lh.aparc.annot`, `*.annot` | Vertices, labels | The parcellation on the cortex |
 | Label | `lh.V1.label`, `*.label` | Name, hemisphere, vertices, extent | File contents |
 | MRI volume | `T1.mgz`, `.mgh`, `.nii`, `.nii.gz` | Dimensions, voxel size, field of view; surface RAS by vox2ras-tkr, scanner RAS by vox2ras | MRI tile; slices in the multimodal scene |
-| Electrodes | BIDS `_electrodes.tsv`, CSV of name, x, y, z | Coordinate system, contacts, leads | Contacts in the multimodal scene |
-| Contact values | CSV or TSV of name, value | Contacts, value range | The colours of the contacts |
+| Electrodes | BIDS `_electrodes.tsv`, CSV of name, x, y, z (a text file `.txt` with a header naming the columns) | Coordinate system, contacts, leads | Contacts in the multimodal scene |
+| Contact values | CSV or TSV of name, value (a `.txt` with a header) | Contacts, value range | The colours of the contacts |
 | Camera frame | `.png` | Pixels | Video overlay of the multimodal scene |
 
-A FIFF file of another kind opens too, with its structure and the facts every file has (name, size). [MNE Inspect](inspect.mdx)
+A FIFF file of another kind opens too, with its structure and the facts every file has (name, size). A table is taken
+for contacts only when each row is a name followed by numbers: the columns of numbers other programs write (ARTEMIS123,
+EGI, BOXY) are files of no kind, not guessed. [MNE Inspect](inspect.mdx)
 opens the same kinds in the same views, read-only, as the quick viewer.
 
 A source estimate, a head to MRI transform and a forward or inverse operator belong to a subject and are drawn or used

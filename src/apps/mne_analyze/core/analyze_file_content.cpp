@@ -19,6 +19,7 @@
 #include <mne/inv/beamformer/beamformer_io.h>
 #include <mne/inv/morph/source_morph_io.h>
 #include <mne/inv/source_estimate_h5.h>
+#include <mne/io/eeglab/eeglab_reader.h>
 #include <mne/io/hdf5/hdf5_file.h>
 #include <mne/io/io.h>
 
@@ -34,12 +35,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <fstream>
 #include <limits>
 #include <numbers>
 #include <set>
+#include <string_view>
+#include <utility>
 #include <variant>
 
 //=============================================================================================================
@@ -408,6 +412,26 @@ std::string extent_text(const Eigen::MatrixX3f& rr)
     return std::format("{:.0f} \xC3\x97 {:.0f} \xC3\x97 {:.0f} mm", (hi.x() - lo.x()) * 1000.0f, (hi.y() - lo.y()) * 1000.0f, (hi.z() - lo.z()) * 1000.0f);
 }
 
+/** @return The format of raw data that is no FIFF file, by its name as read_raw() reads it. */
+std::string raw_format(const std::filesystem::path& path)
+{
+    const std::string extension = to_lower(utf8_from_path(path.extension()));
+    for (const auto& [suffix, format] : std::array<std::pair<std::string_view, std::string_view>, 6>{
+             {{".edf", "EDF"}, {".bdf", "BDF"}, {".vhdr", "BrainVision"}, {".ahdr", "BrainVision"}, {".set", "EEGLAB"}, {".snirf", "SNIRF"}}}) {
+        if (extension == suffix) {
+            return std::string(format);
+        }
+    }
+    return extension.empty() ? std::string("raw data") : std::format("raw data ({})", extension.substr(1));
+}
+
+/** @return Whether a file is named as a FIFF file. */
+bool fiff_name(const std::filesystem::path& path)
+{
+    const std::string name = to_lower(utf8_from_path(path.filename()));
+    return name.ends_with(".fif") || name.ends_with(".fiff");
+}
+
 /** @return Whether a file is named as an HDF5 file of MNE-Python. */
 bool is_hdf5_name(const std::filesystem::path& path)
 {
@@ -525,6 +549,26 @@ void add_hdf5_node(const HDF5Group& group, AnalyzeTreeNode& out, std::size_t& bu
 }
 
 /** Reads the data of a kind into @p content and reports it. */
+/** Reports epochs and keeps them in the content. */
+Expected<void> report_epochs(EpochsFile epochs, AnalyzeFileContent& content)
+{
+    AnalyzeFileReport& report = content.report;
+    report.facts.emplace_back("Epochs", std::to_string(epochs.epochs.size()));
+    std::string ids;
+    for (const auto& [name, id] : epochs.eventId) {
+        const auto count = (epochs.events.rows() > 0 ? (epochs.events.col(2).array() == id).count() : 0);
+        ids += (ids.empty() ? "" : ", ") + std::format("{} ({}): {}", name, id, count);
+    }
+    report.facts.emplace_back("Events", ids.empty() ? std::string("none") : ids);
+    report.facts.emplace_back("Time", std::format("{:.0f} to {:.0f} ms ({} samples)", epochs.tmin * 1000.0, epochs.tmax * 1000.0, epochs.times.size()));
+    report.facts.emplace_back("Baseline", epochs.baselineMin || epochs.baselineMax ? std::format("{} to {} ms", epochs.baselineMin ? std::format("{:.0f}", *epochs.baselineMin * 1000.0) : std::string("start"), epochs.baselineMax ? std::format("{:.0f}", *epochs.baselineMax * 1000.0) : std::string("end")) : std::string("none"));
+    report_info(epochs.info, report);
+    content.digitizer = std::make_shared<const DigPointSet>(epochs.info.dig);
+    content.info = std::make_shared<const Info>(epochs.info);
+    content.epochs = std::make_shared<const EpochsFile>(std::move(epochs));
+    return {};
+}
+
 Expected<void> read_kind(AnalyzeFileContent& content)
 {
     const std::filesystem::path& path = content.path;
@@ -568,8 +612,30 @@ Expected<void> read_kind(AnalyzeFileContent& content)
         }
         case AnalyzeFileKind::Raw: {
             Expected<Raw> raw = read_raw(path);
+            // An epoched EEGLAB file is no raw data: its trials, as mne.read_epochs_eeglab reads them
+            if (!raw && raw.error().code == ErrorCode::Unsupported && to_lower(utf8_from_path(path.extension())) == ".set") {
+                Expected<EEGLABEpochs> trials = read_epochs_eeglab(path);
+                if (!trials) {
+                    return std::unexpected(trials.error());
+                }
+                EpochsFile epochs;
+                epochs.info = std::move(trials->info);
+                epochs.epochs = std::move(trials->epochs);
+                epochs.events = std::move(trials->events);
+                epochs.eventId = std::move(trials->eventId);
+                epochs.times = std::move(trials->times);
+                epochs.tmin = epochs.times.size() > 0 ? epochs.times(0) : 0.0;
+                epochs.tmax = epochs.times.size() > 0 ? epochs.times(epochs.times.size() - 1) : 0.0;
+                content.kind = AnalyzeFileKind::Epochs;
+                report.kind = AnalyzeFileKind::Epochs;
+                report.format = "EEGLAB (epoched)";
+                return report_epochs(std::move(epochs), content);
+            }
             if (!raw) {
                 return std::unexpected(raw.error());
+            }
+            if (report.format.empty()) {
+                report.format = raw_format(path);
             }
             const double seconds = (raw->last_samp - raw->first_samp + 1) / static_cast<double>(raw->info.sfreq);
             report.facts.emplace_back("Duration", std::format("{:.1f} s ({} samples)", seconds, raw->last_samp - raw->first_samp + 1));
@@ -598,6 +664,48 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             content.digitizer = std::make_shared<const DigPointSet>(evoked->info.dig);
             content.info = std::make_shared<const Info>(evoked->info);
             content.evoked = std::make_shared<const EvokedSet>(std::move(*evoked));
+            return {};
+        }
+        case AnalyzeFileKind::Epochs: {
+            // Without the projectors applied: the file's data as it is
+            Expected<EpochsFile> epochs = read_epochs(path, false);
+            if (!epochs) {
+                return std::unexpected(epochs.error());
+            }
+            return report_epochs(std::move(*epochs), content);
+        }
+        case AnalyzeFileKind::Events: {
+            Expected<Events> events = read_events(path);
+            if (!events) {
+                return std::unexpected(events.error());
+            }
+            if (!fiff_name(path)) {
+                report.format = "MNE events (text)";
+            }
+            report.facts.emplace_back("Events", std::to_string(events->num_events()));
+            for (const auto& [id, count] : events->count()) {
+                report.facts.emplace_back(std::format("Event {}", id), std::to_string(count));
+            }
+            if (events->num_events() > 0) {
+                report.facts.emplace_back("Samples", std::format("{} to {}", events->events.col(0).minCoeff(), events->events.col(0).maxCoeff()));
+            }
+            content.events = std::make_shared<const Events>(std::move(*events));
+            return {};
+        }
+        case AnalyzeFileKind::Projectors: {
+            Expected<FIFFStream> stream = FIFFStream::open(path);
+            if (!stream) {
+                return std::unexpected(stream.error());
+            }
+            std::vector<Projection> projectors = stream->read_proj(stream->dirtree());
+            if (projectors.empty()) {
+                return fail(ErrorCode::Format, "{} holds no projectors", utf8_from_path(path));
+            }
+            report.facts.emplace_back("Projectors", std::to_string(projectors.size()));
+            for (const Projection& projector : projectors) {
+                report.facts.emplace_back(projector.desc, std::format("{} channels{}", projector.data.ncol, projector.active ? ", active" : ""));
+            }
+            content.projectors = std::make_shared<const std::vector<Projection>>(std::move(projectors));
             return {};
         }
         case AnalyzeFileKind::Covariance: {

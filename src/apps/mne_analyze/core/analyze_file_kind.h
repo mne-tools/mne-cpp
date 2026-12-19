@@ -63,7 +63,10 @@ enum class AnalyzeFileKind
     Spectrum,             /**< A power spectrum of MNE-Python (-spectrum.h5): of continuous or averaged data or per epoch. @since 3.0.0 */
     CrossSpectralDensity, /**< Cross-spectral densities of MNE-Python (-csd.h5). @since 3.0.0 */
     SourceMorph,          /**< A source morph of MNE-Python (-morph.h5) between the source spaces of two subjects. @since 3.0.0 */
-    Beamformer            /**< An LCMV or DICS beamformer of MNE-Python (-lcmv.h5, -dics.h5). @since 3.0.0 */
+    Beamformer,           /**< An LCMV or DICS beamformer of MNE-Python (-lcmv.h5, -dics.h5). @since 3.0.0 */
+    Epochs,               /**< Epochs of MNE-Python (-epo.fif). @since 3.0.0 */
+    Events,               /**< Events (-eve.fif, MNE's text event files .eve, -eve.txt). @since 3.0.0 */
+    Projectors            /**< SSP projectors only (-proj.fif). @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -98,8 +101,8 @@ std::string_view analyze_file_kind_label(AnalyzeFileKind kind) noexcept;
  *         frames, "brain" (the 3-D scene) for estimates, surfaces, parcellations, labels, source spaces, BEM surfaces
  *         and solutions, dipoles, transforms (the head on the MRI), forward solutions and inverse operators (their
  *         source spaces), and "files" (the File contents tile) for the rest: covariances, digitizer points, projects,
- *         time-frequency power, spectra, cross-spectral densities, source morphs, beamformers and files of no known
- *         kind.
+ *         time-frequency power, spectra, cross-spectral densities, source morphs, beamformers, epochs, events,
+ *         projectors and files of no known kind.
  *
  * @since 3.0.0
  */
@@ -126,8 +129,9 @@ std::vector<AnalyzeFileKind> analyze_file_kinds();
 //=============================================================================================================
 /**
  * Finds the kind of a file: by its name as MNE and FreeSurfer name their files, else, for a FIFF file, by the
- * blocks it holds (an inverse before a forward solution before evoked or raw data), for an HDF5 file (.h5, .hdf5)
- * by the keys MNE-Python saved in it, else by the columns of a CSV.
+ * blocks it holds (an inverse before a forward solution before epochs before evoked or raw data, events, digitizer
+ * points, projectors), for an HDF5 file (.h5, .hdf5) by the keys MNE-Python saved in it, else by the rows of a CSV,
+ * TSV or text table of contacts (a text file only with a header naming its columns).
  *
  * @param[in] path  The file.
  *

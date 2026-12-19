@@ -28,6 +28,7 @@
 #include <array>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -51,7 +52,7 @@ struct KindNames
     std::string_view label;
 };
 
-constexpr std::array<KindNames, 26> kKinds = {{
+constexpr std::array<KindNames, 29> kKinds = {{
     {AnalyzeFileKind::Unknown, "unknown", "Other file"},
     {AnalyzeFileKind::Project, "project", "MNA project"},
     {AnalyzeFileKind::Raw, "raw", "Raw data"},
@@ -78,6 +79,9 @@ constexpr std::array<KindNames, 26> kKinds = {{
     {AnalyzeFileKind::CrossSpectralDensity, "cross_spectral_density", "Cross-spectral density"},
     {AnalyzeFileKind::SourceMorph, "source_morph", "Source morph"},
     {AnalyzeFileKind::Beamformer, "beamformer", "Beamformer"},
+    {AnalyzeFileKind::Epochs, "epochs", "Epochs"},
+    {AnalyzeFileKind::Events, "events", "Events"},
+    {AnalyzeFileKind::Projectors, "projectors", "SSP projectors"},
 }};
 
 /** The FreeSurfer surfaces of a subject's surf folder, as lh.<name> and rh.<name>. */
@@ -107,6 +111,10 @@ AnalyzeFileKind fiff_kind_by_content(const std::filesystem::path& path)
     if (has(FIFFB_MNE_FORWARD_SOLUTION)) {
         return AnalyzeFileKind::Forward;
     }
+    // Epochs before evoked responses and raw data: their measurement info has digitizer points as any other
+    if (has(FIFFB_MNE_EPOCHS)) {
+        return AnalyzeFileKind::Epochs;
+    }
     if (has(FIFFB_EVOKED)) {
         return AnalyzeFileKind::Evoked;
     }
@@ -122,8 +130,14 @@ AnalyzeFileKind fiff_kind_by_content(const std::filesystem::path& path)
     if (has(FIFFB_MNE_SOURCE_SPACE)) {
         return AnalyzeFileKind::SourceSpace;
     }
+    if (has(FIFFB_MNE_EVENTS)) {
+        return AnalyzeFileKind::Events;
+    }
     if (has(FIFFB_ISOTRAK)) {
         return AnalyzeFileKind::Digitizer;
+    }
+    if (has(FIFFB_PROJ)) {
+        return AnalyzeFileKind::Projectors;
     }
     if (anyTag(tree, FIFF_COORD_TRANS, anyTag)) {
         return AnalyzeFileKind::Transform;
@@ -131,25 +145,64 @@ AnalyzeFileKind fiff_kind_by_content(const std::filesystem::path& path)
     return AnalyzeFileKind::Unknown;
 }
 
-/** @return The kind of a CSV or TSV by the columns of its first row of numbers. */
-AnalyzeFileKind table_kind(const std::filesystem::path& path)
+/**
+ * @return The kind of a CSV, TSV or text table by its rows: electrode contacts (name, x, y, z [, lead [, type]]) or
+ *         contact values (name, value), each row a name that is no number followed by numbers. A header row (or a
+ *         comment row before the first row) must name the columns as those; a text file (.txt) needs one. Unknown for
+ *         anything else, for data of other programs that happen to be numbers in columns.
+ */
+AnalyzeFileKind table_kind(const std::filesystem::path& path, bool needsHeader)
 {
     std::ifstream in(path);
     std::string line;
-    while (std::getline(in, line)) {
-        const std::string_view text = trimmed(line);
-        if (text.empty() || text.front() == '#') {
+    std::optional<AnalyzeFileKind> kind;
+    bool header = false;
+    int rows = 0;
+    // A few rows tell; a table of contacts is short
+    while (rows < 64 && std::getline(in, line)) {
+        std::string_view text = trimmed(line);
+        if (text.empty()) {
             continue;
         }
+        const bool comment = text.front() == '#';
+        if (comment) {
+            text = trimmed(text.substr(1));
+        }
         const StringList parts = split(text, text.find('\t') != std::string_view::npos ? '\t' : ',');
-        if (parts.size() >= 4 && to_double(parts[1]) && to_double(parts[2]) && to_double(parts[3])) {
-            return AnalyzeFileKind::Electrodes;
+        const bool numbers = parts.size() >= 2 && std::all_of(parts.begin() + 1, parts.begin() + std::min<std::ptrdiff_t>(4, std::ssize(parts)), [](const std::string& part) { return to_double(part).has_value(); });
+        if (comment || (!numbers && rows == 0 && !header)) {
+            if (header || rows > 0) {
+                continue;
+            }
+            // The names of the columns: name, x, y, z for contacts, two columns for values
+            const auto named = [&parts](std::size_t i, std::string_view name) {
+                return parts.size() > i && to_lower(trimmed(parts[i])).starts_with(name);
+            };
+            if (named(1, "x") && named(2, "y") && named(3, "z")) {
+                kind = AnalyzeFileKind::Electrodes;
+                header = true;
+            } else if (parts.size() == 2 && !to_double(parts[1])) {
+                kind = AnalyzeFileKind::ContactValues;
+                header = true;
+            } else if (!comment) {
+                return AnalyzeFileKind::Unknown;
+            }
+            continue;
         }
-        if (parts.size() == 2 && to_double(parts[1])) {
-            return AnalyzeFileKind::ContactValues;
+        if (parts.empty() || to_double(parts[0]) || !numbers) {
+            return AnalyzeFileKind::Unknown;
         }
+        const AnalyzeFileKind row = parts.size() >= 4 ? AnalyzeFileKind::Electrodes : (parts.size() == 2 ? AnalyzeFileKind::ContactValues : AnalyzeFileKind::Unknown);
+        if (row == AnalyzeFileKind::Unknown || (kind && *kind != row)) {
+            return AnalyzeFileKind::Unknown;
+        }
+        kind = row;
+        ++rows;
     }
-    return AnalyzeFileKind::Unknown;
+    if (rows == 0 || (needsHeader && !header)) {
+        return AnalyzeFileKind::Unknown;
+    }
+    return kind.value_or(AnalyzeFileKind::Unknown);
 }
 
 bool has_suffix(const std::string& name, std::initializer_list<std::string_view> suffixes)
@@ -279,6 +332,9 @@ std::string_view mne::analyze_view_of(AnalyzeFileKind kind) noexcept
         case AnalyzeFileKind::CrossSpectralDensity:
         case AnalyzeFileKind::SourceMorph:
         case AnalyzeFileKind::Beamformer:
+        case AnalyzeFileKind::Epochs:
+        case AnalyzeFileKind::Events:
+        case AnalyzeFileKind::Projectors:
             break;
     }
     return "files";
@@ -379,8 +435,12 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     if (has_suffix(name, {"_electrodes.tsv"})) {
         return AnalyzeFileKind::Electrodes;
     }
+    // MNE's text event files (mne.read_events)
+    if (has_suffix(name, {".eve", "-eve.txt", "_eve.txt", "-eve.lst"})) {
+        return AnalyzeFileKind::Events;
+    }
     if (has_suffix(name, {".csv", ".tsv", ".txt"})) {
-        return table_kind(path);
+        return table_kind(path, has_suffix(name, {".txt"}));
     }
     if (has_suffix(name, {".surf"})) {
         return AnalyzeFileKind::Surface;
@@ -421,6 +481,15 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     }
     if (has_suffix(name, {"-dig.fif", "_dig.fif"})) {
         return AnalyzeFileKind::Digitizer;
+    }
+    if (has_suffix(name, {"-epo.fif", "_epo.fif"})) {
+        return AnalyzeFileKind::Epochs;
+    }
+    if (has_suffix(name, {"-eve.fif", "_eve.fif"})) {
+        return AnalyzeFileKind::Events;
+    }
+    if (has_suffix(name, {"-proj.fif", "_proj.fif"})) {
+        return AnalyzeFileKind::Projectors;
     }
     return fiff_kind_by_content(path);
 }

@@ -42,7 +42,9 @@
 #include <mne/fwd/bem/bem_model_setup.h>
 #include <mne/fwd/source_space/source_space_setup.h>
 #include <mne/inv/dipole_fit/dipole.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_session.h>
@@ -64,6 +66,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <memory>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -371,13 +374,74 @@ void test_reports(const std::filesystem::path& dir)
         CHECK(project && project->project && project->report.fact("Name") == "Auditory Source Estimate");
         CHECK(project && project->report.format == "MNA (JSON, .mna)" && find_node(project->report.structure, "setups") != nullptr);
     }
-    // A FIFF file of no kind MNE Analyze reads still shows its structure
+    // A FIFF file of no kind MNE Analyze reads still shows its structure: a measurement block of nothing it reads
     {
-        Expected<AnalyzeFileContent> projectors = read_analyze_file(data("MNE-sample-data/MEG/sample/sample_audvis_ecg-proj.fif"));
-        CHECK(projectors && projectors->kind == AnalyzeFileKind::Unknown && projectors->report.structure.count() > 3);
-        const JSONObject json = projectors ? projectors->report.to_json() : JSONObject();
+        const std::filesystem::path empty = dir / "nothing.fif";
+        {
+            std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(empty);
+            CHECK(stream != nullptr);
+            stream->start_block(FIFFB_MEAS);
+            stream->end_block(FIFFB_MEAS);
+            stream->end_file();
+            stream->close();
+        }
+        Expected<AnalyzeFileContent> unknown = read_analyze_file(empty);
+        CHECK(unknown && unknown->kind == AnalyzeFileKind::Unknown && unknown->report.structure.count() > 1);
+        const JSONObject json = unknown ? unknown->report.to_json() : JSONObject();
         CHECK(json["kind"].to_string() == "unknown" && json["structure"]["children"].to_array().size() > 0);
     }
+}
+
+//=============================================================================================================
+
+/**
+ * Epochs, events and projectors (IN-002): by name and, named otherwise, by their blocks - epochs were taken for
+ * digitizer points by the Isotrak block of their measurement info - and read as MNE-Python reads them
+ * (mne.read_epochs: 21 epochs of 24 channels, 4 event ids, bads MEG 2443 and EEG 053; mne.read_proj: 6;
+ * mne.read_events: 320). Text tables of
+ * other programs are no electrodes or contact values.
+ */
+void test_epochs_events_projectors(const std::filesystem::path& dir)
+{
+    const std::filesystem::path epochs = std::filesystem::path(DATA_DIR).parent_path().parent_path() / "test_io_epochs_python" / "data" / "sample-epo.fif";
+    const std::filesystem::path projectors = data("MNE-sample-data/MEG/sample/sample_audvis_ecg-proj.fif");
+    const std::filesystem::path events = data("MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
+    std::filesystem::copy_file(epochs, dir / "epochs.fif", std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::copy_file(projectors, dir / "ssp.fif", std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::copy_file(events, dir / "triggers.fif", std::filesystem::copy_options::overwrite_existing);
+    for (const auto& [file, kind] : std::vector<std::pair<std::filesystem::path, AnalyzeFileKind>>{{epochs, AnalyzeFileKind::Epochs},
+                                                                                                   {dir / "epochs.fif", AnalyzeFileKind::Epochs},
+                                                                                                   {projectors, AnalyzeFileKind::Projectors},
+                                                                                                   {dir / "ssp.fif", AnalyzeFileKind::Projectors},
+                                                                                                   {events, AnalyzeFileKind::Events},
+                                                                                                   {dir / "triggers.fif", AnalyzeFileKind::Events}}) {
+        const AnalyzeFileKind found = detect_analyze_file_kind(file);
+        if (found != kind) {
+            std::fprintf(stderr, "%s: %s instead of %s\n", utf8_from_path(file).c_str(), std::string(analyze_file_kind_name(found)).c_str(), std::string(analyze_file_kind_name(kind)).c_str());
+        }
+        CHECK(found == kind);
+    }
+    Expected<AnalyzeFileContent> read = read_analyze_file(dir / "epochs.fif");
+    CHECK(read && read->epochs && read->epochs->epochs.size() == 21 && read->epochs->info.nchan == 24 && read->epochs->eventId.size() == 4);
+    CHECK(read && read->report.fact("Epochs") == "21" && read->info && read->report.fact("Bad channels") == "MEG 2443, EEG 053");
+    read = read_analyze_file(dir / "ssp.fif");
+    CHECK(read && read->projectors && read->projectors->size() == 6 && read->report.fact("Projectors") == "6");
+    CHECK(read && read->report.fact("ECG-eeg-999--0.200-0.400-PCA-01") == "59 channels");
+    read = read_analyze_file(dir / "triggers.fif");
+    CHECK(read && read->events && read->events->num_events() == 320 && read->report.fact("Events") == "320");
+
+    // Columns of numbers of other programs (ARTEMIS123, EGI, BOXY) are no table of contacts; a text file needs a
+    // header naming its columns
+    std::ofstream(dir / "artemis.txt") << "-1842.68\t-1389.27\t-980.28\t-673.02\n-1841.72\t-1388.57\t-979.59\t-671.94\n";
+    std::ofstream(dir / "boxy.txt") << "<start main header>\nProject Name\tInfant_Social\n";
+    std::ofstream(dir / "values.txt") << "LA1\t1.5\nLA2\t-2\n";
+    std::ofstream(dir / "contacts.txt") << "name\tx\ty\tz\nLA1\t0.01\t0.02\t0.03\n";
+    std::ofstream(dir / "numbers.csv") << "1,0.01,0.02,0.03\n2,0.01,0.02,0.04\n";
+    CHECK(detect_analyze_file_kind(dir / "artemis.txt") == AnalyzeFileKind::Unknown);
+    CHECK(detect_analyze_file_kind(dir / "boxy.txt") == AnalyzeFileKind::Unknown);
+    CHECK(detect_analyze_file_kind(dir / "values.txt") == AnalyzeFileKind::Unknown);
+    CHECK(detect_analyze_file_kind(dir / "contacts.txt") == AnalyzeFileKind::Electrodes);
+    CHECK(detect_analyze_file_kind(dir / "numbers.csv") == AnalyzeFileKind::Unknown);
 }
 
 //=============================================================================================================
@@ -1662,6 +1726,7 @@ int main()
     test_results_names();
     test_reports(dir.path());
     test_projects(dir.path());
+    test_epochs_events_projectors(dir.path());
     test_mri_planes();
     test_estimate_files();
     test_estimate_h5();
