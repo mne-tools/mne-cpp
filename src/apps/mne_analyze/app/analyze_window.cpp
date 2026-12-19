@@ -2066,7 +2066,7 @@ void AnalyzeWindow::on_job(const JobStatus& job)
         if (job.state == JobState::Done) {
             m_frame.notify(job.label, std::format("Done in {:.1f} s", job.seconds), StatusSeverity::Positive);
         } else if (job.error == "eeg_reference_missing") {
-            report_failure(job.command, CommandError{job.error, job.error_message, {}});
+            report_failure(job.command, CommandError{job.error, job.error_message, job.error_hint});
         } else if (!entry || entry->kind == CommandKind::Job) {
             m_frame.notify(job.label, job.error_message, job.state == JobState::Cancelled ? StatusSeverity::Warning : StatusSeverity::Negative);
         }

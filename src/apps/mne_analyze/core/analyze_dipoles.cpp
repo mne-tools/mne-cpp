@@ -41,6 +41,10 @@
 #include <limits>
 #include <memory>
 #include <numbers>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
 #include <utility>
 
 //=============================================================================================================
@@ -616,6 +620,29 @@ void AnalyzeCommands::register_dipole_commands()
         std::error_code error;
         if (!cov || !std::filesystem::exists(cov->path, error)) {
             return std::unexpected(CommandError{"not_found", "no noise covariance", "compute one in the Covariance step (analyze.covariance.compute) or open a -cov.fif"});
+        }
+        // Checked here, not in the fit: the noise of every channel type of the fit (an empty-room covariance has no EEG)
+        if (Expected<Covariance> noise = read_cov(cov->path); !noise) {
+            return std::unexpected(analyze_error_of(noise.error(), "give a noise covariance (-cov.fif) of these responses"));
+        } else {
+            const auto type_of = [&responses](const std::string& channel) {
+                const int k = responses.info.channelIndex(channel);
+                try {
+                    return k >= 0 ? responses.info.channel_type(k) : std::string();
+                } catch (const std::invalid_argument&) {
+                    return std::string();
+                }
+            };
+            for (const auto& [wanted, type, name] : {std::tuple{meg, std::string_view("meg"), "MEG"}, std::tuple{eeg, std::string_view("eeg"), "EEG"}}) {
+                const bool covered = std::ranges::any_of(noise->names, [&](const std::string& channel) {
+                    const std::string kind = type_of(channel);
+                    return type == "eeg" ? kind == "eeg" : (kind == "grad" || kind == "mag");
+                });
+                if (wanted && !covered) {
+                    return std::unexpected(CommandError{"invalid_params", std::format("the noise covariance {} has no {} channel of the responses", utf8_from_path(cov->path.filename()), name),
+                                                        std::format("fit without {} ({}: false) or give a covariance with them (covariance)", name, type)});
+                }
+            }
         }
         const std::string model(params["model"].to_string("bem"));
         const std::string subject = m_session.subject().name;

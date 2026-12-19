@@ -87,6 +87,7 @@ struct VIZSHARED_EXPORT JobStatus
     JSONValue result;                   /**< Its result when done. */
     std::string error;                  /**< Its error code when failed, e.g. "failed". */
     std::string error_message;          /**< Its error message when failed. */
+    std::string error_hint;             /**< What to do about its error; empty if nothing helps. @since 3.0.0 */
 
     /** @return {"job", "command", "label", "state", "progress", "message", "seconds"} and "result" or "error". */
     [[nodiscard]] JSONObject to_json() const;

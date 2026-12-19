@@ -164,7 +164,7 @@ JSONObject JobStatus::to_json() const
     if (state == JobState::Done) {
         json.insert("result", result);
     } else if (state == JobState::Failed || state == JobState::Cancelled) {
-        json.insert("error", JSONObject{{"code", error}, {"message", error_message}});
+        json.insert("error", JSONObject{{"code", error}, {"message", error_message}, {"hint", error_hint}});
     }
     return json;
 }
@@ -661,6 +661,7 @@ void Application::end_job(const std::shared_ptr<Job>& job, CommandOutcome outcom
             status.state = JobState::Cancelled;
             status.error = "cancelled";
             status.error_message = std::format("{} was cancelled", status.label);
+            status.error_hint = "run it again to start it anew";
         } else if (outcome) {
             status.state = JobState::Done;
             status.fraction = 1.0;
@@ -669,6 +670,7 @@ void Application::end_job(const std::shared_ptr<Job>& job, CommandOutcome outcom
             status.state = JobState::Failed;
             status.error = outcome.error().code;
             status.error_message = outcome.error().message;
+            status.error_hint = outcome.error().hint;
         }
     }
     ++m_jobsVersion;

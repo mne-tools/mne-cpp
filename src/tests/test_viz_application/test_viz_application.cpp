@@ -1825,7 +1825,7 @@ void test_jobs(const std::filesystem::path& dir)
                                            }
                                        }
                                        if (to == 7) {
-                                           return std::unexpected(CommandError{"failed", "seven ate nine", ""});
+                                           return std::unexpected(CommandError{"failed", "seven ate nine", "count to another number"});
                                        }
                                        return JSONValue(JSONObject{{"counted", to}});
                                    };
@@ -1883,6 +1883,8 @@ void test_jobs(const std::filesystem::path& dir)
     const JobStatus failed = wait_for(seven ? (*seven)["job"].to_std_string() : std::string());
     CHECK(failed.state == JobState::Failed && failed.error == "failed" && failed.error_message == "seven ate nine" && counter.count == 3);
     CHECK(failed.to_json()["error"]["code"].to_string() == "failed");
+    // The hint of the failure reaches the agent that polls the job
+    CHECK(failed.error_hint == "count to another number" && failed.to_json()["error"]["hint"].to_string() == "count to another number");
 
     // Cancelled, its result is not applied
     release.store(false);
@@ -1893,6 +1895,7 @@ void test_jobs(const std::filesystem::path& dir)
     CHECK(cancelled && (*cancelled)["cancelled"].to_array().size() == 1);
     const JobStatus stopped = wait_for(slowId);
     CHECK(stopped.state == JobState::Cancelled && stopped.to_json()["error"]["code"].to_string() == "cancelled" && counter.count == 3);
+    CHECK(!stopped.to_json()["error"]["hint"].to_std_string().empty());
     CHECK(!application.cancel_job(slowId));
 
     // app.job waits from another thread while the application's thread applies the result

@@ -457,6 +457,11 @@ public:
         expect_error("analyze.dipoles.fit", JSONObject{{"condition", 9}}, "invalid_params", "Left Auditory");
         expect_error("analyze.dipoles.fit", JSONObject{{"tmin", 5.0}, {"tmax", 6.0}}, "invalid_params", "the responses run from");
         expect_error("analyze.dipoles.fit", JSONObject{{"meg", false}}, "invalid_params", "at least one");
+        // EEG with the empty-room covariance, which has none: refused before the fit (it ended MNE Analyze, a double free
+        // of the EEG sphere model when the fit's setup failed)
+        expect_error("analyze.dipoles.fit",
+                     JSONObject{{"eeg", true}, {"model", "sphere"}, {"covariance", utf8_from_path(m_sample / "MEG" / "sample" / "ernoise-cov.fif")}},
+                     "invalid_params", "eeg: false");
         expect_error("analyze.dipoles.select", JSONObject{{"index", 99}}, "invalid_params", "analyze.dipoles.list");
         expect_error("analyze.dipoles.load", JSONObject{{"file", utf8_from_path(m_sample / "MEG" / "sample" / "sample_audvis-cov.fif")}}, "invalid_params", ".dip or .bdip");
         expect_error("analyze.dipoles.save", JSONObject{{"file", utf8_from_path(m_dir->path() / "fit.txt")}}, "invalid_params", ".dip or .bdip");
