@@ -1227,21 +1227,28 @@ class Sweep:
         # A step and a rail entry that show the same side panel are one place
         # (Help › About opens the About panel of the rail)
         about = next((rail for rail, title in self.panel_of.items() if title.startswith("About ")), "rail.help")
+        # A step and the rail entry of its name (e.g. rail.step, the panel of the step shown) are one place, also when
+        # only one of them was visited
+        navigation = {surface: self.navigation(surface) for surface in ("steps", "rail")}
+        twins: Dict[str, str] = {}
+        for step in navigation["steps"]:
+            for rail in navigation["rail"]:
+                if rail.get("label", "").lower() == step.get("label", "").lower():
+                    twins[step["key"]], twins[rail["key"]] = rail["key"], step["key"]
+
         def place(key: str) -> str:
             key = about if key == "app.about" else key
-            # A step and the rail entry of its name are one place, also when only one of them was visited
-            twin = "rail." + key[5:] if key.startswith("step.") else "step." + key[5:] if key.startswith("rail.") else key
-            for known in (key, twin):
+            for known in (key, twins.get(key, key)):
                 if known in self.panel_of:
                     return "panel:" + self.panel_of[known]
-            return target_of(key)
+            return target_of(twins[key] if key.startswith("rail.") and key in twins else key)
 
         # A rail entry that opens no panel brings its view: the tile of its name
         tiles = {tile.get("title", "").lower(): "tile:" + tile["id"] for tile in (listed.get("tiles", []) if isinstance(listed, dict) else [])}
         for surface in ("steps", "rail"):
-            for entry in self.navigation(surface):
+            for entry in navigation[surface]:
                 target = place(entry["key"])
-                if surface == "rail" and entry["key"] not in self.panel_of and entry.get("label", "").lower() in tiles:
+                if surface == "rail" and entry["key"] not in self.panel_of and entry["key"] not in twins and entry.get("label", "").lower() in tiles:
                     target = tiles[entry.get("label", "").lower()]
                 elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), target))
         menus = self.application.call("ui.menus", {})

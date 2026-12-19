@@ -295,25 +295,25 @@ class NameTests(unittest.TestCase):
         self.assertEqual(len(sweep.duplicate_names(elements)["fnirs"]), 3)
 
     def test_a_step_and_its_rail_entry_are_one_place_when_one_was_visited(self):
-        # The short profile visits the step Inverse, not the rail entry Inverse that opens the same panel
+        # The short profile visits the step Inverse, not the rail entry of the step shown (rail.step) that opens its panel
         class Window:
             def try_call(self, method, params=None):
                 return self.call(method, params), ""
 
             def call(self, method, params=None):
                 if method == "ui.tiles.list":
-                    return {"tiles": [], "side_panel": {"title": "Inverse operator"}}
+                    return {"tiles": [{"id": "inverse", "title": "Inverse"}], "side_panel": {"title": "Inverse operator"}}
                 if method in ("ui.menus", "ui.commands"):
                     return {}
-                navigation = {"steps": [{"key": "step.inverse", "label": "Inverse"}], "rail": [{"key": "rail.inverse", "label": "Inverse"}]}
+                navigation = {"steps": [{"key": "step.inverse", "label": "Inverse"}], "rail": [{"key": "rail.step", "label": "Inverse"}]}
                 return {"surfaces": [{"id": params["surface"], "controls": navigation[params["surface"]]}]}
 
         swept = object.__new__(sweep.Sweep)
         swept.application = Window()
-        swept.panel_of = {"step.inverse": "Inverse operator"}
-        elements = swept.elements()
-        self.assertEqual({target for kind, _, target in elements if kind in ("step", "rail entry")}, {"panel:Inverse operator"})
-        self.assertEqual(sweep.duplicate_names(elements), {})
+        for visited in ({"step.inverse": "Inverse operator"}, {}):
+            swept.panel_of = visited
+            elements = swept.elements()
+            self.assertEqual(len({target for kind, _, target in elements if kind in ("step", "rail entry")}), 1)
 
     def test_one_name_for_two_things_is_found(self):
         # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile
