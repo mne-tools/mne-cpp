@@ -327,7 +327,7 @@ def flatten(value: Any, prefix: str = "") -> Dict[str, Any]:
 
 
 # What the window reports about itself and not about what it shows: left out of the comparison of states
-REPORTED_ELSEWHERE = re.compile(r"^/(history|control|session|focused|palette_open|menu_open|theme|title|host|layout|form)(/|$)")
+REPORTED_ELSEWHERE = re.compile(r"^/(history|control|session|focused|palette_open|menu_open|theme|title|host|layout|form|toast_titles)(/|$)")
 
 
 def shown_state(inspected: Dict[str, Any]) -> Dict[str, Any]:
@@ -419,6 +419,8 @@ def classify(control: Dict[str, Any], surface: str, difference_pixels: int, tile
         return "dialog", "a dialog opened"
     if toast:
         return "feedback", f"toast: {toast}"
+    if reported and any(re.search(r"/(badge|status_text|short_badge)$", path) for path in reported):
+        return "visible", "a tile's header changed (" + ", ".join(path for path in reported if re.search(r"/(badge|status_text|short_badge)$", path))[:120] + ")"
     if reported and all(path.startswith("/state/job/") or path == "/state/job" for path in reported):
         return "feedback", "a job started: the panel shows its progress"
     if reported:
@@ -656,16 +658,17 @@ def profiles(sample: Path) -> Dict[str, Profile]:
     analyze = [invoke("analyze.sample.open")]
     browse = [invoke("browse.sample.open")]
     scan = [invoke("welcome.preset.replay")]
+    inspect = [("ui.drop", {"files": [str(sample / "MEG" / "sample" / "sample_audvis-ave.fif"), str(raw)]})]
     return {
         "analyze": Profile("mne_analyze", "MNE Analyze", [], [SweepState("sample", analyze)],
                            [SweepState("sample", analyze, ["inspector:view"], ["step.inverse"], [], ["side"])], [sample / "MEG" / "sample" / "sample_audvis-ave.fif"]),
         "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)], [SweepState("sample", browse, ["tile:"], [], None, ["side"])], [raw]),
         "scan": Profile("mne_scan", "MNE Scan", [], [SweepState("replay", scan)], [SweepState("replay", scan, [], [], None, ["side"])], [raw]),
-        "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample folder", [])], [SweepState("sample folder", [], [], [], None, ["side"])],
+        "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample files", inspect)], [SweepState("sample files", inspect, [], [], None, ["side"])],
                            [sample]),
-        "anonymize": Profile("mne_anonymize", "MNE Anonymize", [str(raw)], [SweepState("sample raw", [])], [SweepState("sample raw", [], [], [], None, ["side"])], [raw]),
+        "anonymize": Profile("mne_anonymize_gui", "MNE Anonymize", [str(raw)], [SweepState("sample raw", [])], [SweepState("sample raw", [], [], [], None, ["side"])], [raw]),
         "digitize": Profile("mne_digitize", "MNE Digitize", [], [SweepState("demo", [])], [SweepState("demo", [], [], [], None, ["side"])]),
-        "launcher": Profile("mne_launcher", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])]),
+        "launcher": Profile("mne_launcher_gui", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])]),
     }
 
 
@@ -694,6 +697,7 @@ class Sweep:
         self.state: Optional[SweepState] = None
         self.dynamic: Dict[str, Optional[List[bool]]] = {}
         self.volatile: List[str] = []
+        self.moving = False  # whether tiles change by themselves (a live stream)
         self.shot_number = 0
         self.images = out / app
 
@@ -721,14 +725,18 @@ class Sweep:
             self.application = None
 
     def baseline(self) -> None:
-        first = self.shoot("baseline-a")
-        state_a = shown_state(self.inspect())
-        time.sleep(1.0)
-        second = self.shoot("baseline-b")
-        state_b = shown_state(self.inspect())
-        self.dynamic = {tile: changed_mask(first[tile], second[tile]) if tile in second else None for tile in first}
-        self.volatile = state_changes(state_a, state_b)
+        # What changes by itself (a live stream, a playing time): drawn four times over three seconds
+        shots = [self.shoot("baseline-a")]
+        states = [shown_state(self.inspect())]
+        for _ in range(3):
+            time.sleep(1.0)
+            shots.append(self.shoot("baseline"))
+            states.append(shown_state(self.inspect()))
+        first = shots[0]
+        self.dynamic = {tile: merge_masks(changed_mask(first[tile], later[tile]) if tile in later else None for later in shots[1:]) for tile in first}
+        self.volatile = sorted({path for later in states[1:] for path in state_changes(states[0], later)})
         moving = [tile for tile, mask in self.dynamic.items() if mask is not None and sum(mask) >= MIN_CHANGED_PIXELS]
+        self.moving = bool(moving)
         if moving:
             self.notes.append(f"{self.state.name if self.state else ''}: tiles change by themselves ({', '.join(moving)}); their changing pixels are left out")
 
@@ -827,6 +835,16 @@ class Sweep:
         self.sweep_scroll()
         self.sweep_tiles()
 
+    def go_safely(self, state: SweepState, surface: str, entry: Dict[str, Any], prefixes: Sequence[str]) -> None:
+        """go(), and when the window stops answering there (e.g. a native file dialog waits for a person), a note and
+        the application started again in @p state."""
+        try:
+            self.go(state, surface, entry, prefixes)
+        except SweepError as error:
+            self.notes.append(f"{state.name} / {entry.get('label', entry['key'])}: the window stopped answering ({str(error)[:160]}); not swept")
+            self.log(f"  {entry['key']}: the window stopped answering; started again")
+            self.start(state)
+
     def sweep_state(self, state: SweepState) -> None:
         self.log(f"{self.profile.title}: {state.name}")
         self.start(state)
@@ -837,13 +855,13 @@ class Sweep:
         # Every workflow step with what it shows, then every side panel of the rail, as the person goes there
         for entry in self.navigation("steps"):
             if state.steps is None or entry["key"] in state.steps:
-                self.go(state, "steps", entry, state.step_surfaces)
+                self.go_safely(state, "steps", entry, state.step_surfaces)
         if state.rails is None or state.rails:
             if self.navigation("steps"):
                 self.start(state)
             for entry in self.navigation("rail"):
                 if state.rails is None or entry["key"] in state.rails:
-                    self.go(state, "rail", entry, ["side"])
+                    self.go_safely(state, "rail", entry, ["side"])
         # The names, once every step and rail entry showed its panel
         self.state = state
         self.sweep_names()
@@ -897,7 +915,8 @@ class Sweep:
         panel_before = self.window_crop(panel_box)
         inspected_before = self.inspect()
         state_before = shown_state(inspected_before)
-        toasts_before = list(inspected_before.get("toasts", []))
+        # A toast that replaces one of the same id says something new: its title tells
+        toasts_before = list(inspected_before.get("toast_titles", inspected_before.get("toasts", [])))
         error = self.set_control(surface, control, value)
         if error:
             self.record(Trial(**{**asdict(base), "change": description, "outcome": "refused", "detail": error[:300]}))
@@ -918,7 +937,7 @@ class Sweep:
                 changed["side panel"] = moved
         inspected_after = self.inspect()
         reported = state_changes(state_before, shown_state(inspected_after), self.volatile)
-        toast = next((toast for toast in inspected_after.get("toasts", []) if toast not in toasts_before), "")
+        toast = next((toast for toast in inspected_after.get("toast_titles", inspected_after.get("toasts", [])) if toast not in toasts_before), "")
         dialog = inspected_after.get("dialog") is not None
         now = self.current(surface, control["key"])
         value_changed = now is not None and now.get("value") != control.get("value")
@@ -988,6 +1007,9 @@ class Sweep:
             self.application.try_call("ui.invoke", {"command": "edit.undo"})
             if not state_changes(shown_state(inspected_before), shown_state(self.inspect()), self.volatile):
                 return
+        if self.moving:
+            # A live stream changes what the window reports all the time: the control was set back, that is all one can check
+            return
         self.notes.append(f"{self.state.name if self.state else ''}: {surface} {control['key']} could not be set back; the application was started again")
         self.log("    (started again)")
         assert self.state is not None

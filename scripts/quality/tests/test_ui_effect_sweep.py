@@ -202,6 +202,9 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(self.judge({"kind": "action"}, toast="No raw data open", value_changed=False), "feedback")
         self.assertEqual(self.judge({"kind": "menu"}, dialog=True, value_changed=False), "dialog")
 
+    def test_a_tile_header_that_changes_is_visible(self):
+        self.assertEqual(self.judge({"kind": "action"}, surface="side", reported=["/state/tiles/0/badge", "/state/view/selection"], value_changed=False), "visible")
+
     def test_a_job_that_starts_is_feedback(self):
         self.assertEqual(self.judge({"kind": "action"}, surface="side", reported=["/state/job/label", "/state/job/command"], value_changed=False), "feedback")
 
