@@ -644,9 +644,11 @@ void BrowseCommands::add_recording_commands()
                              (proj.active ? on : off) += 1;
                          }
                          const RawFilter& filter = m_session.filter();
-                         std::string band = filtered ? (filter.highpass > 0.0 ? std::format("{:g}", filter.highpass) : std::string("0")) + "\xE2\x80\x93" +
-                                 (filter.lowpass > 0.0 ? std::format("{:g} Hz", filter.lowpass) : std::string("Nyquist"))
-                                                     : std::string();
+                         const bool bandStop = filter.highpass > 0.0 && filter.lowpass > 0.0 && filter.highpass > filter.lowpass;
+                         std::string band = !filtered ? std::string()
+                             : bandStop               ? std::format("band-stop {:g}\xE2\x80\x93{:g} Hz", filter.lowpass, filter.highpass)
+                                                      : (filter.highpass > 0.0 ? std::format("{:g}", filter.highpass) : std::string("0")) + "\xE2\x80\x93" +
+                                 (filter.lowpass > 0.0 ? std::format("{:g} Hz", filter.lowpass) : std::string("Nyquist"));
                          if (filtered && !filter.notch.empty()) {
                              band += std::format(", notch {:g} Hz", filter.notch.front());
                          }
@@ -658,7 +660,7 @@ void BrowseCommands::add_recording_commands()
                                          m_session.annotations().size());
                          return JSONValue(JSONObject{{"summary", summary},
                                                      {"file", path},
-                                                     {"filtered", filtered ? JSONValue(filter_json(filter)) : JSONValue(nullptr)},
+                                                     {"filtered", filtered ? JSONValue(raw_filter_json(filter)) : JSONValue(nullptr)},
                                                      {"projectors", JSONObject{{"applied", applied}, {"inactive", inactive}, {"left_out", dropOff ? off : 0}}},
                                                      {"annotations", static_cast<int>(m_session.annotations().size())},
                                                      {"bads", static_cast<int>(m_session.bads().size())}});
