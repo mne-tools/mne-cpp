@@ -59,6 +59,12 @@ namespace
 
 using Outcome = std::expected<JSONValue, CommandError>;
 
+/** @return The error of work that was cancelled: it ends at its next step, before it writes anything. */
+CommandError cancelled_error()
+{
+    return CommandError{"cancelled", "cancelled", "run it again to start it anew"};
+}
+
 /** A recording read whole. */
 struct LoadedRaw
 {
@@ -303,6 +309,9 @@ void AnalyzeCommands::register_preprocess_commands()
             for (std::size_t k = 0; k < picks.size(); ++k) {
                 block.row(static_cast<Index>(k)) = recording->data.row(picks[k]);
             }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.3, "Filtering");
             JSONObject result{{"method", method}, {"channels", static_cast<std::int64_t>(picks.size())}};
             block = filter_raw(block, sfreq, settings);
@@ -324,6 +333,9 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             if (settings.lowpass > 0.0 && !bandStop) {
                 recording->info.lowpass = static_cast<float>(std::min<double>(recording->info.lowpass, settings.lowpass));
+            }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
             }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
             Outcome written = write_recording(*recording, out);
@@ -381,9 +393,15 @@ void AnalyzeCommands::register_preprocess_commands()
             if (!recording) {
                 return std::unexpected(recording.error());
             }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.3, "Resampling");
             if (Expected<void> resampled = resample_raw(recording->info, recording->data, recording->first_samp, sfreq, nullptr, method); !resampled) {
                 return std::unexpected(analyze_error_of(resampled.error()));
+            }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
             }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
             Outcome written = write_recording(*recording, out);
@@ -462,6 +480,9 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             JSONObject result;
             if (findBads) {
+                if (job.cancelled()) {
+                    return std::unexpected(cancelled_error());
+                }
                 job.progress(0.2, "Finding the noisy and flat MEG channels");
                 Info clean = recording->info;
                 std::erase_if(clean.bads, [&clean](const std::string& name) {
@@ -479,7 +500,7 @@ void AnalyzeCommands::register_preprocess_commands()
                 recording->info.bads = clean.bads;
             }
             if (job.cancelled()) {
-                return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+                return std::unexpected(cancelled_error());
             }
             job.progress(0.5, settings.st_duration ? "Applying tSSS" : "Applying SSS");
             Expected<MaxwellFilter::Basis> basis = compute_maxwell_basis(recording->info, settings);
@@ -499,6 +520,9 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             recording->data = std::move(*data);
             recording->info = std::move(filtered);
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
             Outcome written = write_recording(*recording, out);
             if (!written) {
@@ -572,6 +596,9 @@ void AnalyzeCommands::register_preprocess_commands()
                 return std::unexpected(recording.error());
             }
             const Info& info = recording->info;
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.4, "Finding the events and averaging");
             const std::vector<int> events =
                 kind == "ecg" ? ArtifactDetector::detectEcg(recording->data, info, info.sfreq) : ArtifactDetector::detectEog(recording->data, info, info.sfreq);
@@ -666,6 +693,9 @@ void AnalyzeCommands::register_preprocess_commands()
             const Info& info = recording->info;
             MatrixXd filtered = recording->data;
             if (lFreq > 0.0) {
+                if (job.cancelled()) {
+                    return std::unexpected(cancelled_error());
+                }
                 job.progress(0.15, std::format("High-pass filtering a copy at {} Hz", lFreq));
                 const std::vector<int> picks = data_channel_picks(info, true);
                 MatrixXd block(static_cast<Index>(picks.size()), filtered.cols());
@@ -677,6 +707,9 @@ void AnalyzeCommands::register_preprocess_commands()
                     filtered.row(picks[k]) = block.row(static_cast<Index>(k));
                 }
             }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.3, "Fitting ICA");
             Expected<ICA> fitted = ICA::fit(info, filtered, settings);
             if (!fitted) {
@@ -685,6 +718,9 @@ void AnalyzeCommands::register_preprocess_commands()
             std::set<int> removed(exclude.begin(), exclude.end());
             JSONObject result{{"n_components", fitted->n_components}, {"n_iter", fitted->n_iter}};
             if (findEog) {
+                if (job.cancelled()) {
+                    return std::unexpected(cancelled_error());
+                }
                 job.progress(0.7, "Finding the EOG components");
                 if (Expected<ICABads> eog = fitted->find_bads_eog(info, recording->data); eog) {
                     removed.insert(eog->indices.begin(), eog->indices.end());
@@ -694,6 +730,9 @@ void AnalyzeCommands::register_preprocess_commands()
                 }
             }
             if (findEcg) {
+                if (job.cancelled()) {
+                    return std::unexpected(cancelled_error());
+                }
                 job.progress(0.75, "Finding the ECG components");
                 if (Expected<ICABads> ecg = fitted->find_bads_ecg(info, recording->data, {}, -1.0, ecgMethod); ecg) {
                     removed.insert(ecg->indices.begin(), ecg->indices.end());
@@ -703,6 +742,9 @@ void AnalyzeCommands::register_preprocess_commands()
                 }
             }
             const std::vector<int> excluded(removed.begin(), removed.end());
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.8, "Removing the components");
             Expected<MatrixXd> cleaned = fitted->apply(info, recording->data, excluded);
             if (!cleaned) {
@@ -726,6 +768,9 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             result.insert("excluded", ints_json(excluded));
             result.insert("components", described);
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
             Outcome written = write_recording(*recording, out);
             if (!written) {
@@ -773,10 +818,16 @@ void AnalyzeCommands::register_preprocess_commands()
             if (!recording) {
                 return std::unexpected(recording.error());
             }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
             job.progress(0.5, "Interpolating");
             Expected<std::vector<std::string>> interpolated = interpolate_bads(recording->info, recording->data, reset);
             if (!interpolated) {
                 return std::unexpected(analyze_error_of(interpolated.error()));
+            }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
             }
             job.progress(0.9, std::format("Writing {}", utf8_from_path(out.filename())));
             Outcome written = write_recording(*recording, out);

@@ -852,6 +852,13 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(call(client, "analyze.files")["files"].to_array(JSONArray()).size() >= 2);
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"h_freq", 0.0}}, 60s).error().code == "invalid_params");
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "fft"}}, 60s).error().code == "invalid_params");
+    // Cancelled, a preprocessing job ends at its next step and writes nothing (it ran to the end and wrote its file)
+    const JSONValue cancelling = call(client, "analyze.preprocess.filter",
+                                      JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"file", utf8_from_path(dir / "trunc_cancelled_raw.fif")}});
+    CHECK(!call(client, "app.cancel", JSONObject{{"job", cancelling["job"]}}).is_null());
+    const JSONValue cancelledFilter = call(client, "app.job", JSONObject{{"job", cancelling["job"]}, {"wait_s", 120}}, 130s);
+    CHECK(cancelledFilter["state"].to_std_string() == "cancelled" && !cancelledFilter["error"]["hint"].to_std_string().empty());
+    CHECK(!std::filesystem::exists(dir / "trunc_cancelled_raw.fif"));
     const JSONValue iir = run_job(client, "analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"notch", JSONArray{60.0}}, {"file", utf8_from_path(dir / "trunc_iir_raw.fif")}});
     CHECK(iir["state"].to_std_string() == "done" && iir["result"]["padlen"].to_integer() > 0);
     // Any design of the filter designer, as MNE Browse stores it: a causal Blackman FIR of minimum phase
