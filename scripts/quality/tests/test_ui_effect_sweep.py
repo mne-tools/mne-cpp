@@ -202,6 +202,9 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(self.judge({"kind": "action"}, toast="No raw data open", value_changed=False), "feedback")
         self.assertEqual(self.judge({"kind": "menu"}, dialog=True, value_changed=False), "dialog")
 
+    def test_a_job_that_starts_is_feedback(self):
+        self.assertEqual(self.judge({"kind": "action"}, surface="side", reported=["/state/job/label", "/state/job/command"], value_changed=False), "feedback")
+
     def test_a_button_that_does_nothing_is_flagged(self):
         self.assertEqual(self.judge({"kind": "action"}, surface="side", value_changed=False, action=True), "no_effect")
 
@@ -274,6 +277,13 @@ class NameTests(unittest.TestCase):
         elements = [("tile", "Brain", "tile:brain"), ("menu entry (View › Tiles)", "Brain", sweep.target_of("arrange.tile.brain")),
                     ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle")), ("command", "Inspector\u2026", sweep.target_of("panel.inspector"))]
         self.assertEqual(sweep.duplicate_names(elements), {})
+        self.assertEqual(sweep.duplicate_names([("rail entry", "Inverse", sweep.target_of("rail.inverse")), ("step", "Inverse", sweep.target_of("step.inverse"))]), {})
+
+    def test_an_action_may_carry_the_name_of_its_step(self):
+        elements = [("step", "Filter", sweep.target_of("step.filter")), ("command", "Filter\u2026", "browse.filter")]
+        self.assertEqual(sweep.duplicate_names(elements), {})
+        elements.append(("tile", "Filter", "tile:filter"))
+        self.assertEqual(sweep.duplicate_names(elements), {"filter": ["step 'Filter'", "tile 'Filter'"]})
 
     def test_one_name_for_two_things_is_found(self):
         # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile

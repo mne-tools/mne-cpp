@@ -113,6 +113,8 @@ add_subdirectory(test_digitize_window)
 # MNE Launcher's window and background process (TASK 28), without Qt
 add_subdirectory(test_launcher_background)
 add_subdirectory(test_launcher_window)
+# Every control of MNE Analyze and MNE Browse changed as a person does: an effect or a reason (the UI effect sweep)
+add_subdirectory(test_ui_effect_sweep)
 
 # Tests ported from Qt Test to the test framework of MNE-CPP (TASK 26), also without Qt
 add_subdirectory(test_acq_acquisition_device)

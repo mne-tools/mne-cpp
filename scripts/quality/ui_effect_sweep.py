@@ -60,6 +60,7 @@ Usage
     python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app analyze
     python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app all --commands
     python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/sweep --app analyze --reduced --strict
+    python3 scripts/quality/ui_effect_sweep.py --out build/sweep --summarize
 
 ``--reduced`` sweeps a short profile per application (MNE Analyze: the view's layers and the panels of one step;
 MNE Browse: the side panel and the tiles), as the CTest ``test_ui_effect_sweep`` does; ``--strict`` makes a flagged
@@ -79,6 +80,7 @@ import base64
 import json
 import os
 import re
+import signal
 import socket
 import struct
 import subprocess
@@ -417,6 +419,8 @@ def classify(control: Dict[str, Any], surface: str, difference_pixels: int, tile
         return "dialog", "a dialog opened"
     if toast:
         return "feedback", f"toast: {toast}"
+    if reported and all(path.startswith("/state/job/") or path == "/state/job" for path in reported):
+        return "feedback", "a job started: the panel shows its progress"
     if reported:
         return "state_not_shown", "the window reports a change (" + ", ".join(reported[:4]) + ("" if len(reported) <= 4 else ", ...") + ") but the tiles look the same"
     kind = control.get("kind")
@@ -426,6 +430,10 @@ def classify(control: Dict[str, Any], surface: str, difference_pixels: int, tile
         return "view_unchanged", "only the control's own value changed; the tiles look the same"
     return "no_effect", "nothing the window shows or reports changed"
 
+
+# A side panel changed by its own button when this many pixels, or rows this tall, changed (more than a focus ring)
+PANEL_CHANGE_PIXELS = 2000
+PANEL_CHANGE_HEIGHT = 60
 
 # An end of a scrolled panel may keep this much empty room (its padding) before its first or after its last item
 MAX_SCROLL_GAP = 40
@@ -448,7 +456,7 @@ def empty_rows(image: Image, from_bottom: bool, tolerance: int = PIXEL_TOLERANCE
 
 def judge_scroll(start: Image, end: Image, back: Image) -> Tuple[str, str]:
     """@return The outcome of scrolling a panel from @p start (at its top) to its end and @p back to the top."""
-    if not compare(start, end).visible:
+    if not compare(start, end).visible or empty_rows(start, True) > MAX_SCROLL_GAP:
         return "scroll_fits", "its content fits: nothing scrolls"
     top_gap = empty_rows(back, False) - empty_rows(start, False)
     bottom_gap = empty_rows(end, True)
@@ -476,23 +484,31 @@ def menu_leaves(items: Sequence[Dict[str, Any]], path: str = "") -> List[Tuple[s
 
 def target_of(element: str) -> str:
     """@return What a tile, panel, rail entry, step, menu entry or command shows or does, so names of one thing agree."""
-    for prefix, kind in (("arrange.tile.", "tile:"), ("rail.", "rail:"), ("step.", "step:")):
+    # A rail entry named after a step opens that step's panel: both stand for the step
+    for prefix, kind in (("arrange.tile.", "tile:"), ("rail.", "place:"), ("step.", "place:")):
         if element.startswith(prefix):
             return kind + element[len(prefix):]
-    panels = {"ui.inspector.toggle": "panel:inspector", "panel.inspector": "panel:inspector", "arrange.inspector": "panel:inspector",
+    panels = {"app.about": "place:help", "ui.inspector.toggle": "panel:inspector", "panel.inspector": "panel:inspector", "arrange.inspector": "panel:inspector",
               "ui.sidebar.toggle": "panel:side", "panel.side_panel": "panel:side", "arrange.side_panel": "panel:side"}
     return panels.get(element, element)
 
 
+def is_place(target: str) -> bool:
+    """@return Whether a target is something shown or gone to (a tile, a panel, a step), not an action."""
+    return target.startswith(("tile:", "place:", "panel:"))
+
+
 def duplicate_names(elements: Sequence[Tuple[str, str, str]]) -> Dict[str, List[str]]:
     """@return The names (lower case, without an ellipsis) that @p elements (kind, name, target) give to different
-    targets, with the elements carrying them."""
-    targets: Dict[str, Dict[str, List[str]]] = {}
+    things of one family - views and places (tiles, panels, steps, rail entries and their menu entries), or actions
+    (commands and the menu entries that run them) - with the elements carrying them. A command may carry the name of
+    the step it belongs to (\"Filter\" filters, in the step Filter); a tile and a step may not."""
+    targets: Dict[Tuple[bool, str], Dict[str, List[str]]] = {}
     for kind, name, target in elements:
         key = name.replace("\u2026", "").replace("...", "").strip().lower()
         if key:
-            targets.setdefault(key, {}).setdefault(target, []).append(f"{kind} '{name}'")
-    return {name: sorted(sum(by_target.values(), [])) for name, by_target in sorted(targets.items()) if len(by_target) > 1}
+            targets.setdefault((is_place(target), key), {}).setdefault(target, []).append(f"{kind} '{name}'")
+    return {name: sorted(sum(by_target.values(), [])) for (_, name), by_target in sorted(targets.items(), key=lambda item: item[0][1]) if len(by_target) > 1}
 
 
 def judge_wheel(target: str, taken: str, moved: int, stepped: bool) -> Tuple[str, str]:
@@ -522,6 +538,10 @@ class Application:
 
     def __init__(self, executable: Path, arguments: Sequence[str], settings: Path, visible: bool = False, timeout_s: float = 180.0, backend: str = "qt"):
         settings.mkdir(parents=True, exist_ok=True)
+        self.settings = settings
+        # Instance files of earlier runs name processes that are gone (their numbers may be taken by others since)
+        for stale in (settings / "instances").glob("*.json"):
+            stale.unlink()
         environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0")
         if not visible:
             environment.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -582,6 +602,14 @@ class Application:
             if self.process.poll() is None:
                 self.process.kill()
                 self.process.wait(timeout=30)
+        # Processes the application started that are still there, e.g. MNE Scan's acquisition service
+        for file in (self.settings / "instances").glob("*.json") if getattr(self, "settings", None) else []:
+            match = re.search(r"-(\d+)\.json$", file.name)
+            if match and int(match.group(1)) != os.getpid():
+                try:
+                    os.kill(int(match.group(1)), signal.SIGTERM)
+                except OSError:
+                    pass
         if getattr(self, "socket", None) is not None:
             self.socket.close()
             self.socket = None
@@ -661,6 +689,7 @@ class Sweep:
         self.backend = backend
         self.trials: List[Trial] = []
         self.notes: List[str] = []
+        self.panel_of: Dict[str, str] = {}  # the side panel's title each step and rail entry shows
         self.application: Optional[Application] = None
         self.state: Optional[SweepState] = None
         self.dynamic: Dict[str, Optional[List[bool]]] = {}
@@ -762,7 +791,8 @@ class Sweep:
 
     def sweep_surfaces(self, prefixes: Optional[Sequence[str]]) -> None:
         for surface in self.controls():
-            if surface.get("kind") != "navigation" and self.matches(surface["id"], prefixes):
+            # A hidden tile's controls are out of reach until it is shown again (View › Tiles)
+            if surface.get("kind") != "navigation" and surface.get("shown", True) and self.matches(surface["id"], prefixes):
                 self.sweep_surface(surface)
 
     def navigation(self, surface: str) -> List[Dict[str, Any]]:
@@ -786,13 +816,16 @@ class Sweep:
             return
         self.state = moved
         time.sleep(1.0)
+        listed = self.application.call("ui.tiles.list", {})
+        side = listed.get("side_panel", {}) if isinstance(listed, dict) else {}
+        if side.get("shown") and side.get("title"):
+            self.panel_of[entry["key"]] = side["title"]
         self.baseline()
         self.log(f"{self.profile.title}: {moved.name}")
         self.sweep_surfaces(prefixes)
         self.sweep_wheel()
         self.sweep_scroll()
         self.sweep_tiles()
-        self.sweep_names()
 
     def sweep_state(self, state: SweepState) -> None:
         self.log(f"{self.profile.title}: {state.name}")
@@ -801,7 +834,6 @@ class Sweep:
         self.sweep_wheel()
         self.sweep_scroll()
         self.sweep_tiles()
-        self.sweep_names()
         # Every workflow step with what it shows, then every side panel of the rail, as the person goes there
         for entry in self.navigation("steps"):
             if state.steps is None or entry["key"] in state.steps:
@@ -812,6 +844,9 @@ class Sweep:
             for entry in self.navigation("rail"):
                 if state.rails is None or entry["key"] in state.rails:
                     self.go(state, "rail", entry, ["side"])
+        # The names, once every step and rail entry showed its panel
+        self.state = state
+        self.sweep_names()
         if self.commands:
             self.state = state
             self.start(state)
@@ -857,6 +892,9 @@ class Sweep:
     def trial(self, base: Trial, surface: str, control: Dict[str, Any], description: str, value: Any, back: Any, form_has_action: bool) -> None:
         assert self.application is not None
         before = self.shoot("before")
+        # A button of the side panel may act on the panel itself (a list of channels, of events): it is compared too
+        panel_box = self.side_box() if surface == "side" and control.get("kind") == "action" else None
+        panel_before = self.window_crop(panel_box)
         inspected_before = self.inspect()
         state_before = shown_state(inspected_before)
         toasts_before = list(inspected_before.get("toasts", []))
@@ -872,6 +910,12 @@ class Sweep:
             time.sleep(1.6)
             after = self.shoot("after")
             changed = self.changed_tiles(before, after)
+        panel_after = self.window_crop(panel_box)
+        if panel_before is not None and panel_after is not None:
+            moved = compare(panel_before, panel_after)
+            # More than the pressed button's own focus ring
+            if moved.visible and moved.box is not None and (moved.changed >= PANEL_CHANGE_PIXELS or moved.box[3] - moved.box[1] > PANEL_CHANGE_HEIGHT):
+                changed["side panel"] = moved
         inspected_after = self.inspect()
         reported = state_changes(state_before, shown_state(inspected_after), self.volatile)
         toast = next((toast for toast in inspected_after.get("toasts", []) if toast not in toasts_before), "")
@@ -887,6 +931,20 @@ class Sweep:
             trial.images = self.keep_images(trial, before, after)
         self.record(trial)
         self.restore(surface, control, back, inspected_before, dialog)
+
+    def side_box(self) -> Optional[Tuple[int, int, int, int]]:
+        assert self.application is not None
+        located, error = self.application.try_call("ui.wheel", {"target": "side", "notches": 0})
+        if error or not isinstance(located, dict):
+            return None
+        x, y, w, h = (int(round(v)) for v in located.get("rect", [0, 0, 0, 0]))
+        return (x, y, x + w, y + h) if w > 0 and h > 0 else None
+
+    def window_crop(self, box: Optional[Tuple[int, int, int, int]]) -> Optional[Image]:
+        if box is None:
+            return None
+        window = self.window_shot()
+        return crop(window, box, 0) if window is not None else None
 
     def changed_tiles(self, before: Dict[str, Image], after: Dict[str, Image]) -> Dict[str, Difference]:
         out = {}
@@ -990,15 +1048,17 @@ class Sweep:
     def scrolled(self, target: str, notches: int) -> Tuple[Optional[Image], Optional[Tuple[int, int, int, int]]]:
         """Turns the wheel over @p target until it stops moving (at most @p notches), then @return its drawing."""
         assert self.application is not None
-        box = None
+        located, error = self.application.try_call("ui.wheel", {"target": target, "notches": 0})
+        if error or not isinstance(located, dict):
+            return None, None
+        x, y, w, h = (int(round(v)) for v in located.get("rect", [0, 0, 0, 0]))
+        box = (x, y, x + w, y + h)
+        # At the panel's left margin, beside its controls, so the wheel scrolls and steps no number
+        point = {"target": target} if target != "side" else {"x": x + 4.0, "y": y + h / 2.0}
         step = 5 if notches > 0 else -5
         for _ in range(0, abs(notches), 5):
-            result, error = self.application.try_call("ui.wheel", {"target": target, "notches": step})
-            if error or not isinstance(result, dict):
-                return None, None
-            x, y, w, h = (int(round(v)) for v in result.get("rect_after", result.get("rect", [0, 0, 0, 0])))
-            box = (x, y, x + w, y + h)
-            if result.get("taken_by") == "none":
+            result, error = self.application.try_call("ui.wheel", {**point, "notches": step})
+            if error or not isinstance(result, dict) or result.get("taken_by") == "none" or not result.get("handled", True):
                 break
         window = self.window_shot()
         return (crop(window, box, 0) if window is not None and box is not None and box[2] > box[0] and box[3] > box[1] else None), box
@@ -1034,17 +1094,22 @@ class Sweep:
         for tile in listed.get("tiles", []) if isinstance(listed, dict) else []:
             elements.append(("tile", tile.get("title", ""), "tile:" + tile["id"]))
         if isinstance(listed, dict):
-            if listed.get("side_panel", {}).get("title"):
-                elements.append(("side panel", listed["side_panel"]["title"], "panel:side"))
+            # The side panel is the panel of the rail entry or step shown
+            for title in sorted(set(self.panel_of.values()) | ({listed["side_panel"]["title"]} if listed.get("side_panel", {}).get("title") else set())):
+                elements.append(("side panel", title, "panel:" + title))
+        # A step and a rail entry that show the same side panel are one place
+        # (Help › About opens the panel of the rail entry Help)
+        place = lambda key: (  # noqa: E731
+            "panel:" + self.panel_of["rail.help" if key == "app.about" else key] if ("rail.help" if key == "app.about" else key) in self.panel_of else target_of(key))
         for surface in ("steps", "rail"):
             for entry in self.navigation(surface):
-                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), target_of(entry["key"])))
+                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), place(entry["key"])))
         menus = self.application.call("ui.menus", {})
         for path, entry in menu_leaves(menus.get("menus", []) if isinstance(menus, dict) else []):
-            elements.append((f"menu entry ({path})", entry.get("label", ""), target_of(entry["id"])))
+            elements.append((f"menu entry ({path})", entry.get("label", ""), place(entry["id"])))
         commands = self.application.call("ui.commands", {})
         for entry in commands.get("commands", []) if isinstance(commands, dict) else []:
-            elements.append(("command", entry.get("label", ""), target_of(entry.get("id", ""))))
+            elements.append(("command", entry.get("label", ""), place(entry.get("id", ""))))
         return elements
 
     def sweep_names(self) -> None:
@@ -1175,6 +1240,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--bin", type=Path, default=REPO / "out" / "Release" / "bin", help="the folder of the applications")
     parser.add_argument("--out", type=Path, default=REPO / "build" / "ui-effect-sweep", help="where the reports go")
     parser.add_argument("--app", action="append", default=[], help="analyze, browse, scan, inspect, anonymize, digitize, launcher or all (repeatable)")
+    parser.add_argument("--executable", action="append", default=[], metavar="PROGRAM=PATH",
+                        help="where a program is, e.g. mne_analyze=build/.../mne_analyze (repeatable; else it is looked for in --bin)")
     parser.add_argument("--sample", type=Path, default=SAMPLE, help="the MNE sample data")
     parser.add_argument("--reduced", action="store_true", help="the short profile of each application (CI)")
     parser.add_argument("--commands", action="store_true", help="also run the palette's commands of the first state")
@@ -1183,7 +1250,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         help="the window's toolkit: sdl (default; with SDL's dummy video driver it runs its frame loop and animations off screen) or qt")
     parser.add_argument("--strict", action="store_true", help="fail when a control is flagged")
     parser.add_argument("--state", action="append", default=[], help="only the states of these names")
+    parser.add_argument("--summarize", action="store_true", help="only write summary.md of the <app>.json reports in --out")
     arguments = parser.parse_args(argv)
+
+    if arguments.summarize:
+        reports = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(arguments.out.glob("*.json"))]
+        reports = [report for report in reports if isinstance(report, dict) and "counts" in report]
+        (arguments.out / "summary.md").write_text(summary(reports), encoding="utf-8")
+        return 0
 
     known = profiles(arguments.sample)
     apps = list(known) if not arguments.app or "all" in arguments.app else arguments.app
@@ -1194,7 +1268,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     flagged = 0
     for app in apps:
         profile = known[app]
-        executable = find_program(arguments.bin, profile.program)
+        given = dict(item.split("=", 1) for item in arguments.executable if "=" in item)
+        executable = Path(given[profile.program]) if profile.program in given else find_program(arguments.bin, profile.program)
         if executable is None:
             print(f"{profile.program} not found in {arguments.bin}", file=sys.stderr)
             return 2

@@ -1601,6 +1601,9 @@
       "test_tool_surface_math": {
         "qt_free": true
       },
+      "test_ui_effect_sweep": {
+        "qt_free": true
+      },
       "test_viz_application": {
         "qt_free": true
       },
