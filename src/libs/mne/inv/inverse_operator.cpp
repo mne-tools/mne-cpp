@@ -1117,6 +1117,12 @@ void InverseOperator::write_to_stream(FIFFStream& stream) const
     stream.write_float(FIFF_MNE_INVERSE_SING, tmp_sing.data(), tmp_sing.size());
 
     //
+    //   The SSP operator, before the covariances: readers take the first projectors of the file, and those of the
+    //   noise covariance may lack some of the operator's (an EEG average reference); MNE-Python writes them first too
+    //
+    stream.write_proj(this->projs);
+
+    //
     //   The eigenleads and eigenfields
     //
     // The file stores the eigenleads as rows; transpose them in a single copy
@@ -1168,10 +1174,6 @@ void InverseOperator::write_to_stream(FIFFStream& stream) const
     if (!src.empty())
         this->src.write_to_stream(stream);
 
-    //
-    //  We also need the SSP operator
-    //
-    stream.write_proj(this->projs);
     //
     //   Done!
     //

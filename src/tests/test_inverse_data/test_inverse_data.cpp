@@ -311,6 +311,14 @@ public:
         // small enough for fast I/O (keeps only in-use vertex positions).
         stripSourceSpaceGeometry(smallInv);
 
+        // The operator's projectors differ from those of its noise covariance (e.g. an EEG average reference of the
+        // measurement the covariance lacks): the operator's must come back, not the covariance's
+        MNE_VERIFY(!smallInv.projs.empty());
+        smallInv.noise_cov.projs = {smallInv.projs.front()};
+        Projection extra = smallInv.projs.front();
+        extra.desc = "Another projector";
+        smallInv.projs.push_back(extra);
+
         mne::TemporaryDirectory tmpDir;
         MNE_VERIFY(tmpDir.is_valid());
         std::string invPath = mne::utf8_from_path(tmpDir.file_path("test_inv-inv.fif"));
@@ -328,6 +336,8 @@ public:
         const InverseOperator invRead(invPath);
 
         // Compare key fields
+        MNE_COMPARE(invRead.projs.size(), smallInv.projs.size());
+        MNE_COMPARE(invRead.projs.back().desc, std::string("Another projector"));
         MNE_COMPARE(invRead.nchan, smallInv.nchan);
         MNE_COMPARE(invRead.nsource, smallInv.nsource);
         MNE_COMPARE(invRead.methods, smallInv.methods);
