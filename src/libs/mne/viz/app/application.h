@@ -306,7 +306,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Cancels a running job: its work is asked to end, and its result is not applied.
+     * Cancels a running job: its work is asked to end, and its result is not applied. Work that ends what it did
+     * before it hears of the cancel makes the job done, with its result applied: what the work did is in place.
      *
      * @param[in] id    The job.
      *

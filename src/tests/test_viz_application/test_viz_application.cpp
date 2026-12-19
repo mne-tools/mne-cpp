@@ -1816,6 +1816,13 @@ void test_jobs(const std::filesystem::path& dir)
                                    plan.label = std::format("Counting to {}", to);
                                    plan.work = [&, to](const JobContext& job) -> CommandOutcome {
                                        workedOn = std::this_thread::get_id();
+                                       if (to == 11) {
+                                           // Work that ends what it does although it is cancelled meanwhile
+                                           while (!job.cancelled()) {
+                                               std::this_thread::sleep_for(1ms);
+                                           }
+                                           return JSONValue(JSONObject{{"counted", to}});
+                                       }
                                        for (std::int64_t i = 0; i < to; ++i) {
                                            while (!release.load() && !job.cancelled()) {
                                                std::this_thread::sleep_for(1ms);
@@ -1897,6 +1904,14 @@ void test_jobs(const std::filesystem::path& dir)
     CHECK(stopped.state == JobState::Cancelled && stopped.to_json()["error"]["code"].to_string() == "cancelled" && counter.count == 3);
     CHECK(!stopped.to_json()["error"]["hint"].to_std_string().empty());
     CHECK(!application.cancel_job(slowId));
+    // Cancelled after its work has ended what it did, it is done and its result applied (it reported cancelled with
+    // its effects in place: MNE Launcher installed a component it reported as cancelled)
+    const CommandOutcome late = application.run("example.count_slowly", JSONObject{{"to", 11}});
+    const std::string lateId = late ? (*late)["job"].to_std_string() : std::string();
+    CHECK(application.cancel_job(lateId));
+    const JobStatus ended = wait_for(lateId);
+    CHECK(ended.state == JobState::Done && ended.result["count"].to_integer() == 14 && counter.count == 14);
+    counter.count = 3;
 
     // app.job waits from another thread while the application's thread applies the result
     release.store(true);

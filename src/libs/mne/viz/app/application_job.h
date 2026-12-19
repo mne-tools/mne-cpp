@@ -54,7 +54,7 @@ enum class JobState
     Running,  /**< Its work runs, or its result is being applied. */
     Done,     /**< It ended with a result. */
     Failed,   /**< It ended with an error. */
-    Cancelled /**< It was cancelled before it ended. */
+    Cancelled /**< It was cancelled before it ended; a job whose work ended what it did before it heard of the cancel is Done. */
 };
 
 //=============================================================================================================

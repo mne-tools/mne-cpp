@@ -457,7 +457,8 @@ EngineExpected<void> Application::add_job_command(CommandEntry entry, JobHandler
             });
             CommandOutcome outcome = work ? work(context) : CommandOutcome(JSONValue(JSONObject{}));
             post([this, job, outcome = std::move(outcome), finish]() mutable {
-                if (outcome && finish && !job->cancel.load()) {
+                // Work that ended what it did although it was cancelled meanwhile is done: what it did is in place
+                if (outcome && finish) {
                     outcome = finish(*outcome);
                 }
                 end_job(job, std::move(outcome));
@@ -657,15 +658,16 @@ void Application::end_job(const std::shared_ptr<Job>& job, CommandOutcome outcom
         const std::lock_guard lock(m_jobMutex);
         JobStatus& status = job->status;
         status.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - job->started).count();
-        if (job->cancel.load()) {
+        if (outcome) {
+            // Done also when the cancel came after the work had ended
+            status.state = JobState::Done;
+            status.fraction = 1.0;
+            status.result = std::move(*outcome);
+        } else if (job->cancel.load() || outcome.error().code == "cancelled") {
             status.state = JobState::Cancelled;
             status.error = "cancelled";
             status.error_message = std::format("{} was cancelled", status.label);
             status.error_hint = "run it again to start it anew";
-        } else if (outcome) {
-            status.state = JobState::Done;
-            status.fraction = 1.0;
-            status.result = std::move(*outcome);
         } else {
             status.state = JobState::Failed;
             status.error = outcome.error().code;
@@ -990,7 +992,8 @@ void Application::register_job_commands()
     cancel.id = "app.cancel";
     cancel.label = "Cancel job";
     cancel.group = "Jobs";
-    cancel.description = "Cancels a running job, or every running job without a job: its work is asked to end and its result is not applied.";
+    cancel.description = "Cancels a running job, or every running job without a job: its work is asked to end and its result is not applied; work that has "
+                         "ended what it did before it heard of the cancel is done (app.job tells).";
     cancel.kind = CommandKind::Instant;
     cancel.params = object_schema(JSONObject{{"job", jobProperty}});
     cancel.result = result_schema("{\"cancelled\": [the jobs that were cancelled]}");
