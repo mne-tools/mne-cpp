@@ -15,7 +15,7 @@ dev builds nightly, and the release on tags only.
 
 | Workflow | Script | Triggers | Effect |
 | -------- | ------ | -------- | ------ |
-| `Staging` | [staging.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/staging.yml) | push to `staging`, nightly, manual | The CI pipeline on every push and deploys the dev website. Nightly (when `staging` moved) and on manual dispatch also AcqSoak, Benchmarks, SDLShaders, Onboarding, WorkflowAgent and the `dev_build` pre-release. |
+| `Staging` | [staging.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/staging.yml) | push to `staging`, nightly, manual | The CI pipeline on every push and deploys the dev website. Nightly (when `staging` moved) and on manual dispatch also AcqSoak, UISweep, Benchmarks, SDLShaders, Onboarding, WorkflowAgent and the `dev_build` pre-release. |
 | `Pull Request` | [pull-request.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/pull-request.yml) | pull request → `staging` or `main`, manual | The CI pipeline without coverage collection, with the figure review. A PR cannot be merged until it passes. |
 | `Release` | [main.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/main.yml) | tag `v*`, manual | The stable release of a commit that passed the Release Candidate; dispatch tasks `wiki`, `verify` and `sdk-packages`. |
 | `Release Candidate` | [release-candidate.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-candidate.yml) | manual on `staging` | GO/NO-GO of the current staging commit (G1–G9), the SDK packages, the evidence bundle and the approval. |
@@ -63,6 +63,11 @@ dev builds run nightly, and only when `staging` moved since the last nightly, or
 (**Actions → Staging → Run workflow**). Such a run executes the CI pipeline and:
 
 - **AcqSoak** (G10, G16): `synthetic://`, `fiff://` and `lsl://` soaked for ten minutes each and the engine latency budget
+- **UISweep**: the UI effect sweep (`scripts/quality/ui_effect_sweep.py`, see [Writing tests](writingtest.mdx)) of every
+  application on a macOS runner, in three jobs (MNE Analyze, MNE Browse, the others): every control changed one by
+  one, the flagged ones in the job summary and the reports as artifacts; a job fails when the sweep stops or an
+  application wrote into the shared data. Every push runs its short profile, `test_ui_effect_sweep`, in UI build (SDL
+  backend)
 - **Benchmarks**: the acquisition suite measured on a Linux runner; on a macOS runner (Metal) the Qt vs SDL3 benchmark
   (`run_benchmarks.py --suites viz`, D65) with its "Qt vs SDL3" charts, the last frame of every scene and backend and
   the backend conformance test; the artifacts say whether the switch criterion of D65 holds. Windows runners draw on

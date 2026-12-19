@@ -22,7 +22,7 @@ Pull requests cannot be merged until the CI pipeline passes. Development builds 
 |----------------|----------|--------------|
 | Pull request → `staging` or `main` | `pull-request.yml` | The CI pipeline: Quality, UI build (Qt backend) and UI build (SDL backend) (linux, macos, windows), No UI (linux), Sanitizers, Browser & Docs (WebAssembly (SDL backend), Docs build, Site) |
 | Push to `staging` | `staging.yml` | The CI pipeline with coverage gates; dev website deployment |
-| Nightly (when `staging` moved), manual | `staging.yml` | Also AcqSoak, Benchmarks, SDL shaders, onboarding and the dev release (binaries, installers, SDK, WebAssembly, Doxygen) |
+| Nightly (when `staging` moved), manual | `staging.yml` | Also AcqSoak, the UI effect sweep, Benchmarks, SDL shaders, onboarding and the dev release (binaries, installers, SDK, WebAssembly, Doxygen) |
 | Manual on `staging` | `release-candidate.yml` | GO/NO-GO of a release, SDK packages, evidence bundle, approval |
 | Tag `v*` on `main` | `main.yml` | Full stable release: platform binaries, installers, SDK, WebAssembly, stable website and API docs, wiki |
 | Weekly, manual | `static-analysis.yml` | CodeQL and Coverity static code analysis |

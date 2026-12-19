@@ -14,8 +14,8 @@
 # Nightly (only when `staging` moved since the last nightly) and on manual
 # dispatch, the same pipeline runs together with the long checks and the dev
 # builds:
-#   • AcqSoak (G10 soak, G16 engine latency budget), Benchmarks (acq; viz: Qt
-#     vs SDL3, D65), SDLShaders
+#   • AcqSoak (G10 soak, G16 engine latency budget), UISweep (every control of
+#     every application), Benchmarks (acq; viz: Qt vs SDL3, D65), SDLShaders
 #     (bit for bit with the pinned tools), Onboarding (G8: a clean runner
 #     follows the documented setup), WorkflowAgent (T23.3)
 #   • the rolling "dev_build" pre-release: Linux, macOS, Windows, SDK archives,
@@ -126,6 +126,121 @@ jobs:
     uses: ./.github/workflows/_reusable-sdl-shaders.yml
     permissions:
       contents: read
+
+  # ── The UI effect sweep of every application ─────────────────────────────
+  # scripts/quality/ui_effect_sweep.py changes every control of MNE Analyze,
+  # Browse, Scan (replay), Inspect, Anonymize, Digitize and Launcher one by one
+  # on SDL's dummy video driver and flags those that change nothing visible
+  # without a reason, sections that scroll by themselves, panels that scroll
+  # past their content, tiles View > Tiles cannot bring back and names given
+  # twice. Every push runs its short profile (test_ui_effect_sweep in UI build
+  # (SDL backend)). The flagged controls are listed in the job summary and the
+  # reports are kept as an artifact; a job fails when the sweep stops or when
+  # an application wrote into the shared data. On an Apple M-series laptop the
+  # sweep took 29 minutes for MNE Analyze, 37 for MNE Browse and 24 for the
+  # others (90 in all, longer than a job may take five times over): one job
+  # per group, its sweep step limited to five times its duration and the job
+  # to that and 90 minutes for the build.
+  UISweep:
+    name: UI effect sweep (${{ matrix.group }})
+    needs: Nightly
+    if: needs.Nightly.outputs.run == 'true'
+    runs-on: macos-26
+    timeout-minutes: ${{ matrix.job_timeout }}
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: analyze
+            apps: --app analyze
+            targets: mne_analyze
+            timeout: 145
+            job_timeout: 235
+          - group: browse
+            apps: --app browse
+            targets: mne_browse
+            timeout: 185
+            job_timeout: 275
+          - group: others
+            apps: --app scan --app inspect --app anonymize --app digitize --app launcher
+            targets: mne_scan mne_inspect mne_anonymize_gui mne_digitize mne_launcher_gui
+            timeout: 120
+            job_timeout: 210
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+
+    - name: Install Python 3.13
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.13'
+        architecture: arm64
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh
+
+    # No Qt: the applications with the SDL backend, as UI build (SDL backend) builds them
+    - name: Download Eigen, ONNX Runtime and SDL3
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh --kind eigen --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+        ./scripts/ci/download_toolchain.sh --kind onnxruntime --version "$ONNXRUNTIME_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
+        ./scripts/ci/download_toolchain.sh --kind sdl --version "$SDL_VERSION" --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/sdl"
+
+    # The same cross-OS cache entry as the test jobs
+    - name: Cache MNE sample data
+      id: cache-mne-data
+      uses: actions/cache@v6
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: |
+        pip install mne==1.13.2
+        python -c "import mne; mne.datasets.sample.data_path('mne_data')"
+
+    - name: Link MNE sample data into resources/data
+      run: ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+
+    - name: Build the applications
+      run: |
+        env -u CMAKE_PREFIX_PATH cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
+              -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR"
+        cmake --build build -j "$(sysctl -n hw.logicalcpu)" --target ${{ matrix.targets }}
+
+    # The applications work on the sweep's own copy of the data; exit 2: the sweep stopped, 3: the shared data changed
+    - name: Sweep the applications
+      timeout-minutes: ${{ matrix.timeout }}
+      run: |
+        python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin ${{ matrix.apps }} --out ui-sweep
+        cat ui-sweep/summary.md >> "$GITHUB_STEP_SUMMARY"
+        flagged=$(python3 -c "import json, pathlib; print(sum(json.loads(p.read_text()).get('flagged', 0) for p in pathlib.Path('ui-sweep').glob('*.json')))")
+        if [ "$flagged" -gt 0 ]; then
+          echo "::warning::The UI effect sweep flagged $flagged control(s); see the job summary and the ui-sweep-${{ matrix.group }} artifact"
+        fi
+
+    - name: Upload the reports
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: ui-sweep-${{ matrix.group }}
+        path: |
+          ui-sweep/*.md
+          ui-sweep/*.json
+          ui-sweep/*/*.png
+        if-no-files-found: ignore
 
   # ── Performance page numbers, measured on a CI runner ───────────────────
   # The website's numbers come from a quiet developer machine; this job
@@ -556,7 +671,7 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Nightly, CI, AcqSoak, SDLShaders, Onboarding, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, WebAssembly, ReleaseEvidence]
+    needs: [Nightly, CI, AcqSoak, SDLShaders, UISweep, Onboarding, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, WebAssembly, ReleaseEvidence]
     if: always() && github.event_name == 'schedule' && needs.Nightly.outputs.run == 'true'
     permissions:
       issues: write
