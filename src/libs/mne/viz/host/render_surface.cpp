@@ -134,6 +134,13 @@ SettingsForm* RenderSurfaceClient::settings_form()
 
 //=============================================================================================================
 
+double RenderSurfaceClient::preferred_height(double /*width*/)
+{
+    return 0.0;
+}
+
+//=============================================================================================================
+
 void RenderSurfaceClient::set_visible_rect(const Rect& /*visible*/)
 {
 }

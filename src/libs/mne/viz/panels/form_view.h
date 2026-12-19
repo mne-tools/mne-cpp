@@ -316,6 +316,7 @@ public:
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
     SettingsForm* settings_form() override;
+    double preferred_height(double width) override;
 
 private:
     struct Row

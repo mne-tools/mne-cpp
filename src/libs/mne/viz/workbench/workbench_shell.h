@@ -160,7 +160,7 @@ struct InspectorSection
     StatusSeverity chip_severity = StatusSeverity::Neutral; /**< Severity of the chip. */
     std::vector<InspectorRow> rows;                         /**< Rows. */
     RenderSurfaceClient* client = nullptr;                  /**< Content drawn by a child client below the rows; it outlives the shell. */
-    double client_height = 0.0;                             /**< Height of the child client. */
+    double client_height = 0.0;                             /**< Height of the child client; a client that tells its height (RenderSurfaceClient::preferred_height(), e.g. a FormView) takes that. */
 };
 
 //=============================================================================================================

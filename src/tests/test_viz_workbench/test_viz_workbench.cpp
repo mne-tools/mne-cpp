@@ -46,6 +46,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -1506,6 +1507,50 @@ void test_inspector_scroll_range()
 
 //=============================================================================================================
 
+void test_inspector_form_fits_its_section()
+{
+    // A form in an inspector section takes the height of its content whatever height the application guessed: it
+    // never scrolls inside the section (MNE Browse's projectors did), the wheel over it scrolls the inspector
+    const FontTextMetrics metrics(FontLibrary::shared());
+    SettingsForm form;
+    for (int i = 0; i < 6; ++i) {
+        form.add_bool(std::format("p{}", i), std::format("Projector {}", i), true, "Projectors");
+    }
+    FormView panel(form, Theme::light());
+    SolidView view(Color{250, 250, 250});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    shell.set_text_metrics(&metrics);
+    build_shell(shell, workspace, view);
+    InspectorSection section;
+    section.id = "projectors";
+    section.title = "Projectors";
+    section.client = &panel;
+    section.client_height = 80.0;
+    FixedView filler(Color{200, 30, 120, 255});
+    InspectorSection tall;
+    tall.id = "tall";
+    tall.title = "Tall";
+    tall.client = &filler;
+    tall.client_height = 1500.0;
+    shell.set_inspector("Inspector", {section, tall}, true);
+    shell.set_view_size(900.0, 560.0);
+    static_cast<void>(shell.frame(target_of(900, 560, 1.0)));
+    const std::optional<Rect> shown = shell.child_rect("section:projectors");
+    CHECK(shown && shown->height > 80.0 && std::abs(shown->height - std::ceil(panel.content_height())) < 0.5);
+    CHECK(shell.inspector_sections().front().client_height > 80.0);
+    // The wheel over it: the form does not scroll, the inspector does
+    WheelEvent down;
+    down.x = shown ? shown->center().x : 0.0;
+    down.y = shown ? shown->center().y : 0.0;
+    down.angle_delta_y = -120.0;
+    CHECK(shell.handle_wheel(down));
+    const std::optional<Rect> after = shell.child_rect("section:projectors");
+    CHECK(after && shown && after->y < shown->y + 0.5 && panel.scroll_offset() == 0.0);
+}
+
+//=============================================================================================================
+
 void test_goldens()
 {
     const FontTextMetrics metrics(FontLibrary::shared());
@@ -2469,6 +2514,7 @@ int main()
     test_narrow_headers();
     test_inspector_tall_section();
     test_inspector_scroll_range();
+    test_inspector_form_fits_its_section();
     test_layout_hide_show();
     test_workspace_hide();
     test_shell_window_management();

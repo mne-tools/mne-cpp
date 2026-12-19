@@ -332,6 +332,19 @@ public:
 
     //=========================================================================================================
     /**
+     * The height the client's content takes at a width, for an owner that lays it out at its full height, e.g. an
+     * inspector section, which has a fixed layout and does not scroll by itself.
+     *
+     * @param[in] width     The width it is given, in logical units.
+     *
+     * @return The height in logical units; 0 if the client takes the height it is given (the default).
+     *
+     * @since 3.0.0
+     */
+    virtual double preferred_height(double width);
+
+    //=========================================================================================================
+    /**
      * Describes the next frame.
      *
      * @param[in] target    Pixel size and clip-space correction of the host's render target.

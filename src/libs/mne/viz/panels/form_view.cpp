@@ -1711,6 +1711,18 @@ SettingsForm* FormView::settings_form()
 
 //=============================================================================================================
 
+double FormView::preferred_height(double width)
+{
+    // Its rows and group titles laid out at that width
+    if (std::abs(width - m_width) > 0.25) {
+        m_width = std::max(0.0, width);
+        m_dirty = true;
+    }
+    return std::ceil(content_height());
+}
+
+//=============================================================================================================
+
 ItemList* FormView::list_of(const std::string& key) const
 {
     return m_panel && !key.empty() ? m_panel->list(key) : nullptr;

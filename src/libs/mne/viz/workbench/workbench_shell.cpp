@@ -958,6 +958,19 @@ void WorkbenchShell::layout_children(double ratio)
             }
         }
     }
+    // A section's view has a fixed layout and takes the height of its content where it tells it, so it never scrolls by
+    // itself (only the inspector scrolls) and leaves no gap
+    bool resized = false;
+    for (InspectorSection& section : m_sections) {
+        if (const double preferred = section.client != nullptr ? section.client->preferred_height(kInspectorWidth - 1.0) : 0.0;
+            preferred > 0.0 && std::abs(preferred - section.client_height) > 0.25) {
+            section.client_height = preferred;
+            resized = true;
+        }
+    }
+    if (resized) {
+        invalidate("inspector");
+    }
     if (a.inspector.width > 1.0) {
         // The scroll stays within the content as it is now: sections collapse, content shrinks, the window grows
         if (const double scroll = std::clamp(m_inspectorScroll, 0.0, std::max(0.0, inspector_content_height() - (a.inspector.height - kPanelHeader))); scroll != m_inspectorScroll) {
