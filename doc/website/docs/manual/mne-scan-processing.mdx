@@ -48,12 +48,16 @@ wrong or where 3.0 changed a default on purpose:
 
 - `noise_reduction_stream`: `filter_channels` selects channels by kind (2.x: by a part of their name); SPHARA defaults
   to VectorView (2.x: BabyMEG); the SPHARA bases are read from `resources/general/sphara`.
+- `covariance_stream`: publishes the sample covariance as MNE-Python's `compute_raw_covariance(method="empirical")`
+  (numpy.cov, projectors carried, nfree = samples - 1); 2.x published it regularized (0.05 MEG, 0.1 EEG of the mean
+  variance) with the projectors applied, which left 9.5 % of the magnetometer variance of the sample data.
 - `head_position_stream`: the movement threshold is compared in millimetres (2.x compared metres with millimetres, so
   no movement was ever large).
 - `forward_stream`: recomputes when the observed head position moved or rotated beyond its thresholds (2.x: a flag of
   the HPI plugin); clustering is deterministic (`seed`) and no longer crashes on a computed solution.
 - `source_estimate_stream`: the default method is dSPM, which 2.x used while showing MNE; `channel_types` (default
-  MEG, which 2.x forced) and the EOG rejection limit are parameters; it starts before a covariance has arrived.
+  MEG, which 2.x forced) and the EOG rejection limit are parameters; it starts before a covariance has arrived; the
+  `time_point` of an average counts from the stimulus, as MNE-Python's `stc.times` (2.x: from the start of the epoch).
 - `connectivity_stream`: trials of `trial_length` seconds are cut from blocks of any size (2.x: one block, one trial).
 
 ## Shipped setups

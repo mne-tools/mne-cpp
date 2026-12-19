@@ -217,6 +217,12 @@ void ScanSourceView::set_estimate(const ScanResultData& estimate, std::string me
     m_method = std::move(method);
     m_condition = std::move(condition);
     m_averages = static_cast<int>(estimate.scalars["nave"].to_integer(1));
+    m_time = estimate.scalars["time"].to_double(0.0);
+    m_tmin = estimate.scalars["tmin"].to_double(0.0);
+    m_sfreq = estimate.scalars["sfreq"].to_double(0.0);
+    const bool course = m_sfreq > 0.0 && estimate.course.size() > 1 && estimate.largest.size() == estimate.course.size();
+    m_course = course ? estimate.course.cwiseAbs() : Eigen::VectorXd();
+    m_largest = course ? estimate.largest : Eigen::VectorXd();
     m_peak = m_values.size() > 0 ? m_values.maxCoeff() : 0.0;
     // The limits of MNE's automatic scale: 96th, 97.5th and 99.95th percentile
     std::vector<double> sorted(m_values.data(), m_values.data() + m_values.size());
@@ -292,6 +298,8 @@ JSONObject ScanSourceView::inspect() const
     json.insert("active", m_active);
     json.insert("method", m_method);
     json.insert("condition", m_condition);
+    json.insert("time", m_time);
+    json.insert("time_course", static_cast<std::int64_t>(m_course.size()));
     static constexpr std::array<const char*, 4> kSides = {"left", "right", "top", "free"};
     json.insert("side", kSides.at(static_cast<std::size_t>(m_side)));
     return json;
@@ -386,20 +394,28 @@ DisplayList ScanSourceView::overlay(double width, double height) const
         m_averages > 1 ? std::format("{} averages", m_averages) : (m_space ? std::format("{} sources", m_space->sources()) : std::string()),
         m_subject,
     };
+    // Each caption in its half of the well, so that two never run into each other
+    const double half = std::max(40.0, well.width / 2.0 - 18.0);
     for (std::size_t i = 0; i < captions.size(); ++i) {
         const bool right = i % 2 == 1;
         const bool bottom = i >= 2;
-        const Rect box{right ? well.right() - 230.0 : well.x + 12.0, bottom ? well.bottom() - 26.0 : well.y + 10.0, 218.0, 16.0};
+        const Rect box{right ? well.right() - 12.0 - half : well.x + 12.0, bottom ? well.bottom() - 26.0 : well.y + 10.0, half, 16.0};
         painter.text(box, captions.at(i), font, kWellInk, (right ? Align::Right : Align::Left) | Align::VCenter);
+    }
+    // The time of an average after the stimulus, as MNE-Python's stc.times; of a live estimate since the start
+    if (m_values.size() > 0) {
+        const std::string when = m_course.size() > 0 ? std::format("{:.1f} ms", m_time * 1000.0) : std::format("{:.2f} s", m_time);
+        painter.text(Rect{well.right() - 12.0 - half, well.y + 28.0, half, 16.0}, when, font, kWellInk, Align::Right | Align::VCenter);
     }
 
     if (m_values.size() == 0) {
         painter.text(Rect{well.x, well.bottom() - 60.0, well.width, 20.0}, "Waiting for the first estimate", t.font(t.font_size), kWellInk, Align::Center);
         return canvas.take();
     }
-    // The colour bar from the lowest to the highest limit, at the bottom in the middle
+    // The time course of an average across the bottom, the colour bar from the lowest to the highest limit above it
+    const bool course = m_course.size() > 1;
     const double barWidth = std::min(180.0, well.width * 0.4);
-    const Rect bar{well.center().x - barWidth / 2.0, well.bottom() - 46.0, barWidth, 6.0};
+    const Rect bar{well.center().x - barWidth / 2.0, well.bottom() - (course ? 108.0 : 46.0), barWidth, 6.0};
     constexpr int kSteps = 48;
     for (int i = 0; i < kSteps; ++i) {
         canvas.set_brush(Brush::solid(hot((i + 0.5) / kSteps)));
@@ -408,7 +424,55 @@ DisplayList ScanSourceView::overlay(double width, double height) const
     const Font small = t.mono_font(t.caption_font_size - 1.0);
     painter.text(Rect{bar.x - 84.0, bar.y - 5.0, 78.0, 16.0}, std::format("{:.3g}", m_limits[0]), small, kWellInk, Align::Right | Align::VCenter);
     painter.text(Rect{bar.right() + 6.0, bar.y - 5.0, 78.0, 16.0}, std::format("{:.3g}", m_limits[2]), small, kWellInk, Align::Left | Align::VCenter);
+    painter.text(Rect{bar.x, bar.y - 18.0, bar.width, 14.0}, method + " |value|", small, kWellInk, Align::Center);
+    if (course) {
+        draw_time_course(canvas, painter, Rect{well.x + 16.0, well.bottom() - 80.0, well.width - 32.0, 34.0});
+    }
     return canvas.take();
+}
+
+//=============================================================================================================
+
+void ScanSourceView::draw_time_course(Canvas& canvas, const ChromePainter& painter, const Rect& plot) const
+{
+    // The epoch from tmin, the largest magnitude of every time and the source largest at the shown time
+    const Theme& t = theme();
+    const auto samples = m_course.size();
+    const double tmax = m_tmin + static_cast<double>(samples - 1) / m_sfreq;
+    const double top = std::max(m_largest.maxCoeff(), 1e-12);
+    const auto x_of = [&](double time) {
+        return plot.x + (time - m_tmin) / std::max(tmax - m_tmin, 1e-9) * plot.width;
+    };
+    const auto y_of = [&](double value) {
+        return plot.bottom() - value / top * plot.height;
+    };
+    canvas.set_pen(Pen{with_alpha(kWellInk, 70), 1.0});
+    canvas.draw_line({plot.x, plot.bottom()}, {plot.right(), plot.bottom()});
+    if (m_tmin < 0.0 && tmax > 0.0) {
+        canvas.draw_line({x_of(0.0), plot.y}, {x_of(0.0), plot.bottom()});
+    }
+    std::vector<Point> line;
+    line.reserve(static_cast<std::size_t>(samples));
+    for (const Eigen::VectorXd* values : {&m_largest, &m_course}) {
+        line.clear();
+        for (Eigen::Index k = 0; k < samples; ++k) {
+            line.push_back({x_of(m_tmin + static_cast<double>(k) / m_sfreq), y_of((*values)(k))});
+        }
+        canvas.set_pen(values == &m_largest ? Pen{with_alpha(kWellInk, 150), 1.0} : Pen{hot(0.75), 1.5});
+        canvas.draw_polyline(line);
+    }
+    Pen cursor{hot(0.95), 1.0};
+    cursor.style = LineStyle::Dash;
+    canvas.set_pen(cursor);
+    canvas.draw_line({x_of(m_time), plot.y - 2.0}, {x_of(m_time), plot.bottom()});
+    const Font small = t.mono_font(t.caption_font_size - 1.0);
+    painter.text(Rect{plot.x, plot.bottom() + 2.0, 60.0, 12.0}, std::format("{:.0f} ms", m_tmin * 1000.0), small, kWellInk, Align::Left | Align::VCenter);
+    painter.text(Rect{plot.right() - 60.0, plot.bottom() + 2.0, 60.0, 12.0}, std::format("{:.0f} ms", tmax * 1000.0), small, kWellInk, Align::Right | Align::VCenter);
+    if (m_tmin < 0.0 && tmax > 0.0) {
+        painter.text(Rect{x_of(0.0) - 30.0, plot.bottom() + 2.0, 60.0, 12.0}, "0", small, kWellInk, Align::Center);
+    }
+    painter.text(Rect{plot.x, plot.y - 14.0, plot.width / 2.0, 12.0}, "largest", small, with_alpha(kWellInk, 190), Align::Left | Align::VCenter);
+    painter.text(Rect{plot.x + plot.width / 2.0, plot.y - 14.0, plot.width / 2.0, 12.0}, "peak source", small, hot(0.75), Align::Right | Align::VCenter);
 }
 
 //=============================================================================================================

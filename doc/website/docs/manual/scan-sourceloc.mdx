@@ -35,8 +35,10 @@ FIFF replay, and the forward solution file by one of your subject.
 | `method` | `MNE`, `dSPM` (default) or `sLORETA` |
 | `lambda2`, `loose`, `depth`, `pick_normal` | Regularization and source orientation |
 | `channel_types` | Channels used, `meg` by default |
-| `time_point` | Time of the average that is shown |
+| `time_point` | Time of the estimate that is shown: of an average in seconds after the stimulus, as MNE-Python's `evoked.times` and `stc.times` (negative in the baseline, e.g. 0.1 for 100 ms after the tone); of a live block after its start |
 | `reject_eog` | EOG rejection limit |
 
 The estimates are published as `estimate` and `evoked_estimate` (`pipeline/inv/results/...`, `observe.result`), for
-the window, scripts and agents.
+the window, scripts and agents. `evoked_estimate` carries its `time` after the stimulus, the time course of the source
+largest then and the largest value of every time over the epoch (`tmin`, `sfreq`); it is estimated again when the
+covariance gives a new operator or the time point changes. The Sources tile shows the time and the time courses.

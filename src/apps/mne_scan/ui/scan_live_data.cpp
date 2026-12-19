@@ -225,8 +225,12 @@ std::optional<ScanResultData> mne::decode_scan_result(const JSONObject& result)
         if (real.size() > 0 && imag.size() == real.size()) {
             data.image = real.cast<std::complex<double>>() + std::complex<double>(0.0, 1.0) * imag.cast<std::complex<double>>();
         }
+        if (data.kind == "estimate") {
+            data.course = vector_of(map["course"]);
+            data.largest = vector_of(map["largest"]);
+        }
     }
-    for (const char* key : {"version", "movement", "rotation", "large_movement", "frame", "lines", "complete", "nave", "nfree", "trial", "sample"}) {
+    for (const char* key : {"version", "movement", "rotation", "large_movement", "frame", "lines", "complete", "nave", "nfree", "trial", "sample", "time", "tmin", "sfreq", "source"}) {
         const CBORValue& member = map[key];
         if (member.is_double()) {
             data.scalars.insert(key, member.to_double());

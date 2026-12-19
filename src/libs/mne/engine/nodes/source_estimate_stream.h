@@ -83,9 +83,12 @@ namespace mne
  * to channel_types (2.x always used MEG). Every block is estimated into the output; the estimate at time_point seconds
  * after the block start is published as "estimate", unless an EOG channel's peak-to-peak exceeds reject_eog (2.x
  * dropped those blocks). Observing an EvokedStream (evoked_from), each new average of event_code is estimated on the
- * side thread with its number of averages and published as "evoked_estimate", at time_point seconds after the start
- * of the epoch. The method is chosen explicitly (2.x showed MNE but computed dSPM); its default, dSPM, is what 2.x
- * computed.
+ * side thread with its number of averages and published as "evoked_estimate": the values time_point seconds after the
+ * stimulus, the time base of MNE-Python's evoked.times and stc.times (negative in the baseline; before 3.0.0 counted
+ * from the start of the epoch), the time course of the source largest then and the largest value of every time. The
+ * newest average is estimated again when the operator (a new covariance) or the time point changes. The method is
+ * chosen explicitly (2.x showed MNE but computed dSPM); its default, dSPM, is what 2.x computed.
+
  *
  * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
  *
@@ -102,7 +105,7 @@ public:
         float loose = 0.2f;                         /**< Weight of the tangential source components. */
         float depth = 0.8f;                         /**< Depth weighting exponent; 0 disables it. */
         bool pick_normal = true;                    /**< Normal component instead of the magnitude. */
-        double time_point = 0.0;                    /**< Seconds after the block (epoch) start whose estimate is published. @since 3.0.0 */
+        double time_point = 0.0;                    /**< Time of the published estimate in s: of an average after the stimulus (evoked.times), of a block after its start. @since 3.0.0 */
         double reject_eog = 150e-6;                 /**< EOG peak-to-peak in V above which a block is not published; 0 for none. @since 3.0.0 */
         std::string channel_types = "meg";          /**< Channels of the forward solution used: meg, eeg or meeg. @since 3.0.0 */
         int event_code = 1;                         /**< Event code whose averages an observed EvokedStream gives. @since 3.0.0 */
@@ -114,6 +117,12 @@ public:
         Eigen::VectorXd values;   /**< One value per source, the forward solution's vertices, left then right. */
         std::uint64_t sample = 0; /**< Sample of the estimate, counted from the node's first sample; of the epoch start for an average. */
         int nave = 1;             /**< Averages of the data. */
+        double time = 0.0;        /**< Time of values in s: of an average after the stimulus (stc.times), of a block since the node's first sample. */
+        Eigen::Index source = 0;  /**< The source of the largest magnitude of values. */
+        double tmin = 0.0;        /**< Average: time of the first sample of the epoch after the stimulus in s (stc.tmin). */
+        double sfreq = 0.0;       /**< Sampling rate of the time courses in Hz. */
+        Eigen::VectorXd course;   /**< Average: the time course of source over the epoch; empty for a block. */
+        Eigen::VectorXd largest;  /**< Average: the largest magnitude over the sources at every time of the epoch; empty for a block. */
     };
 
     //=========================================================================================================
@@ -319,7 +328,8 @@ public:
     /**
      * @param[in] name   "estimate" or "evoked_estimate".
      *
-     * @return name, kind, version, sample, sources, nave, the largest magnitude and its source, the blocks rejected and
+     * @return name, kind, version, sample, sources, nave, the largest magnitude and its source, the time of the estimate
+     *         (after the stimulus for an average; with tmin and samples of its time courses), the blocks rejected and
      *         the method; or UnknownData.
      *
      * @since 3.0.0
@@ -367,6 +377,9 @@ private:
     /** Sizes @p workspace for @p op and blocks of up to @p samples. */
     static void allocate_workspace(const Operator& op, Workspace& workspace, Eigen::Index samples);
 
+    /** Estimates the newest average with @p op and publishes it as "evoked_estimate"; on the side thread. */
+    void publish_average(const Operator& op);
+
     /** Applies @p op; allocates nothing. */
     static void estimate(const Operator& op, const Eigen::Ref<const Eigen::MatrixXd>& data, int nave, Workspace& workspace,
                          Eigen::Ref<Eigen::MatrixXd> sources) noexcept MNE_NONBLOCKING;
@@ -381,6 +394,7 @@ private:
     void install(std::shared_ptr<const Operator> op);
 
     Info m_info;                              /**< Measurement info of the data. */
+    bool m_infoFromInput = false;             /**< Whether prepare() takes m_info from the input (a node created from Settings). */
     std::shared_ptr<const Forward> m_given;   /**< Forward solution as given or observed, shared with its publisher. */
     Forward m_forward;                        /**< Forward solution of the channel types, surface-oriented for a loose constraint. */
     Settings m_settings;                      /**< Inverse method and regularization; control side. */

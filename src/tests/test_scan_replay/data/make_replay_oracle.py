@@ -19,8 +19,14 @@ data. MNE-Python computes the same from the same file:
   with mne.minimum_norm.apply_inverse(evoked, inv, 1/9, "dSPM") (pick_ori=None);
 - peak: of each estimate the largest |value| over sources and times: sample (column of the epoch), time, hemisphere,
   vertex, aparc label of the sample subject, value and position in MRI surface RAS in mm (the source space of the
-  forward solution); and the largest source at the column MNE Scan publishes (time_point 0.302 s after the start of
-  the epoch).
+  forward solution); and the largest source at the time MNE Scan publishes (time_point 0.1016 s after the tone, as
+  stc.times counts it from the epoch's tmin), with the time course of that source over the epoch and the largest
+  |value| over the sources at every time.
+
+- eeg: the same averages with the EEG average reference projector added first (raw.set_eeg_reference(projection=True),
+  which MNE Scan's noise_reduction_stream eeg_reference adds), their EEG channels localized with dSPM by
+  make_inverse_operator(evoked.info, sample_audvis-meg-eeg-oct-6-fwd.fif, sample_audvis-cov.fif, loose=0.2, depth=0.8):
+  the peak and the values at the same time. Without the projector MNE-Python's apply_inverse() refuses the EEG.
 
 Run from this directory with the pinned reference environment and the MNE sample data in
 resources/data/MNE-sample-data: python make_replay_oracle.py
@@ -49,7 +55,7 @@ SUBJECTS = SAMPLE / "subjects"
 MEG_DIR = SAMPLE / "MEG" / "sample"
 LAMBDA2 = 1.0 / 9.0
 REJECT = dict(grad=4000e-13, mag=4e-12, eog=150e-6)
-TIME_POINT = 0.302  # of the setup's source_estimate_stream, after the start of the epoch
+TIME_POINT = 0.1016  # of the setup's source_estimate_stream, after the tone
 
 
 def number(v, digits=9):
@@ -124,6 +130,9 @@ def estimate_oracle(stc, inv, column):
         "column_time": number(stc.times[column]),
         "at_column": placement(stc, inv, at_column, column),
         "values_at_column": numbers(stc.data[::100, column]),
+        "tmin": number(stc.tmin),
+        "course_at_column": numbers(stc.data[at_column]),
+        "largest": numbers(magnitude.max(axis=0)),
     }
 
 
@@ -131,7 +140,7 @@ raw = mne.io.read_raw_fif(MEG_DIR / "sample_audvis_raw.fif")
 events = mne.find_events(raw, stim_channel="STI 014")
 epochs = mne.Epochs(raw, events, 1, -0.2, 0.5, baseline=(None, 0), reject=REJECT, proj=True, preload=True)
 evoked = epochs.average()
-column = int(TIME_POINT * raw.info["sfreq"])
+column = int(np.argmin(np.abs(evoked.times - TIME_POINT)))
 
 inv_file = read_inverse_operator(MEG_DIR / "sample_audvis-meg-oct-6-meg-inv.fif")
 fwd = mne.read_forward_solution(MEG_DIR / "sample_audvis-meg-oct-6-fwd.fif")
@@ -139,6 +148,22 @@ cov = mne.read_cov(MEG_DIR / "sample_audvis-cov.fif")
 inv_made = make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8)
 stc_file = apply_inverse(evoked, inv_file, LAMBDA2, "dSPM")
 stc_made = apply_inverse(evoked, inv_made, LAMBDA2, "dSPM")
+
+# EEG: refused without the average reference projector, localized with it
+raw_eeg = mne.io.read_raw_fif(MEG_DIR / "sample_audvis_raw.fif")
+fwd_meeg = mne.read_forward_solution(MEG_DIR / "sample_audvis-meg-eeg-oct-6-fwd.fif")
+plain = mne.Epochs(raw_eeg, events, 1, -0.2, 0.5, baseline=(None, 0), reject=REJECT, proj=True).average().pick("eeg")
+try:
+    apply_inverse(plain, make_inverse_operator(plain.info, fwd_meeg, cov, loose=0.2, depth=0.8), LAMBDA2, "dSPM")
+    raise AssertionError("MNE-Python localizes EEG without the average reference")
+except ValueError as error:
+    refusal = str(error)
+raw_eeg.set_eeg_reference(projection=True)
+evoked_eeg = mne.Epochs(raw_eeg, events, 1, -0.2, 0.5, baseline=(None, 0), reject=REJECT, proj=True).average()
+assert evoked_eeg.nave == evoked.nave
+evoked_eeg.pick("eeg")
+inv_eeg = make_inverse_operator(evoked_eeg.info, fwd_meeg, cov, loose=0.2, depth=0.8)
+stc_eeg = apply_inverse(evoked_eeg, inv_eeg, LAMBDA2, "dSPM")
 
 oracle = {
     "mne_version": mne.__version__,
@@ -150,7 +175,12 @@ oracle = {
         "inverse_made": estimate_oracle(stc_made, inv_made, column),
         "largest_relative_difference": number(np.abs(stc_made.data - stc_file.data).max() / np.abs(stc_file.data).max()),
     },
+    "eeg": {
+        "refusal": refusal,
+        "dspm": estimate_oracle(stc_eeg, inv_eeg, column),
+    },
 }
 (HERE / "replay_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8")
 print(json.dumps({key: oracle[key] for key in ("events", "evoked")}, indent=1))
 print(json.dumps(oracle["dspm"]["inverse_file"]["peak"]), oracle["dspm"]["largest_relative_difference"])
+print("EEG:", refusal, json.dumps(oracle["eeg"]["dspm"]["peak"]), json.dumps(oracle["eeg"]["dspm"]["at_column"]))

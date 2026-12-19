@@ -9,13 +9,23 @@
  * @date     December 2026
  * @brief    T23.4: MNE Scan replays the sample recording through its file replay device into the averages of the left
  *           auditory tones and their dSPM with the MEG inverse operator of the sample data (scan_sample_inverse.mna),
- *           and the peaks of the JSON summaries of observe.result equal MNE-Python's.
+ *           and the peaks of the JSON summaries of observe.result equal MNE-Python's; the example "Auditory Source
+ *           Estimate" (scan_dspm.mna) localizes its average 0.1 s after the tone on the superior temporal gyrus.
  *
  * The expected values were generated with MNE-Python (data/make_replay_oracle.py, data/replay_oracle.json):
  * mne.Epochs(raw, events, 1, -0.2, 0.5, baseline=(None, 0), reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6),
  * proj=True).average() of the whole sample_audvis_raw.fif, evoked.get_peak per channel type, and
  * mne.minimum_norm.apply_inverse(evoked, read_inverse_operator(sample_audvis-meg-oct-6-meg-inv.fif), 1/9, "dSPM")
- * with its peak: vertex, aparc label and position in MRI surface RAS.
+ * with its peak: vertex, aparc label and position in MRI surface RAS; at the time the setup publishes (0.1016 s after
+ * the tone, stc.times of the epoch from -0.2 s) the values, the time course of the largest source and the largest
+ * value of every time.
+ *
+ * The example "Auditory Source Estimate" band-passes the replay, follows its running noise covariance and publishes
+ * the dSPM of the left auditory average 0.1 s after the tone. Its estimate is compared with the batch dSPM of
+ * mne::InverseOperator and mne::MinimumNorm, made from the average and the covariance the service publishes (the
+ * operator MNE-Python's make_inverse_operator() makes, see inverse_made of the oracle: within 7.6e-5); MNE-Python's
+ * apply_inverse() of the same average and covariance peaks at lh vertex 70819, superiortemporal-lh, at 99.9 ms.
+
  *
  * Tolerance and why. The replay reads the same samples, applies the same SSP projectors and averages the same epochs,
  * so the number of epochs, the peak channels, samples and times are equal and the evoked values agree to the
@@ -33,14 +43,25 @@
 #include "scan_result_summary.h"
 #include "scan_session.h"
 #include <mne/base/byte_stream.h>
+#include <mne/base/cbor.h>
 #include <mne/base/json.h>
 #include <mne/base/log.h>
 #include <mne/base/process.h>
+#include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/core/channel_info.h>
+#include <mne/core/channel_name.h>
 #include <mne/core/constants.h>
+#include <mne/core/covariance.h>
+#include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
+#include <mne/core/raw.h>
+#include <mne/fwd/forward.h>
 #include <mne/fwd/source_space/source_spaces.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,6 +76,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <format>
 #include <string>
@@ -105,6 +127,76 @@ bool near(double got, double expected, double relative)
     return std::abs(got - expected) <= relative * std::abs(expected);
 }
 
+/** @return The binary (CBOR) form of a published result; null if there is none. */
+CBORValue binary_result(const ScanSession& session, std::string_view node, std::string_view name)
+{
+    const auto result = session.result(node, name, "cbor");
+    if (!result) {
+        return {};
+    }
+    const std::optional<std::vector<std::byte>> bytes = from_base64((*result)["data"].to_string());
+    return bytes ? CBORValue::from_cbor(*bytes) : CBORValue();
+}
+
+/** @return A matrix of little-endian doubles, column-major, of a CBOR byte string; empty if the sizes differ. */
+Eigen::MatrixXd matrix_of(const CBORValue& member, std::int64_t rows, std::int64_t cols)
+{
+    const CborByteArray& bytes = member.to_byte_array();
+    Eigen::MatrixXd matrix(rows, cols);
+    if (bytes.size() != static_cast<std::size_t>(matrix.size()) * sizeof(double)) {
+        return {};
+    }
+    if (!bytes.empty()) {
+        std::memcpy(matrix.data(), bytes.data(), bytes.size());
+    }
+    return matrix;
+}
+
+/** @return The strings of a CBOR array. */
+StringList strings_of(const CBORValue& value)
+{
+    StringList list;
+    const CBORArray& array = value.to_array();
+    list.reserve(array.size());
+    for (std::size_t i = 0; i < array.size(); ++i) {
+        list.emplace_back(array.at(i).to_string());
+    }
+    return list;
+}
+
+/** @return The numbers of a JSON array. */
+Eigen::VectorXd numbers(const JSONValue& array)
+{
+    const JSONArray& list = array.to_array();
+    Eigen::VectorXd values(static_cast<Eigen::Index>(list.size()));
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        values(static_cast<Eigen::Index>(i)) = list[i].to_double();
+    }
+    return values;
+}
+
+/** @return The largest difference of @p got from @p expected, relative to the largest magnitude of @p expected. */
+double relative_error(const Eigen::VectorXd& got, const Eigen::VectorXd& expected)
+{
+    if (got.size() != expected.size() || expected.size() == 0) {
+        return 1.0;
+    }
+    return (got - expected).cwiseAbs().maxCoeff() / expected.cwiseAbs().maxCoeff();
+}
+
+/** Runs a loaded session to the end of its replay. */
+void run_to_end(ScanSession& session)
+{
+    MNE_VERIFY(session.start());
+    const auto deadline = std::chrono::steady_clock::now() + 800s;
+    while (!session.finished() && std::chrono::steady_clock::now() < deadline) {
+        session.poll();
+        std::this_thread::sleep_for(50ms);
+    }
+    MNE_VERIFY2(session.finished(), session.state().c_str());
+    MNE_VERIFY2(session.run_error().empty(), session.run_error().c_str());
+}
+
 /** @return A channel of a kind and unit. */
 ChannelInfo channel(const std::string& name, int kind, int unit)
 {
@@ -128,6 +220,7 @@ public:
     void findsThePeaksOfEvokedResponses();
     void placesThePeakOfAnEstimate();
     void replaysTheSampleRecordingLikeMnePython();
+    void localizesTheAuditoryExampleAfterTheTone();
 
 private:
     mne::TemporaryDirectory m_dir;
@@ -240,14 +333,7 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
                                              .agents_act_on_simulation = true});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    MNE_VERIFY(session.start());
-    const auto deadline = std::chrono::steady_clock::now() + 800s;
-    while (!session.finished() && std::chrono::steady_clock::now() < deadline) {
-        session.poll();
-        std::this_thread::sleep_for(50ms);
-    }
-    MNE_VERIFY2(session.finished(), session.state().c_str());
-    MNE_VERIFY2(session.run_error().empty(), session.run_error().c_str());
+    run_to_end(session);
 
     // The averages of the left auditory tones
     const auto evoked = session.result("average", "evoked", "json");
@@ -268,7 +354,7 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
         MNE_VERIFY2(near(got["value"].to_double(), want["value"].to_double(), kEvokedTolerance), type.c_str());
     }
 
-    // The dSPM of the average at the published time point: where MNE-Python's estimate peaks
+    // The dSPM of the average at the published time, after the tone as stc.times: where MNE-Python's estimate peaks
     const JSONObject& oracleEstimate = expected["dspm"]["inverse_file"].to_object();
     const JSONObject& want = oracleEstimate["at_column"].to_object();
     MNE_COMPARE(oracleEstimate["column"].to_integer(), oracleEstimate["peak_sample"].to_integer());
@@ -281,6 +367,8 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
         std::this_thread::sleep_for(100ms);
     } while (estimate["nave"].to_integer() != oracleEvoked["nave"].to_integer() && std::chrono::steady_clock::now() < settled);
     MNE_COMPARE(estimate["nave"].to_integer(), oracleEvoked["nave"].to_integer());
+    Log::info("dSPM published at {:.4f} s (MNE-Python {:.4f} s)", estimate["time"].to_double(), oracleEstimate["column_time"].to_double());
+    MNE_VERIFY2(std::abs(estimate["time"].to_double() - oracleEstimate["column_time"].to_double()) < 1e-6, std::format("published at {} s", estimate["time"].to_double()).c_str());
     const JSONObject& peak = estimate["peak"].to_object();
     Log::info("dSPM peak {} vertex {} ({}) {:.6g} at [{:.2f} {:.2f} {:.2f}] mm (MNE-Python vertex {} ({}) {:.6g})", peak["hemisphere"].to_string(), peak["vertex"].to_integer(),
               peak["label"].to_string(), peak["value"].to_double(), peak["position_mm"][std::size_t{0}].to_double(), peak["position_mm"][std::size_t{1}].to_double(), peak["position_mm"][std::size_t{2}].to_double(),
@@ -295,6 +383,19 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
     }
     MNE_VERIFY2(near(peak["value"].to_double(), want["value"].to_double(), kEstimateTolerance), std::format("{} vs {}", peak["value"].to_double(), want["value"].to_double()).c_str());
 
+    // The values at that time, the time course of the source peaking then and the largest value of every time
+    const CBORValue binary = binary_result(session, "inverse", "evoked_estimate");
+    const Eigen::MatrixXd values = matrix_of(binary["data"], binary["rows"].to_integer(), 1);
+    MNE_COMPARE(values.rows(), oracleEstimate["nsource"].to_integer());
+    const Eigen::VectorXd everyHundredth = Eigen::Map<const Eigen::VectorXd, 0, Eigen::InnerStride<100>>(values.data(), (values.rows() + 99) / 100);
+    const double valuesError = relative_error(everyHundredth, numbers(oracleEstimate["values_at_column"]));
+    const double courseError = relative_error(matrix_of(binary["course"], oracleEvoked["samples"].to_integer(), 1), numbers(oracleEstimate["course_at_column"]));
+    const double largestError = relative_error(matrix_of(binary["largest"], oracleEvoked["samples"].to_integer(), 1), numbers(oracleEstimate["largest"]));
+    Log::info("dSPM values {:.3g}, time course {:.3g}, largest values {:.3g} of MNE-Python's", valuesError, courseError, largestError);
+    MNE_VERIFY2(valuesError < kEstimateTolerance && courseError < kEstimateTolerance && largestError < kEstimateTolerance, "the estimate's values and time courses");
+    MNE_VERIFY(std::abs(binary["tmin"].to_double() - oracleEstimate["tmin"].to_double()) < 1e-6);
+    MNE_COMPARE(binary["source"].to_integer(), want["source"].to_integer());
+
     // The labels come from the subjects of SUBJECTS_DIR when it is set: one without the sample subject names none
     MNE_VERIFY(mne::test::set_environment("SUBJECTS_DIR", mne::utf8_from_path(m_dir.path())));
     const auto elsewhere = session.result("inverse", "evoked_estimate", "json");
@@ -304,4 +405,96 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
     MNE_VERIFY(!(*elsewhere)["summary"]["peak"].to_object().contains("label"));
 }
 
-MNE_TEST_MAIN(TestScanReplay, MNE_TEST(findsThePeaksOfEvokedResponses), MNE_TEST(placesThePeakOfAnEstimate), MNE_TEST(replaysTheSampleRecordingLikeMnePython))
+//=============================================================================================================
+
+void TestScanReplay::localizesTheAuditoryExampleAfterTheTone()
+{
+    // The example as the window opens it, replayed as fast as it computes
+    ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                             .version = "3.0.0",
+                                             .output_dir = m_dir.file_path("dspm"),
+                                             .presets_file = {},
+                                             .shared_displays = false,
+                                             .timing = false,
+                                             .agents_act_on_simulation = true});
+    const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_dspm.mna", "", "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=0");
+    MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    run_to_end(session);
+
+    // The average of the left auditory tones and the covariance the example ends with
+    const CBORValue evokedSet = binary_result(session, "average", "evoked");
+    const CBORValue covariance = binary_result(session, "covariance", "covariance");
+    MNE_VERIFY(evokedSet.is_map() && covariance.is_map());
+    auto raw = read_raw_fif(sample_data() / "MEG" / "sample" / "sample_audvis_raw.fif");
+    MNE_VERIFY(raw.has_value());
+    const StringList channels = strings_of(evokedSet["channels"]);
+    Eigen::RowVectorXi picks(std::ssize(channels));
+    for (Eigen::Index i = 0; i < picks.size(); ++i) {
+        picks(i) = channel_index(raw->info.ch_names, channels[static_cast<std::size_t>(i)]);
+    }
+    Evoked evoked;
+    const CBORArray& responses = evokedSet["evoked"].to_array();
+    for (std::size_t i = 0; i < responses.size(); ++i) {
+        const CBORValue& response = responses.at(i);
+        if (response["comment"].to_string() == "1") {
+            evoked.info = raw->info.pick_info(picks);
+            evoked.nave = static_cast<std::int32_t>(response["nave"].to_integer());
+            evoked.comment = "1";
+            evoked.data = matrix_of(response["data"], response["rows"].to_integer(), response["cols"].to_integer());
+            evoked.first = static_cast<std::int32_t>(std::lround(response["tmin"].to_double() * response["sfreq"].to_double()));
+            evoked.last = evoked.first + static_cast<std::int32_t>(evoked.data.cols()) - 1;
+            evoked.times = Eigen::RowVectorXf::LinSpaced(evoked.data.cols(), static_cast<float>(evoked.first), static_cast<float>(evoked.last)) / static_cast<float>(evoked.info.sfreq);
+        }
+    }
+    MNE_VERIFY(evoked.data.cols() > 0 && evoked.nave > 0);
+    MNE_COMPARE(evoked.first, -120);
+    Covariance noise;
+    noise.kind = FIFFV_MNE_NOISE_COV;
+    noise.diag = false;
+    noise.names = strings_of(covariance["channels"]);
+    noise.data = matrix_of(covariance["data"], covariance["rows"].to_integer(), covariance["cols"].to_integer());
+    noise.dim = static_cast<std::int32_t>(noise.data.rows());
+    noise.nfree = static_cast<std::int32_t>(covariance["nfree"].to_integer());
+    noise.projs = raw->info.projs;
+    noise.bads = raw->info.bads;
+    MNE_VERIFY(noise.data.rows() > 0);
+
+    // The batch dSPM of the example's settings (MEG, loose 0.2, depth 0.8, lambda2 1/9) 0.1 s after the tone
+    const Forward forward = Forward(sample_data() / "MEG" / "sample" / "sample_audvis-meg-oct-6-fwd.fif").pick_types(true, false);
+    const InverseOperator inverse(evoked.info, forward, noise, 0.2f, 0.8f);
+    MinimumNorm batch(inverse, 1.0f / 9.0f, "dSPM");
+    const SourceEstimate stc = batch.calculateInverse(evoked, false);
+    const Eigen::Index column = std::lround(0.1 * evoked.info.sfreq) - evoked.first;
+    MNE_COMPARE(column, Eigen::Index{180});
+    const Eigen::VectorXd expected = stc.data.col(column);
+
+    // The estimate follows the covariance the example ends with
+    double error = 1.0;
+    JSONObject estimate;
+    CBORValue binary;
+    const auto settled = std::chrono::steady_clock::now() + 120s;
+    do {
+        binary = binary_result(session, "inverse", "evoked_estimate");
+        error = relative_error(matrix_of(binary["data"], binary["rows"].to_integer(), 1), expected);
+        const auto published = session.result("inverse", "evoked_estimate", "json");
+        MNE_VERIFY(published);
+        estimate = (*published)["summary"].to_object();
+        std::this_thread::sleep_for(100ms);
+    } while (error >= kEstimateTolerance && std::chrono::steady_clock::now() < settled);
+    const JSONObject& peak = estimate["peak"].to_object();
+    Log::info("Auditory Source Estimate: {} averages, {:.4f} s, peak {} vertex {} ({}) {:.6g}, {:.3g} of the batch dSPM", estimate["nave"].to_integer(), estimate["time"].to_double(),
+              peak["hemisphere"].to_string(), peak["vertex"].to_integer(), peak["label"].to_string(), peak["value"].to_double(), error);
+    MNE_VERIFY2(error < kEstimateTolerance, std::format("{} of the batch dSPM", error).c_str());
+    MNE_COMPARE(estimate["nave"].to_integer(), static_cast<std::int64_t>(evoked.nave));
+    MNE_VERIFY(std::abs(estimate["time"].to_double() - 60.0 / evoked.info.sfreq) < 1e-6);
+    MNE_COMPARE(peak["hemisphere"].to_std_string(), std::string("lh"));
+    MNE_COMPARE(peak["vertex"].to_integer(), std::int64_t{70819});
+    MNE_COMPARE(peak["label"].to_std_string(), std::string("superiortemporal-lh"));
+    Eigen::Index largest = 0;
+    expected.cwiseAbs().maxCoeff(&largest);
+    MNE_COMPARE(peak["source"].to_integer(), static_cast<std::int64_t>(largest));
+    MNE_VERIFY(relative_error(matrix_of(binary["course"], evoked.data.cols(), 1), stc.data.row(largest).transpose()) < kEstimateTolerance);
+}
+
+MNE_TEST_MAIN(TestScanReplay, MNE_TEST(findsThePeaksOfEvokedResponses), MNE_TEST(placesThePeakOfAnEstimate), MNE_TEST(replaysTheSampleRecordingLikeMnePython),
+              MNE_TEST(localizesTheAuditoryExampleAfterTheTone))

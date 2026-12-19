@@ -9,7 +9,7 @@
     "setups": [
         {
             "name": "scan_sample_inverse",
-            "description": "The sample recording replayed (fiff://, as fast as the graph computes) with its SSP projections and without a filter, averaged per stimulus as mne.Epochs averages it (-0.2 to 0.5 s, baseline -0.2 to 0 s, rejection grad 4000e-13 T/m, mag 4e-12 T, EOG 150e-6 V), and the averages of the left auditory condition localized with dSPM (lambda2 1/9) by the MEG inverse operator of the sample data: its forward solution and noise covariance with loose 0.2 and depth 0.8, as sample_audvis-meg-oct-6-meg-inv.fif was made; the estimate is published 0.302 s after the start of an epoch (column 181), 101.6 ms after the tone, where MNE-Python's dSPM peaks. A live view and a recorder. Files are relative to resources/data.",
+            "description": "The sample recording replayed (fiff://, as fast as the graph computes) with its SSP projections and without a filter, averaged per stimulus as mne.Epochs averages it (-0.2 to 0.5 s, baseline -0.2 to 0 s, rejection grad 4000e-13 T/m, mag 4e-12 T, EOG 150e-6 V), and the averages of the left auditory condition localized with dSPM (lambda2 1/9) by the MEG inverse operator of the sample data: its forward solution and noise covariance with loose 0.2 and depth 0.8, as sample_audvis-meg-oct-6-meg-inv.fif was made; the estimate is published 0.1016 s after the tone (101.6 ms, column 181 of the epoch from -0.2 s, as MNE-Python's stc.times counts), where MNE-Python's dSPM peaks. A live view and a recorder. Files are relative to resources/data.",
             "sources": [
                 {
                     "id": "meg",
@@ -105,7 +105,7 @@
                             "depth": 0.8,
                             "pick_normal": false,
                             "channel_types": "meg",
-                            "time_point": 0.302
+                            "time_point": 0.1016
                         },
                         "inputs": [
                             {

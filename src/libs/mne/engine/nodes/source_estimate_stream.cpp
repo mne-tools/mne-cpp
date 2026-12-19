@@ -144,7 +144,11 @@ struct SourceEstimateStream::Shared
     std::int64_t covarianceVersion = 0;
     std::uint64_t forwardVersion = 0;
     std::int64_t evokedVersion = 0;
-    Eigen::MatrixXd lastEvoked;                              /**< The average of event_code estimated last. */
+    Eigen::MatrixXd lastEvoked;                              /**< The newest average of event_code. */
+    int lastNave = 1;                                        /**< Its number of averages. */
+    int lastFirst = 0;                                       /**< Its first sample after the stimulus (Evoked::first). */
+    std::uint64_t lastSample = 0;                            /**< The sample of its publication. */
+    bool republish = false;                                  /**< The average, the operator or the time point changed. */
     std::unique_ptr<LatestValue<Published>> evokedPublished; /**< "evoked_estimate"; written by the side thread. */
     std::thread thread;
     std::atomic<bool> stop{false};
@@ -173,7 +177,8 @@ SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward, Se
 //=============================================================================================================
 
 SourceEstimateStream::SourceEstimateStream(Settings settings)
-: m_settings(std::move(settings))
+: m_infoFromInput(true)
+, m_settings(std::move(settings))
 , m_regularization{m_settings.lambda2, m_settings.loose, m_settings.depth}
 , m_shared(std::make_unique<Shared>())
 {
@@ -370,6 +375,32 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
 
 //=============================================================================================================
 
+void SourceEstimateStream::publish_average(const Operator& op)
+{
+    Shared& shared = *m_shared;
+    const MatrixXd& data = shared.lastEvoked;
+    Workspace workspace;
+    allocate_workspace(op, workspace, data.cols());
+    MatrixXd sources(op.sources(), data.cols());
+    estimate(op, data, shared.lastNave, workspace, sources);
+    // The time after the stimulus as MNE-Python's stc.time_as_index(): the nearest sample of the epoch
+    const double sfreq = m_info.sfreq;
+    const Index column = std::clamp<Index>(std::lround(m_settings.time_point * sfreq) - shared.lastFirst, 0, sources.cols() - 1);
+    Published& back = shared.evokedPublished->back();
+    back.values = sources.col(column);
+    back.values.cwiseAbs().maxCoeff(&back.source);
+    back.course = sources.row(back.source).transpose();
+    back.largest = sources.cwiseAbs().colwise().maxCoeff().transpose();
+    back.time = static_cast<double>(column + shared.lastFirst) / sfreq;
+    back.tmin = static_cast<double>(shared.lastFirst) / sfreq;
+    back.sfreq = sfreq;
+    back.sample = shared.lastSample;
+    back.nave = shared.lastNave;
+    shared.evokedPublished->publish(back.sample);
+}
+
+//=============================================================================================================
+
 void SourceEstimateStream::install(std::shared_ptr<const Operator> op)
 {
     // Not running: process() starts with it after prepare()
@@ -482,11 +513,14 @@ void SourceEstimateStream::estimate_block(const BlockView& block, const BlockWri
             }
         }
     }
-    const Index column = std::clamp<Index>(static_cast<Index>(m_timePoint * block.sfreq()), 0, samples - 1);
+    const Index column = std::clamp<Index>(std::lround(m_timePoint * block.sfreq()), 0, samples - 1);
     Published& back = m_published->back();
     back.values = estimates.col(column);
+    back.values.cwiseAbs().maxCoeff(&back.source);
     back.sample = first + static_cast<std::uint64_t>(column);
     back.nave = 1;
+    back.time = static_cast<double>(back.sample) / block.sfreq();
+    back.sfreq = block.sfreq();
     m_published->publish(back.sample);
 }
 MNE_NONBLOCKING_UNCHECKED_END
@@ -545,10 +579,11 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     std::shared_ptr<ForwardStream> forwardSource;
     {
         const std::scoped_lock lock(shared.lock);
-        if (m_info.chs.empty()) {
+        if (m_info.chs.empty() || m_infoFromInput) {
             if (!inputs.front().info) {
                 return engine_error(EngineErrorCode::ShapeMismatch, "a source estimate needs the measurement info of its input");
             }
+            // Taken again at every prepare(): a node before it may have changed it, e.g. added a projector
             m_info = *inputs.front().info;
         }
         forwardSource = shared.forwardSource;
@@ -608,7 +643,7 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
         }
     }
     m_received = 0;
-    const Published initial{.values = VectorXd::Zero(source_count()), .sample = 0, .nave = 1};
+    const Published initial{.values = VectorXd::Zero(source_count()), .sample = 0, .nave = 1, .time = 0.0, .source = 0, .tmin = 0.0, .sfreq = m_info.sfreq, .course = {}, .largest = {}};
     m_published = std::make_unique<LatestValue<Published>>(initial);
     if (!shared.evokedPublished) {
         shared.evokedPublished = std::make_unique<LatestValue<Published>>(initial);
@@ -684,6 +719,8 @@ void SourceEstimateStream::run()
                     if (auto op = build(*shared.covariance, shared.live.get())) {
                         shared.incoming.store(op.get(), std::memory_order_release);
                         shared.next = std::move(op);
+                        // The newest average with the new operator
+                        shared.republish = true;
                     }
                 }
                 if (shared.evokedSource) {
@@ -693,21 +730,19 @@ void SourceEstimateStream::run()
                         shared.evokedSource->latest(averages);
                         const std::string code = std::to_string(m_settings.event_code);
                         const auto evoked = std::ranges::find(averages.evoked, code, &Evoked::comment);
-                        const std::shared_ptr<const Operator> op = shared.next ? shared.next : shared.live;
-                        if (evoked != averages.evoked.end() && op && evoked->data != shared.lastEvoked && evoked->data.rows() == std::ssize(m_info.chs)) {
+                        if (evoked != averages.evoked.end() && evoked->data != shared.lastEvoked && evoked->data.rows() == std::ssize(m_info.chs)) {
                             shared.lastEvoked = evoked->data;
-                            Workspace workspace;
-                            allocate_workspace(*op, workspace, evoked->data.cols());
-                            MatrixXd sources(op->sources(), evoked->data.cols());
-                            estimate(*op, evoked->data, evoked->nave, workspace, sources);
-                            const Index column = std::clamp<Index>(static_cast<Index>(m_settings.time_point * m_info.sfreq), 0, sources.cols() - 1);
-                            Published& back = shared.evokedPublished->back();
-                            back.values = sources.col(column);
-                            back.sample = static_cast<std::uint64_t>(summary_value(*shared.evokedSource, "evoked", "sample"));
-                            back.nave = evoked->nave;
-                            shared.evokedPublished->publish(back.sample);
+                            shared.lastNave = evoked->nave;
+                            shared.lastFirst = evoked->first;
+                            shared.lastSample = static_cast<std::uint64_t>(summary_value(*shared.evokedSource, "evoked", "sample"));
+                            shared.republish = true;
                         }
                     }
+                }
+                const std::shared_ptr<const Operator> op = shared.next ? shared.next : shared.live;
+                if (shared.republish && op && shared.lastEvoked.cols() > 0) {
+                    shared.republish = false;
+                    publish_average(*op);
                 }
             } catch (const std::exception& e) {
                 Log::warning("[SourceEstimateStream] The operator could not be built: {}", e.what());
@@ -730,7 +765,8 @@ bool SourceEstimateStream::wait_until_idle(std::chrono::nanoseconds timeout) con
             const bool evoked = shared.evokedSource && summary_value(*shared.evokedSource, "evoked", "version") != shared.evokedVersion;
             ForwardStream::Published published;
             const bool forward = shared.forwardSource && shared.forwardSource->latest(published) != shared.forwardVersion;
-            if (!(shared.rebuild && shared.covariance) && !covariance && !evoked && !forward) {
+            const bool average = shared.republish && (shared.next || shared.live) && shared.lastEvoked.cols() > 0;
+            if (!(shared.rebuild && shared.covariance) && !covariance && !evoked && !forward && !average) {
                 return true;
             }
         }
@@ -831,10 +867,10 @@ std::vector<NodeParameterInfo> SourceEstimateStream::parameter_infos()
     infos.push_back({.id = "time_point",
                      .label = "Time point",
                      .group = "Publication",
-                     .description = "Time after the start of a block (of an average's epoch) whose estimate is published.",
+                     .description = "Time of the published estimate: of an average after the stimulus, as MNE-Python's evoked.times (negative in the baseline); of a block after its start.",
                      .type = NodeParameterType::Double,
                      .unit = "s",
-                     .minimum = 0.0,
+                     .minimum = -10.0,
                      .step = 0.001,
                      .default_value = 0.0,
                      .apply = ParameterApply::BlockBoundary});
@@ -904,6 +940,8 @@ EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_par
         {
             const std::scoped_lock lock(m_shared->lock);
             setting = std::get<double>(value);
+            // The newest average at the new time
+            m_shared->republish = m_shared->republish || id == "time_point";
         }
         if (!running) {
             return std::unique_ptr<ParameterChange>();
@@ -930,6 +968,9 @@ EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_par
         }
     } else if (id == "event_code") {
         s.event_code = static_cast<int>(std::get<std::int64_t>(value));
+        // The newest average of the new code, at once
+        m_shared->evokedVersion = -1;
+        m_shared->lastEvoked.resize(0, 0);
         return std::unique_ptr<ParameterChange>();
     } else {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("a source estimate has no parameter '{}'", id));
@@ -981,6 +1022,11 @@ EngineExpected<JSONObject> SourceEstimateStream::result_summary(std::string_view
         const double largest = published.values.size() > 0 ? published.values.cwiseAbs().maxCoeff(&peak) : 0.0;
         summary.insert("max", largest);
         summary.insert("max_source", static_cast<std::int64_t>(peak));
+        summary.insert("time", published.time);
+        if (published.course.size() > 0) {
+            summary.insert("tmin", published.tmin);
+            summary.insert("samples", static_cast<std::int64_t>(published.course.size()));
+        }
     });
     return summary;
 }

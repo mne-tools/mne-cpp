@@ -2186,9 +2186,19 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
                        {"version", static_cast<std::int64_t>(version)},
                        {"sample", static_cast<std::int64_t>(values.sample)},
                        {"nave", static_cast<std::int64_t>(values.nave)},
+                       {"time", values.time},
+                       {"source", static_cast<std::int64_t>(values.source)},
                        {"rows", static_cast<std::int64_t>(values.values.size())},
                        {"cols", static_cast<std::int64_t>(1)},
                        {"data", matrix_bytes(values.values)}};
+        if (values.course.size() > 0) {
+            // An average's time courses: of the largest source at the time, and the largest value of every time
+            data.insert("tmin", values.tmin);
+            data.insert("sfreq", values.sfreq);
+            data.insert("samples", static_cast<std::int64_t>(values.course.size()));
+            data.insert("course", matrix_bytes(values.course));
+            data.insert("largest", matrix_bytes(values.largest));
+        }
     } else {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' of '{}' has no binary form; ask for the json encoding", name, node));
     }

@@ -392,6 +392,8 @@ struct ScanResultData
     Eigen::MatrixXd transform;              /**< Head position: device to head transformation (4 x 4). */
     Eigen::VectorXd values;                 /**< Head position: goodness of fit per coil. */
     Eigen::VectorXd errors;                 /**< Head position: coil errors in m. */
+    Eigen::VectorXd course;                 /**< Estimate of an average: time course of its largest source (scalars tmin, sfreq). @since 3.0.0 */
+    Eigen::VectorXd largest;                /**< Estimate of an average: the largest magnitude over the sources at every time. @since 3.0.0 */
     JSONObject scalars;                     /**< Other members: version, movement, rotation, frame, lines, nave, ... */
 };
 

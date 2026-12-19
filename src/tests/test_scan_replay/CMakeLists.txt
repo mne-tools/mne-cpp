@@ -24,7 +24,7 @@ if(MNE_TEST_SKIPPED)
 endif()
 
 add_executable(${PROJECT_NAME} test_scan_replay.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core mne_fwd mne_core mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core mne_inv mne_fwd mne_io mne_core mne_base)
 target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

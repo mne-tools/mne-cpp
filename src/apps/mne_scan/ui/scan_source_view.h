@@ -44,7 +44,9 @@ namespace mne
  * @brief A source estimate on the cortex: the used vertices of the source space as a mesh per hemisphere - on the
  * inflated surfaces of the subject when its FreeSurfer folder is found, shaded by curvature, else on the white
  * matter positions the service sends - and the estimate's magnitudes in a hot colour scale above the 96th
- * percentile, opaque from the 97.5th. A drag turns the brain, the wheel zooms, a double click returns to the view.
+ * percentile, opaque from the 97.5th, with its time: of an average after the stimulus and its time course (the largest
+ * magnitude over the sources and the source largest at the shown time, over the epoch, with the time marked). A drag
+ * turns the brain, the wheel zooms, a double click returns to the view.
  * The frame is a 3-D GPUFrame (lit meshes with depth) with the captions and the colour bar as an overlay.
  *
  * @since 3.0.0
@@ -125,6 +127,12 @@ public:
         return m_peak;
     }
 
+    /** @return The time of the shown estimate in s: of an average after the stimulus, of a live one since the start. @since 3.0.0 */
+    [[nodiscard]] double time() const
+    {
+        return m_time;
+    }
+
     /** @return Averages of the shown estimate; 0 for none, 1 for a live estimate. @since 3.0.0 */
     [[nodiscard]] int averages() const
     {
@@ -152,6 +160,7 @@ protected:
 private:
     void color_estimate();
     [[nodiscard]] viz::DisplayList overlay(double width, double height) const;
+    void draw_time_course(viz::Canvas& canvas, const viz::ChromePainter& painter, const viz::Rect& plot) const;
 
     std::shared_ptr<const ScanSourceSpace> m_space;
     std::map<std::string, std::shared_ptr<viz::BrainSurface>> m_surfaces;
@@ -162,6 +171,11 @@ private:
     Eigen::Vector3f m_center = Eigen::Vector3f::Zero();
     float m_size = 0.3f;
     Eigen::VectorXd m_values;
+    Eigen::VectorXd m_course;  /**< Average: time course of the largest source at m_time. */
+    Eigen::VectorXd m_largest; /**< Average: the largest magnitude over the sources at every time. */
+    double m_time = 0.0;
+    double m_tmin = 0.0;
+    double m_sfreq = 0.0;
     std::string m_subject;
     std::string m_method;
     std::string m_condition;

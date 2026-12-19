@@ -120,6 +120,7 @@
       "expect": [
         {"kind": "value", "pointer": "/summary/nave", "equals": {"oracle": "replay:/evoked/nave"}},
         {"kind": "value", "pointer": "/summary/method", "equals": "dSPM"},
+        {"kind": "value", "pointer": "/summary/time", "equals": {"oracle": "replay:/dspm/inverse_file/column_time"}, "abs_tol": 1e-6},
         {
           "kind": "placement",
           "pointer": "/summary/peak",
@@ -137,7 +138,7 @@
           "kind": "screenshot",
           "name": "replay-dspm",
           "tile": "sources",
-          "expected_anatomy": "dSPM of the left auditory average at 101.6 ms on the inflated left hemisphere of the sample subject seen from the side (frontal lobe to the left, temporal lobe below the Sylvian fissure), strongest on the superior temporal gyrus around Heschl's gyrus (vertex 70819, superiortemporal-lh), nothing outside the temporal lobe and the Sylvian fissure"
+          "expected_anatomy": "dSPM of the left auditory average at 101.6 ms after the tone (the caption says so, the time course below marks it) on the inflated left hemisphere of the sample subject seen from the side (frontal lobe to the left, temporal lobe below the Sylvian fissure), strongest on the superior temporal gyrus around Heschl's gyrus (vertex 70819, superiortemporal-lh), nothing outside the temporal lobe and the Sylvian fissure"
         },
         {
           "kind": "screenshot",
