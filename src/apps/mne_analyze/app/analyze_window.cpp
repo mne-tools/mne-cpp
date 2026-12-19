@@ -56,7 +56,7 @@ using namespace mne::viz;
 namespace
 {
 
-/** The layout of every view: the file inspector, the brain with the multimodal scene, the MRI over the responses; each
+/** The layout of every view: the File contents tile, the brain with the multimodal scene, the MRI over the responses; each
  *  step shows some of them (step_layouts()). */
 constexpr const char* kLayout = R"({"version": 1, "focus": "brain", "maximised": "", "detached": [],
  "root": {"split": "horizontal", "weights": [0.3, 0.4, 0.3], "children": [
@@ -74,7 +74,7 @@ std::vector<StepLayout> step_layouts()
         layout.active = std::move(active);
         return layout;
     };
-    // The file inspector, the brain, the multimodal scene, the raw data, the MRI and the responses of what is open
+    // The File contents tile, the brain, the multimodal scene, the raw data, the MRI and the responses of what is open
     return {step("data", {"files", "brain", "inspect", "raw", "mri", "evoked"}, "files"),
             // The source space and the BEM on the cortex and in the MRI
             step("anatomy", {"brain", "mri"}, "brain"),
@@ -95,7 +95,7 @@ std::vector<StepLayout> step_layouts()
             step("dipoles", {"brain", "mri", "dipoles"}, "brain")};
 }
 
-/** @return What the viewer shows, all in its one step: the file inspector beside the views of what is open, and the
+/** @return What the viewer shows, all in its one step: the File contents tile beside the views of what is open, and the
  *  tiles of the profile's extension, the first of them in front. */
 std::vector<StepLayout> viewer_layouts(const std::vector<std::string>& extension)
 {
@@ -310,7 +310,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
         }
         run("analyze.view.crosshair", JSONObject{{"x", point.x() * 1000.0}, {"y", point.y() * 1000.0}, {"z", point.z() * 1000.0}});
     });
-    // The file inspector's tree selects nothing; a double click on nothing. The evoked tile switches channel types.
+    // The File contents tile's tree selects nothing; a double click on nothing. The evoked tile switches channel types.
     TileWorkspace::Callbacks callbacks = frame.workspace().callbacks();
     callbacks.view_kind_changed = [this](const std::string& tile, int kind) {
         if (tile == "evoked") {
@@ -759,7 +759,7 @@ void AnalyzeWindow::show_tiles(bool shown)
         }
         return;
     }
-    m_frame.add_view(tile_of("files", "File inspector", Icon::Layers, m_structureView.get()));
+    m_frame.add_view(tile_of("files", "File contents", Icon::Layers, m_structureView.get()));
     m_frame.add_view(tile_of("brain", "Brain", Icon::Brain, &m_brain->view()), "files", DockSide::Right);
     m_frame.add_view(tile_of("inspect", "Multimodal", Icon::Cube, &m_multimodal->view()), "brain", DockSide::Center);
     m_frame.add_view(tile_of("raw", "Raw data", Icon::Wave, nullptr), "brain", DockSide::Center);
@@ -2183,7 +2183,7 @@ void AnalyzeWindow::update_inspector()
         expanded[section.id] = section.expanded;
     }
     std::vector<InspectorSection> sections = m_profile.extension != nullptr ? m_profile.extension->inspector_sections() : std::vector<InspectorSection>();
-    // The file shown in the file inspector: its metadata and frames
+    // The file shown in the File contents tile: its metadata and frames
     if (const AnalyzeSession::File* file = m_session.file(m_session.selected_file())) {
         const AnalyzeFileReport& report = file->content->report;
         InspectorSection section;

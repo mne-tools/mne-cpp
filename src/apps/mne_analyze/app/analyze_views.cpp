@@ -1893,7 +1893,7 @@ AnalyzeStructurePanel::AnalyzeStructurePanel()
 : Panel("AnalyzeStructure", "Structure")
 , m_items(std::make_shared<ItemTree>())
 {
-    // As many rows as the file inspector tile holds in a window of 900 pixels
+    // As many rows as the File contents tile holds in a window of 900 pixels
     m_items->set_visible_rows(28);
     add_tree("structure", {}, m_items);
 }

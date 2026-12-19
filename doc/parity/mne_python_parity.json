@@ -1193,7 +1193,7 @@
    "python": "mne.Info",
    "area": "info",
    "commands": [
-    "mne_analyze:analyze.file.inspect",
+    "mne_analyze:analyze.file.contents",
     "mne_browse:browse.info",
     "cli:mne_show_fiff"
    ],
@@ -6550,9 +6550,9 @@
    "python": "mne.what",
    "area": "io",
    "commands": [
-    "mne_analyze:analyze.file.inspect"
+    "mne_analyze:analyze.file.contents"
    ],
-   "differences": "the file inspector reports the kind of every file MNE Analyze opens; no function returns it"
+   "differences": "the File contents tile reports the kind of every file MNE Analyze opens; no function returns it"
   },
   {
    "python": "mne.whiten_evoked",

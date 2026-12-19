@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    The Qt-free core of MNE Analyze: the kind of every file, the file inspector's report of one file of
+ * @brief    The Qt-free core of MNE Analyze: the kind of every file, the File contents tile's report of one file of
  *           every kind against MNE-Python (data/file_oracle.json), MNA projects written and read again, the MRI
  *           planes against vox2ras-tkr, the session with its document, and the analyze.* commands with undo and
  *           redo - among them the dSPM of the auditory response of the sample data, whose peak time, vertex, aparc
@@ -694,7 +694,7 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(!noCourses && noCourses.error().code == "not_found" && noCourses.error().hint.contains("analyze.results.apply_inverse"));
     CHECK(application.run("analyze.pick", JSONObject{{"hemisphere", "lh"}, {"vertex", 1}}).error().code == "not_found");
     CHECK(application.run("analyze.results.peak").error().code == "not_found");
-    CHECK(application.run("analyze.file.inspect").error().code == "not_found");
+    CHECK(application.run("analyze.file.contents").error().code == "not_found");
     CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(dir / "none.fif")}}).error().code == "io_error");
     CHECK(application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(dir)}, {"subject", "nobody"}}).error().code == "not_found");
 
@@ -837,7 +837,7 @@ void test_sample(const std::filesystem::path& dir)
     // Files: listed, inspected, selected, closed
     const CommandOutcome files = application.run("analyze.files");
     CHECK(files && (*files)["files"].to_array().size() == 3);
-    const CommandOutcome inspected = application.run("analyze.file.inspect", JSONObject{{"id", "f2"}, {"structure", false}});
+    const CommandOutcome inspected = application.run("analyze.file.contents", JSONObject{{"id", "f2"}, {"structure", false}});
     CHECK(inspected && (*inspected)["kind"].to_std_string() == "inverse" && !inspected->to_object().contains("structure"));
     CHECK(application.run("analyze.file.select", JSONObject{{"id", "f1"}}).has_value() && session.selected_file() == "f1");
     CHECK(application.run("analyze.file.select", JSONObject{{"id", "f9"}}).error().code == "not_found");
@@ -1496,7 +1496,7 @@ void test_estimate_files()
 /**
  * A surface estimate MNE-Python saved as HDF5 (stc.save(..., ftype="h5"), the auditory dSPM estimate of
  * test_inv_source_estimate_h5_python) opens with both hemispheres and peaks on the superior temporal gyrus, as it
- * does in MNE-Python; a volume estimate opens in the file inspector, not on the cortex.
+ * does in MNE-Python; a volume estimate opens in the File contents tile, not on the cortex.
  */
 void test_estimate_h5()
 {
@@ -1510,7 +1510,7 @@ void test_estimate_h5()
     }
     CHECK(content->report.fact("Hemispheres") == std::format("left {} and right {} vertices", content->estimate->spaceSizes[0], content->estimate->spaceSizes[1]));
     CHECK(content->report.fact("Subject") == "sample");
-    // The file inspector shows the groups and datasets of the HDF5 file
+    // The File contents tile shows the groups and datasets of the HDF5 file
     const AnalyzeTreeNode* dataset = find_node(content->report.structure, "key_data");
     CHECK(dataset != nullptr && dataset->detail.starts_with("float64") && dataset->detail.ends_with(std::format("{} \xC3\x97 {}", content->estimate->data.rows(), content->estimate->data.cols())));
     const std::array<SourceEstimate, 2> halves = analyze_split_hemispheres(*content->estimate);

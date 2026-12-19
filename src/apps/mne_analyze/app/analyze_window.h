@@ -10,7 +10,7 @@
  * @brief    AnalyzeWindow: the window of MNE Analyze on the shared application frame (D49, D55) in the look of the
  *           MNE Scan hub - welcome screen, the cookbook's steps, rail, palette, tiles, inspector and status bar in the
  *           magenta of the MNE Analyze icon - with its views: the brain, the multimodal scene of MNE Inspect, the MRI
- *           viewer, the evoked responses, the raw data and the file inspector.
+ *           viewer, the evoked responses, the raw data and the File contents tile.
  */
 
 #ifndef MNE_ANALYZE_WINDOW_H

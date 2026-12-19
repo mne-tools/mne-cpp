@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # The Qt-free core of MNE Analyze (D55): the session document with its subject, files, estimate and view state, the
-# file inspector's reports, MNA projects and the analyze.* commands on the shared application frame of mne_viz.
+# File contents tile's reports, MNA projects and the analyze.* commands on the shared application frame of mne_viz.
 cmake_minimum_required(VERSION 3.14)
 project(mne_analyze_core LANGUAGES CXX)
 

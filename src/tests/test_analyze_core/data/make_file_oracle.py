@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
-"""Write the MNE-Python oracle of MNE Analyze's file inspector (test_analyze_core): what MNE-Python reads (the headers of lh.white and T1.mgz by their layout)
+"""Write the MNE-Python oracle of MNE Analyze's File contents (test_analyze_core): what MNE-Python reads (the headers of lh.white and T1.mgz by their layout)
 from one file of every kind MNE Analyze opens, in mne-cpp-test-data and the MNE sample data.
 
 file_oracle.json maps a file (relative to resources/data) to its kind and the facts the inspector must report the same:

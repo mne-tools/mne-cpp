@@ -8,7 +8,7 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    The window of MNE Analyze without a toolkit: the welcome screen, the sample data through the welcome
- *           card, the views (brain, multimodal scene, MRI, evoked responses, raw data, file inspector), the steps,
+ *           card, the views (brain, multimodal scene, MRI, evoked responses, raw data, File contents), the steps,
  *           the rail, the inspector's generated view controls, picks in the brain and the MRI, both themes and the
  *           screenshots of ui.screenshot. With MNE_CPP_FIGURE_DIR set the screenshots are written there.
  */
@@ -713,7 +713,7 @@ int main()
     shoot(application, frame, "mne_analyze_step_dipoles");
     CHECK(application.run("edit.undo").has_value() && session.dipoles() == nullptr);
     CHECK(window.chrome_command("step.data") && session.step() == "data");
-    // The files side panel lists the files; a click shows one in the file inspector
+    // The files side panel lists the files; a click shows one in the File contents tile
     CHECK(window.chrome_command("rail.files") && frame.inspect()["state"]["side_panel"].to_string() == "files");
     CHECK(window.chrome_command("file.f1") && session.selected_file() == "f1");
     frame.update(now_ms());

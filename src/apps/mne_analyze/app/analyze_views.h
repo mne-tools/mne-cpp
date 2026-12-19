@@ -434,7 +434,7 @@ private:
 
 //=============================================================================================================
 /**
- * @brief The structure of the file shown in the file inspector: the FIFF block and tag tree, the MNA document or the
+ * @brief The structure of the file shown in the File contents tile: the FIFF block and tag tree, the MNA document or the
  * parts of the file, as an expandable tree.
  *
  * @since 3.0.0

@@ -27,7 +27,7 @@ lists the MNE-C programs each step replaces.
 | 2.x | 3.0 |
 |---|---|
 | `mne_analyze` (Qt Widgets, plugins in `bin/mne_analyze_plugins/`) | `mne_analyze`: the window in Qt (`--backend qt`, the default) or SDL3 (`--backend sdl`) |
-| `mne_inspect` | `mne_analyze`: the **Multimodal** tile and the file inspector; [`mne_inspect`](inspect.mdx) 3.0 is the read-only quick viewer on the same core |
+| `mne_inspect` | `mne_analyze`: the **Multimodal** tile and the File contents tile; [`mne_inspect`](inspect.mdx) 3.0 is the read-only quick viewer on the same core |
 | `mne_inspect` in the browser (Qt for WebAssembly) | `mne_analyze.html`: MNE Analyze in the browser without Qt, on the SDL backend (D51) |
 | — | `mne_analyze --headless --control`: the commands without a window, for scripts and agents through `mne_mcp` |
 | Plugins, modes **Clinical**/**Research**, the **Appearance** menu | Steps of the cookbook, rail, inspector, command palette (`Ctrl+K`), the layout button that hides and shows tiles and side panels; **Light** and **Dark** (`view.theme`) |
@@ -43,7 +43,7 @@ frame; source analysis is the cookbook of MNE Analyze.
 |---|---|---|
 | Data Loader | **File › Load** of raw `.fif` files | **File › Open File** (`analyze.file.open`) for every kind of file MNE reads, also by drag and drop and on the command line |
 | Data Loader | **File › Save** of a raw `.fif` | MNE Browse: `browse.raw.save`; MNE Analyze writes MNA projects (`analyze.project.write`) |
-| Data Manager | The loaded files and derived data as a BIDS-like tree of subjects and sessions | The **Files** rail (`analyze.files`) with the file inspector (`analyze.file.inspect`); a BIDS dataset of several subjects is the library of [MNE Inspect](inspect.mdx) |
+| Data Manager | The loaded files and derived data as a BIDS-like tree of subjects and sessions | The **Files** rail (`analyze.files`) with the File contents tile (`analyze.file.contents`); a BIDS dataset of several subjects is the library of [MNE Inspect](inspect.mdx) |
 | Data Manager | Choosing the file the viewer shows, and the average | `analyze.file.select`; the condition of the **Evoked responses** tile (`analyze.view.condition`) |
 | Data Manager | **Remove** an item | **File › Close** (`analyze.file.close`), undoable |
 | Data Manager | Moving items to another session or subject | Not kept: files stay where they are; an MNA project (`analyze.project.write`) groups them |
@@ -93,7 +93,7 @@ the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
 | Surfaces inflated, pial, white, sphere, ... switched at runtime | `analyze.view.surface`: pial, white, inflated, sphere, orig, smoothwm | done |
 | Shader modes of the surfaces | `analyze.view.shading` with target `cortex`: standard, holographic, anatomical, xray | done |
 | Left and right hemisphere on their own | `analyze.view.hemisphere` | done |
-| Atlas annotations (aparc, both hemispheres) with their colours | The aparc of the subject, both hemispheres, layer `annotation` (`analyze.view.layer`); other `.annot` files open in the file inspector and are the parcellations of the Labels step | done |
+| Atlas annotations (aparc, both hemispheres) with their colours | The aparc of the subject, both hemispheres, layer `annotation` (`analyze.view.layer`); other `.annot` files open in the File contents tile and are the parcellations of the Labels step | done |
 | BEM: inner skull, outer skull, head | `analyze.file.open` of a `-bem.fif`, layer `bem` | done |
 | Each BEM layer on or off | `analyze.view.bem_layer` | done |
 | Separate shader of the BEM | `analyze.view.shading` with target `bem` | done |

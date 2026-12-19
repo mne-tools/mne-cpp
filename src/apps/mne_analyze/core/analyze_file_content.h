@@ -71,7 +71,7 @@ struct AnalyzeTreeNode
 
 //=============================================================================================================
 /**
- * @brief A channel of a measurement as the file inspector lists it.
+ * @brief A channel of a measurement as the File contents tile lists it.
  *
  * @since 3.0.0
  */
@@ -86,7 +86,7 @@ struct AnalyzeChannel
 
 //=============================================================================================================
 /**
- * @brief What the file inspector shows of a file: its format, metadata, channels, coordinate frames and structure.
+ * @brief What the File contents tile shows of a file: its format, metadata, channels, coordinate frames and structure.
  *
  * @since 3.0.0
  */
@@ -118,7 +118,7 @@ struct AnalyzeFileContent
 {
     AnalyzeFileKind kind = AnalyzeFileKind::Unknown; /**< What the file holds. */
     std::filesystem::path path;                      /**< The file. */
-    AnalyzeFileReport report;                        /**< What the file inspector shows. */
+    AnalyzeFileReport report;                        /**< What the File contents tile shows. */
 
     std::shared_ptr<const Project> project;                             /**< Project. */
     std::shared_ptr<const Info> info;                                   /**< Raw, Evoked, Digitizer: the measurement info. */

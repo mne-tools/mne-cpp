@@ -44,7 +44,7 @@ The welcome screen opens what you work on:
   `~/mne_data` (download it with `mne.datasets.sample.data_path()`).
 - **Open a subject** - a FreeSurfer subject of a `SUBJECTS_DIR`: its pial, white and inflated surfaces, the aparc
   parcellation and the T1.
-- **Open a measurement or result** - any file of the [file inspector](analyze-files.mdx), including MNA projects.
+- **Open a measurement or result** - any file of the [File contents tile](analyze-files.mdx), including MNA projects.
 - **Open a session** - a session of MNE Analyze with its subject, files, estimate and view; the recent sessions are
   listed beside the cards.
 
@@ -59,7 +59,7 @@ Dark:
 |---|---|
 | **Steps** (top) | The steps of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, Movie, Dipoles. A click goes there, opens the step's panel and the tiles the step needs. |
 | **Layout button** (top, beside the search) | Every tile and both side panels with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. The two toggles right of it close and open the side panel (`⌥⌘S`, `Ctrl+Alt+S`) and the inspector (`⌥⌘I`, `Ctrl+Alt+I`). |
-| **Rail** (left) | The entry named after the current step (e.g. **Anatomy**) opens the step's panel (a second click collapses it), **Files** lists the opened files (a click shows one in the file inspector), **Cookbook** the steps with their MNE-Python functions, **Help** the version. |
+| **Rail** (left) | The entry named after the current step (e.g. **Anatomy**) opens the step's panel (a second click collapses it), **Files** lists the opened files (a click shows one in the File contents tile), **Cookbook** the steps with their MNE-Python functions, **Help** the version. |
 | **Tiles** (centre) | The views below; each tile can be split, tabbed, maximised, hidden and detached. |
 | **Inspector** (right) | Titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps, unless you closed it: then it stays closed until you open it again, a dot on its toggle telling of new details. |
 | **Status bar** | The subject, the files, the head to MRI transform in use, the job running with its progress, and the theme. |
@@ -82,12 +82,12 @@ window](app-window.mdx)).
 
 | Step | Tiles | The brain shows |
 |---|---|---|
-| Data | File inspector, Brain, Multimodal, Raw data, MRI, Evoked responses | what the view's layers switch on |
+| Data | File contents, Brain, Multimodal, Raw data, MRI, Evoked responses | what the view's layers switch on |
 | Anatomy | Brain, MRI | the source space, the BEM and the cortex |
 | Alignment | Brain, MRI | the scalp with the digitized points, the MRI fiducials, the helmet and the sensors |
-| Forward | Brain, File inspector (the solution) | the white matter surface the sources lie on (with the source space when one is open), and the MEG and EEG sensors in the helmet |
-| Covariance | File inspector (the covariance), Raw data | |
-| Inverse | File inspector (the operator), Brain, Evoked responses | the estimate shown |
+| Forward | Brain, File contents (the solution) | the white matter surface the sources lie on (with the source space when one is open), and the MEG and EEG sensors in the helmet |
+| Covariance | File contents (the covariance), Raw data | |
+| Inverse | File contents (the operator), Brain, Evoked responses | the estimate shown |
 | Results | Brain, MRI, Evoked responses, Multimodal | the estimate and what the view's layers switch on |
 | Labels | Brain, Label time courses | the estimate on the cortex, not the head, points or helmet of the Alignment |
 | Morph | Brain, Evoked responses | the morphed estimate on the cortex |
@@ -100,7 +100,7 @@ The panel of a step shows the last job of that step, or **Idle** if it ran none.
 
 | Tile | Shows |
 |---|---|
-| **File inspector** | The structure of the selected file: the FIFF block and tag tree, the MNA document, or the parts of a file. |
+| **File contents** | The structure of the selected file: the FIFF block and tag tree, the MNA document, or the parts of a file. |
 | **Brain** | The cortex (pial, white, inflated, sphere, orig or smoothwm, both hemispheres or one) with the aparc parcellation and the source estimate at the time shown, dipoles, sensors and digitizer points by kind, the MEG and EEG field on the helmet or the scalp, BEM surfaces layer by layer and the source space. Without anything to show it says what fills it. |
 | **Multimodal** | The scene of the former MNE Inspect: the pial surface around the three MRI slices through the crosshair, intracranial electrodes with their values and a camera frame. |
 | **Raw data** | The first minute of the raw file opened last. |
@@ -630,8 +630,8 @@ headless.
 
 | Command | Does |
 |---|---|
-| `analyze.file.open`, `analyze.file.close`, `analyze.file.select` | Opens a file of any kind (a project with its files), closes it, shows it in the file inspector |
-| `analyze.files`, `analyze.file.inspect` | The opened files; the structure, metadata, channels and frames of one |
+| `analyze.file.open`, `analyze.file.close`, `analyze.file.select` | Opens a file of any kind (a project with its files), closes it, shows it in the File contents tile |
+| `analyze.files`, `analyze.file.contents` | The opened files; the structure, metadata, channels and frames of one |
 | `analyze.subject.open`, `analyze.sample.open` | Opens a FreeSurfer subject; the MNE sample data with the dSPM of the auditory response |
 | `analyze.project.write` | Writes an MNA project of the opened files (`.mna` references them, `.mnx` embeds them) |
 | `analyze.step` | Goes to a step of the cookbook |

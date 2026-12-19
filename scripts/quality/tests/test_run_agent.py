@@ -63,7 +63,7 @@ SCENARIO: Dict[str, Any] = {
         {"id": "open", "goal": "Open the raw recording", "command": "analyze.file.open", "params": {"file": "${data:raw}"},
          "expect": [{"kind": "value", "pointer": "/kind", "equals": "raw"}, {"kind": "ui", "step": "data"},
                     {"kind": "undo_redo", "state_command": "analyze.status"}]},
-        {"id": "inspect", "goal": "See how many samples the recording has", "command": "analyze.file.inspect", "params": {"structure": False},
+        {"id": "inspect", "goal": "See how many samples the recording has", "command": "analyze.file.contents", "params": {"structure": False},
          "budget_s": 10, "expect": [{"kind": "value", "pointer": "/facts/0/value", "contains": "6007 samples"}]},
         {"id": "fit", "goal": "Fit dipoles to the response", "command": "analyze.dipoles.fit", "params": {"condition": 0}, "wait": True,
          "expect": [{"kind": "value", "pointer": "/count", "equals": 7},
@@ -71,7 +71,7 @@ SCENARIO: Dict[str, Any] = {
     ],
 }
 REGISTRY = {
-    "analyze.file.open": ["configure"], "analyze.file.inspect": ["observe"], "analyze.status": ["observe"], "ui.inspect": ["observe"],
+    "analyze.file.open": ["configure"], "analyze.file.contents": ["observe"], "analyze.status": ["observe"], "ui.inspect": ["observe"],
     "analyze.dipoles.fit": ["configure"], "app.job": ["observe"], "app.about": ["observe"], "edit.undo": ["configure"],
     "edit.redo": ["configure"], "ui.commands": ["observe"],
 }
@@ -121,7 +121,7 @@ class FakeSession(replay.McpSession):
             self.files.append(params["file"])
             self.undone.clear()
             return self.reply({"result": {"kind": "raw", "ids": [f"f{len(self.files)}"]}})
-        if command == "analyze.file.inspect":
+        if command == "analyze.file.contents":
             if not self.files:
                 return self.error("invalid_state", "no file is open", "Open one first.")
             return self.reply({"result": {"kind": "raw", "facts": [{"value": "6007 samples"}]}})
@@ -216,7 +216,7 @@ RAW = str(_REPO_ROOT / DATA)
 GOOD_SCRIPT = {
     "open": [("mne_command", {"action": "search", "query": "file open"}), ("mne_command", {"action": "describe", "command": "analyze.file.open"}),
              app("analyze.file.open", {"file": RAW})],
-    "inspect": [app("analyze.file.inspect")],
+    "inspect": [app("analyze.file.contents")],
     "fit": [app("analyze.dipoles.fit", {"condition": 0}), app("app.job", {"job": "1"})],
 }
 
@@ -276,7 +276,7 @@ class AgentRunnerTest(RunnerTestCase):
         self.assertEqual(fitted.tool_calls, 2)
         self.assertEqual(agent.stuck_points([run], backend.model, "abc"), [])
         # the read-only reference was asked again by the runner, the job's result came from the agent's own wait
-        self.assertIn(("analyze.file.inspect", {"structure": False}), self.sessions[0].calls)
+        self.assertIn(("analyze.file.contents", {"structure": False}), self.sessions[0].calls)
         # the call log and the MCP configuration stay with the report
         out = self.root / SCENARIO["id"] / "run-1"
         self.assertEqual(len((out / "mne_mcp-calls.jsonl").read_text(encoding="utf-8").splitlines()), 6)

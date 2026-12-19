@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-analyze/inspect-files",
   "title": "Open and inspect a file of every kind MNE Analyze reads",
-  "description": "The file inspector of MNE Analyze, which replaced MNE Inspect (T16.3): raw, evoked, covariance, forward, inverse, source space, source estimate, BEM and BEM solution, transform, digitizer, dipoles (.dip and .bdip), surface, parcellation, label, MRI, electrodes and an MNA project of them all, each with what MNE-Python reads of it (the values are those of the file oracle of test_analyze_core), then the subject with the BEM around its cortex.",
+  "description": "The File contents tile of MNE Analyze, which replaced MNE Inspect (T16.3): raw, evoked, covariance, forward, inverse, source space, source estimate, BEM and BEM solution, transform, digitizer, dipoles (.dip and .bdip), surface, parcellation, label, MRI, electrodes and an MNA project of them all, each with what MNE-Python reads of it (the values are those of the file oracle of test_analyze_core), then the subject with the BEM around its cortex.",
   "application": {
     "name": "mne_analyze",
     "theme": "light",
@@ -75,7 +75,7 @@
     {
       "id": "inspect-raw",
       "goal": "See what the raw recording holds: channels, samples, rate and digitized points",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -147,7 +147,7 @@
     {
       "id": "inspect-evoked",
       "goal": "See the conditions of the evoked responses with their averages and times",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -215,7 +215,7 @@
     {
       "id": "inspect-covariance",
       "goal": "See the size and degrees of freedom of the noise covariance",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -262,7 +262,7 @@
     {
       "id": "inspect-forward",
       "goal": "See the sources and channels of the forward solution and its frame",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -319,7 +319,7 @@
     {
       "id": "inspect-inverse",
       "goal": "See the channels, sources and methods of the inverse operator",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -371,7 +371,7 @@
     {
       "id": "inspect-source-space",
       "goal": "See how many sources each hemisphere has and where they lie",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -424,7 +424,7 @@
     {
       "id": "inspect-estimate",
       "goal": "See the sources, samples and times of the estimate",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -471,7 +471,7 @@
     {
       "id": "inspect-bem",
       "goal": "See the three BEM surfaces and their frame",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -523,7 +523,7 @@
     {
       "id": "inspect-bem-solution",
       "goal": "See the surface and the solution the BEM holds",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -565,7 +565,7 @@
     {
       "id": "inspect-transform",
       "goal": "See which frames the transform connects and how far it moves",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -618,7 +618,7 @@
     {
       "id": "inspect-digitizer",
       "goal": "See the digitized points by kind",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -680,7 +680,7 @@
     {
       "id": "inspect-dipoles",
       "goal": "See how many dipoles there are, when and how good their fit is",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -732,7 +732,7 @@
     {
       "id": "inspect-dipoles-xfit",
       "goal": "See that the binary dipoles are the same",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -779,7 +779,7 @@
     {
       "id": "inspect-surface",
       "goal": "See the vertices and triangles of the surface",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -826,7 +826,7 @@
     {
       "id": "inspect-parcellation",
       "goal": "See how many vertices and labels the parcellation has",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -868,7 +868,7 @@
     {
       "id": "inspect-label",
       "goal": "See the name, hemisphere and size of the label",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -920,7 +920,7 @@
     {
       "id": "inspect-mri",
       "goal": "See the dimensions, voxels and frames of the MRI",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -973,7 +973,7 @@
     {
       "id": "inspect-electrodes",
       "goal": "See the contacts, leads and coordinate system of the electrodes",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -1041,7 +1041,7 @@
     {
       "id": "inspect-project",
       "goal": "See the project's document: its subjects, sessions and files",
-      "command": "analyze.file.inspect",
+      "command": "analyze.file.contents",
       "params": {
         "structure": false
       },
@@ -1061,7 +1061,7 @@
           "kind": "screenshot",
           "name": "project-tree",
           "tile": "files",
-          "expected_anatomy": "The file inspector's tree of the MNA project: the document with its name, schema, subjects and sessions, readable without truncation of the first level"
+          "expected_anatomy": "The File contents tile's tree of the MNA project: the document with its name, schema, subjects and sessions, readable without truncation of the first level"
         }
       ]
     },

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# Qt-free: the core of MNE Analyze - file kinds, the file inspector against MNE-Python, MNA projects, the MRI planes,
+# Qt-free: the core of MNE Analyze - file kinds, the File contents tile against MNE-Python, MNA projects, the MRI planes,
 # the session and the analyze.* commands with undo and redo, the dSPM of the sample data against MNE-Python
 cmake_minimum_required(VERSION 3.14)
 project(test_analyze_core LANGUAGES CXX)

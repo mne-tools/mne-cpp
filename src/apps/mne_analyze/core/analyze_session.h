@@ -371,7 +371,7 @@ public:
         View,           /**< The view state. */
         Step,           /**< The workflow step. */
         Pick,           /**< The pick. */
-        Selection,      /**< The file shown in the file inspector. */
+        Selection,      /**< The file shown in the File contents tile. */
         Coregistration, /**< The coregistration of the Alignment step. */
         Labels,         /**< The label time courses of the Labels step. @since 3.0.0 */
         Dipoles         /**< The dipoles of the Dipoles step or the one selected. @since 3.0.0 */
@@ -541,10 +541,10 @@ public:
      */
     [[nodiscard]] const File* latest_of_subject(AnalyzeFileKind kind) const;
 
-    /** @param[in] id   The file the file inspector shows. @return Whether it is open. */
+    /** @param[in] id   The file the File contents tile shows. @return Whether it is open. */
     bool select_file(const std::string& id);
 
-    /** @return The file the file inspector shows; empty for none. */
+    /** @return The file the File contents tile shows; empty for none. */
     [[nodiscard]] const std::string& selected_file() const
     {
         return m_selected;

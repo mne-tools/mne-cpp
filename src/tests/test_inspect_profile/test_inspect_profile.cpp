@@ -213,7 +213,7 @@ void TestInspectProfile::registryIsReadOnly()
         }
         MNE_VERIFY2(!id.starts_with("analyze.anatomy.") && !id.starts_with("analyze.coreg.") && !id.starts_with("analyze.inverse.") && id != "analyze.step", id.c_str());
     }
-    for (const char* kept : {"analyze.file.open", "analyze.file.inspect", "analyze.subject.open", "analyze.view.surface", "inspect.handover.analyze", "inspect.library.open",
+    for (const char* kept : {"analyze.file.open", "analyze.file.contents", "analyze.subject.open", "analyze.view.surface", "inspect.handover.analyze", "inspect.library.open",
                              "inspect.library.flag", "inspect.library.rate", "inspect.library.note", "inspect.library.preview",
                              "inspect.handover.browse", "ui.inspect", "ui.screenshot", "ui.drop", "edit.undo"}) {
         MNE_VERIFY2(std::ranges::find(ids, kept) != ids.end(), kept);
@@ -246,7 +246,7 @@ void TestInspectProfile::registryIsReadOnly()
 void TestInspectProfile::fileKindViews()
 {
     // raw and evoked in their signal views, estimates, anatomy, transforms and solutions in the 3-D scene, the MRI in
-    // its slices, intracranial data in the multimodal scene, the rest in the file inspector
+    // its slices, intracranial data in the multimodal scene, the rest in the File contents tile
     const std::vector<std::pair<AnalyzeFileKind, std::string_view>> expected = {
         {AnalyzeFileKind::Raw, "raw"}, {AnalyzeFileKind::Evoked, "evoked"}, {AnalyzeFileKind::SourceEstimate, "brain"}, {AnalyzeFileKind::MriVolume, "mri"}, {AnalyzeFileKind::Surface, "brain"}, {AnalyzeFileKind::Bem, "brain"}, {AnalyzeFileKind::BemSolution, "brain"}, {AnalyzeFileKind::Transform, "brain"}, {AnalyzeFileKind::Forward, "brain"}, {AnalyzeFileKind::Inverse, "brain"}, {AnalyzeFileKind::Covariance, "files"}, {AnalyzeFileKind::SourceSpace, "brain"}, {AnalyzeFileKind::Annotation, "brain"}, {AnalyzeFileKind::Label, "brain"}, {AnalyzeFileKind::Dipoles, "brain"}, {AnalyzeFileKind::Electrodes, "inspect"}, {AnalyzeFileKind::ContactValues, "inspect"}, {AnalyzeFileKind::Image, "inspect"}, {AnalyzeFileKind::Digitizer, "files"}, {AnalyzeFileKind::Project, "files"}, {AnalyzeFileKind::TimeFrequency, "files"}, {AnalyzeFileKind::Spectrum, "files"}, {AnalyzeFileKind::CrossSpectralDensity, "files"}, {AnalyzeFileKind::SourceMorph, "files"}, {AnalyzeFileKind::Beamformer, "files"}, {AnalyzeFileKind::Unknown, "files"}};
     MNE_COMPARE(expected.size(), analyze_file_kinds().size() + 1);

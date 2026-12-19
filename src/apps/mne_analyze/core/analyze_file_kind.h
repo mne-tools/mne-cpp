@@ -88,7 +88,7 @@ std::string_view analyze_file_kind_label(AnalyzeFileKind kind) noexcept;
 
 //=============================================================================================================
 /**
- * The tile that shows a file of a kind best, focused when the file is opened or selected; the file inspector shows
+ * The tile that shows a file of a kind best, focused when the file is opened or selected; the File contents tile shows
  * every file's structure besides.
  *
  * @param[in] kind  A kind.
@@ -97,7 +97,7 @@ std::string_view analyze_file_kind_label(AnalyzeFileKind kind) noexcept;
  *         (the slices) for MRI volumes, "inspect" (the multimodal scene) for electrodes, contact values and camera
  *         frames, "brain" (the 3-D scene) for estimates, surfaces, parcellations, labels, source spaces, BEM surfaces
  *         and solutions, dipoles, transforms (the head on the MRI), forward solutions and inverse operators (their
- *         source spaces), and "files" (the file inspector) for the rest: covariances, digitizer points, projects,
+ *         source spaces), and "files" (the File contents tile) for the rest: covariances, digitizer points, projects,
  *         time-frequency power, spectra, cross-spectral densities, source morphs, beamformers and files of no known
  *         kind.
  *

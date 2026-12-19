@@ -76,7 +76,7 @@ APPLICATIONS = {
                                used_by="the menus, the command palette (`Ctrl+K`), the panels and the picks run them"),
     "mne_inspect": Application("mne_inspect", "MNE Inspect", "inspect.", "inspect-commands.mdx", "inspect.mdx",
                                used_by="the menus, the command palette (`Ctrl+K`), the library and the views run them",
-                               note="The `analyze.*` commands are those of the views and the file inspector of MNE "
+                               note="The `analyze.*` commands are those of the views and the File contents tile of MNE "
                                     "Analyze that MNE Inspect shares; it holds only the commands that read or change "
                                     "what is shown ([Read-only](inspect.mdx#read-only))."),
     "mne_browse": Application("mne_browse", "MNE Browse", "browse.", "browse-commands.mdx", "browse-raw.mdx"),

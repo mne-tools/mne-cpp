@@ -24,7 +24,7 @@ as the brand mark of the top bar, resampled by area to twice the mark's side so 
 | Class | Role |
 |---|---|
 | `AnalyzeSession` | The document: subject, opened files, source estimate, view state, pick, step. Every operation tells its listeners what changed (`Change::Files`, `Change::Estimate`, `Change::View`, ...). |
-| `AnalyzeFileContent`, `read_analyze_file()` | A file read by the library reader of its kind, and its report for the file inspector (structure, metadata, channels, coordinate frames). |
+| `AnalyzeFileContent`, `read_analyze_file()` | A file read by the library reader of its kind, and its report for the File contents tile (structure, metadata, channels, coordinate frames). |
 | `AnalyzeFileKind`, `detect_analyze_file_kind()` | The kinds of files MNE Analyze reads and how they are recognised. |
 | `resolve_analyze_project_files()`, `build_analyze_export_project()` | MNA projects: the files a project holds or names, and the project written from the opened files. |
 | `AnalyzeMriPlanes` | The axial, coronal and sagittal planes of an MRI volume in surface RAS. |
@@ -37,7 +37,7 @@ The Anatomy step (`analyze_anatomy.cpp`) registers its commands as jobs (`Applic
 command plans on the application's thread (checks the subject and the output file), the work runs on a thread of its
 own on the libraries - `setup_source_space()`, `make_bem_model()`, `make_bem_solution()`, `make_head_surface()` of
 `mne_fwd`, FreeSurfer's programs through `run_process()` - reporting progress through `JobContext::reporter()`, and the
-result's file is opened on the application's thread again, so the file inspector, the brain and the MRI show it.
+result's file is opened on the application's thread again, so the File contents tile, the brain and the MRI show it.
 
 `analyze.results.apply_inverse` and `analyze.sample.open` answer with their estimate, as agents expect, but compute it
 off the application's thread (`Application::add_compute_command()`): `AnalyzeSession::plan_estimate()` takes the

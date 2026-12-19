@@ -238,7 +238,7 @@ InspectCommands::InspectCommands(viz::Application& application, const AnalyzeSes
     add_handover("inspect.handover.analyze", "mne_analyze", "Continue in MNE Analyze",
                  "Starts MNE Analyze with the subject and every file opened here, to analyze them along the cookbook; MNE Inspect stays open.");
     add_handover("inspect.handover.browse", "mne_browse", "Open in MNE Browse",
-                 "Starts MNE Browse with the raw data shown in the file inspector (else the last raw data opened), to mark bad channels, filter, find events, "
+                 "Starts MNE Browse with the raw data shown in the File contents tile (else the last raw data opened), to mark bad channels, filter, find events, "
                  "average and save; MNE Inspect stays open.");
 }
 

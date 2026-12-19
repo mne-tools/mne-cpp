@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-inspect/quick-view",
   "title": "Look at a file of every kind at once in MNE Inspect, side by side, and hand them over",
-  "description": "MNE Inspect, the quick viewer on MNE Analyze's core (D62, T27.1): every file kind of the inspect-files scenario of MNE Analyze opens in under a second in the view that suits it (raw and evoked in their signal views, estimates, surfaces, BEM, transforms, forward and inverse solutions in the 3-D scene, the MRI in its slices, electrodes in the multimodal scene, the covariance in the file inspector); the dSPM of the sample data dropped on the window opens on the subject found beside it, peaking on the left superior temporal gyrus as MNE-Python finds; the opened files are handed over to MNE Analyze and MNE Browse; and commands that write or analyse are refused with a structured error.",
+  "description": "MNE Inspect, the quick viewer on MNE Analyze's core (D62, T27.1): every file kind of the inspect-files scenario of MNE Analyze opens in under a second in the view that suits it (raw and evoked in their signal views, estimates, surfaces, BEM, transforms, forward and inverse solutions in the 3-D scene, the MRI in its slices, electrodes in the multimodal scene, the covariance in the File contents tile); the dSPM of the sample data dropped on the window opens on the subject found beside it, peaking on the left superior temporal gyrus as MNE-Python finds; the opened files are handed over to MNE Analyze and MNE Browse; and commands that write or analyse are refused with a structured error.",
   "application": {
     "name": "mne_inspect",
     "theme": "light",
@@ -619,7 +619,7 @@
         {
           "kind": "screenshot",
           "name": "side-by-side",
-          "expected_anatomy": "The files side by side: the file inspector at the left, the dSPM on the left superior temporal gyrus in the middle, the MRI slices and the butterfly plot of the evoked responses at the right"
+          "expected_anatomy": "The files side by side: the File contents tile at the left, the dSPM on the left superior temporal gyrus in the middle, the MRI slices and the butterfly plot of the evoked responses at the right"
         }
       ]
     },

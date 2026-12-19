@@ -348,7 +348,7 @@ void AnalyzeCommands::register_file_commands()
         .description = "Opens a file of any kind MNE Analyze reads - FIFF (raw, evoked, covariance, forward, inverse, source spaces, BEM, transforms, digitizer), "
                        "raw data of EDF, BDF, BrainVision, EEGLAB and SNIRF, MNA projects with every file they hold or name, FreeSurfer surfaces, "
                        "parcellations, labels and volumes, source estimates (.stc, -stc.h5), MNE-Python's time-frequency power, spectra, cross-spectral "
-                       "densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the file inspector and its view.",
+                       "densities, source morphs and beamformers (HDF5), dipoles, electrodes and camera frames - and shows it in the File contents tile and its view.",
         .kind = CommandKind::Dialog,
         .params = object_schema(JSONObject{{"file", JSONObject{{"type", "string"}, {"description", "The file."}}},
                                            {"kind", enum_schema(kind_names(), "Its kind; auto finds it from its name and content.", "auto")},
@@ -367,7 +367,7 @@ void AnalyzeCommands::register_file_commands()
             const AnalyzeFileKind kind = analyze_file_kind_from_name(kindName).value_or(AnalyzeFileKind::Unknown);
             Expected<std::vector<std::string>> opened = m_session.open_file(path_from_utf8(params["file"].to_std_string()), kind, params["subject"].to_std_string());
             if (!opened) {
-                return std::unexpected(error_of(opened.error(), "analyze.file.open reads the kinds of analyze.file.inspect; give kind for a file named otherwise"));
+                return std::unexpected(error_of(opened.error(), "analyze.file.open reads the kinds of analyze.file.contents; give kind for a file named otherwise"));
             }
             const AnalyzeSession::File* first = m_session.file(opened->front());
             const AnalyzeEstimate* shown = m_session.estimate();
@@ -439,7 +439,7 @@ void AnalyzeCommands::register_file_commands()
         .id = "analyze.file.select",
         .label = "Inspect file",
         .group = "File",
-        .description = "Shows an opened file in the file inspector: its structure, metadata, channels and coordinate frames.",
+        .description = "Shows an opened file in the File contents tile: its structure, metadata, channels and coordinate frames.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The file's id (analyze.files)."}}}}, {"id"}),
         .result = result_schema("{\"selected\"}"),
@@ -468,10 +468,10 @@ void AnalyzeCommands::register_file_commands()
         },
     });
     add(CommandEntry{
-        .id = "analyze.file.inspect",
-        .label = "File report",
+        .id = "analyze.file.contents",
+        .label = "File contents",
         .group = "File",
-        .description = "What the file inspector shows of an opened file: its format, metadata, channels, coordinate frames and structure (the FIFF block and "
+        .description = "What the File contents tile shows of an opened file: its format, metadata, channels, coordinate frames and structure (the FIFF block and "
                        "tag tree, the MNA document tree or the parts of the file).",
         .kind = CommandKind::Status,
         .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The file's id; empty for the one shown."}, {"default", ""}}},
@@ -1074,7 +1074,7 @@ void AnalyzeCommands::register_view_commands()
                  const int condition = static_cast<int>(params["condition"].to_integer(0));
                  const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
                  if (evoked == nullptr || condition >= std::ssize(evoked->content->evoked->evoked)) {
-                     return std::unexpected(CommandError{"invalid_params", std::format("there is no condition {}", condition), "analyze.file.inspect lists them"});
+                     return std::unexpected(CommandError{"invalid_params", std::format("there is no condition {}", condition), "analyze.file.contents lists them"});
                  }
                  view.condition = condition;
                  return view;

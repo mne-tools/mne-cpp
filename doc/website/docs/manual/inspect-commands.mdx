@@ -11,7 +11,7 @@ Every action of [MNE Inspect](inspect.mdx) is one of these 52 commands of its re
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
-The `analyze.*` commands are those of the views and the file inspector of MNE Analyze that MNE Inspect shares; it holds only the commands that read or change what is shown ([Read-only](inspect.mdx#read-only)).
+The `analyze.*` commands are those of the views and the File contents tile of MNE Analyze that MNE Inspect shares; it holds only the commands that read or change what is shown ([Read-only](inspect.mdx#read-only)).
 
 ## `analyze`
 
@@ -92,7 +92,7 @@ The `analyze.*` commands are those of the views and the file inspector of MNE An
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `inspect.handover.analyze` | File › Continue in MNE Analyze | command, configures | `launch` (boolean, default `true`) | Starts MNE Analyze with the subject and every file opened here, to analyze them along the cookbook; MNE Inspect stays open. |
-| `inspect.handover.browse` | File › Open in MNE Browse | command, configures | `launch` (boolean, default `true`) | Starts MNE Browse with the raw data shown in the file inspector (else the last raw data opened), to mark bad channels, filter, find events, average and save; MNE Inspect stays open. |
+| `inspect.handover.browse` | File › Open in MNE Browse | command, configures | `launch` (boolean, default `true`) | Starts MNE Browse with the raw data shown in the File contents tile (else the last raw data opened), to mark bad channels, filter, find events, average and save; MNE Inspect stays open. |
 
 ## `inspect.library`
 

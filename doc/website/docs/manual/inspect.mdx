@@ -8,7 +8,7 @@ MNE Inspect is the quick viewer beside [MNE Analyze](analyze.mdx), as Lightroom 
 opens every file MNE reads at once, in the view that suits it, several side by side, shows a folder or BIDS dataset as
 a [library](#library) of previews and metadata, writes nothing but the library's flags and ratings, and hands the files
 over to MNE Analyze or [MNE Browse](browse-raw.mdx) when there is more to do. It is no second application: it
-runs the core, the views and the file inspector of MNE Analyze on the shared [application window](app-window.mdx),
+runs the core, the views and the File contents tile of MNE Analyze on the shared [application window](app-window.mdx),
 with its own name, the gold icon of 2.x and a gold colour scheme in **Light** and **Dark**, and without the cookbook.
 
 ![MNE Inspect with the raw data, the evoked responses, the T1 and the dSPM of the sample data side by side](/img/manual/auto/mne-inspect/quick-view.png)
@@ -31,7 +31,7 @@ which subject was opened.
 
 ## The view of each file
 
-Each file opens in the file inspector (its structure, metadata and coordinate frames, as described in
+Each file opens in the File contents tile (its structure, metadata and coordinate frames, as described in
 [Inspecting files](analyze-files.mdx)) and in the view that suits it, which gets the focus:
 
 | Kind | View |
@@ -44,7 +44,7 @@ Each file opens in the file inspector (its structure, metadata and coordinate fr
 | Coordinate transform | **Brain**: what it places on the MRI - sensors, digitizer points, dipoles |
 | Forward solution, inverse operator | **Brain**: their source spaces; the inspector shows the solution |
 | Electrodes, contact values, camera frames | **Multimodal**: the scene around the MRI slices |
-| Noise covariance, digitizer points, projects, other files | **File inspector** |
+| Noise covariance, digitizer points, projects, other files | **File contents** |
 
 Several files stay open side by side in the tiles of the window: the raw data and the brain as tabs in the middle,
 the MRI above the evoked responses at the right. The tiles can be split, tabbed, hidden and undocked as in every
@@ -163,7 +163,7 @@ A file the library does not have is refused with `unknown_item` and the hint to 
 ## Read-only
 
 The command registry of MNE Inspect holds only the commands that read or change what is shown (their effects are
-`observe` or `configure`): opening and closing files, the file inspector, the view, picks, undo and redo, the window's
+`observe` or `configure`): opening and closing files, the File contents tile, the view, picks, undo and redo, the window's
 `ui.*` commands. The one permission to write is explicit: the library's `inspect.library.flag`, `.rate` and `.note`
 may write files, as they write its sidecar `.mne_inspect.json` and nothing else. Everything else is withheld, whoever
 asks - the palette, the control channel or an agent through `mne_mcp` - and answers with a structured error that says
@@ -181,7 +181,7 @@ The **Files** panel of the rail lists the opened files and offers, as the **File
 | Command | Does |
 |---|---|
 | **Continue in MNE Analyze** (`inspect.handover.analyze`) | Starts MNE Analyze from the same folder with the subject and every file opened here |
-| **Open in MNE Browse** (`inspect.handover.browse`) | Starts MNE Browse with the raw data shown in the file inspector, else the last raw data opened |
+| **Open in MNE Browse** (`inspect.handover.browse`) | Starts MNE Browse with the raw data shown in the File contents tile, else the last raw data opened |
 
 Both take `{"launch": false}` to return the command line without starting the program. MNE Inspect stays open.
 

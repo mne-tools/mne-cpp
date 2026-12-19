@@ -75,8 +75,8 @@ viz::ApplicationDescription analyze_application_description();
  *
  * | Id | Does |
  * |---|---|
- * | analyze.file.open, analyze.file.close, analyze.file.select | Opens a file of any kind (projects with their files), closes it, shows it in the file inspector |
- * | analyze.files, analyze.file.inspect | The opened files; the structure, metadata, channels and frames of one |
+ * | analyze.file.open, analyze.file.close, analyze.file.select | Opens a file of any kind (projects with their files), closes it, shows it in the File contents tile |
+ * | analyze.files, analyze.file.contents | The opened files; the structure, metadata, channels and frames of one |
  * | analyze.subject.open, analyze.sample.open | Opens a FreeSurfer subject; the MNE sample data with the dSPM of the auditory response |
  * | analyze.project.write | Writes an MNA project of the opened files |
  * | analyze.step | Goes to a step of the cookbook |
