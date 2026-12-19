@@ -24,6 +24,7 @@
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/base/thread_pool.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/gpu/software_renderer.h>
@@ -278,6 +279,12 @@ int main()
     BrowseWindow& window = *owner;
     frame.start();
     frame.update(now_ms());
+
+    // test_browse_window_one_thread and _two_threads run on a global pool of MNE_CPP_THREADS workers: the sample
+    // cache, the overview, the filter and the drawing go on as on a machine with so few cores
+    const char* threads = std::getenv("MNE_CPP_THREADS"); // NOLINT(concurrency-mt-unsafe): read-only
+    std::printf("the global thread pool has %zu workers\n", ThreadPool::global().thread_count());
+    CHECK(threads == nullptr || *threads == '\0' || std::to_string(ThreadPool::global().thread_count()) == threads);
 
     // The green accent of the MNE Browse icon
     CHECK(frame.theme().name == "Light" && frame.theme().accent.r == 33 && frame.theme().accent.g == 118 && frame.theme().accent.b == 44);

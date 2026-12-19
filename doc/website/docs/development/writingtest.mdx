@@ -33,7 +33,7 @@ mne_add_test(${PROJECT_NAME}
 
 `REQUIRES_DATA` paths are relative to `resources/data` and add the `requires-data` label. If a `REQUIRES_TARGETS` target is not built, or `PLATFORMS Linux Darwin SKIP_REASON "..."` excludes the current platform, the test is reported as skipped with that reason instead of disappearing from CTest. `MNE_TEST_SKIPPED` is then true, so you can `return()` before linking against the missing target.
 
-The executable of a test registered without `COMMAND` writes stdout line by line (`src/tests/common/line_buffered_output.cpp`, compiled into it by `mne_add_test()`; unbuffered on Windows): a test ended at its `TIMEOUT` keeps what it printed, so print where a long test is. `ENVIRONMENT MNE_CPP_THREADS=1` runs a test on a global thread pool (`mne::ThreadPool::global()`) of one worker, as on a machine with few cores.
+The executable of a test registered without `COMMAND` writes stdout line by line (`src/tests/common/line_buffered_output.cpp`, compiled into it by `mne_add_test()`; unbuffered on Windows): a test ended at its `TIMEOUT` keeps what it printed, so print where a long test is (`test_browse_window` prints each part it begins with the time). `ENVIRONMENT MNE_CPP_THREADS=1` runs a test on a global thread pool (`mne::ThreadPool::global()`) of one worker, as on a machine with few cores; `test_browse_window_one_thread` and `test_browse_window_two_threads` do so.
 
 ## Structuring the Test
 

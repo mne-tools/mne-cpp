@@ -14,6 +14,25 @@ mne_add_test(${PROJECT_NAME}
     REQUIRES_TARGETS mne_browse_ui
     REQUIRES_DATA
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif)
+
+# The same flows on a global thread pool of one and of two workers, as on a machine with that few cores: the samples,
+# the overview and the filter computed in the background must not wait for one another there either
+mne_add_test(test_browse_window_one_thread
+    LABELS integration
+    TIMEOUT 600
+    COMMAND ${PROJECT_NAME}
+    ENVIRONMENT MNE_CPP_THREADS=1
+    REQUIRES_TARGETS mne_browse_ui
+    REQUIRES_DATA
+        MNE-sample-data/MEG/sample/sample_audvis_raw.fif)
+mne_add_test(test_browse_window_two_threads
+    LABELS integration
+    TIMEOUT 600
+    COMMAND ${PROJECT_NAME}
+    ENVIRONMENT MNE_CPP_THREADS=2
+    REQUIRES_TARGETS mne_browse_ui
+    REQUIRES_DATA
+        MNE-sample-data/MEG/sample/sample_audvis_raw.fif)
 if(MNE_TEST_SKIPPED)
     return()
 endif()
