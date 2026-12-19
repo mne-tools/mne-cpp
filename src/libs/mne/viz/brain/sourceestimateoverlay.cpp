@@ -23,7 +23,7 @@
 #include "rendertypes.h"
 #include "mesh_interpolation.h"
 #include "geometryinfo.h"
-#include "../figures/source_colormap.h"
+#include <mne/viz/figures/source_colormap.h>
 
 //=============================================================================================================
 // STL INCLUDES

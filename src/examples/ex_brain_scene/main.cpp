@@ -538,6 +538,18 @@ int main(int argc, char* argv[])
                      (patch.colorsRef().at(1) & 0x00FFFFFFu) == grey,
                  "SourceEstimateOverlay: the peak is white on Hot, sub-threshold vertices keep the cortex grey");
 
+    //! [source_color_usage]
+    // A signed estimate is drawn two-sided, as MNE-Python's stc.plot(): limits of |value| (clim="auto"), the sign in
+    // the colour, transparent between -lower and lower
+    const std::vector<double> signedValues{-4.0, -1.0, 0.5, 2.0, 3.0};
+    const std::string signedMap(auto_source_colormap(true));
+    const SourceColorLimits signedLimits = separate_source_color_limits(auto_source_color_limits(signedValues, is_two_sided_colormap(signedMap)));
+    const Color strongestNegative = source_color(signedMap, signedLimits, -4.0);
+    const Color faint = source_color(signedMap, signedLimits, 0.5);
+    //! [source_color_usage]
+    ok &= expect(signedMap == "mne" && strongestNegative == (Color{0, 255, 255, 255}) && faint.a == 0,
+                 "source_color: the strongest negative value is the cyan end of mne, a weak one transparent");
+
     //! [dipole_object_usage]
     Dipole dipoles;
     ECD strong;

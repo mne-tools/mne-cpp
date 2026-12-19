@@ -24,7 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_global.h"
+#include <mne/viz/viz_global.h>
 #include "style.h"
 
 //=============================================================================================================
@@ -44,6 +44,8 @@ namespace mne::viz
 /**
  * The colour limits of a source estimate, as MNE-Python's clim of kind "value": three control points of the values
  * (lims, one-sided) or of the magnitudes on either side of zero (pos_lims, two-sided).
+ *
+ * @snippet ex_brain_scene/main.cpp source_color_usage
  *
  * @since 3.0.0
  */
