@@ -389,7 +389,7 @@ std::string mne::analyze_covariance_summary(const JSONValue& result)
 
 //=============================================================================================================
 
-bool mne::analyze_needs_eeg_reference(const Info& info, const std::vector<std::string>& channels)
+std::string_view mne::analyze_eeg_reference_issue(const Info& info, const std::vector<std::string>& channels)
 {
     // The channels outside the operator are left out as bad ones are: only its good electrodes need the projector
     Info picked = info;
@@ -400,7 +400,45 @@ bool mne::analyze_needs_eeg_reference(const Info& info, const std::vector<std::s
             }
         }
     }
-    return needs_eeg_average_ref_proj(picked);
+    if (needs_eeg_average_ref_proj(picked)) {
+        return kAnalyzeEegReferenceMessage;
+    }
+    // As _check_reference: _electrode_types(info), the good electrodes of the picked channels
+    const bool electrodes = std::ranges::any_of(picked.chs, [&picked](const ChannelInfo& ch) {
+        return (ch.kind == FIFFV_EEG_CH || ch.kind == FIFFV_ECOG_CH || ch.kind == FIFFV_SEEG_CH || ch.kind == FIFFV_DBS_CH) && !picked.isBad(ch.ch_name);
+    });
+    if (electrodes && picked.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_OFF) {
+        return kAnalyzeCustomReferenceMessage;
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+bool mne::analyze_needs_eeg_reference(const Info& info, const std::vector<std::string>& channels)
+{
+    return !analyze_eeg_reference_issue(info, channels).empty();
+}
+
+//=============================================================================================================
+
+std::string mne::analyze_eeg_reference_error(const Info& info, const std::vector<std::string>& channels, const std::string& file)
+{
+    const std::string_view issue = analyze_eeg_reference_issue(info, channels);
+    if (issue.empty()) {
+        return {};
+    }
+    if (issue == kAnalyzeCustomReferenceMessage) {
+        return std::format("{}: the EEG of {} holds a custom reference (custom_ref_applied), not the average reference projector", issue, file);
+    }
+    return std::format("{}: {} holds EEG without the average reference projector", issue, file);
+}
+
+//=============================================================================================================
+
+bool mne::analyze_is_eeg_reference_error(std::string_view message)
+{
+    return message.starts_with(kAnalyzeEegReferenceMessage) || message.starts_with(kAnalyzeCustomReferenceMessage);
 }
 
 //=============================================================================================================
@@ -999,6 +1037,7 @@ void AnalyzeCommands::register_inverse_commands()
         }
         for (Evoked& response : set.evoked) {
             response.info.projs = set.info.projs;
+            response.info.custom_ref_applied = set.info.custom_ref_applied;
         }
         auto file = analyze_output_file(params, analyze_eeg_reference_file(evoked->path));
         if (!file) {
@@ -1080,9 +1119,9 @@ void AnalyzeCommands::register_inverse_commands()
             }
             // The EEG forward model is of average-referenced data: as MNE-Python's apply_inverse(), the operator needs
             // the projector (MNE-Python's make_inverse_operator() only warns; the estimate would be wrong)
-            if (analyze_needs_eeg_reference(*info, forwardRead->info.ch_names)) {
+            if (std::string issue = analyze_eeg_reference_error(*info, forwardRead->info.ch_names, utf8_from_path(measFile.filename())); !issue.empty()) {
                 return std::unexpected(CommandError{"eeg_reference_missing",
-                                                    std::format("{}: {} holds EEG without the average reference projector", kAnalyzeEegReferenceMessage, utf8_from_path(measFile.filename())),
+                                                    std::move(issue),
                                                     "add it to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's set_eeg_reference(projection=True)) and "
                                                     "make the operator for them, or leave the EEG out of the forward solution (analyze.forward.compute eeg false)"});
             }

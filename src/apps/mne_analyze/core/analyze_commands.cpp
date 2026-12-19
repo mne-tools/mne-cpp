@@ -109,6 +109,11 @@ std::string apply_inverse_hint(const AnalyzeSession& session, const Error& error
         return "snr is the signal to noise ratio of the evoked responses, e.g. 3 for lambda2 = 1/9";
     }
     const std::string_view message = error.what();
+    if (message.starts_with(kAnalyzeCustomReferenceMessage)) {
+        return "add the EEG average reference projector to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's "
+               "set_eeg_reference(projection=True), which makes any reference the average one and clears custom_ref_applied), then make the "
+               "inverse operator for them (analyze.inverse.make)";
+    }
     if (message.starts_with(kAnalyzeEegReferenceMessage)) {
         return message.find("was made without") != std::string_view::npos
             ? "make the inverse operator again for evoked responses with the EEG average reference projector (analyze.inverse.make)"
@@ -643,7 +648,7 @@ void AnalyzeCommands::register_workflow_commands()
         if (!planned) {
             CommandError error = error_of(planned.error(), apply_inverse_hint(m_session, planned.error(), condition, snr));
             // The window offers to add the projector
-            if (std::string_view(planned.error().what()).starts_with(kAnalyzeEegReferenceMessage)) {
+            if (analyze_is_eeg_reference_error(planned.error().what())) {
                 error.code = "eeg_reference_missing";
             }
             return std::unexpected(error);

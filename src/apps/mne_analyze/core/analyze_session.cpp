@@ -961,9 +961,8 @@ Expected<AnalyzeSession::EstimateRequest> AnalyzeSession::plan_estimate(const st
     // As MNE-Python's apply_inverse(): EEG needs the average reference projector, in the evoked responses and, for it
     // to be applied, in the operator (D45)
     const InverseOperator& inverse = *inverseFile->content->inverse;
-    if (analyze_needs_eeg_reference(set.info, inverse.noise_cov.names)) {
-        return fail(ErrorCode::InvalidArgument, "{}: {} holds EEG without the average reference projector", kAnalyzeEegReferenceMessage,
-                    utf8_from_path(evokedFile->content->path.filename()));
+    if (const std::string issue = analyze_eeg_reference_error(set.info, inverse.noise_cov.names, utf8_from_path(evokedFile->content->path.filename())); !issue.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{}", issue);
     }
     Info operatorProjectors = set.info;
     operatorProjectors.projs = inverse.projs;

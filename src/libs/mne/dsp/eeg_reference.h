@@ -81,6 +81,9 @@ namespace mne
  *                              the good EEG channels to info.projs (mne make_eeg_average_ref_proj) and leave
  *                              the data unchanged. Nothing is added if one is already present
  *                              (has_eeg_average_ref_proj()).
+ *
+ * As MNE-Python, re-referencing the data marks info.custom_ref_applied (FIFFV_MNE_CUSTOM_REF_ON), adding the projector
+ * clears it, and data of another custom reference type (a current source density) are left as they are.
  */
 DSPSHARED_EXPORT void set_eeg_reference(Eigen::MatrixXd& data,
                                         mne::Info& info,
@@ -105,10 +108,11 @@ DSPSHARED_EXPORT bool has_eeg_average_ref_proj(const mne::Info& info, bool check
 //=============================================================================================================
 /**
  * Whether inverse modelling of @p info needs an average reference projector first, as MNE-Python's
- * _needs_eeg_average_ref_proj: it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference
- * projector of them. MNE-Python's make_inverse_operator() warns then and apply_inverse() refuses with "EEG average
- * reference (using a projector) is mandatory for modeling"; set_eeg_reference(projection = true) adds it. (A custom
- * reference, which MNE-Python's info["custom_ref_applied"] marks, is not read by MNE-CPP.)
+ * _needs_eeg_average_ref_proj: no custom reference is applied (info.custom_ref_applied) and it has good electrode
+ * channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them. MNE-Python's make_inverse_operator()
+ * warns then and apply_inverse() refuses with "EEG average reference (using a projector) is mandatory for modeling";
+ * set_eeg_reference(projection = true) adds it. Of data with a custom reference apply_inverse() refuses with "Custom
+ * EEG reference is not allowed for inverse modeling" instead.
  *
  * @param[in] info   Measurement info, e.g. picked to the channels of an inverse operator.
  *

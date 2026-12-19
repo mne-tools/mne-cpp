@@ -15,7 +15,13 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
+#include <mne/core/constants.h>
+#include <mne/core/evoked.h>
+#include <mne/core/evoked_set.h>
 #include <mne/dsp/eeg_reference.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -32,6 +38,7 @@
 //=============================================================================================================
 
 #include <format>
+#include <filesystem>
 #include <vector>
 #include <string>
 #include <cmath>
@@ -464,6 +471,62 @@ public:
 
     //=========================================================================================================
     /**
+     * @brief A custom reference, as MNE-Python's info["custom_ref_applied"]: read from the evoked responses MNE-Python
+     * re-referenced to E1 (data/make_custom_reference.py; MNE-Python generated the expected values), it needs no
+     * average reference projector (_needs_eeg_average_ref_proj); adding the projector clears it, re-referencing the
+     * data sets it, and it is written and read back.
+     */
+    void testCustomReference()
+    {
+        const JSONObject oracle = JSONDocument::from_json(read_text_file(DATA_DIR "/custom_reference.json").value_or(std::string())).object();
+        Expected<EvokedSet> read = read_evokeds(DATA_DIR "/custom_ref-ave.fif", {}, {}, false);
+        MNE_VERIFY(read.has_value());
+        if (!read) {
+            return;
+        }
+        MNE_COMPARE(read->info.custom_ref_applied, static_cast<std::int32_t>(oracle["custom_ref_applied"].to_integer()));
+        MNE_COMPARE(read->info.custom_ref_applied, static_cast<std::int32_t>(FIFFV_MNE_CUSTOM_REF_ON));
+        MNE_COMPARE(read->evoked.front().info.custom_ref_applied, static_cast<std::int32_t>(FIFFV_MNE_CUSTOM_REF_ON));
+        MNE_COMPARE(needs_eeg_average_ref_proj(read->info), oracle["needs_eeg_average_ref_proj"].to_bool());
+
+        // Written and read back; without the flag no tag
+        const std::filesystem::path written = std::filesystem::current_path() / "test_dsp_eeg_reference_custom_ref-ave.fif";
+        MNE_VERIFY(write_evokeds(written, *read).has_value());
+        Expected<EvokedSet> again = read_evokeds(written, {}, {}, false);
+        MNE_VERIFY(again && again->info.custom_ref_applied == FIFFV_MNE_CUSTOM_REF_ON);
+
+        // The projector makes any reference the average one
+        Info info = read->info;
+        MatrixXd none;
+        set_eeg_reference(none, info, {}, true);
+        const JSONObject projected = oracle["with_projector"].to_object();
+        MNE_COMPARE(info.custom_ref_applied, static_cast<std::int32_t>(projected["custom_ref_applied"].to_integer()));
+        MNE_COMPARE(needs_eeg_average_ref_proj(info), projected["needs_eeg_average_ref_proj"].to_bool());
+        MNE_VERIFY(info.projs.size() == 1 && info.projs.front().desc == projected["projectors"].to_array().at(0).to_string());
+        read->info = info;
+        for (Evoked& evoked : read->evoked) {
+            evoked.info = info;
+        }
+        MNE_VERIFY(write_evokeds(written, *read).has_value());
+        again = read_evokeds(written, {}, {}, false);
+        MNE_VERIFY(again && again->info.custom_ref_applied == FIFFV_MNE_CUSTOM_REF_OFF && !needs_eeg_average_ref_proj(again->info));
+        std::filesystem::remove(written);
+
+        // Re-referencing the data marks it, as MNE-Python's set_eeg_reference(["EEG1"]) and ("average") do
+        Info custom = makeTestInfo();
+        MatrixXd data = makeTestData();
+        MNE_VERIFY(needs_eeg_average_ref_proj(custom));
+        set_eeg_reference(data, custom, {"EEG1"});
+        MNE_VERIFY(custom.custom_ref_applied == FIFFV_MNE_CUSTOM_REF_ON && !needs_eeg_average_ref_proj(custom));
+        // A current source density is not re-referenced
+        custom.custom_ref_applied = FIFFV_MNE_CUSTOM_REF_CSD;
+        const MatrixXd before = data;
+        set_eeg_reference(data, custom, {});
+        MNE_COMPARE(data, before);
+    }
+
+    //=========================================================================================================
+    /**
      * @brief Edge case: empty data matrix does not crash.
      */
     void testEmptyData()
@@ -487,6 +550,6 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testAverageProjectorNeeded), MNE_TEST(testEmptyData))
+MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testAverageProjectorNeeded), MNE_TEST(testCustomReference), MNE_TEST(testEmptyData))
 
 //=============================================================================================================

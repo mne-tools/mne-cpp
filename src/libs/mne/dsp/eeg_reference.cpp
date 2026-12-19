@@ -85,6 +85,11 @@ void mne::set_eeg_reference(MatrixXd& data,
                             bool projection)
 {
     const bool useAverage = refChannels.empty() || (refChannels.size() == 1 && mne::iequals(refChannels.front(), "average"));
+    // As MNE-Python's _check_can_reref: a current source density is not re-referenced
+    if (info.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_OFF && info.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_ON) {
+        Log::warning("set_eeg_reference: cannot set a new reference on data with the custom reference type {}.", info.custom_ref_applied);
+        return;
+    }
 
     if (projection) {
         if (!useAverage) {
@@ -104,6 +109,8 @@ void mne::set_eeg_reference(MatrixXd& data,
         NamedMatrix vec(1, static_cast<int>(names.size()), StringList(), names,
                         MatrixXd::Constant(1, names.size(), 1.0 / std::sqrt(static_cast<double>(names.size()))));
         info.projs.push_back(Projection(FIFFV_PROJ_ITEM_EEG_AVREF, false, "Average EEG reference", vec));
+        // As MNE-Python: the projector makes any reference the average one
+        info.custom_ref_applied = FIFFV_MNE_CUSTOM_REF_OFF;
         return;
     }
 
@@ -158,6 +165,10 @@ void mne::set_eeg_reference(MatrixXd& data,
     for (int idx : goodEegIdx) {
         data.row(idx) -= refSignal;
     }
+    // As MNE-Python's _apply_reference: the data hold a reference of their own, not a projector's
+    if (!goodEegIdx.empty()) {
+        info.custom_ref_applied = FIFFV_MNE_CUSTOM_REF_ON;
+    }
 }
 
 //=============================================================================================================
@@ -192,6 +203,9 @@ bool mne::has_eeg_average_ref_proj(const Info& info, bool check_active)
 
 bool mne::needs_eeg_average_ref_proj(const Info& info)
 {
+    if (info.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_OFF) {
+        return false;
+    }
     const bool electrodes = std::ranges::any_of(std::views::iota(0, info.nchan), [&info](int i) {
         const int kind = info.chs[static_cast<std::size_t>(i)].kind;
         return (kind == FIFFV_EEG_CH || kind == FIFFV_ECOG_CH || kind == FIFFV_SEEG_CH || kind == FIFFV_DBS_CH) && !info.isBad(info.ch_names[static_cast<std::size_t>(i)]);

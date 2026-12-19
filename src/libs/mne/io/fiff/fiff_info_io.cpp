@@ -174,6 +174,9 @@ void mne::write_meas_info(FIFFStream& stream, const Info& info)
     stream.write_string(FIFF_PROJ_NAME, info.proj_name);
     stream.write_int(FIFF_PROJ_ID, &info.proj_id);
     stream.write_int(FIFF_GANTRY_ANGLE, &info.gantry_angle);
+    if (info.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_OFF) {
+        stream.write_int(FIFF_MNE_CUSTOM_REF, &info.custom_ref_applied);
+    }
     stream.write_int(FIFF_NCHAN, &nchanToWrite);
     stream.write_int(FIFF_DATA_PACK, &data_type);
     if (info.meas_date[0] != -1)

@@ -34,6 +34,7 @@
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/constants.h>
 #include <mne/core/evoked.h>
 #include <mne/core/projection.h>
 #include <mne/dsp/eeg_reference.h>
@@ -1242,6 +1243,29 @@ void test_eeg_reference(const std::filesystem::path& dir)
     for (std::size_t k = 0; k < 3; ++k) {
         CHECK(near(limits.at(k), oracle["clim"].to_array().at(k).to_double(), 1e-3 * oracle["clim"].to_array().at(k).to_double()));
     }
+
+    // A custom reference (MNE-Python's info["custom_ref_applied"]) needs no projector but is refused, as MNE-Python's
+    // _check_reference refuses it: "Custom EEG reference is not allowed for inverse modeling"; the projector, added as
+    // set_eeg_reference(projection=True) adds it, clears it and makes the EEG modellable again
+    EvokedSet custom = unreferenced;
+    custom.info.custom_ref_applied = FIFFV_MNE_CUSTOM_REF_ON;
+    for (Evoked& response : custom.evoked) {
+        response.info.custom_ref_applied = FIFFV_MNE_CUSTOM_REF_ON;
+    }
+    CHECK(!needs_eeg_average_ref_proj(custom.info) && analyze_needs_eeg_reference(custom.info, {}));
+    const std::filesystem::path customFile = dir / "custom-ave.fif";
+    CHECK(write_evokeds(customFile, custom).has_value());
+    CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(customFile)}}).has_value());
+    const CommandOutcome customRefused = application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}});
+    CHECK(!customRefused && customRefused.error().code == "eeg_reference_missing" && customRefused.error().message.starts_with(kAnalyzeCustomReferenceMessage) &&
+          customRefused.error().hint.contains("custom_ref_applied"));
+    const CommandOutcome customAdded = application.run("analyze.evoked.eeg_reference");
+    CHECK(customAdded && (*customAdded)["added"].to_bool(false));
+    const Expected<EvokedSet> customReferenced = read_evokeds(dir / "custom-avgref-ave.fif", {}, {}, false);
+    CHECK(customReferenced && customReferenced->info.custom_ref_applied == FIFFV_MNE_CUSTOM_REF_OFF && !analyze_needs_eeg_reference(customReferenced->info, {}));
+    CHECK(application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"condition", 0}}).has_value());
+    const std::optional<AnalyzePeak> customPeak = session.peak();
+    CHECK(customPeak && customPeak->vertex == top["vertex"].to_integer() && customPeak->sample == oracle["peak_sample"].to_integer());
 }
 
 /**

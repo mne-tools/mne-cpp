@@ -32,6 +32,7 @@ enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS unit parity
     TIMEOUT 60)
+target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

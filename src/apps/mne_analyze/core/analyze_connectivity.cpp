@@ -95,8 +95,8 @@ Expected<AnalyzeLabelEpochs> mne::analyze_label_epochs(const AnalyzeLabelEpochsR
     const InverseOperator& inverse = *request.inverse;
     const std::vector<std::string>& channels = inverse.noise_cov.names;
     // As MNE-Python's apply_inverse_epochs(): EEG needs the average reference projector
-    if (analyze_needs_eeg_reference(info, channels)) {
-        return fail(ErrorCode::InvalidArgument, "{}: {} holds EEG without the average reference projector", kAnalyzeEegReferenceMessage, utf8_from_path(request.raw.filename()));
+    if (const std::string issue = analyze_eeg_reference_error(info, channels, utf8_from_path(request.raw.filename())); !issue.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{}", issue);
     }
     std::vector<Eigen::Index> rows;
     for (const std::string& name : channels) {

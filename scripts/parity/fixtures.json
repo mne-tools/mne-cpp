@@ -156,6 +156,15 @@
         "src/tests/test_dsp_decoder_io_python/data/xdawn_transformer.h5": "1f94883659abe4cc6a0a505e88b6bd1277782dbe4304abc7e2ba37260971d608"
       }
     },
+    "test_dsp_eeg_reference": {
+      "generators": [
+        "src/tests/test_dsp_eeg_reference/data/make_custom_reference.py"
+      ],
+      "fixtures": {
+        "src/tests/test_dsp_eeg_reference/data/custom_ref-ave.fif": "250ca81ed5c145f8b58040574bfac5af463ecd5d5dceb2194dbfd086f3e9aba1",
+        "src/tests/test_dsp_eeg_reference/data/custom_reference.json": "bddbc3afc36c85162bc1de8016960932f51477d7a81fa15f2b9d3b2cddc99183"
+      }
+    },
     "test_dsp_eog_regression_io_python": {
       "generators": [
         "src/tests/test_dsp_eog_regression_io_python/data/make_eog_regression_oracle.py"

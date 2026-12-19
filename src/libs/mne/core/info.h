@@ -109,13 +109,7 @@ public:
      */
     Info();
 
-    //=========================================================================================================
-    /**
-     * Copy constructor.
-     *
-     * @param[in] p_Info  FIFF measurement information which should be copied.
-     */
-    Info(const Info& p_Info);
+    // Every member has value semantics: the compiler-generated copy, move and destructor are member-wise
 
     //=========================================================================================================
     /**
@@ -129,25 +123,6 @@ public:
         meas_date[0] = static_cast<std::int32_t>(seconds.time_since_epoch().count());
         meas_date[1] = static_cast<std::int32_t>((time - seconds).count());
     }
-
-    //=========================================================================================================
-    /**
-     * Copy assignment. Every member has value semantics, so the
-     * compiler-generated member-wise assignment is correct. It is declared
-     * explicitly because declaring a copy constructor and/or a destructor
-     * deprecates the implicitly generated one.
-     *
-     * @param[in] other   Object to assign from.
-     *
-     * @return reference to this object.
-     */
-    Info& operator=(const Info& other) = default;
-
-    //=========================================================================================================
-    /**
-     * Destroys the fiff measurement file information.
-     */
-    ~Info() override;
 
     //=========================================================================================================
     /**
@@ -304,6 +279,7 @@ public:                                //Public because it's a mne struct
     std::string description;           /**< (Textual) Description of an object.*/
     std::string utc_offset;            /**< UTC offset of related meas_date (sHH:MM).*/
     std::int32_t gantry_angle;         /**< Tilt angle of the dewar in degrees.*/
+    std::int32_t custom_ref_applied;   /**< Whether a custom EEG reference was applied to the data, MNE-Python's info["custom_ref_applied"]: FIFFV_MNE_CUSTOM_REF_OFF, _ON or _CSD. @since 3.0.0 */
     Transform dev_ctf_t;               /**< Device to CTF coordinate transformation. */
     DigPointSet dig;                   /**< The digitization points. */
     Transform dig_trans;               /**< Digitizer coordinate transformation. */

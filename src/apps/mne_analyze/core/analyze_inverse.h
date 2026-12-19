@@ -112,18 +112,62 @@ inline constexpr std::string_view kAnalyzeEegReferenceMessage = "EEG average ref
 
 //=============================================================================================================
 /**
- * Whether the EEG of a measurement lacks the average reference projector that inverse modelling needs, as
- * MNE-Python's _check_reference(inst, ch_names): the measurement's good electrode channels among @p channels have no
- * average reference projector (needs_eeg_average_ref_proj()).
+ * The message of MNE-Python's apply_inverse() for EEG of a custom reference (info["custom_ref_applied"],
+ * _check_reference).
+ *
+ * @since 3.0.0
+ */
+inline constexpr std::string_view kAnalyzeCustomReferenceMessage = "Custom EEG reference is not allowed for inverse modeling";
+
+//=============================================================================================================
+/**
+ * Why the EEG of a measurement cannot be inverse modelled, as MNE-Python's _check_reference(inst, ch_names): the
+ * measurement's good electrode channels among @p channels have no average reference projector
+ * (needs_eeg_average_ref_proj(), kAnalyzeEegReferenceMessage) or hold a custom reference (Info::custom_ref_applied,
+ * kAnalyzeCustomReferenceMessage). The average reference projector cures both (analyze.evoked.eeg_reference, as
+ * MNE-Python's set_eeg_reference(projection=True), which clears custom_ref_applied).
  *
  * @param[in] info       The measurement info, e.g. of the evoked responses.
  * @param[in] channels   The channels of the inverse operator or the forward solution; empty for every channel.
  *
- * @return Whether the projector is missing.
+ * @return kAnalyzeEegReferenceMessage, kAnalyzeCustomReferenceMessage or empty when the EEG can be modelled.
+ *
+ * @since 3.0.0
+ */
+std::string_view analyze_eeg_reference_issue(const Info& info, const std::vector<std::string>& channels);
+
+//=============================================================================================================
+/**
+ * @param[in] info       The measurement info, e.g. of the evoked responses.
+ * @param[in] channels   The channels of the inverse operator or the forward solution; empty for every channel.
+ *
+ * @return Whether the EEG of a measurement cannot be inverse modelled (analyze_eeg_reference_issue()).
  *
  * @since 3.0.0
  */
 bool analyze_needs_eeg_reference(const Info& info, const std::vector<std::string>& channels);
+
+//=============================================================================================================
+/**
+ * @param[in] info       The measurement info.
+ * @param[in] channels   The channels of the inverse operator or the forward solution; empty for every channel.
+ * @param[in] file       The file of the measurement, named in the message.
+ *
+ * @return The message of analyze_eeg_reference_issue() of the measurement, beginning with the issue; empty for none.
+ *
+ * @since 3.0.0
+ */
+std::string analyze_eeg_reference_error(const Info& info, const std::vector<std::string>& channels, const std::string& file);
+
+//=============================================================================================================
+/**
+ * @param[in] message   An error message.
+ *
+ * @return Whether it is one of analyze_eeg_reference_issue(), which the average reference projector cures.
+ *
+ * @since 3.0.0
+ */
+bool analyze_is_eeg_reference_error(std::string_view message);
 
 //=============================================================================================================
 /**

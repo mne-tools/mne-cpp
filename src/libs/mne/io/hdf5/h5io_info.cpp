@@ -377,6 +377,7 @@ Expected<Info> mne::info_from_h5io(const H5ioValue& dict)
     info.proj_id = static_cast<int>(integer_of(dict, "proj_id", -1));
     info.xplotter_layout = text_of(dict, "xplotter_layout");
     info.utc_offset = text_of(dict, "utc_offset");
+    info.custom_ref_applied = static_cast<std::int32_t>(integer_of(dict, "custom_ref_applied", FIFFV_MNE_CUSTOM_REF_OFF));
     if (const H5ioValue* date = member(dict, "meas_date")) {
         std::int64_t secs = 0;
         std::int32_t usecs = 0;
@@ -438,7 +439,7 @@ H5ioValue mne::h5io_from_info(const Info& info, double sfreq)
     dict.insert("chs", std::move(chs));
     dict.insert("comps", H5ioValue::list());
     dict.insert("ctf_head_t", h5io_from_transform(info.ctf_head_t));
-    dict.insert("custom_ref_applied", H5ioValue::integer(0));
+    dict.insert("custom_ref_applied", H5ioValue::integer(info.custom_ref_applied));
     dict.insert("description", text_or_none(info.description));
     dict.insert("dev_ctf_t", h5io_from_transform(info.dev_ctf_t));
     dict.insert("dev_head_t", h5io_from_transform(info.dev_head_t));

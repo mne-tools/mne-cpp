@@ -104,6 +104,11 @@ unchanged) to `<stem>-avgref-ave.fif`, for which the operator is then made. For 
 `sample_audvis-ave.fif` without their projector, the MEG and EEG operator so made gives MNE-Python's dSPM: the peak at
 lh vertex 66907 on the superior temporal gyrus at 104.9 ms, 28.916 (MNE-Python 28.916).
 
+EEG that carries a reference of its own, which MNE-Python marks in `info["custom_ref_applied"]` (tag
+`FIFF_MNE_CUSTOM_REF`, set by `set_eeg_reference` on the data), needs no projector but is refused all the same, as
+MNE-Python refuses it ("Custom EEG reference is not allowed for inverse modeling"). The same click adds the projector,
+which makes any reference the average one and clears the mark, as `set_eeg_reference(projection=True)` does.
+
 ## Results, labels, morph and movie
 
 | Step | MNE Analyze | MNE-Python | MNE-C |

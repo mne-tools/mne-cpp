@@ -391,6 +391,12 @@ inline constexpr auto FIFFV_PROJ_ITEM_HOMOG_GRAD = 4;
 inline constexpr auto FIFFV_PROJ_ITEM_HOMOG_FIELD = 5;
 inline constexpr auto FIFFV_PROJ_ITEM_EEG_AVREF = 10;
 
+/*
+ * Whether a custom EEG reference was applied to the data (values of the FIFF_MNE_CUSTOM_REF tag, MNE-Python's
+ * info["custom_ref_applied"])
+ */
+inline constexpr int FIFFV_MNE_CUSTOM_REF_OFF = 0, FIFFV_MNE_CUSTOM_REF_ON = 1, FIFFV_MNE_CUSTOM_REF_CSD = 2;
+
 #define FIFFV_XFIT_PROJ_ITEM_NONE FIFFV_PROJ_ITEM_NONE
 #define FIFFV_XFIT_PROJ_ITEM_FIELD FIFFV_PROJ_ITEM_FIELD
 #define FIFFV_XFIT_PROJ_ITEM_DIP_FIX FIFFV_PROJ_ITEM_DIP_FIX

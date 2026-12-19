@@ -1,0 +1,21 @@
+{
+ "generator": "make_custom_reference.py",
+ "mne": "1.13.2",
+ "custom_ref_applied": 1,
+ "needs_eeg_average_ref_proj": false,
+ "with_projector": {
+  "custom_ref_applied": 0,
+  "needs_eeg_average_ref_proj": false,
+  "projectors": [
+   "Average EEG reference"
+  ]
+ },
+ "E2": [
+  1.68294196e-06,
+  9.77123818e-07,
+  -6.27057432e-07,
+  -1.654725e-06,
+  -1.16104604e-06,
+  4.00093285e-07
+ ]
+}

@@ -65,47 +65,12 @@ Info::Info()
 , lowpass(-1.0)
 , proj_id(-1)
 , gantry_angle(-1)
+, custom_ref_applied(FIFFV_MNE_CUSTOM_REF_OFF)
 , acq_pars("")
 , acq_stim("")
 {
     meas_date[0] = -1;
     meas_date[1] = 0;
-}
-
-//=============================================================================================================
-
-Info::Info(const Info& p_Info)
-: InfoBase(p_Info)
-, file_id(p_Info.file_id)
-, sfreq(p_Info.sfreq)
-, linefreq(p_Info.linefreq)
-, highpass(p_Info.highpass)
-, lowpass(p_Info.lowpass)
-, proj_id(p_Info.proj_id)
-, proj_name(p_Info.proj_name)
-, xplotter_layout(p_Info.xplotter_layout)
-, experimenter(p_Info.experimenter)
-, description(p_Info.description)
-, utc_offset(p_Info.utc_offset)
-, gantry_angle(p_Info.gantry_angle)
-, dev_ctf_t(p_Info.dev_ctf_t)
-, dig(p_Info.dig)
-, dig_trans(p_Info.dig_trans)
-, projs(p_Info.projs)
-, comps(p_Info.comps)
-, acq_pars(p_Info.acq_pars)
-, acq_stim(p_Info.acq_stim)
-, hpi_coil_freqs(p_Info.hpi_coil_freqs)
-, device_info(p_Info.device_info)
-{
-    meas_date[0] = p_Info.meas_date[0];
-    meas_date[1] = p_Info.meas_date[1];
-}
-
-//=============================================================================================================
-
-Info::~Info()
-{
 }
 
 //=============================================================================================================
@@ -127,6 +92,7 @@ void Info::clear()
     description = "";
     utc_offset = ""; /**< UTC offset of related meas_date (sHH:MM).*/
     gantry_angle = -1;
+    custom_ref_applied = FIFFV_MNE_CUSTOM_REF_OFF;
     dev_ctf_t.clear();
     dig.clear();
     dig_trans.clear();

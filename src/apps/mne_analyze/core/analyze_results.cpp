@@ -487,7 +487,7 @@ void AnalyzeCommands::register_results_commands()
                 if (courses.error().code == ErrorCode::Cancelled) {
                     return std::unexpected(CommandError{"cancelled", "cancelled", {}});
                 }
-                if (std::string_view(courses.error().what()).starts_with(kAnalyzeEegReferenceMessage)) {
+                if (analyze_is_eeg_reference_error(courses.error().what())) {
                     return std::unexpected(CommandError{"eeg_reference_missing", courses.error().what(), {}});
                 }
                 return std::unexpected(analyze_error_of(courses.error()));

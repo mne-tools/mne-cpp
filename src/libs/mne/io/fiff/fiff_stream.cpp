@@ -1151,6 +1151,7 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
 
     std::string utc_offset;
     fiff_int_t gantry_angle = -1;
+    fiff_int_t custom_ref_applied = FIFFV_MNE_CUSTOM_REF_OFF;
 
     std::string experimenter;
     std::string description;
@@ -1239,6 +1240,13 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
                     gantry_angle = static_cast<fiff_int_t>(*t_pTag->to_float());
                 } else if (t_pTag->data_type() == FIFFT_INT) {
                     gantry_angle = *t_pTag->to_int();
+                }
+                break;
+            case FIFF_MNE_CUSTOM_REF:
+            case 236: // As MNE-Python: the tag of the custom reference before MNE-Python 0.11
+                t_pTag = this->read_tag(pos);
+                if (t_pTag->data_type() == FIFFT_INT) {
+                    custom_ref_applied = *t_pTag->to_int();
                 }
                 break;
             case FIFF_UTC_OFFSET:
@@ -1451,6 +1459,7 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
     info.proj_name = proj_name;
     info.xplotter_layout = xplotter_layout;
     info.gantry_angle = gantry_angle;
+    info.custom_ref_applied = custom_ref_applied;
     info.utc_offset = utc_offset;
 
     info.bads = bads;
@@ -1990,6 +1999,9 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
     if (info.linefreq >= 0.0f)
         t_pStream->write_float(FIFF_LINE_FREQ, &info.linefreq);
     t_pStream->write_int(FIFF_GANTRY_ANGLE, &info.gantry_angle);
+    if (info.custom_ref_applied != FIFFV_MNE_CUSTOM_REF_OFF) {
+        t_pStream->write_int(FIFF_MNE_CUSTOM_REF, &info.custom_ref_applied);
+    }
     t_pStream->write_int(FIFF_NCHAN, &nchan);
     t_pStream->write_int(FIFF_DATA_PACK, &data_type);
     t_pStream->write_int(FIFF_PROJ_ID, &info.proj_id);
