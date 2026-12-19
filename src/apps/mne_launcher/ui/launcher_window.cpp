@@ -863,7 +863,7 @@ void LauncherWindow::show_side_panel(const std::string& id)
         update.label = newer.empty() ? std::string("MNE-CPP is up to date") : "Update MNE-CPP to " + newer + " and restart";
         update.secondary = newer.empty();
         form->add(update);
-        form->set_enabled("self_update", !newer.empty() && !listing.busy());
+        form->set_enabled("self_update", !newer.empty() && !listing.busy(), newer.empty() ? "Up to date" : "Busy: wait for the download or installation");
         form->add_info("what", "MNE-CPP",
                        "Installs, updates and opens every part of MNE-CPP from the signed catalog of a channel; its icon in the menu bar opens the "
                        "applications. Every action is also a command (Ctrl+K), reachable by agents through mne_mcp; mne_launcher does the same "
@@ -1031,20 +1031,20 @@ void LauncherWindow::read_settings()
     const LauncherCatalog& listing = m_session.catalog();
     m_applying = true;
     form.set_value("channel", listing.channel());
-    form.set_enabled("channel", !listing.channel_managed());
+    form.set_enabled("channel", !listing.channel_managed(), "Set by your organization");
     const std::string newer = listing.self_update();
     form.set_label("self_update", newer.empty() ? "MNE-CPP " + version() + " is up to date" : "Update MNE-CPP to " + newer + " and restart");
-    form.set_enabled("self_update", !newer.empty() && !listing.busy());
+    form.set_enabled("self_update", !newer.empty() && !listing.busy(), newer.empty() ? "Up to date" : "Busy: wait for the download or installation");
     form.set_value("scope", listing.default_scope());
     form.set_value("folder", shown_folder(listing.components_folder()));
     const JSONObject background = m_session.background_status();
     const JSONValue& settings = background["settings"];
     form.set_value("background", background["enabled"].to_bool());
-    form.set_enabled("background", !background["managed"].to_bool());
+    form.set_enabled("background", !background["managed"].to_bool(), "Set by your organization");
     form.set_value("metered", settings["downloads"].to_string() == "always");
     form.set_value("install", settings["install"].to_bool());
-    form.set_enabled("metered", background["enabled"].to_bool());
-    form.set_enabled("install", background["enabled"].to_bool());
+    form.set_enabled("metered", background["enabled"].to_bool(), "Switch \"Run in the background\" on to choose");
+    form.set_enabled("install", background["enabled"].to_bool(), "Switch \"Run in the background\" on to choose");
     std::string state = background["running"].to_bool() ? std::string("Runs") : (background["enabled"].to_bool() ? std::string("Starts at the next login") : std::string("Off"));
     if (background["autostart"]["registered"].to_bool()) {
         state += std::string(kDot) + "starts at login";
@@ -1056,12 +1056,12 @@ void LauncherWindow::read_settings()
     const AgentConsent consent = m_session.agents();
     const bool agents = consent.allowed.value_or(false);
     form.set_value("agents", agents);
-    form.set_enabled("agents", !consent.managed);
+    form.set_enabled("agents", !consent.managed, "Set by your organization");
     for (const McpClientState& client : m_session.clients()) {
         const std::string key = "client." + std::string(client_key(client.client));
         const std::string name(mcp_client_name(client.client));
         form.set_label(key, client.has_entry ? "Remove from " + name : (client.detected ? "Add to " + name : "Add to " + name + " (not found)"));
-        form.set_enabled(key, agents || client.has_entry);
+        form.set_enabled(key, agents || client.has_entry, "Switch \"Let AI agents use MNE-CPP apps\" on to choose");
     }
     m_applying = false;
 }
@@ -1089,11 +1089,13 @@ void LauncherWindow::read_details()
     }
     m_detailsForm->set_label("primary", label);
     m_detailsForm->set_enabled("primary", (primary == "open" || free) && primary != "installed" && primary != "unavailable" && !card->busy());
-    m_detailsForm->set_enabled("notes", !card->release_notes_url.empty());
-    m_detailsForm->set_enabled("repair", managed && free);
+    m_detailsForm->set_enabled("notes", !card->release_notes_url.empty(), "This release has no notes");
+    m_detailsForm->set_enabled("repair", managed && free, !managed ? "Not installed by MNE Launcher" : "Busy or running: wait or close it");
     m_detailsForm->set_label("rollback", card->previous.empty() ? std::string("Roll back") : "Roll back to " + card->previous);
-    m_detailsForm->set_enabled("rollback", managed && free && !card->previous.empty());
-    m_detailsForm->set_enabled("remove", managed && free);
+    m_detailsForm->set_enabled("rollback", managed && free && !card->previous.empty(),
+                               !managed ? "Not installed by MNE Launcher" : card->previous.empty() ? "No earlier version kept"
+                                                                                                   : "Busy or running: wait or close it");
+    m_detailsForm->set_enabled("remove", managed && free, !managed ? "Not installed by MNE Launcher" : "Busy or running: wait or close it");
 }
 
 //=============================================================================================================
