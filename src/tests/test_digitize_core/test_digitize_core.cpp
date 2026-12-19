@@ -185,6 +185,10 @@ public:
         MNE_COMPARE(session.digitization().montage().electrodes.size(), std::size_t(0));
         MNE_COMPARE(session.digitization().count(FIFFV_POINT_EEG), 0);
         MNE_VERIFY(!session.connect_simulated({}, 3).has_value());
+        // A digitizer that cannot be connected leaves the one connected as it is
+        MNE_COMPARE(session.device(), std::string("simulated"));
+        MNE_VERIFY(!session.connect_polhemus("/no/such/serial-port").has_value());
+        MNE_COMPARE(session.device(), std::string("simulated"));
         MNE_VERIFY(!session.set_montage("standard_9999").has_value());
         session.disconnect();
         MNE_VERIFY(session.device().empty());

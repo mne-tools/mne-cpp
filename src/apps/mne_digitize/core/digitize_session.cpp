@@ -271,12 +271,13 @@ Expected<std::string> DigitizeSession::connect_simulated(const std::filesystem::
         points = std::move(*read);
         name = utf8_from_path(head.filename());
     }
-    disconnect();
-    m_simulated = std::make_unique<SimulatedDigitizer>(std::move(points), seed);
-    if (m_simulated->head().empty()) {
-        m_simulated.reset();
+    // A head that cannot be digitized leaves the digitizer connected as it is
+    auto simulated = std::make_unique<SimulatedDigitizer>(std::move(points), seed);
+    if (simulated->head().empty()) {
         return fail(ErrorCode::InvalidArgument, "{} holds no digitization in head coordinates", name);
     }
+    disconnect();
+    m_simulated = std::move(simulated);
     m_simulatedHead = head.empty() ? std::string() : utf8_from_path(head);
     m_description = std::format("Simulated digitizer around {} (seed {})", name, seed);
     hover();
@@ -296,7 +297,11 @@ Expected<std::string> DigitizeSession::connect_polhemus(const std::string& port)
         }
         chosen = ports.front();
     }
-    disconnect();
+    // A Fastrak is one device on its port: one connected is closed first; a simulated digitizer stays connected until
+    // the Fastrak answers
+    if (m_polhemus) {
+        disconnect();
+    }
     auto digitizer = std::make_unique<PolhemusDigitizer>();
     std::string why;
     PolhemusDigitizer::Listener listener;
@@ -307,6 +312,7 @@ Expected<std::string> DigitizeSession::connect_polhemus(const std::string& port)
     if (!digitizer->open(chosen)) {
         return fail(ErrorCode::Io, "the Polhemus Fastrak on {} does not answer: {}", chosen, why);
     }
+    disconnect();
     // Station 1 is the stylus, station 2 the head reference sensor; a button press is reported for each
     listener.error_occurred = nullptr;
     listener.point_received = [this](int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
