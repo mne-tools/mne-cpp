@@ -1313,6 +1313,8 @@ void AnalyzeWindow::read_view_form()
         m_viewForm->set_enabled(flag.key, layer_on(layer) && reason.empty(),
                                 !reason.empty() ? layer_label(layer) + ": " + lowercase_first(reason) : std::format("Switch {} on to choose", layer_label(layer)));
     }
+    // The colour map is the estimate's
+    m_viewForm->set_enabled("analyze.view.colormap", m_session.estimate() != nullptr, "No source estimate: compute one in the Inverse step or open an -lh.stc");
     // How the BEM is shaded and coloured matters while it is shown
     for (const char* key : {"shading:bem", "bem_color"}) {
         const std::string& reason = unavailable["bem"];
