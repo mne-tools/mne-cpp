@@ -167,7 +167,8 @@ BrainDataLoader::SensorLoadResult BrainDataLoader::loadSensors(const std::filesy
                     fileName = "306m.fif";
                 }
 
-                return mne::executable_dir() / ".." / "resources" / "general" / "sensorSurfaces" / fileName;
+                // Beside the programs, also of an app bundle in the build tree (resource_path())
+                return mne::resource_path("general/sensorSurfaces/" + fileName);
             };
 
             const auto fileExists = [](const std::filesystem::path& path) {
@@ -199,7 +200,7 @@ BrainDataLoader::SensorLoadResult BrainDataLoader::loadSensors(const std::filesy
             }
 
             if (!fileExists(helmetPath)) {
-                const std::filesystem::path fallback = mne::executable_dir() / ".." / "resources" / "general" / "sensorSurfaces" / "306m.fif";
+                const std::filesystem::path fallback = mne::resource_path("general/sensorSurfaces/306m.fif");
                 if (fileExists(fallback)) {
                     helmetPath = fallback;
                 }
