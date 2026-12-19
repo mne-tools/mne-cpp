@@ -357,6 +357,23 @@ void TestEngineLauncher::installsUpdatesRollsBackAndRemoves()
         updateShown = updateShown || (row["id"].to_string() == "tools" && row["update_available"].to_bool());
     }
     MNE_VERIFY(updateShown);
+    // Cancelled once the runtime is updated, before the tools are: it changes nothing, the runtime goes back to 1.0.0
+    bool runtimeSwitched = false;
+    LauncherTask cancelling;
+    cancelling.progress = [&runtimeSwitched](const LauncherProgress& at) {
+        runtimeSwitched = runtimeSwitched || (at.component == "runtime" && at.stage == "switch");
+    };
+    cancelling.cancelled = [&runtimeSwitched]() {
+        return runtimeSwitched;
+    };
+    MNE_COMPARE(error_code(second.update({"tools"}, cancelling)), std::string("cancelled"));
+    MNE_VERIFY(runtimeSwitched);
+    MNE_COMPARE(second.find_installed("runtime")->current, std::string("1.0.0"));
+    MNE_VERIFY(second.find_installed("runtime")->previous.empty() && !std::filesystem::exists(user.version_dir("runtime", "2.0.0")));
+    MNE_COMPARE(second.find_installed("tools")->current, std::string("1.0.0"));
+#if !defined(_WIN32)
+    MNE_COMPARE(text_of(user.component_dir("runtime") / "current" / "lib" / "libfake.so"), std::string("library 1.0.0"));
+#endif
     auto updated = second.update({});
     MNE_VERIFY2(updated, updated ? "" : updated.error().message.c_str());
     record = second.find_installed("tools");

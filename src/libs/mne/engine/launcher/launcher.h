@@ -64,6 +64,7 @@
 #include <expected>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -474,6 +475,8 @@ private:
     LauncherExpected<JSONObject> install_with(const std::vector<std::string>& ids, std::optional<InstallScope> scope, bool updating, const LauncherTask& task);
     LauncherExpected<void> install_component(const LauncherComponent& component, std::optional<InstallScope> scope, bool updating, const LauncherTask& task,
                                              JSONObject& results, int depth);
+    /** Takes back what a cancelled install or update installed (results["installed"]): the records of @p before, or nothing. */
+    void take_back(const JSONObject& results, const std::map<std::string, InstalledComponent>& before) const;
     LauncherExpected<std::filesystem::path> download(const std::string& id, const std::string& url, std::uint64_t size, const std::string& sha256,
                                                      const std::string& signature, const LauncherTask& task);
     LauncherExpected<void> unpack_version(const InstallLayout& layout, const std::string& id, const std::string& version, const std::filesystem::path& archive,

@@ -1386,9 +1386,17 @@ LauncherExpected<JSONObject> Launcher::install_with(const std::vector<std::strin
         return *elevated;
     }
     JSONObject results{{"installed", JSONArray{}}, {"unchanged", JSONArray{}}, {"superseded", JSONArray{}}};
+    std::map<std::string, InstalledComponent> before;
+    for (InstalledComponent& component : installed()) {
+        before.emplace(component.id, std::move(component));
+    }
     for (const std::string& id : ids) {
         const std::optional<InstalledComponent> existing = find_installed(id);
         if (auto done = install_component(*(*loaded)->find(id), scope, updating && existing && existing->managed(), task, results, 0); !done) {
+            // Cancelled, it changes nothing: what it installed (a dependency, an earlier component) is taken back
+            if (done.error().code == "cancelled") {
+                take_back(results, before);
+            }
             return std::unexpected(done.error());
         }
         if (existing && !existing->managed()) {
@@ -1398,6 +1406,33 @@ LauncherExpected<JSONObject> Launcher::install_with(const std::vector<std::strin
         }
     }
     return results;
+}
+
+//=============================================================================================================
+
+void Launcher::take_back(const JSONObject& results, const std::map<std::string, InstalledComponent>& before) const
+{
+    for (const JSONValue& item : results["installed"].to_array(JSONArray())) {
+        const std::string id = item["id"].to_std_string();
+        const std::optional<InstalledComponent> now = find_installed(id);
+        if (!now || !now->managed()) {
+            continue;
+        }
+        const InstallLayout& l = layout(now->scope);
+        const std::filesystem::path dir = l.component_dir(id);
+        const auto was = before.find(id);
+        std::error_code ec;
+        if (was == before.end() || !was->second.managed()) {
+            // Installed by it: removed again
+            std::filesystem::remove_all(dir, ec);
+            continue;
+        }
+        // Updated by it: the record and the version before, without the version it unpacked
+        InstalledComponent record = was->second;
+        point_current(dir, record.current);
+        prune(dir, record);
+        std::ignore = write_record(l.record_file(id), record);
+    }
 }
 
 //=============================================================================================================
