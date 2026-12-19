@@ -251,7 +251,10 @@ Every action of the window is a command of the registry: the `browse.*` commands
 (`app.open`, `app.save`, `edit.undo`, `edit.redo`, `view.theme`, `ui.screenshot`, `ui.inspect`). Edits - bad channels,
 filter, events, annotations, projectors, epoch parameters, averages and covariances - are undone with `edit.undo`.
 [The command reference](browse-commands.mdx) lists every command with its menu, parameters and defaults, generated
-from the registry.
+from the registry. The workflow scenario `mne-browse/raw-to-covariance` (in `src/tests/workflows`) goes through the
+steps on a copy of the sample recording - a bad channel, the events, a 1-40 Hz band-pass, SSP, averages and both
+covariances, everything saved and read back - and checks every value against MNE-Python; each change is undone and
+redone, and invalid input gives a structured error with a hint and changes nothing.
 
 | Group | Commands |
 |---|---|

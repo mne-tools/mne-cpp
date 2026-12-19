@@ -42,10 +42,12 @@
     },
     "test_browse_core": {
       "generators": [
-        "src/tests/test_browse_core/data/make_browse_oracle.py"
+        "src/tests/test_browse_core/data/make_browse_oracle.py",
+        "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_browse_core/data/browse_oracle.json": "6241ad4400372c6924c03e6083793f98391654916282d6c910421d34d784969a"
+        "src/tests/test_browse_core/data/browse_oracle.json": "6241ad4400372c6924c03e6083793f98391654916282d6c910421d34d784969a",
+        "src/tests/test_browse_core/data/browse_workflow_oracle.json": "f5f50b4112a6e08c0350f68f12b3d130cc3abbad55f4d10135fd5212320127c8"
       }
     },
     "test_channels_meg_canonical_info": {

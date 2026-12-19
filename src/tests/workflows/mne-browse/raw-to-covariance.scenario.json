@@ -1,0 +1,1229 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-browse/raw-to-covariance",
+  "title": "From the raw recording to averages and the noise covariance, as mne_browse_raw",
+  "description": "MNE Browse on a copy of the raw recording of the MNE sample data: a bad channel, the events, a 1-40 Hz band-pass of MNE-Python's default design in the filter designer, SSP projectors from the filtered recording, the averages of the four conditions with rejection and the noise covariance from the baselines and from the raw data, all saved and the filtered recording read back. Every value is MNE-Python's on the same steps (browse_workflow_oracle.json); each change is undone and redone, and invalid input is refused with a hint and changes nothing.",
+  "application": {
+    "name": "mne_browse",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data"
+    ],
+    "files": {
+      "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+    },
+    "prepare": [
+      {
+        "script": "scripts/workflows/copy_files.py",
+        "args": [
+          "${data:raw}",
+          "${out}"
+        ]
+      }
+    ]
+  },
+  "oracles": {
+    "browse": {
+      "file": "src/tests/test_browse_core/data/browse_workflow_oracle.json",
+      "generator": "src/tests/test_browse_core/data/make_browse_workflow_oracle.py",
+      "mne_python": "1.13.2"
+    }
+  },
+  "agent": {
+    "goal": "Work through my copy of the sample recording as in mne_browse_raw: mark EEG 001 bad, find the events, filter 1-40 Hz with MNE-Python's default FIR, compute SSP projectors and turn them on, average the four auditory and visual conditions with the usual rejection, estimate the noise covariance from the baselines and from the whole recording, save everything next to my copy and read the filtered file back."
+  },
+  "steps": [
+    {
+      "id": "open-raw",
+      "goal": "Open my copy of the raw recording of the MNE sample data",
+      "command": "browse.open",
+      "params": {
+        "file": "${out}/sample_audvis_raw.fif"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/samples",
+          "equals": {
+            "oracle": "browse:/recording/samples"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/first_sample",
+          "equals": {
+            "oracle": "browse:/recording/first_sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/sfreq",
+          "equals": {
+            "oracle": "browse:/recording/sfreq"
+          },
+          "rel_tol": 1e-09
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels",
+          "equals": {
+            "oracle": "browse:/recording/channels"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/count",
+          "equals": {
+            "oracle": "browse:/events/count"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/bads",
+          "length": 2
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors",
+          "length": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/unsaved",
+          "length": 0
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "tiles_visible": [
+            "raw",
+            "filter",
+            "events",
+            "averages",
+            "covariance"
+          ],
+          "focused": "raw"
+        },
+        {
+          "kind": "screenshot",
+          "name": "browse-raw",
+          "expected_anatomy": "The first 10 s of the sample recording: gradiometer and magnetometer traces of the left frontal sensors (MEG 0113 to MEG 0141) with the stimulus events as coloured lines from 3.6 s on, MEG 2443 and EEG 053 listed as bad in the inspector"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${out}/no-such-recording_raw.fif"
+          },
+          "code": "not_found",
+          "hint_contains": "Open a .fif"
+        }
+      ]
+    },
+    {
+      "id": "channels-step",
+      "goal": "Go to marking bad channels",
+      "command": "browse.step",
+      "params": {
+        "step": "channels"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "channels"
+        }
+      ]
+    },
+    {
+      "id": "mark-bad",
+      "goal": "Mark the EEG channel EEG 001 as bad",
+      "command": "browse.bads.set",
+      "params": {
+        "channel": "EEG 001",
+        "bad": true
+      },
+      "expect": [
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "channel": "EEG 999"
+          },
+          "code": "not_found",
+          "hint_contains": "channel name"
+        }
+      ]
+    },
+    {
+      "id": "check-bads",
+      "goal": "See which channels are bad now and that the change is not saved yet",
+      "command": "browse.info",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/bads",
+          "equals": {
+            "oracle": "browse:/bads"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/unsaved/0/kind",
+          "equals": "Bad channels"
+        }
+      ]
+    },
+    {
+      "id": "find-events",
+      "goal": "Find the stimulus events on the trigger channel STI 014",
+      "command": "browse.events.find",
+      "params": {
+        "stim_channel": "STI 014"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/done",
+          "contains": "320"
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "stim_channel": "STI 999"
+          },
+          "code": "not_found",
+          "hint_contains": "stimulus channel"
+        }
+      ]
+    },
+    {
+      "id": "list-events",
+      "goal": "Look at the first events with their samples and codes",
+      "command": "browse.events.list",
+      "params": {
+        "limit": 5
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": {
+            "oracle": "browse:/events/count"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events",
+          "length": 5
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/0/sample",
+          "equals": {
+            "oracle": "browse:/events/first/0/sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/0/id",
+          "equals": {
+            "oracle": "browse:/events/first/0/id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/1/sample",
+          "equals": {
+            "oracle": "browse:/events/first/1/sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/1/id",
+          "equals": {
+            "oracle": "browse:/events/first/1/id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/2/sample",
+          "equals": {
+            "oracle": "browse:/events/first/2/sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/2/id",
+          "equals": {
+            "oracle": "browse:/events/first/2/id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/3/sample",
+          "equals": {
+            "oracle": "browse:/events/first/3/sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/3/id",
+          "equals": {
+            "oracle": "browse:/events/first/3/id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/4/sample",
+          "equals": {
+            "oracle": "browse:/events/first/4/sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/4/id",
+          "equals": {
+            "oracle": "browse:/events/first/4/id"
+          }
+        },
+        {
+          "kind": "error",
+          "command": "browse.events.remove",
+          "params": {
+            "index": 9999
+          },
+          "code": "invalid_params",
+          "hint_contains": "browse.events.list"
+        }
+      ]
+    },
+    {
+      "id": "filter-step",
+      "goal": "Go to the filter designer",
+      "command": "browse.step",
+      "params": {
+        "step": "filter"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "filter",
+          "tiles_visible": [
+            "filter"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design-filter",
+      "goal": "Design a 1 to 40 Hz band-pass as MNE-Python's default FIR (firwin, Hamming window, zero phase) and turn it on",
+      "command": "browse.filter",
+      "params": {
+        "active": true,
+        "band": "bandpass",
+        "family": "fir_window",
+        "fir_design": "firwin",
+        "window": "hamming",
+        "phase": "zero",
+        "highpass": 1,
+        "lowpass": 40
+      },
+      "expect": [
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "active": true,
+            "highpass": 1,
+            "lowpass": 400
+          },
+          "code": "invalid_params",
+          "hint_contains": "Nyquist"
+        }
+      ]
+    },
+    {
+      "id": "filter-response",
+      "goal": "Check the filter's length, transitions, pass-band gain and stop-band attenuation",
+      "command": "browse.filter.response",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/band/taps",
+          "equals": {
+            "oracle": "browse:/filter/taps"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/band/l_trans_bandwidth",
+          "equals": {
+            "oracle": "browse:/filter/l_trans_bandwidth"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/band/h_trans_bandwidth",
+          "equals": {
+            "oracle": "browse:/filter/h_trans_bandwidth"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/band/zero_phase",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/gain_db/1",
+          "equals": {
+            "oracle": "browse:/filter/gain_db/1"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/gain_db/40",
+          "equals": {
+            "oracle": "browse:/filter/gain_db/40"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/band/stopband_attenuation_db",
+          "equals": {
+            "oracle": "browse:/filter/stopband_attenuation_db"
+          },
+          "abs_tol": 0.05
+        },
+        {
+          "kind": "screenshot",
+          "name": "browse-filter",
+          "tile": "filter",
+          "expected_anatomy": "Magnitude of the 1-40 Hz band-pass: flat at 0 dB from 1 to 40 Hz, -6 dB at 0.5 and 45 Hz, the stop band from 50 Hz below -50 dB; zero group delay and a symmetric impulse response"
+        }
+      ]
+    },
+    {
+      "id": "filtered-data",
+      "goal": "Read 20 ms of the filtered traces of MEG 0113, MEG 0111 and EEG 021 at 50 s",
+      "command": "browse.data",
+      "params": {
+        "channels": [
+          "MEG 0113",
+          "MEG 0111",
+          "EEG 021"
+        ],
+        "start": 50,
+        "duration": 0.02
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/first_sample",
+          "equals": {
+            "oracle": "browse:/data/first_sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels",
+          "equals": {
+            "oracle": "browse:/data/channels"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/0",
+          "equals": {
+            "oracle": "browse:/data/values/0/0"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/6",
+          "equals": {
+            "oracle": "browse:/data/values/0/6"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/11",
+          "equals": {
+            "oracle": "browse:/data/values/0/11"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/0",
+          "equals": {
+            "oracle": "browse:/data/values/1/0"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/6",
+          "equals": {
+            "oracle": "browse:/data/values/1/6"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/11",
+          "equals": {
+            "oracle": "browse:/data/values/1/11"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/0",
+          "equals": {
+            "oracle": "browse:/data/values/2/0"
+          },
+          "abs_tol": 1e-10
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/6",
+          "equals": {
+            "oracle": "browse:/data/values/2/6"
+          },
+          "abs_tol": 1e-10
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/11",
+          "equals": {
+            "oracle": "browse:/data/values/2/11"
+          },
+          "abs_tol": 1e-10
+        }
+      ]
+    },
+    {
+      "id": "ssp-step",
+      "goal": "Go to the signal-space projection",
+      "command": "browse.step",
+      "params": {
+        "step": "ssp"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "ssp"
+        }
+      ]
+    },
+    {
+      "id": "compute-proj",
+      "goal": "Compute two gradiometer and two magnetometer projectors from the filtered recording",
+      "command": "browse.proj.compute",
+      "params": {
+        "n_grad": 2,
+        "n_mag": 2,
+        "n_eeg": 0,
+        "duration": 1
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/done",
+          "contains": "4 projectors"
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "list-proj",
+      "goal": "See the projectors of the file and the new ones",
+      "command": "browse.proj.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/projectors",
+          "length": 7
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/3/on",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/3/description",
+          "equals": {
+            "oracle": "browse:/projectors/computed/0"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/4/description",
+          "equals": {
+            "oracle": "browse:/projectors/computed/1"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/5/description",
+          "equals": {
+            "oracle": "browse:/projectors/computed/2"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/6/description",
+          "equals": {
+            "oracle": "browse:/projectors/computed/3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "projectors-on",
+      "goal": "Turn every projector on",
+      "command": "browse.proj.all",
+      "params": {
+        "on": true
+      },
+      "expect": [
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "command": "browse.proj.toggle",
+          "params": {
+            "index": 42,
+            "on": false
+          },
+          "code": "invalid_params",
+          "hint_contains": "browse.proj.list"
+        }
+      ]
+    },
+    {
+      "id": "average-step",
+      "goal": "Go to averaging",
+      "command": "browse.step",
+      "params": {
+        "step": "average"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "average",
+          "tiles_visible": [
+            "averages"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "average-parameters",
+      "goal": "Epoch from -200 to 500 ms with a baseline and reject gradiometers over 4000 fT/cm, magnetometers over 4000 fT and EOG over 150 uV",
+      "command": "browse.average.parameters",
+      "params": {
+        "tmin": -0.2,
+        "tmax": 0.5,
+        "baseline": true,
+        "reject_grad": 4000,
+        "reject_mag": 4000,
+        "reject_eog": 150
+      },
+      "expect": [
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "tmin": 0.5,
+            "tmax": -0.2
+          },
+          "code": "invalid_params",
+          "hint_contains": "tmax"
+        }
+      ]
+    },
+    {
+      "id": "average",
+      "goal": "Average the auditory and visual conditions",
+      "command": "browse.average",
+      "budget_s": 60,
+      "params": {
+        "conditions": [
+          {
+            "id": 1,
+            "name": "auditory/left"
+          },
+          {
+            "id": 2,
+            "name": "auditory/right"
+          },
+          {
+            "id": 3,
+            "name": "visual/left"
+          },
+          {
+            "id": 4,
+            "name": "visual/right"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/averages/0/name",
+          "equals": "auditory/left"
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/0/events",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1left/events"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/0/nave",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1left/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/1/name",
+          "equals": "auditory/right"
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/1/events",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1right/events"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/1/nave",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1right/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/2/name",
+          "equals": "visual/left"
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/2/events",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1left/events"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/2/nave",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1left/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/3/name",
+          "equals": "visual/right"
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/3/events",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1right/events"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/3/nave",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1right/nave"
+          }
+        },
+        {
+          "kind": "error",
+          "params": {
+            "conditions": [
+              {
+                "id": 77,
+                "name": "no such condition"
+              }
+            ]
+          },
+          "code": "not_found",
+          "hint_contains": "browse.events.list"
+        }
+      ]
+    },
+    {
+      "id": "show-averages",
+      "goal": "Show the magnetometer averages of all conditions on the sensor layout",
+      "command": "browse.average.show",
+      "params": {
+        "type": "mag",
+        "layout": "topography"
+      },
+      "expect": [
+        {
+          "kind": "screenshot",
+          "name": "browse-averages",
+          "tile": "averages",
+          "expected_anatomy": "Magnetometer averages on the Vectorview layout (front at the top): the auditory N100m largest over the left and right temporal sensors, the visual responses over the occipital sensors at the bottom"
+        }
+      ]
+    },
+    {
+      "id": "covariance-step",
+      "goal": "Go to the noise covariance",
+      "command": "browse.step",
+      "params": {
+        "step": "covariance"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "covariance",
+          "tiles_visible": [
+            "covariance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "covariance-epochs",
+      "goal": "Estimate the noise covariance from the pre-stimulus baselines of the four conditions",
+      "command": "browse.covariance.epochs",
+      "budget_s": 60,
+      "params": {
+        "event_ids": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "tmax": 0
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channels",
+          "equals": {
+            "oracle": "browse:/covariance_epochs/channels"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/nfree",
+          "equals": {
+            "oracle": "browse:/covariance_epochs/nfree"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/grad",
+          "equals": {
+            "oracle": "browse:/covariance_epochs/noise/grad"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/mag",
+          "equals": {
+            "oracle": "browse:/covariance_epochs/noise/mag"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/eeg",
+          "equals": {
+            "oracle": "browse:/covariance_epochs/noise/eeg"
+          },
+          "rel_tol": 1e-06
+        }
+      ]
+    },
+    {
+      "id": "covariance-raw",
+      "goal": "Estimate the noise covariance from the whole recording in 200 ms segments instead",
+      "command": "browse.covariance.raw",
+      "budget_s": 60,
+      "params": {
+        "tstep": 0.2
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channels",
+          "equals": {
+            "oracle": "browse:/covariance_raw/channels"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/nfree",
+          "equals": {
+            "oracle": "browse:/covariance_raw/nfree"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/grad",
+          "equals": {
+            "oracle": "browse:/covariance_raw/noise/grad"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/mag",
+          "equals": {
+            "oracle": "browse:/covariance_raw/noise/mag"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/noise/eeg",
+          "equals": {
+            "oracle": "browse:/covariance_raw/noise/eeg"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "screenshot",
+          "name": "browse-covariance",
+          "tile": "covariance",
+          "expected_anatomy": "The noise covariance of the raw data as three matrices - 203 gradiometers, 102 magnetometers and 58 EEG channels - each strongest on its diagonal, with the noise levels in fT/cm, fT and uV"
+        }
+      ]
+    },
+    {
+      "id": "save-step",
+      "goal": "Go to saving the results",
+      "command": "browse.step",
+      "params": {
+        "step": "save"
+      },
+      "expect": [
+        {
+          "kind": "ui",
+          "step": "save"
+        }
+      ]
+    },
+    {
+      "id": "save-raw",
+      "goal": "Save the filtered recording next to my copy",
+      "command": "browse.raw.save",
+      "budget_s": 60,
+      "params": {
+        "file": "${out}/sample_audvis_filt-1-40_raw.fif",
+        "filtered": true,
+        "projected": false
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/bads",
+          "equals": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/applied",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors/inactive",
+          "equals": 7
+        },
+        {
+          "kind": "value",
+          "pointer": "/summary",
+          "contains": "filtered 1"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${out}/no-such-folder/x_raw.fif"
+          },
+          "code": "failed",
+          "hint_contains": "folder"
+        }
+      ]
+    },
+    {
+      "id": "save-bads",
+      "goal": "Save the bad channels as a text file",
+      "command": "browse.bads.save",
+      "params": {
+        "file": "${out}/sample_audvis-bads.txt"
+      }
+    },
+    {
+      "id": "save-events",
+      "goal": "Save the events",
+      "command": "browse.events.save",
+      "params": {
+        "file": "${out}/sample_audvis_filt-1-40_raw-eve.fif"
+      }
+    },
+    {
+      "id": "save-projectors",
+      "goal": "Save the projectors",
+      "command": "browse.proj.save",
+      "params": {
+        "file": "${out}/sample_audvis_filt-proj.fif"
+      }
+    },
+    {
+      "id": "save-averages",
+      "goal": "Save the four averages",
+      "command": "browse.average.save",
+      "params": {
+        "file": "${out}/sample_audvis_filt-ave.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/averages",
+          "equals": 4
+        }
+      ]
+    },
+    {
+      "id": "save-covariance",
+      "goal": "Save the noise covariance",
+      "command": "browse.covariance.save",
+      "params": {
+        "file": "${out}/sample_audvis_filt-cov.fif"
+      }
+    },
+    {
+      "id": "all-saved",
+      "goal": "Check that nothing is left unsaved",
+      "command": "browse.info",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/unsaved",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "goal": "Open the filtered recording I saved",
+      "command": "browse.open",
+      "params": {
+        "file": "${out}/sample_audvis_filt-1-40_raw.fif"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/samples",
+          "equals": {
+            "oracle": "browse:/recording/samples"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/bads",
+          "equals": {
+            "oracle": "browse:/bads"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/count",
+          "equals": {
+            "oracle": "browse:/events/count"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/projectors",
+          "length": 7
+        },
+        {
+          "kind": "value",
+          "pointer": "/filter/active",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "saved-data",
+      "goal": "Read the same 20 ms of the saved file as recorded",
+      "command": "browse.data",
+      "params": {
+        "channels": [
+          "MEG 0113",
+          "MEG 0111",
+          "EEG 021"
+        ],
+        "start": 50,
+        "duration": 0.02,
+        "processed": false
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/first_sample",
+          "equals": {
+            "oracle": "browse:/data/first_sample"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/0",
+          "equals": {
+            "oracle": "browse:/saved/values/0/0"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/6",
+          "equals": {
+            "oracle": "browse:/saved/values/0/6"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/0/11",
+          "equals": {
+            "oracle": "browse:/saved/values/0/11"
+          },
+          "abs_tol": 1e-15
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/0",
+          "equals": {
+            "oracle": "browse:/saved/values/1/0"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/6",
+          "equals": {
+            "oracle": "browse:/saved/values/1/6"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/1/11",
+          "equals": {
+            "oracle": "browse:/saved/values/1/11"
+          },
+          "abs_tol": 1e-16
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/0",
+          "equals": {
+            "oracle": "browse:/saved/values/2/0"
+          },
+          "abs_tol": 1e-10
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/6",
+          "equals": {
+            "oracle": "browse:/saved/values/2/6"
+          },
+          "abs_tol": 1e-10
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/2/11",
+          "equals": {
+            "oracle": "browse:/saved/values/2/11"
+          },
+          "abs_tol": 1e-10
+        }
+      ]
+    },
+    {
+      "id": "load-averages",
+      "goal": "Open the averages I saved",
+      "command": "browse.average.load",
+      "params": {
+        "file": "${out}/sample_audvis_filt-ave.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/averages",
+          "length": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/0/nave",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1left/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/1/nave",
+          "equals": {
+            "oracle": "browse:/evoked/auditory~1right/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/2/nave",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1left/nave"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/averages/3/nave",
+          "equals": {
+            "oracle": "browse:/evoked/visual~1right/nave"
+          }
+        }
+      ]
+    }
+  ]
+}

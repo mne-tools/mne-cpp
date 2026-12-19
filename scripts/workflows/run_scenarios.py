@@ -80,8 +80,8 @@ CONSOLIDATED = {"mne_scan": "mne_command"}
 SERVICE_OPTIONS = {"mne_scan": ["--headless", "--control", "--grant-agents", "--window"]}
 SERVICE_QUIT = {"mne_scan": "scan.quit"}
 # The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze;
-# MNE Launcher's is its list of installed components (its status fetches the manifest)
-STATE_COMMANDS = {"mne_inspect": "analyze.status", "mne_launcher": "launcher.list", "mne_scan": "scan.status"}
+# MNE Launcher's is its list of installed components (its status fetches the manifest); MNE Browse's is browse.info
+STATE_COMMANDS = {"mne_inspect": "analyze.status", "mne_launcher": "launcher.list", "mne_scan": "scan.status", "mne_browse": "browse.info"}
 # How the applications name the coordinate frames of a placement
 FRAMES = {
     "mri_surface_ras": ("MRI (surface RAS)", "mri_surface_ras"),
