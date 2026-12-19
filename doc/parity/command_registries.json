@@ -193,6 +193,7 @@
    "browse.average.save": "Save Averages",
    "browse.average.show": "Show Averages",
    "browse.bads.apply": "Apply Bad Channels",
+   "browse.bads.copy": "Copy with Bad Channels",
    "browse.bads.load": "Load Bad Channels",
    "browse.bads.replace": "Set Bad Channels",
    "browse.bads.save": "Save Bad Channels",

@@ -92,8 +92,11 @@ those of `mne_browse_raw` in display units: 400 fT/cm for gradiometers, 1200 fT 
 
 A click on a channel name marks the channel bad or good (`browse.bads.set`). The bad channels are saved as a text
 file with one name per line, the format of `mne_browse_raw` and of `raw.load_bad_channels()` (`browse.bads.save`,
-`browse.bads.load`), written into the info of the file itself (`browse.bads.apply`, the "Apply bad channels" of
-`mne_browse_raw`; the samples stay as they are) or into a new raw file (`browse.raw.save`).
+`browse.bads.load`), written into the file itself (`browse.bads.apply`, the "Apply bad channels" of
+`mne_browse_raw`) or into a copy of it (`browse.bads.copy`), or saved with the data as a new raw file
+(`browse.raw.save`). As `mne_mark_bad_channels` does, only the list of bad channels in the file changes: the samples
+in their format, the annotations, projectors and events keep their bytes. The open file is changed only after a
+confirmation that names it (`"confirm": true` over the control channel); **Save As…** in that question writes a copy.
 
 ### Filter
 
@@ -114,10 +117,14 @@ switches it off and on.
 `browse.events.find` finds the events of a stimulus channel as `mne.find_events` with its defaults (the onset of
 every step up, at least two samples). Events are added, edited and removed (`browse.events.add`,
 `browse.events.edit`, `browse.events.remove`), saved and loaded as `-eve.fif` or as the text format `.eve` of
-`mne_browse_raw` (`browse.events.save`, `browse.events.load`). The annotations a FIFF file holds are shown when it is
-opened, placed from the first sample as `mne.io.Raw.get_annotation_spans` places them. A drag over the traces adds an
-annotation; annotations whose description starts with `BAD` drop the epochs that overlap them, as
-`reject_by_annotation` does in MNE-Python.
+`mne_browse_raw` (`browse.events.save`, `browse.events.load`). The annotations a FIFF file or an EDF+ file holds are
+shown when it is opened, placed from the first sample as `mne.io.Raw.get_annotation_spans` places them. A drag over the
+traces adds an annotation; annotations whose description starts with `BAD` drop the epochs that overlap them, as
+`reject_by_annotation` does in MNE-Python. Annotations are saved and loaded in the formats of
+`mne.Annotations.save` and `mne.read_annotations` (`browse.annotations.save`, `browse.annotations.load`): `-annot.fif`,
+MNE text (`.txt`) and MNE CSV (`.csv`, onsets as dates). Their onsets count from the measurement date as those of
+`raw.annotations`, so MNE-Python's `raw.set_annotations(mne.read_annotations(file))` places them where they were, and a
+file of MNE-Python loads where MNE-Python puts it; `browse.raw.save` keeps the annotations in the raw file.
 
 ### SSP
 
@@ -161,7 +168,9 @@ same values in process against `src/tests/test_browse_core/data/browse_oracle.js
 | What | MNE Browse against MNE-Python |
 |---|---|
 | Events of `STI 014` | 320 events, every one equal (72, 73, 73, 71 of ids 1-4, 15 of id 5, 16 of id 32) |
-| Bad channels | The text file read by `raw.load_bad_channels()` and the raw file read by `mne.io.read_raw_fif` give the same bad channels; the samples are unchanged |
+| Bad channels | The text file read by `raw.load_bad_channels()` and the raw file read by `mne.io.read_raw_fif` give the same bad channels; the samples are unchanged; Apply Bad Channels keeps the int16 samples bit for bit and the annotations, the file grows by 40 bytes |
+| Annotations | `.txt` and `.csv` byte for byte as `raw.annotations.save` writes them; `raw.set_annotations(mne.read_annotations(file))` places them within 1 µs (CSV dates), 0.2 µs (`-annot.fif`, 32-bit); MNE-Python's files load exactly where MNE-Python places them |
+| Saved averages | `info['highpass']`, `info['lowpass']` (0.1 and 172.2 Hz, 1 and 40 Hz after filtering) and the baseline (-0.1998, 0) as MNE-Python |
 | Filter 1-40 Hz, notch 60/120/180 Hz | Largest difference 1.3e-25 T/m (gradiometers), 7.3e-27 T (magnetometers), 3.7e-19 V (EEG): relative 2e-15 |
 | The projectors of the file applied | Relative difference 7e-24 against `raw.apply_proj()` |
 | `compute_proj_raw(n_grad=2, n_mag=2, n_eeg=2)` | The same six projectors; vectors relative 4e-8 (stored in single precision) |
@@ -175,6 +184,12 @@ python3 scripts/parity/check_browse_parity.py --bin out/Release/bin
 ```
 
 ## Commands, scripts and agents
+
+Work that is in no file yet - changed bad channels, annotations, events and projectors, averages and the covariance -
+is listed by `browse.info` (`unsaved`) and in the **Save** step. Closing the recording, opening another one and quitting
+ask first, naming that work, with **Save…** (the Save step), **Discard changes** and **Cancel**; over the control
+channel `browse.close` and `browse.open` refuse it unless `"discard": true` is given. A file that cannot be opened leaves
+the open recording as it is.
 
 Every action of the window is a command of the registry: the `browse.*` commands below, and those of the frame
 (`app.open`, `app.save`, `edit.undo`, `edit.redo`, `view.theme`, `ui.screenshot`, `ui.inspect`). Edits - bad channels,

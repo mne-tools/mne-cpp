@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Browse commands
 
-Every action of [MNE Browse](browse-raw.mdx) is one of these 53 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Browse](browse-raw.mdx) is one of these 54 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -16,12 +16,12 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `browse.average` | Process › Average… | command, configures | `conditions` (array) | Averages the epochs of each condition (an event id and its name) with the averaging preferences, as mne.Epochs(...)[name].average(); every event id if no condition is given. The averages replace the previous ones. |
-| `browse.close` | File › Close Raw Data | command, configures | - | Closes the recording; what was not saved is lost. |
+| `browse.close` | File › Close Raw Data | command, configures | `discard` (boolean, default `false`) | Closes the recording; refused while work on it is not saved (browse.info lists it) unless discard is true. |
 | `browse.data` | - | query | `channels` (array)<br/>`duration` (number, s, default `1`)<br/>`processed` (boolean, default `true`)<br/>`start` (number, s, required) | The samples of a time span as the traces show them (filtered with the active filter, projected with the projectors that are on) or as recorded; at most 2,000,000 values. |
 | `browse.display` | View › Display Options… | command, configures | `annotations` (boolean)<br/>`butterfly` (boolean)<br/>`events` (boolean)<br/>`hide_bads` (boolean) | Butterfly mode (the channels of a type in one lane), hidden bad channels, events and annotations on the traces. |
 | `browse.filter` | Adjust › Filter… | command, configures | `active` (boolean)<br/>`highpass` (number, Hz)<br/>`lowpass` (number, Hz)<br/>`notch` (array) | High-pass, low-pass and notch filter of the traces, averages, covariances and saved data: MNE-Python's FIR filter with its defaults (raw.filter: firwin, Hamming window, zero phase, automatic transition bands and length; raw.notch_filter: stop bands of f/200 with 1 Hz transitions). 0 turns a band edge off. |
-| `browse.info` | Help › About This File | query | - | The open recording: file, channels by type, sampling rate, samples, duration, bad channels, filter, projectors, events by id, annotations, averages and the noise covariance. |
-| `browse.open` | File › Open Raw Data… | dialog, configures | `file` (string, required) | Opens a raw data file (FIFF, EDF, BDF, BrainVision) and reads it into memory; its projectors are on, its events are read from &lt;file>-eve.fif or found on the stimulus channel. |
+| `browse.info` | Help › About the Recording | query | - | The open recording: file, channels by type, sampling rate, samples, duration, bad channels, filter, projectors, events by id, annotations, averages and the noise covariance. |
+| `browse.open` | File › Open Raw Data… | dialog, configures | `discard` (boolean, default `false`)<br/>`file` (string, required) | Opens a raw data file (FIFF, EDF, BDF, BrainVision) and reads it into memory; its projectors are on, its events are read from &lt;file>-eve.fif or found on the stimulus channel. |
 | `browse.scales` | Adjust › Scales… | command, configures | `ecg` (number, mV)<br/>`eeg` (number, uV)<br/>`emg` (number, mV)<br/>`eog` (number, uV)<br/>`grad` (number, fT/cm)<br/>`mag` (number, fT)<br/>`misc` (number)<br/>`stim` (number) | The amplitude of the traces by channel type, as the scales dialog of mne_browse_raw (fT/cm, fT, uV, mV). |
 | `browse.scroll` | - | command, configures | `pages` (number, default `0`)<br/>`seconds` (number, s, default `0`) | Scrolls the traces by pages (the window length) and seconds; negative values go back. |
 | `browse.selection` | Adjust › Channel Selection… | command, configures | `name` (string, default `"All"`) | Shows the channels of a selection: All, a channel type or a group of mne_browse_raw's selection file (e.g. Left-temporal). |
@@ -34,9 +34,9 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 |---|---|---|---|---|
 | `browse.annotations.add` | Edit › Add Annotation… | command, configures | `description` (string, default `"BAD_"`)<br/>`duration` (number, s, default `1`)<br/>`onset` (number, s, required) | Annotates a span of the recording; a description starting with 'BAD' leaves the span out of averages, covariances and projectors (reject_by_annotation). A drag with the right button on the traces does it. |
 | `browse.annotations.list` | - | query | - | The annotations: index, onset and duration in seconds from the first sample, description. |
-| `browse.annotations.load` | File › Load Annotations… | dialog, configures | `file` (string, required) | Replaces the annotations with those of a file (FIFF -annot.fif, CSV or text); onsets in seconds from the first sample. |
+| `browse.annotations.load` | File › Load Annotations… | dialog, configures | `file` (string, required) | Replaces the annotations with those of a file as raw.set_annotations(mne.read_annotations(file)): -annot.fif, MNE text (.txt) or MNE CSV (.csv) as mne.Annotations.save writes them; their time origin (orig_time) is matched to the measurement date, annotations outside the recording are left out. |
 | `browse.annotations.remove` | - | command, configures | `index` (integer, required) | Removes an annotation by its index (browse.annotations.list). |
-| `browse.annotations.save` | File › Save Annotations… | dialog, writes files | `file` (string, required) | Writes the annotations: FIFF for .fif, CSV for .csv, else text. |
+| `browse.annotations.save` | File › Save Annotations… | dialog, writes files | `file` (string, required) | Writes the annotations as raw.annotations.save: -annot.fif (FIFF), .txt (MNE text) or .csv (MNE CSV, onsets as dates); onsets from the measurement date, which mne.read_annotations and raw.set_annotations place where they are. |
 
 ## `browse.average`
 
@@ -52,7 +52,8 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `browse.bads.apply` | File › Apply Bad Channels | command, writes files | - | Writes the bad channels into the open FIFF file, as mne_browse_raw's File/Apply bad channels: the file is rewritten with the same data (32-bit) and projectors, unfiltered, and replaces the original. |
+| `browse.bads.apply` | File › Apply Bad Channels… | command, writes files | `confirm` (boolean, default `false`) | Writes the bad channels into the open FIFF file in place, as MNE-C's mne_mark_bad_channels and mne_browse_raw's File/Apply bad channels: only the list of bad channels changes, the data, annotations, projectors and events keep their bytes. Changing the file needs confirm: true; browse.bads.copy writes a copy instead. |
+| `browse.bads.copy` | File › Copy with Bad Channels… | dialog, writes files | `file` (string, required) | Writes a copy of the open FIFF file with the bad channels: the file as it is, with only its list of bad channels replaced (data in their original format, annotations, projectors and events unchanged). |
 | `browse.bads.load` | File › Load Bad Channels… | dialog, configures | `file` (string, required) | Replaces the bad channels with those of a text file, one name per line (mne_mark_bad_channels, raw.load_bad_channels). |
 | `browse.bads.replace` | Edit › Set Bad Channels… | command, configures | `channels` (array, required) | Replaces the bad channels with a list; an empty list marks every channel good. |
 | `browse.bads.save` | File › Save Bad Channels… | dialog, writes files | `file` (string, required) | Writes the bad channels to a text file, one name per line, as mne_mark_bad_channels and raw.load_bad_channels read it. |
@@ -111,10 +112,10 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `browse.raw.save` | File › Save Raw Data… | dialog, writes files | `file` (string, required)<br/>`filtered` (boolean, default `true`)<br/>`precision` (string, one of `single`, `double`, default `"single"`)<br/>`projected` (boolean, default `false`) | Saves the recording as a raw FIFF file with the bad channels and projectors, as raw.save: filtered with the filter, and projected with the projectors that are on if asked (they are then stored as applied). |
+| `browse.raw.save` | File › Save Raw Data… | dialog, writes files | `drop_off` (boolean, default `false`)<br/>`file` (string, required)<br/>`filtered` (boolean, default `true`)<br/>`precision` (string, one of `single`, `double`, default `"single"`)<br/>`projected` (boolean, default `false`) | Saves the recording as a raw FIFF file with the bad channels, projectors and annotations, as raw.save: filtered with the active filter (as the traces show it) and projected with the projectors that are on if asked. As in MNE-Python a projector is stored active only if it was applied; projectors that are off are stored inactive (MNE-Python applies them by default) unless they are left out. |
 
 ## `browse.sample`
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `browse.sample.open` | File › Open the MNE Sample Data | command, configures | - | Opens sample_audvis_raw.fif of the MNE sample data set: MEG and EEG of auditory and visual stimuli (events 1 to 4). |
+| `browse.sample.open` | File › Open the MNE Sample Data | command, configures | `discard` (boolean, default `false`) | Opens sample_audvis_raw.fif of the MNE sample data set: MEG and EEG of auditory and visual stimuli (events 1 to 4). |
