@@ -33,6 +33,8 @@ mne_add_test(${PROJECT_NAME}
 
 `REQUIRES_DATA` paths are relative to `resources/data` and add the `requires-data` label. If a `REQUIRES_TARGETS` target is not built, or `PLATFORMS Linux Darwin SKIP_REASON "..."` excludes the current platform, the test is reported as skipped with that reason instead of disappearing from CTest. `MNE_TEST_SKIPPED` is then true, so you can `return()` before linking against the missing target.
 
+The executable of a test registered without `COMMAND` writes stdout line by line (`src/tests/common/line_buffered_output.cpp`, compiled into it by `mne_add_test()`; unbuffered on Windows): a test ended at its `TIMEOUT` keeps what it printed, so print where a long test is.
+
 ## Structuring the Test
 
 Always keep our [Coding Conventions](contr-style.mdx) in mind. Tests use the test framework of MNE-CPP, `src/tests/common/mne_test.h`: header-only, without Qt, close to Qt Test in shape and output, so a test of Qt-free code builds and runs in the Qt-free SDK too. A test is a class named after it, `TestName`, whose public member functions are the test functions; `initTestCase()`, `init()`, `cleanup()` and `cleanupTestCase()` run around them when the class has them, and `MNE_TEST_MAIN` lists the functions in the order they run. A function with a data table names the function that fills it (`MNE_TEST_DATA`). An example is [`test_fiff_rwr`](https://github.com/mne-tools/mne-cpp/blob/main/src/tests/test_fiff_rwr/test_fiff_rwr.cpp).

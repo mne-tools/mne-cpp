@@ -29,7 +29,9 @@ long it may run, and what it needs.
 
   Without ``COMMAND`` the test runs the executable target ``<name>`` exactly as
   a bare ``add_test(NAME <name> COMMAND <name>)`` would; the target's name and
-  output location are not touched.
+  output location are not touched. The executable gets line-buffered stdout
+  (``src/tests/common/line_buffered_output.cpp``, unbuffered on Windows), so the
+  output of a test ended at its timeout shows how far it got.
 
   Tests labelled ``gui`` run on the ``offscreen`` Qt platform unless
   ``ENVIRONMENT`` sets ``QT_QPA_PLATFORM`` itself. Every test gets a settings
@@ -80,6 +82,7 @@ set_property(GLOBAL PROPERTY MNE_TESTING_ALLOWED_LABELS "${_mne_testing_allowed_
 set_property(GLOBAL PROPERTY MNE_TESTING_TIMEOUT_MIN "${_mne_testing_timeout_min}")
 set_property(GLOBAL PROPERTY MNE_TESTING_TIMEOUT_MAX "${_mne_testing_timeout_max}")
 set_property(GLOBAL PROPERTY MNE_TESTING_DEFAULT_DATA_DIR "${_mne_testing_repo_root}/resources/data")
+set_property(GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT "${_mne_testing_repo_root}/src/tests/common/line_buffered_output.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_mne_testing_policy_file}")
 
 # An empty submodule directory makes every test that looks for data skip without a word. A link to a
@@ -244,6 +247,10 @@ function(_mne_testing_check_executable name)
     if(NOT target_type STREQUAL "EXECUTABLE")
         message(FATAL_ERROR "mne_add_test(${name}): target '${name}' is a ${target_type}, not an executable.")
     endif()
+    # What the test prints reaches CTest line by line, also when it is killed at its timeout. Compiled into each
+    # executable with its own settings (language, runtime library, precompiled header)
+    get_property(source GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT)
+    target_sources(${name} PRIVATE "${source}")
 endfunction()
 
 #[=======================================================================[.rst:
