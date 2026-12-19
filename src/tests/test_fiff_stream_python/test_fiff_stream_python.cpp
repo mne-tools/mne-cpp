@@ -35,6 +35,7 @@
 #include <mne/core/digitizer_data.h>
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_tag_values_p.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_explain.h>
 #include <mne/core/projection.h>

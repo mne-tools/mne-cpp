@@ -22,6 +22,7 @@
 #include "fiff_evoked_file.h"
 #include "fiff_stream.h"
 #include "fiff_tag.h"
+#include "fiff_tag_values_p.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>

@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include "fiff_tag.h"
+#include "fiff_tag_values_p.h"
 
 #include "fiff_byte_swap.h"
 #include "fiff_sparse_matrix.h"

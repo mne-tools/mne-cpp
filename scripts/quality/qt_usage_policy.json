@@ -1172,6 +1172,9 @@
       "test_inspect_profile": {
         "qt_free": true
       },
+      "test_inspect_readers": {
+        "qt_free": true
+      },
       "test_inv_beamformer_io_python": {
         "qt_free": true
       },

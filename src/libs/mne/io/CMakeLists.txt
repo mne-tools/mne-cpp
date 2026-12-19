@@ -11,6 +11,7 @@ set(SOURCES
     fiff/fiff_id.cpp
     fiff/fiff_stream.cpp
     fiff/fiff_evoked_file.h
+    fiff/fiff_tag_values_p.h
     fiff/fiff_annotations_json.h
     fiff/fiff_file.cpp
     fiff/fiff_dir_node.cpp

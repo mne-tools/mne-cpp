@@ -34,6 +34,7 @@
 #include <mne/core/annotations.h>
 #include "fiff_annotations_json.h"
 #include "fiff_tag.h"
+#include "fiff_tag_values_p.h"
 #include "fiff_dir_node.h"
 #include "fiff_info_io.h"
 #include <mne/core/compensation.h>
