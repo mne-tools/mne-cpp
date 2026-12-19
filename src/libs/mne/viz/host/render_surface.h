@@ -43,6 +43,7 @@
 namespace mne::viz
 {
 
+class SettingsForm;
 class TextMetrics;
 
 //=============================================================================================================
@@ -319,6 +320,15 @@ public:
      * @since 3.0.0
      */
     virtual std::string tooltip(double x, double y) const;
+
+    //=========================================================================================================
+    /**
+     * @return The form of generated controls the client shows (a FormView, a PanelView), so ui.controls.list and
+     *         ui.controls.set reach its fields as the person does; nullptr for none (the default).
+     *
+     * @since 3.0.0
+     */
+    virtual SettingsForm* settings_form();
 
     //=========================================================================================================
     /**

@@ -79,6 +79,7 @@ struct ControlDescription
     std::map<std::string, std::vector<Color>> swatches;       /**< Colours of the gradient swatch of a choice, by its value, e.g. of a colour map (since 3.0.0). */
     SettingField::Tone severity = SettingField::Tone::Normal; /**< Severity of Status controls. */
     bool enabled = true;                                      /**< Whether it takes input now. */
+    std::string reason;                                       /**< While disabled: why, and what makes it available; shown under it (since 3.0.0). */
 };
 
 //=============================================================================================================

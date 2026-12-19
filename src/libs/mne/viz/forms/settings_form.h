@@ -132,6 +132,7 @@ struct SettingField
     bool persistent = true;                             /**< Whether hosts store the value with the other settings. */
     Tone tone = Tone::Normal;                           /**< Emphasis of Info fields. */
     bool enabled = true;                                /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
+    std::string reason;                                 /**< Why the field takes no input while it is disabled and how to make it available, e.g. "Needs a MEG measurement: open a raw or evoked file"; shown under it (since 3.0.0). */
     bool secondary = false;                             /**< Action: an outlined button, not one filled with the accent (since 3.0.0). */
 };
 
@@ -422,10 +423,22 @@ public:
      *
      * @param[in] key       Field key.
      * @param[in] enabled   Whether the field takes input; enabled_if must hold as well.
+     * @param[in] reason    While disabled: why and what makes it available, shown under the field; empty for none.
      *
      * @since 3.0.0
      */
-    void set_enabled(const std::string& key, bool enabled);
+    void set_enabled(const std::string& key, bool enabled, const std::string& reason = {});
+
+    /**
+     * @param[in] key   Field key.
+     *
+     * @return Why the field takes no input now, as the person reads it under the field: its reason while it is
+     *         disabled, else for an unmet enabled_if the switch it needs (Needs "Filter" on); empty while it is
+     *         enabled or no reason is known.
+     *
+     * @since 3.0.0
+     */
+    std::string disabled_reason(const std::string& key) const;
 
     //=========================================================================================================
     /**

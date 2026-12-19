@@ -456,8 +456,17 @@ void FormView::layout() const
                 case SettingField::Kind::Custom:
                     break;
             }
-            m_rows.push_back(r);
             y += t.row_height;
+            // A disabled field says why and what makes it available, under its label and editor
+            if (!f->enabled && !f->reason.empty()) {
+                Canvas scratch(1.0, 1.0);
+                const ChromePainter painter(scratch, t, *m_metrics);
+                r.reason = painter.wrapped(f->reason, t.font(t.small_font_size), inner, 3);
+                const double extra = std::round(static_cast<double>(r.reason.size()) * t.small_font_size * 1.4) + inset / 2.0;
+                r.rect.height += extra;
+                y += extra;
+            }
+            m_rows.push_back(r);
         }
         m_rows.back().last = true;
         m_rows[cardIndex].rect.height = y - m_rows[cardIndex].rect.y;
@@ -1381,11 +1390,22 @@ void FormView::draw_row(Canvas& canvas, const Row& r) const
         const double right = r.editor.empty() ? r.rect.right() - inset : r.editor.x - t.spacing;
         canvas.set_font(t.font(t.font_size));
         canvas.set_pen(t.text);
-        canvas.draw_text(Rect{left, r.rect.y, right - left, r.rect.height}, Align::Left | Align::VCenter,
+        // The label beside the editor, above a reason
+        canvas.draw_text(Rect{left, r.rect.y, right - left, r.reason.empty() ? r.rect.height : t.row_height}, Align::Left | Align::VCenter,
                          elided(f->label, canvas.font(), right - left));
     }
     draw_editor(canvas, r, *f);
     canvas.restore();
+    if (!r.reason.empty()) {
+        const double lineHeight = std::round(t.small_font_size * 1.4);
+        canvas.set_font(t.font(t.small_font_size));
+        canvas.set_pen(t.muted_text);
+        double top = r.rect.y + t.row_height - inset / 2.0;
+        for (const std::string& line : r.reason) {
+            canvas.draw_text(Rect{r.rect.x + inset, top, r.rect.width - 2.0 * inset, lineHeight}, Align::Left | Align::VCenter, line);
+            top += lineHeight;
+        }
+    }
 }
 
 //=============================================================================================================
@@ -1680,6 +1700,13 @@ GPUFrame FormView::frame(const GPUFrameTarget& target)
 const GPUResources& FormView::resources() const
 {
     return m_resources;
+}
+
+//=============================================================================================================
+
+SettingsForm* FormView::settings_form()
+{
+    return &m_form;
 }
 
 //=============================================================================================================

@@ -158,6 +158,7 @@ public:
     std::string tooltip(double x, double y) const override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
+    SettingsForm* settings_form() override;
 
 private:
     enum class Part

@@ -424,6 +424,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Uses a control of a tile as a click does, for automation (ui.controls.set): a quick control
+     * ("qc:<tile>:<control>", a stepper's "...:dec" or "...:inc", a choice's "...:opt:<index>"), a view kind
+     * ("tile:<tile>:kind:<index>") or an entry of the tile's overflow menu ("menu:<tile>:<entry>").
+     *
+     * @param[in] region    The control.
+     *
+     * @return Whether the tile has the control and it is enabled.
+     *
+     * @since 3.0.0
+     */
+    bool use_control(const std::string& region);
+
+    //=========================================================================================================
+    /**
      * @return The layout's stacks and dividers in the current size.
      *
      * @since 3.0.0

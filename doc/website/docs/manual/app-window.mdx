@@ -141,6 +141,8 @@ The same operations are commands of the window's control endpoint, for scripts, 
 | `ui.inspector.toggle` | Closes or opens the inspector as its toggle does, or sets it (`{"shown": false}`); undoable |
 | `ui.sidebar.toggle` | Collapses or opens the side panel, or sets it (`{"shown": false}`); undoable |
 | `ui.inspect` | The window as JSON, with `"layout"` as `ui.tiles.list` reports it |
+| `ui.controls.list` | Every control you can use: the fields of the side panel's form (`"side"`) and of the inspector's sections (`"inspector:view"`: layers, surfaces, colour map, ...), and per tile (`"tile:brain"`) its view kinds, quick controls and menu entries, each with its value, range or choices, whether it is enabled and, while disabled, the reason the window shows under it |
+| `ui.controls.set` | Uses one of them as you do: `{"surface": "inspector:view", "control": "layer:helmet", "value": true}`; a disabled control is refused with `disabled` and its reason |
 
 A command for a tile the window does not have fails with `unknown_tile`, `ui.tiles.hide`, `ui.tiles.show`,
 `view.focus` and `view.maximise` of an undocked tile with `undocked`, `ui.tiles.undock` of an undocked tile with
@@ -148,3 +150,8 @@ A command for a tile the window does not have fails with `unknown_tile`, `ui.til
 `ui.tiles.dock` of a docked tile with `not_undocked`, `ui.sidebar.toggle` without a side panel with `no_side_panel`;
 `view.focus` and `view.maximise` of a hidden tile fail with `hidden`. Each error says how to go on. `ui.screenshot`
 draws an undocked tile as its window, with its title bar.
+
+A control that cannot act now is disabled and says why under it, with what makes it available, e.g.
+*Helmet — needs a MEG measurement: open a raw or evoked file*. `scripts/quality/ui_effect_sweep.py` uses
+`ui.controls.*` to change every control of an application one by one and flags those that change nothing visible
+without such a reason (see [Writing tests](../development/writingtest.mdx)).

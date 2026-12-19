@@ -324,3 +324,10 @@ const GPUResources& PanelView::resources() const
 {
     return m_compositor.resources();
 }
+
+//=============================================================================================================
+
+SettingsForm* PanelView::settings_form()
+{
+    return &panel().form();
+}

@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <limits>
 #include <numbers>
@@ -1387,6 +1388,52 @@ void TileWorkspace::activate_region(const std::string& id)
             m_callbacks.quick_control(parts[1], parts[2], action, value);
         }
     }
+}
+
+//=============================================================================================================
+
+bool TileWorkspace::use_control(const std::string& region)
+{
+    const std::vector<std::string> parts = parts_of(region);
+    if (parts.size() < 3) {
+        return false;
+    }
+    const TileState* s = state(parts[1]);
+    if (!s) {
+        return false;
+    }
+    if (parts[0] == "menu") {
+        // The entry's id may hold colons, e.g. "@kind:1"
+        const std::string entry = region.substr(parts[0].size() + parts[1].size() + 2);
+        const auto custom = std::ranges::find(s->tile.menu, entry, &MenuItemDescription::id);
+        if (custom != s->tile.menu.end() && !custom->enabled) {
+            return false;
+        }
+        m_menuTile = parts[1];
+        choose_menu_item(entry);
+        return true;
+    }
+    if (parts[0] == "tile" && parts.size() == 4 && parts[2] == "kind") {
+        const int kind = std::atoi(parts[3].c_str());
+        if (kind < 0 || kind >= static_cast<int>(s->tile.view_kinds.size())) {
+            return false;
+        }
+        activate_region(region);
+        return true;
+    }
+    if (parts[0] == "qc") {
+        const auto control = std::ranges::find(s->tile.quick_controls, parts[2], &QuickControl::id);
+        if (control == s->tile.quick_controls.end() || !control->enabled) {
+            return false;
+        }
+        if (control->kind == QuickControl::Kind::Choice &&
+            (parts.size() != 5 || std::atoi(parts[4].c_str()) < 0 || std::atoi(parts[4].c_str()) >= static_cast<int>(control->options.size()))) {
+            return false;
+        }
+        activate_region(region);
+        return true;
+    }
+    return false;
 }
 
 //=============================================================================================================

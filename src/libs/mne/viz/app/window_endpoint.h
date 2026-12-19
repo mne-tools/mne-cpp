@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    WindowEndpoint: the control endpoint of an application window (T15.6, D50): ui.inspect, ui.screenshot,
  *           ui.invoke, ui.commands, ui.menus, the tiles and side panels (ui.tiles.*, ui.layout.reset, ui.inspector.mode,
- *           ui.inspector.toggle, ui.sidebar.toggle) on the ControlServer of mne_engine, with an instance file, so
+ *           ui.inspector.toggle, ui.sidebar.toggle), the controls (ui.controls.list, ui.controls.set, ui.wheel) on the ControlServer of mne_engine, with an instance file, so
  *           scripts, tests and the MCP gateway reach the user interface of every application.
  */
 
@@ -73,6 +73,9 @@ class ApplicationWindow;
  * | ui.inspector.toggle | Closes or opens the inspector; closed it stays closed until opened (View menu, palette, Ctrl+Alt+I) |
  * | ui.sidebar.toggle | Collapses or opens the side panel (View menu, palette, Ctrl+Alt+S) |
  * | ui.drop | Drops files on the window, as the user drags them from the file manager |
+ * | ui.controls.list | Every control the person can use: the fields of the side panel's and the inspector's forms, each tile's view kinds, quick controls and menu, the workflow steps and the rail, with values and, while disabled, the reason shown |
+ * | ui.controls.set | Uses one of them as the person does; a disabled one is refused with its reason |
+ * | ui.wheel | Turns the wheel over the side panel, an inspector section, a tile or a point, as the person does |
  *
  * The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition
  * service) or adds the ui.* entries to the registry of an Application, which serves them with its own commands.

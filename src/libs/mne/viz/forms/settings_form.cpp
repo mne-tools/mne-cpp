@@ -482,12 +482,33 @@ void SettingsForm::set_tone(const std::string& key, SettingField::Tone tone)
 
 //=============================================================================================================
 
-void SettingsForm::set_enabled(const std::string& key, bool enabled)
+void SettingsForm::set_enabled(const std::string& key, bool enabled, const std::string& reason)
 {
-    if (SettingField* f = find(key); f && f->enabled != enabled) {
+    const std::string why = enabled ? std::string() : reason;
+    if (SettingField* f = find(key); f && (f->enabled != enabled || f->reason != why)) {
         f->enabled = enabled;
+        f->reason = why;
         notify_structure(key);
     }
+}
+
+//=============================================================================================================
+
+std::string SettingsForm::disabled_reason(const std::string& key) const
+{
+    const SettingField* f = field(key);
+    if (!f || is_enabled(key)) {
+        return {};
+    }
+    if (!f->enabled) {
+        return f->reason;
+    }
+    // The switch the field needs, by its label
+    const bool negated = f->enabled_if.starts_with('!');
+    const std::string needed = negated ? f->enabled_if.substr(1) : f->enabled_if;
+    const SettingField* other = field(needed);
+    const std::string label = other == nullptr || other->label.empty() ? needed : other->label;
+    return "Needs \"" + label + "\" " + (negated ? "off" : "on");
 }
 
 //=============================================================================================================

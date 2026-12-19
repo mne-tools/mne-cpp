@@ -411,6 +411,13 @@ void WorkbenchShell::set_steps(std::vector<WorkflowStep> steps)
 
 //=============================================================================================================
 
+const std::vector<WorkflowStep>& WorkbenchShell::steps() const
+{
+    return m_steps;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_health(std::vector<HealthIndicator> indicators)
 {
     m_health = std::move(indicators);
@@ -984,6 +991,33 @@ void WorkbenchShell::layout_children(double ratio)
             c.client->resize(size);
         }
     }
+}
+
+//=============================================================================================================
+
+std::optional<Rect> WorkbenchShell::child_rect(const std::string& key)
+{
+    layout_children(m_ratio);
+    if (key == "inspector") {
+        // Not a child: the inspector's scrolled area below its heading
+        const Rect inspector = areas().inspector.adjusted(0.0, kPanelHeader, 0.0, 0.0);
+        return inspector.width > 1.0 && inspector.height > 1.0 && !m_sections.empty() ? std::optional<Rect>(inspector) : std::nullopt;
+    }
+    const auto it = m_children.find(key);
+    if (it == m_children.end() || !it->second.client || it->second.rect.empty()) {
+        return std::nullopt;
+    }
+    Rect shown = it->second.rect;
+    if (starts_with(key, "section:")) {
+        const Rect inspector = areas().inspector.adjusted(0.0, kPanelHeader, 0.0, 0.0);
+        const double top = std::max(shown.y, inspector.y);
+        const double bottom = std::min(shown.bottom(), inspector.bottom());
+        if (bottom <= top || inspector.width <= 1.0) {
+            return std::nullopt;
+        }
+        shown = Rect{shown.x, top, shown.width, bottom - top};
+    }
+    return shown;
 }
 
 //=============================================================================================================
@@ -3255,6 +3289,13 @@ bool WorkbenchShell::side_panel_shown() const
 const std::string& WorkbenchShell::side_panel_title() const
 {
     return m_sideTitle;
+}
+
+//=============================================================================================================
+
+RenderSurfaceClient* WorkbenchShell::side_panel_client() const
+{
+    return m_sideClient;
 }
 
 //=============================================================================================================

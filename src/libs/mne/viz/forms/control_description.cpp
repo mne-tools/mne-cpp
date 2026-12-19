@@ -63,6 +63,7 @@ SettingField mne::viz::setting_field_of(const ControlDescription& control)
     field.group = control.group;
     field.tooltip = control.description;
     field.enabled = control.enabled;
+    field.reason = control.enabled ? std::string() : control.reason;
     field.persistent = false;
     field.minimum = control.minimum;
     field.maximum = control.maximum;
@@ -152,7 +153,7 @@ bool mne::viz::update_control(SettingsForm& form, const ControlDescription& cont
     if (control.kind == ControlDescription::Kind::Status) {
         form.set_tone(control.id, control.severity);
     }
-    form.set_enabled(control.id, control.enabled);
+    form.set_enabled(control.id, control.enabled, control.reason);
     if (control.kind != ControlDescription::Kind::Command) {
         form.set_value(control.id, updated.default_value);
     }

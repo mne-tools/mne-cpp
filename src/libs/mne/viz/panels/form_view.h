@@ -315,6 +315,7 @@ public:
     void set_visible_rect(const Rect& visible) override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
+    SettingsForm* settings_form() override;
 
 private:
     struct Row
@@ -327,16 +328,17 @@ private:
             Field  /**< One field. */
         };
         Type type = Type::Field;
-        std::string key;     /**< Field key, or the text of titles. */
-        Rect rect;           /**< Row in content coordinates. */
-        Rect editor;         /**< Editor in content coordinates. */
-        Rect decrement;      /**< - or < button, empty if none. */
-        Rect increment;      /**< + or > button, empty if none. */
-        Rect track;          /**< Slider track, empty if none. */
-        Rect field;          /**< Numeric field of a slider, empty if none. */
-        Rect browse;         /**< Browse button of a Path or Directory field, empty if none. */
-        bool last = false;   /**< Whether the row is the last of its card. */
-        bool select = false; /**< Whether a choice shows a select box, also a segmented one whose options do not fit. */
+        std::string key;                 /**< Field key, or the text of titles. */
+        Rect rect;                       /**< Row in content coordinates. */
+        Rect editor;                     /**< Editor in content coordinates. */
+        Rect decrement;                  /**< - or < button, empty if none. */
+        Rect increment;                  /**< + or > button, empty if none. */
+        Rect track;                      /**< Slider track, empty if none. */
+        Rect field;                      /**< Numeric field of a slider, empty if none. */
+        Rect browse;                     /**< Browse button of a Path or Directory field, empty if none. */
+        bool last = false;               /**< Whether the row is the last of its card. */
+        bool select = false;             /**< Whether a choice shows a select box, also a segmented one whose options do not fit. */
+        std::vector<std::string> reason; /**< Lines of why a disabled field takes no input, shown under it. */
     };
 
     void layout() const;

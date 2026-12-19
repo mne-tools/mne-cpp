@@ -127,6 +127,13 @@ std::string RenderSurfaceClient::tooltip(double /*x*/, double /*y*/) const
 
 //=============================================================================================================
 
+SettingsForm* RenderSurfaceClient::settings_form()
+{
+    return nullptr;
+}
+
+//=============================================================================================================
+
 void RenderSurfaceClient::set_visible_rect(const Rect& /*visible*/)
 {
 }

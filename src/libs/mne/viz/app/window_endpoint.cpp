@@ -25,8 +25,13 @@
 
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/forms/settings_form.h>
+#include <mne/viz/host/render_surface.h>
+#include <mne/viz/views/input_event.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
+#include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -34,6 +39,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <format>
@@ -41,7 +47,10 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
+#include <tuple>
 #include <utility>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -60,7 +69,7 @@ namespace
 
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
-                                "ui.drop"};
+                                "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -133,6 +142,197 @@ JSONArray menus_json(const std::vector<MenuItemDescription>& menus)
         list.append(entry);
     }
     return list;
+}
+
+/** @return The name of a field's kind in ui.controls.list. */
+std::string_view field_kind_name(SettingField::Kind kind)
+{
+    switch (kind) {
+        case SettingField::Kind::Bool:
+            return "bool";
+        case SettingField::Kind::Int:
+            return "int";
+        case SettingField::Kind::Double:
+            return "double";
+        case SettingField::Kind::Choice:
+            return "choice";
+        case SettingField::Kind::Text:
+            return "text";
+        case SettingField::Kind::Path:
+            return "path";
+        case SettingField::Kind::Action:
+            return "action";
+        case SettingField::Kind::Custom:
+            return "custom";
+        case SettingField::Kind::Info:
+            return "info";
+        case SettingField::Kind::Directory:
+            return "directory";
+        case SettingField::Kind::Color:
+            return "color";
+    }
+    return "custom";
+}
+
+/** @return A value of a form as JSON. */
+JSONValue setting_json(const SettingValue& value)
+{
+    return std::visit([](const auto& v) { return JSONValue(v); }, value);
+}
+
+/** @return The fields of a form as ui.controls.list reports them: what the person sees and can change. */
+JSONArray form_controls(const SettingsForm& form)
+{
+    JSONArray controls;
+    for (const SettingField& field : form.fields()) {
+        if (field.hidden) {
+            continue;
+        }
+        JSONObject control{{"key", field.key},
+                           {"kind", std::string(field_kind_name(field.kind))},
+                           {"label", field.label},
+                           {"group", field.group},
+                           {"enabled", form.is_enabled(field.key)},
+                           {"visible", form.is_visible(field.key)}};
+        if (const std::optional<SettingValue> value = form.value(field.key)) {
+            control.insert("value", setting_json(*value));
+        }
+        if (const std::string reason = form.disabled_reason(field.key); !reason.empty()) {
+            control.insert("reason", reason);
+        }
+        if (!field.tooltip.empty()) {
+            control.insert("tooltip", field.tooltip);
+        }
+        if (field.kind == SettingField::Kind::Int || field.kind == SettingField::Kind::Double) {
+            control.insert("minimum", field.minimum);
+            control.insert("maximum", field.maximum);
+            control.insert("step", field.step);
+        }
+        if (field.kind == SettingField::Kind::Choice) {
+            JSONArray choices;
+            for (const SettingChoice& choice : field.choices) {
+                choices.append(JSONObject{{"value", choice.value}, {"label", choice.label}});
+            }
+            control.insert("choices", choices);
+        }
+        controls.append(control);
+    }
+    return controls;
+}
+
+/** Appends the entries of a tile's overflow menu, submenus flattened, as controls "menu:<tile>:<entry>". */
+void append_menu_controls(JSONArray& controls, const std::string& tile, const std::vector<MenuItemDescription>& items)
+{
+    for (const MenuItemDescription& item : items) {
+        if (item.separator) {
+            continue;
+        }
+        if (!item.children.empty()) {
+            append_menu_controls(controls, tile, item.children);
+            continue;
+        }
+        if (item.id.empty()) {
+            continue;
+        }
+        JSONObject control{{"key", "menu:" + tile + ":" + item.id}, {"kind", "menu"}, {"label", item.label}, {"enabled", item.enabled}, {"visible", true}};
+        if (item.checkable) {
+            control.insert("value", item.checked);
+        }
+        controls.append(control);
+    }
+}
+
+/** @return The controls of a tile: its view kinds, quick controls and overflow menu entries. */
+JSONArray tile_controls(const WorkbenchTile& tile)
+{
+    JSONArray controls;
+    if (tile.view_kinds.size() > 1) {
+        JSONArray choices;
+        for (std::size_t i = 0; i < tile.view_kinds.size(); ++i) {
+            choices.append(JSONObject{{"value", static_cast<std::int64_t>(i)}, {"label", tile.view_kinds[i]}});
+        }
+        controls.append(JSONObject{{"key", "tile:" + tile.id + ":kind"}, {"kind", "view_kind"}, {"label", "View"}, {"enabled", true}, {"visible", true}, {"value", tile.view_kind}, {"choices", choices}});
+    }
+    for (const QuickControl& quick : tile.quick_controls) {
+        JSONObject control{{"key", "qc:" + tile.id + ":" + quick.id}, {"label", quick.label}, {"enabled", quick.enabled}, {"visible", true}};
+        if (!quick.tooltip.empty()) {
+            control.insert("tooltip", quick.tooltip);
+        }
+        switch (quick.kind) {
+            case QuickControl::Kind::Toggle:
+                control.insert("kind", "toggle");
+                control.insert("value", quick.on);
+                break;
+            case QuickControl::Kind::Stepper:
+                control.insert("kind", "stepper");
+                control.insert("value", quick.value);
+                break;
+            case QuickControl::Kind::Choice: {
+                control.insert("kind", "quick_choice");
+                control.insert("value", quick.selected);
+                JSONArray choices;
+                for (std::size_t i = 0; i < quick.options.size(); ++i) {
+                    choices.append(JSONObject{{"value", static_cast<std::int64_t>(i)}, {"label", quick.options[i]}});
+                }
+                control.insert("choices", choices);
+                break;
+            }
+            case QuickControl::Kind::Action:
+                control.insert("kind", "quick_action");
+                break;
+        }
+        controls.append(control);
+    }
+    append_menu_controls(controls, tile.id, tile.menu);
+    return controls;
+}
+
+/** A form the person reaches in the window: the side panel's or an inspector section's. */
+struct FormSurface
+{
+    std::string id;               /**< "side" or "inspector:<section>". */
+    std::string title;            /**< Its heading. */
+    bool shown = false;           /**< Whether the person sees it now. */
+    SettingsForm* form = nullptr; /**< The form; nullptr for a section that shows a view without controls, e.g. a figure. */
+};
+
+/** @return The forms of the side panel and of the inspector's sections. */
+std::vector<FormSurface> form_surfaces(WorkbenchShell& shell)
+{
+    std::vector<FormSurface> surfaces;
+    if (RenderSurfaceClient* side = shell.side_panel_client(); side != nullptr) {
+        surfaces.push_back(FormSurface{"side", shell.side_panel_title(), shell.side_panel_shown(), side->settings_form()});
+    }
+    for (const InspectorSection& section : shell.inspector_sections()) {
+        if (section.client != nullptr) {
+            surfaces.push_back(FormSurface{"inspector:" + section.id, section.title, shell.inspector_shown() && section.expanded, section.client->settings_form()});
+        }
+    }
+    return surfaces;
+}
+
+/** @return The value of @p json for a field, as its editor hands it to the form; none if it does not fit. */
+std::optional<SettingValue> setting_of_json(const SettingField& field, const JSONValue& json)
+{
+    switch (field.kind) {
+        case SettingField::Kind::Bool:
+            return json.is_bool() ? std::optional<SettingValue>(json.to_bool()) : std::nullopt;
+        case SettingField::Kind::Int:
+            return json.is_number() ? std::optional<SettingValue>(static_cast<int>(std::lround(json.to_double()))) : std::nullopt;
+        case SettingField::Kind::Double:
+            return json.is_number() ? std::optional<SettingValue>(json.to_double()) : std::nullopt;
+        case SettingField::Kind::Choice:
+        case SettingField::Kind::Text:
+        case SettingField::Kind::Path:
+        case SettingField::Kind::Directory:
+        case SettingField::Kind::Color:
+            return json.is_string() ? std::optional<SettingValue>(json.to_std_string()) : std::nullopt;
+        case SettingField::Kind::Action:
+        case SettingField::Kind::Custom:
+        case SettingField::Kind::Info:
+            return std::nullopt;
+    }
+    return std::nullopt;
 }
 
 } // namespace
@@ -688,6 +888,222 @@ void WindowEndpoint::register_commands()
                     dropped.append(utf8_from_path(file));
                 }
                 return JSONValue(JSONObject{{"files", dropped}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.controls.list",
+        .label = "List controls",
+        .group = "Window",
+        .description = "Every control the person can use in the window: the forms of the side panel (\"side\") and of the inspector's sections "
+                       "(\"inspector:<section>\", e.g. a view's layers, surfaces and colour map) with their fields, and per tile (\"tile:<id>\") its view "
+                       "kinds, quick controls and overflow menu, and where the person goes: the workflow steps (\"steps\") and the rail (\"rail\"). "
+                       "Each control has its key, kind, label, group, value, range or choices, whether it is "
+                       "enabled and visible and, while disabled, the reason the window shows for it. ui.controls.set changes one as the person does.",
+        .kind = CommandKind::Status,
+        .params = object_schema(JSONObject{{"surface", JSONObject{{"type", "string"}, {"description", "Only this surface (\"side\", \"inspector:<section>\", \"tile:<id>\"); empty for all."}}}}),
+        .result = result_schema("{\"surfaces\": [{\"id\", \"kind\" (form|tile), \"title\", \"shown\", \"controls\": [{\"key\", \"kind\", \"label\", \"value\", "
+                                "\"enabled\", \"visible\", \"reason\", ...}]}]}"),
+        .effects = EffectObserve,
+        .examples = {JSONObject{}, JSONObject{{"surface", "inspector:view"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string only(params["surface"].to_string());
+            return on_window([this, only]() -> CommandOutcome {
+                JSONArray surfaces;
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                // Where the person goes: the workflow steps of the top bar and the entries of the rail, each opening its side panel
+                JSONArray steps;
+                for (const WorkflowStep& step : shell.steps()) {
+                    steps.append(JSONObject{{"key", "step." + step.id}, {"kind", "navigation"}, {"label", step.label}, {"enabled", step.state != WorkflowStep::State::Blocked}, {"visible", true}, {"value", step.state == WorkflowStep::State::Current}});
+                }
+                JSONArray rail;
+                for (const RailEntry& entry : shell.rail_entries()) {
+                    rail.append(JSONObject{{"key", "rail." + entry.id}, {"kind", "navigation"}, {"label", entry.label}, {"enabled", true}, {"visible", true}, {"value", entry.id == shell.rail_active()}});
+                }
+                for (const auto& [id, title, controls] : {std::tuple<const char*, const char*, const JSONArray&>{"steps", "Workflow steps", steps},
+                                                          std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail}}) {
+                    if (!controls.empty() && (only.empty() || only == id)) {
+                        surfaces.append(JSONObject{{"id", id}, {"kind", "navigation"}, {"title", title}, {"shown", true}, {"controls", controls}});
+                    }
+                }
+                for (const FormSurface& surface : form_surfaces(shell)) {
+                    if (only.empty() || only == surface.id) {
+                        surfaces.append(JSONObject{{"id", surface.id},
+                                                   {"kind", surface.form != nullptr ? "form" : "view"},
+                                                   {"title", surface.title},
+                                                   {"shown", surface.shown},
+                                                   {"controls", surface.form != nullptr ? form_controls(*surface.form) : JSONArray()}});
+                    }
+                }
+                TileWorkspace& workspace = m_window.workspace();
+                for (const std::string& id : workspace.tile_ids()) {
+                    const WorkbenchTile* tile = workspace.tile(id);
+                    if (tile == nullptr || (!only.empty() && only != "tile:" + id)) {
+                        continue;
+                    }
+                    surfaces.append(JSONObject{{"id", "tile:" + id}, {"kind", "tile"}, {"title", tile->title}, {"shown", !workspace.is_hidden(id)}, {"controls", tile_controls(*tile)}});
+                }
+                if (!only.empty() && surfaces.empty()) {
+                    return std::unexpected(CommandError{"unknown_surface", std::format("the window shows no controls '{}'", only), "ui.controls.list without a surface lists them"});
+                }
+                return JSONValue(JSONObject{{"surfaces", surfaces}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.controls.set",
+        .label = "Use a control",
+        .group = "Window",
+        .description = "Uses a control of ui.controls.list as the person does: sets a field of a form (a bool, a number, a choice's value, a text) or "
+                       "presses its button; on a tile toggles a quick control, steps it (\"inc\", \"dec\"), picks an option or view kind by index, "
+                       "or chooses an overflow menu entry. A disabled control is refused with the reason the window shows.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"surface", JSONObject{{"type", "string"}, {"description", "The surface (ui.controls.list)."}}},
+                                           {"control", JSONObject{{"type", "string"}, {"description", "The control's key (ui.controls.list)."}}},
+                                           {"value", JSONObject{{"description", "The new value; for steppers \"inc\" or \"dec\", for options and view kinds the index; "
+                                                                                "left out for buttons, toggles of tiles and menu entries."}}}},
+                                {"surface", "control"}),
+        .result = result_schema("{\"surface\", \"control\", \"value\"}: the control's value afterwards"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"surface", "inspector:view"}, {"control", "layer:helmet"}, {"value", true}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string surface(params["surface"].to_string());
+            const std::string key(params["control"].to_string());
+            const JSONValue value = params["value"];
+            return on_window([this, surface, key, value]() -> CommandOutcome {
+                if (surface == "steps" || surface == "rail") {
+                    if (!key.starts_with(surface == "steps" ? "step." : "rail.")) {
+                        return std::unexpected(CommandError{"unknown_control", std::format("'{}' has no control '{}'", surface, key), "ui.controls.list lists its controls"});
+                    }
+                    m_window.trigger(key);
+                    return JSONValue(JSONObject{{"surface", surface}, {"control", key}});
+                }
+                if (surface.starts_with("tile:")) {
+                    std::string region = key;
+                    const WorkbenchTile* tile = m_window.workspace().tile(surface.substr(5));
+                    if (tile != nullptr && key.ends_with(":kind")) {
+                        region += ":" + std::to_string(value.to_int(0));
+                    } else if (tile != nullptr && key.starts_with("qc:")) {
+                        const auto quick = std::ranges::find(tile->quick_controls, key.substr(key.rfind(':') + 1), &QuickControl::id);
+                        if (quick != tile->quick_controls.end() && quick->kind == QuickControl::Kind::Stepper) {
+                            region += ":" + std::string(value.to_string("inc"));
+                        } else if (quick != tile->quick_controls.end() && quick->kind == QuickControl::Kind::Choice) {
+                            region += ":opt:" + std::to_string(value.to_int(0));
+                        }
+                    }
+                    if (!m_window.workspace().use_control(region)) {
+                        return std::unexpected(CommandError{"unknown_control", std::format("the tile has no enabled control '{}'", key), "ui.controls.list lists the controls of each tile"});
+                    }
+                    return JSONValue(JSONObject{{"surface", surface}, {"control", key}});
+                }
+                const std::vector<FormSurface> surfaces = form_surfaces(m_window.window_layout().shell());
+                const auto found = std::ranges::find(surfaces, surface, &FormSurface::id);
+                if (found == surfaces.end() || found->form == nullptr) {
+                    return std::unexpected(CommandError{"unknown_surface", std::format("the window shows no form '{}'", surface), "ui.controls.list lists the surfaces"});
+                }
+                SettingsForm& form = *found->form;
+                const SettingField* field = form.field(key);
+                if (field == nullptr || field->hidden) {
+                    return std::unexpected(CommandError{"unknown_control", std::format("'{}' has no control '{}'", surface, key), "ui.controls.list lists its controls"});
+                }
+                if (!form.is_visible(key) || !form.is_enabled(key)) {
+                    const std::string reason = form.disabled_reason(key);
+                    return std::unexpected(CommandError{"disabled", std::format("'{}' takes no input now{}", field->label, reason.empty() ? std::string() : ": " + reason),
+                                                        reason.empty() ? std::string("ui.controls.list reports when it is enabled") : reason});
+                }
+                if (field->kind == SettingField::Kind::Action) {
+                    form.trigger(key);
+                    return JSONValue(JSONObject{{"surface", surface}, {"control", key}});
+                }
+                const std::optional<SettingValue> typed = setting_of_json(*field, value);
+                if (!typed) {
+                    return std::unexpected(CommandError{"invalid_value", std::format("'{}' ({}) takes no such value", field->label, field_kind_name(field->kind)),
+                                                        "a bool, a number or a string as the control's kind needs (ui.controls.list)"});
+                }
+                form.set_value(key, *typed);
+                const std::optional<SettingValue> now = form.value(key);
+                return JSONValue(JSONObject{{"surface", surface}, {"control", key}, {"value", now ? setting_json(*now) : JSONValue()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.wheel",
+        .label = "Turn the wheel",
+        .group = "Window",
+        .description = "Turns the mouse wheel (or scrolls the trackpad) over a part of the window as the person does: the side panel (\"side\"), an "
+                       "inspector section (\"inspector:<section>\"), a tile (\"tile:<id>\"), each at its centre, or a point (x, y). Negative notches "
+                       "scroll down. Tells whether a view took the wheel, so scripts check what scrolls and what keeps its place.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"target", JSONObject{{"type", "string"}, {"description", "\"side\", \"inspector\" (over a heading), \"inspector:<section>\" or \"tile:<id>\"; empty for x and y."}}},
+                                           {"x", JSONObject{{"type", "number"}, {"description", "Horizontal position in the window, logical units."}}},
+                                           {"y", JSONObject{{"type", "number"}, {"description", "Vertical position in the window, logical units."}}},
+                                           {"notches", JSONObject{{"type", "number"}, {"minimum", -20}, {"maximum", 20}, {"default", -1}, {"description", "Wheel notches; negative scrolls down."}}}}),
+        .result = result_schema("{\"target\", \"x\", \"y\", \"handled\", \"taken_by\" (container: what holds it scrolled; target: it used the wheel; none), \"rect\", \"rect_after\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"target", "inspector:playback"}, {"notches", -1}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string target(params["target"].to_string());
+            const double notches = params["notches"].to_double(-1.0);
+            const double givenX = params["x"].to_double(0.0);
+            const double givenY = params["y"].to_double(0.0);
+            return on_window([this, target, notches, givenX, givenY]() -> CommandOutcome {
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                const auto area_of = [this, &shell, &target, givenX, givenY]() -> std::optional<Rect> {
+                    if (target.empty()) {
+                        return Rect{givenX, givenY, 0.0, 0.0};
+                    }
+                    if (target == "side" || target == "inspector") {
+                        return shell.child_rect(target);
+                    }
+                    if (target.starts_with("inspector:")) {
+                        return shell.child_rect("section:" + target.substr(10));
+                    }
+                    if (target.starts_with("tile:")) {
+                        const std::optional<Rect> workspace = shell.child_rect("workspace");
+                        const std::optional<Rect> content = m_window.workspace().content_rect(target.substr(5));
+                        if (workspace && content) {
+                            return Rect{workspace->x + content->x, workspace->y + content->y, content->width, content->height};
+                        }
+                    }
+                    return std::nullopt;
+                };
+                const std::optional<Rect> area = area_of();
+                if (!area) {
+                    return std::unexpected(CommandError{"not_shown", std::format("'{}' is not shown in the window", target), "ui.controls.list and ui.tiles.list say what is shown"});
+                }
+                WheelEvent event;
+                event.x = area->x + area->width / 2.0;
+                event.y = area->y + area->height / 2.0;
+                if (target == "inspector") {
+                    // Over a heading or a row of the inspector, not over a section's own view
+                    std::vector<Rect> clients;
+                    for (const InspectorSection& section : shell.inspector_sections()) {
+                        if (const std::optional<Rect> client = shell.child_rect("section:" + section.id)) {
+                            clients.push_back(*client);
+                        }
+                    }
+                    for (double y = area->y + 4.0; y < area->bottom(); y += 4.0) {
+                        if (std::ranges::none_of(clients, [&](const Rect& client) { return client.contains(Point{event.x, y}); })) {
+                            event.y = y;
+                            break;
+                        }
+                    }
+                }
+                event.angle_delta_y = notches * 120.0;
+                const bool handled = m_window.root().handle_wheel(event);
+                // Who took the wheel: what holds the target scrolled it away, the target used it, or nothing moved
+                const std::optional<Rect> after = area_of();
+                const bool moved = !after || after->x != area->x || after->y != area->y;
+                const auto rect_json = [](const Rect& r) {
+                    return JSONArray{r.x, r.y, r.width, r.height};
+                };
+                JSONObject result{{"target", target}, {"x", event.x}, {"y", event.y}, {"handled", handled}, {"taken_by", moved ? "container" : handled ? "target"
+                                                                                                                                                       : "none"},
+                                  {"rect", rect_json(*area)}};
+                if (after) {
+                    result.insert("rect_after", rect_json(*after));
+                }
+                return JSONValue(result);
             });
         },
     });

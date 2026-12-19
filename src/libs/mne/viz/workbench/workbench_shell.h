@@ -566,6 +566,9 @@ public:
      */
     void set_steps(std::vector<WorkflowStep> steps);
 
+    /** @return The workflow steps in order. @since 3.0.0 */
+    [[nodiscard]] const std::vector<WorkflowStep>& steps() const;
+
     //=========================================================================================================
     /**
      * Sets the health chips.
@@ -732,6 +735,9 @@ public:
 
     /** @return The heading of the side panel the application shows; empty for none. @since 3.0.0 */
     [[nodiscard]] const std::string& side_panel_title() const;
+
+    /** @return The content of the side panel the application shows; nullptr for none. @since 3.0.0 */
+    [[nodiscard]] RenderSurfaceClient* side_panel_client() const;
 
     //=========================================================================================================
     /**
@@ -923,6 +929,17 @@ public:
      * @since 3.0.0
      */
     std::optional<Rect> region_rect(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @param[in] key   A child: "workspace", "side" (the side panel's content) or "section:<id>" (an inspector
+     *                  section's client), or "inspector": the inspector's scrolled area below its heading.
+     *
+     * @return The part of it shown, an inspector section's clipped to the inspector; none if it is not shown.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Rect> child_rect(const std::string& key);
 
     //=========================================================================================================
     /**
