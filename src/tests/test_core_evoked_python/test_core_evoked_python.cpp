@@ -29,7 +29,10 @@
  *
  * data/old_style-ave.fif (make_old_style_evoked_fixture.py) holds an older
  * layout: channel information inside the evoked block and one FIFF_EPOCH tag
- * per channel.
+ * per channel. data/old_pack-ave.fif (make_old_pack_evoked_fixture.py) holds
+ * the Elekta averager's: one FIFF_EPOCH tag per channel in Neuromag's 16-bit
+ * packing (FIFFT_OLD_PACK), on which MNE Inspect crashed (IN-001). Their
+ * expected values were generated with MNE-Python (mne.read_evokeds).
  *
  */
 
@@ -55,6 +58,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cmath>
 #include <format>
 #include <vector>
@@ -93,6 +97,7 @@ public:
     void conditionOrder_matchesPython();
     void dataSumsAreDistinct();
     void oldStyleEvoked_matchesPython();
+    void oldPackEvoked_matchesPython();
     void readSelectors_matchPython();
     void readsAndSavesByPath();
 };
@@ -288,6 +293,30 @@ void TestCoreEvokedPython::oldStyleEvoked_matchesPython()
                 std::format("abs sum {:.17g}", e.data.cwiseAbs().sum()));
 }
 
+void TestCoreEvokedPython::oldPackEvoked_matchesPython()
+{
+    // mne.read_evokeds(..., baseline=None, proj=False): offset + scale * short, times the channel's calibration
+    const EvokedSet set = read_evokeds(MNE_FIFF_EVOKED_DATA_DIR "/old_pack-ave.fif", {}, {}, false).value();
+    MNE_COMPARE(set.evoked.size(), std::size_t(2));
+    const std::array<double, 2> first = {41.885718503501266, 44.477614069357514};
+    const std::array<double, 2> last = {297.19633684353903, 86.025058418978};
+    const std::array<double, 2> sums = {8780.445383284008, 12176.069823616417};
+    const std::array<int, 2> naves = {26, 17};
+    for (std::size_t i = 0; i < set.evoked.size(); ++i) {
+        const Evoked& e = set.evoked[i];
+        MNE_COMPARE(e.nave, naves[i]);
+        MNE_COMPARE(e.aspect_kind, FIFFV_ASPECT_AVERAGE);
+        MNE_COMPARE(static_cast<int>(e.data.rows()), 4);
+        MNE_COMPARE(static_cast<int>(e.data.cols()), 20);
+        MNE_VERIFY(std::fabs(e.times[0] + 0.005f) < 1e-7f);
+        // The shorts are exact; offset and scale are floats, the calibration a float
+        MNE_VERIFY2(std::fabs(e.data(0, 0) - first[i]) < 1e-9 * std::fabs(first[i]), std::format("{:.17g}", e.data(0, 0)));
+        MNE_VERIFY2(std::fabs(e.data(3, 19) - last[i]) < 1e-9 * std::fabs(last[i]), std::format("{:.17g}", e.data(3, 19)));
+        MNE_VERIFY2(std::fabs(e.data.cwiseAbs().sum() - sums[i]) < 1e-9 * sums[i], std::format("abs sum {:.17g}", e.data.cwiseAbs().sum()));
+    }
+    MNE_COMPARE(set.evoked[1].comment, std::string("Test event 3"));
+}
+
 void TestCoreEvokedPython::readsAndSavesByPath()
 {
     mne::TemporaryDirectory dir;
@@ -332,4 +361,4 @@ void TestCoreEvokedPython::readsAndSavesByPath()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestCoreEvokedPython, MNE_TEST_DATA(conditions_matchPython), MNE_TEST(times_matchPython), MNE_TEST(conditionOrder_matchesPython), MNE_TEST(dataSumsAreDistinct), MNE_TEST(oldStyleEvoked_matchesPython), MNE_TEST(readSelectors_matchPython), MNE_TEST(readsAndSavesByPath))
+MNE_TEST_MAIN(TestCoreEvokedPython, MNE_TEST_DATA(conditions_matchPython), MNE_TEST(times_matchPython), MNE_TEST(conditionOrder_matchesPython), MNE_TEST(dataSumsAreDistinct), MNE_TEST(oldStyleEvoked_matchesPython), MNE_TEST(oldPackEvoked_matchesPython), MNE_TEST(readSelectors_matchPython), MNE_TEST(readsAndSavesByPath))

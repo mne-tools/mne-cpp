@@ -120,9 +120,11 @@
     },
     "test_core_evoked_python": {
       "generators": [
+        "src/tests/test_core_evoked_python/make_old_pack_evoked_fixture.py",
         "src/tests/test_core_evoked_python/make_old_style_evoked_fixture.py"
       ],
       "fixtures": {
+        "src/tests/test_core_evoked_python/data/old_pack-ave.fif": "f63a8aa4113bfe5412d5d9f61dc9063668dadf50d19548a680a9a91c6be33ec8",
         "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },

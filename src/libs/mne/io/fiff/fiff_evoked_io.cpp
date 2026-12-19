@@ -17,6 +17,7 @@
 
 #include "fiff_evoked_io.h"
 
+#include "fiff_dir_entry.h"
 #include "fiff_dir_node.h"
 #include "fiff_evoked_file.h"
 #include "fiff_stream.h"
@@ -34,6 +35,7 @@
 #include <format>
 #include <memory>
 #include <numeric>
+#include <optional>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -44,6 +46,80 @@
 
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** @return The integer of a tag; nothing for a missing tag or one of another type. */
+std::optional<std::int32_t> int_of(const std::optional<FIFFTag>& tag)
+{
+    if (!tag || tag->size() < sizeof(std::int32_t)) {
+        return std::nullopt;
+    }
+    const std::int32_t* value = tag->to_int();
+    return value ? std::optional<std::int32_t>(*value) : std::nullopt;
+}
+
+/** @return The float of a tag; nothing for a missing tag or one of another type. */
+std::optional<float> float_of(const std::optional<FIFFTag>& tag)
+{
+    if (!tag || tag->size() < sizeof(float)) {
+        return std::nullopt;
+    }
+    const float* value = tag->to_float();
+    return value ? std::optional<float>(*value) : std::nullopt;
+}
+
+/** @return The values of a vector tag of type T as doubles. */
+template<typename T>
+RowVectorXd values_of(const FIFFTag& tag)
+{
+    return Map<const Matrix<T, 1, Dynamic>>(reinterpret_cast<const T*>(tag.data()), static_cast<Index>(tag.size() / sizeof(T))).template cast<double>();
+}
+
+/**
+ * The samples of one channel in an old style epoch tag, as MNE-Python's read_tag decodes them: floats, doubles,
+ * integers, shorts, or Neuromag's 16-bit packing (FIFFT_OLD_PACK: offset and scale, then shorts, as the Elekta
+ * averager writes them).
+ *
+ * @return The samples; nothing for a tag of another type.
+ */
+std::optional<RowVectorXd> channel_of(const FIFFTag& tag)
+{
+    if (tag.is_matrix() || tag.data() == nullptr) {
+        return std::nullopt;
+    }
+    switch (tag.data_type()) {
+        case FIFFT_FLOAT:
+            return values_of<float>(tag);
+        case FIFFT_DOUBLE:
+            return values_of<double>(tag);
+        case FIFFT_INT:
+            return values_of<std::int32_t>(tag);
+        case FIFFT_SHORT:
+        case FIFFT_DAU_PACK16:
+            return values_of<std::int16_t>(tag);
+        case FIFFT_OLD_PACK: {
+            if (tag.size() < 2 * sizeof(float)) {
+                return std::nullopt;
+            }
+            const auto* header = reinterpret_cast<const float*>(tag.data());
+            const auto offset = static_cast<double>(header[0]);
+            const auto scale = static_cast<double>(header[1]);
+            const Index n = static_cast<Index>((tag.size() - 2 * sizeof(float)) / sizeof(std::int16_t));
+            const Map<const Matrix<std::int16_t, 1, Dynamic>> packed(reinterpret_cast<const std::int16_t*>(tag.data() + 2 * sizeof(float)), n);
+            return (packed.cast<double>().array() * scale + offset).matrix().eval();
+        }
+        default:
+            return std::nullopt;
+    }
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -175,10 +251,13 @@ Expected<int> FIFFEvokedFile::find(const Evoked::Condition& condition, fiff_int_
 
 Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline, bool proj)
 {
+    if (set < 0 || set >= std::ssize(m_sets)) {
+        return fail(ErrorCode::NotFound, "No evoked data set {} in {}", set, m_file);
+    }
     Info evokedInfo = this->info;
     const std::string& file = m_file;
     Evoked p_Evoked;
-    std::shared_ptr<FIFFDirNode> my_evoked = m_sets[set];
+    std::shared_ptr<FIFFDirNode> my_evoked = m_sets[static_cast<std::size_t>(set)];
 
     //
     //   Identify the aspects
@@ -194,42 +273,72 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
     const std::shared_ptr<FIFFDirNode>& my_aspect = aspects[0];
 
     //
-    //   Now find the data in the evoked block
+    //   Now find the data in the evoked block; a tag of another type than FIFF prescribes makes the file invalid
     //
+    const auto invalid = [&file, set](std::string_view what) {
+        return fail(ErrorCode::Format, "Invalid {} in evoked data set {} of {}", what, set, file);
+    };
     fiff_int_t nchan = 0;
     float sfreq = -1.0f;
     std::vector<ChannelInfo> chs;
-    fiff_int_t tag_kind, pos, first = 0, last = 0;
-    std::optional<FIFFTag> t_pTag;
+    std::optional<fiff_int_t> first;
+    std::optional<fiff_int_t> last;
+    std::optional<float> firstTime;
+    std::optional<fiff_int_t> samples;
     std::string comment;
-    std::int32_t k;
-    for (k = 0; k < my_evoked->nent(); ++k) {
-        tag_kind = my_evoked->dir[k].kind;
-        pos = my_evoked->dir[k].pos;
-        switch (tag_kind) {
+    std::int32_t k = 0;
+    for (const FIFFDirEntry& entry : my_evoked->dir) {
+        switch (entry.kind) {
             case FIFF_COMMENT:
-                t_pTag = m_stream.read_tag(pos);
-                comment = t_pTag->to_string();
+                if (const std::optional<FIFFTag> tag = m_stream.read_tag(entry.pos)) {
+                    comment = tag->to_string();
+                }
                 break;
             case FIFF_FIRST_SAMPLE:
-                t_pTag = m_stream.read_tag(pos);
-                first = *t_pTag->to_int();
+                if (first = int_of(m_stream.read_tag(entry.pos)); !first) {
+                    return invalid("first sample");
+                }
                 break;
             case FIFF_LAST_SAMPLE:
-                t_pTag = m_stream.read_tag(pos);
-                last = *t_pTag->to_int();
+                if (last = int_of(m_stream.read_tag(entry.pos)); !last) {
+                    return invalid("last sample");
+                }
                 break;
-            case FIFF_NCHAN:
-                t_pTag = m_stream.read_tag(pos);
-                nchan = *t_pTag->to_int();
+            case FIFF_FIRST_TIME:
+                if (firstTime = float_of(m_stream.read_tag(entry.pos)); !firstTime) {
+                    return invalid("first time");
+                }
                 break;
-            case FIFF_SFREQ:
-                t_pTag = m_stream.read_tag(pos);
-                sfreq = *t_pTag->to_float();
+            case FIFF_NO_SAMPLES:
+                if (samples = int_of(m_stream.read_tag(entry.pos)); !samples) {
+                    return invalid("number of samples");
+                }
                 break;
-            case FIFF_CH_INFO:
-                t_pTag = m_stream.read_tag(pos);
-                chs.push_back(t_pTag->to_ch_info());
+            case FIFF_NCHAN: {
+                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                if (!value || *value < 0) {
+                    return invalid("number of channels");
+                }
+                nchan = *value;
+                break;
+            }
+            case FIFF_SFREQ: {
+                const std::optional<float> value = float_of(m_stream.read_tag(entry.pos));
+                if (!value) {
+                    return invalid("sampling frequency");
+                }
+                sfreq = *value;
+                break;
+            }
+            case FIFF_CH_INFO: {
+                const std::optional<FIFFTag> tag = m_stream.read_tag(entry.pos);
+                if (!tag || tag->data_type() != FIFFT_CH_INFO_STRUCT || tag->size() < static_cast<std::size_t>(FIFFTag::ch_info_struct_size)) {
+                    return invalid("channel information");
+                }
+                chs.push_back(tag->to_ch_info());
+                break;
+            }
+            default:
                 break;
         }
     }
@@ -248,13 +357,39 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
         }
         evokedInfo.chs = chs;
         evokedInfo.nchan = nchan;
+        evokedInfo.ch_names.clear();
+        for (const ChannelInfo& ch : chs) {
+            evokedInfo.ch_names.push_back(ch.ch_name);
+        }
         Log::info("\tFound channel information in evoked data. nchan = {}\n", nchan);
         if (sfreq > 0.0f)
             evokedInfo.sfreq = sfreq;
     }
-    std::int32_t nsamp = last - first + 1;
+    if (!(evokedInfo.sfreq > 0.0f) || !std::isfinite(evokedInfo.sfreq)) {
+        return invalid("sampling frequency");
+    }
+    if (evokedInfo.nchan != std::ssize(evokedInfo.chs)) {
+        return fail(ErrorCode::Format, "{} channels but {} channel definitions in {}", evokedInfo.nchan, evokedInfo.chs.size(), file);
+    }
+    // The time axis as MNE-Python takes it: from the first time and the number of samples if the file has them,
+    // else from the first and last sample
+    if (firstTime && samples) {
+        if (*samples <= 0 || !std::isfinite(*firstTime)) {
+            return invalid("time axis");
+        }
+        if (!first) {
+            first = static_cast<fiff_int_t>(std::lround(static_cast<double>(*firstTime) * static_cast<double>(evokedInfo.sfreq)));
+        }
+        last = *first + *samples - 1;
+    } else if (!first || !last) {
+        return invalid("time axis");
+    }
+    const std::int64_t nsamp = static_cast<std::int64_t>(*last) - static_cast<std::int64_t>(*first) + 1;
+    if (nsamp <= 0) {
+        return invalid("time axis");
+    }
     Log::info("\tFound the data of interest:\n");
-    Log::info("\t\tt = {:10.2f} ... {:10.2f} ms ({})\n", 1000 * static_cast<float>(first) / evokedInfo.sfreq, 1000 * static_cast<float>(last) / evokedInfo.sfreq, comment);
+    Log::info("\t\tt = {:10.2f} ... {:10.2f} ms ({})\n", 1000 * static_cast<float>(*first) / evokedInfo.sfreq, 1000 * static_cast<float>(*last) / evokedInfo.sfreq, comment);
     if (evokedInfo.comps.size() > 0)
         Log::info("\t\t{} CTF compensation matrices available\n", evokedInfo.comps.size());
 
@@ -264,26 +399,38 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
     fiff_int_t aspect_kind = -1;
     fiff_int_t nave = -1;
     std::vector<FIFFTag> epoch;
-    for (k = 0; k < my_aspect->nent(); ++k) {
-        tag_kind = my_aspect->dir[k].kind;
-        pos = my_aspect->dir[k].pos;
-
-        switch (tag_kind) {
+    for (const FIFFDirEntry& entry : my_aspect->dir) {
+        switch (entry.kind) {
             case FIFF_COMMENT:
-                t_pTag = m_stream.read_tag(pos);
-                comment = t_pTag->to_string();
+                if (const std::optional<FIFFTag> tag = m_stream.read_tag(entry.pos)) {
+                    comment = tag->to_string();
+                }
                 break;
-            case FIFF_ASPECT_KIND:
-                t_pTag = m_stream.read_tag(pos);
-                aspect_kind = *t_pTag->to_int();
+            case FIFF_ASPECT_KIND: {
+                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                if (!value) {
+                    return invalid("aspect kind");
+                }
+                aspect_kind = *value;
                 break;
-            case FIFF_NAVE:
-                t_pTag = m_stream.read_tag(pos);
-                nave = *t_pTag->to_int();
+            }
+            case FIFF_NAVE: {
+                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                if (!value) {
+                    return invalid("number of averages");
+                }
+                nave = *value;
                 break;
-            case FIFF_EPOCH:
-                t_pTag = m_stream.read_tag(pos);
-                epoch.push_back(std::move(*t_pTag));
+            }
+            case FIFF_EPOCH: {
+                std::optional<FIFFTag> tag = m_stream.read_tag(entry.pos);
+                if (!tag) {
+                    return invalid("epoch");
+                }
+                epoch.push_back(std::move(*tag));
+                break;
+            }
+            default:
                 break;
         }
     }
@@ -292,15 +439,18 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
     Log::info("\t\tnave = {} - aspect type = {}\n", nave, aspect_kind);
 
     std::int32_t nepoch = static_cast<int>(epoch.size());
-    if (nepoch != 1 && nepoch != evokedInfo.nchan) {
+    if (nepoch == 0 || (nepoch != 1 && nepoch != evokedInfo.nchan)) {
         return fail(ErrorCode::Format, "{} epoch tags for {} channels in {}", nepoch, evokedInfo.nchan, file);
     }
     MatrixXd all_data;
-    if (nepoch == 1) {
+    if (nepoch == 1 && epoch[0].is_matrix()) {
         //
-        //   Only one epoch
+        //   Only one epoch: a matrix of times x channels
         //
         all_data = epoch[0].to_float_matrix().cast<double>();
+        if (all_data.size() == 0) {
+            return invalid("epoch");
+        }
         all_data.transposeInPlace();
         //
         //   May need a transpose if the number of channels is one
@@ -311,14 +461,21 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
         //
         //   Put the old style epochs together: one channel per tag
         //
-        all_data.resize(nepoch, static_cast<int>(epoch[0].size() / sizeof(float)));
         for (k = 0; k < nepoch; ++k) {
-            const int n = static_cast<int>(epoch[k].size() / sizeof(float));
-            if (n != all_data.cols()) {
-                return fail(ErrorCode::Format, "Old style epochs of lengths {} and {} in {}", n, all_data.cols(), file);
+            const std::optional<RowVectorXd> channel = channel_of(epoch[static_cast<std::size_t>(k)]);
+            if (!channel) {
+                return invalid("epoch");
             }
-            all_data.row(k) = Map<const RowVectorXf>(epoch[k].to_float(), n).cast<double>();
+            if (k == 0) {
+                all_data.resize(nepoch, channel->size());
+            } else if (channel->size() != all_data.cols()) {
+                return fail(ErrorCode::Format, "Old style epochs of lengths {} and {} in {}", channel->size(), all_data.cols(), file);
+            }
+            all_data.row(k) = *channel;
         }
+    }
+    if (all_data.rows() != evokedInfo.nchan) {
+        return fail(ErrorCode::Format, "{} channels of data instead of {} in {}", all_data.rows(), evokedInfo.nchan, file);
     }
     if (all_data.cols() != nsamp) {
         return fail(ErrorCode::Format, "{} samples instead of {} in {}", all_data.cols(), nsamp, file);
@@ -340,9 +497,9 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
 
     all_data = cals * all_data;
 
-    RowVectorXf times = RowVectorXf(last - first + 1);
+    RowVectorXf times = RowVectorXf(nsamp);
     for (k = 0; k < times.size(); ++k)
-        times[k] = static_cast<float>(first + k) / evokedInfo.sfreq;
+        times[k] = firstTime && samples ? *firstTime + static_cast<float>(k) / evokedInfo.sfreq : static_cast<float>(*first + k) / evokedInfo.sfreq;
 
     //
     // Set up projection
@@ -375,8 +532,8 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
     p_Evoked.info = evokedInfo;
     p_Evoked.nave = nave;
     p_Evoked.aspect_kind = aspect_kind;
-    p_Evoked.first = first;
-    p_Evoked.last = last;
+    p_Evoked.first = *first;
+    p_Evoked.last = *last;
     p_Evoked.comment = std::move(comment);
     p_Evoked.times = times;
     p_Evoked.data = all_data;

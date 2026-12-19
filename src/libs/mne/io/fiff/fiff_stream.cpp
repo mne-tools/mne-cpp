@@ -311,23 +311,27 @@ bool FIFFStream::get_evoked_entries(const std::vector<std::shared_ptr<FIFFDirNod
     std::optional<FIFFTag> t_pTag;
     std::int32_t k = 0;
 
+    // One comment and one aspect kind per data set, so that their indices are those of the sets
     for (const std::shared_ptr<FIFFDirNode>& ev : evoked_node) {
+        std::string comment = "No comment";
         for (const FIFFDirEntry& entry : ev->dir) {
             if (entry.kind == FIFF_COMMENT) {
-                t_pTag = this->read_tag(entry.pos);
-                comments.push_back(t_pTag->to_string());
+                if (t_pTag = this->read_tag(entry.pos); t_pTag) {
+                    comment = t_pTag->to_string();
+                }
             }
         }
+        fiff_int_t aspectKind = -1;
         const std::vector<std::shared_ptr<FIFFDirNode>> aspects = ev->dir_tree_find(FIFFB_ASPECT);
-        if (aspects.empty()) {
-            continue;
-        }
-        for (const FIFFDirEntry& entry : aspects.front()->dir) {
-            if (entry.kind == FIFF_ASPECT_KIND) {
-                t_pTag = this->read_tag(entry.pos);
-                aspect_kinds.push_back(*t_pTag->to_int());
+        for (std::size_t i = 0; !aspects.empty() && i < aspects.front()->dir.size(); ++i) {
+            if (aspects.front()->dir[i].kind == FIFF_ASPECT_KIND) {
+                t_pTag = this->read_tag(aspects.front()->dir[i].pos);
+                const std::int32_t* kind = t_pTag && t_pTag->size() >= sizeof(std::int32_t) ? t_pTag->to_int() : nullptr;
+                aspectKind = kind ? *kind : -1;
             }
         }
+        comments.push_back(std::move(comment));
+        aspect_kinds.push_back(aspectKind);
     }
 
     if (comments.size() != aspect_kinds.size() || comments.empty()) {
