@@ -10,7 +10,8 @@
  * @brief    The window of MNE Digitize without a toolkit (T25.2): the welcome screen, the simulated digitizer, the
  *           steps following the digitization, undo and redo of points through edit.undo and edit.redo, the chrome
  *           (steps, points selected, rail, theme), the views and the head drawn, the session saved and opened, and the
- *           screenshots of ui.screenshot (written to MNE_CPP_FIGURE_DIR when it is set).
+ *           screenshots of ui.screenshot (written to MNE_CPP_FIGURE_DIR when it is set); the Save step without the
+ *           fiducials says why instead of asking for a file.
  */
 
 //=============================================================================================================
@@ -39,6 +40,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -322,6 +324,11 @@ public:
         MNE_VERIFY(application.run("digitize.clear").has_value());
         settle(frame);
         MNE_VERIFY(!window.inspect()["tiles_shown"].to_bool(true));
+        // Save without the LPA, nasion and RPA says why instead of asking for a file
+        MNE_VERIFY(window.chrome_command("step.save"));
+        settle(frame);
+        const std::vector<std::string> toasts = frame.shell().toast_titles();
+        MNE_VERIFY(std::ranges::find(toasts, std::string("Nothing to save yet")) != toasts.end());
         MNE_VERIFY(window.chrome_command("welcome.preset.polhemus"));
         MNE_VERIFY(window.chrome_command("step.connect"));
         MNE_VERIFY(window.chrome_command("welcome.recent.0"));

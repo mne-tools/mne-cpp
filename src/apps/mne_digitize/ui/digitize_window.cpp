@@ -279,6 +279,11 @@ bool DigitizeWindow::chrome_command(const std::string& command)
         return true;
     }
     if (command == "step.save") {
+        // Without the LPA, nasion and RPA there is no head frame to write in: say so instead of asking for a file
+        if (!m_session.digitization().reference_to_head()) {
+            m_frame.notify("Nothing to save yet", "Take the LPA, nasion and RPA first: they define the head frame the points are written in.", StatusSeverity::Info);
+            return true;
+        }
         m_frame.trigger("digitize.save");
         return true;
     }
