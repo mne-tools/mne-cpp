@@ -44,6 +44,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -90,9 +91,9 @@ struct AnalyzeViewState
     std::string hemisphere = "both";                                                       /**< "both", "lh" or "rh". */
     std::string preset = "lateral";                                                        /**< "lateral", "medial", "dorsal", "ventral", "rostral" or "caudal". */
     double time = 0.0;                                                                     /**< Time shown, in seconds. */
-    bool auto_thresholds = true;                                                           /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
-    std::array<double, 3> thresholds{0, 0, 0};                                             /**< Colour thresholds of the estimate: lower, middle, upper. */
-    std::string colormap = "hot";                                                          /**< The colour map of the estimate, a name of viz::colormap_names(). */
+    bool auto_thresholds = true;                                                           /**< Thresholds at the 96th, 97.5th and 99.95th percentile of the estimate (of |estimate| for a two-sided map), as MNE-Python's clim "auto". */
+    std::array<double, 3> thresholds{0, 0, 0};                                             /**< Colour thresholds of the estimate: lower, middle, upper; of |estimate| for a two-sided map (MNE-Python's pos_lims). */
+    std::string colormap = "auto";                                                         /**< The colour map of the estimate, a name of viz::colormap_names() or "auto": "mne" for a signed estimate, else "hot", as MNE-Python's colormap="auto" (since 3.0.0). */
     std::map<std::string, bool> layers;                                                    /**< Shown layers by name (analyze_layer_names()). */
     std::array<double, 3> crosshair{0, 0, 0};                                              /**< MRI crosshair in surface RAS, metres. */
     int condition = 0;                                                                     /**< Condition of the evoked responses shown. */
@@ -705,6 +706,14 @@ public:
     [[nodiscard]] std::array<double, 3> effective_thresholds() const;
 
     /**
+     * @return The colour map the estimate is drawn with: the view's, or for "auto" the one of MNE-Python's
+     *         colormap="auto": "mne" (two-sided) when the estimate has a negative value, else "hot".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string shown_colormap() const;
+
+    /**
      * Computes the functional connectivity of the label time courses of the Labels step (the first mode of each label)
      * with mne_connectivity, as a network whose nodes lie at the centroids of the labels on the white matter surface
      * (MRI surface RAS); listeners hear Labels.
@@ -856,7 +865,7 @@ private:
     int m_nextFile = 1;
     std::map<int, std::function<void(Change)>> m_listeners;
     int m_nextListener = 1;
-    mutable std::optional<std::pair<const double*, std::array<double, 3>>> m_autoThresholds; // the automatic thresholds of the estimate's data
+    mutable std::optional<std::tuple<const double*, bool, std::array<double, 3>>> m_autoThresholds; // the automatic thresholds of the estimate's data, one- or two-sided
     mutable std::shared_ptr<const MRIVolume> m_t1;
     mutable std::filesystem::path m_t1Path;
     std::vector<std::pair<std::weak_ptr<const AnalyzeFileContent>, std::shared_ptr<const ELoretaWeights>>> m_eloreta;

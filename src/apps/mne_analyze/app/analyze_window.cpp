@@ -2109,8 +2109,12 @@ void AnalyzeWindow::update_inspector()
             }
         }
         const std::array<double, 3> limits = m_session.effective_thresholds();
-        section.rows.push_back(InspectorRow{m_session.view().auto_thresholds ? "Thresholds (auto)" : "Thresholds", std::format("{:.2f} / {:.2f} / {:.2f}", limits[0], limits[1], limits[2]),
-                                            StatusSeverity::Neutral, true, -1.0});
+        // A two-sided map takes the thresholds on either side of zero (MNE-Python's pos_lims)
+        const std::string shownMap = m_session.shown_colormap();
+        const char* sign = viz::is_two_sided_colormap(shownMap) ? "\xC2\xB1" : "";
+        section.rows.push_back(InspectorRow{"Colour map", m_session.view().colormap == "auto" ? std::format("{} (auto)", shownMap) : shownMap, StatusSeverity::Neutral, false, -1.0});
+        section.rows.push_back(InspectorRow{m_session.view().auto_thresholds ? "Thresholds (auto)" : "Thresholds",
+                                            std::format("{}{:.2f} / {}{:.2f} / {}{:.2f}", sign, limits[0], sign, limits[1], sign, limits[2]), StatusSeverity::Neutral, true, -1.0});
         sections.push_back(std::move(section));
     }
     // Playback of the estimate's (or the evoked responses') time course, with its timeline

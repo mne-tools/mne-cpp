@@ -70,6 +70,7 @@ set(SOURCES
   figures/scene_figure.cpp
   figures/sensor_layout.cpp
   figures/sensor_layout_figure.cpp
+  figures/source_colormap.cpp
   figures/spectrum_figure.cpp
   figures/spline_plot.cpp
   figures/svg_renderer.cpp
@@ -207,6 +208,7 @@ set(HEADERS
   figures/scene_figure.h
   figures/sensor_layout.h
   figures/sensor_layout_figure.h
+  figures/source_colormap.h
   figures/spectrum_figure.h
   figures/spline_plot.h
   figures/style.h

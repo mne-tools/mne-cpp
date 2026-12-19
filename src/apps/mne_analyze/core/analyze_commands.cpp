@@ -68,6 +68,14 @@ JSONObject enum_schema(const std::vector<std::string>& values, const std::string
     return schema;
 }
 
+/** @return "auto" and the colour maps of mne_viz: the maps a source estimate can be drawn with. */
+std::vector<std::string> source_colormap_names()
+{
+    std::vector<std::string> names{"auto"};
+    names.insert(names.end(), viz::colormap_names().begin(), viz::colormap_names().end());
+    return names;
+}
+
 CommandError error_of(const Error& error, std::string hint = {})
 {
     const std::string code = error.code == ErrorCode::NotFound ? "not_found" : (error.code == ErrorCode::InvalidArgument ? "invalid_params" : (error.code == ErrorCode::Io ? "io_error" : "failed"));
@@ -790,7 +798,8 @@ void AnalyzeCommands::register_view_commands()
     add_view(CommandEntry{.id = "analyze.view.thresholds",
                           .label = "Colour thresholds",
                           .description = "Sets the thresholds of the estimate's colours (lower, middle, upper), or makes them automatic: the 96th, 97.5th and "
-                                         "99.95th percentile of |estimate|, as MNE-Python's clim='auto'.",
+                                         "99.95th percentile of the estimate, as MNE-Python's clim='auto'. With a two-sided colour map they are those of "
+                                         "|estimate| (pos_lims): -upper to upper spans the map, between -lower and lower is transparent.",
                           .kind = CommandKind::Command,
                           .params = object_schema(JSONObject{{"auto", JSONObject{{"type", "boolean"}, {"default", false}, {"description", "Automatic thresholds."}}},
                                                              {"min", JSONObject{{"type", "number"}, {"minimum", 0.0}, {"default", 0.0}, {"description", "Lower threshold."}}},
@@ -815,11 +824,13 @@ void AnalyzeCommands::register_view_commands()
     add_view(CommandEntry{.id = "analyze.view.colormap",
                           .label = "Colour map",
                           .menu_path = "View/Colour Map",
-                          .description = "The colour map of the source estimate: every map of mne_viz by matplotlib's name, MNE-Python's first (hot, "
-                                         "mne, RdBu_r, coolwarm, viridis, magma, inferno, plasma, cividis, Reds and Blues), then jet, bone, cool, "
-                                         "viridis_r and MNE-C's red_blue, hot_negative_1 and hot_negative_2.",
+                          .description = "The colour map of the source estimate: auto (MNE-Python's colormap='auto': the two-sided mne for an estimate "
+                                         "with negative values such as pick_ori normal, else hot), or every map of mne_viz by matplotlib's name, "
+                                         "MNE-Python's first (hot, mne, RdBu_r, coolwarm, viridis, magma, inferno, plasma, cividis, Reds and Blues), then "
+                                         "jet, bone, cool, viridis_r and MNE-C's red_blue, hot_negative_1 and hot_negative_2. The two-sided maps (mne, "
+                                         "RdBu_r, coolwarm, red_blue) colour the sign; the others colour the values from the lower threshold up.",
                           .kind = CommandKind::Command,
-                          .params = object_schema(JSONObject{{"colormap", enum_schema(viz::colormap_names(), "The colour map.")}}, {"colormap"}),
+                          .params = object_schema(JSONObject{{"colormap", enum_schema(source_colormap_names(), "The colour map.")}}, {"colormap"}),
                           .ui_hints = JSONObject{{"colormap", JSONObject{{"widget", "colormap"}}}},
                           .examples = {JSONObject{{"colormap", "mne"}}, JSONObject{{"colormap", "RdBu_r"}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
@@ -1056,12 +1067,16 @@ void AnalyzeCommands::register_view_commands()
         .description = "What the views show: surface, hemispheres, direction, time, thresholds in effect, colour map, layers, condition and crosshair.",
         .kind = CommandKind::Status,
         .params = object_schema(),
-        .result = result_schema("{\"surface\", \"hemisphere\", \"preset\", \"time\", \"thresholds\", \"colormap\", \"layers\", \"crosshair\", \"condition\"}"),
+        .result = result_schema("{\"surface\", \"hemisphere\", \"preset\", \"time\", \"thresholds\", \"thresholds_in_effect\", \"colormap\", \"colormap_shown\" (auto resolved), "
+                                "\"two_sided\", \"layers\", \"crosshair\", \"condition\"}"),
         .effects = EffectObserve,
         .handler = [this](const JSONObject&) -> CommandOutcome {
             JSONObject state = m_session.view().to_json();
             const std::array<double, 3> limits = m_session.effective_thresholds();
             state.insert("thresholds_in_effect", JSONArray{limits[0], limits[1], limits[2]});
+            const std::string shown = m_session.shown_colormap();
+            state.insert("colormap_shown", shown);
+            state.insert("two_sided", viz::is_two_sided_colormap(shown));
             state.insert("surface_label", surface_label(m_session.view().surface));
             return JSONValue(state);
         },

@@ -15,9 +15,10 @@
  * @ref mne::viz::MeshInterpolation, and for any given time index multiplies the
  * two to obtain a per-vertex activation vector.
  *
- * The vector is then mapped through a configurable colormap (Hot,
- * Jet, MNE) with adjustable normalisation thresholds (fmin, fmid,
- * fmax) and the resulting ABGR bytes are written into the
+ * The vector is then mapped as MNE-Python's plot_source_estimates maps it
+ * (mne::viz::source_color()): a signed estimate two-sided, magnitudes
+ * one-sided, with the thresholds (fmin, fmid, fmax) of its clim, and the
+ * resulting ABGR bytes are written into the
  * secondary colour slot of the target @ref mne::viz::BrainSurface &mdash; the
  * renderer simply switches @ref mne::viz::VisualizationMode to
  * @c ModeSourceEstimate and the cortex lights up without any
@@ -127,9 +128,12 @@ public:
 
     //=========================================================================================================
     /**
-     * Set the colormap to use for visualization.
+     * Set the colormap to use for visualization. A two-sided map (mne::viz::is_two_sided_colormap()) colours the
+     * sign of the values, its thresholds those of |value|; a one-sided one colours the values from the lower
+     * threshold up.
      *
-     * @param[in] name       Colormap name ("hot", "jet", "viridis", "cool", "red_blue").
+     * @param[in] name       A name of mne::viz::colormap_names(), or "auto" (the default): "mne" for an estimate with a
+     *                       negative value, else "hot", as MNE-Python's colormap="auto".
      */
     void setColormap(const std::string& name);
 
@@ -137,7 +141,7 @@ public:
     /**
      * Get the current colormap name.
      *
-     * @return The colormap name.
+     * @return The colormap name, "auto" included.
      */
     std::string colormap() const
     {
@@ -146,11 +150,20 @@ public:
 
     //=========================================================================================================
     /**
-     * Set threshold values for normalization.
-     * Values below min are transparent, values above max are clamped.
+     * @return The colour map the estimate is drawn with: colormap(), with "auto" chosen by the sign of the data.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string shownColormap() const;
+
+    //=========================================================================================================
+    /**
+     * Set the thresholds, MNE-Python's clim: values (|values| for a two-sided map) below min are transparent,
+     * opaque from mid on, which takes the middle of the map (of each half of a two-sided one), and those above max
+     * take the colour of its end.
      *
      * @param[in] min        Minimum threshold.
-     * @param[in] mid        Mid-point threshold (used for some colormaps).
+     * @param[in] mid        Mid-point threshold.
      * @param[in] max        Maximum threshold.
      */
     void setThresholds(float min, float mid, float max);
@@ -209,7 +222,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Get the data range (min/max values) across all time points for auto-thresholding.
+     * Get the range of the magnitudes (|value|) across all time points.
      *
      * @param[out] minVal    Minimum data value.
      * @param[out] maxVal    Maximum data value.
@@ -236,7 +249,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Update thresholds based on loaded data range.
+     * Sets the thresholds as MNE-Python's clim="auto": the 96th, 97.5th and 99.95th percentile of the data of both
+     * hemispheres, of |data| for a two-sided map.
      */
     void updateThresholdsFromData();
 
@@ -273,25 +287,15 @@ public:
     Eigen::VectorXd sourceDataColumn(int timeIndex) const;
 
 private:
-    //=========================================================================================================
-    /**
-     * Convert a normalized value [0,1] to a color using the current colormap.
-     *
-     * @param[in] value      Normalized value in [0,1].
-     * @param[in] alpha      Alpha value for the color.
-     * @return Packed ABGR color.
-     */
-    uint32_t valueToColor(double value, uint8_t alpha = 255) const;
-
     mne::SourceEstimate m_stcLh; /**< Left hemisphere source estimate. */
     mne::SourceEstimate m_stcRh; /**< Right hemisphere source estimate. */
     bool m_hasLh = false;        /**< Flag indicating LH data loaded. */
     bool m_hasRh = false;        /**< Flag indicating RH data loaded. */
 
-    std::string m_colormap = "hot"; /**< Current colormap name. */
-    float m_threshMin = 0.0f;       /**< Minimum threshold. */
-    float m_threshMid = 0.5f;       /**< Mid threshold. */
-    float m_threshMax = 1.0f;       /**< Maximum threshold. */
+    std::string m_colormap = "auto"; /**< Current colormap name. */
+    float m_threshMin = 0.0f;        /**< Minimum threshold. */
+    float m_threshMid = 0.5f;        /**< Mid threshold. */
+    float m_threshMax = 1.0f;        /**< Maximum threshold. */
 
     std::shared_ptr<Eigen::SparseMatrix<float>> m_interpolationMatLh; /**< LH interpolation matrix. */
     std::shared_ptr<Eigen::SparseMatrix<float>> m_interpolationMatRh; /**< RH interpolation matrix. */

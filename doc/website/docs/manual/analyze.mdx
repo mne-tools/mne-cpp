@@ -130,7 +130,7 @@ command:
 | BEM layers | `analyze.view.bem_layer`, `analyze.view.bem_color` | Head, outer skull and inner skull each on its own; each layer in its colour or all in one fixed colour |
 | Sensors and digitizer points | `analyze.view.sensors`, `analyze.view.digitizer` | MEG and EEG sensors; cardinal points, HPI coils, EEG electrodes and extra head shape points |
 | Sensor field | `analyze.view.field` | The MEG field on the helmet or the scalp, the EEG field on the scalp, with the 21 contour lines of MNE-Python or without |
-| Colour map | `analyze.view.colormap` | Every colour map of `mne_viz` (`colormap_names()`), the maps of MNE-Python's figures first |
+| Colour map | `analyze.view.colormap` | `auto` (MNE-Python's `colormap="auto"`: the two-sided `mne` for a signed estimate, else `hot`) or every colour map of `mne_viz` (`colormap_names()`), the maps of MNE-Python's figures first |
 | Playback | `analyze.view.playback` | Play and pause, speed 0.25 to 4, real time or 30 samples a second, loop |
 | Several estimates | `analyze.results.show_estimate` | The opened `.stc` files |
 | Several views | `analyze.view.views`, `analyze.view.viewport` | 1 to 4 views of the brain tile, each with its own camera and direction |
@@ -144,6 +144,16 @@ matplotlib's table (`cmap(k / 255, bytes=True)`, checked for every colour) and i
 which is matplotlib's colour at that value, so a colour changes smoothly with the value. `mne` is
 `mne.viz.utils.mne_analyze_colormap` with the limits 0.3, 0.9 and 1.0 of the field maps. MNE-C's `red_blue`,
 `hot_negative_1` and `hot_negative_2` follow.
+
+The estimate is coloured as MNE-Python's `stc.plot()` colours it (`transparent=True`). A signed estimate, such as MNE or
+dSPM with `pick_ori="normal"`, is drawn two-sided: `mne`, `RdBu_r`, `coolwarm` and `red_blue` span minus to plus the
+upper threshold, negative values on the blue (`mne`: cyan) side, and what lies between minus and plus the lower
+threshold is transparent; the thresholds are then those of the magnitude (MNE-Python's `pos_lims`). A one-sided map
+colours the values from the lower threshold up, the middle threshold at the middle of the map; negative values are not
+drawn. The default, `auto`, takes `mne` when the estimate has a negative value and `hot` for magnitudes (dSPM,
+sLORETA, eLORETA of free orientations); the automatic thresholds are the 96th, 97.5th and 99.95th percentile of the
+estimate, of its magnitude for a two-sided map, as MNE-Python's `clim="auto"`. The inspector shows the map in effect and
+marks two-sided thresholds with ±.
 
 ![The colour map selector with a swatch of each map](/img/manual/auto/mne-analyze/colormap-selector.png)
 

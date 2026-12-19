@@ -715,7 +715,7 @@ void AnalyzeBrainScene::apply_view_target()
     const bool cortex = m_mode == Mode::Cortex && (m_session.step() == "labels" || m_session.step() == "morph" || m_session.step() == "movie");
     const bool estimate = !anatomy && !alignment && !forward && !dipoleStep && shown("estimate") && m_session.estimate() != nullptr;
     m_view->setVisualizationMode(estimate ? "Source Estimate" : (shown("annotation") ? "Annotation" : "Surface"));
-    m_view->setSourceColormap(state.colormap);
+    m_view->setSourceColormap(m_session.shown_colormap());
     const std::array<double, 3> limits = m_session.effective_thresholds();
     if (limits[2] > 0.0) {
         m_view->setSourceThresholds(static_cast<float>(limits[0]), static_cast<float>(limits[1]), static_cast<float>(limits[2]));

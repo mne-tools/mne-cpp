@@ -370,7 +370,8 @@ ControlDescription CommandModel::control_of(const RegistryCommand& command, cons
         const bool colormaps = command.ui_hints["widget"].to_string() == "colormap";
         for (const std::string& option : schema["enum"].to_array().to_string_list()) {
             control.choices.push_back(SettingChoice{option, option});
-            if (colormaps) {
+            // An option that names no map, e.g. "auto", has no gradient
+            if (colormaps && colormap_from_name(option)) {
                 control.swatches[option] = colormap_stops(option, kSwatchStops);
             }
         }

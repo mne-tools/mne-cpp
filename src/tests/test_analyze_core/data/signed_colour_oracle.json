@@ -1,0 +1,70 @@
+{
+  "mne_version": "1.13.2",
+  "method": "dSPM",
+  "pick_ori": "normal",
+  "colormap": "mne",
+  "clim_kind": "pos_lims",
+  "clim": [
+    3.83607502,
+    4.44726239,
+    17.5792355
+  ],
+  "sample": 180,
+  "time": 0.0998976066,
+  "negative_below_minus_fmid": 349,
+  "positive_above_fmid": 322,
+  "sources": [
+    {
+      "kind": "negative",
+      "row": 1637,
+      "hemi": 0,
+      "vertex": 70819,
+      "value": -33.1140485,
+      "rgba": [
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "kind": "positive",
+      "row": 1556,
+      "hemi": 0,
+      "vertex": 68308,
+      "value": 27.00806,
+      "rgba": [
+        1.0,
+        1.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "kind": "ramp",
+      "row": 2215,
+      "hemi": 0,
+      "vertex": 89235,
+      "value": -11.0999916,
+      "rgba": [
+        0.0,
+        0.51372549,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "kind": "transparent",
+      "row": 935,
+      "hemi": 0,
+      "vertex": 46230,
+      "value": 1.91744362,
+      "rgba": [
+        0.503921569,
+        0.496078431,
+        0.496078431,
+        0.0
+      ]
+    }
+  ]
+}

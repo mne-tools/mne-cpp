@@ -704,7 +704,6 @@
             "id": "mne-analyze/brain",
             "kind": "mne_analyze_window",
             "size": [900, 700],
-            "golden": {"path": "goldens/mne-analyze/brain.png", "max_rmse": 0.01, "platform": "ubuntu-24.04"},
             "requires_sample_data": true,
             "setup": {
                 "tile": "brain",

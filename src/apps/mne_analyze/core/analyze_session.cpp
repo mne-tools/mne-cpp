@@ -38,6 +38,7 @@
 #include <initializer_list>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -66,23 +67,6 @@ const std::vector<std::pair<std::string, bool>>& layer_defaults()
 JSONArray mm_array(const Eigen::Vector3d& metres)
 {
     return JSONArray{metres.x() * 1000.0, metres.y() * 1000.0, metres.z() * 1000.0};
-}
-
-/** The q-th quantile of values, 0 <= q <= 1, linearly interpolated as numpy.percentile. */
-double quantile(std::vector<double>& values, double q)
-{
-    if (values.empty()) {
-        return 0.0;
-    }
-    const double position = q * static_cast<double>(values.size() - 1);
-    const auto lower = static_cast<std::size_t>(std::floor(position));
-    std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(lower), values.end());
-    const double low = values[lower];
-    if (lower + 1 >= values.size()) {
-        return low;
-    }
-    const double high = *std::min_element(values.begin() + static_cast<std::ptrdiff_t>(lower) + 1, values.end());
-    return low + (position - static_cast<double>(lower)) * (high - low);
 }
 
 } // namespace
@@ -379,7 +363,7 @@ void AnalyzeViewState::merge(const JSONObject& json)
     time = json["time"].to_double(time);
     auto_thresholds = json["auto_thresholds"].to_bool(auto_thresholds);
     // A map mne_viz does not have keeps the one shown
-    if (const std::string map(json["colormap"].to_string(colormap)); viz::colormap_from_name(map)) {
+    if (const std::string map(json["colormap"].to_string(colormap)); map == "auto" || viz::colormap_from_name(map)) {
         colormap = map;
     }
     condition = static_cast<int>(json["condition"].to_integer(condition));
@@ -1431,17 +1415,26 @@ std::array<double, 3> AnalyzeSession::effective_thresholds() const
     if (!m_view.auto_thresholds || !m_estimate || m_estimate->stc.data.size() == 0) {
         return m_view.thresholds;
     }
-    // The percentiles of millions of values are computed once per estimate, not in every frame of playback
-    if (m_autoThresholds && m_autoThresholds->first == m_estimate->stc.data.data()) {
-        return m_autoThresholds->second;
+    // The percentiles of millions of values are computed once per estimate and side, not in every frame of playback
+    const bool twoSided = viz::is_two_sided_colormap(shown_colormap());
+    if (m_autoThresholds && std::get<0>(*m_autoThresholds) == m_estimate->stc.data.data() && std::get<1>(*m_autoThresholds) == twoSided) {
+        return std::get<2>(*m_autoThresholds);
     }
-    const Eigen::MatrixXd magnitude = m_estimate->stc.data.cwiseAbs();
-    std::vector<double> values(magnitude.data(), magnitude.data() + magnitude.size());
-    const double low = quantile(values, 0.96);
-    const double mid = quantile(values, 0.975);
-    const double high = quantile(values, 0.9995);
-    m_autoThresholds.emplace(m_estimate->stc.data.data(), std::array<double, 3>{low, mid, high});
-    return {low, mid, high};
+    const Eigen::MatrixXd& data = m_estimate->stc.data;
+    const viz::SourceColorLimits limits = viz::auto_source_color_limits(std::span<const double>(data.data(), static_cast<std::size_t>(data.size())), twoSided);
+    const std::array<double, 3> values{limits.lower, limits.middle, limits.upper};
+    m_autoThresholds.emplace(data.data(), twoSided, values);
+    return values;
+}
+
+//=============================================================================================================
+
+std::string AnalyzeSession::shown_colormap() const
+{
+    if (m_view.colormap != "auto") {
+        return m_view.colormap;
+    }
+    return std::string(viz::auto_source_colormap(m_estimate && m_estimate->stc.data.size() > 0 && m_estimate->stc.data.minCoeff() < 0.0));
 }
 
 //=============================================================================================================

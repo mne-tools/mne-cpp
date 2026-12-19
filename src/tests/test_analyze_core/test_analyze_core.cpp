@@ -39,6 +39,9 @@
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_session.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/sourceestimateoverlay.h>
+#include <mne/viz/figures/source_colormap.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -660,6 +663,8 @@ void test_anatomy(const std::filesystem::path& dir)
 
 //=============================================================================================================
 
+void test_signed_colours(viz::Application& application, AnalyzeSession& session);
+
 /** The session and its commands on the sample data: dSPM of the auditory response against MNE-Python, undo and redo. */
 void test_sample(const std::filesystem::path& dir)
 {
@@ -759,6 +764,8 @@ void test_sample(const std::filesystem::path& dir)
     for (std::size_t k = 0; k < 3; ++k) {
         CHECK(near(limits.at(k), oracle["clim"].to_array().at(k).to_double(), 1e-3 * oracle["clim"].to_array().at(k).to_double()));
     }
+    // dSPM of free orientations is a magnitude: drawn one-sided, as MNE-Python's colormap="auto" draws it
+    CHECK(session.view().colormap == "auto" && session.shown_colormap() == "hot");
     // The second hemisphere's largest source at the peak time
     const JSONValue& right = oracle["hemispheres"].to_array().at(1);
     Eigen::Index best = estimate->left_rows;
@@ -931,6 +938,78 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.coreg.reset").has_value() && session.coregistration().fit);
     if (session.coregistration().fit) {
         CHECK(session.coregistration().fit->omittedHeadShapePoints().empty() && session.coregistration().fit->headToMri().isIdentity(1e-15));
+    }
+
+    test_signed_colours(application, session);
+}
+
+//=============================================================================================================
+
+/**
+ * A signed estimate is drawn signed (AN-001): the dSPM of the auditory response with pick_ori normal gets MNE-Python's
+ * two-sided "mne" map and pos_lims, and four sources the colours MNE-Python's stc.plot() gives them
+ * (data/signed_colour_oracle.json, generated with MNE-Python by make_signed_colour_oracle.py): the strongest response,
+ * negative on the left superior temporal gyrus, cyan; the strongest positive source yellow; one at -(fmid + fmax) / 2
+ * between blue and cyan; one between -fmin and fmin transparent. The brain overlay draws them so.
+ */
+void test_signed_colours(viz::Application& application, AnalyzeSession& session)
+{
+    const JSONDocument oracle = read_json(std::filesystem::path(DATA_DIR) / "signed_colour_oracle.json");
+    CHECK(application.run("analyze.view.thresholds", JSONObject{{"auto", true}}).has_value());
+    CHECK(application.run("analyze.view.colormap", JSONObject{{"colormap", "auto"}}).has_value());
+    const CommandOutcome applied = application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"condition", 0}, {"pick_ori", "normal"}});
+    CHECK(applied.has_value());
+    const AnalyzeEstimate* estimate = session.estimate();
+    if (estimate == nullptr || !estimate->normal) {
+        CHECK(false);
+        return;
+    }
+    CHECK(session.shown_colormap() == oracle["colormap"].to_std_string());
+    CHECK(viz::is_two_sided_colormap(session.shown_colormap()));
+    const std::array<double, 3> limits = session.effective_thresholds();
+    std::printf("signed dSPM: map %s, limits +-%.4f / +-%.4f / +-%.4f; MNE-Python %s pos_lims %.4f / %.4f / %.4f\n", session.shown_colormap().c_str(), limits[0], limits[1], limits[2],
+                oracle["colormap"].to_std_string().c_str(), oracle["clim"].to_array().at(0).to_double(), oracle["clim"].to_array().at(1).to_double(),
+                oracle["clim"].to_array().at(2).to_double());
+    for (std::size_t k = 0; k < 3; ++k) {
+        CHECK(near(limits.at(k), oracle["clim"].to_array().at(k).to_double(), 1e-3 * oracle["clim"].to_array().at(k).to_double()));
+    }
+    const CommandOutcome viewState = application.run("analyze.view.state");
+    CHECK(viewState && (*viewState)["colormap_shown"].to_std_string() == "mne" && (*viewState)["two_sided"].to_bool(false));
+
+    const auto sample = static_cast<Eigen::Index>(oracle["sample"].to_integer());
+    const viz::SourceColorLimits clim = viz::separate_source_color_limits(viz::SourceColorLimits{limits[0], limits[1], limits[2], true});
+    const std::shared_ptr<const FreeSurferSurface> white = session.subject().surfaces.at("lh_white");
+    viz::BrainSurface surface;
+    surface.fromSurface(*white);
+    surface.setHemi(0);
+    viz::SourceEstimateOverlay overlay;
+    overlay.setStcData(SourceEstimate(estimate->stc.data.topRows(estimate->left_rows), std::vector<VertexIndex>(estimate->stc.vertices.begin(), estimate->stc.vertices.begin() + estimate->left_rows),
+                                      estimate->stc.tmin, estimate->stc.tstep),
+                       0);
+    overlay.setColormap(session.shown_colormap());
+    overlay.setThresholds(static_cast<float>(limits[0]), static_cast<float>(limits[1]), static_cast<float>(limits[2]));
+    overlay.applyToSurface(&surface, static_cast<int>(sample));
+    for (const JSONValue& source : oracle["sources"].to_array()) {
+        const auto row = static_cast<Eigen::Index>(source["row"].to_integer());
+        const double value = estimate->stc.data(row, sample);
+        const viz::Color color = viz::source_color(session.shown_colormap(), clim, value);
+        const JSONArray want = source["rgba"].to_array();
+        const std::array<double, 4> got{color.r / 255.0, color.g / 255.0, color.b / 255.0, color.a / 255.0};
+        std::printf("  %-11s lh vertex %6lld value %8.3f (MNE-Python %8.3f): rgba %.3f %.3f %.3f %.3f, MNE-Python %.3f %.3f %.3f %.3f\n", source["kind"].to_std_string().c_str(),
+                    static_cast<long long>(estimate->stc.vertices[static_cast<std::size_t>(row)].value()), value, source["value"].to_double(), got[0], got[1], got[2], got[3],
+                    want.at(0).to_double(), want.at(1).to_double(), want.at(2).to_double(), want.at(3).to_double());
+        CHECK(estimate->stc.vertices[static_cast<std::size_t>(row)].value() == source["vertex"].to_integer());
+        CHECK(near(value, source["value"].to_double(), 1e-4 * std::abs(source["value"].to_double()) + 1e-6));
+        // The opacity always, the colour where it shows; MNE-Python's colours come from two tables of 256 colours
+        CHECK(near(got[3], want.at(3).to_double(), 0.02));
+        if (want.at(3).to_double() > 0.0) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                CHECK(near(got.at(c), want.at(c).to_double(), 0.03));
+            }
+            // The overlay draws that colour on the source's vertex (no interpolation matrix: the sources alone)
+            const std::uint32_t drawn = surface.colorsRef()[static_cast<std::size_t>(source["vertex"].to_integer())];
+            CHECK((drawn & 0xFFu) == color.r && ((drawn >> 8) & 0xFFu) == color.g && ((drawn >> 16) & 0xFFu) == color.b);
+        }
     }
 }
 

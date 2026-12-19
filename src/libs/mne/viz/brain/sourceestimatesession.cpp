@@ -356,7 +356,7 @@ void SourceEstimateSession::startStreaming([[maybe_unused]] const std::map<std::
     m_rtStream->setInterpolationMatrixRight(m_overlay->interpolationMatRh());
 
     // Propagate current visualization parameters
-    m_rtStream->setColormapType(m_overlay->colormap());
+    m_rtStream->setColormapType(m_overlay->shownColormap());
     m_rtStream->setThresholds(m_overlay->thresholdMin(),
                               m_overlay->thresholdMid(),
                               m_overlay->thresholdMax());

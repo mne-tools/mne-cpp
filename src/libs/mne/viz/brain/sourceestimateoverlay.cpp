@@ -23,7 +23,7 @@
 #include "rendertypes.h"
 #include "mesh_interpolation.h"
 #include "geometryinfo.h"
-#include "../figures/colormap.h"
+#include "../figures/source_colormap.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -71,18 +71,7 @@ bool SourceEstimateOverlay::loadStc(const std::filesystem::path& path, int hemi)
         m_hasRh = true;
         mne::Log::debug("SourceEstimateOverlay: Loaded RH with {} vertices, {} time points", stc.data.rows(), stc.data.cols());
     }
-    invalidateColorCache();
-
-    // Auto-set thresholds based on data range
-    if (m_hasLh || m_hasRh) {
-        double minVal, maxVal;
-        getDataRange(minVal, maxVal);
-        m_threshMin = static_cast<float>(minVal);
-        m_threshMax = static_cast<float>(maxVal);
-        m_threshMid = static_cast<float>((minVal + maxVal) / 2.0);
-        mne::Log::debug("SourceEstimateOverlay: Auto thresholds set to {} {} {}", m_threshMin, m_threshMid, m_threshMax);
-    }
-
+    updateThresholdsFromData();
     return true;
 }
 
@@ -137,8 +126,8 @@ void SourceEstimateOverlay::applyToSurface(BrainSurface* surface, int timeIndex)
         }
     }
 
-    // Get source data for this time point
-    Eigen::VectorXf sourceData = stc->data.col(tIdx).cwiseAbs().cast<float>();
+    // The signed values: a two-sided map tells their sign, a one-sided one shows the positive ones (MNE-Python)
+    Eigen::VectorXf sourceData = stc->data.col(tIdx).cast<float>();
 
     // Create color array for all surface vertices
     std::vector<uint32_t> colors(vertexCount, 0xFF808080); // Default gray
@@ -163,30 +152,12 @@ void SourceEstimateOverlay::applyToSurface(BrainSurface* surface, int timeIndex)
         }
     }
 
-    // Convert interpolated values to colors
+    // Convert interpolated values to colors, as MNE-Python's plot_source_estimates with transparent=True
+    const std::string map = shownColormap();
+    const SourceColorLimits limits = separate_source_color_limits(SourceColorLimits{m_threshMin, m_threshMid, m_threshMax, is_two_sided_colormap(map)});
     for (int i = 0; i < static_cast<int>(vertexCount); ++i) {
-        float value = interpolatedData(i);
-
-        // Normalize based on thresholds
-        double normalized = 0.0;
-        if (m_threshMax > m_threshMin) {
-            normalized = (value - m_threshMin) / (m_threshMax - m_threshMin);
-            normalized = std::clamp(normalized, 0.0, 1.0);
-        }
-
-        // Calculate alpha based on threshold
-        uint8_t alpha = 255;
-        if (value < m_threshMin) {
-            alpha = 0; // Fully transparent below minimum
-        } else if (value < m_threshMid) {
-            // Fade in from min to mid
-            float range = m_threshMid - m_threshMin;
-            if (range > 0) {
-                alpha = static_cast<uint8_t>(255.0f * (value - m_threshMin) / range);
-            }
-        }
-
-        colors[i] = valueToColor(normalized, alpha);
+        const Color color = source_color(map, limits, interpolatedData(i));
+        colors[i] = pack_abgr(color.r, color.g, color.b, color.a);
     }
 
     // Store in cache before handing off to the surface so back-scrubs
@@ -194,6 +165,19 @@ void SourceEstimateOverlay::applyToSurface(BrainSurface* surface, int timeIndex)
     m_colorCache[cacheKey].insert_or_assign(tIdx, colors);
 
     surface->applySourceEstimateColors(colors);
+}
+
+//=============================================================================================================
+
+std::string SourceEstimateOverlay::shownColormap() const
+{
+    if (m_colormap != "auto") {
+        return m_colormap;
+    }
+    const auto negative = [](const mne::SourceEstimate& stc) {
+        return stc.data.size() > 0 && stc.data.minCoeff() < 0.0;
+    };
+    return std::string(auto_source_colormap((m_hasLh && negative(m_stcLh)) || (m_hasRh && negative(m_stcRh))));
 }
 
 //=============================================================================================================
@@ -288,16 +272,6 @@ void SourceEstimateOverlay::getDataRange(double& minVal, double& maxVal) const
 
 //=============================================================================================================
 
-uint32_t SourceEstimateOverlay::valueToColor(double value, uint8_t alpha) const
-{
-    const Color rgb = map_color(m_colormap, value);
-
-    // Pack as ABGR (same format as BrainSurface uses)
-    return pack_abgr(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(alpha));
-}
-
-//=============================================================================================================
-
 void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, int hemi, double cancelDist)
 {
     if (!surface)
@@ -376,15 +350,22 @@ void SourceEstimateOverlay::setInterpolationMatrix(std::shared_ptr<Eigen::Sparse
 
 void SourceEstimateOverlay::updateThresholdsFromData()
 {
-    if (m_hasLh || m_hasRh) {
-        double minVal, maxVal;
-        getDataRange(minVal, maxVal);
-        m_threshMin = static_cast<float>(minVal);
-        m_threshMax = static_cast<float>(maxVal);
-        m_threshMid = static_cast<float>((minVal + maxVal) / 2.0);
-        invalidateColorCache();
-        mne::Log::debug("SourceEstimateOverlay: Auto thresholds set to {} {} {}", m_threshMin, m_threshMid, m_threshMax);
+    if (!m_hasLh && !m_hasRh) {
+        return;
     }
+    // MNE-Python's clim="auto": percentiles of every value of both hemispheres, of |value| for a two-sided map
+    std::vector<double> values;
+    for (const mne::SourceEstimate* stc : {m_hasLh ? &m_stcLh : nullptr, m_hasRh ? &m_stcRh : nullptr}) {
+        if (stc != nullptr) {
+            values.insert(values.end(), stc->data.data(), stc->data.data() + stc->data.size());
+        }
+    }
+    const SourceColorLimits limits = auto_source_color_limits(values, is_two_sided_colormap(shownColormap()));
+    m_threshMin = static_cast<float>(limits.lower);
+    m_threshMid = static_cast<float>(limits.middle);
+    m_threshMax = static_cast<float>(limits.upper);
+    invalidateColorCache();
+    mne::Log::debug("SourceEstimateOverlay: Auto thresholds set to {} {} {}", m_threshMin, m_threshMid, m_threshMax);
 }
 
 //=============================================================================================================

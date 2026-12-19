@@ -95,6 +95,7 @@
 #include "figures/scene_figure.h"
 #include "figures/sensor_layout.h"
 #include "figures/sensor_layout_figure.h"
+#include "figures/source_colormap.h"
 #include "figures/spectrum_figure.h"
 #include "figures/spline_plot.h"
 #include "figures/style.h"

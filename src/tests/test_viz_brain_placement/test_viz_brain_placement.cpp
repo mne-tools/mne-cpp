@@ -468,8 +468,9 @@ void test_overlay(const Hemisphere& hemisphere, int hemi, const char* label, Vie
     std::vector<bool> only(inLabel.size(), false);
     only[static_cast<std::size_t>(source)] = true;
     overlay.setStcData(label_estimate(sources, only), hemi);
-    // Up to 2, so the source itself is drawn red, not in the white of the top of the colour map
-    overlay.setThresholds(0.0f, 0.25f, 2.0f);
+    // Up to 2 with the middle of the map at 0.5 (MNE-Python's fmid), so the source itself is drawn orange, not in the white
+    // of the top of the colour map
+    overlay.setThresholds(0.0f, 0.5f, 2.0f);
     overlay.applyToSurface(brain.get(), 1);
     const std::vector<bool> patch = coloured_vertices(*brain);
     const Eigen::Vector3f sourcePosition = positions.row(source).transpose();

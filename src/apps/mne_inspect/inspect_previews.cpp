@@ -327,27 +327,26 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
             }
         }
     }
-    std::vector<double> magnitudes;
+    std::vector<double> values;
     Eigen::Index peakTime = 0;
     double peak = -1.0;
     for (const SourceEstimate* estimate : both) {
         for (Eigen::Index t = 0; t < estimate->data.cols(); ++t) {
             for (Eigen::Index s = 0; s < estimate->data.rows(); ++s) {
-                const double value = std::abs(estimate->data(s, t));
-                magnitudes.push_back(value);
-                if (value > peak) {
-                    peak = value;
+                values.push_back(estimate->data(s, t));
+                if (std::abs(values.back()) > peak) {
+                    peak = std::abs(values.back());
                     peakTime = t;
                 }
             }
         }
     }
-    if (magnitudes.empty()) {
+    if (values.empty()) {
         return fail(ErrorCode::Format, "{} has no values", utf8_from_path(item.path.filename()));
     }
-    const double fmin = quantile(magnitudes, 0.96);
-    const double fmid = quantile(magnitudes, 0.975);
-    const double fmax = quantile(std::move(magnitudes), 0.9995);
+    // The colours of MNE-Python's stc.plot(): a signed estimate two-sided ("mne"), magnitudes one-sided ("hot")
+    const std::string colormap(auto_source_colormap(std::ranges::any_of(values, [](double v) { return v < 0.0; })));
+    const SourceColorLimits limits = auto_source_color_limits(values, is_two_sided_colormap(colormap));
     const double peakMs = own->times.size() > peakTime ? static_cast<double>(own->times[peakTime]) * 1000.0 : 0.0;
     const std::string hemisphere = hemi == 0 ? "lh" : "rh";
 
@@ -382,8 +381,8 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     brain->setTissueType(BrainSurface::TissueBrain);
     SourceEstimateOverlay overlay;
     overlay.setStcData(*own, hemi);
-    overlay.setColormap("hot");
-    overlay.setThresholds(static_cast<float>(fmin), static_cast<float>(fmid), static_cast<float>(fmax));
+    overlay.setColormap(colormap);
+    overlay.setThresholds(static_cast<float>(limits.lower), static_cast<float>(limits.middle), static_cast<float>(limits.upper));
     overlay.computeInterpolationMatrix(brain.get(), hemi);
     overlay.applyToSurface(brain.get(), static_cast<int>(peakTime));
     BrainSnapshot snapshot;

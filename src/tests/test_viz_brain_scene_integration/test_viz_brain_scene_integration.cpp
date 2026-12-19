@@ -61,6 +61,7 @@
 #include <mne/viz/brain/streams/stc_loading_worker.h>
 #include <mne/viz/brain/viewstate.h>
 #include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/source_colormap.h>
 #include <mne/viz/host/settings_store.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
@@ -86,6 +87,7 @@
 #include <vector>
 #include <format>
 #include <numbers>
+#include <numeric>
 #include <utility>
 #include <cstdint>
 #include <system_error>
@@ -1861,11 +1863,15 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     MNE_COMPARE(overlay.tstep(), 0.01f);
     MNE_VERIFY(std::fabs(overlay.timeAtIndex(1) - (-0.09f)) < 1e-6f);
 
-    // The automatic range spans the magnitudes the overlay colours: |data| from 1 to 4
+    // Signed data: the automatic map is MNE-Python's two-sided "mne", its thresholds the 96th, 97.5th and 99.95th
+    // percentile of |data| (1, 4, 4, 2), all 4
+    MNE_COMPARE(overlay.colormap(), std::string("auto"));
+    MNE_COMPARE(overlay.shownColormap(), std::string("mne"));
     overlay.updateThresholdsFromData();
-    MNE_COMPARE(overlay.thresholdMin(), 1.0f);
-    MNE_COMPARE(overlay.thresholdMid(), 2.5f);
+    MNE_COMPARE(overlay.thresholdMin(), 4.0f);
+    MNE_COMPARE(overlay.thresholdMid(), 4.0f);
     MNE_COMPARE(overlay.thresholdMax(), 4.0f);
+    overlay.setThresholds(1.0f, 2.5f, 4.0f);
 
     Eigen::MatrixX3f rr(4, 3);
     rr << 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0;
@@ -1875,7 +1881,8 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     surface.createFromData(rr, tris, kGray);
     surface.setHemi(0);
 
-    // Time 0: vertex 2 is at the maximum (opaque, top of the map); vertex 0 at the minimum is transparent
+    // One-sided (hot) at time 0: vertex 2 is at the maximum (opaque, top of the map); vertex 0 at the minimum is
+    // transparent, coloured as the cortex of vertex 1 without data
     overlay.setColormap("hot");
     overlay.applyToSurface(&surface, 0);
     const auto& colors = surface.colorsRef();
@@ -1886,9 +1893,30 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     MNE_COMPARE(static_cast<int>((vertex2 >> 16) & 0xFFu), static_cast<int>(top.b));
     MNE_COMPARE(colors[0] & 0xFFFFFFu, colors[1] & 0xFFFFFFu);
 
-    // Time 1 uses |-4| = 4 for vertex 0; out-of-range indices are clamped to the last time
+    // At time 1 vertex 0 is -4: a one-sided map shows the positive values only, as MNE-Python's lims (it was drawn
+    // as |-4|, the strongest); out-of-range indices are clamped to the last time
     overlay.applyToSurface(&surface, 99);
-    MNE_COMPARE(surface.colorsRef()[0] & 0xFFFFFFu, vertex2 & 0xFFFFFFu);
+    MNE_COMPARE(surface.colorsRef()[0] & 0xFFFFFFu, colors[1] & 0xFFFFFFu);
+
+    // The two-sided map colours the sign: -4 is the cyan end of "mne", 2 lies between 1 and 2.5, half shown
+    overlay.setColormap("mne");
+    overlay.applyToSurface(&surface, 1);
+    MNE_COMPARE(surface.colorsRef()[0] & 0xFFFFFFu, 0xFFFF00u);
+    const Color half = source_color("mne", SourceColorLimits{1.0, 2.5, 4.0, true}, 2.0);
+    MNE_VERIFY(half.a > 160 && half.a < 180 && half.r > half.b);
+
+    // MNE-Python's clim="auto" (numpy's percentiles) and _separate_map; a one-sided map puts the middle limit at the
+    // middle of the map, opaque
+    std::vector<double> ramp(101);
+    std::iota(ramp.begin(), ramp.end(), 0.0);
+    const SourceColorLimits automatic = auto_source_color_limits(ramp, false);
+    MNE_VERIFY(std::abs(automatic.lower - 96.0) < 1e-9 && std::abs(automatic.middle - 97.5) < 1e-9 && std::abs(automatic.upper - 99.95) < 1e-9);
+    MNE_VERIFY(separate_source_color_limits(SourceColorLimits{4.0, 4.0, 4.0, true}) == (SourceColorLimits{0.0, 2.0, 4.0, true}));
+    MNE_VERIFY(separate_source_color_limits(SourceColorLimits{0.0, 0.0, 0.0, false}) == (SourceColorLimits{0.0, 1.0, 2.0, false}));
+    MNE_VERIFY(std::abs(separate_source_color_limits(SourceColorLimits{1.0, 1.0, 3.0, false}).middle - (1.0 + 2e-5)) < 1e-12);
+    const Color middle = source_color("hot", SourceColorLimits{1.0, 2.0, 5.0, false}, 2.0);
+    MNE_VERIFY(middle.r == map_color("hot", 0.5).r && middle.g == map_color("hot", 0.5).g && middle.a == 255);
+    MNE_COMPARE(static_cast<int>(source_color("hot", SourceColorLimits{1.0, 2.0, 5.0, false}, -9.0).a), 0);
 
     // The data column concatenates both hemispheres
     Eigen::MatrixXd rhData(1, 2);
@@ -2028,7 +2056,8 @@ void TestVizBrainSceneIntegration::sourceEstimateSession_basics()
     MNE_VERIFY(manager.isLoaded());
     MNE_COMPARE(loadedSpy.at(0).at<int>(0), 3);
     MNE_COMPARE(thresholdSpy.size(), 1);
-    MNE_COMPARE(thresholdSpy.at(0).at<float>(2), 6.0f);
+    // MNE-Python's clim="auto": the 99.95th percentile of 1 to 6 (numpy's linear interpolation)
+    MNE_VERIFY(std::abs(thresholdSpy.at(0).at<float>(2) - 5.9975f) < 1e-5f);
     MNE_COMPARE(manager.numTimePoints(), 3);
     MNE_COMPARE(manager.tmin(), -0.01f);
     MNE_COMPARE(manager.tstep(), 0.005f);
