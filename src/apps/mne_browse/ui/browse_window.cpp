@@ -605,6 +605,10 @@ void BrowseWindow::update_tiles()
         QuickControl layout = control_of("layout", QuickControl::Kind::Choice, "Layout", "Butterfly plot or the sensor layout");
         layout.options = {"Butterfly", "Topography"};
         layout.selected = view.evoked_layout == "topography" ? 1 : 0;
+        // Without averages the channel types and the layout have nothing to show
+        layout.enabled = !m_session.averages().empty();
+        layout.reason = "No averages yet: average the epochs in the Average step";
+        tile.view_kinds = m_session.averages().empty() ? std::vector<std::string>() : std::vector<std::string>{"Gradiometers", "Magnetometers", "EEG"};
         tile.quick_controls = {layout};
         tile.menu.clear();
         for (const BrowseAverage& average : m_session.averages()) {
@@ -1135,6 +1139,8 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         add_secondary(*form, "bads.apply", "Apply bad channels to the file", "Bad channels");
         for (const auto& [name, channels] : m_session.selections()) {
             add_secondary(*form, "selection." + name, std::format("{}{}  ({})", name == m_session.view().selection ? "\xE2\x96\xB8 " : "", name, channels.size()), "Selections");
+            // The selection shown is chosen already
+            form->set_enabled("selection." + name, name != m_session.view().selection, "Shown now");
         }
     } else if (id == "events") {
         title = "Events and annotations";
