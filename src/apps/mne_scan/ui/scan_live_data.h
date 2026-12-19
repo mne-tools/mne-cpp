@@ -399,9 +399,9 @@ struct ScanResultData
 
 //=============================================================================================================
 /**
- * @brief The cortical source space of a source estimate, as stream.source_space describes it: per hemisphere a mesh
- * of the used triangulation whose first vertices are the sources, in the order of the estimate's values (left, then
- * right).
+ * @brief The source space of a source estimate, as stream.source_space describes it: per hemisphere a mesh of the used
+ * triangulation whose first vertices are the sources, in the order of the estimate's values (left, then right); or the
+ * positions of the sources of a volume.
  *
  * @since 3.0.0
  */
@@ -411,6 +411,7 @@ struct ScanSourceSpace
     struct Hemisphere
     {
         int hemi = 0;               /**< 0 left, 1 right. */
+        bool volume = false;        /**< A volume: the positions of its sources, no triangles. @since 3.0.0 */
         int np = 0;                 /**< Vertices of the full cortical surface. */
         int nuse = 0;               /**< Sources: the first vertices, in the order of the estimate's values. */
         Eigen::VectorXi vertices;   /**< The surface vertices of the mesh: the sources, then those its triangles reach. */

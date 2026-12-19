@@ -33,6 +33,10 @@
  * the same forward solution and covariance differs from make_inverse_operator()'s by up to 9.8e-5 of the largest value
  * (median 2.3e-5, 6e-6 at the peak), so the values are compared within 2e-4 and the peak within 1e-4.
  *
+ * In the volume source space of sample_audvis-meg-vol-7-fwd.fif the sample inverse setup is refused with loose 0.2, as
+ * MNE-Python's make_inverse_operator() refuses it (a volume has no cortical normal); with loose 1 its dSPM equals
+ * MNE-Python's (volume of the oracle): the largest source, its grid vertex and MRI position and the values.
+ *
  * Tolerance and why. The replay reads the same samples, applies the same SSP projectors and averages the same epochs,
  * so the number of epochs, the peak channels, samples and times are equal and the evoked values agree to the
  * rounding of the oracle (relative 1e-6). The dSPM operator is built from the forward solution and the noise
@@ -191,6 +195,39 @@ double relative_error(const Eigen::VectorXd& got, const Eigen::VectorXd& expecte
     return (got - expected).cwiseAbs().maxCoeff() / expected.cwiseAbs().maxCoeff();
 }
 
+/** @return @p text with the first @p from replaced by @p to; unchanged if it has none. */
+std::string replaced(std::string text, std::string_view from, std::string_view to)
+{
+    if (const std::size_t at = text.find(from); at != std::string::npos) {
+        text.replace(at, from.size(), to);
+    }
+    return text;
+}
+
+/** @return Why a session refuses to load or run @p setup; empty if it runs. */
+std::string refusal_of(const std::filesystem::path& setup, const std::filesystem::path& output)
+{
+    ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                             .version = "3.0.0",
+                                             .output_dir = output,
+                                             .presets_file = {},
+                                             .shared_displays = false,
+                                             .timing = false,
+                                             .agents_act_on_simulation = true});
+    if (const auto loaded = session.load(setup); !loaded) {
+        return loaded.error().message;
+    }
+    if (const auto started = session.start(); !started) {
+        return started.error().message;
+    }
+    const auto deadline = std::chrono::steady_clock::now() + 60s;
+    while (session.run_error().empty() && !session.finished() && std::chrono::steady_clock::now() < deadline) {
+        session.poll();
+        std::this_thread::sleep_for(50ms);
+    }
+    return session.run_error();
+}
+
 /** Runs a loaded session to the end of its replay. */
 void run_to_end(ScanSession& session)
 {
@@ -229,6 +266,7 @@ public:
     void replaysTheSampleRecordingLikeMnePython();
     void localizesTheAuditoryExampleAfterTheTone();
     void localizesEegOnlyWithTheAverageReference();
+    void localizesInTheVolumeWithFreeOrientations();
 
 private:
     mne::TemporaryDirectory m_dir;
@@ -531,30 +569,9 @@ void TestScanReplay::localizesEegOnlyWithTheAverageReference()
     MNE_VERIFY(write_text_file(plain, eeg).has_value() && write_text_file(withReference, referenced).has_value());
 
     // Without the projector the estimate is refused with what to do
-    {
-        ScanSession session(ScanSession::Options{.application = "test_scan_replay",
-                                                 .version = "3.0.0",
-                                                 .output_dir = m_dir.file_path("eeg"),
-                                                 .presets_file = {},
-                                                 .shared_displays = false,
-                                                 .timing = false,
-                                                 .agents_act_on_simulation = true});
-        std::string refusal;
-        if (const auto loaded = session.load(plain); !loaded) {
-            refusal = loaded.error().message;
-        } else if (const auto started = session.start(); !started) {
-            refusal = started.error().message;
-        } else {
-            const auto deadline = std::chrono::steady_clock::now() + 60s;
-            while (session.run_error().empty() && !session.finished() && std::chrono::steady_clock::now() < deadline) {
-                session.poll();
-                std::this_thread::sleep_for(50ms);
-            }
-            refusal = session.run_error();
-        }
-        Log::info("EEG without the average reference: {} (MNE-Python: {})", refusal, want.empty() ? "" : expected["eeg"]["refusal"].to_std_string());
-        MNE_VERIFY2(refusal.find("EEG average reference") != std::string::npos && refusal.find("eeg_reference") != std::string::npos, refusal.c_str());
-    }
+    const std::string refusal = refusal_of(plain, m_dir.file_path("eeg"));
+    Log::info("EEG without the average reference: {} (MNE-Python: {})", refusal, expected["eeg"]["refusal"].to_std_string());
+    MNE_VERIFY2(refusal.find("EEG average reference") != std::string::npos && refusal.find("eeg_reference") != std::string::npos, refusal.c_str());
 
     // With it, MNE-Python's estimate
     ScanSession session(ScanSession::Options{.application = "test_scan_replay",
@@ -597,5 +614,68 @@ void TestScanReplay::localizesEegOnlyWithTheAverageReference()
     MNE_VERIFY2(error < kEegValuesTolerance, std::format("{} of MNE-Python's", error).c_str());
 }
 
+//=============================================================================================================
+
+void TestScanReplay::localizesInTheVolumeWithFreeOrientations()
+{
+    const JSONObject expected = oracle();
+    const JSONObject& want = expected["volume"].to_object();
+    MNE_VERIFY(!want.empty());
+    const Expected<std::string> text = read_text_file(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
+    MNE_VERIFY(text.has_value() && text->find("\"loose\": 0.2") != std::string::npos);
+    const std::string loose = replaced(*text, "sample_audvis-meg-oct-6-fwd.fif", "sample_audvis-meg-vol-7-fwd.fif");
+    const std::filesystem::path constrained = m_dir.file_path("volume_loose.mna");
+    const std::filesystem::path free = m_dir.file_path("volume_free.mna");
+    MNE_VERIFY(write_text_file(constrained, loose).has_value() && write_text_file(free, replaced(loose, "\"loose\": 0.2", "\"loose\": 1.0")).has_value());
+
+    // A volume has no cortical normal: loose 0.2 is refused, as MNE-Python refuses it
+    const std::string refusal = refusal_of(constrained, m_dir.file_path("volume_loose"));
+    Log::info("Volume with loose 0.2: {} (MNE-Python: {})", refusal, want["refusal"].to_std_string());
+    MNE_VERIFY2(refusal.find("volume source space") != std::string::npos && refusal.find("loose 1") != std::string::npos, refusal.c_str());
+
+    // With free orientations, MNE-Python's estimate
+    ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                             .version = "3.0.0",
+                                             .output_dir = m_dir.file_path("volume_free"),
+                                             .presets_file = {},
+                                             .shared_displays = false,
+                                             .timing = false,
+                                             .agents_act_on_simulation = true});
+    const auto loaded = session.load(free);
+    MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    run_to_end(session);
+    JSONObject estimate;
+    const auto settled = std::chrono::steady_clock::now() + 120s;
+    do {
+        const auto published = session.result("inverse", "evoked_estimate", "json");
+        MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
+        estimate = (*published)["summary"].to_object();
+        std::this_thread::sleep_for(100ms);
+    } while (estimate["nave"].to_integer() != expected["evoked"]["nave"].to_integer() && std::chrono::steady_clock::now() < settled);
+    MNE_COMPARE(estimate["nave"].to_integer(), expected["evoked"]["nave"].to_integer());
+    const JSONObject& peak = estimate["peak"].to_object();
+    Log::info("Volume dSPM at {:.4f} s: source {} vertex {} at [{:.2f} {:.2f} {:.2f}] mm {:.6g} (MNE-Python source {} vertex {} {:.6g})", estimate["time"].to_double(), peak["source"].to_integer(),
+              peak["vertex"].to_integer(), peak["position_mm"][std::size_t{0}].to_double(), peak["position_mm"][std::size_t{1}].to_double(), peak["position_mm"][std::size_t{2}].to_double(),
+              peak["value"].to_double(), want["source"].to_integer(), want["vertex"].to_integer(), want["value"].to_double());
+    MNE_VERIFY(std::abs(estimate["time"].to_double() - want["column_time"].to_double()) < 1e-6);
+    MNE_COMPARE(peak["space"].to_std_string(), std::string("volume"));
+    MNE_VERIFY(!peak.contains("hemisphere"));
+    MNE_COMPARE(peak["source"].to_integer(), want["source"].to_integer());
+    MNE_COMPARE(peak["vertex"].to_integer(), want["vertex"].to_integer());
+    MNE_COMPARE(peak["frame"].to_std_string(), std::string("MRI (surface RAS)"));
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        MNE_VERIFY(std::abs(peak["position_mm"][axis].to_double() - want["position_mm"][axis].to_double()) <= kPositionToleranceMm);
+    }
+    MNE_VERIFY2(near(peak["value"].to_double(), want["value"].to_double(), kEstimateTolerance), std::format("{} vs {}", peak["value"].to_double(), want["value"].to_double()).c_str());
+    const CBORValue binary = binary_result(session, "inverse", "evoked_estimate");
+    const Eigen::MatrixXd values = matrix_of(binary["data"], binary["rows"].to_integer(), 1);
+    MNE_COMPARE(values.rows(), want["nsource"].to_integer());
+    const Eigen::VectorXd everyFiftieth = Eigen::Map<const Eigen::VectorXd, 0, Eigen::InnerStride<50>>(values.data(), (values.rows() + 49) / 50);
+    const double error = relative_error(everyFiftieth, numbers(want["values_at_column"]));
+    Log::info("Volume dSPM values {:.3g} of MNE-Python's", error);
+    MNE_VERIFY2(error < kEstimateTolerance, std::format("{} of MNE-Python's", error).c_str());
+}
+
 MNE_TEST_MAIN(TestScanReplay, MNE_TEST(findsThePeaksOfEvokedResponses), MNE_TEST(placesThePeakOfAnEstimate), MNE_TEST(replaysTheSampleRecordingLikeMnePython),
-              MNE_TEST(localizesTheAuditoryExampleAfterTheTone), MNE_TEST(localizesEegOnlyWithTheAverageReference))
+              MNE_TEST(localizesTheAuditoryExampleAfterTheTone), MNE_TEST(localizesEegOnlyWithTheAverageReference),
+              MNE_TEST(localizesInTheVolumeWithFreeOrientations))

@@ -288,6 +288,7 @@ std::optional<ScanSourceSpace> mne::decode_scan_source_space(const JSONObject& r
         const CBORValue& entry = list.at(i);
         ScanSourceSpace::Hemisphere hemisphere;
         hemisphere.hemi = static_cast<int>(entry["hemi"].to_integer());
+        hemisphere.volume = entry["volume"].to_bool(false);
         hemisphere.np = static_cast<int>(entry["np"].to_integer());
         hemisphere.nuse = static_cast<int>(entry["nuse"].to_integer());
         const auto count = static_cast<Eigen::Index>(entry["vertices"].to_byte_array().size() / sizeof(std::int32_t));

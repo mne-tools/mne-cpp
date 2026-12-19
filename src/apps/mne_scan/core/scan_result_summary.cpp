@@ -167,16 +167,22 @@ JSONObject mne::estimate_peak_json(const Eigen::VectorXd& values, const SourceSp
     }
     const SourceSpace& space = spaces[h];
     const int vertex = space.vertno[static_cast<std::size_t>(source - offset)].value();
-    const std::string hemisphere = space.id == FIFFV_MNE_SURF_RIGHT_HEMI ? "rh" : "lh";
     const Eigen::Vector3d millimetres = space.rr.row(vertex).cast<double>().transpose() * 1000.0;
     const JSONArray position{millimetres.x(), millimetres.y(), millimetres.z()};
+    const std::string frame = space.coord_frame == FIFFV_COORD_HEAD ? "head" : "MRI (surface RAS)";
+    if (space.type == FIFFV_MNE_SPACE_VOLUME) {
+        // A point of the volume grid: no hemisphere, no cortical label
+        return JSONObject{{"source", static_cast<std::int64_t>(source)}, {"value", values(source)}, {"magnitude", largest}, {"space", "volume"}, {"vertex", vertex}, {"position_mm", position}, {"frame", frame}, {"subject", space.subject}};
+    }
+    const std::string hemisphere = space.id == FIFFV_MNE_SURF_RIGHT_HEMI ? "rh" : "lh";
     JSONObject peak{{"source", static_cast<std::int64_t>(source)},
                     {"value", values(source)},
                     {"magnitude", largest},
                     {"hemisphere", hemisphere},
                     {"vertex", vertex},
                     {"position_mm", position},
-                    {"frame", space.coord_frame == FIFFV_COORD_HEAD ? "head" : "MRI (surface RAS)"},
+                    {"space", "surface"},
+                    {"frame", frame},
                     {"subject", space.subject}};
     if (auto aparc = find_aparc(subjects_dir, space.subject, hemisphere, space.np)) {
         peak["subject"] = aparc->first;

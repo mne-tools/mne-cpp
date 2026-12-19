@@ -16,6 +16,7 @@ mne_add_test(${PROJECT_NAME}
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif
         MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif
         MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif
+        MNE-sample-data/MEG/sample/sample_audvis-meg-vol-7-fwd.fif
         MNE-sample-data/MEG/sample/sample_audvis-cov.fif
         MNE-sample-data/subjects/sample/label/lh.aparc.annot
         MNE-sample-data/subjects/sample/label/rh.aparc.annot

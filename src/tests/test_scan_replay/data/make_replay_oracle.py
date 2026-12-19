@@ -28,6 +28,10 @@ data. MNE-Python computes the same from the same file:
   make_inverse_operator(evoked.info, sample_audvis-meg-eeg-oct-6-fwd.fif, sample_audvis-cov.fif, loose=0.2, depth=0.8):
   the peak and the values at the same time. Without the projector MNE-Python's apply_inverse() refuses the EEG.
 
+- volume: the averages localized in the volume source space of sample_audvis-meg-vol-7-fwd.fif with free orientations
+  (make_inverse_operator(evoked.info, fwd, cov, loose=1, depth=0.8); MNE-Python refuses loose 0.2 for a volume): the
+  largest source at the same time, its grid vertex and position in MRI coordinates, the values of every 50th source.
+
 Run from this directory with the pinned reference environment and the MNE sample data in
 resources/data/MNE-sample-data: python make_replay_oracle.py
 """
@@ -165,6 +169,21 @@ evoked_eeg.pick("eeg")
 inv_eeg = make_inverse_operator(evoked_eeg.info, fwd_meeg, cov, loose=0.2, depth=0.8)
 stc_eeg = apply_inverse(evoked_eeg, inv_eeg, LAMBDA2, "dSPM")
 
+# Volume: free orientations only
+fwd_vol = mne.read_forward_solution(MEG_DIR / "sample_audvis-meg-vol-7-fwd.fif")
+try:
+    make_inverse_operator(evoked.info, fwd_vol, cov, loose=0.2, depth=0.8)
+    raise AssertionError("MNE-Python makes a volume operator with loose 0.2")
+except ValueError as error:
+    volume_refusal = str(error)
+inv_vol = make_inverse_operator(evoked.info, fwd_vol, cov, loose=1.0, depth=0.8)
+stc_vol = apply_inverse(evoked, inv_vol, LAMBDA2, "dSPM")
+vol_source = int(np.abs(stc_vol.data[:, column]).argmax())
+vol_vertex = int(stc_vol.vertices[0][vol_source])
+head_to_mri = mne.transforms.invert_transform(inv_vol["mri_head_t"])
+vol_rr = inv_vol["src"][0]["rr"][vol_vertex]
+vol_position = (mne.transforms.apply_trans(head_to_mri, vol_rr) if int(inv_vol["src"][0]["coord_frame"]) == FIFF.FIFFV_COORD_HEAD else vol_rr) * 1000.0
+
 oracle = {
     "mne_version": mne.__version__,
     "sfreq": number(raw.info["sfreq"]),
@@ -179,8 +198,19 @@ oracle = {
         "refusal": refusal,
         "dspm": estimate_oracle(stc_eeg, inv_eeg, column),
     },
+    "volume": {
+        "refusal": volume_refusal,
+        "nsource": int(stc_vol.data.shape[0]),
+        "column_time": number(stc_vol.times[column]),
+        "source": vol_source,
+        "vertex": vol_vertex,
+        "value": number(stc_vol.data[vol_source, column]),
+        "position_mm": numbers(vol_position),
+        "values_at_column": numbers(stc_vol.data[::50, column]),
+    },
 }
 (HERE / "replay_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8")
 print(json.dumps({key: oracle[key] for key in ("events", "evoked")}, indent=1))
 print(json.dumps(oracle["dspm"]["inverse_file"]["peak"]), oracle["dspm"]["largest_relative_difference"])
+print("volume:", volume_refusal, json.dumps({k: oracle["volume"][k] for k in ("source", "vertex", "value", "position_mm")}))
 print("EEG:", refusal, json.dumps(oracle["eeg"]["dspm"]["peak"]), json.dumps(oracle["eeg"]["dspm"]["at_column"]))

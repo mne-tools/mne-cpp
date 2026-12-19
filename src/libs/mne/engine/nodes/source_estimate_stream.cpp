@@ -34,6 +34,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
+#include <mne/core/constants.h>
 #include <mne/dsp/eeg_reference.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
@@ -284,8 +285,8 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         Log::warning("[SourceEstimateStream::update] No channel is in the measurement info, the covariance and the forward solution.");
         return nullptr;
     }
-    if (const std::string missing = missing_eeg_reference(); !missing.empty()) {
-        Log::warning("[SourceEstimateStream::update] No operator: {}.", missing);
+    if (const std::string refused = refusal(); !refused.empty()) {
+        Log::warning("[SourceEstimateStream::update] No operator: {}.", refused);
         return nullptr;
     }
     auto op = std::make_shared<Operator>();
@@ -399,6 +400,30 @@ std::string SourceEstimateStream::missing_eeg_reference() const
     }
     const Info picked = m_info.pick_info(Map<const RowVectorXi>(rows.data(), std::ssize(rows)));
     return needs_eeg_average_ref_proj(picked) ? std::string(kEegReference) : std::string();
+}
+
+//=============================================================================================================
+
+std::string SourceEstimateStream::unfit_orientation() const
+{
+    if (!m_given) {
+        return {};
+    }
+    for (std::int32_t h = 0; h < m_given->src.size(); ++h) {
+        if (m_given->src[h].type == FIFFV_MNE_SPACE_VOLUME && !m_fixed && (m_settings.loose < 1.0f || m_settings.pick_normal)) {
+            return "a volume source space has no cortical normal: set loose 1 (free orientations) and pick_normal off, as MNE-Python's "
+                   "make_inverse_operator() requires for a volume";
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+std::string SourceEstimateStream::refusal() const
+{
+    std::string missing = missing_eeg_reference();
+    return missing.empty() ? unfit_orientation() : missing;
 }
 
 //=============================================================================================================
@@ -637,8 +662,8 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     if (m_forward.nsource <= 0) {
         return engine_error(EngineErrorCode::NotReady, "a source estimate needs a forward solution");
     }
-    if (const std::string missing = missing_eeg_reference(); !missing.empty()) {
-        return engine_error(EngineErrorCode::InvalidParameter, missing);
+    if (const std::string refused = refusal(); !refused.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, refused);
     }
     if (shared.covarianceSource && shared.covarianceVersion == 0) {
         Covariance cov;
@@ -988,10 +1013,24 @@ EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_par
     } else if (id == "lambda2" || id == "loose" || id == "depth") {
         // The settings in float, as the batch inverse has them; the value as set for the registry
         const std::size_t index = id == "lambda2" ? 0 : (id == "loose" ? 1 : 2);
+        const double before = m_regularization[index];
         m_regularization[index] = std::get<double>(value);
         (index == 0 ? s.lambda2 : (index == 1 ? s.loose : s.depth)) = static_cast<float>(m_regularization[index]);
+        if (std::string unfit = running && index == 1 ? unfit_orientation() : std::string(); !unfit.empty()) {
+            m_regularization[index] = before;
+            s.loose = static_cast<float>(before);
+            return engine_error(EngineErrorCode::InvalidParameter, std::move(unfit));
+        }
+        if (index == 1 && m_given) {
+            // The orientation prior and the surface orientation follow loose
+            adopt_forward(true);
+        }
     } else if (id == "pick_normal") {
         s.pick_normal = std::get<bool>(value);
+        if (std::string unfit = running ? unfit_orientation() : std::string(); !unfit.empty()) {
+            s.pick_normal = !s.pick_normal;
+            return engine_error(EngineErrorCode::InvalidParameter, std::move(unfit));
+        }
     } else if (id == "channel_types") {
         const std::string before = s.channel_types;
         s.channel_types = std::get<std::string>(value);

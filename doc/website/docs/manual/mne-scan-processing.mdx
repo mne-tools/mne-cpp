@@ -59,7 +59,7 @@ wrong or where 3.0 changed a default on purpose:
 - `source_estimate_stream`: the default method is dSPM, which 2.x used while showing MNE; `channel_types` (default
   MEG, which 2.x forced) and the EOG rejection limit are parameters; it starts before a covariance has arrived; the
   `time_point` of an average counts from the stimulus, as MNE-Python's `stc.times` (2.x: from the start of the epoch),
-  and an EEG estimate needs the average reference projector.
+  an EEG estimate needs the average reference projector and a volume source space free orientations (`loose` 1).
 - `connectivity_stream`: trials of `trial_length` seconds are cut from blocks of any size (2.x: one block, one trial).
 
 ## Shipped setups

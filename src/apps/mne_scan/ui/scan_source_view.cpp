@@ -121,7 +121,11 @@ void ScanSourceView::set_source_space(std::shared_ptr<const ScanSourceSpace> spa
     m_averages = 0;
     m_peak = 0.0;
     m_active = 0;
-    if (!m_space) {
+    m_course.resize(0);
+    m_largest.resize(0);
+    if (!m_space || volume()) {
+        // A volume is drawn as its projections, without surfaces
+        m_subject = m_space ? m_space->subject : std::string();
         changed();
         return;
     }
@@ -299,6 +303,7 @@ JSONObject ScanSourceView::inspect() const
     json.insert("method", m_method);
     json.insert("condition", m_condition);
     json.insert("time", m_time);
+    json.insert("volume", volume());
     json.insert("time_course", static_cast<std::int64_t>(m_course.size()));
     static constexpr std::array<const char*, 4> kSides = {"left", "right", "top", "free"};
     json.insert("side", kSides.at(static_cast<std::size_t>(m_side)));
@@ -385,11 +390,20 @@ DisplayList ScanSourceView::overlay(double width, double height) const
         }
     }
 
+    draw_annotations(canvas, painter, well);
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+void ScanSourceView::draw_annotations(Canvas& canvas, const ChromePainter& painter, const Rect& well) const
+{
+    const Theme& t = theme();
     // Captions in the corners of the well, as in the other image views
     const Font font = t.mono_font(t.caption_font_size);
     const std::string method = m_method.empty() ? std::string("source estimate") : m_method;
     const std::array<std::string, 4> captions = {
-        method + (m_inflated ? " \xC2\xB7 inflated" : ""),
+        method + (m_inflated ? " \xC2\xB7 inflated" : (volume() ? " \xC2\xB7 volume" : "")),
         m_condition.empty() ? (m_averages > 0 ? std::string("live") : std::string()) : m_condition,
         m_averages > 1 ? std::format("{} averages", m_averages) : (m_space ? std::format("{} sources", m_space->sources()) : std::string()),
         m_subject,
@@ -410,7 +424,7 @@ DisplayList ScanSourceView::overlay(double width, double height) const
 
     if (m_values.size() == 0) {
         painter.text(Rect{well.x, well.bottom() - 60.0, well.width, 20.0}, "Waiting for the first estimate", t.font(t.font_size), kWellInk, Align::Center);
-        return canvas.take();
+        return;
     }
     // The time course of an average across the bottom, the colour bar from the lowest to the highest limit above it
     const bool course = m_course.size() > 1;
@@ -428,7 +442,6 @@ DisplayList ScanSourceView::overlay(double width, double height) const
     if (course) {
         draw_time_course(canvas, painter, Rect{well.x + 16.0, well.bottom() - 80.0, well.width - 32.0, 34.0});
     }
-    return canvas.take();
 }
 
 //=============================================================================================================
@@ -511,7 +524,118 @@ const GPUResources& ScanSourceView::resources() const
 
 //=============================================================================================================
 
-void ScanSourceView::paint(Canvas& /*canvas*/, const Rect& area, const ChromePainter& painter)
+void ScanSourceView::paint(Canvas& canvas, const Rect& area, const ChromePainter& painter)
 {
-    scan_draw_empty(painter, area, Icon::Brain, "No source space yet", "The cortex appears when the setup's source estimate is ready.");
+    if (!volume()) {
+        scan_draw_empty(painter, area, Icon::Brain, "No source space yet", "The cortex appears when the setup's source estimate is ready.");
+        return;
+    }
+    // The well, with rounded corners, as the cortex has it
+    const Rect well = area.adjusted(kInset, kInset, -kInset, -kInset);
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(kWell));
+    canvas.draw_rect(well);
+    canvas.set_brush(Brush::solid(theme().surface));
+    for (const bool right : {false, true}) {
+        for (const bool bottom : {false, true}) {
+            mask_corner(canvas, well, kRadius, right, bottom);
+        }
+    }
+    const bool course = m_course.size() > 1;
+    draw_projections(canvas, painter, Rect{well.x + 12.0, well.y + 50.0, well.width - 24.0, well.height - (course ? 200.0 : 140.0)});
+    draw_annotations(canvas, painter, well);
+}
+
+//=============================================================================================================
+
+void ScanSourceView::draw_projections(Canvas& canvas, const ChromePainter& painter, const Rect& area) const
+{
+    // The maximum intensity projections of the grid (MNE-Python's glass brain), in MRI coordinates: sagittal (y
+    // posterior to anterior, z up), coronal (x left to right, z up), axial (x left to right, y up)
+    const ScanSourceSpace::Hemisphere& grid = m_space->hemispheres.front();
+    const Eigen::Index n = grid.nuse;
+    if (n == 0 || grid.positions.rows() < n || area.width <= 0.0 || area.height <= 0.0) {
+        return;
+    }
+    const Eigen::MatrixX3d positions = grid.positions.topRows(n).cast<double>();
+    double spacing = std::numeric_limits<double>::max();
+    for (Eigen::Index v = 1; v < n; ++v) {
+        const double step = std::abs(positions(v, 0) - positions(v - 1, 0));
+        if (step > 1e-4) {
+            spacing = std::min(spacing, step);
+        }
+    }
+    spacing = spacing < 1.0 ? spacing : 0.005;
+    const Eigen::Vector3d low = positions.colwise().minCoeff().transpose().array() - spacing / 2.0;
+    const Eigen::Vector3d high = positions.colwise().maxCoeff().transpose().array() + spacing / 2.0;
+    const Eigen::Vector3d extent = high - low;
+    struct Projection
+    {
+        int horizontal;
+        int vertical;
+        const char* name;
+        const char* from;
+        const char* to;
+    };
+    constexpr std::array<Projection, 3> kProjections{{{1, 2, "sagittal", "P", "A"}, {0, 2, "coronal", "L", "R"}, {0, 1, "axial", "L", "R"}}};
+    // One scale for the three, so a millimetre is as long in each
+    const double gap = 16.0;
+    const double width = extent.y() + extent.x() + extent.x();
+    const double scale = std::min((area.width - 2.0 * gap) / width, (area.height - 16.0) / std::max(extent.z(), extent.y()));
+    const bool values = m_values.size() == n;
+    const Font small = theme().mono_font(theme().caption_font_size - 1.0);
+    double x0 = area.x + (area.width - 2.0 * gap - width * scale) / 2.0;
+    // On one baseline; opaque cells, so that neighbours do not add up where they touch
+    const double bottom = area.y + (area.height - 16.0 + std::max(extent.z(), extent.y()) * scale) / 2.0;
+    const Color support{static_cast<std::uint8_t>((kWell.r * 7 + kWellInk.r) / 8), static_cast<std::uint8_t>((kWell.g * 7 + kWellInk.g) / 8),
+                        static_cast<std::uint8_t>((kWell.b * 7 + kWellInk.b) / 8)};
+    Eigen::Index peak = 0;
+    if (values) {
+        m_values.maxCoeff(&peak);
+    }
+    for (const Projection& projection : kProjections) {
+        const double w = extent(projection.horizontal) * scale;
+        const double h = extent(projection.vertical) * scale;
+        const Rect panel{x0, bottom - h, w, h};
+        const auto cols = static_cast<Eigen::Index>(std::lround(extent(projection.horizontal) / spacing));
+        const auto rows = static_cast<Eigen::Index>(std::lround(extent(projection.vertical) / spacing));
+        Eigen::MatrixXd largest = Eigen::MatrixXd::Constant(std::max<Eigen::Index>(rows, 1), std::max<Eigen::Index>(cols, 1), -1.0);
+        for (Eigen::Index v = 0; v < n; ++v) {
+            const auto c = std::clamp<Eigen::Index>(static_cast<Eigen::Index>((positions(v, projection.horizontal) - low(projection.horizontal)) / spacing), 0, largest.cols() - 1);
+            const auto r = std::clamp<Eigen::Index>(static_cast<Eigen::Index>((positions(v, projection.vertical) - low(projection.vertical)) / spacing), 0, largest.rows() - 1);
+            largest(r, c) = std::max(largest(r, c), values ? m_values(v) : 0.0);
+        }
+        const double cell = spacing * scale;
+        canvas.set_pen(Pen::none());
+        for (Eigen::Index r = 0; r < largest.rows(); ++r) {
+            for (Eigen::Index c = 0; c < largest.cols(); ++c) {
+                const double value = largest(r, c);
+                if (value < 0.0) {
+                    continue;
+                }
+                const Color color = values && value >= m_limits[0] ? hot((value - m_limits[0]) / (m_limits[2] - m_limits[0])) : support;
+                canvas.set_brush(Brush::solid(color));
+                canvas.draw_rect(Rect{panel.x + static_cast<double>(c) * cell, panel.bottom() - static_cast<double>(r + 1) * cell, cell + 1.0, cell + 1.0});
+            }
+        }
+        if (values) {
+            // The peak, as a cross over the panel
+            const double px = panel.x + (positions(peak, projection.horizontal) - low(projection.horizontal)) * scale;
+            const double py = panel.bottom() - (positions(peak, projection.vertical) - low(projection.vertical)) * scale;
+            Pen cross{with_alpha(kWellInk, 120), 1.0};
+            cross.style = LineStyle::Dash;
+            canvas.set_pen(cross);
+            canvas.draw_line({px, panel.y}, {px, panel.bottom()});
+            canvas.draw_line({panel.x, py}, {panel.right(), py});
+        }
+        painter.text(Rect{panel.x, panel.bottom() + 2.0, panel.width, 12.0}, projection.name, small, kWellInk, Align::Center);
+        painter.text(Rect{panel.x, panel.bottom() + 2.0, panel.width, 12.0}, projection.from, small, kWellInk, Align::Left | Align::VCenter);
+        painter.text(Rect{panel.x, panel.bottom() + 2.0, panel.width, 12.0}, projection.to, small, kWellInk, Align::Right | Align::VCenter);
+        x0 += w + gap;
+    }
+    if (values) {
+        const Eigen::Vector3d at = positions.row(peak).transpose() * 1000.0;
+        painter.text(Rect{area.x, area.bottom() + 4.0, area.width, 14.0}, std::format("peak ({:.0f}, {:.0f}, {:.0f}) mm \xC2\xB7 MRI", at.x(), at.y(), at.z()), small, kWellInk,
+                     Align::Center);
+    }
 }

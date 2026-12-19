@@ -67,7 +67,7 @@ JSONArray evoked_peaks_json(const EvokedSet& set);
 
 //=============================================================================================================
 /**
- * Where the largest absolute value of a source estimate lies on the cortex of its source space.
+ * Where the largest absolute value of a source estimate lies on the cortex or in the volume of its source space.
  *
  * @param[in] values        One value per source, the vertices of the source spaces in their order (left, then right).
  * @param[in] spaces        The source spaces of the estimate's forward solution.
@@ -75,10 +75,11 @@ JSONArray evoked_peaks_json(const EvokedSet& set);
  *                          or without the annotation, the peak has no label. A source space without the name of its
  *                          subject takes the first subject whose annotation has as many vertices as its surface.
  *
- * @return {"source" (index into the estimate), "value", "magnitude" (|value|), "hemisphere" ("lh" or "rh"), "vertex"
- *         (of the cortical surface), "position_mm", "frame" ("MRI (surface RAS)" or "head", the frame of the source
- *         space), "subject", "label" (aparc, e.g. "superiortemporal-lh")}, or an empty object if the estimate does not
- *         fit the source spaces.
+ * @return {"source" (index into the estimate), "value", "magnitude" (|value|), "space" ("surface" or "volume"),
+ *         "hemisphere" ("lh" or "rh", a surface only), "vertex" (of the cortical surface or the volume grid),
+ *         "position_mm", "frame" ("MRI (surface RAS)" or "head", the frame of the source space), "subject", "label"
+ *         (aparc, e.g. "superiortemporal-lh", a surface only)}, or an empty object if the estimate does not fit the
+ *         source spaces.
  *
  * @since 3.0.0
  */

@@ -869,7 +869,7 @@
         "src/tests/test_scan_replay/data/make_replay_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_scan_replay/data/replay_oracle.json": "6d02846259b6983e9f8e1267e24eb2201510920c29412e4625f478128751d6de"
+        "src/tests/test_scan_replay/data/replay_oracle.json": "bf32ce00b455c7c632e646148926a1656d2d80300c90ca0fa7c4919154d777d1"
       }
     },
     "test_source_estimate_io": {

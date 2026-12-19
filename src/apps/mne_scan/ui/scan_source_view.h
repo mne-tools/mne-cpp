@@ -46,7 +46,9 @@ namespace mne
  * matter positions the service sends - and the estimate's magnitudes in a hot colour scale above the 96th
  * percentile, opaque from the 97.5th, with its time: of an average after the stimulus and its time course (the largest
  * magnitude over the sources and the source largest at the shown time, over the epoch, with the time marked). A drag
- * turns the brain, the wheel zooms, a double click returns to the view.
+ * turns the brain, the wheel zooms, a double click returns to the view. The estimate of a volume source space is shown
+ * as its maximum intensity projections (sagittal, coronal, axial) in MRI coordinates, the sources below the lowest
+ * limit as the outline of the grid and the peak marked.
  * The frame is a 3-D GPUFrame (lit meshes with depth) with the captions and the colour bar as an overlay.
  *
  * @since 3.0.0
@@ -88,10 +90,16 @@ public:
      */
     void set_source_space(std::shared_ptr<const ScanSourceSpace> space, const std::filesystem::path& subjects_dir = {});
 
-    /** @return Whether a cortex is shown. @since 3.0.0 */
+    /** @return Whether a cortex or a volume is shown. @since 3.0.0 */
     [[nodiscard]] bool has_source_space() const
     {
-        return !m_surfaces.empty();
+        return !m_surfaces.empty() || volume();
+    }
+
+    /** @return Whether the source space is a volume, shown as projections. @since 3.0.0 */
+    [[nodiscard]] bool volume() const
+    {
+        return m_space && !m_space->hemispheres.empty() && m_space->hemispheres.front().volume;
     }
 
     /** @return Whether the cortex is the inflated surface of the subject. @since 3.0.0 */
@@ -161,6 +169,8 @@ private:
     void color_estimate();
     [[nodiscard]] viz::DisplayList overlay(double width, double height) const;
     void draw_time_course(viz::Canvas& canvas, const viz::ChromePainter& painter, const viz::Rect& plot) const;
+    void draw_annotations(viz::Canvas& canvas, const viz::ChromePainter& painter, const viz::Rect& well) const;
+    void draw_projections(viz::Canvas& canvas, const viz::ChromePainter& painter, const viz::Rect& area) const;
 
     std::shared_ptr<const ScanSourceSpace> m_space;
     std::map<std::string, std::shared_ptr<viz::BrainSurface>> m_surfaces;

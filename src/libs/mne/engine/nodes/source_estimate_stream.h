@@ -91,7 +91,9 @@ namespace mne
  *
  * An operator of EEG channels needs the EEG average reference projector in the measurement info, as MNE-Python's
  * apply_inverse() (needs_eeg_average_ref_proj()); without it prepare() and a change of channel_types are refused with
- * what to do (NoiseReductionStream's eeg_reference adds it).
+ * what to do (NoiseReductionStream's eeg_reference adds it). A volume source space has no cortical normal: as
+ * MNE-Python's make_inverse_operator() it needs free orientations (loose 1) and the magnitude (pick_normal off), and
+ * is refused otherwise.
  *
  * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
  *
@@ -382,6 +384,12 @@ private:
 
     /** @return Why an operator of the channels of m_info and m_forward cannot be built: the EEG average reference is missing; empty if it can. */
     [[nodiscard]] std::string missing_eeg_reference() const;
+
+    /** @return Why the orientation settings do not fit the source spaces of m_given (a volume needs loose 1 and no normal); empty if they do. */
+    [[nodiscard]] std::string unfit_orientation() const;
+
+    /** @return missing_eeg_reference() or unfit_orientation(); empty if an operator can be built. */
+    [[nodiscard]] std::string refusal() const;
 
     /** Estimates the newest average with @p op and publishes it as "evoked_estimate"; on the side thread. */
     void publish_average(const Operator& op);

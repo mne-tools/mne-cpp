@@ -2396,6 +2396,25 @@ EngineExpected<JSONObject> ScanSession::source_space(std::string_view node) cons
             continue;
         }
         subject = space.subject;
+        if (space.type == FIFFV_MNE_SPACE_VOLUME) {
+            // A volume: the positions of its sources, in the order of the estimate
+            std::vector<std::int32_t> sources = index_values<std::vector<std::int32_t>>(space.vertno);
+            std::vector<float> points;
+            points.reserve(sources.size() * 3);
+            for (const std::int32_t vertex : sources) {
+                for (int axis = 0; axis < 3; ++axis) {
+                    points.push_back(space.rr(vertex, axis));
+                }
+            }
+            hemispheres.append(CBORMap{{"hemi", std::int64_t{0}},
+                                       {"volume", true},
+                                       {"np", static_cast<std::int64_t>(space.rr.rows())},
+                                       {"nuse", static_cast<std::int64_t>(sources.size())},
+                                       {"vertices", bytes_of(sources.data(), sources.size() * sizeof(std::int32_t))},
+                                       {"positions", bytes_of(points.data(), points.size() * sizeof(float))},
+                                       {"triangles", CborByteArray()}});
+            continue;
+        }
         // The mesh of the used triangulation: the used vertices first, in the order of the estimate, then the vertices
         // its triangles reach that the forward solution left out (e.g. too close to the inner skull), so it has no holes
         std::vector<std::int32_t> vertices = index_values<std::vector<std::int32_t>>(space.vertno);
