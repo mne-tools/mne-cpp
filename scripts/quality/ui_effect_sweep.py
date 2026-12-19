@@ -52,6 +52,14 @@ Not flagged: a visible change, a toast or dialog, a disabled control with a reas
 button is pressed), and controls that are not swept (free text, paths, colours, buttons and commands that open file
 dialogs, write files, quit or record; ``skipped``).
 
+The applications never see the shared sample data (``--sample``, e.g. resources/data/MNE-sample-data): they work on
+the sweep's own copy in ``<out>/data`` (cloned once where the file system clones files, else copied, the large files
+linked), so what a button writes - a head surface into bem/, a morphed estimate, an anonymized file - lands there.
+After each application the sweep checks that no file of the shared data was written, made or removed and fails
+loudly (exit code 3) if one was. The applications also get a home of their own (``<out>/home``), so a login item or
+the settings of other programs they write stay there, and controls that act beyond the application (MNE Launcher's
+background mode, updates and agents) are not changed.
+
 Reports go to ``--out``: ``<app>.json`` (every trial), ``<app>.md`` (counts, the flagged controls with before/after
 images of the tiles under ``<app>/``) and ``summary.md``.
 
@@ -71,6 +79,8 @@ Exit codes
     0   the sweep ran (with --strict: and flagged nothing)
     1   with --strict: a control was flagged
     2   the sweep could not run (no application, no sample data, the application did not answer)
+    3   a file of the shared sample data (--sample) was written, made or removed: the applications work on the sweep's
+        own copy (<out>/data, cloned or copied once), so this must never happen
 """
 
 from __future__ import annotations
@@ -80,12 +90,14 @@ import base64
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import struct
 import subprocess
 import sys
 import time
+import traceback
 import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -112,9 +124,9 @@ EXPLAINED = ("visible", "feedback", "dialog", "disabled_with_reason", "parameter
 # Labels of buttons and commands the sweep does not press: file dialogs, writing, quitting, recording, network
 UNSAFE_WORDS = re.compile(r"(\u2026|\.\.\.|\b(open|save|export|import|browse|choose|load|write|delete|remove|quit|exit|close|record|"
                           r"download|upload|install|update|connect|disconnect|anonymi[sz]e|restart|reset all|print|report|send|"
-                          r"grant|revoke|clear history|forget)(s|es|ed|ing)?\b)", re.IGNORECASE)
+                          r"grant|revoke|clear history|forget)(s|es|ed|ing)?\b|\bto the file\b)", re.IGNORECASE)
 UNSAFE_IDS = re.compile(r"(^|[._:])(open|save|export|import|quit|exit|close|record|write|delete|remove|download|upload|install|"
-                        r"update|connect|disconnect|grant|revoke|restart|drop|browse|choose|print|palette|anonymize|run_all)"
+                        r"update|connect|disconnect|grant|revoke|restart|drop|browse|choose|print|palette|anonymize|run_all|handover|launch|start)"
                         r"($|[._:])", re.IGNORECASE)
 
 
@@ -503,14 +515,29 @@ def is_place(target: str) -> bool:
 def duplicate_names(elements: Sequence[Tuple[str, str, str]]) -> Dict[str, List[str]]:
     """@return The names (lower case, without an ellipsis) that @p elements (kind, name, target) give to different
     things of one family - views and places (tiles, panels, steps, rail entries and their menu entries), or actions
-    (commands and the menu entries that run them) - with the elements carrying them. A command may carry the name of
-    the step it belongs to (\"Filter\" filters, in the step Filter); a tile and a step may not."""
-    targets: Dict[Tuple[bool, str], Dict[str, List[str]]] = {}
+    (commands of the palette and menu entries) - with the elements carrying them. A command may carry the name of the
+    step it belongs to (\"Filter\" filters, in the step Filter); a tile and a step may not. Menu entries are read in
+    their menu: File › Examples › fNIRS and View › Layout › fNIRS differ; a palette command, found by its name alone,
+    differs from no other command or menu entry of that name."""
+    def scope(kind: str) -> str:
+        return kind[len("menu entry ("):-1] if kind.startswith("menu entry (") else ""
+
+    groups: Dict[Tuple[bool, str], List[Tuple[str, str, str]]] = {}
     for kind, name, target in elements:
         key = name.replace("\u2026", "").replace("...", "").strip().lower()
         if key:
-            targets.setdefault((is_place(target), key), {}).setdefault(target, []).append(f"{kind} '{name}'")
-    return {name: sorted(sum(by_target.values(), [])) for (_, name), by_target in sorted(targets.items(), key=lambda item: item[0][1]) if len(by_target) > 1}
+            groups.setdefault((is_place(target), key), []).append((kind, name, target))
+    duplicates: Dict[str, List[str]] = {}
+    for (place, key), members in sorted(groups.items(), key=lambda item: item[0][1]):
+        clashing = set()
+        for i, (kind_a, name_a, target_a) in enumerate(members):
+            for kind_b, name_b, target_b in members[i + 1:]:
+                same_place = place or kind_a == "command" or kind_b == "command" or scope(kind_a) == scope(kind_b)
+                if target_a != target_b and same_place:
+                    clashing.update({f"{kind_a} '{name_a}'", f"{kind_b} '{name_b}'"})
+        if clashing:
+            duplicates[key] = sorted(clashing)
+    return duplicates
 
 
 def judge_wheel(target: str, taken: str, moved: int, stepped: bool) -> Tuple[str, str]:
@@ -538,13 +565,14 @@ class SweepError(Exception):
 class Application:
     """An application with its window, driven over its control channel as its operator."""
 
-    def __init__(self, executable: Path, arguments: Sequence[str], settings: Path, visible: bool = False, timeout_s: float = 180.0, backend: str = "qt"):
+    def __init__(self, executable: Path, arguments: Sequence[str], settings: Path, visible: bool = False, timeout_s: float = 180.0, backend: str = "qt",
+                 extra_environment: Optional[Dict[str, str]] = None):
         settings.mkdir(parents=True, exist_ok=True)
         self.settings = settings
         # Instance files of earlier runs name processes that are gone (their numbers may be taken by others since)
         for stale in (settings / "instances").glob("*.json"):
             stale.unlink()
-        environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0")
+        environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0", **(extra_environment or {}))
         if not visible:
             environment.setdefault("QT_QPA_PLATFORM", "offscreen")
             environment.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -647,6 +675,7 @@ class Profile:
     states: List[SweepState]
     reduced: List[SweepState]
     requires: List[Path] = field(default_factory=list)
+    skip: List[str] = field(default_factory=list)  # keys of controls that act beyond the application (login items, other programs' settings)
 
 
 def invoke(command: str, wait_s: float = 900.0) -> Tuple[str, Dict[str, Any]]:
@@ -654,9 +683,10 @@ def invoke(command: str, wait_s: float = 900.0) -> Tuple[str, Dict[str, Any]]:
 
 
 def profiles(sample: Path) -> Dict[str, Profile]:
+    """The applications with their states, on the sample data in @p sample (the sweep's own copy, never the shared one)."""
     raw = sample / "MEG" / "sample" / "sample_audvis_raw.fif"
-    analyze = [invoke("analyze.sample.open")]
-    browse = [invoke("browse.sample.open")]
+    analyze = [("analyze.sample.open", {"folder": str(sample)})]
+    browse = [("browse.open", {"file": str(raw)})]
     scan = [invoke("welcome.preset.replay")]
     inspect = [("ui.drop", {"files": [str(sample / "MEG" / "sample" / "sample_audvis-ave.fif"), str(raw)]})]
     return {
@@ -668,8 +698,68 @@ def profiles(sample: Path) -> Dict[str, Profile]:
                            [sample]),
         "anonymize": Profile("mne_anonymize_gui", "MNE Anonymize", [str(raw)], [SweepState("sample raw", [])], [SweepState("sample raw", [], [], [], None, ["side"])], [raw]),
         "digitize": Profile("mne_digitize", "MNE Digitize", [], [SweepState("demo", [])], [SweepState("demo", [], [], [], None, ["side"])]),
-        "launcher": Profile("mne_launcher_gui", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])]),
+        "launcher": Profile("mne_launcher_gui", "MNE Launcher", [], [SweepState("start", [])], [SweepState("start", [], [], [], None, ["side"])],
+                            skip=["background", "metered", "install", "agents"]),
     }
+
+
+# ======================================================================================================================
+# The data: the applications work on a copy, the shared data must stay as it is
+# ======================================================================================================================
+
+def data_copy(source: Path, target: Path, small_bytes: int = 20 * 1024 * 1024) -> Path:
+    """Gives the sweep its own copy of a data set at @p target, made once: cloned where the file system clones files
+    (APFS, Btrfs, XFS), else its folders made, its files below @p small_bytes copied and the larger ones linked
+    (read only by the applications). Whatever an application writes, e.g. a head surface into bem/ or an anonymized
+    file next to its input, lands in the copy. @return @p target."""
+    marker = target / ".ui_effect_sweep_copy"
+    if marker.exists():
+        return target
+    real = source.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".partial")
+    if partial.exists():
+        subprocess.run(["rm", "-rf", str(partial)], check=False)
+    clone = ["cp", "-cR"] if sys.platform == "darwin" else ["cp", "-R", "--reflink=always"]
+    if subprocess.run(clone + [str(real), str(partial)], capture_output=True).returncode != 0:
+        subprocess.run(["rm", "-rf", str(partial)], check=False)
+        for folder, _, files in os.walk(real):
+            here = partial / Path(folder).relative_to(real)
+            here.mkdir(parents=True, exist_ok=True)
+            for name in files:
+                original = Path(folder) / name
+                if original.stat().st_size < small_bytes:
+                    shutil.copy2(original, here / name)
+                else:
+                    os.symlink(original, here / name)
+    if target.exists():
+        subprocess.run(["rm", "-rf", str(target)], check=False)
+    partial.rename(target)
+    marker.write_text("A copy of " + str(real) + " for scripts/quality/ui_effect_sweep.py; the applications may write here.\n", encoding="utf-8")
+    return target
+
+
+def snapshot(folder: Path) -> Dict[str, Tuple[int, int]]:
+    """@return Every file under @p folder (followed through a link to it) with its size and modification time."""
+    real = folder.resolve()
+    files: Dict[str, Tuple[int, int]] = {}
+    for root, _, names in os.walk(real):
+        for name in names:
+            path = Path(root) / name
+            try:
+                status = path.stat()
+            except OSError:
+                continue
+            files[str(path.relative_to(real))] = (status.st_size, status.st_mtime_ns)
+    return files
+
+
+def data_changes(before: Dict[str, Tuple[int, int]], after: Dict[str, Tuple[int, int]]) -> List[str]:
+    """@return The files written, made or removed between two snapshots, each with what happened."""
+    changes = [f"written: {path}" for path in sorted(set(before) & set(after)) if before[path] != after[path]]
+    changes += [f"made: {path}" for path in sorted(set(after) - set(before))]
+    changes += [f"removed: {path}" for path in sorted(set(before) - set(after))]
+    return changes
 
 
 # ======================================================================================================================
@@ -680,7 +770,7 @@ class Sweep:
     """Sweeps the controls of one application through its states."""
 
     def __init__(self, app: str, profile: Profile, executable: Path, out: Path, visible: bool, commands: bool, reduced: bool,
-                 log: Callable[[str], None] = print, backend: str = "sdl"):
+                 log: Callable[[str], None] = print, backend: str = "sdl", environment: Optional[Dict[str, str]] = None):
         self.app = app
         self.profile = profile
         self.executable = executable
@@ -690,6 +780,7 @@ class Sweep:
         self.reduced = reduced
         self.log = log
         self.backend = backend
+        self.environment = environment or {}
         self.trials: List[Trial] = []
         self.notes: List[str] = []
         self.panel_of: Dict[str, str] = {}  # the side panel's title each step and rail entry shows
@@ -704,9 +795,13 @@ class Sweep:
     # -- application -----------------------------------------------------------------------------------------------
     def start(self, state: SweepState) -> None:
         self.stop()
-        self.application = Application(self.executable, self.profile.arguments, self.out / "settings" / self.app, self.visible, backend=self.backend)
+        self.application = Application(self.executable, self.profile.arguments, self.out / "settings" / self.app, self.visible, backend=self.backend,
+                                       extra_environment=self.environment)
         for method, params in state.setup:
             result, error = self.application.try_call(method, params)
+            # A command that computes in the background answers with its job: wait for it as the window does
+            if not error and isinstance(result, dict) and isinstance(result.get("job"), str) and result.get("state", "running") == "running":
+                result, error = self.application.try_call("app.job", {"job": result["job"], "wait_s": 900})
             if error:
                 self.notes.append(f"{state.name}: {method} {json.dumps(params)} failed: {error}")
                 self.log(f"  setup {method} failed: {error}")
@@ -900,6 +995,9 @@ class Sweep:
             reason = control.get("reason", "")
             self.record(Trial(**{**asdict(base), "outcome": "disabled_with_reason" if reason else "disabled_without_reason", "reason": reason,
                                  "detail": reason or "disabled; the window says not why"}))
+            return
+        if key in self.profile.skip:
+            self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": "acts beyond the application (a login item, other programs' settings)"}))
             return
         if kind in ("action", "menu", "quick_action") and unsafe(control):
             self.record(Trial(**{**asdict(base), "outcome": "skipped", "detail": "may open a file dialog, write, quit or record"}))
@@ -1281,7 +1379,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         (arguments.out / "summary.md").write_text(summary(reports), encoding="utf-8")
         return 0
 
-    known = profiles(arguments.sample)
+    # The applications work on the sweep's own copy of the sample data; the shared data must not change
+    shared = arguments.sample
+    if not shared.exists():
+        print(f"no sample data at {shared}", file=sys.stderr)
+        return 2
+    copy = data_copy(shared, arguments.out / "data" / "MNE-sample-data")
+    # A home of their own: what an application writes for the person (login items, settings of other programs, caches)
+    # stays in the sweep's folder
+    home = arguments.out / "home"
+    home.mkdir(parents=True, exist_ok=True)
+    environment = {"MNE_DATASETS_SAMPLE_PATH": str(copy.parent), "MNE_DATA": str(copy.parent), "HOME": str(home)}
+    before = snapshot(shared)
+    known = profiles(copy)
     apps = list(known) if not arguments.app or "all" in arguments.app else arguments.app
     unknown = [app for app in apps if app not in known]
     if unknown:
@@ -1299,7 +1409,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if missing:
             print(f"{profile.title}: missing {', '.join(missing)}", file=sys.stderr)
             return 2
-        sweep = Sweep(app, profile, executable, arguments.out, arguments.visible, arguments.commands, arguments.reduced, backend=arguments.backend)
+        sweep = Sweep(app, profile, executable, arguments.out, arguments.visible, arguments.commands, arguments.reduced, backend=arguments.backend,
+                      environment=environment)
         states = profile.reduced if arguments.reduced else profile.states
         if arguments.state:
             states = [state for state in states if state.name in arguments.state]
@@ -1309,6 +1420,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         except SweepError as error:
             sweep.notes.append(f"the sweep stopped: {error}")
             print(f"{profile.title}: {error}", file=sys.stderr)
+            traceback.print_exc()
             sweep.stop()
             document = write_reports(arguments.out, app, profile.title, sweep.trials, sweep.notes)
             documents.append(document)
@@ -1316,9 +1428,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 2
         finally:
             sweep.stop()
+        changed = data_changes(before, snapshot(shared))
+        if changed:
+            sweep.notes.append("THE SHARED DATA CHANGED: " + "; ".join(changed[:20]))
         document = write_reports(arguments.out, app, profile.title, sweep.trials, sweep.notes)
         documents.append(document)
         flagged += document["flagged"]
+        if changed:
+            print(f"ERROR: {profile.title} wrote into the shared data {shared}:\n  " + "\n  ".join(changed), file=sys.stderr)
+            (arguments.out / "summary.md").write_text(summary(documents), encoding="utf-8")
+            return 3
         print(f"{profile.title}: {document['flagged']} flagged, {document['counts']}")
     (arguments.out / "summary.md").write_text(summary(documents), encoding="utf-8")
     return 1 if arguments.strict and flagged else 0

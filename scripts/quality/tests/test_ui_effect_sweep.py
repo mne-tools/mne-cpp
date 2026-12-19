@@ -288,12 +288,46 @@ class NameTests(unittest.TestCase):
         elements.append(("tile", "Filter", "tile:filter"))
         self.assertEqual(sweep.duplicate_names(elements), {"filter": ["step 'Filter'", "tile 'Filter'"]})
 
+    def test_menu_entries_are_read_in_their_menu(self):
+        elements = [("menu entry (File \u203a Examples)", "fNIRS", "example.fnirs"), ("menu entry (View \u203a Layout)", "fNIRS", "layout.fnirs")]
+        self.assertEqual(sweep.duplicate_names(elements), {})
+        elements.append(("command", "fNIRS", "palette.fnirs"))
+        self.assertEqual(len(sweep.duplicate_names(elements)["fnirs"]), 3)
+
     def test_one_name_for_two_things_is_found(self):
         # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile
         elements = [("tile", "Inspector", "tile:files"), ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle"))]
         self.assertEqual(sweep.duplicate_names(elements), {"inspector": ["menu entry (View) 'Inspector'", "tile 'Inspector'"]})
         self.assertIn("duplicate_name", sweep.FLAGGED)
         self.assertIn("tile_lost", sweep.FLAGGED)
+
+
+class DataTests(unittest.TestCase):
+    def test_the_applications_write_into_a_copy(self):
+        with tempfile.TemporaryDirectory(dir=_QUALITY_DIR) as folder:
+            shared = Path(folder) / "shared"
+            (shared / "subjects" / "sample" / "bem").mkdir(parents=True)
+            (shared / "subjects" / "sample" / "bem" / "sample-head.fif").write_bytes(b"head")
+            (shared / "MEG").mkdir()
+            (shared / "MEG" / "raw.fif").write_bytes(b"r" * 64)
+            before = sweep.snapshot(shared)
+            copy = sweep.data_copy(shared, Path(folder) / "out" / "data" / "MNE-sample-data", small_bytes=32)
+            self.assertEqual(sweep.data_copy(shared, copy), copy)
+            self.assertEqual((copy / "subjects" / "sample" / "bem" / "sample-head.fif").read_bytes(), b"head")
+            # What an application writes lands in the copy
+            (copy / "subjects" / "sample" / "bem" / "sample-head-dense.fif").write_bytes(b"dense")
+            (copy / "subjects" / "sample" / "bem" / "sample-head.fif").write_bytes(b"changed")
+            self.assertEqual(sweep.data_changes(before, sweep.snapshot(shared)), [])
+            self.assertEqual((shared / "subjects" / "sample" / "bem" / "sample-head.fif").read_bytes(), b"head")
+
+    def test_a_change_of_the_shared_data_is_found(self):
+        before = {"a": (1, 1), "b": (2, 2)}
+        after = {"a": (1, 5), "c": (3, 3)}
+        self.assertEqual(sweep.data_changes(before, after), ["written: a", "made: c", "removed: b"])
+
+    def test_writing_buttons_are_not_pressed(self):
+        self.assertTrue(sweep.unsafe({"label": "Apply bad channels to the file", "key": "bads.apply"}))
+        self.assertTrue(sweep.unsafe({"label": "Continue in MNE Analyze", "key": "action.inspect.handover.analyze"}))
 
 
 class ReportTests(unittest.TestCase):
