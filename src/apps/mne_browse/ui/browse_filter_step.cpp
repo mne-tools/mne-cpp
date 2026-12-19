@@ -813,6 +813,22 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     const FilterPhase notchPhase = iirNotch && n.phase == FilterPhase::ZeroDouble ? FilterPhase::Zero : n.phase;
     add_select(form, "filter.notch_phase", "Phase", notchPhases, std::string(filter_phase_name(notchPhase)), kNotch, phase_meaning(notchPhase, iirNotch));
 
+    // Without a band the design and its phase shape nothing, without lines the notch's settings neither: they say so
+    std::vector<std::pair<std::string, std::string>> unavailable;
+    for (const SettingField& field : form.fields()) {
+        if (field.kind == SettingField::Kind::Info) {
+            continue;
+        }
+        if (type == "none" && (field.group == kDesign || field.key == "filter.phase")) {
+            unavailable.emplace_back(field.key, "Choose a band first: the design shapes the band filter");
+        } else if (filter.notch.empty() && field.key.starts_with("filter.notch_")) {
+            unavailable.emplace_back(field.key, "Enter the lines to remove first");
+        }
+    }
+    for (const auto& [key, reason] : unavailable) {
+        form.set_enabled(key, false, reason);
+    }
+
     // Characteristics, computed from the designed filters
     if (!error.empty()) {
         add_row(form, "filter.error", "Not applied", error, error, SettingField::Tone::Negative);
