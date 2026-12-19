@@ -42,9 +42,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <mutex>
+#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -143,6 +147,20 @@ bool pin_thread(std::thread::native_handle_type handle, std::size_t core)
     static_cast<void>(core);
     return false;
 #endif
+}
+
+/** The workers of the global pool: MNE_CPP_THREADS when it holds a whole number from 1 to 1024, else 0 (one per
+ * hardware thread). */
+std::size_t global_thread_count()
+{
+    const char* value = std::getenv("MNE_CPP_THREADS"); // NOLINT(concurrency-mt-unsafe): read-only
+    if (value == nullptr || *value == '\0') {
+        return 0;
+    }
+    std::size_t threads = 0;
+    const char* end = value + std::strlen(value);
+    const auto [stop, error] = std::from_chars(value, end, threads);
+    return error == std::errc() && stop == end && threads >= 1 && threads <= 1024 ? threads : 0;
 }
 
 /** The next partition of one participant's block, on a cache line of its own. */
@@ -559,7 +577,7 @@ ThreadPool::~ThreadPool()
 
 ThreadPool& ThreadPool::global()
 {
-    static ThreadPool pool;
+    static ThreadPool pool(global_thread_count());
     return pool;
 }
 

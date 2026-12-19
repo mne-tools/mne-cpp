@@ -101,7 +101,15 @@ public:
     ThreadPool(const ThreadPool&) = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
 
-    /** @return The pool shared by the libraries, with one worker per hardware thread. */
+    //=========================================================================================================
+    /**
+     * The pool shared by the libraries, made at the first call: one worker per hardware thread, or as many workers as
+     * the environment variable MNE_CPP_THREADS names when it holds a whole number from 1 to 1024. The variable lets a
+     * test run on as few threads as a small machine has (ctest's ENVIRONMENT, e.g. MNE_CPP_THREADS=1), and a machine
+     * shared with other work leave cores to it.
+     *
+     * @return The shared pool.
+     */
     static ThreadPool& global();
 
     /** @return The number of workers. */

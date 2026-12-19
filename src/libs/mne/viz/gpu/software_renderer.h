@@ -252,7 +252,8 @@ public:
      * rasterize changed figure textures. Shaders therefore run on several threads at once and must not change
      * shared state. The result does not depend on the count.
      *
-     * @param[in] threads   Most bands; 0 (the default) for one per core, at most 8; 1 draws on the caller's thread.
+     * @param[in] threads   Most bands; 0 (the default) for one per worker of ThreadPool::global(), at most 8; 1 draws on the caller's
+     *                      thread.
      *                      The bands run on mne::ThreadPool::global().
      *
      * @since 3.0.0
@@ -295,7 +296,7 @@ private:
     bool m_imageValid = false;      /**< Whether m_image holds the last frame, so damage applies. */
     std::vector<GPURect> m_redrawn; /**< What the last call drew. */
     std::vector<Scratch> m_scratch; /**< One per band. */
-    int m_threads = 0;              /**< Threads for bands and figure textures; 0 for one per core, up to 8. */
+    int m_threads = 0;              /**< Threads for bands and figure textures; 0 for one per worker of the global pool, up to 8. */
 };
 
 //=============================================================================================================

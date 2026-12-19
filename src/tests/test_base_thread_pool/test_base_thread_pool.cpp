@@ -208,6 +208,7 @@ namespace
 
 constexpr int kBenchItems = 1 << 16;
 constexpr const char* kThrowInLoop = "--throw-in-loop";
+constexpr const char* kGlobalThreads = "--global-threads";
 #ifdef _WIN32
 constexpr const char* kSelf = "test_base_thread_pool.exe";
 #else
@@ -538,6 +539,7 @@ public:
     void destructorRunsQueuedTasks();
     void activeCountTracksQueuedAndRunningTasks();
     void globalPoolUsesEveryCore();
+    void globalPoolTakesItsSizeFromTheEnvironment();
     void benchmarkMap();
     void benchmarkAgainstReferencePool();
 };
@@ -1081,10 +1083,34 @@ void TestUtilsThreadPool::activeCountTracksQueuedAndRunningTasks()
 
 void TestUtilsThreadPool::globalPoolUsesEveryCore()
 {
+    if (!mne::test::environment_variable("MNE_CPP_THREADS").empty()) {
+        MNE_SKIP("MNE_CPP_THREADS sizes the global pool of this run.");
+    }
     const std::size_t cores = std::max(1u, std::thread::hardware_concurrency());
     MNE_COMPARE(ThreadPool::global().thread_count(), cores);
     MNE_COMPARE(&ThreadPool::global(), &ThreadPool::global());
     MNE_COMPARE(ThreadPool(0).thread_count(), cores);
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::globalPoolTakesItsSizeFromTheEnvironment()
+{
+#if defined(__EMSCRIPTEN__)
+    MNE_SKIP("No child processes in WebAssembly.");
+#else
+    // The global pool is made once per process: each value is read by a child of its own, which runs a loop on it
+    const std::string cores = std::to_string(std::max(1u, std::thread::hardware_concurrency()));
+    const std::vector<std::pair<std::string, std::string>> cases{{"1", "1"}, {"2", "2"}, {"3", "3"}, {"0", cores}, {"-2", cores}, {"two", cores}, {"2x", cores}, {"1025", cores}, {"", cores}};
+    for (const auto& [value, threads] : cases) {
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(30000);
+        options.environment = {{"MNE_CPP_THREADS", value}};
+        const mne::ProcessResult child = mne::run_process(mne::executable_dir() / kSelf, std::vector<std::string>{std::string(kGlobalThreads)}, options);
+        MNE_VERIFY2(child.ok(), ("MNE_CPP_THREADS=" + value + ": " + child.std_err).c_str());
+        MNE_COMPARE(std::string(mne::trimmed(child.std_out)), threads);
+    }
+#endif
 }
 
 //=============================================================================================================
@@ -1167,6 +1193,13 @@ int main(int argc, char* argv[])
         });
         return 0;
     }
+    if (argc > 1 && std::strcmp(argv[1], kGlobalThreads) == 0) {
+        // The child of globalPoolTakesItsSizeFromTheEnvironment: the workers of the global pool, after a loop on it
+        std::atomic<std::size_t> sum{0};
+        ThreadPool::global().parallel_for(0, 1000, [&sum](std::size_t i) { sum += i; });
+        std::printf("%zu\n", sum == 499500 ? ThreadPool::global().thread_count() : 0);
+        return 0;
+    }
     using MneTestSuite = TestUtilsThreadPool;
-    return mne::test::run<TestUtilsThreadPool>("TestUtilsThreadPool", {MNE_TEST(submitReturnsResultsAndRunsOnWorkers), MNE_TEST(submitPropagatesExceptions), MNE_TEST_DATA(parallelForCoversEveryIndexOnce), MNE_TEST_DATA(partitionBoundsDependOnlyOnTheRange), MNE_TEST(fixedReductionIsBitIdenticalAcrossThreadCounts), MNE_TEST(loopsAllocateNothingAndTakeNoLock), MNE_TEST(realtimeCallerSpinsPastTheDeadline), MNE_TEST(realtimeCallerNeverSleepsUnderLoad), MNE_TEST(throwingBodyTerminates), MNE_TEST(parallelForNestsWithoutDeadlock), MNE_TEST(concurrentCallersShareThePool), MNE_TEST(parallelMapKeepsOrder), MNE_TEST(functionsAreBodiesToo), MNE_TEST(pinningIsBestEffort), MNE_TEST(spinDurationIsAdjustable), MNE_TEST(destructorRunsQueuedTasks), MNE_TEST(activeCountTracksQueuedAndRunningTasks), MNE_TEST(globalPoolUsesEveryCore), MNE_TEST(benchmarkMap), MNE_TEST(benchmarkAgainstReferencePool)}, argc, argv);
+    return mne::test::run<TestUtilsThreadPool>("TestUtilsThreadPool", {MNE_TEST(submitReturnsResultsAndRunsOnWorkers), MNE_TEST(submitPropagatesExceptions), MNE_TEST_DATA(parallelForCoversEveryIndexOnce), MNE_TEST_DATA(partitionBoundsDependOnlyOnTheRange), MNE_TEST(fixedReductionIsBitIdenticalAcrossThreadCounts), MNE_TEST(loopsAllocateNothingAndTakeNoLock), MNE_TEST(realtimeCallerSpinsPastTheDeadline), MNE_TEST(realtimeCallerNeverSleepsUnderLoad), MNE_TEST(throwingBodyTerminates), MNE_TEST(parallelForNestsWithoutDeadlock), MNE_TEST(concurrentCallersShareThePool), MNE_TEST(parallelMapKeepsOrder), MNE_TEST(functionsAreBodiesToo), MNE_TEST(pinningIsBestEffort), MNE_TEST(spinDurationIsAdjustable), MNE_TEST(destructorRunsQueuedTasks), MNE_TEST(activeCountTracksQueuedAndRunningTasks), MNE_TEST(globalPoolUsesEveryCore), MNE_TEST(globalPoolTakesItsSizeFromTheEnvironment), MNE_TEST(benchmarkMap), MNE_TEST(benchmarkAgainstReferencePool)}, argc, argv);
 }

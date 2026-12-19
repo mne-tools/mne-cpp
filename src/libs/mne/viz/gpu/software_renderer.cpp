@@ -29,7 +29,6 @@
 #include <array>
 #include <cstring>
 #include <cmath>
-#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -609,7 +608,7 @@ std::size_t SoftwareRenderer::thread_count() const
     if (m_threads > 0) {
         return static_cast<std::size_t>(m_threads);
     }
-    return std::clamp<std::size_t>(std::thread::hardware_concurrency(), 1, 8);
+    return std::clamp<std::size_t>(mne::ThreadPool::global().thread_count(), 1, 8);
 }
 
 //=============================================================================================================

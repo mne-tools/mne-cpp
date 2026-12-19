@@ -37,7 +37,6 @@
 #include <numbers>
 #include <numeric>
 #include <set>
-#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -86,14 +85,15 @@ std::filesystem::path event_file_of(const std::filesystem::path& path)
 /**
  * @return The rows @p picks of @p data over the columns [from, from + count) filtered with @p filter. The rows filter
  * independently, so they are filtered in blocks on the threads of the pool, each block as filter_raw() filters it; on
- * half of the cores at most, so that the window stays responsive.
+ * half of the pool's threads at most, so that the window stays responsive.
  */
 MatrixXd filtered_rows(const MatrixXd& data, const std::vector<int>& picks, Index from, Index count, double sfreq, const RawFilter& filter)
 {
+    ThreadPool& pool = ThreadPool::global();
     const std::size_t rows = picks.size();
-    const std::size_t blocks = std::clamp<std::size_t>(std::thread::hardware_concurrency() / 2, 1, std::max<std::size_t>(rows, 1));
+    const std::size_t blocks = std::clamp<std::size_t>(pool.thread_count() / 2, 1, std::max<std::size_t>(rows, 1));
     std::vector<MatrixXd> parts(blocks);
-    ThreadPool::global().parallel_for(0, blocks, [&](std::size_t b) {
+    pool.parallel_for(0, blocks, [&](std::size_t b) {
         const std::size_t begin = b * rows / blocks;
         MatrixXd block(static_cast<Index>((b + 1) * rows / blocks - begin), count);
         for (Index i = 0; i < block.rows(); ++i) {
