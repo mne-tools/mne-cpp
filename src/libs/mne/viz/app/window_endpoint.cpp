@@ -258,6 +258,9 @@ JSONArray tile_controls(const WorkbenchTile& tile)
         if (!quick.tooltip.empty()) {
             control.insert("tooltip", quick.tooltip);
         }
+        if (!quick.enabled && !quick.reason.empty()) {
+            control.insert("reason", quick.reason);
+        }
         switch (quick.kind) {
             case QuickControl::Kind::Toggle:
                 control.insert("kind", "toggle");

@@ -891,7 +891,7 @@ void BrowseFilterFigure::draw(Canvas& canvas, const TextMetrics& metrics, const 
         canvas.draw_text(Rect{0.0, canvas.height() / 2.0 - 30.0, canvas.width(), 24.0}, Align::Center, "No filter");
         canvas.set_font(m_theme.font(m_theme.font_size));
         canvas.set_pen(m_theme.subtle_text);
-        canvas.draw_text(Rect{0.0, canvas.height() / 2.0, canvas.width(), 20.0}, Align::Center, "Set a filter in the Filter step");
+        canvas.draw_text(Rect{0.0, canvas.height() / 2.0, canvas.width(), 20.0}, Align::Center, "Set a high-pass, a low-pass or a notch in the Filter step");
         return;
     }
     FilterResponseFigure::draw(canvas, metrics, font);

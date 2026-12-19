@@ -764,6 +764,8 @@ void mne::add_filter_form(SettingsForm& form, const BrowseSession& session, cons
     const FilterPhase shownPhase = iir && d.phase == FilterPhase::ZeroDouble ? FilterPhase::Zero : d.phase;
     add_select(form, "filter.phase", "Phase", phaseChoices, std::string(filter_phase_name(shownPhase)), kApplication, phase_meaning(shownPhase, iir));
     form.add_bool("filter.active", "Filter on", filter.active, kApplication);
+    // A filter without a band and without a notch filters nothing: the switch says what it needs
+    form.set_enabled("filter.active", !filter.empty(), "Set a high-pass, a low-pass or a notch first");
 
     // Notch
     std::string lines;

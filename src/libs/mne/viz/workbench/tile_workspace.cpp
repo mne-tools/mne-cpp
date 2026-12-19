@@ -1028,10 +1028,13 @@ void TileWorkspace::record_quick_controls(const TileState& s)
             break;
         }
         const std::string id = "qc:" + s.tile.id + ":" + control.id;
+        // A disabled control tells why under the pointer
+        const std::string tip = !control.enabled && !control.reason.empty() ? control.reason : control.tooltip.empty() ? control.label
+                                                                                                                       : control.tooltip;
         switch (control.kind) {
             case QuickControl::Kind::Toggle:
             case QuickControl::Kind::Action:
-                m_overlayRegions.add(HitRegion{Rect{x, y, w, kQuickHeight}, id, control.tooltip.empty() ? control.label : control.tooltip, true});
+                m_overlayRegions.add(HitRegion{Rect{x, y, w, kQuickHeight}, id, tip, true});
                 break;
             case QuickControl::Kind::Stepper: {
                 const double valueWidth = w - painter.text_width(m_theme.font(m_theme.caption_font_size), control.label) - 8.0 - 2.0 * 24.0 - 10.0;

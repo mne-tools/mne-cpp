@@ -565,9 +565,9 @@ void BrowseWindow::show_tiles(bool shown)
     WorkbenchTile averages = tile_of("averages", "Averages", Icon::Activity, m_evokedView.get(), "Avg");
     averages.view_kinds = {"Gradiometers", "Magnetometers", "EEG"};
     m_frame.add_view(std::move(averages), "raw", DockSide::Right);
-    m_frame.add_view(tile_of("covariance", "Noise covariance", Icon::Grid, m_covarianceView.get(), "Cov"), "averages", DockSide::Center);
-    m_frame.add_view(tile_of("filter", "Filter", Icon::Filter, m_filterView.get()), "averages", DockSide::Bottom);
-    m_frame.add_view(tile_of("events", "Events", Icon::Flag, m_eventsView.get()), "filter", DockSide::Center);
+    m_frame.add_view(tile_of("covariance", "Covariance matrix", Icon::Grid, m_covarianceView.get(), "Cov"), "averages", DockSide::Center);
+    m_frame.add_view(tile_of("filter", "Filter response", Icon::Filter, m_filterView.get()), "averages", DockSide::Bottom);
+    m_frame.add_view(tile_of("events", "Event list", Icon::Flag, m_eventsView.get()), "filter", DockSide::Center);
     m_frame.window_layout().enter(m_commands.step());
 }
 
@@ -590,6 +590,8 @@ void BrowseWindow::update_tiles()
         tile.quick_controls = {toggle_of("filter", "Filter", Icon::Filter, m_session.filter().applies(), !m_session.filter().empty(), "Filter on or off (Ctrl+F)"),
                                toggle_of("ssp", "SSP", Icon::Layers, ssp, !m_session.projectors().empty(), "All projectors on or off"),
                                toggle_of("butterfly", "Butterfly", Icon::Activity, view.butterfly, true, "The channels of a type in one lane"), window};
+        tile.quick_controls[0].reason = "No filter set: set a high-pass, a low-pass or a notch in the Filter step";
+        tile.quick_controls[1].reason = "The recording has no projectors";
         tile.status = m_session.filter().applies() ? StatusSeverity::Info : StatusSeverity::Neutral;
         tile.status_text = m_session.filter().applies() ? filter_text(m_session.filter()) : std::string();
         workspace.update_tile(tile);

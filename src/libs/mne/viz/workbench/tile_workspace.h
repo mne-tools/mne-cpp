@@ -81,6 +81,7 @@ struct QuickControl
     int selected = 0;                 /**< Selected option of choices. */
     bool enabled = true;              /**< Whether it reacts. */
     std::string tooltip;              /**< Longer explanation. */
+    std::string reason;               /**< While disabled: why, and what makes it available; its tooltip then (since 3.0.0). */
 };
 
 //=============================================================================================================
