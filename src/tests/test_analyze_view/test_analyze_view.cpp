@@ -29,6 +29,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/app/application_job.h>
 #include <mne/viz/brain/brain_data_loader.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
@@ -38,6 +39,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -46,6 +48,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -329,32 +332,36 @@ void TestAnalyzeView::testConnectivityNetwork()
     viz::Application application(analyze_application_description());
     AnalyzeSession session;
     const AnalyzeCommands commands(application, session);
-    MNE_COMPARE(application.run("analyze.connectivity.compute", JSONObject{}).error().code, std::string("not_found"));
+    MNE_COMPARE(application.run("analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}}).error().code, std::string("not_found"));
     MNE_VERIFY(session.open_subject(data("MNE-sample-data/subjects"), "sample").has_value());
     MNE_VERIFY(session.open_file(meg / "sample_audvis-ave.fif").has_value());
     MNE_VERIFY(session.open_file(meg / "sample_audvis-meg-oct-6-meg-inv.fif").has_value());
     MNE_VERIFY(session.apply_inverse("dSPM", 3.0, 0).has_value());
     const std::vector<std::string> labels{"superiortemporal-lh", "superiortemporal-rh", "transversetemporal-lh", "lateraloccipital-lh"};
     MNE_VERIFY(session.extract_label_courses(labels, {"mean_flip"}).has_value());
-    // The network of the label time courses is their Pearson correlation (closed form), its nodes at the labels'
-    // centroids on the white matter surface
-    const CommandOutcome made = application.run("analyze.connectivity.compute", JSONObject{{"method", "COR"}});
-    MNE_VERIFY(made.has_value());
-    const JSONObject result = made->to_object();
-    MNE_COMPARE(result["nodes"].to_integer(), static_cast<std::int64_t>(labels.size()));
-    const JSONArray pairs = result["pairs"].to_array();
-    MNE_COMPARE(pairs.size(), labels.size() * (labels.size() - 1) / 2);
-    const AnalyzeLabelCourses& courses = *session.label_courses();
-    double largest = 0.0;
-    for (const JSONValue& pair : pairs) {
-        const auto i = static_cast<std::size_t>(std::ranges::find(labels, pair["a"].to_std_string()) - labels.begin());
-        const auto j = static_cast<std::size_t>(std::ranges::find(labels, pair["b"].to_std_string()) - labels.begin());
-        MNE_VERIFY(i < labels.size() && j < labels.size() && i != j);
-        const Eigen::RowVectorXd a = courses.course(i, 0).array() - courses.course(i, 0).mean();
-        const Eigen::RowVectorXd b = courses.course(j, 0).array() - courses.course(j, 0).mean();
-        largest = std::max(largest, std::abs(pair["weight"].to_double() - a.dot(b) / (a.norm() * b.norm())));
+    // Of the averaged time courses alone there is no spectral connectivity: it needs the single trials (AN-004)
+    const CommandOutcome averaged = application.run("analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}});
+    MNE_VERIFY(!averaged && averaged.error().code == "not_found" && averaged.error().message.contains("single trials"));
+    // Over the epochs of the raw data, its nodes at the labels' centroids on the white matter surface
+    MNE_VERIFY(session.open_file(meg / "sample_audvis_raw.fif").has_value());
+    MNE_COMPARE(application.run("analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"fmin", 13.0}, {"fmax", 8.0}}).error().code, std::string("invalid_params"));
+    const CommandOutcome started = application.run("analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"method", "plv"}, {"mode", "fourier"}});
+    MNE_VERIFY(started.has_value());
+    const std::string job = (*started)["job"].to_std_string();
+    std::optional<viz::JobStatus> status;
+    for (int wait = 0; wait < 60000 && (!status || status->state == viz::JobState::Running); ++wait) {
+        application.process_posted();
+        status = application.job(job);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
-    MNE_VERIFY2(largest < 1e-12, std::format("the network differs from the Pearson correlation by {:.2e}", largest).c_str());
+    MNE_VERIFY2(status && status->state == viz::JobState::Done, status ? status->error_message.c_str() : "no job");
+    const JSONObject result = status->result.to_object();
+    MNE_COMPARE(result["labels"].to_array().size(), labels.size());
+    MNE_COMPARE(result["pairs"].to_array().size(), labels.size() * (labels.size() - 1) / 2);
+    MNE_VERIFY(result["epochs"].to_integer() >= 10 && result["freqs"].to_array().size() == 4);
+    for (const JSONValue& pair : result["pairs"].to_array()) {
+        MNE_VERIFY(pair["weight"].to_double() > 0.0 && pair["weight"].to_double() < 1.0);
+    }
     // The nodes lie in the MRI, the superior temporal ones lateral of the midline on their side
     const ConnectivityNetwork& network = *session.network();
     MNE_COMPARE(network.frame(), static_cast<std::int32_t>(FIFFV_COORD_MRI));

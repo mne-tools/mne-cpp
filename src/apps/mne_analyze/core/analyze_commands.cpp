@@ -944,41 +944,6 @@ void AnalyzeCommands::register_view_commands()
                  view.viewport_presets.at(static_cast<std::size_t>(index)) = params["preset"].to_std_string();
                  return view;
              });
-    add(CommandEntry{
-        .id = "analyze.connectivity.compute",
-        .label = "Compute connectivity",
-        .group = "Labels",
-        .menu_path = "Labels/Compute Connectivity",
-        .description = "The functional connectivity of the label time courses of the Labels step (the first mode of each label), computed with "
-                       "mne_connectivity: COR (Pearson correlation), XCOR, PLV, PLI, WPLI, COH or IMAGCOH; shown as a network whose nodes lie at "
-                       "the centroids of the labels on the white matter surface (layer network, analyze.view.network).",
-        .kind = CommandKind::Command,
-        .params = object_schema(JSONObject{{"method", enum_schema({"COR", "XCOR", "PLV", "PLI", "WPLI", "COH", "IMAGCOH"}, "The method.", "COR")}}),
-        .result = result_schema("{\"method\", \"nodes\", \"edges\", \"labels\", \"pairs\": [{\"a\", \"b\", \"weight\"}]}"),
-        .effects = EffectConfigure,
-        .examples = {JSONObject{}, JSONObject{{"method", "PLV"}}},
-        .handler = [this](const JSONObject& params) -> CommandOutcome {
-            const std::string method(params["method"].to_string("COR"));
-            if (Expected<void> made = m_session.compute_network(method); !made) {
-                return std::unexpected(error_of(made.error(), "analyze.labels.time_courses gives the time courses of two labels or more first"));
-            }
-            const ConnectivityNetwork& network = *m_session.network();
-            const Eigen::MatrixXd weights = network.connectivity_matrix();
-            // Each pair of labels once, with the weight of its edge
-            const std::vector<std::string>& labels = m_session.label_courses()->labels;
-            JSONArray pairs;
-            for (Eigen::Index a = 0; a < weights.rows(); ++a) {
-                for (Eigen::Index b = a + 1; b < weights.cols(); ++b) {
-                    pairs.append(JSONObject{{"a", labels.at(static_cast<std::size_t>(a))}, {"b", labels.at(static_cast<std::size_t>(b))}, {"weight", weights(a, b)}});
-                }
-            }
-            return JSONValue(JSONObject{{"method", method},
-                                        {"nodes", static_cast<std::int64_t>(network.nodes().size())},
-                                        {"edges", static_cast<std::int64_t>(network.edges().size())},
-                                        {"labels", JSONArray::from_string_list(labels)},
-                                        {"pairs", pairs}});
-        },
-    });
     add_view(CommandEntry{.id = "analyze.view.network",
                           .label = "Connectivity network",
                           .description = "How the connectivity network is shown: the edges of at least a fraction (0 to 1) of the strongest, in a colour "

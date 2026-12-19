@@ -134,7 +134,7 @@ command:
 | Playback | `analyze.view.playback` | Play and pause, speed 0.25 to 4, real time or 30 samples a second, loop |
 | Several estimates | `analyze.results.show_estimate` | The opened `.stc` files |
 | Several views | `analyze.view.views`, `analyze.view.viewport` | 1 to 4 views of the brain tile, each with its own camera and direction |
-| Connectivity network | `analyze.connectivity.compute`, `analyze.view.network` | The functional connectivity of the label time courses (COR, XCOR, PLV, PLI, WPLI, COH, IMAGCOH of `mne_connectivity`); the edges of at least a fraction of the strongest, in a colour map |
+| Connectivity network | `analyze.connectivity.compute`, `analyze.view.network` | The spectral connectivity of the labels over the epochs of the raw data (`coh`, `imcoh`, `plv`, `pli`, `wpli`, `wpli2_debiased`, `pli2_unbiased` of `mne_connectivity`, multitaper or fourier, in a band); the edges of at least a fraction of the strongest, in a colour map |
 | Layers | `analyze.view.layer` | Cortex, parcellation, estimate, dipoles, sensors, digitizer, helmet, BEM, source space, field, network, MRI slices, electrodes, video |
 
 The **colour map** selector shows a gradient swatch with each map, named as in matplotlib and MNE-Python. The maps
@@ -201,12 +201,21 @@ from its own direction; the directions are those of the single view, along the s
 
 ![Four views of the dSPM: left, right, from above and from below](/img/manual/auto/mne-analyze/views.png)
 
-The **connectivity network** of the label time courses of the [Labels](#labels) step is computed with `mne_connectivity`
-(**Labels › Compute Connectivity**, `analyze.connectivity.compute`): for `COR` the Pearson correlation of the first mode
-of each label, exact to rounding (`test_analyze_view`). Its nodes lie at the centroids of the labels on the white matter
-surface in MRI surface RAS, so the cortex is drawn as X-ray while the network is shown.
+The **connectivity network** of the labels of the [Labels](#labels) step (**Labels › Compute Connectivity**,
+`analyze.connectivity.compute`) is computed over single trials, as MNE-Python's example of label connectivity: the
+epochs of the raw data around the events given are cut (`mne.Epochs(raw, events, ids, tmin, tmax, baseline=(None, 0),
+reject, proj=True)`), the estimate of each is computed with the inverse operator, method, SNR and orientation of the
+estimate shown (`apply_inverse_epochs`), reduced to the label time courses with the first mode of the Labels step, and
+their connectivity is computed from `fmin` to `fmax` and averaged over the band, as
+`mne_connectivity.spectral_connectivity_epochs(label_ts, method, mode, sfreq, fmin, fmax, faverage=True)` with the
+methods `coh`, `imcoh`, `plv`, `pli`, `wpli`, `wpli2_debiased` and `pli2_unbiased` in mode `multitaper` (DPSS of half
+bandwidth 4) or `fourier` (Hann window). Of the averaged time courses alone it is refused: the phase locking value and
+the coherence of one trial are 1 by construction. Fewer epochs than `min_epochs` (10) are refused too. For five
+auditory and occipital labels over the 55 epochs of the left auditory tones every method in both modes equals
+mne-connectivity 0.9.0 within 1e-8 (`test_analyze_core`). Its nodes lie at the centroids of the labels on the white
+matter surface in MRI surface RAS, so the cortex is drawn as X-ray while the network is shown.
 
-![The correlation network of ten auditory, parietal, occipital and motor labels from above, the edges of at least 0.6 of the strongest](/img/manual/auto/mne-analyze/network.png)
+![The alpha-band coherence network of ten auditory, parietal, occipital and motor labels over the epochs of the left auditory tones, from above, the edges of at least 0.6 of the strongest](/img/manual/auto/mne-analyze/network.png)
 
 ### Coordinate frames
 
@@ -619,7 +628,7 @@ headless.
 | `app.jobs`, `app.job`, `app.cancel` | The jobs and their progress; waits for one (`wait_s`); cancels one |
 | `analyze.results.apply_inverse`, `.peak`, `.show_estimate` | Computes a source estimate (norm or normal, undoable); where it is largest; shows another of the estimates (undoable) |
 | `analyze.labels.list`, `analyze.labels.time_courses` | The labels of a parcellation; the time courses of the estimate in labels (undoable) |
-| `analyze.connectivity.compute` | The connectivity of the label time courses with `mne_connectivity`, shown as a network (undoable) |
+| `analyze.connectivity.compute` | The spectral connectivity of the labels over the epochs of the raw data, as `mne_connectivity`, shown as a network (a job) |
 | `analyze.morph.compute`, `analyze.morph.show` | Morphs the estimate to fsaverage (a job); shows the morphed or the subject's estimate (undoable) |
 | `analyze.movie.export` | Writes the estimate on the brain over time as PNG frames and an animated PNG (a job) |
 | `analyze.dipoles.fit` | Fits dipoles to evoked responses over a window, as `mne.fit_dipole` (a job; undoable) |

@@ -12,6 +12,7 @@
     "test_analyze_core": {
       "generators": [
         "src/tests/test_analyze_core/data/make_analyze_oracle.py",
+        "src/tests/test_analyze_core/data/make_connectivity_epochs_oracle.py",
         "src/tests/test_analyze_core/data/make_cookbook_oracle.py",
         "src/tests/test_analyze_core/data/make_dipole_oracle.py",
         "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
@@ -21,6 +22,7 @@
       ],
       "fixtures": {
         "src/tests/test_analyze_core/data/analyze_oracle.json": "1bab2d0696a06b9454d375c5fca0e4af067cff0281a4d044b9fef172f9d24bd9",
+        "src/tests/test_analyze_core/data/connectivity_epochs_oracle.json": "414dfcfafd87b6911044af6c508e83c19be50446bcf9f1a6c7c968e37eb0089a",
         "src/tests/test_analyze_core/data/cookbook_oracle.json": "216b97850d0b1c53c9fcd33ba6ac145bc52a790629dcb5c03754f2c192e83056",
         "src/tests/test_analyze_core/data/dipole_oracle.json": "1950b25038aaa586e36b3b2b4b4a3cc378b1dbb7de1c2a1d8d1dc8f3beb70e04",
         "src/tests/test_analyze_core/data/eeg_reference_oracle.json": "8930e4ea498fe5cb86435665a784d518a291cc6e1997f48306f141937aa22ca2",

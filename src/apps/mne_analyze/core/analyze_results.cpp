@@ -17,6 +17,8 @@
 
 #include "analyze_results.h"
 #include "analyze_commands.h"
+#include "analyze_connectivity.h"
+#include "analyze_inverse.h"
 #include "analyze_schema.h"
 #include "analyze_session.h"
 
@@ -399,6 +401,148 @@ void AnalyzeCommands::register_results_commands()
             const std::optional<AnalyzePeak> top = m_session.peak();
             json.insert("peak", top ? JSONValue(top->to_json()) : JSONValue(nullptr));
             return JSONValue(json);
+        };
+        return plan;
+    });
+
+    CommandEntry connectivity;
+    connectivity.id = "analyze.connectivity.compute";
+    connectivity.label = "Compute connectivity";
+    connectivity.group = "Labels";
+    connectivity.menu_path = "Labels/Compute Connectivity\xE2\x80\xA6";
+    connectivity.description =
+        "The spectral connectivity of the labels of the Labels step over single trials, as MNE-Python's example of label connectivity: the "
+        "epochs of the raw data around the events (mne.Epochs(raw, events, ids, tmin, tmax, baseline=(None, 0), reject, proj=True)), the "
+        "estimate of each with the inverse operator, method, SNR and orientation of the estimate shown (apply_inverse_epochs), reduced to "
+        "the label time courses with the first mode of the Labels step (extract_label_time_course), and their connectivity from fmin to "
+        "fmax averaged over the band, as mne_connectivity.spectral_connectivity_epochs(method, mode, fmin, fmax, faverage=True). Of one "
+        "averaged time course the phase locking value and the coherence are 1 by construction: there must be at least min_epochs epochs. "
+        "Shown as a network whose nodes lie at the centroids of the labels on the white matter surface (layer network, analyze.view.network).";
+    // The form names the choices as the other fields
+    const auto titled = [](JSONObject property, const char* title) {
+        property.insert("title", title);
+        return property;
+    };
+    connectivity.params = analyze_object_schema(
+        JSONObject{{"events", JSONObject{{"type", "array"}, {"title", "Events"}, {"items", JSONObject{{"type", "integer"}}}, {"minItems", 1}, {"description", "The event ids of the epochs, e.g. [1]."}}},
+                   {"method", titled(analyze_enum_schema(analyze_connectivity_methods(), "The method of mne_connectivity: coherence, imaginary coherence, phase locking value, phase lag index, "
+                                                                                         "weighted phase lag index, debiased squared weighted phase lag index or unbiased squared phase lag index.",
+                                                         "coh"),
+                                     "Method")},
+                   {"mode", titled(analyze_enum_schema({"multitaper", "fourier"}, "The spectra: multitaper (DPSS, half bandwidth 4) or fourier (Hann window).", "multitaper"), "Spectra")},
+                   {"fmin", analyze_number_property("Lowest frequency", "The lower edge of the band.", 8.0, 0.0, 1000.0, "Hz")},
+                   {"fmax", analyze_number_property("Highest frequency", "The upper edge of the band.", 13.0, 0.0, 1000.0, "Hz")},
+                   {"min_epochs", JSONObject{{"type", "integer"}, {"title", "Fewest epochs"}, {"minimum", 2}, {"maximum", 100000}, {"default", 10}, {"description", "Fewer good epochs are refused: the estimates of few trials are biased (an independent pair has a phase locking value of about sqrt(pi / 4 n))."}}},
+                   {"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")},
+                   {"tmin", analyze_number_property("Start", "Start of the epochs, s.", -0.2, -5.0, 0.0, "s")},
+                   {"tmax", analyze_number_property("End", "End of the epochs, s.", 0.5, 0.0, 5.0, "s")}},
+        {"events"});
+    connectivity.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"mode\", \"fmin\", \"fmax\", \"freqs\" (Hz), \"tapers\", \"epochs\", "
+                                                "\"dropped\", \"labels\", \"label_mode\", \"estimate\", \"notes\", \"pairs\": [{\"a\", \"b\", \"weight\"}]}: each pair once, the "
+                                                "imaginary coherence of seed a and target b");
+    connectivity.effects = EffectConfigure;
+    connectivity.examples = {JSONObject{{"events", JSONArray{1}}}, JSONObject{{"events", JSONArray{1}}, {"method", "wpli"}, {"mode", "fourier"}, {"fmin", 13.0}, {"fmax", 30.0}}};
+    add_job(std::move(connectivity), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::string method(params["method"].to_string("coh"));
+        const std::string mode(params["mode"].to_string("multitaper"));
+        const double fmin = params["fmin"].to_double(8.0);
+        const double fmax = params["fmax"].to_double(13.0);
+        const auto minEpochs = static_cast<int>(params["min_epochs"].to_integer(10));
+        if (!(fmin < fmax)) {
+            return std::unexpected(CommandError{"invalid_params", std::format("the band must rise: fmin {:g} Hz, fmax {:g} Hz", fmin, fmax), {}});
+        }
+        std::vector<int> events;
+        const JSONArray given = params["events"].to_array(JSONArray());
+        for (std::size_t i = 0; i < given.size(); ++i) {
+            events.push_back(static_cast<int>(given.at(i).to_integer()));
+        }
+        std::filesystem::path raw;
+        if (const std::string measurement = params["measurement"].to_std_string(); !measurement.empty()) {
+            const AnalyzeSession::File* opened = m_session.file(measurement);
+            raw = opened != nullptr ? opened->content->path : path_from_utf8(measurement);
+        }
+        EpochParameters epochs;
+        epochs.tmin = params["tmin"].to_double(-0.2);
+        epochs.tmax = params["tmax"].to_double(0.5);
+        Expected<AnalyzeLabelEpochsRequest> request = m_session.plan_label_epochs(raw, events, epochs);
+        if (!request) {
+            return std::unexpected(CommandError{"not_found", request.error().what(),
+                                                "open the raw data the evoked responses were averaged from, compute the estimate (analyze.results.apply_inverse) and the time courses "
+                                                "of two labels or more (analyze.labels.time_courses)"});
+        }
+        Expected<Eigen::MatrixX3f> centroids = m_session.label_centroids();
+        if (!centroids) {
+            return std::unexpected(CommandError{"not_found", centroids.error().what(), {}});
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Connectivity ({}) of {} labels over the epochs of {}", method, request->labels.size(), utf8_from_path(request->raw.filename()));
+        // The network goes from the worker to the application's thread beside the result
+        auto computedNetwork = std::make_shared<std::shared_ptr<ConnectivityNetwork>>();
+        plan.work = [request = *request, positions = *centroids, method, mode, fmin, fmax, minEpochs, computedNetwork](const viz::JobContext& job) -> Outcome {
+            Expected<AnalyzeLabelEpochs> courses = analyze_label_epochs(request, [&job](double fraction, const std::string& what) {
+                job.progress(0.9 * fraction, what);
+                return !job.cancelled();
+            });
+            if (!courses) {
+                if (courses.error().code == ErrorCode::Cancelled) {
+                    return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+                }
+                if (std::string_view(courses.error().what()).starts_with(kAnalyzeEegReferenceMessage)) {
+                    return std::unexpected(CommandError{"eeg_reference_missing", courses.error().what(), {}});
+                }
+                return std::unexpected(analyze_error_of(courses.error()));
+            }
+            if (std::ssize(courses->courses) < minEpochs) {
+                return std::unexpected(CommandError{"invalid_params",
+                                                    std::format("{} good epochs of the events, fewer than {}: the connectivity of so few trials is biased", courses->courses.size(), minEpochs),
+                                                    "choose more events, relax the rejection or lower min_epochs"});
+            }
+            job.progress(0.92, std::format("Connectivity ({}) over {} epochs", method, courses->courses.size()));
+            Expected<AnalyzeConnectivity> computed = analyze_spectral_connectivity(courses->courses, courses->sfreq, method, mode, fmin, fmax, positions);
+            if (!computed) {
+                return std::unexpected(CommandError{"invalid_params", computed.error().what(), {}});
+            }
+            const Eigen::MatrixXd weights = computed->network.connectivity_matrix();
+            JSONArray pairs;
+            for (Eigen::Index a = 0; a < weights.rows(); ++a) {
+                for (Eigen::Index b = a + 1; b < weights.cols(); ++b) {
+                    pairs.append(JSONObject{{"a", request.labels[static_cast<std::size_t>(a)].name}, {"b", request.labels[static_cast<std::size_t>(b)].name}, {"weight", weights(a, b)}});
+                }
+            }
+            JSONArray labels;
+            for (const Label& label : request.labels) {
+                labels.append(label.name);
+            }
+            JSONArray freqs;
+            for (const double f : computed->freqs) {
+                freqs.append(f);
+            }
+            JSONObject result{{"method", method},
+                              {"mode", mode},
+                              {"fmin", fmin},
+                              {"fmax", fmax},
+                              {"freqs", freqs},
+                              {"tapers", computed->tapers},
+                              {"epochs", static_cast<std::int64_t>(courses->courses.size())},
+                              {"dropped", courses->dropped},
+                              {"labels", labels},
+                              {"label_mode", request.label_mode},
+                              {"estimate", JSONObject{{"method", request.method}, {"snr", request.snr}, {"pick_ori", request.normal ? "normal" : "none"}}},
+                              {"notes", JSONArray::from_string_list(computed->notes)},
+                              {"pairs", pairs}};
+            *computedNetwork = std::make_shared<ConnectivityNetwork>(std::move(computed->network));
+            return JSONValue(result);
+        };
+        plan.finish = [this, computedNetwork](const JSONValue& result) -> Outcome {
+            // The labels may have changed meanwhile: the network is of the labels it was computed for
+            const AnalyzeLabelCourses* courses = m_session.label_courses();
+            const JSONArray labels = result["labels"].to_array(JSONArray());
+            if (!*computedNetwork || courses == nullptr || labels.to_string_list() != courses->labels) {
+                return std::unexpected(CommandError{"failed", "the labels changed while the connectivity was computed", "compute it again"});
+            }
+            m_session.set_network(std::move(**computedNetwork));
+            m_session.set_step("labels");
+            return JSONValue(result);
         };
         return plan;
     });

@@ -18,6 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "analyze_connectivity.h"
 #include "analyze_coreg.h"
 #include "analyze_dipoles.h"
 #include "analyze_file_content.h"
@@ -761,20 +762,39 @@ public:
     [[nodiscard]] std::string shown_colormap() const;
 
     /**
-     * Computes the functional connectivity of the label time courses of the Labels step (the first mode of each label)
-     * with mne_connectivity, as a network whose nodes lie at the centroids of the labels on the white matter surface
-     * (MRI surface RAS); listeners hear Labels.
+     * What the connectivity of the labels of the Labels step needs, as MNE-Python's example of label connectivity: the
+     * epochs of the raw data, the inverse operator, method, SNR and orientation of the estimate shown, the labels and
+     * the first mode of their time courses.
      *
-     * @param[in] method    A method of mne_connectivity: "COR" (Pearson correlation), "XCOR", "PLV", "PLI", "WPLI",
-     *                      "COH" or "IMAGCOH".
+     * @param[in] raw      The raw data; empty for the raw data opened last.
+     * @param[in] events   The event ids of the epochs.
+     * @param[in] epochs   Window, baseline and rejection.
      *
-     * @return Nothing, or why there is no network (NotFound without label time courses of two labels or more).
+     * @return The request; NotFound without raw data (spectral connectivity needs single trials, not the averaged
+     *         time courses), without an estimate computed here or without time courses of two labels or more.
      *
      * @since 3.0.0
      */
-    Expected<void> compute_network(const std::string& method);
+    [[nodiscard]] Expected<AnalyzeLabelEpochsRequest> plan_label_epochs(const std::filesystem::path& raw, const std::vector<int>& events, const EpochParameters& epochs) const;
 
-    /** @return The network of compute_network(); nullptr for none. @since 3.0.0 */
+    /**
+     * @return The centroids of the labels of the Labels step on the white matter surface (MRI surface RAS, m), one row
+     *         per label; NotFound without them or a label without vertices.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<Eigen::MatrixX3f> label_centroids() const;
+
+    /**
+     * Shows a connectivity network of the labels of the Labels step; listeners hear Labels.
+     *
+     * @param[in] network   The network, one node per label.
+     *
+     * @since 3.0.0
+     */
+    void set_network(ConnectivityNetwork network);
+
+    /** @return The network of set_network(); nullptr for none. @since 3.0.0 */
     [[nodiscard]] const ConnectivityNetwork* network() const
     {
         return m_network.get();

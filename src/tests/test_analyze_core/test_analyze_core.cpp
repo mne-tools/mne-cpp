@@ -21,6 +21,7 @@
 #include <analyze_anatomy.h>
 #include <analyze_command_line.h>
 #include <analyze_commands.h>
+#include <analyze_connectivity.h>
 #include <analyze_coreg.h>
 #include <analyze_file_content.h>
 #include <analyze_file_kind.h>
@@ -1243,6 +1244,108 @@ void test_eeg_reference(const std::filesystem::path& dir)
     }
 }
 
+/**
+ * Connectivity is computed over single trials (AN-004): of the averaged label time courses alone it is refused (their
+ * phase locking value and coherence would be 1 by construction); over the epochs of the left auditory tones the label
+ * time courses of every epoch and the connectivity of five labels in a band, of every method in multitaper and
+ * fourier mode, equal mne-connectivity's (data/connectivity_epochs_oracle.json, generated with MNE-Python and
+ * mne-connectivity 0.9.0 by make_connectivity_epochs_oracle.py); too few epochs are refused.
+ */
+void test_connectivity_epochs(const std::filesystem::path& dir)
+{
+    const JSONDocument oracle = read_json(std::filesystem::path(DATA_DIR) / "connectivity_epochs_oracle.json");
+    viz::Application application(analyze_application_description(), dir / "settings-connectivity");
+    AnalyzeSession session;
+    const AnalyzeCommands commands(application, session, data("MNE-sample-data"));
+    const std::filesystem::path meg = data("MNE-sample-data") / "MEG" / "sample";
+    CHECK(application.run("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(data("MNE-sample-data") / "subjects")}, {"subject", "sample"}}).has_value());
+    for (const char* name : {"sample_audvis-ave.fif", "sample_audvis-meg-oct-6-meg-inv.fif"}) {
+        CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / name)}}).has_value());
+    }
+    CHECK(application.run("analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"pick_ori", "normal"}}).has_value());
+    const std::vector<std::string> labels = oracle["labels"].to_array().to_string_list();
+    CHECK(application.run("analyze.labels.time_courses", JSONObject{{"labels", JSONArray::from_string_list(labels)}, {"modes", JSONArray{"mean_flip"}}}).has_value());
+
+    // The averaged time courses alone: refused, with why
+    const CommandOutcome averaged = application.run("analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}});
+    CHECK(!averaged && averaged.error().code == "not_found" && averaged.error().message.contains("single trials") && averaged.error().message.contains("1 by construction"));
+    CHECK(session.network() == nullptr);
+
+    // The label time courses of every epoch
+    CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis_raw.fif")}}).has_value());
+    Expected<AnalyzeLabelEpochsRequest> request = session.plan_label_epochs({}, {1}, EpochParameters{});
+    CHECK(request && request->method == "dSPM" && request->normal && request->label_mode == "mean_flip" && request->labels.size() == labels.size());
+    if (!request) {
+        return;
+    }
+    Expected<AnalyzeLabelEpochs> epochs = analyze_label_epochs(*request);
+    CHECK(epochs.has_value());
+    if (!epochs) {
+        std::fprintf(stderr, "analyze_label_epochs: %s\n", epochs.error().what());
+        return;
+    }
+    std::printf("label epochs: %zu kept, %d dropped (MNE-Python %lld, %lld), %.3f Hz, %lld samples\n", epochs->courses.size(), epochs->dropped,
+                static_cast<long long>(oracle["epochs"].to_integer()), static_cast<long long>(oracle["dropped"].to_integer()), epochs->sfreq,
+                static_cast<long long>(epochs->courses.empty() ? 0 : epochs->courses.front().cols()));
+    CHECK(std::ssize(epochs->courses) == oracle["epochs"].to_integer() && epochs->dropped == oracle["dropped"].to_integer());
+    CHECK(near(epochs->sfreq, oracle["sfreq"].to_double(), 1e-3) && !epochs->courses.empty() && epochs->courses.front().cols() == oracle["samples"].to_integer());
+    if (epochs->courses.empty()) {
+        return;
+    }
+    double worstCourse = 0.0;
+    double scale = 0.0;
+    for (std::size_t l = 0; l < labels.size(); ++l) {
+        const JSONArray want = oracle["first_epoch"][labels[l]].to_array();
+        const std::array<Eigen::Index, 5> samples{0, 120, 180, 240, 420};
+        for (std::size_t k = 0; k < samples.size(); ++k) {
+            worstCourse = std::max(worstCourse, std::abs(epochs->courses.front()(static_cast<Eigen::Index>(l), samples.at(k)) - want.at(k).to_double()));
+            scale = std::max(scale, std::abs(want.at(k).to_double()));
+        }
+    }
+    std::printf("  first epoch's label time courses: largest difference %.3g of %.3g\n", worstCourse, scale);
+    CHECK(worstCourse < 1e-4 * scale);
+
+    // Their connectivity, every method in both modes
+    const Expected<Eigen::MatrixX3f> positions = session.label_centroids();
+    CHECK(positions.has_value());
+    for (const auto& [mode, band] : oracle["bands"].to_object()) {
+        const double fmin = band["fmin"].to_double();
+        const double fmax = band["fmax"].to_double();
+        for (const auto& [method, pairs] : band["methods"].to_object()) {
+            Expected<AnalyzeConnectivity> computed = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, method, mode, fmin, fmax, positions ? *positions : Eigen::MatrixX3f());
+            CHECK(computed.has_value());
+            if (!computed) {
+                std::fprintf(stderr, "%s %s: %s\n", mode.c_str(), method.c_str(), computed.error().what());
+                continue;
+            }
+            CHECK(near(computed->freqs.front(), band["freqs"].to_array().at(0).to_double(), 1e-4) && near(computed->freqs.back(), band["freqs"].to_array().at(1).to_double(), 1e-4));
+            const Eigen::MatrixXd weights = computed->network.connectivity_matrix();
+            double worst = 0.0;
+            for (const auto& [pair, value] : pairs.to_object()) {
+                const auto dash = pair.find('-');
+                const Eigen::Index a = std::stoi(pair.substr(0, dash));
+                const Eigen::Index b = std::stoi(pair.substr(dash + 1));
+                // mne-connectivity's entry (a, b) is of seed a and target b; the edge of b and a holds that of seed b,
+                // which for the antisymmetric imaginary coherence has the other sign
+                const double sign = method == "imcoh" ? -1.0 : 1.0;
+                worst = std::max(worst, std::abs(sign * weights(b, a) - value.to_double()));
+            }
+            std::printf("  %-10s %-14s %zu frequencies, %d tapers: largest difference from mne-connectivity %.3g\n", mode.c_str(), method.c_str(), computed->freqs.size(), computed->tapers, worst);
+            CHECK(worst < 1e-6);
+        }
+    }
+
+    // Through the command: the network of the labels, at their centroids; too few epochs refused
+    const viz::JobStatus made = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"method", "coh"}, {"mode", "multitaper"}, {"fmin", 8.0}, {"fmax", 13.0}});
+    CHECK(made.state == viz::JobState::Done && made.result["epochs"].to_integer() == oracle["epochs"].to_integer() && session.network() != nullptr);
+    CHECK(session.network() != nullptr && session.network()->nodes().size() == labels.size() && session.network()->frame() == FIFFV_COORD_MRI);
+    const JSONArray madePairs = made.result["pairs"].to_array(JSONArray());
+    CHECK(madePairs.size() == labels.size() * (labels.size() - 1) / 2 && !madePairs.empty() &&
+          near(madePairs.at(0)["weight"].to_double(), oracle["bands"]["multitaper"]["methods"]["coh"]["1-0"].to_double(), 1e-6));
+    const viz::JobStatus few = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"min_epochs", 100}});
+    CHECK(few.state == viz::JobState::Failed && few.error == "invalid_params" && few.error_message.contains("fewer than 100"));
+}
+
 /** A source estimate from files opens with its other hemisphere and peaks on it; the sample data is not needed. */
 void test_estimate_files()
 {
@@ -1450,6 +1553,7 @@ int main()
     test_sample(dir.path());
     test_subject_change(dir.path());
     test_eeg_reference(dir.path());
+    test_connectivity_epochs(dir.path());
     test_bem_on_mri();
     test_anatomy(dir.path());
     if (g_failures > 0) {

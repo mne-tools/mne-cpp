@@ -23,7 +23,6 @@
 #include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
-#include <mne/math/multitaper.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -81,7 +80,7 @@ ConnectivityNetwork CrossCorrelation::calculate(ConnectivityData& connectivitySe
     int iSignalLength = connectivitySettings.at(0).matData.cols();
     int iNfft = connectivitySettings.getFFTSize();
 
-    std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iSignalLength, connectivitySettings.getWindowType());
+    std::pair<MatrixXd, VectorXd> tapers = connectivitySettings.tapers(iSignalLength);
 
     // Compute the cross correlation in parallel
     std::mutex mutex;

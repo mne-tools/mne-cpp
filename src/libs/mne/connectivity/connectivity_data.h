@@ -215,6 +215,30 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the tapers the spectral metrics use instead of the window type's, e.g. the DPSS of mne_connectivity's
+     * mode="multitaper" (mne.time_frequency.dpss_windows(n_times, 4, 8, sym=False, low_bias=True), weighted by the
+     * square roots of their eigenvalues). Changing them drops the kept per-trial spectra.
+     *
+     * @param[in] tapers    One taper per row, as long as a trial; empty for the window type's.
+     * @param[in] weights   The weight of each taper.
+     *
+     * @since 3.0.0
+     */
+    void set_tapers(Eigen::MatrixXd tapers, Eigen::VectorXd weights);
+
+    //=========================================================================================================
+    /**
+     * @param[in] signal_length   The samples of a trial.
+     *
+     * @return The tapers (one per row) and their weights the spectral metrics use for trials of that length: those
+     *         set with set_tapers() when they are as long, else those of the window type.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::pair<Eigen::MatrixXd, Eigen::VectorXd> tapers(int signal_length) const;
+
+    //=========================================================================================================
+    /**
      * Places one node per picked channel in head coordinates: an EEG electrode at its position, an MEG sensor at its
      * coil centre moved from device to head coordinates with the info's device to head transform, any other
      * channel at the origin.
@@ -261,8 +285,9 @@ public:
     IntermediateSumData& getIntermediateSumData();
 
 protected:
-    std::vector<std::string> m_sConnectivityMethods; /**< The connectivity methods. */
-    std::string m_sWindowType;                       /**< The window type used to compute tapered spectra. */
+    std::vector<std::string> m_sConnectivityMethods;      /**< The connectivity methods. */
+    std::string m_sWindowType;                            /**< The window type used to compute tapered spectra. */
+    std::pair<Eigen::MatrixXd, Eigen::VectorXd> m_tapers; /**< Tapers and weights set with set_tapers(); empty for the window type's. */
 
     float m_fSFreq;               /**< The sampling frequency. */
     int m_binStart = -1;          /**< First frequency bin of the spectral metrics; -1 for all. */

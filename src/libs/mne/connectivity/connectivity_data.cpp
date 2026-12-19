@@ -32,6 +32,7 @@
 #include <mne/core/info.h>
 #include <mne/core/constants.h>
 #include <mne/core/transform.h>
+#include <mne/math/multitaper.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -322,6 +323,24 @@ void ConnectivityData::setWindowType(std::string sWindowType)
 const std::string& ConnectivityData::getWindowType() const
 {
     return m_sWindowType;
+}
+
+//=============================================================================================================
+
+void ConnectivityData::set_tapers(Eigen::MatrixXd tapers, Eigen::VectorXd weights)
+{
+    clearIntermediateData();
+    m_tapers = {std::move(tapers), std::move(weights)};
+}
+
+//=============================================================================================================
+
+std::pair<Eigen::MatrixXd, Eigen::VectorXd> ConnectivityData::tapers(int signal_length) const
+{
+    if (m_tapers.first.size() > 0 && m_tapers.first.cols() == signal_length && m_tapers.second.size() == m_tapers.first.rows()) {
+        return m_tapers;
+    }
+    return Multitaper::generateTapers(signal_length, m_sWindowType);
 }
 
 //*******************************************************************************************************

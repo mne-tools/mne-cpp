@@ -1627,20 +1627,62 @@ std::string AnalyzeSession::shown_colormap() const
 
 //=============================================================================================================
 
-Expected<void> AnalyzeSession::compute_network(const std::string& method)
+Expected<AnalyzeLabelEpochsRequest> AnalyzeSession::plan_label_epochs(const std::filesystem::path& raw, const std::vector<int>& events, const EpochParameters& epochs) const
 {
+    AnalyzeLabelEpochsRequest request;
+    request.raw = raw;
+    if (request.raw.empty()) {
+        const File* latestRaw = latest(AnalyzeFileKind::Raw);
+        if (latestRaw == nullptr) {
+            return fail(ErrorCode::NotFound,
+                        "spectral connectivity is computed over single trials and no raw data is open: of one averaged time course the phase locking value "
+                        "and the coherence are 1 by construction");
+        }
+        request.raw = latestRaw->content->path;
+    }
     if (!m_labels || m_labels->labels.size() < 2 || m_labels->modes.empty()) {
-        return fail(ErrorCode::NotFound, "the network needs the time courses of two labels or more");
+        return fail(ErrorCode::NotFound, "the connectivity needs the time courses of two labels or more");
+    }
+    // The epochs' estimates are those of the estimate shown: its operator, method, SNR and orientation
+    const File* inverseFile = m_estimate ? file(m_estimate->inverse_id) : nullptr;
+    if (inverseFile == nullptr || !inverseFile->content->inverse || m_morphShown) {
+        return fail(ErrorCode::NotFound, "the connectivity needs an estimate computed here (analyze.results.apply_inverse): its inverse operator is applied to the epochs");
+    }
+    Expected<std::vector<Label>> parcels = parcellation_labels(m_labels->parcellation);
+    if (!parcels) {
+        return std::unexpected(parcels.error());
+    }
+    for (const std::string& name : m_labels->labels) {
+        const auto found = std::ranges::find(*parcels, name, &Label::name);
+        if (found == parcels->end()) {
+            return fail(ErrorCode::NotFound, "{} has no label '{}'", m_subject.name, name);
+        }
+        request.labels.push_back(*found);
+    }
+    request.events = events;
+    request.epochs = epochs;
+    request.inverse = inverseFile->content->inverse;
+    request.method = m_estimate->method;
+    request.snr = m_estimate->snr;
+    request.normal = m_estimate->normal;
+    request.label_mode = m_labels->modes.front();
+    return request;
+}
+
+//=============================================================================================================
+
+Expected<Eigen::MatrixX3f> AnalyzeSession::label_centroids() const
+{
+    if (!m_labels || m_labels->labels.empty()) {
+        return fail(ErrorCode::NotFound, "no label time courses");
     }
     Expected<std::vector<Label>> parcels = parcellation_labels(m_labels->parcellation);
     if (!parcels) {
         return std::unexpected(parcels.error());
     }
     const auto count = static_cast<Eigen::Index>(m_labels->labels.size());
-    Eigen::MatrixXd courses(count, m_labels->courses.cols());
     Eigen::MatrixX3f centroids(count, 3);
     for (Eigen::Index l = 0; l < count; ++l) {
-        courses.row(l) = m_labels->course(static_cast<std::size_t>(l), 0);
         const auto found = std::ranges::find(*parcels, m_labels->labels[static_cast<std::size_t>(l)], &Label::name);
         if (found == parcels->end() || found->vertices.size() == 0) {
             return fail(ErrorCode::NotFound, "{} has no label '{}'", m_subject.name, m_labels->labels[static_cast<std::size_t>(l)]);
@@ -1659,19 +1701,15 @@ Expected<void> AnalyzeSession::compute_network(const std::string& method)
         }
         centroids.row(l) = (sum / used).transpose().cast<float>();
     }
-    ConnectivityData data;
-    data.append(courses);
-    data.setConnectivityMethods({method});
-    const double tstep = m_labels->times.size() > 1 ? static_cast<double>(m_labels->times(1) - m_labels->times(0)) : 0.0;
-    data.setSamplingFrequency(tstep > 0.0 ? static_cast<int>(std::lround(1.0 / tstep)) : 1000);
-    data.setNodePositions(PositionSet(centroids, FIFFV_COORD_MRI));
-    std::vector<ConnectivityNetwork> networks = compute_connectivity(data);
-    if (networks.empty() || networks.front().nodes().empty()) {
-        return fail(ErrorCode::InvalidArgument, "mne_connectivity computed no network with the method {}", method);
-    }
-    m_network = std::make_shared<const ConnectivityNetwork>(std::move(networks.front()));
+    return centroids;
+}
+
+//=============================================================================================================
+
+void AnalyzeSession::set_network(ConnectivityNetwork network)
+{
+    m_network = std::make_shared<const ConnectivityNetwork>(std::move(network));
     notify(Change::Labels);
-    return {};
 }
 
 //=============================================================================================================
