@@ -453,6 +453,23 @@ void test_epochs_events_projectors(const std::filesystem::path& dir)
     CHECK(detect_analyze_file_kind(dir / "values.txt") == AnalyzeFileKind::Unknown);
     CHECK(detect_analyze_file_kind(dir / "contacts.txt") == AnalyzeFileKind::Electrodes);
     CHECK(detect_analyze_file_kind(dir / "numbers.csv") == AnalyzeFileKind::Unknown);
+
+    // Found by reading MNE-Python's testing and sample data through MNE Inspect's readers (IN-001): NIRx names its
+    // configuration .set, which is no EEGLAB MAT-file; the BEM surfaces of watershed_bem (*.surf) have no hemisphere
+    // and read as mne.read_surface reads them (2562 vertices, 5120 triangles); the colour table of an annotation
+    // with an alpha of 255 (fsaverage's PALS_B12) gives the label ids nibabel's read_annot gives (R + G 2^8 + B 2^16:
+    // every one of the 163842 vertices labelled, 141 labels)
+    std::ofstream(dir / "NIRS-2020-12-02_021.set") << "raw_data_name='NIRS-2020-12-02_021';\nSubject=1\n";
+    CHECK(detect_analyze_file_kind(dir / "NIRS-2020-12-02_021.set") == AnalyzeFileKind::Unknown);
+    Expected<AnalyzeFileContent> skull = read_analyze_file(data("mne-cpp-test-data/subjects/sample/bem/sample-inner_skull-5120.surf"));
+    CHECK(skull && skull->kind == AnalyzeFileKind::Surface && skull->report.fact("Vertices") == "2562" && skull->report.fact("Triangles") == "5120");
+    Expected<AnalyzeFileContent> lobes = read_analyze_file(data("MNE-sample-data/subjects/fsaverage/label/lh.PALS_B12_Lobes.annot"));
+    CHECK(lobes && lobes->annotation && lobes->report.fact("Labels") == "141");
+    if (lobes && lobes->annotation) {
+        const Eigen::VectorXi ids = lobes->annotation->getColortable().getLabelIds();
+        const Eigen::VectorXi labels = lobes->annotation->getLabelIds();
+        CHECK(labels.size() == 163842 && std::ranges::all_of(labels, [&ids](int label) { return (ids.array() == label).any(); }));
+    }
 }
 
 //=============================================================================================================

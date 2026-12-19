@@ -970,6 +970,23 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             return {};
         }
         case AnalyzeFileKind::Surface: {
+            // A surface of no hemisphere (the BEM surfaces of mne watershed_bem, *.surf) by its geometry alone, as
+            // mne.read_surface reads it
+            const std::string name = to_lower(utf8_from_path(path.filename()));
+            if (!name.starts_with("lh.") && !name.starts_with("rh.")) {
+                Expected<FreeSurferSurface::Geometry> geometry = FreeSurferSurface::read_geometry(path);
+                if (!geometry) {
+                    return std::unexpected(geometry.error());
+                }
+                report.format = "FreeSurfer surface";
+                report.facts.emplace_back("Vertices", std::to_string(geometry->rr.rows()));
+                report.facts.emplace_back("Triangles", std::to_string(geometry->tris.rows()));
+                report.facts.emplace_back("Extent", extent_text(geometry->rr));
+                report.frames.emplace_back("Vertices", "MRI (surface RAS)");
+                tree.text = utf8_from_path(path.filename());
+                tree.children = {{"vertices", std::to_string(geometry->rr.rows()), {}}, {"triangles", std::to_string(geometry->tris.rows()), {}}};
+                return {};
+            }
             auto surface = std::make_shared<FreeSurferSurface>();
             if (!FreeSurferSurface::read(path, *surface, true) || surface->empty()) {
                 return fail(ErrorCode::Format, "{} is no FreeSurfer surface", utf8_from_path(path));
@@ -999,11 +1016,18 @@ Expected<void> read_kind(AnalyzeFileContent& content)
             const Eigen::VectorXi ids = table.getLabelIds();
             const Eigen::VectorXi labels = annotation->getLabelIds();
             report.facts.emplace_back("Vertices", std::to_string(labels.size()));
-            report.facts.emplace_back("Labels", std::to_string(table.getNames().size()));
+            // The entries of the colour table the file has (a version 2 table may leave indices out), as nibabel's
+            // read_annot names them
+            const auto present = std::ranges::count_if(table.getNames(), [](const std::string& entry) { return !entry.empty(); });
+            report.facts.emplace_back("Labels", std::to_string(present));
             tree.text = utf8_from_path(path.filename());
             for (Eigen::Index i = 0; i < ids.size(); ++i) {
+                const std::string& entry = table.getNames()[static_cast<std::size_t>(i)];
+                if (entry.empty()) {
+                    continue;
+                }
                 const int count = static_cast<int>((labels.array() == ids(i)).count());
-                tree.children.push_back({table.getNames()[static_cast<std::size_t>(i)], std::format("{} vertices", count), {}});
+                tree.children.push_back({entry, std::format("{} vertices", count), {}});
             }
             content.annotation = std::move(annotation);
             return {};

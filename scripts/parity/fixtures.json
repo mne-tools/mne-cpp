@@ -462,6 +462,14 @@
         "src/tests/test_inspect_profile/data/inspect_oracle.json": "c68b2568e2fe1453ab81b195cdea32e3eec26dbfe23b78843982112b6017f9ba"
       }
     },
+    "test_inspect_readers": {
+      "generators": [
+        "src/tests/test_inspect_readers/data/make_readers_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inspect_readers/data/readers_oracle.json": "ec8d390a2b07d208427834a17eae4e900786df7ed9ad79c617bb441d309464c0"
+      }
+    },
     "test_inv_beamformer_io_python": {
       "generators": [
         "src/tests/test_inv_beamformer_io_python/data/make_beamformer_oracle.py"

@@ -393,7 +393,7 @@ bool FIFFStream::open()
     //
     Log::info("Creating tag directory for {}...", t_sFileName);
     m_dir.clear();
-    std::int32_t dirpos = *t_pTag->to_int();
+    std::int32_t dirpos = fiff_int_of(t_pTag).value_or(-1);
     /*
      * Do we have a directory or not?
      */
@@ -460,7 +460,7 @@ std::shared_ptr<FIFFDirNode> FIFFStream::make_subtree(const std::vector<FIFFDirE
         if (t_pTag = this->read_tag(dentry[current].pos); !t_pTag)
             return defaultNode;
         else
-            node->type = *t_pTag->to_int();
+            node->type = fiff_int_of(t_pTag).value_or(-1);
     } else {
         node->id = this->id();
     }
@@ -773,7 +773,7 @@ bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t
     for (p = 0; p < std::ssize(covs); ++p) {
         tag = covs[p]->find_tag(*this, FIFF_MNE_COV_KIND);
         success = tag.has_value();
-        if (success && *tag->to_int() == cov_kind) {
+        if (success && fiff_int_of(tag) == cov_kind) {
             const std::shared_ptr<FIFFDirNode>& current = covs[p];
             //
             //   Find all the necessary data
@@ -782,11 +782,14 @@ bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t
                 Log::warning("Covariance matrix dimension not found.\n");
                 return false;
             }
-            dim = *tag->to_int();
-            if (tag = current->find_tag(*this, FIFF_MNE_COV_NFREE); !tag)
-                nfree = -1;
-            else
-                nfree = *tag->to_int();
+            if (const std::optional<std::int32_t> size = fiff_int_of(tag); size && *size >= 0) {
+                dim = *size;
+            } else {
+                Log::warning("Covariance matrix dimension is no number.\n");
+                return false;
+            }
+            tag = current->find_tag(*this, FIFF_MNE_COV_NFREE);
+            nfree = fiff_int_of(tag).value_or(-1);
 
             if (tag = current->find_tag(*this, FIFF_MNE_ROW_NAMES); tag) {
                 names = FIFFStream::split_name_list(tag->to_string());
@@ -966,7 +969,7 @@ std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDi
         //   Get the compensation kind and map it to a simple number
         //
         Compensation one;
-        one.ctfkind = *t_pTag->to_int();
+        one.ctfkind = fiff_int_of(t_pTag).value_or(0);
 
         t_pTag.reset();
 
@@ -996,7 +999,7 @@ std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDi
         if (!t_pTag)
             calibrated = false;
         else
-            calibrated = static_cast<bool>(*t_pTag->to_int());
+            calibrated = fiff_int_of(t_pTag).value_or(0) != 0;
 
         one.save_calibrated = calibrated;
         one.data = std::move(mat);
@@ -1034,7 +1037,7 @@ mne::Expected<DigitizerData> FIFFStream::read_digitizer_data(const std::shared_p
             if (entry.kind == FIFF_DIG_POINT) {
                 dig.points.push_back(tag->to_dig_point());
             } else {
-                dig.coord_frame = *tag->to_int();
+                dig.coord_frame = fiff_int_of(tag).value_or(dig.coord_frame);
             }
         }
     }
@@ -1077,8 +1080,9 @@ bool FIFFStream::read_meas_info_base(const std::shared_ptr<FIFFDirNode>& p_Node,
         kind = parent_meg[0]->dir[k].kind;
         pos = parent_meg[0]->dir[k].pos;
         if (kind == FIFF_CH_INFO) {
-            t_pTag = this->read_tag(pos);
-            chs.push_back(t_pTag->to_ch_info());
+            if (t_pTag = this->read_tag(pos); t_pTag) {
+                chs.push_back(t_pTag->to_ch_info());
+            }
         }
     }
 
@@ -1179,37 +1183,37 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
         pos = meas_info[0]->dir[k].pos;
         switch (kind) {
             case FIFF_NCHAN:
-                t_pTag = this->read_tag(pos);
-                nchan = *t_pTag->to_int();
+                nchan = fiff_int_of(this->read_tag(pos)).value_or(-1);
                 break;
             case FIFF_SFREQ:
-                t_pTag = this->read_tag(pos);
-                sfreq = *t_pTag->to_float();
+                sfreq = fiff_float_of(this->read_tag(pos)).value_or(-1.0f);
                 break;
             case FIFF_LINE_FREQ:
-                t_pTag = this->read_tag(pos);
-                linefreq = *t_pTag->to_float();
+                linefreq = fiff_float_of(this->read_tag(pos)).value_or(-1.0f);
                 break;
             case FIFF_CH_INFO:
-                t_pTag = this->read_tag(pos);
-                chs.push_back(t_pTag->to_ch_info());
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    chs.push_back(t_pTag->to_ch_info());
+                }
                 break;
             case FIFF_LOWPASS:
-                t_pTag = this->read_tag(pos);
-                lowpass = *t_pTag->to_float();
+                lowpass = fiff_float_of(this->read_tag(pos)).value_or(-1.0f);
                 break;
             case FIFF_HIGHPASS:
-                t_pTag = this->read_tag(pos);
-                highpass = *t_pTag->to_float();
+                highpass = fiff_float_of(this->read_tag(pos)).value_or(-1.0f);
                 break;
             case FIFF_MEAS_DATE:
+                // Seconds and microseconds; old C conversions wrote the seconds alone, as MNE-Python reads them
                 t_pTag = this->read_tag(pos);
-                meas_date[0] = t_pTag->to_int()[0];
-                meas_date[1] = t_pTag->to_int()[1];
+                if (t_pTag && !t_pTag->is_matrix() && t_pTag->data_type() == FIFFT_INT && t_pTag->size() >= sizeof(std::int32_t)) {
+                    meas_date[0] = t_pTag->to_int()[0];
+                    meas_date[1] = t_pTag->size() >= 2 * sizeof(std::int32_t) ? t_pTag->to_int()[1] : 0;
+                }
                 break;
             case FIFF_COORD_TRANS:
-                //ToDo: This has to be debugged!!
-                t_pTag = this->read_tag(pos);
+                if (t_pTag = this->read_tag(pos); !t_pTag) {
+                    break;
+                }
                 cand = t_pTag->to_coord_trans();
                 all_coord_trans.push_back(cand);
                 if (cand.from == FIFFV_COORD_DEVICE && cand.to == FIFFV_COORD_HEAD)
@@ -1218,44 +1222,45 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
                     ctf_head_t = cand;
                 break;
             case FIFF_PROJ_ID:
-                t_pTag = this->read_tag(pos);
-                proj_id = *t_pTag->to_int();
+                proj_id = fiff_int_of(this->read_tag(pos)).value_or(0);
                 break;
             case FIFF_PROJ_NAME:
-                t_pTag = this->read_tag(pos);
-                proj_name = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    proj_name = t_pTag->to_string();
+                }
                 break;
             case FIFF_XPLOTTER_LAYOUT:
-                t_pTag = this->read_tag(pos);
-                xplotter_layout = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    xplotter_layout = t_pTag->to_string();
+                }
                 break;
             case FIFF_EXPERIMENTER:
-                t_pTag = this->read_tag(pos);
-                experimenter = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    experimenter = t_pTag->to_string();
+                }
                 break;
             case FIFF_DESCRIPTION:
-                t_pTag = this->read_tag(pos);
-                description = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    description = t_pTag->to_string();
+                }
                 break;
             case FIFF_GANTRY_ANGLE:
                 t_pTag = this->read_tag(pos);
                 // MNE-Python writes this as float; older writers used int.
-                if (t_pTag->data_type() == FIFFT_FLOAT) {
-                    gantry_angle = static_cast<fiff_int_t>(*t_pTag->to_float());
-                } else if (t_pTag->data_type() == FIFFT_INT) {
-                    gantry_angle = *t_pTag->to_int();
+                if (const std::optional<float> angle = fiff_float_of(t_pTag)) {
+                    gantry_angle = static_cast<fiff_int_t>(*angle);
+                } else if (const std::optional<std::int32_t> degrees = fiff_int_of(t_pTag)) {
+                    gantry_angle = *degrees;
                 }
                 break;
             case FIFF_MNE_CUSTOM_REF:
             case 236: // As MNE-Python: the tag of the custom reference before MNE-Python 0.11
-                t_pTag = this->read_tag(pos);
-                if (t_pTag->data_type() == FIFFT_INT) {
-                    custom_ref_applied = *t_pTag->to_int();
-                }
+                custom_ref_applied = fiff_int_of(this->read_tag(pos)).value_or(custom_ref_applied);
                 break;
             case FIFF_UTC_OFFSET:
-                t_pTag = this->read_tag(pos);
-                utc_offset = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    utc_offset = t_pTag->to_string();
+                }
                 break;
         }
     }
@@ -1289,8 +1294,9 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
                 kind = hpi_result[0]->dir[k].kind;
                 pos = hpi_result[0]->dir[k].pos;
                 if (kind == FIFF_COORD_TRANS) {
-                    t_pTag = this->read_tag(pos);
-                    cand = t_pTag->to_coord_trans();
+                    if (t_pTag = this->read_tag(pos); t_pTag) {
+                        cand = t_pTag->to_coord_trans();
+                    }
                     if (cand.from == FIFFV_COORD_DEVICE && cand.to == FIFFV_COORD_HEAD)
                         dev_head_t = cand;
                     else if (cand.from == FIFFV_MNE_COORD_CTF_HEAD && cand.to == FIFFV_COORD_HEAD)
@@ -1314,15 +1320,16 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
             kind = isotrak[0]->dir[k].kind;
             pos = isotrak[0]->dir[k].pos;
             if (kind == FIFF_DIG_POINT) {
-                t_pTag = this->read_tag(pos);
-                dig.push_back(t_pTag->to_dig_point());
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    dig.push_back(t_pTag->to_dig_point());
+                }
             } else {
                 if (kind == FIFF_MNE_COORD_FRAME) {
-                    t_pTag = this->read_tag(pos);
-                    coord_frame = *t_pTag->to_int();
+                    coord_frame = fiff_int_of(this->read_tag(pos)).value_or(coord_frame);
                 } else if (kind == FIFF_COORD_TRANS) {
-                    t_pTag = this->read_tag(pos);
-                    dig_trans = t_pTag->to_coord_trans();
+                    if (t_pTag = this->read_tag(pos); t_pTag) {
+                        dig_trans = t_pTag->to_coord_trans();
+                    }
                 }
             }
         }
@@ -1345,11 +1352,13 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
             kind = acqpars[0]->dir[k].kind;
             pos = acqpars[0]->dir[k].pos;
             if (kind == FIFF_DACQ_PARS) {
-                t_pTag = this->read_tag(pos);
-                acq_pars = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    acq_pars = t_pTag->to_string();
+                }
             } else if (kind == FIFF_DACQ_STIM) {
-                t_pTag = this->read_tag(pos);
-                acq_stim = t_pTag->to_string();
+                if (t_pTag = this->read_tag(pos); t_pTag) {
+                    acq_stim = t_pTag->to_string();
+                }
             }
         }
     }
@@ -1491,7 +1500,9 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
                 }
 
                 t_pTag = this->read_tag(hpi_coil->dir[e].pos);
-                info.hpi_coil_freqs.push_back(*t_pTag->to_float());
+                if (const std::optional<float> frequency = fiff_float_of(t_pTag)) {
+                    info.hpi_coil_freqs.push_back(*frequency);
+                }
                 break;
             }
         }
@@ -1551,12 +1562,12 @@ bool FIFFStream::read_named_matrix(const std::shared_ptr<FIFFDirNode>& p_Node, f
     mat.ncol = mat.data.cols();
 
     if (t_pTag = node->find_tag(*this, FIFF_MNE_NROW); t_pTag)
-        if (*t_pTag->to_int() != mat.nrow) {
+        if (fiff_int_of(t_pTag) != mat.nrow) {
             Log::warning("Number of rows in matrix data and FIFF_MNE_NROW tag do not match");
             return false;
         }
     if (t_pTag = node->find_tag(*this, FIFF_MNE_NCOL); t_pTag)
-        if (*t_pTag->to_int() != mat.ncol) {
+        if (fiff_int_of(t_pTag) != mat.ncol) {
             Log::warning("Number of columns in matrix data and FIFF_MNE_NCOL tag do not match");
             return false;
         }
@@ -1605,7 +1616,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
     t_pTag = t_qListNodes[0]->find_tag(*this, FIFF_NCHAN);
     fiff_int_t global_nchan = 0;
     if (t_pTag)
-        global_nchan = *t_pTag->to_int();
+        global_nchan = fiff_int_of(t_pTag).value_or(0);
 
     fiff_int_t nchan = 0;
     std::vector<std::shared_ptr<FIFFDirNode>> t_qListItems = t_qListNodes[0]->dir_tree_find(FIFFB_PROJ_ITEM);
@@ -1616,7 +1627,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
         const std::shared_ptr<FIFFDirNode>& t_pFiffDirTreeItem = t_qListItems[i];
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_NCHAN);
         if (t_pTag)
-            nchan = *t_pTag->to_int();
+            nchan = fiff_int_of(t_pTag).value_or(0);
         else
             nchan = global_nchan;
 
@@ -1646,7 +1657,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_PROJ_ITEM_KIND);
         fiff_int_t kind = 0;
         if (t_pTag) {
-            kind = *t_pTag->to_int();
+            kind = fiff_int_of(t_pTag).value_or(0);
         } else {
             Log::warning("Projection item kind missing");
             return projdata;
@@ -1654,7 +1665,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_PROJ_ITEM_NVEC);
         fiff_int_t nvec = 0;
         if (t_pTag) {
-            nvec = *t_pTag->to_int();
+            nvec = fiff_int_of(t_pTag).value_or(0);
         } else {
             Log::warning("Number of projection vectors not specified\n");
             return projdata;
@@ -1679,7 +1690,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_MNE_PROJ_ITEM_ACTIVE);
         bool active = false;
         if (t_pTag)
-            active = *t_pTag->to_int();
+            active = fiff_int_of(t_pTag).value_or(0) != 0;
         else
             active = false;
 
@@ -1840,7 +1851,7 @@ std::unique_ptr<FIFFStream> FIFFStream::open_update(const std::filesystem::path&
         Log::critical("Could not read directory pointer!");
         return nullptr;
     }
-    if (const fiff_int_t dirpos = *tag->to_int(); dirpos > 0) {
+    if (const fiff_int_t dirpos = fiff_int_of(tag).value_or(-1); dirpos > 0) {
         stream->write_dir_pointer(-1, pointerpos);
         if (!file.resize(static_cast<std::uint64_t>(dirpos))) {
             Log::critical("Cannot remove the directory of {}", name);

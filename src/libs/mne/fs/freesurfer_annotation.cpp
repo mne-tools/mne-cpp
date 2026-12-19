@@ -145,7 +145,8 @@ bool FreeSurferAnnotation::read(const std::filesystem::path& p_sFileName, FreeSu
         stream.read_big_endian(rgba, 4);
         for (std::int32_t j = 0; j < 4; ++j)
             ct.table(row, j) = rgba[j];
-        ct.table(row, 4) = rgba[0] + rgba[1] * 256 + rgba[2] * 65536 + rgba[3] * 16777216;
+        // The label id as FreeSurfer and nibabel compute it, R + G * 2^8 + B * 2^16: the alpha is not part of it
+        ct.table(row, 4) = rgba[0] + rgba[1] * 256 + rgba[2] * 65536;
     };
 
     const std::int32_t numEl = readInt();
@@ -172,7 +173,7 @@ bool FreeSurferAnnotation::read(const std::filesystem::path& p_sFileName, FreeSu
             ct.numEntries = numEntries;
             ct.orig_tab = readString();
             ct.struct_names.assign(static_cast<std::size_t>(numEntries), std::string());
-            ct.table = MatrixXi(numEntries, 5);
+            ct.table = MatrixXi::Zero(numEntries, 5);
             for (std::int32_t i = 0; i < numEntries; ++i) {
                 ct.struct_names[static_cast<std::size_t>(i)] = readString();
                 readColor(ct, i);
@@ -192,7 +193,7 @@ bool FreeSurferAnnotation::read(const std::filesystem::path& p_sFileName, FreeSu
             ct.numEntries = numEntries;
             ct.orig_tab = readString();
             ct.struct_names.assign(static_cast<std::size_t>(numEntries), std::string());
-            ct.table = MatrixXi(numEntries, 5);
+            ct.table = MatrixXi::Zero(numEntries, 5);
 
             const std::int32_t numEntriesToRead = readInt();
             for (std::int32_t i = 0; i < numEntriesToRead; ++i) {

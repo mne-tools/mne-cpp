@@ -98,6 +98,7 @@ add_subdirectory(test_analyze_window)
 # MNE Inspect (D62): the quick viewer as a profile of MNE Analyze's core and views
 add_subdirectory(test_inspect_library)
 add_subdirectory(test_inspect_profile)
+add_subdirectory(test_inspect_readers)
 # MNE Browse 3.0 (TASK 21): its core against MNE-Python, headless over the control channel, its window
 add_subdirectory(test_browse_core)
 add_subdirectory(test_browse_headless)

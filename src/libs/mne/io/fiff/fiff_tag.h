@@ -588,6 +588,31 @@ private:
 };
 
 //=============================================================================================================
+/**
+ * The integer of a tag, checked: a tag that is missing, of another type than FIFFT_INT or too short for one gives
+ * nothing, so that a damaged file is an error of its reader and never a dereferenced nullptr.
+ *
+ * @param[in] tag   A tag as FIFFStream::read_tag() returns it.
+ *
+ * @return Its first integer; nothing for a missing tag or one without an integer.
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT std::optional<std::int32_t> fiff_int_of(const std::optional<FIFFTag>& tag);
+
+//=============================================================================================================
+/**
+ * The float of a tag, checked as fiff_int_of() checks an integer (FIFFT_FLOAT).
+ *
+ * @param[in] tag   A tag as FIFFStream::read_tag() returns it.
+ *
+ * @return Its first float; nothing for a missing tag or one without a float.
+ *
+ * @since 3.0.0
+ */
+IOSHARED_EXPORT std::optional<float> fiff_float_of(const std::optional<FIFFTag>& tag);
+
+//=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 

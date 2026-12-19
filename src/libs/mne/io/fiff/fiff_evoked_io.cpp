@@ -54,26 +54,6 @@ using namespace Eigen;
 namespace
 {
 
-/** @return The integer of a tag; nothing for a missing tag or one of another type. */
-std::optional<std::int32_t> int_of(const std::optional<FIFFTag>& tag)
-{
-    if (!tag || tag->size() < sizeof(std::int32_t)) {
-        return std::nullopt;
-    }
-    const std::int32_t* value = tag->to_int();
-    return value ? std::optional<std::int32_t>(*value) : std::nullopt;
-}
-
-/** @return The float of a tag; nothing for a missing tag or one of another type. */
-std::optional<float> float_of(const std::optional<FIFFTag>& tag)
-{
-    if (!tag || tag->size() < sizeof(float)) {
-        return std::nullopt;
-    }
-    const float* value = tag->to_float();
-    return value ? std::optional<float>(*value) : std::nullopt;
-}
-
 /** @return The values of a vector tag of type T as doubles. */
 template<typename T>
 RowVectorXd values_of(const FIFFTag& tag)
@@ -295,27 +275,27 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
                 }
                 break;
             case FIFF_FIRST_SAMPLE:
-                if (first = int_of(m_stream.read_tag(entry.pos)); !first) {
+                if (first = fiff_int_of(m_stream.read_tag(entry.pos)); !first) {
                     return invalid("first sample");
                 }
                 break;
             case FIFF_LAST_SAMPLE:
-                if (last = int_of(m_stream.read_tag(entry.pos)); !last) {
+                if (last = fiff_int_of(m_stream.read_tag(entry.pos)); !last) {
                     return invalid("last sample");
                 }
                 break;
             case FIFF_FIRST_TIME:
-                if (firstTime = float_of(m_stream.read_tag(entry.pos)); !firstTime) {
+                if (firstTime = fiff_float_of(m_stream.read_tag(entry.pos)); !firstTime) {
                     return invalid("first time");
                 }
                 break;
             case FIFF_NO_SAMPLES:
-                if (samples = int_of(m_stream.read_tag(entry.pos)); !samples) {
+                if (samples = fiff_int_of(m_stream.read_tag(entry.pos)); !samples) {
                     return invalid("number of samples");
                 }
                 break;
             case FIFF_NCHAN: {
-                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                const std::optional<fiff_int_t> value = fiff_int_of(m_stream.read_tag(entry.pos));
                 if (!value || *value < 0) {
                     return invalid("number of channels");
                 }
@@ -323,7 +303,7 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
                 break;
             }
             case FIFF_SFREQ: {
-                const std::optional<float> value = float_of(m_stream.read_tag(entry.pos));
+                const std::optional<float> value = fiff_float_of(m_stream.read_tag(entry.pos));
                 if (!value) {
                     return invalid("sampling frequency");
                 }
@@ -407,7 +387,7 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
                 }
                 break;
             case FIFF_ASPECT_KIND: {
-                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                const std::optional<fiff_int_t> value = fiff_int_of(m_stream.read_tag(entry.pos));
                 if (!value) {
                     return invalid("aspect kind");
                 }
@@ -415,7 +395,7 @@ Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline,
                 break;
             }
             case FIFF_NAVE: {
-                const std::optional<fiff_int_t> value = int_of(m_stream.read_tag(entry.pos));
+                const std::optional<fiff_int_t> value = fiff_int_of(m_stream.read_tag(entry.pos));
                 if (!value) {
                     return invalid("number of averages");
                 }

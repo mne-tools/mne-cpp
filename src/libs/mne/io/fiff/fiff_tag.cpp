@@ -622,6 +622,26 @@ fiff_int_t FIFFTag::fiff_type_matrix_coding(fiff_int_t type)
 
 //=============================================================================================================
 
+std::optional<std::int32_t> mne::fiff_int_of(const std::optional<FIFFTag>& tag)
+{
+    if (!tag || tag->is_matrix() || tag->data_type() != FIFFT_INT || tag->size() < sizeof(std::int32_t)) {
+        return std::nullopt;
+    }
+    return *reinterpret_cast<const std::int32_t*>(tag->data());
+}
+
+//=============================================================================================================
+
+std::optional<float> mne::fiff_float_of(const std::optional<FIFFTag>& tag)
+{
+    if (!tag || tag->is_matrix() || tag->data_type() != FIFFT_FLOAT || tag->size() < sizeof(float)) {
+        return std::nullopt;
+    }
+    return *reinterpret_cast<const float*>(tag->data());
+}
+
+//=============================================================================================================
+
 const std::int32_t* FIFFTag::to_int() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_INT) {

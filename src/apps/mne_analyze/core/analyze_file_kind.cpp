@@ -205,6 +205,14 @@ AnalyzeFileKind table_kind(const std::filesystem::path& path, bool needsHeader)
     return kind.value_or(AnalyzeFileKind::Unknown);
 }
 
+/** @return Whether a file is a MAT-file: its header text starts with "MATLAB" (of MATLAB 5 and the user block of 7.3). */
+bool mat_file(const std::filesystem::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    std::array<char, 6> head{};
+    return in.read(head.data(), static_cast<std::streamsize>(head.size())) && std::string_view(head.data(), head.size()) == "MATLAB";
+}
+
 bool has_suffix(const std::string& name, std::initializer_list<std::string_view> suffixes)
 {
     return std::ranges::any_of(suffixes, [&name](std::string_view suffix) { return name.ends_with(suffix); });
@@ -419,8 +427,12 @@ AnalyzeFileKind mne::detect_analyze_file_kind(const std::filesystem::path& path)
     if (has_suffix(name, {".mgz", ".mgh", ".nii", ".nii.gz"})) {
         return AnalyzeFileKind::MriVolume;
     }
+    // An EEGLAB .set is a MAT-file (MATLAB 5 or 7.3); other programs name other files so (NIRx's configuration)
+    if (has_suffix(name, {".set"})) {
+        return mat_file(path) ? AnalyzeFileKind::Raw : AnalyzeFileKind::Unknown;
+    }
     // Raw data of EEG and fNIRS systems, which read_raw() reads beside FIFF
-    if (has_suffix(name, {".edf", ".bdf", ".vhdr", ".ahdr", ".set", ".snirf"})) {
+    if (has_suffix(name, {".edf", ".bdf", ".vhdr", ".ahdr", ".snirf"})) {
         return AnalyzeFileKind::Raw;
     }
     if (has_suffix(name, {".annot"})) {

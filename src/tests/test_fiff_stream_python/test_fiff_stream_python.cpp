@@ -114,6 +114,7 @@ public:
     void attachesEnvironment();
     void readsFloatCovariance();
     void readsMeasInfo();
+    void readsDamagedMeasInfo();
     void readsTagTypes();
     void printsDirectoryTree();
     void refusesUnwritablePath();
@@ -431,6 +432,74 @@ void TestFiffStreamPython::readsFloatCovariance()
     Covariance missing;
     MNE_VERIFY(!stream.read_cov(stream.dirtree(), FIFFV_MNE_DEPTH_PRIOR_COV, missing));
     stream.close();
+}
+
+//=============================================================================================================
+
+void TestFiffStreamPython::readsDamagedMeasInfo()
+{
+    // Found by reading MNE-Python's testing data under AddressSanitizer (MNE Inspect, IN-001): montage/egi_dig_raw.fif
+    // has a FIFF_MEAS_DATE of the seconds alone, which was read as two integers, past the end of the tag. MNE-Python
+    // reads such a date as (seconds, 0). A tag of another type than FIFF prescribes (FIFF_NCHAN as a float) makes the
+    // measurement info unreadable, never a dereferenced nullptr.
+    const auto write = [this](const std::string& name, bool floatChannels) {
+        const std::filesystem::path file = m_dir.file_path(name);
+        std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(file);
+        stream->start_block(FIFFB_MEAS);
+        stream->start_block(FIFFB_MEAS_INFO);
+        const fiff_int_t nchan = 1;
+        const float nchanFloat = 1.0f;
+        if (floatChannels) {
+            stream->write_float(FIFF_NCHAN, &nchanFloat);
+        } else {
+            stream->write_int(FIFF_NCHAN, &nchan);
+        }
+        const float sfreq = 250.0f;
+        stream->write_float(FIFF_SFREQ, &sfreq);
+        const fiff_int_t seconds = 1200000000;
+        stream->write_int(FIFF_MEAS_DATE, &seconds);
+        ChannelInfo channel;
+        channel.ch_name = "EEG 001";
+        channel.kind = FIFFV_EEG_CH;
+        channel.cal = 1.0f;
+        channel.range = 1.0f;
+        channel.unit = FIFF_UNIT_V;
+        stream->write_ch_info(channel);
+        stream->end_block(FIFFB_MEAS_INFO);
+        stream->end_block(FIFFB_MEAS);
+        stream->end_file();
+        stream->close();
+        return file;
+    };
+    {
+        FIFFStream stream(write("seconds-only.fif", false));
+        MNE_VERIFY(stream.open());
+        Info info;
+        std::shared_ptr<FIFFDirNode> meas;
+        MNE_VERIFY(stream.read_meas_info(stream.dirtree(), info, meas));
+        MNE_COMPARE(info.meas_date[0], 1200000000);
+        MNE_COMPARE(info.meas_date[1], 0);
+        MNE_COMPARE(info.nchan, 1);
+    }
+    {
+        FIFFStream stream(write("float-nchan.fif", true));
+        MNE_VERIFY(stream.open());
+        Info info;
+        std::shared_ptr<FIFFDirNode> meas;
+        MNE_VERIFY(!stream.read_meas_info(stream.dirtree(), info, meas));
+    }
+    // The checked values of a tag
+    FIFFTag integer;
+    integer.kind = FIFF_NCHAN;
+    integer.type = FIFFT_INT;
+    integer.resize(4);
+    const fiff_int_t three = 3;
+    std::memcpy(integer.data(), &three, sizeof(three));
+    MNE_COMPARE(fiff_int_of(integer).value_or(-1), 3);
+    MNE_VERIFY(!fiff_float_of(integer).has_value());
+    MNE_VERIFY(!fiff_int_of(std::nullopt).has_value());
+    integer.resize(2);
+    MNE_VERIFY(!fiff_int_of(integer).has_value());
 }
 
 //=============================================================================================================
@@ -781,4 +850,4 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
+MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
