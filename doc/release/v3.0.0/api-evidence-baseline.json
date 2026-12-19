@@ -4,23 +4,23 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 622,
-    "exported_free_functions": 559,
-    "registered_classes": 911,
+    "exported_free_functions": 566,
+    "registered_classes": 912,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 276,
+    "registered_header_only": 277,
     "registered_stale": 0,
-    "registered_with_test": 823,
+    "registered_with_test": 824,
     "registered_test_unresolved": 0,
-    "registered_with_example": 652,
+    "registered_with_example": 653,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 162,
+    "registered_with_python_equiv": 163,
     "registered_without_api_page": 0,
-    "with_snippet": 705,
-    "public_api_units": 911,
-    "example_eligible": 649,
+    "with_snippet": 706,
+    "public_api_units": 912,
+    "example_eligible": 650,
     "example_exempt": 262,
-    "eligible_backed_by_registry_example": 649,
+    "eligible_backed_by_registry_example": 650,
     "eligible_used_by_some_example": 27,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -189,13 +189,13 @@
       "with_snippet": 13
     },
     "viz": {
-      "public": 266,
-      "registered": 266,
-      "with_test": 265,
-      "eligible": 134,
-      "eligible_with_registry_example": 134,
+      "public": 267,
+      "registered": 267,
+      "with_test": 266,
+      "eligible": 135,
+      "eligible_with_registry_example": 135,
       "eligible_used_by_example": 0,
-      "with_snippet": 157
+      "with_snippet": 158
     }
   },
   "exported_free_functions": [
@@ -1126,6 +1126,16 @@
     },
     {
       "name": "set_eeg_reference",
+      "header": "dsp/eeg_reference.h",
+      "library": "dsp"
+    },
+    {
+      "name": "has_eeg_average_ref_proj",
+      "header": "dsp/eeg_reference.h",
+      "library": "dsp"
+    },
+    {
+      "name": "needs_eeg_average_ref_proj",
       "header": "dsp/eeg_reference.h",
       "library": "dsp"
     },
@@ -2722,6 +2732,31 @@
     {
       "name": "to_raster",
       "header": "viz/figures/raster_renderer.h",
+      "library": "viz"
+    },
+    {
+      "name": "is_two_sided_colormap",
+      "header": "viz/figures/source_colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "auto_source_colormap",
+      "header": "viz/figures/source_colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "separate_source_color_limits",
+      "header": "viz/figures/source_colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "auto_source_color_limits",
+      "header": "viz/figures/source_colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "source_color",
+      "header": "viz/figures/source_colormap.h",
       "library": "viz"
     },
     {
@@ -19523,6 +19558,27 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: The sensor picker of ChannelSelectionView; it needs a layout file and user input, exercised by test_viz_figure_view and test_viz_qt_viewers2."
+    },
+    {
+      "name": "SourceColorLimits",
+      "header": "viz/figures/source_colormap.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_brain_scene_integration",
+      "test_resolves": true,
+      "example": "ex_brain_scene",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_brain_scene/main.cpp#source_color_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/source-color-limits.mdx",
+      "python_equiv": "mne.viz.plot_source_estimates",
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "SpectrumFigure",

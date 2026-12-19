@@ -1,0 +1,63 @@
+---
+id: source-color-limits
+title: "mne::viz::SourceColorLimits"
+sidebar_label: SourceColorLimits
+sidebar_position: 301
+---
+
+# SourceColorLimits
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/source_colormap.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/source_colormap.h)
+
+:::info[Python equivalent]
+`mne.viz.plot_source_estimates` in MNE-Python.
+:::
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/source_colormap.h>`
+
+```cpp
+struct mne::viz::SourceColorLimits
+```
+
+The colour limits of a source estimate, as MNE-Python's clim of kind "value": three control points of the values (lims, one-sided) or of the magnitudes on either side of zero (pos_lims, two-sided).
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+// A signed estimate is drawn two-sided, as MNE-Python's stc.plot(): limits of |value| (clim="auto"), the sign in
+// the colour, transparent between -lower and lower
+const std::vector<double> signedValues{-4.0, -1.0, 0.5, 2.0, 3.0};
+const std::string signedMap(auto_source_colormap(true));
+const SourceColorLimits signedLimits = separate_source_color_limits(auto_source_color_limits(signedValues, is_two_sided_colormap(signedMap)));
+const Color strongestNegative = source_color(signedMap, signedLimits, -4.0);
+const Color faint = source_color(signedMap, signedLimits, 0.5);
+```
+
+---
+
+## Example
+
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 543"
+// the colour, transparent between -lower and lower
+const std::vector<double> signedValues{-4.0, -1.0, 0.5, 2.0, 3.0};
+const std::string signedMap(auto_source_colormap(true));
+const SourceColorLimits signedLimits = separate_source_color_limits(auto_source_color_limits(signedValues, is_two_sided_colormap(signedMap)));
+const Color strongestNegative = source_color(signedMap, signedLimits, -4.0);
+const Color faint = source_color(signedMap, signedLimits, 0.5);
+ok &= expect(signedMap == "mne" && strongestNegative == (Color{0, 255, 255, 255}) && faint.a == 0,
+             "source_color: the strongest negative value is the cyan end of mne, a weak one transparent");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -49,7 +49,7 @@ view.setViewCount(1);
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 648"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 660"
 const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
 view.setVisualizationEditTarget(1);
 view.setShaderMode("Holographic");                                                                   // only the second pane

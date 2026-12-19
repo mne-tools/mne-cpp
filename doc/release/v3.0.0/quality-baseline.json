@@ -73,19 +73,19 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 911,
+      "public_api_units": 912,
       "exported_not_registered": 0,
-      "example_eligible": 649,
+      "example_eligible": 650,
       "eligible_backed_percent": 100.0,
-      "snippets": 705,
-      "registered_test_percent": 90.34
+      "snippets": 706,
+      "registered_test_percent": 90.35
     },
     "G4_screenshots": {
       "referenced_images": 118,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
-      "golden_comparisons": 6
+      "golden_comparisons": 5
     },
     "G5_maintainability": {
       "compiler_warnings": 0,
@@ -110,17 +110,17 @@
         "missing": 130,
         "not-applicable": 8
       },
-      "claims": 452,
+      "claims": 453,
       "claims_by_evidence": {
         "cross-validated-static": 280,
         "cross-validated-live": 0,
-        "tested": 172,
+        "tested": 173,
         "unverified": 0
       },
       "claims_by_status": {
         "equivalent": 169,
         "exceeds": 0,
-        "implemented": 188,
+        "implemented": 189,
         "partial": 95
       },
       "equivalence_without_static_evidence": [],

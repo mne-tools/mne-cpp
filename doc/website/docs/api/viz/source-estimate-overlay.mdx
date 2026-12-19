@@ -112,10 +112,12 @@ This spreads sparse source values to all surface vertices.
 
 Set the colormap to use for visualization.
 
+A two-sided map (`mne::viz::is_two_sided_colormap()`) colours the sign of the values, its thresholds those of |value|; a one-sided one colours the values from the lower threshold up.
+
 **Parameters:**
 
 - **name** : *const std::string &*
-  `Colormap` name ("hot", "jet", "viridis", "cool", "red_blue").
+  A name of `mne::viz::colormap_names()`, or "auto" (the default): "mne" for an estimate with a negative value, else "hot", as MNE-Python's colormap="auto".
 
 ---
 
@@ -125,15 +127,21 @@ Get the current colormap name.
 
 **Returns:**
 
-- *std::string* — The colormap name.
+- *std::string* — The colormap name, "auto" included.
+
+---
+
+### shownColormap()
+
+**Returns:**
+
+- *std::string* — The colour map the estimate is drawn with: `colormap()`, with "auto" chosen by the sign of the data.
 
 ---
 
 ### setThresholds(min, mid, max)
 
-Set threshold values for normalization.
-
-Values below min are transparent, values above max are clamped.
+Set the thresholds, MNE-Python's clim: values (|values| for a two-sided map) below min are transparent, opaque from mid on, which takes the middle of the map (of each half of a two-sided one), and those above max take the colour of its end.
 
 **Parameters:**
 
@@ -141,7 +149,7 @@ Values below min are transparent, values above max are clamped.
   Minimum threshold.
 
 - **mid** : *float*
-  Mid-point threshold (used for some colormaps).
+  Mid-point threshold.
 
 - **max** : *float*
   Maximum threshold.
@@ -213,7 +221,7 @@ Get the time step between samples.
 
 ### getDataRange(minVal, maxVal)
 
-Get the data range (min/max values) across all time points for auto-thresholding.
+Get the range of the magnitudes (|value|) across all time points.
 
 **Parameters:**
 
@@ -255,7 +263,7 @@ Set the interpolation matrix directly (used by async loader).
 
 ### updateThresholdsFromData()
 
-Update thresholds based on loaded data range.
+Sets the thresholds as MNE-Python's clim="auto": the 96th, 97.5th and 99.95th percentile of the data of both hemispheres, of |data| for a two-sided map.
 
 ---
 

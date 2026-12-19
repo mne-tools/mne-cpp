@@ -33,17 +33,17 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 452,
+    "claims": 453,
     "by_evidence": {
       "cross-validated-static": 280,
       "cross-validated-live": 0,
-      "tested": 172,
+      "tested": 173,
       "unverified": 0
     },
     "by_claim": {
       "equivalent": 169,
       "exceeds": 0,
-      "implemented": 188,
+      "implemented": 189,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
@@ -51,7 +51,7 @@
       "classes": {
         "cross-validated-static": 91,
         "cross-validated-live": 0,
-        "tested": 71,
+        "tested": 72,
         "unverified": 0
       },
       "parity": {
@@ -222,37 +222,37 @@
     },
     {
       "path": "doc/website/docs/manual/analyze-cookbook.mdx",
-      "line": 119,
+      "line": 127,
       "text": "MNE-Python's own shrunk covariance moves by 0.8 %",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 173,
+      "line": 183,
       "text": "MNE-Python within 0.1 %",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 388,
+      "line": 407,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 490,
+      "line": 509,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 575,
+      "line": 594,
       "text": "48.3 % of the whitened data, as the same model in MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 575,
+      "line": 594,
       "text": "0.3 % of their peak; with MNE-Python",
       "status": "unsupported"
     },
@@ -1411,6 +1411,15 @@
       "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SourceColorLimits",
+      "python": "mne.viz.plot_source_estimates",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_brain_scene_integration",
+      "evidence": "tested"
     },
     {
       "source": "classes",

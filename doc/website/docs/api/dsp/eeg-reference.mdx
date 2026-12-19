@@ -60,7 +60,51 @@ Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads)
   Reference channel name(s). - Empty or "average" -&gt; average reference (mean of all good EEG channels). - Single channel name -&gt; re-reference to that channel. - Multiple channel names -&gt; re-reference to mean of those channels.
 
 - **projection** : *bool*
-  Average reference only: append an inactive average-reference projector over the good EEG channels to info.projs (mne make_eeg_average_ref_proj) and leave the data unchanged. Nothing is added if one is already present.
+  Average reference only: append an inactive average-reference projector over the good EEG channels to info.projs (mne make_eeg_average_ref_proj) and leave the data unchanged. Nothing is added if one is already present (`has_eeg_average_ref_proj()`).
+
+---
+
+### has_eeg_average_ref_proj(info, check_active)
+
+```cpp
+bool has_eeg_average_ref_proj(const [Info](/docs/api/core/info) & info, bool check_active);
+```
+
+Whether the projectors of `info` hold an average reference of every good electrode channel (EEG, ECoG, sEEG, DBS), as MNE-Python's _has_eeg_average_ref_proj: projectors of kind FIFFV_PROJ_ITEM_EEG_AVREF or described "Average ... reference" whose channels together cover them.
+
+**Parameters:**
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Measurement info.
+
+- **check_active** : *bool*
+  Whether only active projectors count (the reference applied to the data).
+
+**Returns:**
+
+- *bool* — Whether there is one; false without good electrode channels.
+
+---
+
+### needs_eeg_average_ref_proj(info)
+
+```cpp
+bool needs_eeg_average_ref_proj(const [Info](/docs/api/core/info) & info);
+```
+
+Whether inverse modelling of `info` needs an average reference projector first, as MNE-Python's _needs_eeg_average_ref_proj: it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them.
+
+MNE-Python's make_inverse_operator() warns then and apply_inverse() refuses with "EEG average
+reference (using a projector) is mandatory for modeling"; set_eeg_reference(projection = true) adds it. (A custom reference, which MNE-Python's info["custom_ref_applied"] marks, is not read by MNE-CPP.)
+
+**Parameters:**
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Measurement info, e.g. picked to the channels of an inverse operator.
+
+**Returns:**
+
+- *bool* — Whether the projector is missing.
 
 ---
 

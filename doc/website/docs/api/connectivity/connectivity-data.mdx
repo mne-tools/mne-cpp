@@ -181,6 +181,35 @@ Off by default to save memory.
 
 ---
 
+### set_tapers(tapers, weights)
+
+Sets the tapers the spectral metrics use instead of the window type's, e.g.
+
+the [`DPSS`](/docs/api/dsp/dpss) of mne_connectivity's mode="multitaper" (mne.time_frequency.dpss_windows(n_times, 4, 8, sym=False, low_bias=True), weighted by the square roots of their eigenvalues). Changing them drops the kept per-trial spectra.
+
+**Parameters:**
+
+- **tapers** : *Eigen::MatrixXd*
+  One taper per row, as long as a trial; empty for the window type's.
+
+- **weights** : *Eigen::VectorXd*
+  The weight of each taper.
+
+---
+
+### tapers(signal_length)
+
+**Parameters:**
+
+- **signal_length** : *int*
+  The samples of a trial.
+
+**Returns:**
+
+- *std::pair&lt; Eigen::MatrixXd, Eigen::VectorXd &gt;* — The tapers (one per row) and their weights the spectral metrics use for trials of that length: those set with `set_tapers()` when they are as long, else those of the window type.
+
+---
+
 ### setNodePositions(fiffInfo, picks)
 
 Places one node per picked channel in head coordinates: an EEG electrode at its position, an MEG sensor at its coil centre moved from device to head coordinates with the info's device to head transform, any other channel at the origin.

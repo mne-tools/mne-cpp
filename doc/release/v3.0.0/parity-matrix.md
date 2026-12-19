@@ -1028,7 +1028,7 @@ Figures of MNE-Python and the MNE-CPP view that shows the same.
 | `mne.viz.plot_raw` | partial | `mne_browse:browse.open`, `mne_browse:browse.view`, `mne_browse:browse.scroll`; `RawStreamBrowser`; view: MNE Browse: the traces | — |  |
 | `mne.viz.plot_raw_psd` | partial | `SpectrumFigure` | — | differs: the spectrum figure of MNE Scan; no view command for a recording; deprecated in MNE-Python |
 | `mne.viz.plot_sensors` | partial | `mne_analyze:analyze.view.sensors`; `SensorLayoutFigure`; view: MNE Analyze: sensors in 3-D; SensorLayoutFigure in 2-D | — |  |
-| `mne.viz.plot_source_estimates` | partial | `mne_analyze:analyze.results.show_estimate`, `mne_analyze:analyze.view.time`, `mne_analyze:analyze.view.thresholds`; `BrainSceneView`; view: MNE Analyze: the brain tile (cortex, estimate, layers) | — |  |
+| `mne.viz.plot_source_estimates` | partial | `mne_analyze:analyze.results.show_estimate`, `mne_analyze:analyze.view.time`, `mne_analyze:analyze.view.thresholds`; `BrainSceneView`, `SourceColorLimits`; view: MNE Analyze: the brain tile (cortex, estimate, layers) | — |  |
 | `mne.viz.plot_vector_source_estimates` | partial | `mne_analyze:analyze.results.show_estimate`; view: MNE Analyze: the brain tile (cortex, estimate, layers) | — | differs: the amplitude of vector estimates; no arrows |
 | `mne.viz.plot_volume_source_estimates` | partial | `mne_analyze:analyze.view.crosshair`; view: MNE Analyze: the MRI viewer | — | differs: the MRI slices; no volume estimate overlay |
 | `mne.viz.set_3d_view` | partial | `mne_analyze:analyze.view.preset`, `mne_analyze:analyze.view.viewport`; view: MNE Analyze: view directions | — |  |

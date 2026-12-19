@@ -1013,7 +1013,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/tray-backend',
         'api/viz/application-icon',
         'api/viz/trace-overview',
-        'api/viz/trace-overview-envelope'
+        'api/viz/trace-overview-envelope',
+        'api/viz/source-color-limits'
       ],
     },
     {

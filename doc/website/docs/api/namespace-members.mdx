@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 830 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 832 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -323,6 +323,7 @@ n_dipoles) and mne.beamformer.trap_music do: the channels the forward solution, 
 - **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
+- **has_eeg_average_ref_proj** `[fn]` in [mne](/docs/api/core/) — Whether the projectors of `info` hold an average reference of every good electrode channel (EEG, ECoG, sEEG, DBS), as MNE-Python's _has_eeg_average_ref_proj: projectors of kind FIFFV_PROJ_ITEM_EEG_AVREF or described "Average ... reference" whose channels together cover them.
 - **HDF5ByteOrder** `[enum]` in [mne](/docs/api/core/) — The byte order of a numeric datatype.
 - **HDF5CharacterSet** `[enum]` in [mne](/docs/api/core/) — The character set of a string.
 - **HDF5ChunkIndex** `[enum]` in [mne](/docs/api/core/) — How a chunked dataset finds its chunks (HDF5 File Format Specification 3.0, IV.A.2.i).
@@ -476,6 +477,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **nearest_sources_on_surface** `[fn]` in [mne](/docs/api/core/) — The nearest source of every vertex of a surface along its edges: Dijkstra from all sources at once, as scipy.sparse.csgraph.dijkstra(min_only=True) on mne.surface.mesh_dist does in add_source_space_distances.
+- **needs_eeg_average_ref_proj** `[fn]` in [mne](/docs/api/core/) — Whether inverse modelling of `info` needs an average reference projector first, as MNE-Python's _needs_eeg_average_ref_proj: it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them.
 - **next_fast_len** `[fn]` in [mne](/docs/api/core/)
 - **node_parameter_schema** `[fn]` in [mne](/docs/api/core/)
 - **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.

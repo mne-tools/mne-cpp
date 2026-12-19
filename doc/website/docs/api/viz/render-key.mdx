@@ -72,7 +72,7 @@ const RenderKey& patchKey = patch.renderKey();
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 560"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 572"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
 const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();

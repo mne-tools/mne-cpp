@@ -20,7 +20,7 @@ tested, not that its output was compared with MNE-Python.
 |---|---:|
 | equivalent | 169 |
 | exceeds | 0 |
-| implemented | 188 |
+| implemented | 189 |
 | partial | 95 |
 
 Equivalence claims without static cross-validation: none
@@ -31,9 +31,9 @@ Equivalence claims without static cross-validation: none
 |---|---:|---:|---:|
 | cross-validated-static | 91 | 189 | 280 |
 | cross-validated-live | 0 | 0 | 0 |
-| tested | 71 | 101 | 172 |
+| tested | 72 | 101 | 173 |
 | unverified | 0 | 0 | 0 |
-| **all claims** | 162 | 290 | 452 |
+| **all claims** | 163 | 290 | 453 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
@@ -52,12 +52,12 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | `doc/website/docs/development/parity-matrix.mdx:21` | parity: **28.8 % | generated-with-denominator |
 | `doc/website/docs/development/quality.mdx:77` | parity matrix](parity-matrix.mdx) (T24.1): 28.8% | generated-with-denominator |
 | `doc/website/docs/development/quality.mdx:77` | MNE-Python APIs at parity, ratchet floor 28.8% | generated-with-denominator |
-| `doc/website/docs/manual/analyze-cookbook.mdx:119` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:173` | MNE-Python within 0.1 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:388` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:490` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:575` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:575` | 0.3 % of their peak; with MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze-cookbook.mdx:127` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
+| `doc/website/docs/manual/analyze.mdx:183` | MNE-Python within 0.1 % | unsupported |
+| `doc/website/docs/manual/analyze.mdx:407` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:509` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:594` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:594` | 0.3 % of their peak; with MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **53.8% | generated-with-denominator |
 | `doc/dev-notes/v3.0.0-requirements.md:307` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:308` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |

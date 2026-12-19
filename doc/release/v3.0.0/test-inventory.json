@@ -12414,6 +12414,7 @@
         "STCLoadingWorker",
         "SensorInterpolationMatrixWorker",
         "SensorStreamSession",
+        "SourceColorLimits",
         "SourceEstimateOverlay",
         "SourceEstimateSession",
         "SourceInterpolationMatrixWorker"
