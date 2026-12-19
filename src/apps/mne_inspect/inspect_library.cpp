@@ -129,7 +129,7 @@ std::string haystack_of(const InspectLibraryItem& item, const InspectAnnotation&
     return to_lower(text);
 }
 
-/** The facts of the file inspector of a measurement info, which the library shows as its own rows. */
+/** The facts the File contents tile shows of a measurement info, which the library shows as its own rows. */
 constexpr std::array<std::string_view, 4> kShownFacts = {"Channels", "Sampling rate", "Bad channels", "Digitizer points"};
 
 /** The schema of the cache of headers. */
@@ -279,7 +279,7 @@ Expected<void> mne::inspect_read_metadata(InspectLibraryItem& item)
     item.read = true;
     item.error.clear();
     const std::string extension = to_lower(utf8_from_path(item.path.extension()));
-    // Raw data by its header alone; an EEGLAB file may hold epochs, which the file inspector tells
+    // Raw data by its header alone; an EEGLAB file may hold epochs, which the File contents tile tells
     if (item.kind == AnalyzeFileKind::Raw && extension != ".set") {
         if (Expected<void> read = inspect_read_header(item.path, item.info); !read) {
             item.error = read.error().what();

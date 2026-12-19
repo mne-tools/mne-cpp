@@ -21,7 +21,7 @@ inspector then shows
 |---|---|---|---|
 | MNA project | `.mna` (JSON), `.mnx` (CBOR container) | Name, schema, subjects, sessions, recordings, files (embedded), pipeline nodes | Every file the project holds or names opens with it |
 | Raw data | `*_raw.fif`, `*_raw_sss.fif`, FIFF with raw data, `.edf`, `.bdf`, `.vhdr`, EEGLAB `.set`, SNIRF `.snirf` | Format, channels by type, sampling rate, filter, bad channels, projectors, digitizer points, duration, first sample; MEG sensors in device, EEG in head coordinates | Raw data tile; sensors and digitizer points in the brain |
-| Epochs | `-epo.fif`, FIFF with MNE-Python's epochs, an epoched EEGLAB `.set` | Epochs, events by name with their counts, time range, baseline, and the measurement info as for raw data | File inspector |
+| Epochs | `-epo.fif`, FIFF with MNE-Python's epochs, an epoched EEGLAB `.set` | Epochs, events by name with their counts, time range, baseline, and the measurement info as for raw data | File contents |
 | Evoked responses | `-ave.fif` | Conditions with their number of averages and time range, and the measurement info as for raw data | Evoked responses tile; the field on the helmet |
 | Noise covariance | `-cov.fif` | Channels, degrees of freedom, diagonal, projectors, bad channels, largest variance | File contents |
 | Forward solution | `-fwd.fif` | Sources, channels, orientation, coordinate frame, clustering | File contents; its head to MRI transform places head coordinates |
@@ -36,8 +36,8 @@ inspector then shows
 | BEM surfaces, BEM solution | `-bem.fif`, `-head.fif`, `-bem-sol.fif` | Surfaces with their vertices, triangles and the conductivity inside them, their coordinate frame; the solution | BEM surfaces in the brain |
 | Coordinate transform | `-trans.fif` | From, to, translation, rotation | Places sensors, digitizer points and dipoles on the MRI |
 | Digitizer points | `-dig.fif`, FIFF with an Isotrak block and no data | Points: cardinal, HPI coils, EEG, extra | Digitizer points in the brain |
-| Events | `-eve.fif`, MNE's text event files (`.eve`, `-eve.txt`) | Events, their count per id, first and last sample | File inspector |
-| SSP projectors | `-proj.fif`, FIFF with projectors only | Projectors with their description, channels and whether they are active | File inspector |
+| Events | `-eve.fif`, MNE's text event files (`.eve`, `-eve.txt`) | Events, their count per id, first and last sample | File contents |
+| SSP projectors | `-proj.fif`, FIFF with projectors only | Projectors with their description, channels and whether they are active | File contents |
 | Dipoles | `.dip` (text), `.bdip` (binary of xfit) | Dipoles, time range, best goodness of fit; positions in head coordinates | Dipoles in the brain |
 | FreeSurfer surface | `lh.pial`, `rh.white`, `*.inflated`, `*.sphere`, `*.orig`, `*.smoothwm`, `*.surf` | Vertices, triangles, extent, curvature; MRI coordinates | The cortex in the brain; a subject's six surfaces are `analyze.view.surface` |
 | Parcellation | `lh.aparc.annot`, `*.annot` | Vertices, labels | The parcellation on the cortex |

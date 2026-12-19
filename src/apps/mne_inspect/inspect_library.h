@@ -63,7 +63,7 @@ struct InspectRecordingInfo
     std::optional<bool> digitized{};                          /**< Whether digitized points (head shape, electrodes) are present. */
     std::string acq_time{};                                   /**< Acquisition time, ISO 8601 UTC; empty if unknown. */
     std::map<std::string, std::string, std::less<>> source{}; /**< Where each value came from: "sidecar" or "header". */
-    std::vector<std::pair<std::string, std::string>> facts{}; /**< What the file's kind tells beside, as the file inspector shows it: conditions and their averages, epochs, sources, ... @since 3.0.0 */
+    std::vector<std::pair<std::string, std::string>> facts{}; /**< What the file's kind tells beside, as the File contents tile shows it: conditions and their averages, epochs, sources, ... @since 3.0.0 */
 
     /** @return The number of channels. @since 3.0.0 */
     [[nodiscard]] int channel_count() const;
@@ -459,7 +459,7 @@ private:
 //=============================================================================================================
 /**
  * Reads the metadata of a file as its kind holds them, for the values the file does not have yet, and marks it
- * read: the header of raw data (inspect_read_header()), else what the file inspector reads (read_analyze_file()) -
+ * read: the header of raw data (inspect_read_header()), else what the File contents tile reads (read_analyze_file()) -
  * the measurement info of evoked responses and epochs (sampling rate, channels by type, bad channels, power line
  * frequency, digitization, acquisition time), the bad channels of a covariance, the number of events, and the
  * facts of the kind (conditions and their averages, epochs, sources, ...). An epoched EEGLAB file becomes epochs.
