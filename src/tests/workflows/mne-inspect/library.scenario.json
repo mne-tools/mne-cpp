@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-inspect/library",
   "title": "Browse, filter, flag, rate and compare the recordings of a BIDS dataset of three subjects in the library of MNE Inspect",
-  "description": "The library of MNE Inspect (D62, T27.2): a BIDS dataset of three subjects written with mne_raw_to_bids from the test data (MEG of two systems in one or two sessions, EEG of EDF and iEEG of BrainVision) is listed at once from its sidecars, with the metadata mne-bids reads; its previews are computed in the background and cached; it is filtered by subject, datatype and bad channels, a recording is picked, rated and noted in the sidecar .mne_inspect.json (the only file MNE Inspect writes), two recordings are compared side by side, one is opened in the quick viewer, and the folder of the MNE sample data shows the dSPM of the left auditory response on the auditory cortex of the left hemisphere; invalid input gives a structured error with a hint.",
+  "description": "The library of MNE Inspect (D62, T27.2): a BIDS dataset of three subjects written with mne_raw_to_bids from the test data (MEG of two systems in one or two sessions, EEG of EDF and iEEG of BrainVision) is listed at once from its sidecars, with the metadata mne-bids reads, what they leave out read from the files in the background; its previews are computed in the background and cached; it is filtered by subject, datatype and bad channels, a recording is picked, rated and noted in the user's settings (the only file MNE Inspect writes; nothing is written into the dataset), two recordings are compared side by side, one is opened in the quick viewer, and the folder of the MNE sample data shows the dSPM of the left auditory response on the auditory cortex of the left hemisphere; invalid input gives a structured error with a hint.",
   "application": {
     "name": "mne_inspect",
     "theme": "light",
@@ -264,6 +264,24 @@
       ]
     },
     {
+      "id": "metadata-read",
+      "goal": "Wait until what the sidecars leave out is read from the files, in the background",
+      "command": "ui.inspect",
+      "until": {
+        "command": "ui.inspect",
+        "pointer": "/state/extension/unread",
+        "equals": 0
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state/extension/unread",
+          "equals": 0
+        }
+      ]
+    },
+    {
       "id": "previews",
       "goal": "Get a preview of every recording, computed in the background and kept for next time",
       "command": "inspect.library.preview",
@@ -406,8 +424,8 @@
         },
         {
           "kind": "value",
-          "pointer": "/sidecar",
-          "contains": ".mne_inspect.json"
+          "pointer": "/file",
+          "contains": "libraries"
         }
       ]
     },
