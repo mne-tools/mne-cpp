@@ -525,28 +525,28 @@ void AnalyzeCommands::register_results_commands()
         plan.label = std::format("Connectivity ({}) of {} labels over the epochs of {}", method, request->labels.size(), utf8_from_path(request->raw.filename()));
         // The network goes from the worker to the application's thread beside the result
         auto computedNetwork = std::make_shared<std::shared_ptr<ConnectivityNetwork>>();
-        plan.work = [request = *request, positions = *centroids, method, mode, fmin, fmax, minEpochs, spectral, cwt, envelope, computedNetwork](const viz::JobContext& job) -> Outcome {
-            Expected<AnalyzeLabelEpochs> courses = analyze_label_epochs(request, [&job](double fraction, const std::string& what) {
+        plan.work = [labelRequest = *request, positions = *centroids, method, mode, fmin, fmax, minEpochs, spectral, cwt, envelope, computedNetwork](const viz::JobContext& job) -> Outcome {
+            Expected<AnalyzeLabelEpochs> labelEpochs = analyze_label_epochs(labelRequest, [&job](double fraction, const std::string& what) {
                 job.progress(0.9 * fraction, what);
                 return !job.cancelled();
             });
-            if (!courses) {
-                if (courses.error().code == ErrorCode::Cancelled) {
+            if (!labelEpochs) {
+                if (labelEpochs.error().code == ErrorCode::Cancelled) {
                     return std::unexpected(CommandError{"cancelled", "cancelled", {}});
                 }
-                if (analyze_is_eeg_reference_error(courses.error().what())) {
-                    return std::unexpected(CommandError{"eeg_reference_missing", courses.error().what(), {}});
+                if (analyze_is_eeg_reference_error(labelEpochs.error().what())) {
+                    return std::unexpected(CommandError{"eeg_reference_missing", labelEpochs.error().what(), {}});
                 }
-                return std::unexpected(analyze_error_of(courses.error()));
+                return std::unexpected(analyze_error_of(labelEpochs.error()));
             }
-            if (std::ssize(courses->courses) < minEpochs) {
+            if (std::ssize(labelEpochs->courses) < minEpochs) {
                 return std::unexpected(CommandError{"invalid_params",
-                                                    std::format("{} good epochs of the events, fewer than {}: the connectivity of so few trials is biased", courses->courses.size(), minEpochs),
+                                                    std::format("{} good epochs of the events, fewer than {}: the connectivity of so few trials is biased", labelEpochs->courses.size(), minEpochs),
                                                     "choose more events, relax the rejection or lower min_epochs"});
             }
-            job.progress(0.92, std::format("Connectivity ({}) over {} epochs", method, courses->courses.size()));
-            Expected<AnalyzeConnectivity> computed = spectral ? analyze_spectral_connectivity(courses->courses, courses->sfreq, method, mode, fmin, fmax, positions, cwt)
-                                                              : analyze_time_connectivity(courses->courses, courses->sfreq, method, envelope, positions);
+            job.progress(0.92, std::format("Connectivity ({}) over {} epochs", method, labelEpochs->courses.size()));
+            Expected<AnalyzeConnectivity> computed = spectral ? analyze_spectral_connectivity(labelEpochs->courses, labelEpochs->sfreq, method, mode, fmin, fmax, positions, cwt)
+                                                              : analyze_time_connectivity(labelEpochs->courses, labelEpochs->sfreq, method, envelope, positions);
             if (!computed) {
                 const bool wavelets = std::string_view(computed.error().what()).starts_with("At least one of the wavelets");
                 return std::unexpected(CommandError{"invalid_params", computed.error().what(), wavelets ? "use fewer cycles (cwt_n_cycles), higher frequencies or longer epochs (tmin, tmax)" : std::string()});
@@ -555,11 +555,11 @@ void AnalyzeCommands::register_results_commands()
             JSONArray pairs;
             for (Eigen::Index a = 0; a < weights.rows(); ++a) {
                 for (Eigen::Index b = a + 1; b < weights.cols(); ++b) {
-                    pairs.append(JSONObject{{"a", request.labels[static_cast<std::size_t>(a)].name}, {"b", request.labels[static_cast<std::size_t>(b)].name}, {"weight", weights(a, b)}});
+                    pairs.append(JSONObject{{"a", labelRequest.labels[static_cast<std::size_t>(a)].name}, {"b", labelRequest.labels[static_cast<std::size_t>(b)].name}, {"weight", weights(a, b)}});
                 }
             }
             JSONArray labels;
-            for (const Label& label : request.labels) {
+            for (const Label& label : labelRequest.labels) {
                 labels.append(label.name);
             }
             JSONArray freqs;
@@ -573,11 +573,11 @@ void AnalyzeCommands::register_results_commands()
                               {"freqs", freqs},
                               {"tapers", computed->tapers},
                               {"times", computed->times},
-                              {"epochs", static_cast<std::int64_t>(courses->courses.size())},
-                              {"dropped", courses->dropped},
+                              {"epochs", static_cast<std::int64_t>(labelEpochs->courses.size())},
+                              {"dropped", labelEpochs->dropped},
                               {"labels", labels},
-                              {"label_mode", request.label_mode},
-                              {"estimate", JSONObject{{"method", request.method}, {"snr", request.snr}, {"pick_ori", request.normal ? "normal" : "none"}}},
+                              {"label_mode", labelRequest.label_mode},
+                              {"estimate", JSONObject{{"method", labelRequest.method}, {"snr", labelRequest.snr}, {"pick_ori", labelRequest.normal ? "normal" : "none"}}},
                               {"notes", JSONArray::from_string_list(computed->notes)},
                               {"pairs", pairs}};
             if (spectral && mode == "cwt_morlet") {
@@ -598,9 +598,9 @@ void AnalyzeCommands::register_results_commands()
         };
         plan.finish = [this, computedNetwork](const JSONValue& result) -> Outcome {
             // The labels may have changed meanwhile: the network is of the labels it was computed for
-            const AnalyzeLabelCourses* courses = m_session.label_courses();
+            const AnalyzeLabelCourses* shownCourses = m_session.label_courses();
             const JSONArray labels = result["labels"].to_array(JSONArray());
-            if (!*computedNetwork || courses == nullptr || labels.to_string_list() != courses->labels) {
+            if (!*computedNetwork || shownCourses == nullptr || labels.to_string_list() != shownCourses->labels) {
                 return std::unexpected(CommandError{"failed", "the labels changed while the connectivity was computed", "compute it again"});
             }
             m_session.set_network(std::move(**computedNetwork));

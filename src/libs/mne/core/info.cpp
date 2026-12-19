@@ -167,7 +167,7 @@ bool Info::make_compensator(std::int32_t from, std::int32_t to, Compensation& ct
     const MatrixXd eye = MatrixXd::Identity(this->nchan, this->nchan);
     comp_tmp = (eye - C2) * (eye - C1).partialPivLu().inverse();
 
-    std::int32_t k;
+    std::int32_t k = 0;
     if (exclude_comp_chs) {
         VectorXi pick = VectorXi::Zero(this->nchan);
         std::int32_t npick = 0;
@@ -200,7 +200,7 @@ bool Info::make_compensator(std::int32_t kind, MatrixXd& this_comp) const //priv
 {
     const NamedMatrix* this_data = nullptr;
     MatrixXd presel, postsel;
-    std::int32_t k, col, c, ch = 0, row, row_ch = 0, channelAvailable;
+    std::int32_t k = 0, col = 0, c = 0, ch = 0, row = 0, row_ch = 0, channelAvailable = 0;
 
     for (k = 0; k < std::ssize(this->comps); ++k) {
         if (this->comps[k].kind == kind) {
@@ -268,7 +268,7 @@ Info Info::pick_info(const RowVectorXi& sel) const
     res.chs.clear();
     res.ch_names.clear();
 
-    std::int32_t idx;
+    std::int32_t idx = 0;
     for (std::int32_t i = 0; i < sel.size(); ++i) {
         idx = sel[i];
         res.chs.push_back(this->chs[idx]);
@@ -398,8 +398,8 @@ Expected<void> Info::set_channel_types(const std::map<std::string, std::string>&
 std::vector<ChannelInfo> Info::set_current_comp(std::vector<ChannelInfo>& listChannelInfo, std::int32_t value)
 {
     std::vector<ChannelInfo> newList;
-    std::int32_t k;
-    std::int32_t coil_type;
+    std::int32_t k = 0;
+    std::int32_t coil_type = 0;
 
     for (k = 0; k < std::ssize(listChannelInfo); ++k)
         newList.push_back(listChannelInfo[k]);

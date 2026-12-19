@@ -309,7 +309,7 @@ bool FIFFStream::get_evoked_entries(const std::vector<std::shared_ptr<FIFFDirNod
     comments.clear();
     aspect_kinds.clear();
     std::optional<FIFFTag> t_pTag;
-    std::int32_t k;
+    std::int32_t k = 0;
 
     for (const std::shared_ptr<FIFFDirNode>& ev : evoked_node) {
         for (const FIFFDirEntry& entry : ev->dir) {
@@ -659,7 +659,7 @@ bool FIFFStream::attach_env(const std::string& workingDir, const std::string& co
 {
     int insert_blocks[] = {FIFFB_MNE, FIFFB_MEAS, FIFFB_MRI, FIFFB_BEM, -1};
 
-    int b, k, insert;
+    int b = 0, k = 0, insert = 0;
     std::optional<FIFFTag> t_pTag;
 
     FIFFId id(FIFFId::new_file_id());
@@ -757,7 +757,7 @@ bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t
     std::int32_t p = 0;
     std::optional<FIFFTag> tag;
     bool success = false;
-    fiff_int_t dim, nfree, nn;
+    fiff_int_t dim = 0, nfree = 0, nn = 0;
     StringList names;
     bool diagmat = false;
     VectorXd eig;
@@ -936,8 +936,8 @@ std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDi
     std::vector<Compensation> compdata;
     std::vector<std::shared_ptr<FIFFDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
 
-    std::int32_t k, p;
-    fiff_int_t kind, pos;
+    std::int32_t k = 0, p = 0;
+    fiff_int_t kind = 0, pos = 0;
     std::optional<FIFFTag> t_pTag;
     for (k = 0; k < std::ssize(t_qListComps); ++k) {
         const std::shared_ptr<FIFFDirNode>& node = t_qListComps[k];
@@ -988,7 +988,7 @@ std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDi
                 break;
             }
         }
-        bool calibrated;
+        bool calibrated = false;
         if (!t_pTag)
             calibrated = false;
         else
@@ -1603,7 +1603,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
     if (t_pTag)
         global_nchan = *t_pTag->to_int();
 
-    fiff_int_t nchan;
+    fiff_int_t nchan = 0;
     std::vector<std::shared_ptr<FIFFDirNode>> t_qListItems = t_qListNodes[0]->dir_tree_find(FIFFB_PROJ_ITEM);
     for (std::int32_t i = 0; i < std::ssize(t_qListItems); ++i) {
         //
@@ -1640,7 +1640,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
         //                return projdata;
         //            }
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_PROJ_ITEM_KIND);
-        fiff_int_t kind;
+        fiff_int_t kind = 0;
         if (t_pTag) {
             kind = *t_pTag->to_int();
         } else {
@@ -1648,7 +1648,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
             return projdata;
         }
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_PROJ_ITEM_NVEC);
-        fiff_int_t nvec;
+        fiff_int_t nvec = 0;
         if (t_pTag) {
             nvec = *t_pTag->to_int();
         } else {
@@ -1673,7 +1673,7 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
             return projdata;
         }
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_MNE_PROJ_ITEM_ACTIVE);
-        bool active;
+        bool active = false;
         if (t_pTag)
             active = *t_pTag->to_int();
         else
@@ -2150,7 +2150,7 @@ fiff_long_t FIFFStream::write_ch_pos(const ChannelPosition& chpos)
     //
     write(static_cast<std::int32_t>(chpos.coil_type));
 
-    std::int32_t i;
+    std::int32_t i = 0;
     // r0
     for (i = 0; i < 3; ++i)
         write(chpos.r0[i]);
@@ -2197,7 +2197,7 @@ fiff_long_t FIFFStream::write_coord_trans(const mne::Transform& trans)
     //
     //   The transform...
     //
-    std::int32_t r, c;
+    std::int32_t r = 0, c = 0;
     for (r = 0; r < 3; ++r)
         for (c = 0; c < 3; ++c)
             write(static_cast<float>(trans.trans(r, c)));
@@ -2485,7 +2485,7 @@ fiff_long_t FIFFStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
     write(static_cast<std::int32_t>(FIFFV_NEXT_SEQ));
 
     write_row_major(mat);
-    std::int32_t i;
+    std::int32_t i = 0;
 
     std::int32_t dims[3];
     dims[0] = mat.cols();
@@ -2530,7 +2530,7 @@ fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatr
     //[ rows, starts ] = unique(s(:,1),'first');
     std::vector<std::int32_t> cols, starts;
     std::int32_t v_old = -1;
-    std::uint32_t i;
+    std::uint32_t i = 0;
     for (i = 0; i < s.size(); ++i) {
         if (static_cast<signed>(s[i].col()) != v_old) {
             v_old = s[i].col();
@@ -2561,7 +2561,7 @@ fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatr
     //
     RowVectorXi ptrs = RowVectorXi::Ones(ncol + 1);
     ptrs.array() *= -1;
-    std::uint32_t k;
+    std::uint32_t k = 0;
     for (k = 0; k < cols.size(); ++k)
         ptrs[cols[k]] = starts[k];
     ptrs[ncol] = nnzm;
@@ -2621,7 +2621,7 @@ fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatr
     //[ rows, starts ] = unique(s(:,1),'first');
     std::vector<std::int32_t> rows, starts;
     std::int32_t v_old = -1;
-    std::uint32_t i;
+    std::uint32_t i = 0;
     for (i = 0; i < s.size(); ++i) {
         if (static_cast<signed>(s[i].row()) != v_old) {
             v_old = s[i].row();
@@ -2655,7 +2655,7 @@ fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatr
     //
     RowVectorXi ptrs = RowVectorXi::Ones(nrow + 1);
     ptrs.array() *= -1;
-    std::uint32_t k;
+    std::uint32_t k = 0;
     for (k = 0; k < rows.size(); ++k)
         ptrs[rows[k]] = starts[k];
     ptrs[nrow] = nnzm;
@@ -2747,7 +2747,7 @@ fiff_long_t FIFFStream::write_info_base(const InfoBase& p_InfoBase)
     //
     //    Channel info
     //
-    std::int32_t k;
+    std::int32_t k = 0;
     std::vector<ChannelInfo> chs(p_InfoBase.chs.begin(), p_InfoBase.chs.begin() + p_InfoBase.nchan);
 
     for (k = 0; k < p_InfoBase.nchan; ++k) {
@@ -2824,7 +2824,7 @@ fiff_long_t FIFFStream::write_int_matrix(fiff_int_t kind, const MatrixXi& mat)
     write(static_cast<std::int32_t>(FIFFV_NEXT_SEQ));
 
     write_row_major(mat);
-    std::int32_t i;
+    std::int32_t i = 0;
 
     std::int32_t dims[3];
     dims[0] = mat.cols();
