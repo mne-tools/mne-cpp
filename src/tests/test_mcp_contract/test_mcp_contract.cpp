@@ -285,36 +285,69 @@ struct Contract
     std::vector<std::string> ignored;                             /**< Keys of the state that change on their own. */
     std::vector<std::string> data;                                /**< Files under resources/data the examples need; without them the test skips. */
     std::map<std::string, std::string> files;                     /**< The files the examples name, by name in the working folder, from resources/data. */
+    std::map<std::string, std::string> texts;                     /**< Text files the examples name, by name in the working folder, with their content. */
     std::vector<std::string> first;                               /**< Commands that run first, in this order: what the other examples assume. */
     std::vector<std::string> last;                                /**< Commands that run last, in this order (closing). */
     std::map<std::string, std::string> failing;                   /**< Commands whose examples give a structured error here, with the reason. */
     std::map<std::string, std::string> skipped;                   /**< Commands not run, with the reason (they end the application). */
+    std::vector<std::pair<std::string, JSONObject>> setup;        /**< Commands with parameters that prepare the state before the checks (no examples). */
     std::set<std::string> complete;                               /**< Jobs that run to their end after the check of cancelling them: later examples need what they make. */
     std::string effectful;                                        /**< A command that changes the state, for the consent check. */
     JSONObject effectful_params;                                  /**< Its parameters. */
-    std::vector<std::pair<std::string, std::string>> environment; /**< Environment of mne_mcp and the applications. */
+    std::vector<std::pair<std::string, std::string>> environment; /**< Environment of mne_mcp and the applications; ${work} is the working folder. */
+    std::string folder;                                           /**< The folder in the working folder where the applications start; empty for the working folder. */
 };
 
-/** @return @p value with the keys @p ignored left out, recursively. */
-JSONValue comparable(const JSONValue& value, const std::vector<std::string>& ignored)
+/** @return @p value without what @p ignored names: keys anywhere, or JSON pointers ("/view/time"), recursively. */
+JSONValue comparable(const JSONValue& value, const std::vector<std::string>& ignored, const std::string& pointer = {})
 {
     if (value.is_object()) {
         JSONObject kept;
         for (const auto& [key, member] : value.to_object()) {
-            if (std::ranges::find(ignored, key) == ignored.end()) {
-                kept.insert(key, comparable(member, ignored));
+            const std::string at = pointer + "/" + key;
+            if (std::ranges::find(ignored, key) == ignored.end() && std::ranges::find(ignored, at) == ignored.end()) {
+                kept.insert(key, comparable(member, ignored, at));
             }
         }
         return JSONValue(std::move(kept));
     }
     if (value.is_array()) {
         JSONArray kept;
-        for (const JSONValue& member : value.to_array()) {
-            kept.append(comparable(member, ignored));
+        for (std::size_t i = 0; i < value.to_array().size(); ++i) {
+            kept.append(comparable(value.to_array().at(i), ignored, std::format("{}/{}", pointer, i)));
         }
         return JSONValue(std::move(kept));
     }
     return value;
+}
+
+/** @return Where @p a and @p b first differ, as a JSON pointer with both values; empty if they are equal. */
+std::string first_difference(const JSONValue& a, const JSONValue& b, const std::string& pointer = {})
+{
+    if (a.is_object() && b.is_object()) {
+        std::set<std::string> keys;
+        for (const auto& [key, member] : a.to_object()) {
+            keys.insert(key);
+        }
+        for (const auto& [key, member] : b.to_object()) {
+            keys.insert(key);
+        }
+        for (const std::string& key : keys) {
+            if (std::string found = first_difference(a[key], b[key], pointer + "/" + key); !found.empty()) {
+                return found;
+            }
+        }
+        return {};
+    }
+    if (a.is_array() && b.is_array() && a.to_array().size() == b.to_array().size()) {
+        for (std::size_t i = 0; i < a.to_array().size(); ++i) {
+            if (std::string found = first_difference(a.to_array().at(i), b.to_array().at(i), std::format("{}/{}", pointer, i)); !found.empty()) {
+                return found;
+            }
+        }
+        return {};
+    }
+    return a == b ? std::string() : std::format("{}: {} instead of {}", pointer.empty() ? "/" : pointer, shortened(text_of(b), 120), shortened(text_of(a), 120));
 }
 
 /** @return @p example with one property of @p schema (the first with a type) of another type; none if no property has a type. */
@@ -389,7 +422,11 @@ public:
         }
         set_environment("MNE_CPP_POLICY", utf8_from_path(policy));
         for (const auto& [name, value] : m_contract.environment) {
-            set_environment(name, value);
+            std::string expanded = value;
+            if (const std::size_t at = expanded.find("${work}"); at != std::string::npos) {
+                expanded.replace(at, 7, utf8_from_path(m_work.path()));
+            }
+            set_environment(name, expanded);
         }
         if (!read_registry()) {
             return;
@@ -425,6 +462,16 @@ private:
                 return false;
             }
         }
+        for (const auto& [name, text] : m_contract.texts) {
+            std::error_code error;
+            std::filesystem::create_directories((m_work.path() / name).parent_path(), error);
+            std::ofstream out(m_work.path() / name, std::ios::binary);
+            out << text;
+            if (!out) {
+                fail(std::format("{} cannot be written", name));
+                return false;
+            }
+        }
         return true;
     }
 
@@ -439,7 +486,7 @@ private:
     ProcessOptions options() const
     {
         ProcessOptions made;
-        made.working_dir = m_work.path();
+        made.working_dir = m_work.path() / m_contract.folder;
         made.environment = {{"QT_QPA_PLATFORM", "offscreen"}};
         // The update settings are the person's (policy.json does not decide them), so app.update.settings changes them
         made.removed_environment = {"MNE_CPP_UPDATE_CHECK"};
@@ -612,6 +659,13 @@ private:
             fail("mne_mcp does not start");
             return;
         }
+        for (const auto& [id, params] : m_contract.setup) {
+            if (const Outcome prepared = call(gateway, id, params); !prepared.ok) {
+                fail(std::format("the setup {} {} gives {} '{}'", id, text_of(params), prepared.code, prepared.message));
+            } else if (prepared.result["job"].is_string()) {
+                static_cast<void>(call(gateway, "app.job", JSONObject{{"job", prepared.result["job"]}, {"wait_s", 600}}));
+            }
+        }
         for (const std::string& id : order()) {
             if (m_contract.skipped.contains(id)) {
                 continue;
@@ -644,7 +698,8 @@ private:
         const bool opens = hints.contains("file_filters") && !hints["file_save"].to_bool(false) &&
             !entry["effects"].to_array(JSONArray()).contains(JSONValue("write_file"));
         if (opens && schema["properties"]["file"]["type"].to_string() == "string") {
-            JSONObject missing = example;
+            const auto named = std::ranges::find_if(examples, [](const JSONValue& e) { return e.to_object(JSONObject()).contains("file"); });
+            JSONObject missing = named == examples.end() ? example : named->to_object();
             missing.remove("file");
             missing.insert("file", utf8_from_path(m_work.path() / "no-such-file.fif"));
             sets.emplace_back("a file that is not there", missing);
@@ -667,8 +722,8 @@ private:
             if (refused.code.empty() || refused.message.empty() || refused.hint.empty()) {
                 fail(std::format("{}: {} gives the error {} '{}' without a hint", id, what, refused.code, refused.message));
             }
-            if (state(gateway) != before) {
-                fail(std::format("{}: {} was refused but changed the state", id, what));
+            if (const std::optional<JSONValue> after = state(gateway); after != before) {
+                fail(std::format("{}: {} was refused but changed the state ({})", id, what, before && after ? first_difference(*before, *after) : "no state"));
             }
         }
         // Its examples, or no parameters
@@ -732,14 +787,14 @@ private:
         const Outcome undone = call(gateway, "edit.undo");
         const std::optional<JSONValue> back = state(gateway);
         if (!undone.ok || !back || (*back)["state"] != (*before)["state"]) {
-            fail(std::format("{} {}: edit.undo does not take it back{}", id, text_of(example), undone.ok ? "" : ": " + undone.message));
-            std::fprintf(stdout, "    before: %s\n    undone: %s\n", shortened(text_of((*before)["state"]), 1500).c_str(),
-                         back ? shortened(text_of((*back)["state"]), 1500).c_str() : "");
+            fail(std::format("{} {}: edit.undo does not take it back ({})", id, text_of(example),
+                             undone.ok ? (back ? first_difference((*before)["state"], (*back)["state"]) : "no state") : undone.message));
         }
         const Outcome redone = call(gateway, "edit.redo");
         const std::optional<JSONValue> again = state(gateway);
         if (!redone.ok || !again || (*again)["state"] != (*after)["state"]) {
-            fail(std::format("{} {}: edit.redo does not make it again{}", id, text_of(example), redone.ok ? "" : ": " + redone.message));
+            fail(std::format("{} {}: edit.redo does not make it again ({})", id, text_of(example),
+                             redone.ok ? (again ? first_difference((*after)["state"], (*again)["state"]) : "no state") : redone.message));
         }
     }
 
@@ -763,8 +818,8 @@ private:
         }
         if (finished == "cancelled") {
             ++m_cancelled;
-            if (state(gateway) != before) {
-                fail(std::format("{}: its cancelled job changed the state", id));
+            if (const std::optional<JSONValue> after = state(gateway); after != before) {
+                fail(std::format("{}: its cancelled job changed the state ({})", id, before && after ? first_difference(*before, *after) : "no state"));
             }
         } else if (finished != "done" && finished != "failed") {
             fail(std::format("{}: its job did not end after app.cancel ({})", id, shortened(text_of(ended.result))));
@@ -855,6 +910,127 @@ Contract anonymize_contract()
     return c;
 }
 
+/** @return The files of the MNE sample data the examples of MNE Analyze and MNE Inspect name, relative to MNE-sample-data. */
+std::vector<std::string> analyze_files()
+{
+    std::vector<std::string> files{"MEG/sample/sample_audvis-ave.fif",
+                                   "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif",
+                                   "MEG/sample/sample_audvis_raw-trans.fif",
+                                   "MEG/sample/sample_audvis_raw.fif",
+                                   "MEG/sample/sample_audvis_set1.dip",
+                                   "MEG/sample/sample_audvis-cov.fif",
+                                   "MEG/sample/ernoise_raw.fif",
+                                   "SSS/ct_sparse_mgh.fif",
+                                   "SSS/sss_cal_mgh.dat",
+                                   "subjects/sample/bem/sample-head.fif",
+                                   "subjects/sample/bem/sample-oct-6-src.fif",
+                                   "subjects/sample/bem/sample-5120-bem.fif",
+                                   "subjects/sample/bem/sample-5120-bem-sol.fif",
+                                   "subjects/sample/bem/inner_skull.surf",
+                                   "subjects/sample/bem/outer_skull.surf",
+                                   "subjects/sample/bem/outer_skin.surf",
+                                   "subjects/sample/mri/T1.mgz",
+                                   "subjects/sample/mri/transforms/talairach.xfm",
+                                   "subjects/sample/label/lh.aparc.annot",
+                                   "subjects/sample/label/rh.aparc.annot",
+                                   "subjects/sample/label/lh.aparc.a2009s.annot",
+                                   "subjects/sample/label/rh.aparc.a2009s.annot",
+                                   "subjects/sample/surf/lh.seghead"};
+    for (const char* hemi : {"lh", "rh"}) {
+        for (const char* surface : {"white", "inflated", "pial", "orig", "sphere", "sphere.reg", "curv", "sulc"}) {
+            files.push_back(std::format("subjects/sample/surf/{}.{}", hemi, surface));
+        }
+    }
+    return files;
+}
+
+/** @return The contract of MNE Analyze. */
+Contract analyze_contract()
+{
+    Contract c = frame_contract("mne_analyze", "mne_app_analyze", "analyze.status");
+    // A copy of the parts of the sample data the examples name: the examples name them relative to MNE-sample-data, and
+    // what the commands write next to their input lands in the copy
+    for (const std::string& file : analyze_files()) {
+        c.data.push_back("MNE-sample-data/" + file);
+        c.files.emplace("MNE-sample-data/" + file, "MNE-sample-data/" + file);
+    }
+    c.folder = "MNE-sample-data";
+    c.environment = {{"MNE_DATASETS_SAMPLE_PATH", "${work}"}};
+    // Navigation (undo takes changes back, not which step is shown) and the time of a playing estimate
+    c.ignored = {"busy", "step", "/view/time"};
+    c.files.emplace("MNE-sample-data/subjects/sample/mri/orig.mgz", "MNE-sample-data/subjects/sample/mri/orig.mgz");
+    c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc");
+    c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc");
+    // The MRI fiducials estimated and saved where mne coreg keeps them, which the examples of analyze.coreg.fiducials read
+    c.setup = {{"analyze.sample.open", JSONObject()},
+               {"analyze.coreg.fiducials", JSONObject{{"source", "estimated"}}},
+               {"analyze.coreg.fiducials.save", JSONObject{{"file", "subjects/sample/bem/sample-fiducials.fif"}, {"overwrite", true}}},
+               {"analyze.project.write", JSONObject{{"file", "session.mna"}}}};
+    // The sample data with the raw recording and an estimate file, the subject, the estimate and its labels; the anatomy
+    // and the forward model, the covariance and the inverse operator made (their jobs run to the end); then the rest
+    c.first = {"analyze.file.open", "analyze.subject.open", "analyze.file.subject",
+               "analyze.results.apply_inverse", "analyze.labels.list", "analyze.labels.time_courses", "analyze.connectivity.compute",
+               "analyze.anatomy.source_space", "analyze.anatomy.bem_model", "analyze.anatomy.bem_solution", "analyze.forward.compute",
+               "analyze.covariance.compute", "analyze.inverse.make", "analyze.dipoles.load",
+               "analyze.dipoles.fit", "analyze.dipoles.keep"};
+    c.complete = {"analyze.anatomy.source_space", "analyze.anatomy.bem_model", "analyze.anatomy.bem_solution", "analyze.forward.compute",
+                  "analyze.evoked.average", "analyze.covariance.compute", "analyze.inverse.make", "analyze.dipoles.fit"};
+    // The kept dipoles forgotten once they are refitted, an average of its own, the file closed and the sample data
+    // opened again (which closes every file) at the end: the examples name the files the setup and analyze.file.open
+    // open (f1 to f8)
+    c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "analyze.evoked.average", "analyze.file.close", "analyze.sample.open"});
+    c.failing.insert({{"analyze.anatomy.recon_all", "needs FreeSurfer, which the test machines have not (FREESURFER_HOME); test_analyze_headless runs it with a stand-in"},
+                      {"analyze.anatomy.watershed", "needs FreeSurfer's mri_watershed, which the test machines have not; test_analyze_headless runs it with a stand-in"},
+                      {"analyze.morph.compute", "needs fsaverage, which the contract does not copy (300 MB); the scenario mne-analyze/cookbook-auditory morphs"},
+                      {"analyze.morph.show", "shows a morph, which needs fsaverage (see analyze.morph.compute)"},
+                      {"ui.sidebar.toggle", "the Results step, where the examples leave MNE Analyze, shows no side panel"},
+                      {"app.cancel", "job 1 has ended when the example runs; the contract cancels every job of MNE Analyze by its id"},
+                      {"app.job", "job 1 is out of the list of recent jobs when the example runs; the contract reads every job of MNE Analyze by its id"}});
+    c.effectful = "analyze.view.surface";
+    c.effectful_params = JSONObject{{"surface", "pial"}};
+    return c;
+}
+
+/** @return The contract of MNE Inspect: MNE Analyze's viewer without what writes or analyses, and the library of a BIDS dataset. */
+Contract inspect_contract()
+{
+    Contract c = frame_contract("mne_inspect", "mne_app_inspect", "analyze.status");
+    for (const std::string& file : analyze_files()) {
+        c.data.push_back("MNE-sample-data/" + file);
+        c.files.emplace("MNE-sample-data/" + file, "MNE-sample-data/" + file);
+    }
+    c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc");
+    c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc");
+    // A BIDS dataset of two subjects for the library, as the examples name it
+    const std::string trunc = "mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    c.data.push_back(trunc);
+    for (const char* subject : {"01", "02"}) {
+        c.files.emplace(std::format("MNE-sample-data/ds000248/sub-{0}/meg/sub-{0}_task-rest_meg.fif", subject), trunc);
+    }
+    c.texts.emplace("MNE-sample-data/ds000248/dataset_description.json", R"({"Name": "MNE sample data", "BIDSVersion": "1.9.0"})");
+    c.folder = "MNE-sample-data";
+    c.environment = {{"MNE_DATASETS_SAMPLE_PATH", "${work}"}};
+    c.ignored = {"busy", "step", "/view/time"};
+    // The files the examples name by id: the evoked responses, the inverse operator, the transform and the head
+    // (f1 to f4); analyze.file.open then opens the raw data (f5) and the estimate (f6, f7)
+    c.setup = {{"analyze.file.open", JSONObject{{"file", "MEG/sample/sample_audvis-ave.fif"}}},
+               {"analyze.file.open", JSONObject{{"file", "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif"}}},
+               {"analyze.file.open", JSONObject{{"file", "MEG/sample/sample_audvis_raw-trans.fif"}}},
+               {"analyze.file.open", JSONObject{{"file", "subjects/sample/bem/sample-head.fif"}}}};
+    c.first = {"analyze.file.open", "analyze.subject.open", "analyze.file.subject", "analyze.labels.list", "inspect.library.open", "inspect.library.list",
+               "analyze.dipoles.load", "analyze.dipoles.keep"};
+    c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "inspect.library.close", "analyze.file.close"});
+    c.failing = {{"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
+                 {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"},
+                 {"analyze.file.open", "its last example opens session.mna, an MNA project, which MNE Inspect does not write (MNE Analyze's analyze.project.write does)"},
+                 {"app.job", "MNE Inspect runs no jobs: it analyses nothing"},
+                 {"app.cancel", "MNE Inspect runs no job 1 to cancel"},
+                 {"app.open", "MNE Inspect saves no session (app.save writes and is withheld); it opens one MNE Analyze saved"}};
+    c.effectful = "analyze.view.surface";
+    c.effectful_params = JSONObject{{"surface", "pial"}};
+    return c;
+}
+
 /** @return The contract of MNE Digitize. */
 Contract digitize_contract()
 {
@@ -888,9 +1064,11 @@ Contract digitize_contract()
 class TestMcpContract
 {
 public:
+    void analyze();
     void anonymize();
     void browse();
     void digitize();
+    void inspect();
 
 private:
     static void check(Contract contract);
@@ -908,6 +1086,13 @@ void TestMcpContract::check(Contract contract)
     }
     run.run();
     MNE_VERIFY2(run.failures().empty(), std::format("{} failures of the contract (listed above)", run.failures().size()));
+}
+
+//=============================================================================================================
+
+void TestMcpContract::analyze()
+{
+    check(analyze_contract());
 }
 
 //=============================================================================================================
@@ -932,7 +1117,14 @@ void TestMcpContract::digitize()
 }
 
 //=============================================================================================================
+
+void TestMcpContract::inspect()
+{
+    check(inspect_contract());
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMcpContract, MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize))
+MNE_TEST_MAIN(TestMcpContract, MNE_TEST(analyze), MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize), MNE_TEST(inspect))

@@ -11,6 +11,13 @@ cmake_minimum_required(VERSION 3.14)
 project(test_mcp_contract LANGUAGES CXX)
 
 set(SAMPLE MNE-sample-data/MEG/sample)
+mne_add_test(${PROJECT_NAME}_analyze
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> analyze
+    LABELS integration
+    TIMEOUT 900
+    REQUIRES_TARGETS mne_mcp mne_analyze
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis-meg-oct-6-meg-inv.fif
+                  MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif MNE-sample-data/SSS/sss_cal_mgh.dat)
 mne_add_test(${PROJECT_NAME}_anonymize
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> anonymize
     LABELS integration
@@ -23,13 +30,21 @@ mne_add_test(${PROJECT_NAME}_browse
     TIMEOUT 600
     REQUIRES_TARGETS mne_mcp mne_browse
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis_ecg-proj.fif)
+mne_add_test(${PROJECT_NAME}_inspect
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> inspect
+    LABELS integration
+    TIMEOUT 600
+    REQUIRES_TARGETS mne_mcp mne_inspect
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis-meg-oct-6-meg-inv.fif
+                  mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif)
 mne_add_test(${PROJECT_NAME}_digitize
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> digitize
     LABELS integration
     TIMEOUT 600
     REQUIRES_TARGETS mne_mcp mne_digitize
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
-if(MNE_TEST_SKIPPED)
+# Each test above is a visible skip without its application; the executable needs only the gateway
+if(NOT TARGET mne_mcp)
     return()
 endif()
 
