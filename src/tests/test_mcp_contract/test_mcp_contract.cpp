@@ -19,7 +19,9 @@
 //=============================================================================================================
 
 #include "../common/child_process.h"
+#include "../common/launcher_repository.h"
 #include "../common/mne_test.h"
+#include "../common/windows_children.h"
 #include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -35,6 +37,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -133,11 +136,25 @@ void set_environment(const std::string& name, const std::string& value)
 #endif
 }
 
-/** Writes the administrator's policy of the test: updates are looked for at a port on this computer where nothing listens. */
-bool write_policy(const std::filesystem::path& file)
+/** The variable that makes this program end at once: it stands in for an application that MNE Launcher opens. */
+constexpr const char* kChildVariable = "MNE_TEST_MCP_CONTRACT_CHILD";
+
+/** The file name of this program. */
+#if defined(_WIN32)
+constexpr const char* kSelf = "test_mcp_contract.exe";
+#else
+constexpr const char* kSelf = "test_mcp_contract";
+#endif
+
+/**
+ * Writes the administrator's policy of the test: updates are looked for at a port on this computer where nothing
+ * listens; @p policy adds to it (the channels of MNE Launcher).
+ */
+bool write_policy(const std::filesystem::path& file, JSONObject policy)
 {
+    policy.insert("updates", JSONObject{{"url", "http://127.0.0.1:9/mne-cpp/latest"}});
     std::ofstream out(file, std::ios::binary);
-    out << R"({"updates": {"url": "http://127.0.0.1:9/mne-cpp/latest"}})" << "\n";
+    out << JSONDocument(policy).to_json() << "\n";
     return static_cast<bool>(out);
 }
 
@@ -278,24 +295,25 @@ private:
  */
 struct Contract
 {
-    std::string application;                                      /**< The application, e.g. mne_browse. */
-    std::string executable;                                       /**< Its program, e.g. mne_launcher_gui. */
-    std::string tool;                                             /**< Its tool of mne_mcp, e.g. mne_app_browse. */
-    std::string state;                                            /**< The command whose result is its state, e.g. browse.info. */
-    std::vector<std::string> ignored;                             /**< Keys of the state that change on their own. */
-    std::vector<std::string> data;                                /**< Files under resources/data the examples need; without them the test skips. */
-    std::map<std::string, std::string> files;                     /**< The files the examples name, by name in the working folder, from resources/data. */
-    std::map<std::string, std::string> texts;                     /**< Text files the examples name, by name in the working folder, with their content. */
-    std::vector<std::string> first;                               /**< Commands that run first, in this order: what the other examples assume. */
-    std::vector<std::string> last;                                /**< Commands that run last, in this order (closing). */
-    std::map<std::string, std::string> failing;                   /**< Commands whose examples give a structured error here, with the reason. */
-    std::map<std::string, std::string> skipped;                   /**< Commands not run, with the reason (they end the application). */
-    std::vector<std::pair<std::string, JSONObject>> setup;        /**< Commands with parameters that prepare the state before the checks (no examples). */
-    std::set<std::string> complete;                               /**< Jobs that run to their end after the check of cancelling them: later examples need what they make. */
-    std::string effectful;                                        /**< A command that changes the state, for the consent check. */
-    JSONObject effectful_params;                                  /**< Its parameters. */
-    std::vector<std::pair<std::string, std::string>> environment; /**< Environment of mne_mcp and the applications; ${work} is the working folder. */
-    std::string folder;                                           /**< The folder in the working folder where the applications start; empty for the working folder. */
+    std::string application;                                                /**< The application, e.g. mne_browse. */
+    std::string executable;                                                 /**< Its program, e.g. mne_launcher_gui. */
+    std::string tool;                                                       /**< Its tool of mne_mcp, e.g. mne_app_browse. */
+    std::string state;                                                      /**< The command whose result is its state, e.g. browse.info. */
+    std::vector<std::string> ignored;                                       /**< Keys of the state that change on their own. */
+    std::vector<std::string> data;                                          /**< Files under resources/data the examples need; without them the test skips. */
+    std::map<std::string, std::string> files;                               /**< The files the examples name, by name in the working folder, from resources/data. */
+    std::map<std::string, std::string> texts;                               /**< Text files the examples name, by name in the working folder, with their content. */
+    std::vector<std::string> first;                                         /**< Commands that run first, in this order: what the other examples assume. */
+    std::vector<std::string> last;                                          /**< Commands that run last, in this order (closing). */
+    std::map<std::string, std::string> failing;                             /**< Commands whose examples give a structured error here, with the reason. */
+    std::map<std::string, std::string> skipped;                             /**< Commands not run, with the reason (they end the application). */
+    std::vector<std::pair<std::string, JSONObject>> setup;                  /**< Commands with parameters that prepare the state before the checks (no examples). */
+    std::set<std::string> complete;                                         /**< Jobs that run to their end after the check of cancelling them: later examples need what they make. */
+    std::string effectful;                                                  /**< A command that changes the state, for the consent check. */
+    JSONObject effectful_params;                                            /**< Its parameters. */
+    std::vector<std::pair<std::string, std::string>> environment;           /**< Environment of mne_mcp and the applications; ${work} is the working folder. */
+    std::string folder;                                                     /**< The folder in the working folder where the applications start; empty for the working folder. */
+    std::function<bool(const std::filesystem::path&, JSONObject&)> prepare; /**< Writes what the examples need into the working folder and adds to the policy; none if nothing. */
 };
 
 /** @return @p value without what @p ignored names: keys anywhere, or JSON pointers ("/view/time"), recursively. */
@@ -416,7 +434,12 @@ public:
         // update check of app.update.check asks a port on this computer where nothing listens, never the network
         set_environment("MNE_CPP_SETTINGS_DIR", utf8_from_path(m_work.path() / "settings"));
         const std::filesystem::path policy = m_work.path() / "policy.json";
-        if (!write_policy(policy)) {
+        JSONObject administered;
+        if (m_contract.prepare && !m_contract.prepare(m_work.path(), administered)) {
+            fail("the working folder cannot be prepared");
+            return;
+        }
+        if (!write_policy(policy, administered)) {
             fail("the policy file cannot be written");
             return;
         }
@@ -433,6 +456,7 @@ public:
         }
         check_consent();
         check_commands();
+        end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
                      "invalid parameter sets refused; %zu failures\n",
@@ -473,6 +497,15 @@ private:
             }
         }
         return true;
+    }
+
+    /** Ends what still runs in the test's settings folder once mne_mcp has ended (it ends what it started). */
+    void end_the_rest()
+    {
+        for (const ApplicationInstance& left : find_instances()) {
+            std::fprintf(stdout, "  note: %s (%lld) still ran after the gateway ended; ended\n", left.application.c_str(), static_cast<long long>(left.pid));
+            static_cast<void>(terminate_process(left.pid));
+        }
     }
 
     /** @return The arguments of mne_mcp: no command-line tools, the applications of its manifest next to it. */
@@ -734,9 +767,14 @@ private:
         if (examples.empty()) {
             examples.emplace_back();
         }
+        const auto started = std::chrono::steady_clock::now();
         for (const JSONObject& example : examples) {
             ++m_examples;
             run_example(gateway, id, entry, example);
+        }
+        // What makes the contract slow
+        if (const auto took = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count(); took > 5.0) {
+            std::fprintf(stdout, "  slow: %s took %.1f s\n", id.c_str(), took);
         }
     }
 
@@ -768,7 +806,8 @@ private:
         }
         if (entry["kind"].to_string() == "job") {
             check_job(gateway, id, ran.result, before);
-            if (m_contract.complete.contains(id)) {
+            // Its first example that starts, once: what later examples need
+            if (m_contract.complete.contains(id) && m_completed.insert(id).second) {
                 complete_job(gateway, id, example);
             }
             return;
@@ -846,6 +885,7 @@ private:
     std::map<std::string, JSONObject> m_registry;
     std::vector<std::string> m_failures;
     bool m_launched = false;
+    std::set<std::string> m_completed;
     std::size_t m_run = 0;
     std::size_t m_examples = 0;
     std::size_t m_results = 0;
@@ -910,35 +950,43 @@ Contract anonymize_contract()
     return c;
 }
 
-/** @return The files of the MNE sample data the examples of MNE Analyze and MNE Inspect name, relative to MNE-sample-data. */
-std::vector<std::string> analyze_files()
+/**
+ * @return The files the examples of MNE Analyze and MNE Inspect name in the copy of MNE-sample-data, and where they are
+ *         copied from (relative to resources/data). The raw recording is the sample recording cut to its first minute
+ *         (mne-cpp-test-data, as MNE-Python's testing data): the contract checks the commands, not their numbers (the
+ *         scenarios of mne-analyze do, on the whole recording), and its preprocessing jobs take a tenth of the time.
+ */
+std::map<std::string, std::string> analyze_files()
 {
-    std::vector<std::string> files{"MEG/sample/sample_audvis-ave.fif",
-                                   "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif",
-                                   "MEG/sample/sample_audvis_raw-trans.fif",
-                                   "MEG/sample/sample_audvis_raw.fif",
-                                   "MEG/sample/sample_audvis_set1.dip",
-                                   "MEG/sample/sample_audvis-cov.fif",
-                                   "MEG/sample/ernoise_raw.fif",
-                                   "SSS/ct_sparse_mgh.fif",
-                                   "SSS/sss_cal_mgh.dat",
-                                   "subjects/sample/bem/sample-head.fif",
-                                   "subjects/sample/bem/sample-oct-6-src.fif",
-                                   "subjects/sample/bem/sample-5120-bem.fif",
-                                   "subjects/sample/bem/sample-5120-bem-sol.fif",
-                                   "subjects/sample/bem/inner_skull.surf",
-                                   "subjects/sample/bem/outer_skull.surf",
-                                   "subjects/sample/bem/outer_skin.surf",
-                                   "subjects/sample/mri/T1.mgz",
-                                   "subjects/sample/mri/transforms/talairach.xfm",
-                                   "subjects/sample/label/lh.aparc.annot",
-                                   "subjects/sample/label/rh.aparc.annot",
-                                   "subjects/sample/label/lh.aparc.a2009s.annot",
-                                   "subjects/sample/label/rh.aparc.a2009s.annot",
-                                   "subjects/sample/surf/lh.seghead"};
+    std::map<std::string, std::string> files{{"MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"}};
+    for (const char* file : {"MEG/sample/sample_audvis-ave.fif",
+                             "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif",
+                             "MEG/sample/sample_audvis_raw-trans.fif",
+                             "MEG/sample/sample_audvis_set1.dip",
+                             "MEG/sample/sample_audvis-cov.fif",
+                             "MEG/sample/ernoise_raw.fif",
+                             "SSS/ct_sparse_mgh.fif",
+                             "SSS/sss_cal_mgh.dat",
+                             "subjects/sample/bem/sample-head.fif",
+                             "subjects/sample/bem/sample-oct-6-src.fif",
+                             "subjects/sample/bem/sample-5120-bem.fif",
+                             "subjects/sample/bem/sample-5120-bem-sol.fif",
+                             "subjects/sample/bem/inner_skull.surf",
+                             "subjects/sample/bem/outer_skull.surf",
+                             "subjects/sample/bem/outer_skin.surf",
+                             "subjects/sample/mri/T1.mgz",
+                             "subjects/sample/mri/transforms/talairach.xfm",
+                             "subjects/sample/label/lh.aparc.annot",
+                             "subjects/sample/label/rh.aparc.annot",
+                             "subjects/sample/label/lh.aparc.a2009s.annot",
+                             "subjects/sample/label/rh.aparc.a2009s.annot",
+                             "subjects/sample/surf/lh.seghead"}) {
+        files.emplace(std::format("MNE-sample-data/{}", file), std::format("MNE-sample-data/{}", file));
+    }
     for (const char* hemi : {"lh", "rh"}) {
         for (const char* surface : {"white", "inflated", "pial", "orig", "sphere", "sphere.reg", "curv", "sulc"}) {
-            files.push_back(std::format("subjects/sample/surf/{}.{}", hemi, surface));
+            const std::string file = std::format("MNE-sample-data/subjects/sample/surf/{}.{}", hemi, surface);
+            files.emplace(file, file);
         }
     }
     return files;
@@ -950,9 +998,9 @@ Contract analyze_contract()
     Contract c = frame_contract("mne_analyze", "mne_app_analyze", "analyze.status");
     // A copy of the parts of the sample data the examples name: the examples name them relative to MNE-sample-data, and
     // what the commands write next to their input lands in the copy
-    for (const std::string& file : analyze_files()) {
-        c.data.push_back("MNE-sample-data/" + file);
-        c.files.emplace("MNE-sample-data/" + file, "MNE-sample-data/" + file);
+    for (const auto& [file, source] : analyze_files()) {
+        c.data.push_back(source);
+        c.files.emplace(file, source);
     }
     c.folder = "MNE-sample-data";
     c.environment = {{"MNE_DATASETS_SAMPLE_PATH", "${work}"}};
@@ -995,9 +1043,9 @@ Contract analyze_contract()
 Contract inspect_contract()
 {
     Contract c = frame_contract("mne_inspect", "mne_app_inspect", "analyze.status");
-    for (const std::string& file : analyze_files()) {
-        c.data.push_back("MNE-sample-data/" + file);
-        c.files.emplace("MNE-sample-data/" + file, "MNE-sample-data/" + file);
+    for (const auto& [file, source] : analyze_files()) {
+        c.data.push_back(source);
+        c.files.emplace(file, source);
     }
     c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc");
     c.files.emplace("MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc", "MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc");
@@ -1053,6 +1101,77 @@ Contract digitize_contract()
     return c;
 }
 
+/** @return The components of a channel of MNE Launcher at @p version; MNE Analyze's program is this test, which ends at once. */
+std::vector<mne::test::FakeComponent> launcher_components(const std::string& version, const std::string& program)
+{
+    using mne::test::FakeComponent;
+    const std::string self(kSelf);
+    return {FakeComponent{.id = "runtime", .version = version, .kind = "runtime", .files = {{"lib/libfake.so", "library " + version}}, .exports = {"lib"}},
+            FakeComponent{.id = "tools",
+                          .version = version,
+                          .kind = "tool",
+                          .files = {{"bin/mne_fake_tool", "tool " + version}},
+                          .dependencies = {{"runtime", version}},
+                          .executables = {"mne_fake_tool"},
+                          .suite = true},
+            FakeComponent{.id = "mne_analyze",
+                          .version = version,
+                          .kind = "application",
+                          .files = {{"bin/" + self, program}},
+                          .dependencies = {{"runtime", version}},
+                          .executables = {self}},
+            FakeComponent{.id = "mne_scan",
+                          .version = version,
+                          .kind = "application",
+                          .files = {{"bin/" + self, program}},
+                          .dependencies = {{"runtime", version}},
+                          .executables = {self}},
+            FakeComponent{.id = "sample-data", .version = version, .kind = "data", .files = {{"README.txt", "sample data " + version}}}};
+}
+
+/** @return The contract of MNE Launcher: signed channels in the working folder, everything installed under it (MNE_LAUNCHER_ROOT). */
+Contract launcher_contract()
+{
+    Contract c = frame_contract("mne_launcher_gui", "mne_app_launcher", "launcher.list");
+    c.application = "mne_launcher";
+    // The stable channel at 1.0.0 and the beta channel with the updates at 2.0.0, signed with a key of the test
+    c.prepare = [](const std::filesystem::path& work, JSONObject& policy) {
+#if defined(_WIN32)
+        // A copy of this test, which ends at once (kChildVariable) and finds its libraries on the PATH
+        const Expected<std::vector<std::byte>> bytes = read_file_bytes(executable_dir() / kSelf);
+        if (!bytes) {
+            return false;
+        }
+        const std::string program(reinterpret_cast<const char*>(bytes->data()), bytes->size()); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes
+        set_environment(kChildVariable, "1");
+#else
+        // A script that ends at once: a copy of this test would not find its libraries where it is installed
+        const std::string program = "#!/bin/sh\nexit 0\n";
+#endif
+        const Ed25519Seed seed = mne::test::make_test_key();
+        static_cast<void>(mne::test::publish(work / "channels" / "stable", launcher_components("1.0.0", program), 1, seed, "stable"));
+        static_cast<void>(mne::test::publish(work / "channels" / "beta", launcher_components("2.0.0", program), 2, seed, "beta"));
+        policy.insert("launcher", JSONObject{{"manifest_url", utf8_from_path(work / "channels") + "/{channel}/manifest.json"}, {"trusted_keys", JSONArray{to_hex(ed25519_public_key(seed))}}});
+        return true;
+    };
+    c.environment = {{"MNE_LAUNCHER_ROOT", "${work}/MNE-CPP"}};
+    // A cancelled update keeps what it downloaded for the next one (the download resumes)
+    c.ignored = {"update_downloaded"};
+    // MNE Analyze and the sample data installed: what launcher.open and launcher.remove name
+    c.setup = {{"launcher.install", JSONObject{{"components", JSONArray{"mne_analyze", "sample-data"}}}}};
+    // Installed from the stable channel, then the beta channel with its updates, MNE Scan taken back and the sample data removed
+    c.first = {"launcher.install", "launcher.open", "launcher.repair", "launcher.channel", "launcher.update", "launcher.update_all", "launcher.rollback", "launcher.remove"};
+    c.complete = {"launcher.install", "launcher.update", "launcher.rollback"};
+    // Enabled with its background process started, then disabled, which ends it
+    c.last.insert(c.last.begin(), {"launcher.background.enable", "launcher.background.disable"});
+    c.failing.insert({{"app.cancel", "job 1, the setup's install, has ended when the example runs; the contract cancels every job of MNE Launcher by its id"},
+                      {"ui.sidebar.toggle", "MNE Launcher has no side panel (no rail); MNE Browse and MNE Analyze toggle theirs"},
+                      {"ui.drop", "MNE Launcher takes no dropped files (it installs components, it opens no files); the error tells to use the application's open command"}});
+    c.effectful = "launcher.channel";
+    c.effectful_params = JSONObject{{"value", "beta"}};
+    return c;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -1069,6 +1188,7 @@ public:
     void browse();
     void digitize();
     void inspect();
+    void launcher();
 
 private:
     static void check(Contract contract);
@@ -1124,7 +1244,24 @@ void TestMcpContract::inspect()
 }
 
 //=============================================================================================================
+
+void TestMcpContract::launcher()
+{
+    check(launcher_contract());
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMcpContract, MNE_TEST(analyze), MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize), MNE_TEST(inspect))
+int main(int argc, char* argv[])
+{
+    if (std::getenv(kChildVariable) != nullptr) { // NOLINT(concurrency-mt-unsafe): before any thread
+        // An application MNE Launcher opens: it ends at once
+        return 0;
+    }
+    mne::test::let_children_find_the_libraries();
+    using MneTestSuite = TestMcpContract;
+    return mne::test::run<TestMcpContract>("TestMcpContract",
+                                           {MNE_TEST(analyze), MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize), MNE_TEST(inspect), MNE_TEST(launcher)}, argc, argv);
+}

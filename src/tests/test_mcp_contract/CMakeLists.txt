@@ -17,7 +17,8 @@ mne_add_test(${PROJECT_NAME}_analyze
     TIMEOUT 900
     REQUIRES_TARGETS mne_mcp mne_analyze
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis-meg-oct-6-meg-inv.fif
-                  MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif MNE-sample-data/SSS/sss_cal_mgh.dat)
+                  MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif MNE-sample-data/SSS/sss_cal_mgh.dat
+                  mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif)
 mne_add_test(${PROJECT_NAME}_anonymize
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> anonymize
     LABELS integration
@@ -43,13 +44,18 @@ mne_add_test(${PROJECT_NAME}_digitize
     TIMEOUT 600
     REQUIRES_TARGETS mne_mcp mne_digitize
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
+mne_add_test(${PROJECT_NAME}_launcher
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> launcher
+    LABELS integration
+    TIMEOUT 600
+    REQUIRES_TARGETS mne_mcp mne_launcher_gui)
 # Each test above is a visible skip without its application; the executable needs only the gateway
 if(NOT TARGET mne_mcp)
     return()
 endif()
 
 add_executable(${PROJECT_NAME} test_mcp_contract.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_network mne_base)
 # The test starts the gateway and the applications
 add_dependencies(${PROJECT_NAME} mne_mcp)
 foreach(target IN ITEMS mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_launcher_gui mne_scan)
