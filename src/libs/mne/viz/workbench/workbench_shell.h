@@ -818,6 +818,9 @@ public:
      */
     std::vector<std::string> toasts() const;
 
+    /** @return The titles of the shown toasts, oldest first: a toast that replaces one of the same id says something new. @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> toast_titles() const;
+
     //=========================================================================================================
     /**
      * Sets the alerts of the alert centre.

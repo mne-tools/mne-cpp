@@ -851,6 +851,10 @@ JSONObject ApplicationFrame::inspect()
     for (const std::string& toast : m_shell.toasts()) {
         toasts.append(toast);
     }
+    JSONArray toastTitles;
+    for (const std::string& title : m_shell.toast_titles()) {
+        toastTitles.append(title);
+    }
     const ConfirmationDialog* dialog = m_shell.dialog();
     const ControlServer* server = m_endpoint->server();
     const ApplicationSession& session = m_application.session();
@@ -865,6 +869,7 @@ JSONObject ApplicationFrame::inspect()
                          {"dialog", dialog ? JSONValue(dialog_json(*dialog)) : JSONValue(nullptr)},
                          {"form", m_formCommand},
                          {"toasts", toasts},
+                         {"toast_titles", toastTitles},
                          {"session", JSONObject{{"file", utf8_from_path(session.file())}, {"dirty", session.dirty()}}},
                          {"history", m_application.history().to_json()},
                          {"control", JSONObject{{"open", server != nullptr}, {"agents_may_act", server != nullptr && server->agents_may_act()}}}};

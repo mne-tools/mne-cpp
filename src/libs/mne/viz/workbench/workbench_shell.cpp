@@ -708,6 +708,20 @@ std::vector<std::string> WorkbenchShell::toasts() const
 
 //=============================================================================================================
 
+std::vector<std::string> WorkbenchShell::toast_titles() const
+{
+    std::vector<std::string> titles;
+    titles.reserve(m_toasts.size());
+    for (const ShownToast& shown : m_toasts) {
+        if (!shown.leaving) {
+            titles.push_back(shown.toast.title);
+        }
+    }
+    return titles;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_alerts(std::vector<AlertEntry> alerts)
 {
     m_alerts = std::move(alerts);

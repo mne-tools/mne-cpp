@@ -1194,6 +1194,7 @@ JSONObject ScanWindow::inspect()
     const ConfirmationDialog* dialog = m_shell.dialog();
     json.insert("dialog", dialog ? JSONValue(JSONObject{{"id", dialog->id}, {"title", dialog->title}}) : JSONValue(nullptr));
     json.insert("toasts", JSONArray::from_string_list(m_shell.toasts()));
+    json.insert("toast_titles", JSONArray::from_string_list(m_shell.toast_titles()));
     json.insert("palette_open", m_shell.palette().is_open());
     json.insert("menu_open", m_root->menu_open());
     json.insert("events", static_cast<std::int64_t>(m_events.size()));
