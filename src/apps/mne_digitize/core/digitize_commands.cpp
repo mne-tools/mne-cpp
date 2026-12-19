@@ -552,7 +552,7 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
     CommandEntry save = entry("digitize.save", "Save Digitization", "File", CommandKind::Command, EffectWriteFile,
                               "Writes the digitization in head coordinates to a FIFF file (-dig.fif), as mne.io.write_dig; mne.channels.read_dig_fif reads it.");
     save.menu_path = "File/Save Digitization";
-    save.default_shortcut = "Ctrl+S";
+    save.default_shortcut = "Ctrl+E";
     save.params = object_schema(JSONObject{{"file", string_property("The file, e.g. sub-01-dig.fif.")}}, {"file"});
     save.result = JSONObject{{"type", "object"}, {"description", "{\"files\": [...], \"points\": n}"}};
     save.ui_hints = JSONObject{{"file_save", true}, {"file_filters", JSONArray{JSONObject{{"name", "FIFF files"}, {"pattern", "fif"}}}}};

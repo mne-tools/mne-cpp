@@ -453,7 +453,7 @@ void BrowseCommands::add_recording_commands()
                      .label = "Open Raw Data",
                      .group = "File",
                      .menu_path = "File/Open Raw Data\xE2\x80\xA6",
-                     .default_shortcut = "Ctrl+O",
+                     .default_shortcut = "Ctrl+Shift+O",
                      .description = "Opens a raw data file (FIFF, EDF, BDF, BrainVision) and reads it into memory; its projectors are on, "
                                     "its events are read from <file>-eve.fif or found on the stimulus channel.",
                      .kind = CommandKind::Dialog,

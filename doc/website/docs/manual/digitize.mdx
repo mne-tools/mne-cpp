@@ -98,7 +98,7 @@ head shape points on the nose lie up to 35 mm from the sphere of the others.
 
 ## Saving
 
-**File › Save Digitization** (Ctrl+S, `digitize.save`) writes the points in head coordinates to a FIFF file as
+**File › Save Digitization** (Ctrl+E, `digitize.save`) writes the points in head coordinates to a FIFF file as
 `mne.io.write_dig` does, in the order of `mne.channels.make_dig_montage`: LPA, nasion, RPA, the HPI coils, the head shape
 points and the EEG electrodes. `mne.channels.read_dig_fif` reads it, and `mne_analyze` uses it for the coregistration.
 
