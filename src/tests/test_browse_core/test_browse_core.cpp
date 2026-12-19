@@ -269,6 +269,9 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(fails(application, "browse.events.find"));
     CHECK(fails(application, "browse.average"));
     CHECK(fails(application, "browse.open", JSONObject{{"file", utf8_from_path(dir / "missing_raw.fif")}}));
+    // A file that does not exist is not_found, with a hint
+    const CommandOutcome missing = application.run("browse.open", JSONObject{{"file", utf8_from_path(dir / "missing_raw.fif")}});
+    CHECK(!missing && missing.error().code == "not_found" && !missing.error().hint.empty());
 
     // Open
     const JSONValue info = run(application, "browse.open", JSONObject{{"file", utf8_from_path(raw)}});
@@ -331,7 +334,10 @@ void test_commands(const std::filesystem::path& dir)
     // Bad channels into the file itself (a copy), as mne_browse_raw's "Apply bad channels"
     const std::filesystem::path copy = dir / "copy_raw.fif";
     std::filesystem::copy_file(raw, copy);
-    // Work that is not saved: opening another recording or closing is refused unless it is discarded
+    // Work that is not saved: opening another recording or closing is refused unless it is discarded. The bad
+    // channels are those saved above again, so they are not unsaved work until they change
+    CHECK(session.unsaved().empty() || session.unsaved().front().first != "Bad channels");
+    run(application, "browse.bads.set", JSONObject{{"channel", "EEG 001"}, {"bad", true}});
     CHECK(!session.unsaved().empty());
     CHECK(fails(application, "browse.open", JSONObject{{"file", utf8_from_path(copy)}}) && session.file() == raw);
     CHECK(fails(application, "browse.close") && session.is_open());
@@ -340,6 +346,14 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.unsaved().empty());
     run(application, "browse.bads.set", JSONObject{{"channel", "EEG 001"}, {"bad", true}});
     CHECK(session.unsaved().size() == 1 && session.unsaved().front().first == "Bad channels");
+    // Undone back to the bad channels of the file, nothing is left to save; redone, it is again
+    run(application, "edit.undo");
+    CHECK(session.unsaved().empty());
+    run(application, "edit.redo");
+    CHECK(session.unsaved().size() == 1 && session.unsaved().front().first == "Bad channels");
+    // A channel that is not there is refused with a hint
+    const CommandOutcome unknown = application.run("browse.bads.set", JSONObject{{"channel", "EEG 999"}});
+    CHECK(!unknown && !unknown.error().hint.empty());
     // Not into the file without confirmation
     const std::string original = read_bytes(copy);
     CHECK(fails(application, "browse.bads.apply"));
@@ -511,6 +525,10 @@ void test_commands(const std::filesystem::path& dir)
     const JSONValue averaged = run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "visual/left"}, {"id", 3}}}}});
     const JSONArray averages = averaged["averages"].to_array(JSONArray());
     CHECK(averages.size() == 2 && averages.at(0)["nave"].to_integer() > 0);
+    // As mne.Epochs: an event id without events is no average, and the averages stay
+    const CommandOutcome none = application.run("browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "none"}, {"id", 77}}}}});
+    CHECK(!none && none.error().code == "not_found" && !none.error().hint.empty());
+    CHECK(session.averages().size() == 2);
     CHECK(averaged["parameters"]["reject"]["mag"].to_double() == 4000.0);
     CHECK(run(application, "browse.average.show", JSONObject{{"type", "mag"}, {"layout", "topography"}, {"condition", "visual/left"}})["type"].to_std_string() == "mag");
     CHECK(session.view().evoked_layout == "topography" && session.view().evoked_condition == "visual/left");

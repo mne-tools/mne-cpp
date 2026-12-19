@@ -30,6 +30,7 @@
 #include <format>
 #include <optional>
 #include <set>
+#include <system_error>
 #include <tuple>
 #include <utility>
 
@@ -181,14 +182,23 @@ JSONObject file_filters(const std::vector<std::pair<std::string, std::string>>& 
 }
 
 /** @return The command error of a library error. */
-CommandError failed(const Error& error, std::string hint = {})
+CommandError failed(const Error& error, std::string hint)
 {
     const std::string code = error.code == ErrorCode::InvalidArgument ? "invalid_params" : (error.code == ErrorCode::NotFound ? "not_found" : "failed");
     return CommandError{code, error.what(), std::move(hint)};
 }
 
+/** @return The command error of a file that cannot be read: not_found if it does not exist. */
+CommandError read_failed(const Error& error, const std::string& file, std::string hint)
+{
+    if (std::error_code missing; !std::filesystem::exists(path_from_utf8(file), missing)) {
+        return CommandError{"not_found", std::format("{} does not exist", file), std::move(hint)};
+    }
+    return failed(error, std::move(hint));
+}
+
 /** @return An error about the parameters. */
-CommandError invalid(std::string message, std::string hint = {})
+CommandError invalid(std::string message, std::string hint)
 {
     return CommandError{"invalid_params", std::move(message), std::move(hint)};
 }
@@ -457,7 +467,7 @@ void BrowseCommands::add_recording_commands()
                              return std::unexpected(*unsaved);
                          }
                          if (Expected<void> opened = m_session.open(path_from_utf8(params["file"].to_std_string())); !opened) {
-                             return std::unexpected(failed(opened.error(), "Open a .fif, .edf, .bdf or .vhdr file."));
+                             return std::unexpected(read_failed(opened.error(), params["file"].to_std_string(), "Open a .fif, .edf, .bdf or .vhdr file."));
                          }
                          m_application.history().clear();
                          return m_application.run("browse.info");
@@ -574,7 +584,7 @@ void BrowseCommands::add_recording_commands()
                          const int count = std::max(1, static_cast<int>(std::lround(params["duration"].to_double(1.0) * sfreq)));
                          const int last = std::min(first + count - 1, m_session.last_sample());
                          if (first > m_session.last_sample()) {
-                             return std::unexpected(invalid("the start lies after the end of the recording"));
+                             return std::unexpected(invalid("the start lies after the end of the recording", "browse.info gives the duration of the recording in seconds."));
                          }
                          std::vector<int> rows;
                          const StringList names = strings_of(params["channels"]);
@@ -586,7 +596,7 @@ void BrowseCommands::add_recording_commands()
                          for (const std::string& name : names) {
                              const int k = m_session.info().channelIndex(name);
                              if (k < 0) {
-                                 return std::unexpected(invalid(std::format("there is no channel {}", name)));
+                                 return std::unexpected(invalid(std::format("there is no channel {}", name), "Use a channel name of the recording, e.g. MEG 0113; browse.data without channels lists them all."));
                              }
                              rows.push_back(k);
                          }
@@ -636,7 +646,7 @@ void BrowseCommands::add_recording_commands()
                          const bool dropOff = params["drop_off"].to_bool(false);
                          if (Expected<void> written = m_session.write_raw(path_from_utf8(path), filtered, projected, params["precision"].to_std_string() == "double", dropOff);
                              !written) {
-                             return std::unexpected(failed(written.error()));
+                             return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }
                          int on = 0;
                          int off = 0;
@@ -696,7 +706,7 @@ void BrowseCommands::add_view_commands()
                          view.start = params["start"].to_double(view.start);
                          view.duration = params["duration"].to_double(view.duration);
                          if (Expected<void> set = m_session.set_view(view); !set) {
-                             return std::unexpected(failed(set.error()));
+                             return std::unexpected(failed(set.error(), "Give a start within the recording (browse.info gives its duration) and a positive duration."));
                          }
                          return JSONValue(JSONObject{{"start", m_session.view().start}, {"duration", m_session.view().duration}});
                      }});
@@ -754,13 +764,13 @@ void BrowseCommands::add_view_commands()
                          for (const auto& [type, value] : browse_default_scales()) {
                              if (const std::optional<double> scale = optional_number(params, type)) {
                                  if (*scale <= 0.0) {
-                                     return std::unexpected(invalid(std::format("the scale of {} must be positive", type)));
+                                     return std::unexpected(invalid(std::format("the scale of {} must be positive", type), "Give the height of a trace in the unit of its channel type, e.g. grad 400 (fT/cm)."));
                                  }
                                  view.scales[type] = *scale;
                              }
                          }
                          if (Expected<void> set = m_session.set_view(view); !set) {
-                             return std::unexpected(failed(set.error()));
+                             return std::unexpected(failed(set.error(), "Give positive scales of the channel types grad, mag, eeg, eog, ecg, emg, misc and stim."));
                          }
                          JSONObject result;
                          for (const auto& [type, value] : m_session.view().scales) {
@@ -880,7 +890,7 @@ void BrowseCommands::add_bad_channel_commands()
                      StringList before = m_session.bads();
                      Expected<bool> set = m_session.set_bad(channel, bad);
                      if (!set) {
-                         return std::unexpected(failed(set.error()));
+                         return std::unexpected(failed(set.error(), "Use a channel name of the recording, e.g. MEG 0113; browse.data without channels lists them all."));
                      }
                      return change(std::format("Mark {} {}", channel, bad ? "bad" : "good"), std::move(before));
                  });
@@ -898,7 +908,7 @@ void BrowseCommands::add_bad_channel_commands()
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      StringList before = m_session.bads();
                      if (Expected<void> set = m_session.set_bads(strings_of(params["channels"])); !set) {
-                         return std::unexpected(failed(set.error()));
+                         return std::unexpected(failed(set.error(), "Use a channel name of the recording, e.g. MEG 0113; browse.data without channels lists them all."));
                      }
                      return change(std::format("Set {} bad channels", m_session.bads().size()), std::move(before));
                  });
@@ -916,7 +926,7 @@ void BrowseCommands::add_bad_channel_commands()
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<StringList> bads = m_session.read_bads(path_from_utf8(params["file"].to_std_string()));
                      if (!bads) {
-                         return std::unexpected(failed(bads.error()));
+                         return std::unexpected(read_failed(bads.error(), params["file"].to_std_string(), "Load a text file with one channel name per line (as browse.bads.save writes it) or a FIFF file."));
                      }
                      StringList before = m_session.bads();
                      std::ignore = m_session.set_bads(*bads);
@@ -937,7 +947,7 @@ void BrowseCommands::add_bad_channel_commands()
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_bads(path_from_utf8(path)); !written) {
-                             return std::unexpected(failed(written.error()));
+                             return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }
                          return JSONValue(JSONObject{{"file", path}, {"bads", static_cast<int>(m_session.bads().size())}});
                      }});
@@ -986,7 +996,7 @@ void BrowseCommands::add_bad_channel_commands()
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.apply_bads(path_from_utf8(path)); !written) {
-                             return std::unexpected(failed(written.error()));
+                             return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }
                          return JSONValue(JSONObject{{"file", path},
                                                      {"bads", static_cast<int>(m_session.bads().size())},
@@ -1064,7 +1074,7 @@ void BrowseCommands::add_filter_commands()
                      RawFilter before = filter;
                      filter.active = !filter.active;
                      if (Expected<void> set = m_session.set_filter(filter); !set) {
-                         return std::unexpected(failed(set.error()));
+                         return std::unexpected(failed(set.error(), "Design a filter with browse.filter first."));
                      }
                      return change(filter.active ? "Filter on" : "Filter off", std::move(before));
                  });
@@ -1142,7 +1152,7 @@ void BrowseCommands::add_event_commands()
                      Eigen::MatrixXi before = m_session.events();
                      Expected<int> found = m_session.find_events(params["stim_channel"].to_std_string());
                      if (!found) {
-                         return std::unexpected(failed(found.error()));
+                         return std::unexpected(failed(found.error(), "Name a stimulus channel of the recording, e.g. STI 014, or leave stim_channel empty for the default."));
                      }
                      return change(std::format("Find {} events", *found), std::move(before));
                  });
@@ -1200,12 +1210,12 @@ void BrowseCommands::add_event_commands()
                      } else if (params.contains("time")) {
                          sample = m_session.first_sample() + static_cast<int>(std::lround(params["time"].to_double() * m_session.sfreq()));
                      } else {
-                         return std::unexpected(invalid("an event needs a time or a sample"));
+                         return std::unexpected(invalid("an event needs a time or a sample", "Pass time (s from the first sample) or sample."));
                      }
                      Eigen::MatrixXi before = m_session.events();
                      const int id = static_cast<int>(params["id"].to_integer(1));
                      if (Expected<int> added = m_session.add_event(sample, id); !added) {
-                         return std::unexpected(failed(added.error()));
+                         return std::unexpected(failed(added.error(), "Place the event within the recording; browse.info gives its first and last sample."));
                      }
                      return change(std::format("Add event {} at {:.3f} s", id, (sample - m_session.first_sample()) / m_session.sfreq()), std::move(before));
                  });
@@ -1223,7 +1233,7 @@ void BrowseCommands::add_event_commands()
                      Eigen::MatrixXi before = m_session.events();
                      Expected<Eigen::RowVector3i> removed = m_session.remove_event(static_cast<int>(params["index"].to_integer()));
                      if (!removed) {
-                         return std::unexpected(failed(removed.error()));
+                         return std::unexpected(failed(removed.error(), "browse.events.list gives the indices of the events."));
                      }
                      return change(std::format("Remove event {} at {:.3f} s", (*removed)(2), ((*removed)(0) - m_session.first_sample()) / m_session.sfreq()), std::move(before));
                  });
@@ -1244,7 +1254,7 @@ void BrowseCommands::add_event_commands()
                      const auto index = static_cast<Eigen::Index>(params["index"].to_integer());
                      Eigen::MatrixXi before = m_session.events();
                      if (index < 0 || index >= before.rows()) {
-                         return std::unexpected(invalid(std::format("there is no event {} ({} events)", index, before.rows())));
+                         return std::unexpected(invalid(std::format("there is no event {} ({} events)", index, before.rows()), "browse.events.list gives the indices of the events."));
                      }
                      Eigen::MatrixXi events = before;
                      if (params.contains("id")) {
@@ -1253,7 +1263,7 @@ void BrowseCommands::add_event_commands()
                      if (params.contains("time")) {
                          const int sample = m_session.first_sample() + static_cast<int>(std::lround(params["time"].to_double() * m_session.sfreq()));
                          if (sample > m_session.last_sample()) {
-                             return std::unexpected(invalid("the time lies after the end of the recording"));
+                             return std::unexpected(invalid("the time lies after the end of the recording", "browse.info gives the duration of the recording in seconds."));
                          }
                          events(index, 0) = sample;
                      }
@@ -1301,7 +1311,7 @@ void BrowseCommands::add_event_commands()
                              }
                          }
                          if (index >= events.rows()) {
-                             return std::unexpected(invalid(std::format("there is no event {} ({} events)", index, events.rows())));
+                             return std::unexpected(invalid(std::format("there is no event {} ({} events)", index, events.rows()), "browse.events.list gives the indices of the events."));
                          }
                          const double time = (events(index, 0) - m_session.first_sample()) / m_session.sfreq();
                          BrowseView moved = view;
@@ -1323,7 +1333,7 @@ void BrowseCommands::add_event_commands()
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<Eigen::MatrixXi> events = m_session.read_events(path_from_utf8(params["file"].to_std_string()));
                      if (!events) {
-                         return std::unexpected(failed(events.error()));
+                         return std::unexpected(read_failed(events.error(), params["file"].to_std_string(), "Load an event file: a -eve.fif or the text format of mne.write_events."));
                      }
                      Eigen::MatrixXi before = m_session.events();
                      m_session.set_events(*events);
@@ -1344,7 +1354,7 @@ void BrowseCommands::add_event_commands()
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_events(path_from_utf8(path)); !written) {
-                             return std::unexpected(failed(written.error()));
+                             return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }
                          return JSONValue(JSONObject{{"file", path}, {"events", static_cast<int>(m_session.events().rows())}});
                      }});
@@ -1383,7 +1393,7 @@ void BrowseCommands::add_annotation_commands()
                      const double onset = params["onset"].to_double();
                      const double duration = params["duration"].to_double(1.0);
                      if (onset * m_session.sfreq() > m_session.samples()) {
-                         return std::unexpected(invalid("the onset lies after the end of the recording"));
+                         return std::unexpected(invalid("the onset lies after the end of the recording", "browse.info gives the duration of the recording in seconds."));
                      }
                      Annotations before = m_session.annotations();
                      Annotations annotations = before;
@@ -1405,7 +1415,7 @@ void BrowseCommands::add_annotation_commands()
                      const auto index = static_cast<std::size_t>(params["index"].to_integer());
                      Annotations before = m_session.annotations();
                      if (index >= before.size()) {
-                         return std::unexpected(invalid(std::format("there is no annotation {} ({} annotations)", index, before.size())));
+                         return std::unexpected(invalid(std::format("there is no annotation {} ({} annotations)", index, before.size()), "browse.annotations.list gives the indices of the annotations."));
                      }
                      Annotations annotations = before;
                      annotations.erase(annotations.begin() + static_cast<std::ptrdiff_t>(index));
@@ -1445,7 +1455,7 @@ void BrowseCommands::add_annotation_commands()
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<std::pair<Annotations, std::size_t>> read = m_session.read_annotations(path_from_utf8(params["file"].to_std_string()));
                      if (!read) {
-                         return std::unexpected(failed(read.error(), "Load an -annot.fif, .txt or .csv file of this recording."));
+                         return std::unexpected(read_failed(read.error(), params["file"].to_std_string(), "Load an -annot.fif, .txt or .csv file of this recording."));
                      }
                      Annotations before = m_session.annotations();
                      const std::size_t count = read->first.size();
@@ -1515,7 +1525,7 @@ void BrowseCommands::add_projector_commands()
                      const int index = static_cast<int>(params["index"].to_integer());
                      const bool on = params["on"].to_bool(true);
                      if (Expected<bool> set = m_session.set_projector(index, on); !set) {
-                         return std::unexpected(failed(set.error()));
+                         return std::unexpected(failed(set.error(), "browse.proj.list gives the indices of the projectors."));
                      }
                      return change(std::format("Projector {} {}", m_session.projectors()[static_cast<std::size_t>(index)].desc, on ? "on" : "off"), std::move(before));
                  });
@@ -1554,7 +1564,7 @@ void BrowseCommands::add_projector_commands()
                      std::vector<Projection> before = m_session.projectors();
                      const auto index = static_cast<std::size_t>(params["index"].to_integer());
                      if (index >= before.size()) {
-                         return std::unexpected(invalid(std::format("there is no projector {} ({} projectors)", index, before.size())));
+                         return std::unexpected(invalid(std::format("there is no projector {} ({} projectors)", index, before.size()), "browse.proj.list gives the indices of the projectors."));
                      }
                      std::vector<Projection> projs = before;
                      const std::string desc = projs[index].desc;
@@ -1593,7 +1603,7 @@ void BrowseCommands::add_projector_commands()
                                                                         static_cast<int>(params["n_mag"].to_integer(2)), static_cast<int>(params["n_eeg"].to_integer(0)),
                                                                         limits_of(params, "reject_"), {});
                      if (!added) {
-                         return std::unexpected(failed(added.error()));
+                         return std::unexpected(failed(added.error(), "Give a span with data (start, stop in s), a positive duration and fewer vectors than channels; loosen the rejection limits."));
                      }
                      if (params["on"].to_bool(false)) {
                          for (std::size_t i = before.size(); i < m_session.projectors().size(); ++i) {
@@ -1614,7 +1624,7 @@ void BrowseCommands::add_projector_commands()
                  [this, change](const JSONObject&) -> std::expected<viz::UndoableChange, CommandError> {
                      std::optional<Projection> reference = m_session.eeg_reference_projector();
                      if (!reference) {
-                         return std::unexpected(CommandError{"not_found", "there are no good EEG channels", {}});
+                         return std::unexpected(CommandError{"not_found", "there are no good EEG channels", "An average EEG reference needs EEG channels that are not bad; browse.info counts them by type."});
                      }
                      std::vector<Projection> before = m_session.projectors();
                      std::vector<Projection> projs = before;
@@ -1637,7 +1647,7 @@ void BrowseCommands::add_projector_commands()
                  [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      Expected<std::vector<Projection>> read = m_session.read_projectors(path_from_utf8(params["file"].to_std_string()));
                      if (!read) {
-                         return std::unexpected(failed(read.error()));
+                         return std::unexpected(read_failed(read.error(), params["file"].to_std_string(), "Load a FIFF file with projectors, e.g. a -proj.fif or a raw file."));
                      }
                      std::vector<Projection> before = m_session.projectors();
                      std::vector<Projection> projs = params["keep"].to_bool(true) ? before : std::vector<Projection>{};
@@ -1663,7 +1673,7 @@ void BrowseCommands::add_projector_commands()
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const std::string path = params["file"].to_std_string();
                          if (Expected<void> written = m_session.write_projectors(path_from_utf8(path)); !written) {
-                             return std::unexpected(failed(written.error()));
+                             return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }
                          return JSONValue(JSONObject{{"file", path}, {"projectors", static_cast<int>(m_session.projectors().size())}});
                      }});
@@ -1709,7 +1719,7 @@ void BrowseCommands::add_average_commands()
                      next.tmin = params["tmin"].to_double(next.tmin);
                      next.tmax = params["tmax"].to_double(next.tmax);
                      if (next.tmax <= next.tmin) {
-                         return std::unexpected(invalid("the epoch must end after it starts"));
+                         return std::unexpected(invalid("the epoch must end after it starts", "Give tmax greater than tmin, in s around the event."));
                      }
                      next.baseline = params["baseline"].to_bool(next.baseline);
                      next.baseline_min = optional_number(params, "baseline_min");
@@ -1757,7 +1767,7 @@ void BrowseCommands::add_average_commands()
                              }
                          }
                          if (Expected<int> averaged = m_session.average(conditions); !averaged) {
-                             return std::unexpected(failed(averaged.error(), "Find the events first (browse.events.find)."));
+                             return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list; find the events with browse.events.find."));
                          }
                          return m_application.run("browse.average.list");
                      }});
@@ -1815,7 +1825,7 @@ void BrowseCommands::add_average_commands()
                              }
                          }
                          if (Expected<void> set = m_session.set_view(view); !set) {
-                             return std::unexpected(failed(set.error()));
+                             return std::unexpected(failed(set.error(), "Show grad, mag or eeg as butterfly or topography."));
                          }
                          return JSONValue(JSONObject{{"type", view.evoked_type}, {"layout", view.evoked_layout}, {"condition", view.evoked_condition}});
                      }});
@@ -1834,7 +1844,7 @@ void BrowseCommands::add_average_commands()
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          Expected<EvokedSet> read = read_evokeds(path_from_utf8(params["file"].to_std_string()), {}, std::nullopt, false);
                          if (!read) {
-                             return std::unexpected(failed(read.error()));
+                             return std::unexpected(read_failed(read.error(), params["file"].to_std_string(), "Load an evoked FIFF file, e.g. a -ave.fif."));
                          }
                          std::vector<BrowseAverage> averages;
                          for (const Evoked& evoked : read->evoked) {
@@ -1900,7 +1910,7 @@ void BrowseCommands::add_covariance_commands()
                          if (Expected<void> computed = m_session.compute_raw_covariance(params["tmin"].to_double(), tmax > 0.0 ? std::optional<double>(tmax) : std::nullopt,
                                                                                         params["tstep"].to_double(0.2), limits_of(params, "reject_"), {});
                              !computed) {
-                             return std::unexpected(failed(computed.error()));
+                             return std::unexpected(failed(computed.error(), "Give a span with data and a positive tstep; loosen the rejection limits."));
                          }
                          return m_application.run("browse.covariance.info");
                      }});
@@ -1932,7 +1942,7 @@ void BrowseCommands::add_covariance_commands()
                              ids.assign(all.begin(), all.end());
                          }
                          if (Expected<void> computed = m_session.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
-                             return std::unexpected(failed(computed.error()));
+                             return std::unexpected(failed(computed.error(), "Use event ids of browse.events.list; loosen the rejection limits (browse.average.parameters)."));
                          }
                          return m_application.run("browse.covariance.info");
                      }});

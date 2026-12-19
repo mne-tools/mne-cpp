@@ -803,6 +803,8 @@ private:
     void invalidate_processing();
     void notify(Change change);
     void changed(Change change);
+    [[nodiscard]] std::string saved_form(Change change) const;
+    [[nodiscard]] bool is_unsaved(Change change) const;
     void load_selections();
     void load_layout();
 
@@ -828,6 +830,7 @@ private:
     std::string m_layoutName;
     std::vector<std::pair<int, Listener>> m_listeners;
     mutable std::set<Change> m_unsaved;
+    mutable std::map<Change, std::string> m_savedForms; // What the file or the last save holds of the bad channels, events, annotations, projectors
     std::function<void()> m_savedListener;
     int m_nextListener = 1;
 };

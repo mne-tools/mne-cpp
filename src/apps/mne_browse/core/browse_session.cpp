@@ -286,6 +286,9 @@ Expected<void> BrowseSession::open(const std::filesystem::path& path)
             }
         }
     }
+    for (const Change change : {Change::Bads, Change::Events, Change::Annotations, Change::Projectors}) {
+        m_savedForms[change] = saved_form(change);
+    }
     notify(Change::Recording);
     return {};
 }
@@ -322,6 +325,7 @@ void BrowseSession::reset()
     m_layout.clear();
     m_layoutName.clear();
     m_unsaved.clear();
+    m_savedForms.clear();
 }
 
 //=============================================================================================================
@@ -373,22 +377,64 @@ void BrowseSession::changed(Change change)
 
 //=============================================================================================================
 
+std::string BrowseSession::saved_form(Change change) const
+{
+    std::string form;
+    switch (change) {
+        case Change::Bads:
+            form = join(m_info.bads, "\n");
+            break;
+        case Change::Events:
+            for (Index i = 0; i < m_events.rows(); ++i) {
+                form += std::format("{} {} {}\n", m_events(i, 0), m_events(i, 1), m_events(i, 2));
+            }
+            break;
+        case Change::Annotations:
+            for (const Annotation& annotation : m_annotations) {
+                form += std::format("{} {} {}\n", annotation.onset, annotation.duration, annotation.description);
+            }
+            break;
+        case Change::Projectors:
+            for (const Projection& proj : m_info.projs) {
+                form += std::format("{} {} {} {}x{} {}\n", proj.desc, proj.kind, proj.active, proj.data.nrow, proj.data.ncol, proj.data.data.sum());
+            }
+            break;
+        default:
+            break;
+    }
+    return form;
+}
+
+//=============================================================================================================
+
+bool BrowseSession::is_unsaved(Change change) const
+{
+    if (!m_unsaved.contains(change)) {
+        return false;
+    }
+    // Work taken back to what the file or the last save holds, e.g. by undo, is not unsaved
+    const auto saved = m_savedForms.find(change);
+    return saved == m_savedForms.end() || saved->second != saved_form(change);
+}
+
+//=============================================================================================================
+
 std::vector<std::pair<std::string, std::string>> BrowseSession::unsaved() const
 {
     std::vector<std::pair<std::string, std::string>> work;
     if (!is_open()) {
         return work;
     }
-    if (m_unsaved.contains(Change::Bads)) {
+    if (is_unsaved(Change::Bads)) {
         work.emplace_back("Bad channels", m_info.bads.empty() ? std::string("none") : std::format("{}: {}", m_info.bads.size(), join(m_info.bads, ", ")));
     }
-    if (m_unsaved.contains(Change::Annotations)) {
+    if (is_unsaved(Change::Annotations)) {
         work.emplace_back("Annotations", std::to_string(m_annotations.size()));
     }
-    if (m_unsaved.contains(Change::Events)) {
+    if (is_unsaved(Change::Events)) {
         work.emplace_back("Events", std::to_string(m_events.rows()));
     }
-    if (m_unsaved.contains(Change::Projectors)) {
+    if (is_unsaved(Change::Projectors)) {
         const auto on = std::ranges::count_if(m_info.projs, [](const Projection& proj) { return proj.active; });
         work.emplace_back("Projectors", std::format("{} ({} on)", m_info.projs.size(), on));
     }
@@ -408,6 +454,9 @@ void BrowseSession::set_saved(std::initializer_list<Change> changes) const
     std::size_t erased = 0;
     for (const Change change : changes) {
         erased += m_unsaved.erase(change);
+        if (change == Change::Bads || change == Change::Events || change == Change::Annotations || change == Change::Projectors) {
+            m_savedForms[change] = saved_form(change);
+        }
     }
     if (erased > 0 && m_savedListener) {
         m_savedListener();
@@ -1189,6 +1238,12 @@ Expected<int> BrowseSession::average(const std::vector<std::pair<std::string, in
     }
     if (m_epochParameters.tmax <= m_epochParameters.tmin) {
         return fail(ErrorCode::InvalidArgument, "the epoch ends ({} s) before it starts ({} s)", m_epochParameters.tmax, m_epochParameters.tmin);
+    }
+    // As mne.Epochs, which finds no matching events: an average of no event is no average
+    for (const auto& [name, id] : conditions) {
+        if ((m_events.col(2).array() != id).all()) {
+            return fail(ErrorCode::NotFound, "there is no event {} of the condition {} to average", id, name);
+        }
     }
     const MatrixXd& data = processed_data();
     const std::vector<BadSpan> spans = bad_spans();
