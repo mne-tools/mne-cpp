@@ -22,7 +22,7 @@
       ],
       "fixtures": {
         "src/tests/test_analyze_core/data/analyze_oracle.json": "1bab2d0696a06b9454d375c5fca0e4af067cff0281a4d044b9fef172f9d24bd9",
-        "src/tests/test_analyze_core/data/connectivity_epochs_oracle.json": "414dfcfafd87b6911044af6c508e83c19be50446bcf9f1a6c7c968e37eb0089a",
+        "src/tests/test_analyze_core/data/connectivity_epochs_oracle.json": "ce1bc562c9d334f9fa8cc3a7a6e1f02914d7e98d780e3ec3417315f7fdce47d4",
         "src/tests/test_analyze_core/data/cookbook_oracle.json": "216b97850d0b1c53c9fcd33ba6ac145bc52a790629dcb5c03754f2c192e83056",
         "src/tests/test_analyze_core/data/dipole_oracle.json": "1950b25038aaa586e36b3b2b4b4a3cc378b1dbb7de1c2a1d8d1dc8f3beb70e04",
         "src/tests/test_analyze_core/data/eeg_reference_oracle.json": "8930e4ea498fe5cb86435665a784d518a291cc6e1997f48306f141937aa22ca2",
@@ -67,6 +67,14 @@
         "src/tests/test_cmne/data/cmne_ref_prediction.txt": "dfd6fb76b061779701cec9695ee9278a9cfe5ba92bf6c34ad676806bd2117b92",
         "src/tests/test_cmne/data/cmne_ref_sensing.txt": "a6d93ad4a6004be4193d8caf319e4a40d5cd0bd4ae4465943c2a521c92dda02f",
         "src/tests/test_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
+      }
+    },
+    "test_connectivity_amplitude_envelope_correlation": {
+      "generators": [
+        "src/tests/test_connectivity_amplitude_envelope_correlation/data/make_envelope_correlation_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_connectivity_amplitude_envelope_correlation/data/envelope_correlation_oracle.json": "4a96dc14672fb4c7302e3c33b8a2178c8d3e579dd9ef2cc31470cfc1bf05a560"
       }
     },
     "test_connectivity_directed": {

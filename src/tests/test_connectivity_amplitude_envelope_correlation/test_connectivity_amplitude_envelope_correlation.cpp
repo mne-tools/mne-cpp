@@ -15,6 +15,8 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
 #include <mne/connectivity/metrics/amplitude_envelope_correlation.h>
 
 //=============================================================================================================
@@ -27,10 +29,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <random>
 #include <numbers>
 #include <format>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -55,6 +61,7 @@ public:
     void testPearsonCorrelation();
     void testSingleSignal();
     void testEmptyInput();
+    void testMneConnectivityParity();
     void cleanupTestCase();
 
 private:
@@ -246,8 +253,54 @@ void TestConnectivityAmplitudeEnvelopeCorrelation::testEmptyInput()
 
 //=============================================================================================================
 
+void TestConnectivityAmplitudeEnvelopeCorrelation::testMneConnectivityParity()
+{
+    // The expected values were generated with MNE-Python 1.13 and mne-connectivity 0.9.0
+    // (data/make_envelope_correlation_oracle.py): envelope_correlation(x, orthogonalize, log, absolute).combine() of
+    // the computed epochs below, and of the first epoch alone
+    const JSONObject oracle = JSONDocument::from_json(read_text_file(DATA_DIR "/envelope_correlation_oracle.json").value_or(std::string())).object();
+    MNE_COMPARE(oracle["mne_connectivity"].to_std_string(), std::string("0.9.0"));
+    const int epochs = static_cast<int>(oracle["epochs"].to_integer());
+    const int signals = static_cast<int>(oracle["signals"].to_integer());
+    const int samples = static_cast<int>(oracle["samples"].to_integer());
+    const double sfreq = oracle["sfreq"].to_double();
+    std::vector<MatrixXd> data;
+    for (int e = 0; e < epochs; ++e) {
+        MatrixXd epoch(signals, samples);
+        for (int k = 0; k < signals; ++k) {
+            for (int n = 0; n < samples; ++n) {
+                const double t = n / sfreq;
+                epoch(k, n) = (1.0 + 0.5 * std::sin(2.0 * std::numbers::pi * (0.7 + 0.3 * k + 0.2 * e) * t)) * std::sin(2.0 * std::numbers::pi * (10.0 + k) * t + 0.4 * k + e) +
+                    0.2 * std::sin(2.0 * std::numbers::pi * 23.7 * (k + 1) * t + e * k);
+            }
+        }
+        data.push_back(epoch);
+    }
+    const auto difference = [](const MatrixXd& actual, const JSONArray& expected) {
+        double worst = 0.0;
+        for (Index i = 0; i < actual.rows(); ++i) {
+            for (Index j = 0; j < actual.cols(); ++j) {
+                worst = std::max(worst, std::abs(actual(i, j) - expected.at(static_cast<std::size_t>(i)).to_array().at(static_cast<std::size_t>(j)).to_double()));
+            }
+        }
+        return worst;
+    };
+    for (const auto& [key, entry] : oracle["combined"].to_object()) {
+        const MatrixXd actual = AmplitudeEnvelopeCorrelation::envelopeCorrelation(data, entry["orthogonalize"].to_string() == "pairwise", entry["log"].to_bool(), entry["absolute"].to_bool());
+        const double worst = difference(actual, entry["matrix"].to_array());
+        std::printf("envelope_correlation %s: largest difference from mne-connectivity %.3g\n", key.c_str(), worst);
+        MNE_VERIFY2(actual.rows() == signals && worst < 1e-12, key);
+    }
+    const double first = difference(AmplitudeEnvelopeCorrelation::envelopeCorrelation(data.front()), oracle["first_epoch_pairwise"].to_array());
+    std::printf("envelope_correlation of the first epoch: largest difference from mne-connectivity %.3g\n", first);
+    MNE_VERIFY(first < 1e-12);
+    MNE_VERIFY(AmplitudeEnvelopeCorrelation::envelopeCorrelation(std::vector<MatrixXd>{}).size() == 0);
+}
+
+//=============================================================================================================
+
 void TestConnectivityAmplitudeEnvelopeCorrelation::cleanupTestCase()
 {
 }
 
-MNE_TEST_MAIN(TestConnectivityAmplitudeEnvelopeCorrelation, MNE_TEST(testIdenticalSignals), MNE_TEST(testUncorrelatedSignals), MNE_TEST(testSymmetry), MNE_TEST(testDiagonal), MNE_TEST(testOrthogonalized), MNE_TEST(testOrthogonalizedLower), MNE_TEST(testHilbertEnvelope), MNE_TEST(testPearsonCorrelation), MNE_TEST(testSingleSignal), MNE_TEST(testEmptyInput))
+MNE_TEST_MAIN(TestConnectivityAmplitudeEnvelopeCorrelation, MNE_TEST(testIdenticalSignals), MNE_TEST(testUncorrelatedSignals), MNE_TEST(testSymmetry), MNE_TEST(testDiagonal), MNE_TEST(testOrthogonalized), MNE_TEST(testOrthogonalizedLower), MNE_TEST(testHilbertEnvelope), MNE_TEST(testPearsonCorrelation), MNE_TEST(testSingleSignal), MNE_TEST(testEmptyInput), MNE_TEST(testMneConnectivityParity))

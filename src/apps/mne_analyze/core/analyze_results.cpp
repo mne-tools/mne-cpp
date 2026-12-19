@@ -411,11 +411,15 @@ void AnalyzeCommands::register_results_commands()
     connectivity.group = "Labels";
     connectivity.menu_path = "Labels/Compute Connectivity\xE2\x80\xA6";
     connectivity.description =
-        "The spectral connectivity of the labels of the Labels step over single trials, as MNE-Python's example of label connectivity: the "
+        "The connectivity of the labels of the Labels step over single trials, as MNE-Python's examples of label connectivity: the "
         "epochs of the raw data around the events (mne.Epochs(raw, events, ids, tmin, tmax, baseline=(None, 0), reject, proj=True)), the "
         "estimate of each with the inverse operator, method, SNR and orientation of the estimate shown (apply_inverse_epochs), reduced to "
-        "the label time courses with the first mode of the Labels step (extract_label_time_course), and their connectivity from fmin to "
-        "fmax averaged over the band, as mne_connectivity.spectral_connectivity_epochs(method, mode, fmin, fmax, faverage=True). Of one "
+        "the label time courses with the first mode of the Labels step (extract_label_time_course). The spectral methods compute their "
+        "connectivity from fmin to fmax averaged over the band, as mne_connectivity.spectral_connectivity_epochs(method, mode, fmin, fmax, "
+        "faverage=True, cwt_freqs, cwt_n_cycles); in mode cwt_morlet also averaged over the time points of the epochs. The time-course "
+        "methods filter the data channels from fmin to fmax first (raw.filter(fmin, fmax)) and compute the envelope correlation "
+        "(mne_connectivity.envelope_correlation(orthogonalize, log, absolute).combine()), the Pearson correlation (MNE-CPP's COR) or the "
+        "peak over the lags of the absolute normalised cross-correlation (MNE-CPP's XCOR) of each epoch, averaged over the epochs. Of one "
         "averaged time course the phase locking value and the coherence are 1 by construction: there must be at least min_epochs epochs. "
         "Shown as a network whose nodes lie at the centroids of the labels on the white matter surface (layer network, analyze.view.network).";
     // The form names the choices as the other fields
@@ -425,23 +429,37 @@ void AnalyzeCommands::register_results_commands()
     };
     connectivity.params = analyze_object_schema(
         JSONObject{{"events", JSONObject{{"type", "array"}, {"title", "Events"}, {"items", JSONObject{{"type", "integer"}}}, {"minItems", 1}, {"description", "The event ids of the epochs, e.g. [1]."}}},
-                   {"method", titled(analyze_enum_schema(analyze_connectivity_methods(), "The method of mne_connectivity: coherence, imaginary coherence, phase locking value, phase lag index, "
-                                                                                         "weighted phase lag index, debiased squared weighted phase lag index or unbiased squared phase lag index.",
+                   {"method", titled(analyze_enum_schema(analyze_connectivity_methods(), "The method: of mne_connectivity's spectral connectivity coherence, imaginary coherence, phase locking value, "
+                                                                                         "phase lag index, weighted phase lag index, debiased squared weighted phase lag index or unbiased squared "
+                                                                                         "phase lag index; of the band-passed time courses mne_connectivity's envelope correlation, the Pearson "
+                                                                                         "correlation or the peak normalised cross-correlation.",
                                                          "coh"),
                                      "Method")},
-                   {"mode", titled(analyze_enum_schema({"multitaper", "fourier"}, "The spectra: multitaper (DPSS, half bandwidth 4) or fourier (Hann window).", "multitaper"), "Spectra")},
-                   {"fmin", analyze_number_property("Lowest frequency", "The lower edge of the band.", 8.0, 0.0, 1000.0, "Hz")},
-                   {"fmax", analyze_number_property("Highest frequency", "The upper edge of the band.", 13.0, 0.0, 1000.0, "Hz")},
+                   {"mode", titled(analyze_enum_schema({"multitaper", "fourier", "cwt_morlet"}, "The spectra of the spectral methods: multitaper (DPSS, half bandwidth 4), fourier (Hann window) or "
+                                                                                                "cwt_morlet (Morlet wavelets of cwt_freqs).",
+                                                       "multitaper"),
+                                   "Spectra")},
+                   {"fmin", analyze_number_property("Lowest frequency", "The lower edge of the band; of the filter of the time-course methods.", 8.0, 0.0, 1000.0, "Hz")},
+                   {"fmax", analyze_number_property("Highest frequency", "The upper edge of the band; of the filter of the time-course methods.", 13.0, 0.0, 1000.0, "Hz")},
+                   {"cwt_freqs", JSONObject{{"type", "array"}, {"title", "Wavelet frequencies"}, {"items", JSONObject{{"type", "number"}}}, {"description", "The frequencies of the Morlet wavelets of mode cwt_morlet, Hz (cwt_freqs); empty for every whole Hz from fmin to fmax."}}},
+                   {"cwt_n_cycles", JSONObject{{"type", "array"}, {"title", "Wavelet cycles"}, {"items", JSONObject{{"type", "number"}}}, {"default", JSONArray{7.0}}, {"description", "The cycles of the wavelets (cwt_n_cycles): one for all or one per frequency."}}},
+                   {"orthogonalize", titled(analyze_enum_schema({"pairwise", "none"}, "Of the envelope correlation: orthogonalise each pair (pairwise) or not.", "pairwise"), "Orthogonalize")},
+                   {"log", JSONObject{{"type", "boolean"}, {"title", "Log envelopes"}, {"default", false}, {"description", "Of the envelope correlation: square and log the envelopes first."}}},
+                   {"absolute", JSONObject{{"type", "boolean"}, {"title", "Absolute"}, {"default", true}, {"description", "Of the orthogonalised envelope correlation: the absolute values before making it symmetric."}}},
                    {"min_epochs", JSONObject{{"type", "integer"}, {"title", "Fewest epochs"}, {"minimum", 2}, {"maximum", 100000}, {"default", 10}, {"description", "Fewer good epochs are refused: the estimates of few trials are biased (an independent pair has a phase locking value of about sqrt(pi / 4 n))."}}},
                    {"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")},
                    {"tmin", analyze_number_property("Start", "Start of the epochs, s.", -0.2, -5.0, 0.0, "s")},
                    {"tmax", analyze_number_property("End", "End of the epochs, s.", 0.5, 0.0, 5.0, "s")}},
         {"events"});
-    connectivity.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"mode\", \"fmin\", \"fmax\", \"freqs\" (Hz), \"tapers\", \"epochs\", "
-                                                "\"dropped\", \"labels\", \"label_mode\", \"estimate\", \"notes\", \"pairs\": [{\"a\", \"b\", \"weight\"}]}: each pair once, the "
-                                                "imaginary coherence of seed a and target b");
+    connectivity.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"mode\", \"fmin\", \"fmax\", \"freqs\" (Hz), \"tapers\", \"times\", "
+                                                "\"cwt_n_cycles\", \"filter\" ({\"l_freq\", \"h_freq\"} of the time-course methods), \"envelope\", \"epochs\", \"dropped\", "
+                                                "\"labels\", \"label_mode\", \"estimate\", \"notes\", \"pairs\": [{\"a\", \"b\", \"weight\"}]}: each pair once, the imaginary "
+                                                "coherence of seed a and target b");
     connectivity.effects = EffectConfigure;
-    connectivity.examples = {JSONObject{{"events", JSONArray{1}}}, JSONObject{{"events", JSONArray{1}}, {"method", "wpli"}, {"mode", "fourier"}, {"fmin", 13.0}, {"fmax", 30.0}}};
+    connectivity.examples = {JSONObject{{"events", JSONArray{1}}},
+                             JSONObject{{"events", JSONArray{1}}, {"method", "wpli"}, {"mode", "fourier"}, {"fmin", 13.0}, {"fmax", 30.0}},
+                             JSONObject{{"events", JSONArray{1}}, {"method", "coh"}, {"mode", "cwt_morlet"}, {"cwt_freqs", JSONArray{8.0, 10.0, 12.0}}, {"cwt_n_cycles", JSONArray{3.0}}},
+                             JSONObject{{"events", JSONArray{1}}, {"method", "envelope_correlation"}, {"fmin", 8.0}, {"fmax", 13.0}}};
     add_job(std::move(connectivity), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::string method(params["method"].to_string("coh"));
         const std::string mode(params["mode"].to_string("multitaper"));
@@ -451,6 +469,31 @@ void AnalyzeCommands::register_results_commands()
         if (!(fmin < fmax)) {
             return std::unexpected(CommandError{"invalid_params", std::format("the band must rise: fmin {:g} Hz, fmax {:g} Hz", fmin, fmax), {}});
         }
+        const bool spectral = std::ranges::find(analyze_spectral_methods(), method) != analyze_spectral_methods().end();
+        if (!spectral && std::ranges::find(analyze_time_methods(), method) == analyze_time_methods().end()) {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown connectivity method '{}'", method), {}});
+        }
+        const auto numbers = [](const JSONArray& array) {
+            std::vector<double> values;
+            for (const JSONValue& value : array) {
+                values.push_back(value.to_double());
+            }
+            return values;
+        };
+        AnalyzeCwtParameters cwt;
+        cwt.freqs = numbers(params["cwt_freqs"].to_array(JSONArray()));
+        if (cwt.freqs.empty()) {
+            for (double f = std::ceil(fmin); f <= fmax; f += 1.0) {
+                cwt.freqs.push_back(f);
+            }
+        }
+        if (const std::vector<double> cycles = numbers(params["cwt_n_cycles"].to_array(JSONArray())); !cycles.empty()) {
+            cwt.n_cycles = cycles;
+        }
+        AnalyzeEnvelopeParameters envelope;
+        envelope.orthogonalize = params["orthogonalize"].to_string("pairwise") != "none";
+        envelope.log = params["log"].to_bool(false);
+        envelope.absolute = params["absolute"].to_bool(true);
         std::vector<int> events;
         const JSONArray given = params["events"].to_array(JSONArray());
         for (std::size_t i = 0; i < given.size(); ++i) {
@@ -465,6 +508,10 @@ void AnalyzeCommands::register_results_commands()
         epochs.tmin = params["tmin"].to_double(-0.2);
         epochs.tmax = params["tmax"].to_double(0.5);
         Expected<AnalyzeLabelEpochsRequest> request = m_session.plan_label_epochs(raw, events, epochs);
+        if (request && !spectral) {
+            request->l_freq = fmin;
+            request->h_freq = fmax;
+        }
         if (!request) {
             return std::unexpected(CommandError{"not_found", request.error().what(),
                                                 "open the raw data the evoked responses were averaged from, compute the estimate (analyze.results.apply_inverse) and the time courses "
@@ -478,7 +525,7 @@ void AnalyzeCommands::register_results_commands()
         plan.label = std::format("Connectivity ({}) of {} labels over the epochs of {}", method, request->labels.size(), utf8_from_path(request->raw.filename()));
         // The network goes from the worker to the application's thread beside the result
         auto computedNetwork = std::make_shared<std::shared_ptr<ConnectivityNetwork>>();
-        plan.work = [request = *request, positions = *centroids, method, mode, fmin, fmax, minEpochs, computedNetwork](const viz::JobContext& job) -> Outcome {
+        plan.work = [request = *request, positions = *centroids, method, mode, fmin, fmax, minEpochs, spectral, cwt, envelope, computedNetwork](const viz::JobContext& job) -> Outcome {
             Expected<AnalyzeLabelEpochs> courses = analyze_label_epochs(request, [&job](double fraction, const std::string& what) {
                 job.progress(0.9 * fraction, what);
                 return !job.cancelled();
@@ -498,9 +545,11 @@ void AnalyzeCommands::register_results_commands()
                                                     "choose more events, relax the rejection or lower min_epochs"});
             }
             job.progress(0.92, std::format("Connectivity ({}) over {} epochs", method, courses->courses.size()));
-            Expected<AnalyzeConnectivity> computed = analyze_spectral_connectivity(courses->courses, courses->sfreq, method, mode, fmin, fmax, positions);
+            Expected<AnalyzeConnectivity> computed = spectral ? analyze_spectral_connectivity(courses->courses, courses->sfreq, method, mode, fmin, fmax, positions, cwt)
+                                                              : analyze_time_connectivity(courses->courses, courses->sfreq, method, envelope, positions);
             if (!computed) {
-                return std::unexpected(CommandError{"invalid_params", computed.error().what(), {}});
+                const bool wavelets = std::string_view(computed.error().what()).starts_with("At least one of the wavelets");
+                return std::unexpected(CommandError{"invalid_params", computed.error().what(), wavelets ? "use fewer cycles (cwt_n_cycles), higher frequencies or longer epochs (tmin, tmax)" : std::string()});
             }
             const Eigen::MatrixXd weights = computed->network.connectivity_matrix();
             JSONArray pairs;
@@ -518,11 +567,12 @@ void AnalyzeCommands::register_results_commands()
                 freqs.append(f);
             }
             JSONObject result{{"method", method},
-                              {"mode", mode},
+                              {"mode", spectral ? mode : std::string()},
                               {"fmin", fmin},
                               {"fmax", fmax},
                               {"freqs", freqs},
                               {"tapers", computed->tapers},
+                              {"times", computed->times},
                               {"epochs", static_cast<std::int64_t>(courses->courses.size())},
                               {"dropped", courses->dropped},
                               {"labels", labels},
@@ -530,6 +580,19 @@ void AnalyzeCommands::register_results_commands()
                               {"estimate", JSONObject{{"method", request.method}, {"snr", request.snr}, {"pick_ori", request.normal ? "normal" : "none"}}},
                               {"notes", JSONArray::from_string_list(computed->notes)},
                               {"pairs", pairs}};
+            if (spectral && mode == "cwt_morlet") {
+                JSONArray cycles;
+                for (const double n : cwt.n_cycles) {
+                    cycles.append(n);
+                }
+                result.insert("cwt_n_cycles", cycles);
+            }
+            if (!spectral) {
+                result.insert("filter", JSONObject{{"l_freq", fmin}, {"h_freq", fmax}});
+            }
+            if (method == "envelope_correlation") {
+                result.insert("envelope", JSONObject{{"orthogonalize", envelope.orthogonalize ? "pairwise" : "none"}, {"log", envelope.log}, {"absolute", envelope.absolute}});
+            }
             *computedNetwork = std::make_shared<ConnectivityNetwork>(std::move(computed->network));
             return JSONValue(result);
         };

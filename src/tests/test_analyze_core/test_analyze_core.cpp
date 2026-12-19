@@ -1329,35 +1329,119 @@ void test_connectivity_epochs(const std::filesystem::path& dir)
     std::printf("  first epoch's label time courses: largest difference %.3g of %.3g\n", worstCourse, scale);
     CHECK(worstCourse < 1e-4 * scale);
 
-    // Their connectivity, every method in both modes
+    // The largest difference of the edges of a network from mne-connectivity's lower triangle
+    const auto difference = [](const Eigen::MatrixXd& weights, const JSONObject& pairs, bool antisymmetric) {
+        double worst = 0.0;
+        for (const auto& [pair, value] : pairs) {
+            const auto dash = pair.find('-');
+            const Eigen::Index a = std::stoi(pair.substr(0, dash));
+            const Eigen::Index b = std::stoi(pair.substr(dash + 1));
+            // mne-connectivity's entry (a, b) is of seed a and target b; the edge of b and a holds that of seed b,
+            // which for the antisymmetric imaginary coherence has the other sign
+            worst = std::max(worst, std::abs((antisymmetric ? -1.0 : 1.0) * weights(b, a) - value.to_double()));
+        }
+        return worst;
+    };
+
+    // Their connectivity, every method in every mode
     const Expected<Eigen::MatrixX3f> positions = session.label_centroids();
     CHECK(positions.has_value());
     for (const auto& [mode, band] : oracle["bands"].to_object()) {
         const double fmin = band["fmin"].to_double();
         const double fmax = band["fmax"].to_double();
+        AnalyzeCwtParameters cwt;
+        for (const JSONValue& f : band["cwt_freqs"].to_array(JSONArray())) {
+            cwt.freqs.push_back(f.to_double());
+        }
+        cwt.n_cycles = {band["cwt_n_cycles"].to_double(7.0)};
         for (const auto& [method, pairs] : band["methods"].to_object()) {
-            Expected<AnalyzeConnectivity> computed = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, method, mode, fmin, fmax, positions ? *positions : Eigen::MatrixX3f());
+            Expected<AnalyzeConnectivity> computed = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, method, mode, fmin, fmax, positions ? *positions : Eigen::MatrixX3f(), cwt);
             CHECK(computed.has_value());
             if (!computed) {
                 std::fprintf(stderr, "%s %s: %s\n", mode.c_str(), method.c_str(), computed.error().what());
                 continue;
             }
             CHECK(near(computed->freqs.front(), band["freqs"].to_array().at(0).to_double(), 1e-4) && near(computed->freqs.back(), band["freqs"].to_array().at(1).to_double(), 1e-4));
-            const Eigen::MatrixXd weights = computed->network.connectivity_matrix();
-            double worst = 0.0;
-            for (const auto& [pair, value] : pairs.to_object()) {
-                const auto dash = pair.find('-');
-                const Eigen::Index a = std::stoi(pair.substr(0, dash));
-                const Eigen::Index b = std::stoi(pair.substr(dash + 1));
-                // mne-connectivity's entry (a, b) is of seed a and target b; the edge of b and a holds that of seed b,
-                // which for the antisymmetric imaginary coherence has the other sign
-                const double sign = method == "imcoh" ? -1.0 : 1.0;
-                worst = std::max(worst, std::abs(sign * weights(b, a) - value.to_double()));
-            }
-            std::printf("  %-10s %-14s %zu frequencies, %d tapers: largest difference from mne-connectivity %.3g\n", mode.c_str(), method.c_str(), computed->freqs.size(), computed->tapers, worst);
+            const double worst = difference(computed->network.connectivity_matrix(), pairs.to_object(), method == "imcoh");
+            std::printf("  %-10s %-14s %zu frequencies, %d tapers, %d times: largest difference from mne-connectivity %.3g\n", mode.c_str(), method.c_str(), computed->freqs.size(),
+                        computed->tapers, computed->times, worst);
             CHECK(worst < 1e-6);
         }
     }
+    // The wavelets: a number of cycles per frequency, averaged over every time point of the epochs; too long refused
+    const JSONValue cwtBand = oracle["bands"]["cwt_morlet"];
+    AnalyzeCwtParameters perFrequency;
+    for (const JSONValue& f : cwtBand["cwt_freqs"].to_array()) {
+        perFrequency.freqs.push_back(f.to_double());
+    }
+    for (const JSONValue& n : cwtBand["coh_per_freq_cycles"]["cwt_n_cycles"].to_array()) {
+        perFrequency.n_cycles.push_back(n.to_double());
+    }
+    perFrequency.n_cycles.erase(perFrequency.n_cycles.begin());
+    Expected<AnalyzeConnectivity> cycles = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, "coh", "cwt_morlet", 8.0, 13.0, Eigen::MatrixX3f(), perFrequency);
+    CHECK(cycles && cycles->times == cwtBand["times"].to_integer() && cycles->tapers == 0);
+    if (cycles) {
+        const double worst = difference(cycles->network.connectivity_matrix(), cwtBand["coh_per_freq_cycles"]["pairs"].to_object(), false);
+        std::printf("  cwt_morlet coh, cycles per frequency: largest difference from mne-connectivity %.3g\n", worst);
+        CHECK(worst < 1e-6);
+    }
+    Expected<AnalyzeConnectivity> tooLong = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, "coh", "cwt_morlet", 8.0, 13.0, Eigen::MatrixX3f(), AnalyzeCwtParameters{{8.0}, {7.0}});
+    CHECK(!tooLong && std::string_view(tooLong.error().what()).starts_with("At least one of the wavelets"));
+    Expected<AnalyzeConnectivity> aboveNyquist = analyze_spectral_connectivity(epochs->courses, epochs->sfreq, "coh", "cwt_morlet", 8.0, 1000.0, Eigen::MatrixX3f(), AnalyzeCwtParameters{{8.0, 400.0}, {3.0}});
+    CHECK(!aboveNyquist && std::string_view(aboveNyquist.error().what()).contains("Nyquist"));
+    // Time-course methods are not spectral
+    CHECK(!analyze_spectral_connectivity(epochs->courses, epochs->sfreq, "pearson", "multitaper", 8.0, 13.0, Eigen::MatrixX3f()).has_value());
+
+    // The band-passed time courses, as raw.filter(8, 13) before the epochs: the envelope correlation of mne-connectivity,
+    // the Pearson correlation and the peak normalised cross-correlation (numpy and scipy, their closed form)
+    const JSONValue time = oracle["time"];
+    AnalyzeLabelEpochsRequest filtered = *request;
+    filtered.l_freq = time["l_freq"].to_double();
+    filtered.h_freq = time["h_freq"].to_double();
+    Expected<AnalyzeLabelEpochs> band = analyze_label_epochs(filtered);
+    CHECK(band.has_value());
+    if (!band) {
+        std::fprintf(stderr, "analyze_label_epochs, filtered: %s\n", band.error().what());
+        return;
+    }
+    std::printf("band-passed label epochs: %zu kept, %d dropped (MNE-Python %lld, %lld)\n", band->courses.size(), band->dropped, static_cast<long long>(time["epochs"].to_integer()),
+                static_cast<long long>(time["dropped"].to_integer()));
+    CHECK(std::ssize(band->courses) == time["epochs"].to_integer() && band->dropped == time["dropped"].to_integer());
+    double worstBand = 0.0;
+    double bandScale = 0.0;
+    for (std::size_t l = 0; l < labels.size() && !band->courses.empty(); ++l) {
+        const JSONArray want = time["first_epoch"][labels[l]].to_array();
+        const std::array<Eigen::Index, 5> samples{0, 120, 180, 240, 420};
+        for (std::size_t k = 0; k < samples.size(); ++k) {
+            worstBand = std::max(worstBand, std::abs(band->courses.front()(static_cast<Eigen::Index>(l), samples.at(k)) - want.at(k).to_double()));
+            bandScale = std::max(bandScale, std::abs(want.at(k).to_double()));
+        }
+    }
+    std::printf("  first band-passed epoch's label time courses: largest difference %.3g of %.3g\n", worstBand, bandScale);
+    CHECK(worstBand < 1e-4 * bandScale);
+    for (const auto& [key, entry] : time["envelope_correlation"].to_object()) {
+        AnalyzeEnvelopeParameters options;
+        options.orthogonalize = entry["options"]["orthogonalize"].to_string() == "pairwise";
+        options.log = entry["options"]["log"].to_bool(false);
+        options.absolute = entry["options"]["absolute"].to_bool(true);
+        Expected<AnalyzeConnectivity> computed = analyze_time_connectivity(band->courses, band->sfreq, "envelope_correlation", options, positions ? *positions : Eigen::MatrixX3f());
+        CHECK(computed.has_value());
+        if (computed) {
+            const double worst = difference(computed->network.connectivity_matrix(), entry["pairs"].to_object(), false);
+            std::printf("  envelope_correlation %-16s largest difference from mne-connectivity %.3g\n", key.c_str(), worst);
+            CHECK(worst < 1e-6);
+        }
+    }
+    for (const char* method : {"pearson", "xcorr_peak"}) {
+        Expected<AnalyzeConnectivity> computed = analyze_time_connectivity(band->courses, band->sfreq, method, {}, Eigen::MatrixX3f());
+        CHECK(computed.has_value());
+        if (computed) {
+            const double worst = difference(computed->network.connectivity_matrix(), time[method].to_object(), false);
+            std::printf("  %-20s largest difference from numpy/scipy %.3g\n", method, worst);
+            CHECK(worst < 1e-6);
+        }
+    }
+    CHECK(!analyze_time_connectivity({band->courses.front()}, band->sfreq, "pearson", {}, Eigen::MatrixX3f()).has_value());
 
     // Through the command: the network of the labels, at their centroids; too few epochs refused
     const viz::JobStatus made = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"method", "coh"}, {"mode", "multitaper"}, {"fmin", 8.0}, {"fmax", 13.0}});
@@ -1368,6 +1452,15 @@ void test_connectivity_epochs(const std::filesystem::path& dir)
           near(madePairs.at(0)["weight"].to_double(), oracle["bands"]["multitaper"]["methods"]["coh"]["1-0"].to_double(), 1e-6));
     const viz::JobStatus few = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"min_epochs", 100}});
     CHECK(few.state == viz::JobState::Failed && few.error == "invalid_params" && few.error_message.contains("fewer than 100"));
+    // The envelope correlation through the command: the raw data filtered first
+    const viz::JobStatus envelope = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"method", "envelope_correlation"}, {"fmin", 8.0}, {"fmax", 13.0}});
+    CHECK(envelope.state == viz::JobState::Done && envelope.result["epochs"].to_integer() == time["epochs"].to_integer() &&
+          envelope.result["filter"]["l_freq"].to_double() == 8.0 && envelope.result["envelope"]["orthogonalize"].to_string() == "pairwise");
+    const JSONArray envelopePairs = envelope.result["pairs"].to_array(JSONArray());
+    CHECK(!envelopePairs.empty() && near(envelopePairs.at(0)["weight"].to_double(), time["envelope_correlation"]["pairwise"]["pairs"]["1-0"].to_double(), 1e-4));
+    // Wavelets of too many cycles for the epochs: refused, with what to change
+    const viz::JobStatus wavelets = run_job(application, "analyze.connectivity.compute", JSONObject{{"events", JSONArray{1}}, {"mode", "cwt_morlet"}});
+    CHECK(wavelets.state == viz::JobState::Failed && wavelets.error == "invalid_params" && wavelets.error_message.contains("longer than the signal"));
 }
 
 /** A source estimate from files opens with its other hemisphere and peaks on it; the sample data is not needed. */

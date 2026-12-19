@@ -111,7 +111,7 @@ the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
 | Head to MRI transform applied | A `-trans.fif`, an inverse operator or forward solution, or the [Alignment](analyze.mdx#alignment) step; without one what lies in the head stays out and the inspector says why | done |
 | Dipoles, on or off | `analyze.file.open` of a `.dip` or `.bdip`, layer `dipoles`; fitting is the Dipoles step | done |
 | Source space, on or off | `analyze.file.open` of a `-src.fif`, layer `source_space`; the sources of a forward solution are those of its `-src.fif` | done (from `-src.fif`) |
-| Functional connectivity networks with an edge threshold and a colour map | `analyze.connectivity.compute` of the labels over the epochs of the raw data (`mne_connectivity`), `analyze.view.network` (threshold, colour map), layer `network` | done |
+| Functional connectivity networks with an edge threshold and a colour map | `analyze.connectivity.compute` of the labels over the epochs of the raw data (`mne_connectivity`'s spectral methods and envelope correlation; COR and XCOR as `pearson` and `xcorr_peak`), `analyze.view.network` (threshold, colour map), layer `network` | done |
 | Evoked data | `analyze.file.open` of an `-ave.fif`, the **Evoked responses** tile, `analyze.view.condition` | done |
 | MEG and EEG field on the scalp | `analyze.view.field` (`eeg`, `meg_surface` `scalp`), layer `field`; as `mne.make_field_map` | done |
 | Contour lines of the fields | `analyze.view.field` `contours` | done |

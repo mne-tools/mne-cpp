@@ -18,7 +18,14 @@
 #include "analyze_inverse.h"
 
 #include <mne/core/core.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/io/io.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <unsupported/Eigen/FFT>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -26,6 +33,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <format>
 #include <map>
 #include <set>
@@ -43,8 +51,201 @@ namespace
 /** mne_connectivity's names to those of mne_connectivity's C++ peer. */
 const std::map<std::string, std::string, std::less<>>& method_names()
 {
-    static const std::map<std::string, std::string, std::less<>> names{{"coh", "COH"}, {"imcoh", "IMAGCOH"}, {"plv", "PLV"}, {"pli", "PLI"}, {"wpli", "WPLI"}, {"wpli2_debiased", "DSWPLI"}, {"pli2_unbiased", "USPLI"}};
+    static const std::map<std::string, std::string, std::less<>> names{{"coh", "COH"}, {"imcoh", "IMAGCOH"}, {"plv", "PLV"}, {"pli", "PLI"}, {"wpli", "WPLI"}, {"wpli2_debiased", "DSWPLI"}, {"pli2_unbiased", "USPLI"}, {"envelope_correlation", "AEC"}, {"pearson", "COR"}, {"xcorr_peak", "XCOR"}};
     return names;
+}
+
+/** The network of a connectivity matrix: a node per signal at its position, an edge per pair (and signal) a <= b. */
+ConnectivityNetwork network_of(const Eigen::MatrixXd& weights, const std::string& method, double sfreq, const Eigen::MatrixX3f& positions)
+{
+    ConnectivityNetwork network(method);
+    network.set_sampling_frequency(static_cast<float>(sfreq));
+    const auto count = static_cast<int>(weights.rows());
+    network.reserve(static_cast<std::size_t>(count), static_cast<std::size_t>(count) * static_cast<std::size_t>(count));
+    network.set_frame(FIFFV_COORD_MRI);
+    for (int i = 0; i < count; ++i) {
+        network.add_node(positions.rows() == count ? Eigen::Vector3f(positions.row(i).transpose()) : Eigen::Vector3f::Zero());
+    }
+    for (int a = 0; a < count; ++a) {
+        for (int b = a; b < count; ++b) {
+            network.add_edge(NetworkEdge(a, b, Eigen::MatrixXd::Constant(1, 1, weights(a, b))));
+        }
+    }
+    return network;
+}
+
+/** Whether the epochs are at least two, all of the same signals and samples. */
+std::optional<Error> check_epochs(const std::vector<Eigen::MatrixXd>& epochs, std::string_view what)
+{
+    // Of one, the phase locking value and the coherence are 1 by construction and a correlation has no spread
+    if (epochs.size() < 2) {
+        return Error(ErrorCode::InvalidArgument, std::format("{} is computed over epochs, and there is {}", what, epochs.size()));
+    }
+    const Eigen::Index samples = epochs.front().cols();
+    if (std::ranges::any_of(epochs, [&](const Eigen::MatrixXd& e) { return e.cols() != samples || e.rows() != epochs.front().rows(); })) {
+        return Error(ErrorCode::InvalidArgument, "the epochs differ in length or signals");
+    }
+    return std::nullopt;
+}
+
+/**
+ * The wavelet coefficients of each signal of an epoch, as mne.time_frequency.tfr.cwt(epoch, wavelets, use_fft=True,
+ * mode="same"): one matrix per signal, frequencies x samples.
+ */
+std::vector<Eigen::MatrixXcd> morlet_coefficients(const Eigen::MatrixXd& epoch, const std::vector<Eigen::VectorXcd>& wavelets, Eigen::Index nfft)
+{
+    const Eigen::Index samples = epoch.cols();
+    Eigen::FFT<double> fft;
+    std::vector<Eigen::VectorXcd> spectra;
+    spectra.reserve(wavelets.size());
+    for (const Eigen::VectorXcd& wavelet : wavelets) {
+        Eigen::VectorXcd padded = Eigen::VectorXcd::Zero(nfft);
+        padded.head(wavelet.size()) = wavelet;
+        Eigen::VectorXcd spectrum;
+        fft.fwd(spectrum, padded);
+        spectra.push_back(std::move(spectrum));
+    }
+    std::vector<Eigen::MatrixXcd> coefficients;
+    coefficients.reserve(static_cast<std::size_t>(epoch.rows()));
+    for (Eigen::Index s = 0; s < epoch.rows(); ++s) {
+        Eigen::VectorXcd padded = Eigen::VectorXcd::Zero(nfft);
+        padded.head(samples) = epoch.row(s).transpose().cast<std::complex<double>>();
+        Eigen::VectorXcd signal;
+        fft.fwd(signal, padded);
+        Eigen::MatrixXcd rows(std::ssize(wavelets), samples);
+        for (std::size_t f = 0; f < wavelets.size(); ++f) {
+            Eigen::VectorXcd product = signal.cwiseProduct(spectra[f]);
+            Eigen::VectorXcd convolved;
+            fft.inv(convolved, product);
+            // "same": the samples of the epoch, the wavelet centred on each
+            rows.row(static_cast<Eigen::Index>(f)) = convolved.segment((wavelets[f].size() - 1) / 2, samples).transpose();
+        }
+        coefficients.push_back(std::move(rows));
+    }
+    return coefficients;
+}
+
+/**
+ * The connectivity of a pair over the epochs at every frequency and time point, averaged over them, as the estimators
+ * of mne_connectivity.spectral_connectivity_epochs accumulate the cross-spectra x conj(y) of each epoch.
+ */
+double pair_connectivity(const std::vector<std::vector<Eigen::MatrixXcd>>& coefficients, std::size_t a, std::size_t b, const std::string& method)
+{
+    const auto epochs = static_cast<double>(coefficients.size());
+    const Eigen::Index rows = coefficients.front()[a].rows();
+    const Eigen::Index cols = coefficients.front()[a].cols();
+    Eigen::ArrayXXcd csd = Eigen::ArrayXXcd::Zero(rows, cols);
+    Eigen::ArrayXXcd phase = Eigen::ArrayXXcd::Zero(rows, cols);
+    Eigen::ArrayXXd psdA = Eigen::ArrayXXd::Zero(rows, cols);
+    Eigen::ArrayXXd psdB = Eigen::ArrayXXd::Zero(rows, cols);
+    Eigen::ArrayXXd sign = Eigen::ArrayXXd::Zero(rows, cols);
+    Eigen::ArrayXXd imag = Eigen::ArrayXXd::Zero(rows, cols);
+    Eigen::ArrayXXd imagAbs = Eigen::ArrayXXd::Zero(rows, cols);
+    Eigen::ArrayXXd imagSq = Eigen::ArrayXXd::Zero(rows, cols);
+    for (const std::vector<Eigen::MatrixXcd>& epoch : coefficients) {
+        const Eigen::ArrayXXcd x = epoch[a].array();
+        const Eigen::ArrayXXcd y = epoch[b].array();
+        const Eigen::ArrayXXcd xy = x * y.conjugate();
+        csd += xy;
+        phase += xy / xy.abs().cast<std::complex<double>>();
+        psdA += x.abs2();
+        psdB += y.abs2();
+        const Eigen::ArrayXXd im = xy.imag();
+        sign += im.sign();
+        imag += im;
+        imagAbs += im.abs();
+        imagSq += im.square();
+    }
+    Eigen::ArrayXXd con;
+    if (method == "coh") {
+        con = (csd / epochs).abs() / ((psdA / epochs) * (psdB / epochs)).sqrt();
+    } else if (method == "imcoh") {
+        con = (csd / epochs).imag() / ((psdA / epochs) * (psdB / epochs)).sqrt();
+    } else if (method == "plv") {
+        con = (phase / epochs).abs();
+    } else if (method == "pli") {
+        con = (sign / epochs).abs();
+    } else if (method == "pli2_unbiased") {
+        con = (epochs * (sign / epochs).square() - 1.0) / (epochs - 1.0);
+    } else if (method == "wpli") {
+        con = (imagAbs == 0.0).select(0.0, imag.abs() / (imagAbs == 0.0).select(1.0, imagAbs));
+    } else {
+        const Eigen::ArrayXXd denom = imagAbs.square() - imagSq;
+        con = (denom == 0.0).select(0.0, (imag.square() - imagSq) / (denom == 0.0).select(1.0, denom));
+    }
+    return con.mean();
+}
+
+/** Mode "cwt_morlet" of analyze_spectral_connectivity(). */
+Expected<AnalyzeConnectivity> cwt_connectivity(const std::vector<Eigen::MatrixXd>& epochs,
+                                               double sfreq,
+                                               const std::string& method,
+                                               const std::string& name,
+                                               double fmin,
+                                               double fmax,
+                                               const Eigen::MatrixX3f& positions,
+                                               const AnalyzeCwtParameters& cwt)
+{
+    if (cwt.freqs.empty()) {
+        return fail(ErrorCode::InvalidArgument, "define frequencies of interest using cwt_freqs");
+    }
+    if (std::ranges::any_of(cwt.freqs, [&](double f) { return f > sfreq / 2.0; })) {
+        return fail(ErrorCode::InvalidArgument, "entries in cwt_freqs cannot be larger than Nyquist (sfreq / 2)");
+    }
+    if (cwt.n_cycles.size() != 1 && cwt.n_cycles.size() != cwt.freqs.size()) {
+        return fail(ErrorCode::InvalidArgument, "cwt_n_cycles must be float or an array with the same size as cwt_freqs");
+    }
+    // The frequencies of the band, with their cycles, as mne_connectivity's mask
+    AnalyzeConnectivity result;
+    std::vector<double> cycles;
+    for (std::size_t k = 0; k < cwt.freqs.size(); ++k) {
+        if (cwt.freqs[k] >= fmin && cwt.freqs[k] <= fmax) {
+            result.freqs.push_back(cwt.freqs[k]);
+            cycles.push_back(cwt.n_cycles.size() == 1 ? cwt.n_cycles.front() : cwt.n_cycles[k]);
+        }
+    }
+    if (result.freqs.empty()) {
+        return fail(ErrorCode::InvalidArgument, "There are no frequency points between {:.1f}Hz and {:.1f}Hz. Change the band specification (fmin, fmax) or the frequency resolution.", fmin,
+                    fmax);
+    }
+    const Eigen::Index samples = epochs.front().cols();
+    const double duration = static_cast<double>(samples) / sfreq;
+    if (fmin < 5.0 / duration) {
+        result.notes.push_back(std::format("fmin={:.3f} Hz corresponds to {:.3f} < 5 cycles based on the epoch length {:.3f} sec, need at least {:.3f} sec epochs or fmin={:.3f}. "
+                                           "Spectrum estimate will be unreliable.",
+                                           fmin, duration * fmin, duration, 5.0 / fmin, 5.0 / duration));
+    }
+    std::vector<Eigen::VectorXcd> wavelets;
+    Eigen::Index longest = 0;
+    for (std::size_t k = 0; k < result.freqs.size(); ++k) {
+        int half = 0;
+        wavelets.push_back(AverageTFR::morletWavelet(result.freqs[k], sfreq, cycles[k], half, true));
+        longest = std::max(longest, wavelets.back().size());
+    }
+    if (longest > samples) {
+        return fail(ErrorCode::InvalidArgument, "At least one of the wavelets ({} samples) is longer than the signal ({} samples). Use a longer signal or shorter wavelets.", longest,
+                    samples);
+    }
+    Eigen::Index nfft = 1;
+    while (nfft < samples + longest - 1) {
+        nfft *= 2;
+    }
+    std::vector<std::vector<Eigen::MatrixXcd>> coefficients;
+    coefficients.reserve(epochs.size());
+    for (const Eigen::MatrixXd& epoch : epochs) {
+        coefficients.push_back(morlet_coefficients(epoch, wavelets, nfft));
+    }
+    const Eigen::Index signals = epochs.front().rows();
+    Eigen::MatrixXd weights = Eigen::MatrixXd::Zero(signals, signals);
+    for (Eigen::Index a = 0; a < signals; ++a) {
+        for (Eigen::Index b = a; b < signals; ++b) {
+            weights(a, b) = pair_connectivity(coefficients, static_cast<std::size_t>(a), static_cast<std::size_t>(b), method);
+        }
+    }
+    result.tapers = 0;
+    result.times = static_cast<int>(samples);
+    result.network = network_of(weights, name, sfreq, positions);
+    return result;
 }
 
 } // namespace
@@ -86,6 +287,27 @@ Expected<AnalyzeLabelEpochs> mne::analyze_label_epochs(const AnalyzeLabelEpochsR
     Expected<Events> found = Events::find_events(*read, stim);
     if (!found) {
         return std::unexpected(found.error());
+    }
+    // As raw.filter(l_freq, h_freq) before mne.Epochs: the data channels, bad ones too, with MNE-Python's default FIR
+    if (request.l_freq > 0.0 || request.h_freq > 0.0) {
+        if (!step(0.08, std::format("Filtering {:g} to {:g} Hz", request.l_freq, request.h_freq))) {
+            return fail(ErrorCode::Cancelled, "cancelled");
+        }
+        RawFilter band;
+        band.highpass = request.l_freq;
+        band.lowpass = request.h_freq;
+        if (Expected<RawFilterDesign> designed = design_raw_filter(static_cast<double>(read->info.sfreq), band, data.cols()); !designed) {
+            return std::unexpected(designed.error());
+        }
+        const std::vector<int> picks = data_channel_picks(read->info, true);
+        Eigen::MatrixXd block(std::ssize(picks), data.cols());
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
+        }
+        block = filter_raw(block, static_cast<double>(read->info.sfreq), band);
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            data.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
+        }
     }
     // As mne.Epochs(proj=True): the projectors of the recording are applied
     Info info = read->info;
@@ -158,9 +380,29 @@ Expected<AnalyzeLabelEpochs> mne::analyze_label_epochs(const AnalyzeLabelEpochsR
 
 //=============================================================================================================
 
-const std::vector<std::string>& mne::analyze_connectivity_methods()
+const std::vector<std::string>& mne::analyze_spectral_methods()
 {
     static const std::vector<std::string> methods{"coh", "imcoh", "plv", "pli", "wpli", "wpli2_debiased", "pli2_unbiased"};
+    return methods;
+}
+
+//=============================================================================================================
+
+const std::vector<std::string>& mne::analyze_time_methods()
+{
+    static const std::vector<std::string> methods{"envelope_correlation", "pearson", "xcorr_peak"};
+    return methods;
+}
+
+//=============================================================================================================
+
+const std::vector<std::string>& mne::analyze_connectivity_methods()
+{
+    static const std::vector<std::string> methods = [] {
+        std::vector<std::string> all = analyze_spectral_methods();
+        all.insert(all.end(), analyze_time_methods().begin(), analyze_time_methods().end());
+        return all;
+    }();
     return methods;
 }
 
@@ -172,25 +414,26 @@ Expected<AnalyzeConnectivity> mne::analyze_spectral_connectivity(const std::vect
                                                                  const std::string& mode,
                                                                  double fmin,
                                                                  double fmax,
-                                                                 const Eigen::MatrixX3f& positions)
+                                                                 const Eigen::MatrixX3f& positions,
+                                                                 const AnalyzeCwtParameters& cwt)
 {
     const auto name = method_names().find(method);
-    if (name == method_names().end()) {
-        return fail(ErrorCode::InvalidArgument, "unknown connectivity method '{}'", method);
+    if (name == method_names().end() || std::ranges::find(analyze_spectral_methods(), method) == analyze_spectral_methods().end()) {
+        return fail(ErrorCode::InvalidArgument, "unknown spectral connectivity method '{}'", method);
     }
-    if (mode != "multitaper" && mode != "fourier") {
-        return fail(ErrorCode::InvalidArgument, "unknown mode '{}': multitaper or fourier", mode);
+    if (mode != "multitaper" && mode != "fourier" && mode != "cwt_morlet") {
+        return fail(ErrorCode::InvalidArgument, "unknown mode '{}': multitaper, fourier or cwt_morlet", mode);
     }
     // Spectral connectivity is a statistic over trials: of one, PLV and coherence are 1 by construction
-    if (epochs.size() < 2) {
-        return fail(ErrorCode::InvalidArgument, "spectral connectivity is computed over epochs, and there is {}", epochs.size());
+    if (std::optional<Error> bad = check_epochs(epochs, "spectral connectivity")) {
+        return std::unexpected(*bad);
     }
     const Eigen::Index samples = epochs.front().cols();
-    if (std::ranges::any_of(epochs, [&](const Eigen::MatrixXd& e) { return e.cols() != samples || e.rows() != epochs.front().rows(); })) {
-        return fail(ErrorCode::InvalidArgument, "the epochs differ in length or signals");
-    }
     if (!(sfreq > 0.0) || !(fmin < fmax)) {
         return fail(ErrorCode::InvalidArgument, "the band must rise: fmin {:g} Hz, fmax {:g} Hz", fmin, fmax);
+    }
+    if (mode == "cwt_morlet") {
+        return cwt_connectivity(epochs, sfreq, method, name->second, fmin, fmax, positions, cwt);
     }
     // The frequencies of the FFT of an epoch in the band, as scipy.fft.rfftfreq and mne_connectivity's mask
     AnalyzeConnectivity result;
@@ -236,6 +479,45 @@ Expected<AnalyzeConnectivity> mne::analyze_spectral_connectivity(const std::vect
     std::vector<ConnectivityNetwork> networks = compute_connectivity(data);
     if (networks.empty() || networks.front().nodes().empty()) {
         return fail(ErrorCode::InvalidArgument, "mne_connectivity computed no network with the method {}", method);
+    }
+    result.network = std::move(networks.front());
+    return result;
+}
+
+//=============================================================================================================
+
+Expected<AnalyzeConnectivity> mne::analyze_time_connectivity(const std::vector<Eigen::MatrixXd>& epochs,
+                                                             double sfreq,
+                                                             const std::string& method,
+                                                             const AnalyzeEnvelopeParameters& envelope,
+                                                             const Eigen::MatrixX3f& positions)
+{
+    const auto name = method_names().find(method);
+    if (name == method_names().end() || std::ranges::find(analyze_time_methods(), method) == analyze_time_methods().end()) {
+        return fail(ErrorCode::InvalidArgument, "unknown time-course connectivity method '{}'", method);
+    }
+    if (std::optional<Error> bad = check_epochs(epochs, "the connectivity")) {
+        return std::unexpected(*bad);
+    }
+    AnalyzeConnectivity result;
+    result.tapers = 0;
+    if (method == "envelope_correlation") {
+        const Eigen::MatrixXd weights = AmplitudeEnvelopeCorrelation::envelopeCorrelation(epochs, envelope.orthogonalize, envelope.log, envelope.absolute);
+        result.network = network_of(weights, name->second, sfreq, positions);
+        return result;
+    }
+    ConnectivityData data;
+    for (const Eigen::MatrixXd& epoch : epochs) {
+        data.append(epoch);
+    }
+    data.setConnectivityMethods({name->second});
+    data.setSamplingFrequency(static_cast<int>(std::lround(sfreq)));
+    if (positions.rows() == epochs.front().rows()) {
+        data.setNodePositions(PositionSet(positions, FIFFV_COORD_MRI));
+    }
+    std::vector<ConnectivityNetwork> networks = compute_connectivity(data);
+    if (networks.empty() || networks.front().nodes().empty()) {
+        return fail(ErrorCode::InvalidArgument, "no network was computed with the method {}", method);
     }
     result.network = std::move(networks.front());
     return result;

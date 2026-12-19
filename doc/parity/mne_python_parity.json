@@ -6947,7 +6947,10 @@
    "api": [
     "AmplitudeEnvelopeCorrelation"
    ],
-   "differences": "pairwise and orthogonalized AEC; no absolute/log options"
+   "oracles": [
+    "test_connectivity_amplitude_envelope_correlation",
+    "test_analyze_core"
+   ]
   },
   {
    "python": "mne_connectivity.make_signals_in_freq_bands",
@@ -7007,7 +7010,8 @@
    ],
    "oracles": [
     "test_spectral_connectivity",
-    "test_connectivity_directed"
+    "test_connectivity_directed",
+    "test_analyze_core"
    ],
    "differences": "bivariate metrics of all pairs; no indices, multivariate methods (mic, mim, cacoh, gc_tr) or faverage options; Granger causality from a least-squares VAR fit of each pair, not by the state-space method; PartialDirectedCoherence and DirectedTransferFunction have no counterpart in mne-connectivity"
   },
@@ -7020,7 +7024,7 @@
    "api": [
     "AmplitudeEnvelopeCorrelation"
    ],
-   "differences": "pairwise orthogonalization inside the orthogonalized AEC; no symmetric multivariate orthogonalization"
+   "differences": "pairwise orthogonalization inside the envelope correlation; no symmetric multivariate orthogonalization"
   },
   {
    "python": "mne_connectivity.vector_auto_regression",
