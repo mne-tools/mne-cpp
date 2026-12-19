@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 388,
+      "units": 389,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -5153,6 +5153,14 @@
         "tokens": 0,
         "by_category": {},
         "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_ui_effect_sweep": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 0,
         "qt_files": 0,
         "qt_test": false,
         "modules": []

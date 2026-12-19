@@ -172,6 +172,14 @@ Sets the workflow steps.
 
 ---
 
+### steps()
+
+**Returns:**
+
+- *const std::vector&lt; [WorkflowStep](/docs/api/viz/workflow-step) &gt; &* — The workflow steps in order.
+
+---
+
 ### set_health(indicators)
 
 Sets the health chips.
@@ -411,6 +419,14 @@ Collapses or opens the side panel; a collapsed panel keeps its content and opens
 
 ---
 
+### side_panel_client()
+
+**Returns:**
+
+- *[RenderSurfaceClient](/docs/api/viz/render-surface-client) ** — The content of the side panel the application shows; nullptr for none.
+
+---
+
 ### mark_panel_menu_items(menus)
 
 Gives the View menu's entries of the panels (the commands ui.sidebar.toggle and ui.inspector.toggle, or the commands of their toggles in the title bar, panel.side_panel and panel.inspector) the check mark of their panel, as the toggles in the title bar show it; the side panel's entry is disabled while the step shows none.
@@ -508,6 +524,14 @@ Closes a toast.
 **Returns:**
 
 - *std::vector&lt; std::string &gt;* — Ids of the shown toasts, oldest first.
+
+---
+
+### toast_titles()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The titles of the shown toasts, oldest first: a toast that replaces one of the same id says something new.
 
 ---
 
@@ -628,6 +652,19 @@ for headless rendering.
 **Returns:**
 
 - *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — Where the control was drawn last, for tests and automation.
+
+---
+
+### child_rect(key)
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  A child: "workspace", "side" (the side panel's content) or "section:&lt;id&gt;" (an inspector section's client), or "inspector": the inspector's scrolled area below its heading.
+
+**Returns:**
+
+- *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — The part of it shown, an inspector section's clipped to the inspector; none if it is not shown.
 
 ---
 

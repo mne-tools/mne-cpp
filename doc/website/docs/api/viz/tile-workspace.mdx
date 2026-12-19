@@ -416,6 +416,21 @@ Closes a tile as its close button does.
 
 ---
 
+### use_control(region)
+
+Uses a control of a tile as a click does, for automation (ui.controls.set): a quick control ("qc:&lt;tile&gt;:&lt;control&gt;", a stepper's "...:dec" or "...:inc", a choice's "...:opt:&lt;index&gt;"), a view kind ("tile:&lt;tile&gt;:kind:&lt;index&gt;") or an entry of the tile's overflow menu ("menu:&lt;tile&gt;:&lt;entry&gt;").
+
+**Parameters:**
+
+- **region** : *const std::string &*
+  The control.
+
+**Returns:**
+
+- *bool* — Whether the tile has the control and it is enabled.
+
+---
+
 ### arrangement()
 
 **Returns:**

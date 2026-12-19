@@ -1006,11 +1006,11 @@
    "area": "io",
    "status": "partial",
    "commands": [
-    "mne_analyze:analyze.file.inspect"
+    "mne_analyze:analyze.file.contents"
    ],
    "api": [],
    "oracles": [],
-   "differences": "the file inspector reports the kind of every file MNE Analyze opens; no function returns it",
+   "differences": "the File contents tile reports the kind of every file MNE Analyze opens; no function returns it",
    "note": "",
    "view": "",
    "reason": "",
@@ -1473,7 +1473,7 @@
    "area": "info",
    "status": "parity",
    "commands": [
-    "mne_analyze:analyze.file.inspect",
+    "mne_analyze:analyze.file.contents",
     "mne_browse:browse.info",
     "cli:mne_show_fiff"
    ],

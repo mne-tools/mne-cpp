@@ -226,7 +226,7 @@ device->close();
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 842"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 848"
     const SampleStream stream = device->stream(i);
     const auto streamInfo = stream.info();
     if (streamInfo->direction != StreamDirection::Input || is_complex(streamInfo->format) || streamInfo->sfreq <= 0.0) {

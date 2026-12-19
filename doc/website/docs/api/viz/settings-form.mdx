@@ -500,7 +500,7 @@ Changes the emphasis of an [`Info`](/docs/api/core/info) field.
 
 ---
 
-### set_enabled(key, enabled)
+### set_enabled(key, enabled, reason)
 
 Enables or disables a field, e.g.
 
@@ -513,6 +513,22 @@ a device control that is not available in the device's state.
 
 - **enabled** : *bool*
   Whether the field takes input; enabled_if must hold as well.
+
+- **reason** : *const std::string &*
+  While disabled: why and what makes it available, shown under the field; empty for none.
+
+---
+
+### disabled_reason(key)
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  Field key.
+
+**Returns:**
+
+- *std::string* — Why the field takes no input now, as the person reads it under the field: its reason while it is disabled, else for an unmet enabled_if the switch it needs (Needs "Filter" on); empty while it is enabled or no reason is known.
 
 ---
 

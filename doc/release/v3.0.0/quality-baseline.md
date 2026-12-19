@@ -5,7 +5,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 387 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python | **open** |
+| G1 | Every registered test runs in CI | 388 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python, test_ui_effect_sweep; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python, test_ui_effect_sweep; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_io_annotations_python, test_io_edf_python, test_ui_effect_sweep | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 92.41% (0 lines short) | met |
@@ -16,7 +16,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G3 | Eligible APIs have an executable example | 100.0% of 650; 706 snippets | met |
 | G3 | Exported API is registered | 0 exported classes unregistered | met |
 | G4 | Documentation images generated in CI | 118 referenced, 0 without producer, placeholders in 0 workflows | met |
-| G4 | Visual regression compares to goldens | 5 golden comparisons | met |
+| G4 | Visual regression compares to goldens | 2 golden comparisons | met |
 | G5 | Zero compiler warnings | enforced by -Werror on every matrix entry | met |
 | G5 | Debt metrics ratcheted | null_macro 0, typedef_struct 0, c_style_cast 0, raw_new 0, raw_delete 0, console_io 0, numeric_define 0, qt_new_unparented 0 | baseline recorded |
 | G6 | Pinned reference environment | MNE-Python 1.13.2; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |

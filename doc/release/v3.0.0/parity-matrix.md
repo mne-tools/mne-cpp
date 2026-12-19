@@ -80,7 +80,7 @@ Readers of the recording formats, FIFF measurement info and exports.
 | `mne.io.show_fiff` | partial | `cli:mne_show_fiff` | — |  |
 | `mne.io.write_fiducials` | partial | `mne_analyze:analyze.coreg.fiducials.save`; `write_dig()` | — |  |
 | `mne.io.write_info` | partial | `FIFFStream::write_info_base` | — | differs: writes the info block of a FIFF stream; no stand-alone -info.fif writer |
-| `mne.what` | partial | `mne_analyze:analyze.file.inspect` | — | differs: the file inspector reports the kind of every file MNE Analyze opens; no function returns it |
+| `mne.what` | partial | `mne_analyze:analyze.file.contents` | — | differs: the File contents tile reports the kind of every file MNE Analyze opens; no function returns it |
 | `mne.concatenate_raws` | missing | — | — | no API joins recordings end to end |
 | `mne.export.export_evokeds` | missing | — | — |  |
 | `mne.export.export_evokeds_mff` | missing | — | — | EGI-MFF evoked export not ported |
@@ -123,7 +123,7 @@ Measurement info, channel picks and types, montages, digitization and layouts.
 
 | MNE-Python | Status | MNE-CPP | Oracle | Remarks |
 |---|---|---|---|---|
-| `mne.Info` | parity | `mne_analyze:analyze.file.inspect`, `mne_browse:browse.info`, `cli:mne_show_fiff`; `Info` | `test_core_info` |  |
+| `mne.Info` | parity | `mne_analyze:analyze.file.contents`, `mne_browse:browse.info`, `cli:mne_show_fiff`; `Info` | `test_core_info` |  |
 | `mne.Info.get_channel_types` | parity | `InfoBase::channel_type` | `test_core_info`, `test_fiff_core_python` |  |
 | `mne.Info.rename_channels` | parity | `cli:mne_rename_channels`; `Info::rename_channels` | `test_dsp_preprocessing_python` |  |
 | `mne.Info.set_channel_types` | parity | `Info::set_channel_types` | `test_dsp_preprocessing_python` |  |

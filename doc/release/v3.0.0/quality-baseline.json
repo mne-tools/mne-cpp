@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 387,
+      "registered": 388,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -36,7 +36,8 @@
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
           "test_io_annotations_python",
-          "test_io_edf_python"
+          "test_io_edf_python",
+          "test_ui_effect_sweep"
         ],
         "ubuntu-24.04": [
           "test_browse_scrolling",
@@ -44,7 +45,8 @@
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
           "test_io_annotations_python",
-          "test_io_edf_python"
+          "test_io_edf_python",
+          "test_ui_effect_sweep"
         ],
         "windows-2025-vs2026": [
           "test_browse_scrolling",
@@ -52,7 +54,8 @@
           "test_dsp_filter_design",
           "test_engine_covariance_stream_python",
           "test_io_annotations_python",
-          "test_io_edf_python"
+          "test_io_edf_python",
+          "test_ui_effect_sweep"
         ]
       },
       "ci_failures": 0,
@@ -88,7 +91,7 @@
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
-      "golden_comparisons": 5
+      "golden_comparisons": 2
     },
     "G5_maintainability": {
       "compiler_warnings": 0,

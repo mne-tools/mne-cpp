@@ -330,6 +330,27 @@ Takes a command of the shell: "arrange.reset" resets the step; the other "arrang
 
 ---
 
+### add_tile_menu(menus)
+
+Adds View › Tiles to a window's menus: every tile of the current step, then every other tile that is shown, checked while it is shown; choosing one shows or hides it ("arrange.tile.&lt;id&gt;", as the layout popover), so a hidden tile comes back with one click.
+
+An undocked tile is checked; its window docks it.
+
+**Parameters:**
+
+- **menus** : *std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The window's menus with a top-level "View" menu; without one nothing is added.
+
+---
+
+### tile_menu_state()
+
+**Returns:**
+
+- *std::size_t* — What View › Tiles shows, as a value that changes with it (`add_tile_menu()`).
+
+---
+
 ## Example
 
 - Start here: [ex_viz_application](../../examples/viz/ex_viz_application.mdx) — A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.

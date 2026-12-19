@@ -202,6 +202,31 @@ Describes what lies under the pointer, for a host that shows tooltips.
 
 ---
 
+### settings_form()
+
+**Returns:**
+
+- *[SettingsForm](/docs/api/viz/settings-form) ** — The form of generated controls the client shows (a [`FormView`](/docs/api/viz/form-view), a [`PanelView`](/docs/api/viz/panel-view)), so ui.controls.list and ui.controls.set reach its fields as the person does; nullptr for none (the default).
+
+---
+
+### preferred_height(width)
+
+The height the client's content takes at a width, for an owner that lays it out at its full height, e.g.
+
+an inspector section, which has a fixed layout and does not scroll by itself.
+
+**Parameters:**
+
+- **width** : *double*
+  The width it is given, in logical units.
+
+**Returns:**
+
+- *double* — The height in logical units; 0 if the client takes the height it is given (the default).
+
+---
+
 ### frame(target)
 
 Describes the next frame.
