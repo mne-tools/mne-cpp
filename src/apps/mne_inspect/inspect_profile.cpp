@@ -116,7 +116,8 @@ viz::ApplicationDescription mne::inspect_application_description()
     description.title = "MNE Inspect";
     description.version = "3.0.0";
     description.summary = "  The quick viewer of every file MNE reads, beside MNE Analyze: opens raw data, evoked responses, estimates, MRI, surfaces,\n"
-                          "  BEM, transforms, forward and inverse solutions at once, writes nothing, and hands them over to MNE Analyze or MNE Browse.\n";
+                          "  BEM, transforms, forward and inverse solutions at once, and hands them over to MNE Analyze or MNE Browse. It writes nothing\n"
+                          "  into the data: a library's flags, stars and notes are kept in the user's settings.\n";
     description.icon_png = inspect_icon_png();
     description.project_argument = "file";
     description.project_help = "open these files (any kind MNE reads) and FreeSurfer subject folders, side by side";
@@ -147,9 +148,9 @@ AnalyzeWindowProfile mne::inspect_window_profile()
 
 std::optional<CommandError> mne::inspect_admission(const CommandEntry& entry)
 {
-    // The one permission to write: the library's sidecar of flags, stars and notes, by these commands only
-    const bool sidecar = std::ranges::find(InspectLibraryCommands::kSidecarWriters, entry.id) != InspectLibraryCommands::kSidecarWriters.end();
-    const std::uint32_t allowed = sidecar ? (kViewerEffects | EffectWriteFile) : kViewerEffects;
+    // The one permission to write: the library's flags, stars and notes in the user's settings, by these commands only
+    const bool annotating = std::ranges::find(InspectLibraryCommands::kAnnotationWriters, entry.id) != InspectLibraryCommands::kAnnotationWriters.end();
+    const std::uint32_t allowed = annotating ? (kViewerEffects | EffectWriteFile) : kViewerEffects;
     if ((entry.effects & ~allowed) != 0U) {
         return CommandError{"read_only",
                             std::format("MNE Inspect only views files: '{}' {}", entry.id, effects_text(entry.effects & ~kViewerEffects)),

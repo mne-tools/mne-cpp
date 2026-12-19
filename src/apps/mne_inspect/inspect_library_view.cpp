@@ -54,30 +54,31 @@ constexpr double kBar = 38.0;
 /** A card of the grid: its width at least, the gap, the height of its text below the preview. */
 constexpr double kCardWidth = 214.0;
 constexpr double kGap = 12.0;
-constexpr double kCardText = 58.0;
+constexpr double kCardText = 74.0;
 
 /** A row of the list. */
 constexpr double kRow = 26.0;
 
-/** The columns of the list: title, field of listed_entry-like values and width. */
+/** The columns of the list after the file: title, width and the order they give way in a narrow window (0 never). */
 struct Column
 {
     const char* title;
     double width;
+    int drop;
 };
-constexpr std::array<Column, 13> kColumns{{{"", 22.0},
-                                           {"Rating", 70.0},
-                                           {"Subject", 64.0},
-                                           {"Session", 64.0},
-                                           {"Task", 80.0},
-                                           {"Run", 40.0},
-                                           {"Type", 52.0},
-                                           {"Duration", 70.0},
-                                           {"Channels", 70.0},
-                                           {"Bads", 48.0},
-                                           {"Rate", 72.0},
-                                           {"Line", 52.0},
-                                           {"Events", 56.0}}};
+constexpr std::array<Column, 13> kColumns{{{"", 22.0, 0},
+                                           {"Rating", 70.0, 0},
+                                           {"Subject", 64.0, 6},
+                                           {"Session", 64.0, 3},
+                                           {"Task", 80.0, 5},
+                                           {"Run", 40.0, 4},
+                                           {"Kind", 112.0, 0},
+                                           {"Duration", 80.0, 7},
+                                           {"Channels", 80.0, 0},
+                                           {"Bads", 48.0, 0},
+                                           {"Rate", 80.0, 0},
+                                           {"Line", 52.0, 1},
+                                           {"Events", 64.0, 2}}};
 
 /** @return A number with its unit, or a dash. */
 std::string number_text(const std::optional<double>& value, std::string_view unit, int decimals = 1)
@@ -294,11 +295,17 @@ void InspectLibraryFigure::draw_bar(Canvas& canvas, const TextMetrics& metrics) 
     const std::string name = library.name() + (library.bids() ? "  BIDS" : "");
     const double nameWidth = std::min(painter.text_width(title, name), m_width * 0.35);
     painter.text(Rect{34.0, 0.0, nameWidth + 2.0, kBar}, name, title, m_theme.text);
-    const std::string count = std::format("{} of {} file{}", m_library.listed().size(), library.items().size(), library.items().size() == 1 ? "" : "s");
+    std::string count = std::format("{} of {} file{}", m_library.listed().size(), library.items().size(), library.items().size() == 1 ? "" : "s");
+    // The metadata being read: how far, until the job ends (cancelled from the jobs of the window)
+    const JSONValue scan = m_library.scan_json();
+    if (!scan.is_null()) {
+        count += std::format("{}reading metadata {} of {}", kDot, scan["read"].to_integer(), scan["total"].to_integer());
+    }
     double x = 34.0 + nameWidth + 12.0;
     const Font small = m_theme.font(m_theme.small_font_size);
-    painter.text(Rect{x, 0.0, 120.0, kBar}, count, small, m_theme.muted_text);
-    x += painter.text_width(small, count) + 10.0;
+    const double countWidth = painter.text_width(small, count);
+    painter.text(Rect{x, 0.0, countWidth + 2.0, kBar}, count, small, scan.is_null() ? m_theme.muted_text : m_theme.accent_foreground);
+    x += countWidth + 10.0;
     // The filters set, as chips
     const JSONObject filter = m_library.filter().to_json();
     for (const auto& member : filter) {
@@ -374,6 +381,10 @@ void InspectLibraryFigure::draw_card(Canvas& canvas, const TextMetrics& metrics,
     double y = preview.y + preview.height + 6.0;
     painter.text(Rect{card.x + 8.0, y, card.width - 16.0, 18.0}, item.title(), m_theme.font(m_theme.font_size, true), m_theme.text);
     y += 18.0;
+    // Files of the same name in different folders tell apart by theirs
+    painter.text(Rect{card.x + 8.0, y, card.width - 16.0, 16.0}, item.folder().empty() ? std::string("/") : item.folder() + "/", m_theme.font(m_theme.small_font_size),
+                 m_theme.subtle_text);
+    y += 16.0;
     std::string what = item.datatype.empty() ? std::string(analyze_file_kind_label(item.kind)) : to_lower(item.datatype);
     if (item.info.sfreq) {
         what += std::string(kDot) + number_text(item.info.sfreq, " Hz", 0);
@@ -446,7 +457,18 @@ void InspectLibraryFigure::draw_preview(Canvas& canvas, const InspectLibraryItem
 void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics) const
 {
     const ChromePainter painter(canvas, m_theme, metrics);
-    const double fixed = std::accumulate(kColumns.begin(), kColumns.end(), 0.0, [](double sum, const Column& column) { return sum + column.width; });
+    // The columns that fit beside a file name of 220 pixels: the least needed give way first
+    std::array<bool, kColumns.size()> shown{};
+    shown.fill(true);
+    double fixed = std::accumulate(kColumns.begin(), kColumns.end(), 0.0, [](double sum, const Column& column) { return sum + column.width; });
+    for (int drop = 1; fixed + 220.0 + 2.0 * kGap > m_width && drop <= 7; ++drop) {
+        for (std::size_t c = 0; c < kColumns.size(); ++c) {
+            if (kColumns[c].drop == drop) {
+                shown[c] = false;
+                fixed -= kColumns[c].width;
+            }
+        }
+    }
     const double titleWidth = std::max(160.0, m_width - 2.0 * kGap - fixed);
     double y = kBar;
     // The header
@@ -458,12 +480,17 @@ void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics)
         x += width;
     };
     cell("FILE", titleWidth, header, m_theme.muted_text);
-    for (const Column& column : kColumns) {
-        cell(upper_of(column.title), column.width, header, m_theme.muted_text);
+    for (std::size_t c = 0; c < kColumns.size(); ++c) {
+        if (shown[c]) {
+            cell(upper_of(kColumns[c].title), kColumns[c].width, header, m_theme.muted_text, c >= 7 ? Align::Right | Align::VCenter : Align::Left | Align::VCenter);
+        }
     }
     y += kRow;
     const Font body = m_theme.font(m_theme.small_font_size);
     const Font mono = m_theme.mono_font(m_theme.caption_font_size);
+    const auto dash = [](const std::string& text) {
+        return text.empty() ? std::string("\xE2\x80\x94") : text;
+    };
     for (const InspectLibraryItem* item : m_library.listed()) {
         const Rect row{0.0, y, m_width, kRow};
         const bool selected = m_library.selected() == item->id;
@@ -474,27 +501,36 @@ void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics)
         m_hits.push_back(Hit{row, "select", item->id, 0});
         const InspectAnnotation annotation = m_library.library()->annotations().of(item->id);
         x = kGap;
-        cell(item->title(), titleWidth, body, m_theme.text);
+        // The file with its folder, so that files of the same name tell apart
+        cell(item->bids || item->folder().empty() ? item->title() : item->folder() + "/" + item->title(), titleWidth, body, m_theme.text);
         const Rect flag{x + 3.0, y + 5.0, 16.0, 16.0};
         painter.icon(Icon::Flag, Rect{flag.x, flag.y + 1.0, 14.0, 14.0}, flag_color(m_theme, annotation.flag));
         m_hits.push_back(Hit{flag, "flag", item->id, static_cast<int>(annotation.flag)});
         x += kColumns[0].width;
         draw_stars(canvas, item->id, annotation.rating, Point{x + 2.0, y + kRow / 2.0}, 5.0, true);
         x += kColumns[1].width;
-        const auto dash = [](const std::string& text) {
-            return text.empty() ? std::string("\xE2\x80\x94") : text;
-        };
-        cell(dash(item->subject), kColumns[2].width, mono, m_theme.text);
-        cell(dash(item->session), kColumns[3].width, mono, m_theme.text);
-        cell(dash(item->task), kColumns[4].width, body, m_theme.text);
-        cell(dash(item->run), kColumns[5].width, mono, m_theme.text);
-        cell(item->datatype.empty() ? std::string(analyze_file_kind_name(item->kind)) : item->datatype, kColumns[6].width, body, m_theme.text);
-        cell(number_text(item->info.duration, " s"), kColumns[7].width, mono, m_theme.text, Align::Right | Align::VCenter);
-        cell(item->info.channel_types.empty() ? std::string("\xE2\x80\x94") : std::to_string(item->info.channel_count()), kColumns[8].width, mono, m_theme.text, Align::Right | Align::VCenter);
-        cell(std::to_string(item->info.bads.size()), kColumns[9].width, mono, item->info.bads.empty() ? m_theme.muted_text : m_theme.warning, Align::Right | Align::VCenter);
-        cell(number_text(item->info.sfreq, " Hz", 0), kColumns[10].width, mono, m_theme.text, Align::Right | Align::VCenter);
-        cell(number_text(item->info.line_freq, "", 0), kColumns[11].width, mono, m_theme.text, Align::Right | Align::VCenter);
-        cell(item->info.events ? std::to_string(*item->info.events) : std::string("\xE2\x80\x94"), kColumns[12].width, mono, m_theme.text, Align::Right | Align::VCenter);
+        const Align right = Align::Right | Align::VCenter;
+        const std::array<std::string, kColumns.size()> values{std::string(),
+                                                              std::string(),
+                                                              dash(item->subject),
+                                                              dash(item->session),
+                                                              dash(item->task),
+                                                              dash(item->run),
+                                                              item->datatype.empty() ? std::string(analyze_file_kind_label(item->kind)) : item->datatype,
+                                                              number_text(item->info.duration, " s"),
+                                                              item->info.channel_types.empty() ? std::string("\xE2\x80\x94") : std::to_string(item->info.channel_count()),
+                                                              std::to_string(item->info.bads.size()),
+                                                              number_text(item->info.sfreq, " Hz", 0),
+                                                              number_text(item->info.line_freq, "", 0),
+                                                              item->info.events ? std::to_string(*item->info.events) : std::string("\xE2\x80\x94")};
+        for (std::size_t c = 2; c < kColumns.size(); ++c) {
+            if (!shown[c]) {
+                continue;
+            }
+            const bool text = c == 4 || c == 6;
+            const Color color = c == 9 ? (item->info.bads.empty() ? m_theme.muted_text : m_theme.warning) : m_theme.text;
+            cell(values[c], kColumns[c].width, text ? body : mono, color, c >= 7 ? right : Align::Left | Align::VCenter);
+        }
         y += kRow;
     }
 }
@@ -792,7 +828,8 @@ std::vector<PresetCard> InspectLibraryView::welcome_cards() const
 
 std::vector<RailEntry> InspectLibraryView::rail_entries() const
 {
-    const int listed = m_library.library() != nullptr ? static_cast<int>(std::min<std::size_t>(m_library.listed().size(), 99)) : 0;
+    // The shell writes 99+ for more
+    const int listed = m_library.library() != nullptr ? static_cast<int>(m_library.listed().size()) : 0;
     return {RailEntry{"library", Icon::Filter, "Filters", listed, false}};
 }
 
@@ -835,35 +872,56 @@ std::vector<InspectorSection> InspectLibraryView::inspector_sections()
     entity("Acquisition", item->acquisition);
     entity("Run", item->run);
     entity("Datatype", item->datatype);
-    if (item->kind == AnalyzeFileKind::Raw) {
+    if (!item->folder().empty()) {
+        section.rows.push_back(row_of("Folder", item->folder(), StatusSeverity::Neutral, false));
+    }
+    if (!item->read) {
+        section.rows.push_back(row_of("Metadata", "being read\xE2\x80\xA6", StatusSeverity::Info, false));
+    }
+    // The measurement of every kind that has one (raw data, evoked responses, epochs, spectra, ...)
+    const bool measurement = info.sfreq || !info.channel_types.empty();
+    if (measurement) {
         section.rows.push_back(row_of("Sampling rate", number_text(info.sfreq, " Hz", 2)));
-        section.rows.push_back(row_of("Line frequency", number_text(info.line_freq, " Hz", 0)));
+        if (info.line_freq) {
+            section.rows.push_back(row_of("Line frequency", number_text(info.line_freq, " Hz", 0)));
+        }
         section.rows.push_back(row_of("Duration", number_text(info.duration, " s", 3)));
         section.rows.push_back(row_of("Channels", info.channel_types.empty() ? std::string("\xE2\x80\x94") : std::to_string(info.channel_count())));
         for (const auto& [type, count] : info.channel_types) {
             section.rows.push_back(row_of(std::format("  {}", type), std::to_string(count)));
         }
+    }
+    if (measurement || !info.bads.empty()) {
         section.rows.push_back(row_of("Bad channels", info.bads.empty() ? std::string("none") : std::format("{}: {}", info.bads.size(), join(info.bads, ", ")),
                                       info.bads.empty() ? StatusSeverity::Positive : StatusSeverity::Warning, false));
+    }
+    if (item->kind == AnalyzeFileKind::Raw || info.events) {
         section.rows.push_back(row_of("Events", info.events ? std::to_string(*info.events) : std::string("unknown")));
+    }
+    if (measurement) {
         section.rows.push_back(row_of("Digitization", info.digitized ? (*info.digitized ? "present" : "none") : "unknown", info.digitized.value_or(false) ? StatusSeverity::Positive : StatusSeverity::Neutral,
                                       false));
-        if (!info.acq_time.empty()) {
-            section.rows.push_back(row_of("Acquired", info.acq_time));
-        }
+    }
+    if (!info.acq_time.empty()) {
+        section.rows.push_back(row_of("Acquired", info.acq_time));
+    }
+    // What the kind tells beside: conditions and their averages, epochs, sources, ...
+    for (const auto& [label, value] : info.facts) {
+        section.rows.push_back(row_of(label, value, StatusSeverity::Neutral, false));
+    }
+    if (!info.source.empty()) {
         std::set<std::string> sources;
         for (const auto& [field, from] : info.source) {
             sources.insert(from);
         }
-        section.rows.push_back(row_of("Metadata from", sources.empty() ? std::string("\xE2\x80\x94") : join(std::vector<std::string>(sources.begin(), sources.end()), " and "),
-                                      StatusSeverity::Neutral, false));
+        section.rows.push_back(row_of("Metadata from", join(std::vector<std::string>(sources.begin(), sources.end()), " and "), StatusSeverity::Neutral, false));
     }
     section.rows.push_back(row_of("Size", std::format("{:.1f} MB", static_cast<double>(item->size) / 1.0e6)));
     if (!item->error.empty()) {
         section.rows.push_back(row_of("Header", item->error, StatusSeverity::Negative, false));
     }
     sections.push_back(std::move(section));
-    // Flag, stars and note, kept in the library's sidecar
+    // Flag, stars and note, kept in the user's settings
     if (m_annotated != item->id || !m_annotationForm) {
         build_annotation_form();
     }
@@ -977,6 +1035,12 @@ void InspectLibraryView::on_change(InspectLibrarySession::Change change)
         case InspectLibrarySession::Change::Annotated:
             m_annotated.clear();
             m_figure->refresh();
+            break;
+        case InspectLibrarySession::Change::Read:
+            m_figure->refresh();
+            if (m_library.compared()) {
+                m_compare->refresh();
+            }
             break;
         case InspectLibrarySession::Change::Selected:
         case InspectLibrarySession::Change::Layout:
@@ -1178,7 +1242,7 @@ void InspectLibraryView::build_annotation_form()
     note.commit = SettingField::Commit::WhenFinished;
     note.persistent = false;
     m_annotationForm->add(std::move(note));
-    m_annotationForm->add_info("sidecar", "Kept in", std::string(InspectAnnotations::kFileName) + " of the library");
+    m_annotationForm->add_info("kept", "Kept in", "your settings, not in the library");
     m_annotationForm->add_listener([this, id](const std::string& key, const std::optional<SettingValue>& value) {
         if (!value) {
             return;

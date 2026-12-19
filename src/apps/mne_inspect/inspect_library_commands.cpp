@@ -27,8 +27,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <format>
+#include <memory>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -43,7 +47,7 @@ using namespace mne;
 namespace
 {
 
-/** At most this many files are listed in the result of inspect.library.list. */
+/** At most this many files are listed in the result of inspect.library.list, unless its limit says otherwise. */
 constexpr std::size_t kListedInResult = 500;
 
 /** @return The schema of the parameter naming a file of the library. */
@@ -57,6 +61,7 @@ JSONObject listed_entry(const InspectLibraryItem& item, const InspectAnnotation&
 {
     JSONObject entry{{"id", item.id},
                      {"title", item.title()},
+                     {"folder", item.folder()},
                      {"kind", std::string(analyze_file_kind_name(item.kind))},
                      {"subject", item.subject},
                      {"session", item.session},
@@ -66,6 +71,7 @@ JSONObject listed_entry(const InspectLibraryItem& item, const InspectAnnotation&
                      {"sfreq", item.info.sfreq ? JSONValue(*item.info.sfreq) : JSONValue(nullptr)},
                      {"channels", item.info.channel_types.empty() ? JSONValue(nullptr) : JSONValue(item.info.channel_count())},
                      {"bads", static_cast<std::int64_t>(item.info.bads.size())},
+                     {"read", item.read},
                      {"flag", std::string(inspect_flag_name(annotation.flag))},
                      {"rating", annotation.rating}};
     return entry;
@@ -149,6 +155,10 @@ void InspectLibrarySession::show(std::optional<InspectLibrary> library)
     m_previews->clear();
     m_ready.clear();
     m_library = std::move(library);
+    ++m_generation;
+    m_scanJob.clear();
+    m_scanRead = 0;
+    m_scanTotal = 0;
     m_filter = {};
     m_selected.clear();
     m_compared.reset();
@@ -205,6 +215,52 @@ void InspectLibrarySession::annotated()
 {
     relist();
     notify(Change::Annotated);
+}
+
+//=============================================================================================================
+
+void InspectLibrarySession::begin_scan(std::string job, std::size_t total)
+{
+    m_scanJob = std::move(job);
+    m_scanRead = 0;
+    m_scanTotal = total;
+    notify(Change::Read);
+}
+
+//=============================================================================================================
+
+void InspectLibrarySession::take_metadata(std::uint64_t generation, const std::vector<InspectLibraryItem>& items)
+{
+    if (generation != m_generation || !m_library || items.empty()) {
+        return;
+    }
+    for (const InspectLibraryItem& item : items) {
+        m_library->update(item);
+    }
+    m_scanRead += items.size();
+    relist();
+    notify(Change::Read);
+}
+
+//=============================================================================================================
+
+void InspectLibrarySession::end_scan(std::uint64_t generation)
+{
+    if (generation != m_generation || m_scanJob.empty()) {
+        return;
+    }
+    m_scanJob.clear();
+    notify(Change::Read);
+}
+
+//=============================================================================================================
+
+JSONValue InspectLibrarySession::scan_json() const
+{
+    if (m_scanJob.empty()) {
+        return JSONValue(nullptr);
+    }
+    return JSONObject{{"job", m_scanJob}, {"read", static_cast<std::int64_t>(m_scanRead)}, {"total", static_cast<std::int64_t>(m_scanTotal)}};
 }
 
 //=============================================================================================================
@@ -279,6 +335,8 @@ JSONObject InspectLibrarySession::to_json() const
                       {"compared", std::move(compared)},
                       {"layout", m_listMode ? "list" : "grid"},
                       {"previews", preview_counts()},
+                      {"scan", scan_json()},
+                      {"unread", static_cast<std::int64_t>(std::ranges::count_if(m_library->items(), [](const InspectLibraryItem& item) { return !item.read; }))},
                       {"annotated", static_cast<std::int64_t>(m_library->annotations().items().size())}};
 }
 
@@ -307,8 +365,19 @@ InspectLibraryCommands::InspectLibraryCommands(viz::Application& application, In
 , m_library(library)
 {
     register_browsing();
+    register_scan();
     register_annotations();
     register_previews();
+}
+
+//=============================================================================================================
+
+InspectLibraryCommands::~InspectLibraryCommands()
+{
+    m_alive.reset();
+    if (!m_library.scan_job().empty()) {
+        m_application.cancel_job(m_library.scan_job());
+    }
 }
 
 //=============================================================================================================
@@ -350,12 +419,14 @@ void InspectLibraryCommands::register_browsing()
     open.group = "Library";
     open.menu_path = "File/Open Library\xE2\x80\xA6";
     open.default_shortcut = "Ctrl+Shift+L";
-    open.description = "Opens a folder or a BIDS dataset as the library: every recording and file MNE reads with its metadata - subject, session, task, run, "
-                       "datatype, duration, channels by type, bad channels, sampling rate, line frequency, digitization and events - from the BIDS sidecars, "
-                       "else from the file's header; their previews are then computed in the background and cached.";
+    open.description = "Opens a folder or a BIDS dataset as the library: every recording and file MNE reads, listed at once; their metadata - subject, "
+                       "session, task, run, datatype, duration, channels by type, bad channels, sampling rate, line frequency, digitization, events and what "
+                       "their kind tells beside - from the BIDS sidecars, else from each file, are read afterwards by inspect.library.scan, a job with "
+                       "progress (app.job) that can be cancelled (app.cancel), and kept in the user's cache so that the library opens again at once; the "
+                       "previews are computed in the background and cached.";
     open.kind = CommandKind::Dialog;
     open.params = analyze_object_schema(JSONObject{{"folder", JSONObject{{"type", "string"}, {"description", "The folder or the root of the BIDS dataset."}}}}, {"folder"});
-    open.result = analyze_result_schema("{\"name\", \"root\", \"bids\", \"items\", \"facets\", \"seconds\"}");
+    open.result = analyze_result_schema("{\"name\", \"root\", \"bids\", \"items\", \"unread\", \"scan\": the job reading the metadata or null, \"facets\", \"seconds\"}");
     open.effects = EffectConfigure;
     open.examples = {JSONObject{{"folder", "ds000248"}}};
     if (EngineExpected<void> added = m_application.add_compute_command(std::move(open), [this](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
@@ -365,7 +436,7 @@ void InspectLibraryCommands::register_browsing()
             viz::ComputePlan plan;
             plan.compute = [folder, opened, seconds]() -> std::expected<void, CommandError> {
                 const auto started = std::chrono::steady_clock::now();
-                opened->emplace(InspectLibrary::open(folder));
+                opened->emplace(InspectLibrary::list(folder));
                 *seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
                 return {};
             };
@@ -374,12 +445,19 @@ void InspectLibraryCommands::register_browsing()
                 if (!library) {
                     return std::unexpected(analyze_error_of(library.error(), "give a folder of recordings or the root of a BIDS dataset (with dataset_description.json or sub-* folders)"));
                 }
+                // A scan of the library shown before has nothing to read any more
+                if (!m_library.scan_job().empty()) {
+                    m_application.cancel_job(m_library.scan_job());
+                }
                 m_library.show(std::move(*library));
                 const InspectLibrary& shown = *m_library.library();
+                const JSONValue scan = start_scan();
                 return JSONValue(JSONObject{{"name", shown.name()},
                                             {"root", utf8_from_path(shown.root())},
                                             {"bids", shown.bids()},
                                             {"items", static_cast<std::int64_t>(shown.items().size())},
+                                            {"unread", static_cast<std::int64_t>(shown.unread().size())},
+                                            {"scan", scan},
                                             {"facets", shown.facets()},
                                             {"previews", m_library.preview_counts()},
                                             {"seconds", *seconds}});
@@ -400,6 +478,9 @@ void InspectLibraryCommands::register_browsing()
     close.result = analyze_result_schema("{\"closed\"}");
     close.effects = EffectConfigure;
     close.handler = [this](const JSONObject&) -> CommandOutcome {
+        if (!m_library.scan_job().empty()) {
+            m_application.cancel_job(m_library.scan_job());
+        }
         m_library.show(std::nullopt);
         return JSONValue(JSONObject{{"closed", true}});
     };
@@ -427,8 +508,12 @@ void InspectLibraryCommands::register_browsing()
                    {"has_bads", JSONObject{{"type", "boolean"}, {"description", "Only files with (true) or without (false) bad channels."}}},
                    {"sfreq", JSONObject{{"type", "number"}, {"exclusiveMinimum", 0}, {"description", "The sampling rate, Hz, within 0.5 Hz."}}},
                    {"flag", JSONObject{{"type", "string"}, {"enum", JSONArray{"none", "pick", "reject"}}, {"description", "The flag."}}},
-                   {"min_rating", JSONObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 5}, {"description", "At least this many stars."}}}});
-    list.result = analyze_result_schema("{\"listed\", \"total\", \"filter\", \"items\": [{\"id\", \"title\", \"kind\", \"subject\", ..., \"flag\", \"rating\"}]}");
+                   {"min_rating", JSONObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 5}, {"description", "At least this many stars."}}},
+                   {"offset", JSONObject{{"type", "integer"}, {"minimum", 0}, {"default", 0}, {"description", "The first of the files listed to return, for the next page."}}},
+                   {"limit",
+                    JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 5000}, {"default", static_cast<std::int64_t>(kListedInResult)}, {"description", "At most this many files returned."}}}});
+    list.result = analyze_result_schema("{\"listed\", \"total\", \"offset\", \"returned\", \"more\": whether files listed follow (offset + returned < listed), \"filter\", "
+                                        "\"items\": [{\"id\", \"title\", \"folder\", \"kind\", \"subject\", ..., \"read\", \"flag\", \"rating\"}]}");
     list.effects = EffectConfigure;
     list.examples = {JSONObject{}, JSONObject{{"subject", "01"}, {"datatype", "meg"}}, JSONObject{{"has_bads", true}, {"min_rating", 3}}};
     list.handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -437,15 +522,19 @@ void InspectLibraryCommands::register_browsing()
             return std::unexpected(filter.error());
         }
         m_library.set_filter(std::move(*filter));
+        // A page of the files listed: an agent asks for the next one while "more" says there is one
+        const std::size_t offset = static_cast<std::size_t>(std::max(0, params["offset"].to_int(0)));
+        const std::size_t limit = static_cast<std::size_t>(std::clamp(params["limit"].to_int(static_cast<int>(kListedInResult)), 1, 5000));
         JSONArray items;
-        for (const InspectLibraryItem* item : m_library.listed()) {
-            if (items.size() >= kListedInResult) {
-                break;
-            }
-            items.append(listed_entry(*item, m_library.library()->annotations().of(item->id)));
+        for (std::size_t i = offset; i < m_library.listed().size() && items.size() < limit; ++i) {
+            const InspectLibraryItem& item = *m_library.listed()[i];
+            items.append(listed_entry(item, m_library.library()->annotations().of(item.id)));
         }
         return JSONValue(JSONObject{{"listed", static_cast<std::int64_t>(m_library.listed().size())},
                                     {"total", static_cast<std::int64_t>(m_library.library()->items().size())},
+                                    {"offset", static_cast<std::int64_t>(offset)},
+                                    {"returned", static_cast<std::int64_t>(items.size())},
+                                    {"more", offset + items.size() < m_library.listed().size()},
                                     {"filter", m_library.filter().to_json()},
                                     {"items", items}});
     };
@@ -544,6 +633,99 @@ void InspectLibraryCommands::register_browsing()
 
 //=============================================================================================================
 
+void InspectLibraryCommands::register_scan()
+{
+    CommandEntry scan;
+    scan.id = "inspect.library.scan";
+    scan.label = "Read library metadata";
+    scan.group = "Library";
+    scan.description = "Reads the metadata of the library's files that are not read yet (inspect.library.open starts it): the header of raw data, the "
+                       "measurement info and facts of the other kinds. A job: its progress in app.job, cancelled by app.cancel (the files read so far "
+                       "keep their metadata); what is read is kept in the user's cache, so that the library opens again at once.";
+    scan.params = analyze_object_schema();
+    scan.effects = EffectConfigure;
+    scan.examples = {JSONObject{}};
+    scan.enabled = [this]() {
+        return m_library.library() != nullptr && m_library.scan_job().empty();
+    };
+    if (EngineExpected<void> added = m_application.add_job_command(std::move(scan), [this](const JSONObject&) -> std::expected<viz::JobPlan, CommandError> {
+            const InspectLibrary* library = m_library.library();
+            if (library == nullptr) {
+                return std::unexpected(CommandError{"no_library", "no library is open", "open a folder or BIDS dataset with inspect.library.open"});
+            }
+            // Copies of the files: the work reads nothing the application's thread changes, and hands what it read
+            // back to it in batches
+            auto items = std::make_shared<std::vector<InspectLibraryItem>>(library->unread());
+            const std::uint64_t generation = m_library.generation();
+            viz::JobPlan plan;
+            plan.label = std::format("Reading the metadata of {}", library->name());
+            // The work may outlive the commands (it ends soon after the cancel of their destructor): it reaches the
+            // application, which outlives every job, and the session only while the commands live
+            plan.work = [application = &m_application, session = &m_library, items, generation, root = library->root(), alive = std::weak_ptr<bool>(m_alive)](const viz::JobContext& job) -> std::expected<JSONValue, CommandError> {
+                const auto started = std::chrono::steady_clock::now();
+                auto last = started;
+                std::vector<InspectLibraryItem> batch;
+                std::vector<InspectLibraryItem> read;
+                std::int64_t failed = 0;
+                const auto hand_over = [application, session, &batch, generation, alive]() {
+                    application->post([session, generation, alive, read = std::exchange(batch, {})]() {
+                        if (!alive.expired()) {
+                            session->take_metadata(generation, read);
+                        }
+                    });
+                };
+                for (std::size_t i = 0; i < items->size() && !job.cancelled(); ++i) {
+                    InspectLibraryItem item = (*items)[i];
+                    failed += inspect_read_metadata(item) ? 0 : 1;
+                    batch.push_back(item);
+                    read.push_back(std::move(item));
+                    job.progress(static_cast<double>(i + 1) / static_cast<double>(items->size()), std::format("{} of {} files", i + 1, items->size()));
+                    const auto now = std::chrono::steady_clock::now();
+                    if (batch.size() >= 64 || now - last > std::chrono::milliseconds(250)) {
+                        hand_over();
+                        last = now;
+                    }
+                }
+                hand_over();
+                application->post([session, generation, alive]() {
+                    if (!alive.expired()) {
+                        session->end_scan(generation);
+                    }
+                });
+                static_cast<void>(InspectLibrary::cache_headers(root, read));
+                const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+                if (job.cancelled()) {
+                    return std::unexpected(CommandError{"cancelled", std::format("reading the metadata was cancelled after {} of {} files", read.size(), items->size()),
+                                                        "run inspect.library.scan to read the rest"});
+                }
+                return JSONValue(JSONObject{{"read", static_cast<std::int64_t>(read.size())}, {"failed", failed}, {"seconds", seconds}});
+            };
+            return plan;
+        });
+        !added) {
+        m_errors.push_back(std::format("inspect.library.scan: {}", added.error().message));
+    }
+}
+
+//=============================================================================================================
+
+JSONValue InspectLibraryCommands::start_scan()
+{
+    const InspectLibrary* library = m_library.library();
+    if (library == nullptr || library->unread().empty()) {
+        return JSONValue(nullptr);
+    }
+    const std::size_t total = library->unread().size();
+    const CommandOutcome started = m_application.run("inspect.library.scan");
+    if (!started) {
+        return JSONValue(nullptr);
+    }
+    m_library.begin_scan((*started)["job"].to_std_string(), total);
+    return (*started)["job"];
+}
+
+//=============================================================================================================
+
 CommandOutcome InspectLibraryCommands::annotate(const JSONObject& params, const std::function<void(InspectAnnotation&)>& change)
 {
     const std::expected<const InspectLibraryItem*, CommandError> item = item_of(params);
@@ -554,12 +736,12 @@ CommandOutcome InspectLibraryCommands::annotate(const JSONObject& params, const 
     InspectAnnotation annotation = library.annotations().of((*item)->id);
     change(annotation);
     if (Expected<void> written = library.annotate((*item)->id, annotation); !written) {
-        return std::unexpected(analyze_error_of(written.error(), std::format("MNE Inspect keeps flags, stars and notes in {} of the library's root; make the folder writable", InspectAnnotations::kFileName)));
+        return std::unexpected(analyze_error_of(written.error(), std::format("MNE Inspect keeps flags, stars and notes in {}; make that folder writable", utf8_from_path(InspectAnnotations::file_of(library.root()).parent_path()))));
     }
     m_library.annotated();
     JSONObject json = library.annotations().of((*item)->id).to_json();
     json.insert("item", (*item)->id);
-    json.insert("sidecar", utf8_from_path(library.root() / std::string(InspectAnnotations::kFileName)));
+    json.insert("file", utf8_from_path(InspectAnnotations::file_of(library.root())));
     return JSONValue(std::move(json));
 }
 
@@ -567,14 +749,15 @@ CommandOutcome InspectLibraryCommands::annotate(const JSONObject& params, const 
 
 void InspectLibraryCommands::register_annotations()
 {
-    // The one file MNE Inspect writes: the library's sidecar of flags, stars and notes, never a file of the dataset
+    // The one file MNE Inspect writes: the library's flags, stars and notes in the user's settings, never a file of the
+    // dataset
     const auto writer = [](std::string id, std::string label, std::string description) {
         CommandEntry entry;
         entry.id = std::move(id);
         entry.label = std::move(label);
-        entry.description = std::move(description) + " Kept in the sidecar " + std::string(InspectAnnotations::kFileName) + " of the library's root, the only file MNE Inspect writes.";
+        entry.description = std::move(description) + " Kept in the user's settings (file in the result), the only file MNE Inspect writes; nothing is written into the library.";
         entry.kind = CommandKind::Command;
-        entry.result = analyze_result_schema("{\"item\", \"flag\", \"rating\", \"note\", \"changed\", \"sidecar\"}");
+        entry.result = analyze_result_schema("{\"item\", \"flag\", \"rating\", \"note\", \"changed\", \"file\"}");
         entry.effects = EffectWriteFile | EffectConfigure;
         return entry;
     };

@@ -604,8 +604,7 @@ InspectPreviewCache::InspectPreviewCache(std::filesystem::path folder)
 
 std::filesystem::path InspectPreviewCache::folder_of(const std::filesystem::path& root)
 {
-    const std::string key = utf8_from_path(std::filesystem::absolute(root).lexically_normal());
-    return user_cache_dir() / "mne_inspect" / "previews" / hash_of(key, 8);
+    return user_cache_dir() / "mne_inspect" / "previews" / inspect_key_of(root);
 }
 
 //=============================================================================================================

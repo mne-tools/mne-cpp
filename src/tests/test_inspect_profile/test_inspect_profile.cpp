@@ -160,7 +160,7 @@ void TestInspectProfile::admission()
     MNE_VERIFY(writes->message.contains("'analyze.project.write' writes files"));
     MNE_VERIFY(writes->hint.contains("inspect.handover.analyze"));
     // The library's flag, rate and note may write - its sidecar - and nothing else may; nor may they do more
-    for (const std::string_view id : InspectLibraryCommands::kSidecarWriters) {
+    for (const std::string_view id : InspectLibraryCommands::kAnnotationWriters) {
         MNE_VERIFY(!inspect_admission(entry_of(std::string(id), EffectWriteFile | EffectConfigure)));
         MNE_COMPARE(inspect_admission(entry_of(std::string(id), EffectWriteFile | EffectNetwork))->code, std::string("read_only"));
     }
@@ -206,7 +206,7 @@ void TestInspectProfile::registryIsReadOnly()
         const std::string id = entry["id"].to_std_string();
         ids.push_back(id);
         // The one permission to write: the library's sidecar of flags, stars and notes
-        const bool sidecar = std::ranges::find(InspectLibraryCommands::kSidecarWriters, id) != InspectLibraryCommands::kSidecarWriters.end();
+        const bool sidecar = std::ranges::find(InspectLibraryCommands::kAnnotationWriters, id) != InspectLibraryCommands::kAnnotationWriters.end();
         for (const JSONValue& effect : entry["effects"].to_array()) {
             const std::string name = effect.to_std_string();
             MNE_VERIFY2(name == "observe" || name == "configure" || (sidecar && name == "write_file"), (id + " has the effect " + name).c_str());

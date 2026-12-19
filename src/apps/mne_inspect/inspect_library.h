@@ -8,8 +8,8 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    The library of MNE Inspect (D62, T27.2): a folder or BIDS dataset as a list of its recordings and files
- *           with their metadata, search and filters, and the flags, ratings and notes kept in a sidecar file of the
- *           dataset's root (.mne_inspect.json) - the only file MNE Inspect writes.
+ *           with their metadata, search and filters, and the flags, ratings and notes kept in the user's settings for
+ *           the dataset's root - the only file MNE Inspect writes; the dataset is never written.
  */
 
 #ifndef MNE_INSPECT_LIBRARY_H
@@ -34,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -62,12 +63,19 @@ struct InspectRecordingInfo
     std::optional<bool> digitized{};                          /**< Whether digitized points (head shape, electrodes) are present. */
     std::string acq_time{};                                   /**< Acquisition time, ISO 8601 UTC; empty if unknown. */
     std::map<std::string, std::string, std::less<>> source{}; /**< Where each value came from: "sidecar" or "header". */
+    std::vector<std::pair<std::string, std::string>> facts{}; /**< What the file's kind tells beside, as the file inspector shows it: conditions and their averages, epochs, sources, ... @since 3.0.0 */
 
     /** @return The number of channels. @since 3.0.0 */
     [[nodiscard]] int channel_count() const;
 
     /** @return The metadata as JSON, unknown values null. @since 3.0.0 */
     [[nodiscard]] JSONObject to_json() const;
+
+    /** @param[in] json What to_json() wrote. @return The metadata. @since 3.0.0 */
+    [[nodiscard]] static InspectRecordingInfo from_json(const JSONObject& json);
+
+    /** @param[in] label A label of facts. @return Its value; empty if there is none of that label. @since 3.0.0 */
+    [[nodiscard]] std::string fact(std::string_view label) const;
 };
 
 //=============================================================================================================
@@ -92,6 +100,10 @@ struct InspectLibraryItem
     std::int64_t modified = 0;                       /**< Last write time of the file, in the ticks of its clock. */
     InspectRecordingInfo info{};                     /**< Its metadata. */
     std::string error{};                             /**< Why its header could not be read; empty if it could or was not needed. */
+    bool read = false;                               /**< Whether its metadata was read (from the sidecars or the file); false until the library's scan reaches it. @since 3.0.0 */
+
+    /** @return The folder it lies in below the root, with '/'; empty in the root. @since 3.0.0 */
+    [[nodiscard]] std::string folder() const;
 
     /** @return A short title: "sub-01 · ses-01 · audvis · run 01", or the file name. @since 3.0.0 */
     [[nodiscard]] std::string title() const;
@@ -141,12 +153,14 @@ struct InspectAnnotation
 
 //=============================================================================================================
 /**
- * @brief The flags, ratings and notes of a library, kept in the sidecar file .mne_inspect.json of its root.
+ * @brief The flags, ratings and notes of a library, kept in the user's settings: a file of the library's root in
+ * user_settings_dir()/mne_inspect/libraries (file_of()).
  *
- * The file is the only one MNE Inspect writes; the dataset's own files are never changed. Its format:
+ * The file is the only one MNE Inspect writes; nothing is written into the dataset, which may be shared or read-only.
+ * Its format:
  *
  * @code
- * {"schema": "mne-cpp.inspect-library/1",
+ * {"schema": "mne-cpp.inspect-library/1", "root": "/data/ds000248",
  *  "items": {"sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif":
  *              {"flag": "pick", "rating": 4, "note": "clean", "changed": "2026-12-13T07:30:00Z"}}}
  * @endcode
@@ -159,15 +173,22 @@ struct InspectAnnotation
 class InspectAnnotations
 {
 public:
-    /** The name of the sidecar file in the root of a library. @since 3.0.0 */
-    static constexpr std::string_view kFileName = ".mne_inspect.json";
-
     /** The schema of the file. @since 3.0.0 */
     static constexpr std::string_view kSchema = "mne-cpp.inspect-library/1";
 
     //=========================================================================================================
     /**
-     * Reads the sidecar of a root.
+     * @param[in] root  The root of a library.
+     *
+     * @return The file of its annotations: user_settings_dir()/mne_inspect/libraries/\<inspect_key_of(root)\>.json.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::filesystem::path file_of(const std::filesystem::path& root);
+
+    //=========================================================================================================
+    /**
+     * Reads the annotations of a root.
      *
      * @param[in] root  The root of a library.
      *
@@ -180,7 +201,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Writes the sidecar of a root, through a file beside it that replaces it, so it is never half written.
+     * Writes the annotations of a root to file_of(), through a file beside it that replaces it, so it is never half
+     * written.
      *
      * @param[in] root  The root of a library.
      *
@@ -215,8 +237,8 @@ public:
         return m_items;
     }
 
-    /** @return The file's content. @since 3.0.0 */
-    [[nodiscard]] JSONObject to_json() const;
+    /** @param[in] root The root of the library. @return The file's content. @since 3.0.0 */
+    [[nodiscard]] JSONObject to_json(const std::filesystem::path& root = {}) const;
 
 private:
     std::map<std::string, InspectAnnotation, std::less<>> m_items;
@@ -263,13 +285,17 @@ struct InspectLibraryFilter
 //=============================================================================================================
 /**
  * @brief A folder or BIDS dataset as the library of MNE Inspect: its recordings and files with their metadata,
- * listed and filtered, and annotated in its sidecar.
+ * listed and filtered, and annotated in the user's settings.
  *
  * A BIDS dataset (BIDSDataset::is_dataset()) lists its recordings of MEG, EEG and iEEG with the metadata of their
  * sidecars; a value the sidecars do not give is read from the data file's header (read_raw(): FIFF, EDF, BDF,
  * BrainVision), never from its samples. The files MNE reads in derivatives/ and the MRI volumes of anat/ come
- * beside them. Any other folder lists every file MNE reads below it (detect_analyze_file_kind()), raw data with the
- * metadata of its header.
+ * beside them. Any other folder lists every file MNE reads below it (detect_analyze_file_kind()), each with the
+ * metadata of its kind (inspect_read_metadata()).
+ *
+ * Listing (list()) only walks the folder and finds the kinds; the metadata of the files are read afterwards
+ * (inspect_read_metadata(), update()) - by MNE Inspect as a job of its own, with progress, while the library is shown -
+ * and kept in a cache of the user (header_cache_of()), so that a library opens again at once.
  *
  * @since 3.0.0
  */
@@ -281,16 +307,69 @@ public:
 
     //=========================================================================================================
     /**
-     * Lists a folder or BIDS dataset.
+     * Lists a folder or BIDS dataset: its files with their kinds, the metadata of the BIDS sidecars and those of the
+     * cache of headers (header_cache_of()) for files that did not change since; the other files are not read yet
+     * (InspectLibraryItem::read).
+     *
+     * @param[in] root          The folder.
+     * @param[in] cancelled     Asked between files; true ends the listing with the error Cancelled.
+     *
+     * @return The library, or an error: NotFound for a folder that does not exist, Format for an unreadable file of
+     *         annotations.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<InspectLibrary> list(const std::filesystem::path& root, const std::function<bool()>& cancelled = {});
+
+    //=========================================================================================================
+    /**
+     * Lists a folder or BIDS dataset and reads the metadata of every file (list(), inspect_read_metadata()), at once.
      *
      * @param[in] root  The folder.
      *
-     * @return The library, or an error: NotFound for a folder that does not exist, Format for an unreadable sidecar
-     *         of flags.
+     * @return The library, or the error of list().
      *
      * @since 3.0.0
      */
     [[nodiscard]] static Expected<InspectLibrary> open(const std::filesystem::path& root);
+
+    //=========================================================================================================
+    /**
+     * @param[in] root  The root of a library.
+     *
+     * @return The cache of its headers: user_cache_dir()/mne_inspect/headers/\<inspect_key_of(root)\>.json.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::filesystem::path header_cache_of(const std::filesystem::path& root);
+
+    //=========================================================================================================
+    /**
+     * Adds the metadata of files to the cache of headers of a root, each with its size and last write time.
+     *
+     * @param[in] root  The root of a library.
+     * @param[in] items Files whose metadata were read.
+     *
+     * @return Nothing, or an Io error.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<void> cache_headers(const std::filesystem::path& root, const std::vector<InspectLibraryItem>& items);
+
+    /** @return Copies of the files whose metadata are not read yet. @since 3.0.0 */
+    [[nodiscard]] std::vector<InspectLibraryItem> unread() const;
+
+    //=========================================================================================================
+    /**
+     * Takes the metadata of a file that were read.
+     *
+     * @param[in] read  The file with its metadata, as inspect_read_metadata() left it.
+     *
+     * @return Whether the library has the file (the same id, size and last write time).
+     *
+     * @since 3.0.0
+     */
+    bool update(const InspectLibraryItem& read);
 
     /** @return The root. @since 3.0.0 */
     [[nodiscard]] const std::filesystem::path& root() const noexcept
@@ -346,13 +425,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Changes the annotation of an item and writes the sidecar.
+     * Changes the annotation of an item and writes the annotations (InspectAnnotations::write()).
      *
      * @param[in] id            The item.
      * @param[in] annotation    Its new annotation.
      *
-     * @return Nothing, or an error: NotFound for an unknown item, Io if the sidecar cannot be written (the
-     *         annotation is then not changed).
+     * @return Nothing, or an error: NotFound for an unknown item or a file that is gone, Io if the annotations
+     *         cannot be written (the annotation is then not changed).
      *
      * @since 3.0.0
      */
@@ -365,6 +444,33 @@ private:
     std::vector<InspectLibraryItem> m_items;
     InspectAnnotations m_annotations;
 };
+
+//=============================================================================================================
+/**
+ * @param[in] root  The root of a library.
+ *
+ * @return A name for it in the user's settings and caches: the first 8 bytes of the SHA-256 of its absolute path, in
+ *         hex.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] std::string inspect_key_of(const std::filesystem::path& root);
+
+//=============================================================================================================
+/**
+ * Reads the metadata of a file as its kind holds them, for the values the file does not have yet, and marks it
+ * read: the header of raw data (inspect_read_header()), else what the file inspector reads (read_analyze_file()) -
+ * the measurement info of evoked responses and epochs (sampling rate, channels by type, bad channels, power line
+ * frequency, digitization, acquisition time), the bad channels of a covariance, the number of events, and the
+ * facts of the kind (conditions and their averages, epochs, sources, ...). An epoched EEGLAB file becomes epochs.
+ *
+ * @param[in, out] item The file; its kind, metadata, error and read flag are set.
+ *
+ * @return Nothing, or why the file could not be read (also kept in item.error).
+ *
+ * @since 3.0.0
+ */
+Expected<void> inspect_read_metadata(InspectLibraryItem& item);
 
 //=============================================================================================================
 /**
@@ -392,7 +498,8 @@ private:
 //=============================================================================================================
 /**
  * Compares two items, for the compare view: one row per field of the metadata with both values and whether they
- * differ, and the channels bad in one but not in the other.
+ * differ - the facts of their kinds too (conditions, averages, epochs, sources, ...) - and the channels bad in one
+ * but not in the other.
  *
  * @param[in] a     One item.
  * @param[in] b     The other.

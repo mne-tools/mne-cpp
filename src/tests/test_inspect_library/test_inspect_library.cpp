@@ -10,7 +10,9 @@
  * @brief    The library of MNE Inspect (D62, T27.2) on a BIDS dataset of three subjects written by MNE-CPP's BIDS
  *           writer from the test data: its metadata equal what mne-bids reads (the expected values were generated
  *           with MNE-Python and mne-bids by data/make_library_oracle.py), search and filters, flags, stars and notes
- *           kept in the sidecar .mne_inspect.json and nowhere else, previews drawn off the asking thread and cached
+ *           kept in the user's settings and never in the dataset, the metadata of every kind (evoked responses as
+ *           mne.read_evokeds reads them) read by a job after the library is listed and cached, previews drawn off the
+ *           asking thread and cached
  *           until a file changes, and the inspect.library.* commands with the read-only admission of MNE Inspect.
  */
 
@@ -127,12 +129,12 @@ bool write_dataset(const std::filesystem::path& root)
     return true;
 }
 
-/** @return Every file below a folder with its size and last write time, but the library's sidecar. */
+/** @return Every file below a folder with its size and last write time. */
 std::map<std::string, std::pair<std::uintmax_t, std::filesystem::file_time_type>> snapshot(const std::filesystem::path& root)
 {
     std::map<std::string, std::pair<std::uintmax_t, std::filesystem::file_time_type>> files;
     for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(root)) {
-        if (entry.is_regular_file() && entry.path().filename() != std::string(InspectAnnotations::kFileName)) {
+        if (entry.is_regular_file()) {
             files[utf8_from_path(entry.path().lexically_relative(root))] = {entry.file_size(), entry.last_write_time()};
         }
     }
@@ -163,6 +165,17 @@ double hot_fraction(const RasterImage& image)
         }
     }
     return static_cast<double>(hot) / static_cast<double>(std::max(1, image.width() * image.height()));
+}
+
+/** Runs what the application was handed until the scan of the library's metadata ended; returns whether it did. */
+bool settle_scan(viz::Application& application, const InspectLibrarySession& session)
+{
+    for (int i = 0; i < 2400 && !session.scan_job().empty(); ++i) {
+        application.process_posted();
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    application.process_posted();
+    return session.scan_job().empty();
 }
 
 /** Tasks handed to the application's thread, run when the test pumps them. */
@@ -211,7 +224,8 @@ public:
     void equalsMneBids();
     void readsHeadersOfAFolder();
     void filters();
-    void annotationsInSidecarOnly();
+    void annotationsInSettingsOnly();
+    void scansMetadataAsAJob();
     void previewsInBackgroundAndCached();
     void commands();
     void libraryWindow();
@@ -417,8 +431,20 @@ void TestInspectLibrary::readsHeadersOfAFolder()
     MNE_VERIFY(raw->info.digitized.value_or(false));
     MNE_VERIFY(!raw->info.events);
     MNE_VERIFY(raw->info.acq_time.starts_with("2002-12-03T19:01:10"));
+    // Evoked responses with the measurement info of their file (IN-003), as mne.read_evokeds reads it: 376 channels
+    // at 600.615 Hz, MEG 2443 and EEG 053 bad, 4 conditions of nave 55, 61, 67, 58 (MNE-Python 1.13)
     const InspectLibraryItem* evoked = library->find("nested/sample_audvis-ave.fif");
-    MNE_VERIFY(evoked != nullptr && evoked->kind == AnalyzeFileKind::Evoked && evoked->info.channel_types.empty());
+    MNE_VERIFY(evoked != nullptr && evoked->kind == AnalyzeFileKind::Evoked && evoked->read && evoked->error.empty());
+    MNE_COMPARE(evoked->folder(), std::string("nested"));
+    MNE_COMPARE(evoked->info.channel_count(), 376);
+    MNE_COMPARE(evoked->info.bads, (std::vector<std::string>{"MEG 2443", "EEG 053"}));
+    MNE_VERIFY(std::abs(evoked->info.sfreq.value_or(0.0) - 600.614990234375) < 1e-3);
+    MNE_COMPARE(evoked->info.fact("Conditions"), std::string("4"));
+    MNE_VERIFY(evoked->info.fact("Left Auditory").starts_with("55 averaged"));
+    InspectLibraryFilter bad;
+    bad.has_bads = true;
+    bad.kind = "evoked";
+    MNE_COMPARE(library->list(bad).size(), std::size_t{1});
     const InspectLibraryItem* edf = library->find("nested/test_reduced.edf");
     MNE_VERIFY(edf != nullptr && edf->kind == AnalyzeFileKind::Raw);
     MNE_COMPARE(edf->info.sfreq.value_or(0.0), 512.0);
@@ -494,7 +520,7 @@ void TestInspectLibrary::filters()
 
 //=============================================================================================================
 
-void TestInspectLibrary::annotationsInSidecarOnly()
+void TestInspectLibrary::annotationsInSettingsOnly()
 {
     Expected<InspectLibrary> library = InspectLibrary::open(m_root);
     MNE_VERIFY(library.has_value());
@@ -508,12 +534,14 @@ void TestInspectLibrary::annotationsInSidecarOnly()
     MNE_COMPARE(library->annotations().of(id).rating, 5);
     MNE_VERIFY(!library->annotations().of(id).changed.empty());
     MNE_COMPARE(library->annotate("sub-09/none.fif", annotation).error().code, ErrorCode::NotFound);
-    // The sidecar is the only file written: every file of the dataset is as it was
+    // Nothing is written into the dataset (IN-005): the annotations are kept in the user's settings
     MNE_VERIFY(snapshot(m_root) == before);
-    const std::filesystem::path sidecar = m_root / std::string(InspectAnnotations::kFileName);
+    const std::filesystem::path sidecar = InspectAnnotations::file_of(m_root);
     MNE_VERIFY(std::filesystem::exists(sidecar));
+    MNE_VERIFY(utf8_from_path(sidecar).starts_with(utf8_from_path(user_settings_dir())));
     const JSONObject written = JSONDocument::from_json(*read_text_file(sidecar)).object();
     MNE_COMPARE(written["schema"].to_std_string(), std::string("mne-cpp.inspect-library/1"));
+    MNE_VERIFY(path_from_utf8(written["root"].to_std_string()) == std::filesystem::absolute(m_root).lexically_normal());
     MNE_COMPARE(written["items"][id]["flag"].to_std_string(), std::string("reject"));
     MNE_COMPARE(written["items"][id]["rating"].to_int(), 5);
     MNE_COMPARE(written["items"][id]["note"].to_std_string(), std::string("a bad channel at the front"));
@@ -530,20 +558,20 @@ void TestInspectLibrary::annotationsInSidecarOnly()
     MNE_COMPARE(library->list(rejected).size(), std::size_t{1});
     rejected.text = "front";
     MNE_COMPARE(library->list(rejected).size(), std::size_t{1});
-    // Taking flag, stars and note away leaves the file out of the sidecar
+    // Taking flag, stars and note away leaves the file out of the annotations
     MNE_VERIFY(library->annotate(id, InspectAnnotation{}).has_value());
     const JSONObject cleared = JSONDocument::from_json(*read_text_file(sidecar)).object();
     MNE_VERIFY(!cleared["items"].to_object().contains(id));
     MNE_COMPARE(cleared["owner"].to_std_string(), std::string("lab"));
     MNE_VERIFY(snapshot(m_root) == before);
 
-    // A sidecar that is not MNE Inspect's is refused, not overwritten
+    // A file that is not MNE Inspect's is refused, not overwritten
     MNE_VERIFY(write_text_file(sidecar, R"({"schema": "someone-else/1"})").has_value());
     MNE_COMPARE(InspectLibrary::open(m_root).error().code, ErrorCode::Format);
     MNE_VERIFY(write_text_file(sidecar, "no json").has_value());
     MNE_COMPARE(InspectAnnotations::read(m_root).error().code, ErrorCode::Format);
     std::filesystem::remove(sidecar);
-    // A root that went away cannot keep annotations
+    // A file that went away is not annotated
     const std::filesystem::path gone = m_dir.path() / "gone";
     std::filesystem::create_directories(gone);
     std::filesystem::copy_file(test_data("mne-cpp-test-data/EEG/test_reduced.edf"), gone / "test_reduced.edf");
@@ -554,6 +582,103 @@ void TestInspectLibrary::annotationsInSidecarOnly()
     MNE_VERIFY(vanishing->annotations().items().empty());
     MNE_COMPARE(inspect_flag_name(InspectFlag::Pick), std::string_view("pick"));
     MNE_VERIFY(!inspect_flag_from_name("maybe").has_value());
+}
+
+//=============================================================================================================
+
+void TestInspectLibrary::scansMetadataAsAJob()
+{
+    // A folder is listed at once and its metadata are read by a job with progress (IN-004): the files appear before
+    // their metadata, which arrive in batches, and are cached, so that the library opens again without reading
+    const std::filesystem::path folder = m_dir.path() / "scanned";
+    std::filesystem::create_directories(folder / "a");
+    std::filesystem::create_directories(folder / "b");
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif"), folder / "a" / "sample_audvis-ave.fif");
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif"), folder / "b" / "sample_audvis-ave.fif");
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif"), folder / "sample_audvis-cov.fif");
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/EEG/test_reduced.edf"), folder / "test_reduced.edf");
+    std::filesystem::remove(InspectLibrary::header_cache_of(folder));
+    const auto before = snapshot(folder);
+
+    viz::Application application(inspect_application_description(), m_dir.path() / "settings" / "scan");
+    application.registry().set_admission(inspect_admission);
+    InspectLibrarySession session([&application](std::function<void()> task) { application.post(std::move(task)); });
+    const InspectLibraryCommands commands(application, session);
+    std::vector<InspectLibrarySession::Change> changes;
+    const int listener = session.add_listener([&changes](InspectLibrarySession::Change change) { changes.push_back(change); });
+
+    const Expected<InspectLibrary> listed = InspectLibrary::list(folder);
+    MNE_VERIFY(listed.has_value());
+    MNE_COMPARE(listed->items().size(), std::size_t{4});
+    MNE_COMPARE(listed->unread().size(), std::size_t{4});
+    MNE_VERIFY(listed->find("a/sample_audvis-ave.fif")->info.channel_types.empty());
+
+    const CommandOutcome opened = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(folder)}});
+    MNE_VERIFY2(opened.has_value(), opened ? "" : opened.error().message.c_str());
+    MNE_COMPARE((*opened)["items"].to_int(), 4);
+    MNE_COMPARE((*opened)["unread"].to_int(), 4);
+    const std::string job = (*opened)["scan"].to_std_string();
+    MNE_VERIFY(!job.empty());
+    MNE_COMPARE(session.scan_job(), job);
+    MNE_COMPARE(session.to_json()["scan"]["total"].to_int(), 4);
+    // A second scan is refused while one runs
+    MNE_COMPARE(application.run("inspect.library.scan").error().code, std::string("disabled"));
+    MNE_VERIFY(settle_scan(application, session));
+    MNE_VERIFY(std::ranges::find(changes, InspectLibrarySession::Change::Read) != changes.end());
+    const std::optional<viz::JobStatus> status = application.job(job);
+    MNE_VERIFY(status.has_value() && status->state == viz::JobState::Done && status->fraction == 1.0);
+    MNE_COMPARE(status->result["read"].to_int(), 4);
+    MNE_VERIFY(session.library()->unread().empty());
+    MNE_COMPARE(session.to_json()["unread"].to_int(), 0);
+    // Two files of the same name tell apart by their folders; Compare has the facts of evoked responses
+    const InspectLibraryItem* a = session.library()->find("a/sample_audvis-ave.fif");
+    const InspectLibraryItem* cov = session.library()->find("sample_audvis-cov.fif");
+    MNE_VERIFY(a != nullptr && cov != nullptr);
+    MNE_COMPARE(a->info.channel_count(), 376);
+    MNE_COMPARE(a->folder(), std::string("a"));
+    // The covariance's bad channels, as mne.read_cov reads them, and its degrees of freedom (nfree 15972)
+    MNE_COMPARE(cov->info.bads, (std::vector<std::string>{"MEG 2443", "EEG 053"}));
+    MNE_COMPARE(cov->info.fact("Degrees of freedom"), std::string("15972"));
+    const CommandOutcome listing = application.run("inspect.library.list", JSONObject{{"has_bads", true}, {"limit", 1}});
+    MNE_COMPARE((*listing)["listed"].to_int(), 3);
+    MNE_COMPARE((*listing)["returned"].to_int(), 1);
+    MNE_VERIFY((*listing)["more"].to_bool());
+    MNE_COMPARE((*listing)["items"][0]["folder"].to_std_string(), std::string("a"));
+    const CommandOutcome next = application.run("inspect.library.list", JSONObject{{"has_bads", true}, {"offset", 2}, {"limit", 5}});
+    MNE_COMPARE((*next)["returned"].to_int(), 1);
+    MNE_VERIFY(!(*next)["more"].to_bool());
+    const CommandOutcome compared = application.run("inspect.library.compare", JSONObject{{"a", "a/sample_audvis-ave.fif"}, {"b", "sample_audvis-cov.fif"}});
+    MNE_VERIFY(compared.has_value());
+    bool conditions = false;
+    bool bads = false;
+    for (const JSONValue& row : (*compared)["rows"].to_array()) {
+        conditions |= row["field"].to_string() == "facts.Conditions" && row["a"].to_string() == "4" && row["differs"].to_bool();
+        bads |= row["field"].to_string() == "bads" && row["a"].to_int() == 2 && row["b"].to_int() == 2 && !row["differs"].to_bool();
+    }
+    MNE_VERIFY(conditions && bads);
+    MNE_VERIFY(std::filesystem::exists(InspectLibrary::header_cache_of(folder)));
+    // Nothing of the folder changed: the cache lies in the user's cache folder
+    MNE_VERIFY(snapshot(folder) == before);
+
+    // Opened again, every file comes from the cache: nothing to scan
+    const CommandOutcome again = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(folder)}});
+    MNE_VERIFY(again.has_value());
+    MNE_COMPARE((*again)["unread"].to_int(), 0);
+    MNE_VERIFY((*again)["scan"].is_null());
+    MNE_COMPARE(session.library()->find("a/sample_audvis-ave.fif")->info.fact("Conditions"), std::string("4"));
+
+    // A scan cancelled ends, and the library stays usable
+    std::filesystem::remove(InspectLibrary::header_cache_of(folder));
+    const CommandOutcome third = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(folder)}});
+    MNE_VERIFY(third.has_value() && !(*third)["scan"].is_null());
+    MNE_VERIFY(application.cancel_job((*third)["scan"].to_std_string()) || !application.job((*third)["scan"].to_std_string()).has_value() ||
+               application.job((*third)["scan"].to_std_string())->state != viz::JobState::Running);
+    MNE_VERIFY(settle_scan(application, session));
+    const std::optional<viz::JobStatus> cancelled = application.job((*third)["scan"].to_std_string());
+    MNE_VERIFY(cancelled.has_value() && (cancelled->state == viz::JobState::Cancelled || cancelled->state == viz::JobState::Done));
+    MNE_VERIFY(application.run("inspect.library.list").has_value());
+    MNE_VERIFY(application.run("inspect.library.close").has_value());
+    session.remove_listener(listener);
 }
 
 //=============================================================================================================
@@ -762,14 +887,14 @@ void TestInspectLibrary::commands()
     std::vector<InspectLibrarySession::Change> changes;
     const int listener = session.add_listener([&changes](InspectLibrarySession::Change change) { changes.push_back(change); });
 
-    // Read-only, with one explicit permission: flag, rate and note write the library's sidecar, nothing else writes
-    for (const std::string_view id : InspectLibraryCommands::kSidecarWriters) {
+    // Read-only, with one explicit permission: flag, rate and note write the library's annotations, nothing else writes
+    for (const std::string_view id : InspectLibraryCommands::kAnnotationWriters) {
         const std::optional<CommandEntry> entry = application.registry().find(id);
         MNE_VERIFY2(entry.has_value(), std::string(id).c_str());
         MNE_VERIFY((entry->effects & EffectWriteFile) != 0U);
     }
     for (const CommandEntry& entry : application.registry().list()) {
-        const bool sidecar = std::ranges::find(InspectLibraryCommands::kSidecarWriters, entry.id) != InspectLibraryCommands::kSidecarWriters.end();
+        const bool sidecar = std::ranges::find(InspectLibraryCommands::kAnnotationWriters, entry.id) != InspectLibraryCommands::kAnnotationWriters.end();
         MNE_VERIFY2(sidecar || (entry.effects & EffectWriteFile) == 0U, entry.id.c_str());
     }
     CommandEntry exporting;
@@ -791,6 +916,7 @@ void TestInspectLibrary::commands()
     const CommandOutcome opened = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(m_root)}});
     MNE_VERIFY2(opened.has_value(), opened ? "" : opened.error().message.c_str());
     MNE_COMPARE((*opened)["items"].to_int(), 7);
+    MNE_VERIFY(settle_scan(application, session));
     MNE_VERIFY((*opened)["bids"].to_bool());
     MNE_VERIFY(std::ranges::find(changes, InspectLibrarySession::Change::Opened) != changes.end());
 
@@ -819,7 +945,7 @@ void TestInspectLibrary::commands()
     MNE_VERIFY(noted.has_value());
     MNE_COMPARE((*noted)["flag"].to_std_string(), std::string("pick"));
     MNE_COMPARE((*noted)["rating"].to_int(), 4);
-    MNE_VERIFY(path_from_utf8((*noted)["sidecar"].to_std_string()) == m_root / std::string(InspectAnnotations::kFileName));
+    MNE_VERIFY(path_from_utf8((*noted)["file"].to_std_string()) == InspectAnnotations::file_of(m_root));
     MNE_COMPARE(application.run("inspect.library.rate", JSONObject{{"item", a}, {"stars", 6}}).error().code, std::string("invalid_params"));
     MNE_VERIFY(snapshot(m_root) == before);
     MNE_COMPARE((*application.run("inspect.library.list", JSONObject{{"flag", "pick"}, {"min_rating", 4}}))["listed"].to_int(), 1);
@@ -865,7 +991,7 @@ void TestInspectLibrary::commands()
     MNE_VERIFY(session.library() == nullptr);
     MNE_VERIFY(!session.to_json()["open"].to_bool());
     session.remove_listener(listener);
-    std::filesystem::remove(m_root / std::string(InspectAnnotations::kFileName));
+    std::filesystem::remove(InspectAnnotations::file_of(m_root));
 }
 
 //=============================================================================================================
@@ -918,6 +1044,7 @@ void TestInspectLibrary::libraryWindow()
 
     const CommandOutcome opened = application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(m_root)}});
     MNE_VERIFY(opened.has_value());
+    MNE_VERIFY(settle_scan(application, session));
     MNE_VERIFY(frame.inspect()["state"]["tiles_shown"].to_bool());
     MNE_VERIFY(frame.workspace().tile("library") != nullptr && frame.workspace().tile("compare") != nullptr);
     MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("library"));
@@ -1036,7 +1163,7 @@ void TestInspectLibrary::libraryWindow()
     MNE_VERIFY(!view->has_content());
     MNE_VERIFY(frame.inspect()["state"]["tiles_shown"].to_bool());
     shot("library", "library_closed");
-    std::filesystem::remove(m_root / std::string(InspectAnnotations::kFileName));
+    std::filesystem::remove(InspectAnnotations::file_of(m_root));
 }
 
 //=============================================================================================================
@@ -1047,7 +1174,8 @@ MNE_TEST_MAIN(TestInspectLibrary,
               MNE_TEST(equalsMneBids),
               MNE_TEST(readsHeadersOfAFolder),
               MNE_TEST(filters),
-              MNE_TEST(annotationsInSidecarOnly),
+              MNE_TEST(annotationsInSettingsOnly),
+              MNE_TEST(scansMetadataAsAJob),
               MNE_TEST(previewsInBackgroundAndCached),
               MNE_TEST(commands),
               MNE_TEST(libraryWindow))

@@ -77,7 +77,8 @@ public:
         Annotated, /**< A flag, rating or note. */
         Compared,  /**< The two files compared. */
         Previewed, /**< A preview became ready or failed. */
-        Layout     /**< Grid or list. */
+        Layout,    /**< Grid or list. */
+        Read       /**< Metadata of files were read, or the scan of the library ended. @since 3.0.0 */
     };
 
     /** Runs a task on the application's thread. */
@@ -164,6 +165,46 @@ public:
     /** Tells the listeners that a flag, rating or note changed. @since 3.0.0 */
     void annotated();
 
+    /** @return A number that changes with every library shown, so that metadata read for another are left. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t generation() const noexcept
+    {
+        return m_generation;
+    }
+
+    //=========================================================================================================
+    /**
+     * Starts the scan of the library's metadata: the files read are taken with take_metadata() until end_scan().
+     *
+     * @param[in] job       The job that reads them (app.job, app.cancel).
+     * @param[in] total     How many files it reads.
+     *
+     * @since 3.0.0
+     */
+    void begin_scan(std::string job, std::size_t total);
+
+    //=========================================================================================================
+    /**
+     * Takes the metadata of files read off the application's thread.
+     *
+     * @param[in] generation    The generation() of the library they were read for; for another they are left.
+     * @param[in] items         The files with their metadata (inspect_read_metadata()).
+     *
+     * @since 3.0.0
+     */
+    void take_metadata(std::uint64_t generation, const std::vector<InspectLibraryItem>& items);
+
+    /** @param[in] generation The generation() of the library scanned. Ends its scan. @since 3.0.0 */
+    void end_scan(std::uint64_t generation);
+
+    /** @return The job of the scan running; empty if none runs. @since 3.0.0 */
+    [[nodiscard]] const std::string& scan_job() const noexcept
+    {
+        return m_scanJob;
+    }
+
+    /** @return The scan: {"job", "read", "total"} while it runs, else null. @since 3.0.0 */
+    [[nodiscard]] JSONValue scan_json() const;
+
     //=========================================================================================================
     /**
      * @param[in] id    A file.
@@ -233,6 +274,10 @@ private:
     int m_nextListener = 1;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
     std::unique_ptr<InspectPreviews> m_previews;
+    std::uint64_t m_generation = 0;
+    std::string m_scanJob;
+    std::size_t m_scanRead = 0;
+    std::size_t m_scanTotal = 0;
 };
 
 //=============================================================================================================
@@ -241,7 +286,8 @@ private:
  *
  * | Id | Does | Effects |
  * |---|---|---|
- * | inspect.library.open | Opens a folder or BIDS dataset as the library (computed off the application's thread) | configure |
+ * | inspect.library.open | Opens a folder or BIDS dataset as the library: lists its files (computed off the application's thread) and starts inspect.library.scan | configure |
+ * | inspect.library.scan | Reads the metadata of the files not read yet, as a job with progress that can be cancelled; kept in the user's cache | configure |
  * | inspect.library.close | Closes the library | configure |
  * | inspect.library.list | Filters the files: search text, subject, session, task, datatype, kind, bad channels, sampling rate, flag, stars | configure |
  * | inspect.library.select | Shows a file with all its metadata in the inspector | configure |
@@ -253,16 +299,17 @@ private:
  * | inspect.library.rate | Gives a file 0 to 5 stars | write_file, configure |
  * | inspect.library.note | Notes something about a file | write_file, configure |
  *
- * flag, rate and note write the sidecar .mne_inspect.json of the library's root and nothing else; they are the only
- * commands of MNE Inspect that write (inspect_admission() admits them by name).
+ * flag, rate and note write the library's annotations in the user's settings (InspectAnnotations::file_of()) and
+ * nothing else, never a file of the library; they are the only commands of MNE Inspect that write (inspect_admission()
+ * admits them by name).
  *
  * @since 3.0.0
  */
 class InspectLibraryCommands
 {
 public:
-    /** The commands that write the library's sidecar of flags, ratings and notes, and no other file. @since 3.0.0 */
-    static constexpr std::array<std::string_view, 3> kSidecarWriters = {"inspect.library.flag", "inspect.library.rate", "inspect.library.note"};
+    /** The commands that write the library's flags, ratings and notes (in the user's settings), and no other file. @since 3.0.0 */
+    static constexpr std::array<std::string_view, 3> kAnnotationWriters = {"inspect.library.flag", "inspect.library.rate", "inspect.library.note"};
 
     //=========================================================================================================
     /**
@@ -274,6 +321,9 @@ public:
      * @since 3.0.0
      */
     InspectLibraryCommands(viz::Application& application, InspectLibrarySession& library);
+
+    /** Cancels the scan running. */
+    ~InspectLibraryCommands();
 
     InspectLibraryCommands(const InspectLibraryCommands&) = delete;
     InspectLibraryCommands& operator=(const InspectLibraryCommands&) = delete;
@@ -292,9 +342,13 @@ private:
     [[nodiscard]] std::expected<const InspectLibraryItem*, CommandError> item_of(const JSONObject& params, std::string_view key = "item") const;
     [[nodiscard]] CommandOutcome annotate(const JSONObject& params, const std::function<void(InspectAnnotation&)>& change);
 
+    void register_scan();
+    [[nodiscard]] JSONValue start_scan();
+
     viz::Application& m_application;
     InspectLibrarySession& m_library;
     std::vector<std::string> m_errors;
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };
 
 } // namespace mne
