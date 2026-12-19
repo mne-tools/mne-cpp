@@ -318,7 +318,7 @@ private:
     void build_cookbook_form(const std::string& step);
     void update_cookbook_form();
     void register_movie_command();
-    void add_command_controls(viz::SettingsForm& form, const std::string& id, const std::string& group, const std::string& result, bool enabled);
+    void add_command_controls(viz::SettingsForm& form, const std::string& id, const std::string& group, const std::string& result, const std::string& unavailable);
     void run_form_command(const viz::SettingsForm& form, const std::string& key);
     void show_job(viz::SettingsForm& form, const std::string& key, const std::string& cancel, const std::string& step);
     bool pick_fiducial(const Eigen::Vector3d& point);

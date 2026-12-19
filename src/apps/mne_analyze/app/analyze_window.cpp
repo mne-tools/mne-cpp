@@ -161,6 +161,12 @@ bool view_flag(const AnalyzeViewState& view, const ViewFlag& flag)
     return found == map.end() || found->second;
 }
 
+// Why a button of the cookbook cannot run yet, with what makes it run
+constexpr const char* kNoSubject = "No subject: open one (File \xE2\x80\xBA Open Subject) or the MNE sample data";
+constexpr const char* kNoPoints = "No digitized points: load them above (Digitized points)";
+constexpr const char* kNoFiducials = "No MRI fiducials yet: pick them or estimate them above";
+constexpr const char* kNoEstimate = "Needs a source estimate: compute one in the Inverse or Results step";
+
 /** @return The text with its first letter in lower case, to follow a colon. */
 std::string lowercase_first(std::string text)
 {
@@ -1307,6 +1313,11 @@ void AnalyzeWindow::read_view_form()
         m_viewForm->set_enabled(flag.key, layer_on(layer) && reason.empty(),
                                 !reason.empty() ? layer_label(layer) + ": " + lowercase_first(reason) : std::format("Switch {} on to choose", layer_label(layer)));
     }
+    // How the BEM is shaded and coloured matters while it is shown
+    for (const char* key : {"shading:bem", "bem_color"}) {
+        const std::string& reason = unavailable["bem"];
+        m_viewForm->set_enabled(key, layer_on("bem") && reason.empty(), !reason.empty() ? "BEM surfaces: " + lowercase_first(reason) : std::string("Switch BEM surfaces on to choose"));
+    }
     for (const char* key : {"field:meg", "field:eeg", "field:contours", "field:meg_surface"}) {
         // The field's own choices stay open while they are why it shows nothing
         const std::string& reason = unavailable["field"];
@@ -1399,7 +1410,8 @@ void AnalyzeWindow::build_anatomy_form()
     form.add_action("anatomy.cancel", "Cancel", "Running");
 
     const auto add_command = [&](const std::string& id, const std::string& group, const std::string& result) {
-        add_command_controls(form, id, group, result, !m_session.subject().empty() || id == "analyze.anatomy.recon_all" || id == "analyze.anatomy.bem_solution");
+        add_command_controls(form, id, group, result,
+                             !m_session.subject().empty() || id == "analyze.anatomy.recon_all" || id == "analyze.anatomy.bem_solution" ? std::string() : std::string(kNoSubject));
     };
     const auto opened = [&state](const char* key) {
         const JSONObject file = state[key].to_object(JSONObject());
@@ -1416,8 +1428,9 @@ void AnalyzeWindow::build_anatomy_form()
     form.set_tone("anatomy.freesurfer", freesurfer.explanation().empty() ? SettingField::Tone::Positive : SettingField::Tone::Normal);
     add_command("analyze.anatomy.watershed", fsGroup, {});
     add_command("analyze.anatomy.recon_all", fsGroup, {});
-    form.set_enabled("analyze.anatomy.watershed|run", freesurfer.has("mri_watershed") && !m_session.subject().empty());
-    form.set_enabled("analyze.anatomy.recon_all|run", freesurfer.has("recon-all"));
+    form.set_enabled("analyze.anatomy.watershed|run", freesurfer.has("mri_watershed") && !m_session.subject().empty(),
+                     !freesurfer.has("mri_watershed") ? "Needs FreeSurfer's mri_watershed: " + lowercase_first(freesurfer.explanation()) : std::string(kNoSubject));
+    form.set_enabled("analyze.anatomy.recon_all|run", freesurfer.has("recon-all"), "Needs FreeSurfer's recon-all: " + lowercase_first(freesurfer.explanation()));
 
     for (const auto& [key, value] : entered) {
         if (form.field(key) != nullptr) {
@@ -1480,20 +1493,20 @@ void AnalyzeWindow::build_alignment_form()
     }
     form.add_info("coreg.points", "Points", "None loaded", pointsGroup);
     form.add_info("coreg.scalp", "Scalp", "", pointsGroup);
-    add_command_controls(form, "analyze.coreg.digitization", pointsGroup, {}, subject);
+    add_command_controls(form, "analyze.coreg.digitization", pointsGroup, {}, subject ? std::string() : std::string(kNoSubject));
 
     const std::string fiducialsGroup = "MRI fiducials";
     form.add_info("coreg.fiducials", "Fiducials", "", fiducialsGroup);
     form.add_info("coreg.fid", "To digitized", "", fiducialsGroup);
     form.add_info("coreg.fid_scalp", "Off the scalp", "", fiducialsGroup);
-    add_command_controls(form, "analyze.coreg.fiducials", fiducialsGroup, {}, subject);
+    add_command_controls(form, "analyze.coreg.fiducials", fiducialsGroup, {}, subject ? std::string() : std::string(kNoSubject));
     form.add_choice("coreg.pick", "Click sets",
                     {SettingChoice{"", "Nothing"}, SettingChoice{"lpa", "LPA"}, SettingChoice{"nasion", "Nasion"}, SettingChoice{"rpa", "RPA"}}, m_pickFiducial, fiducialsGroup);
-    add_command_controls(form, "analyze.coreg.fiducials.save", fiducialsGroup, {}, coreg.mri_fiducials.has_value());
+    add_command_controls(form, "analyze.coreg.fiducials.save", fiducialsGroup, {}, coreg.mri_fiducials ? std::string() : std::string(kNoFiducials));
 
-    add_command_controls(form, "analyze.coreg.fit_fiducials", "1 \xC2\xB7 Fit to the fiducials", {}, coreg.active());
-    add_command_controls(form, "analyze.coreg.fit_icp", "2 \xC2\xB7 Fit to the head shape", {}, coreg.active());
-    add_command_controls(form, "analyze.coreg.omit", "3 \xC2\xB7 Omit distant points", {}, coreg.active());
+    add_command_controls(form, "analyze.coreg.fit_fiducials", "1 \xC2\xB7 Fit to the fiducials", {}, coreg.active() ? std::string() : std::string(kNoPoints));
+    add_command_controls(form, "analyze.coreg.fit_icp", "2 \xC2\xB7 Fit to the head shape", {}, coreg.active() ? std::string() : std::string(kNoPoints));
+    add_command_controls(form, "analyze.coreg.omit", "3 \xC2\xB7 Omit distant points", {}, coreg.active() ? std::string() : std::string(kNoPoints));
     form.add_info("coreg.job", "Job", "Idle", "2 \xC2\xB7 Fit to the head shape");
     form.add_action("coreg.cancel", "Cancel", "2 \xC2\xB7 Fit to the head shape");
 
@@ -1507,10 +1520,10 @@ void AnalyzeWindow::build_alignment_form()
     }
 
     const std::string adjustGroup = "Adjust";
-    add_command_controls(form, "analyze.coreg.nudge", adjustGroup, {}, coreg.active());
-    add_command_controls(form, "analyze.coreg.trans", adjustGroup, {}, coreg.active());
-    add_command_controls(form, "analyze.coreg.reset", adjustGroup, {}, coreg.active());
-    add_command_controls(form, "analyze.coreg.save", "Save", {}, coreg.active());
+    add_command_controls(form, "analyze.coreg.nudge", adjustGroup, {}, coreg.active() ? std::string() : std::string(kNoPoints));
+    add_command_controls(form, "analyze.coreg.trans", adjustGroup, {}, coreg.active() ? std::string() : std::string(kNoPoints));
+    add_command_controls(form, "analyze.coreg.reset", adjustGroup, {}, coreg.active() ? std::string() : std::string(kNoPoints));
+    add_command_controls(form, "analyze.coreg.save", "Save", {}, coreg.active() ? std::string() : std::string(kNoPoints));
 
     for (const auto& [key, value] : entered) {
         if (form.field(key) != nullptr) {
@@ -1592,11 +1605,12 @@ void AnalyzeWindow::update_alignment_form()
     if (const JSONObject off = status["mri_fiducials_off_scalp_mm"].to_object(JSONObject()); !off.empty()) {
         form.set_value("coreg.fid_scalp", fiducial_mm(off["lpa"].to_double(), off["nasion"].to_double(), off["rpa"].to_double()));
     }
+    const bool running = m_job && m_job->state == JobState::Running;
     for (const char* id : {"analyze.coreg.fit_fiducials", "analyze.coreg.fit_icp", "analyze.coreg.omit", "analyze.coreg.nudge", "analyze.coreg.trans", "analyze.coreg.reset",
                            "analyze.coreg.save"}) {
-        form.set_enabled(std::string(id) + "|run", coreg.active() && !(m_job && m_job->state == JobState::Running));
+        form.set_enabled(std::string(id) + "|run", coreg.active() && !running, !coreg.active() ? std::string(kNoPoints) : std::string("A job runs: wait for it or cancel it"));
     }
-    form.set_enabled("analyze.coreg.fiducials.save|run", coreg.mri_fiducials.has_value());
+    form.set_enabled("analyze.coreg.fiducials.save|run", coreg.mri_fiducials.has_value(), kNoFiducials);
 }
 
 //=============================================================================================================
@@ -1651,7 +1665,7 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         info("forward.bem", "BEM solution", file_text(state["bem_solution"]), "None: compute one in the Anatomy step", inputs);
         info("forward.meas", "Measurement", file_text(state["measurement"]), "None: open the raw data or the evoked responses", inputs);
         info("forward.trans", "Head \xE2\x86\x92 MRI", state["transform"].to_std_string(), "None: align in the Alignment step or open a -trans.fif", inputs);
-        add_command_controls(form, "analyze.forward.compute", "Compute", file_text(state["forward"]), true);
+        add_command_controls(form, "analyze.forward.compute", "Compute", file_text(state["forward"]), {});
     } else if (step == "covariance") {
         title = "Noise covariance";
         const AnalyzeSession::File* raw = m_session.latest(AnalyzeFileKind::Raw);
@@ -1659,11 +1673,12 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         const AnalyzeSession::File* cov = m_session.latest(AnalyzeFileKind::Covariance);
         // The estimator the last computation kept and the log-likelihood of each method tried
         info("covariance.estimator", "Estimator", m_lastCovariance ? analyze_covariance_summary(JSONValue(*m_lastCovariance)) : std::string(), "None computed here yet", "Compute");
+        const std::string noRaw = raw != nullptr ? std::string() : std::string("Needs raw data: open a raw recording or an empty-room recording");
         add_command_controls(form, "analyze.covariance.compute", "Compute", cov ? std::format("{} ({})", utf8_from_path(cov->content->path.filename()), cov->id) : std::string(),
-                             raw != nullptr);
+                             noRaw);
         const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
         add_command_controls(form, "analyze.evoked.average", "Evoked response", evoked ? std::format("{} ({})", utf8_from_path(evoked->content->path.filename()), evoked->id) : std::string(),
-                             raw != nullptr);
+                             noRaw);
     } else if (step == "inverse") {
         title = "Inverse operator";
         const AnalyzeSession::File* fwd = m_session.latest(AnalyzeFileKind::Forward);
@@ -1671,21 +1686,30 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         const AnalyzeSession::File* inv = m_session.latest(AnalyzeFileKind::Inverse);
         info("inverse.fwd", "Forward solution", fwd ? utf8_from_path(fwd->content->path.filename()) : std::string(), "None: compute one in the Forward step", "Inputs");
         info("inverse.cov", "Noise covariance", cov ? utf8_from_path(cov->content->path.filename()) : std::string(), "None: compute one in the Covariance step", "Inputs");
-        add_command_controls(form, "analyze.inverse.make", "Make", inv ? std::format("{} ({})", utf8_from_path(inv->content->path.filename()), inv->id) : std::string(),
-                             fwd != nullptr && cov != nullptr);
-        add_command_controls(form, "analyze.results.apply_inverse", "Apply", estimateText, inv != nullptr);
+        const std::string missing = fwd == nullptr && cov == nullptr ? "Needs a forward solution (Forward step) and a noise covariance (Covariance step)"
+            : fwd == nullptr                                         ? "Needs a forward solution: compute one in the Forward step or open a -fwd.fif"
+            : cov == nullptr                                         ? "Needs a noise covariance: compute one in the Covariance step or open a -cov.fif"
+                                                                     : "";
+        add_command_controls(form, "analyze.inverse.make", "Make", inv ? std::format("{} ({})", utf8_from_path(inv->content->path.filename()), inv->id) : std::string(), missing);
+        add_command_controls(form, "analyze.results.apply_inverse", "Apply", estimateText,
+                             inv != nullptr ? std::string() : std::string("Needs an inverse operator: make one above or open an -inv.fif"));
     } else if (step == "labels") {
         title = "Labels";
         info("labels.estimate", "Estimate", estimateText, "None: compute one (pick_ori normal for the flips)", "Inputs");
         const AnalyzeLabelCourses* courses = m_session.label_courses();
         add_command_controls(form, "analyze.labels.time_courses", "Time courses",
-                             courses ? std::format("{} label(s) \xC2\xB7 {}", courses->labels.size(), courses->modes.size()) : std::string(), estimate != nullptr);
+                             courses ? std::format("{} label(s) \xC2\xB7 {}", courses->labels.size(), courses->modes.size()) : std::string(),
+                             estimate != nullptr ? std::string() : std::string(kNoEstimate));
     } else if (step == "morph") {
         title = "Morph";
         info("morph.estimate", "Estimate", estimateText, "None: compute one in the Inverse or Results step", "Inputs");
         add_command_controls(form, "analyze.morph.compute", "Morph", m_session.morph_other_subject().empty() ? std::string() : std::format("shown on {}", m_session.subject().name),
-                             estimate != nullptr && estimate->src != nullptr && !m_session.morph_shown());
-        add_command_controls(form, "analyze.morph.show", "Show", {}, !m_session.morph_other_subject().empty());
+                             estimate == nullptr            ? std::string(kNoEstimate)
+                                 : estimate->src == nullptr ? std::string("The estimate has no source space to morph from: compute it with an inverse operator")
+                                 : m_session.morph_shown()  ? std::string("The morphed estimate is shown: show the subject's own to morph again")
+                                                            : std::string());
+        add_command_controls(form, "analyze.morph.show", "Show", {},
+                             m_session.morph_other_subject().empty() ? std::string("Nothing morphed yet: morph the estimate above") : std::string());
     } else if (step == "dipoles") {
         title = "Dipoles";
         const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
@@ -1707,26 +1731,30 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         const AnalyzeDipoles* dipoles = m_session.dipoles();
         const bool scanned = dipoles != nullptr && !dipoles->courses.empty() && dipoles->method != "refit";
         const std::string fitted = dipoles ? m_dipoleFigure->title() : std::string();
-        add_command_controls(form, "analyze.dipoles.fit", "Fit", scanned || (dipoles && dipoles->method == "refit") ? std::string() : fitted, evoked != nullptr);
-        add_command_controls(form, "analyze.dipoles.music", "MUSIC", scanned ? fitted : std::string(), evoked != nullptr);
-        add_command_controls(form, "analyze.dipoles.select", "Select", {}, dipoles != nullptr);
+        const std::string noEvoked = evoked != nullptr ? std::string() : std::string("Needs evoked responses: open an -ave.fif or the sample data");
+        add_command_controls(form, "analyze.dipoles.fit", "Fit", scanned || (dipoles && dipoles->method == "refit") ? std::string() : fitted, noEvoked);
+        add_command_controls(form, "analyze.dipoles.music", "MUSIC", scanned ? fitted : std::string(), noEvoked);
+        add_command_controls(form, "analyze.dipoles.select", "Select", {}, dipoles != nullptr ? std::string() : std::string("No dipoles yet: fit them above"));
         // The kept dipoles, compared and refitted together
         const std::size_t keptCount = dipoles != nullptr ? dipoles->kept.size() : 0;
-        add_command_controls(form, "analyze.dipoles.keep", "Kept dipoles", {}, dipoles != nullptr);
+        add_command_controls(form, "analyze.dipoles.keep", "Kept dipoles", {}, dipoles != nullptr ? std::string() : std::string("No dipoles yet: fit them above"));
         for (std::size_t k = 0; k < keptCount; ++k) {
             const AnalyzeKeptDipole& kept = dipoles->kept[k];
             const AnalyzeDipolePlace place = m_session.place_of(kept.dipole);
             const std::string where = place.vertex >= 0 ? std::format(" \xC2\xB7 {} {}", place.hemisphere == 0 ? "lh" : "rh", place.label) : std::string();
             form.add_info(std::format("dipoles.kept.{}", k), std::format("{}", k + 1), std::format("{} \xC2\xB7 {:.1f} %{}", kept.name, kept.dipole.good * 100.0f, where), "Kept dipoles");
         }
-        add_command_controls(form, "analyze.dipoles.refit", "Refit", dipoles != nullptr && dipoles->method == "refit" ? fitted : std::string(), keptCount > 0);
-        add_command_controls(form, "analyze.dipoles.forget", "Forget", {}, keptCount > 0);
-        add_command_controls(form, "analyze.dipoles.save", "Save", dipoles && !dipoles->file.empty() ? utf8_from_path(dipoles->file.filename()) : std::string(), dipoles != nullptr);
-        add_command_controls(form, "analyze.dipoles.load", "Load", {}, true);
+        add_command_controls(form, "analyze.dipoles.refit", "Refit", dipoles != nullptr && dipoles->method == "refit" ? fitted : std::string(),
+                             keptCount > 0 ? std::string() : std::string("No dipoles kept: keep the selected one above"));
+        add_command_controls(form, "analyze.dipoles.forget", "Forget", {}, keptCount > 0 ? std::string() : std::string("No dipoles kept"));
+        add_command_controls(form, "analyze.dipoles.save", "Save", dipoles && !dipoles->file.empty() ? utf8_from_path(dipoles->file.filename()) : std::string(),
+                             dipoles != nullptr ? std::string() : std::string("No dipoles yet: fit them above"));
+        add_command_controls(form, "analyze.dipoles.load", "Load", {}, {});
     } else if (step == "movie") {
         title = "Movie";
         info("movie.estimate", "Estimate", estimateText, "None: compute one in the Inverse or Results step", "Inputs");
-        add_command_controls(form, "analyze.movie.export", "Export", m_lastMovie ? (*m_lastMovie)["animation"].to_std_string() : std::string(), estimate != nullptr);
+        add_command_controls(form, "analyze.movie.export", "Export", m_lastMovie ? (*m_lastMovie)["animation"].to_std_string() : std::string(),
+                             estimate != nullptr ? std::string() : std::string(kNoEstimate));
     }
     form.add_info("cookbook.job", "Job", "Idle", "Running");
     form.add_action("cookbook.cancel", "Cancel", "Running");
@@ -1935,19 +1963,19 @@ void AnalyzeWindow::show_job(SettingsForm& form, const std::string& key, const s
         form.set_value(key, std::format("{} in {:.1f} s \xC2\xB7 {}{}", state, job->seconds, job->label, done ? std::string() : "\n" + job->error_message));
         form.set_tone(key, done ? SettingField::Tone::Positive : (job->state == JobState::Cancelled ? SettingField::Tone::Warning : SettingField::Tone::Negative));
     }
-    form.set_enabled(cancel, running);
+    form.set_enabled(cancel, running, "Nothing runs now");
     // The button of the command that runs is busy until it ended; the panel is made again then
     if (running) {
         form.set_label(job->command + "|run", "Running\xE2\x80\xA6");
-        form.set_enabled(job->command + "|run", false);
+        form.set_enabled(job->command + "|run", false, "It runs now: wait for it or cancel it");
     }
 }
 
 //=============================================================================================================
 
-void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& id, const std::string& group, const std::string& result, bool enabled)
+void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& id, const std::string& group, const std::string& result, const std::string& unavailable)
 {
-    // The controls of a command generated from its schema, what it made, and a button that runs it
+    // The controls of a command generated from its schema, what it made, and a button that runs it, or says why not now
     const RegistryCommand* command = m_frame.commands().find(id);
     if (command == nullptr) {
         return;
@@ -1973,7 +2001,8 @@ void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& 
     runButton.label = command->label;
     runButton.group = group;
     runButton.description = command->description;
-    runButton.enabled = enabled;
+    runButton.enabled = unavailable.empty();
+    runButton.reason = unavailable;
     controls.push_back(runButton);
     add_controls(form, controls);
 }
