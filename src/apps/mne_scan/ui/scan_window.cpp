@@ -33,10 +33,12 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <ctime>
 #include <format>
 #include <fstream>
 #include <map>
+#include <string_view>
 #include <ranges>
 #include <utility>
 
@@ -1463,6 +1465,16 @@ std::vector<RailEntry> ScanWindow::rail_entries() const
 
 void ScanWindow::open_manual()
 {
+    // As app.help: never a browser for a test, a workflow run or the UI sweep (MNE_CPP_OPEN_URLS=0)
+    if (const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); allowed != nullptr && std::string_view(allowed) == "0") { // NOLINT(concurrency-mt-unsafe): read-only
+        ToastMessage toast;
+        toast.id = "manual";
+        toast.title = "The manual of MNE Scan";
+        toast.message = std::string(kManual);
+        toast.severity = StatusSeverity::Info;
+        m_shell.show_toast(toast);
+        return;
+    }
 #if defined(__APPLE__)
     const std::filesystem::path opener = "open";
 #elif defined(_WIN32)

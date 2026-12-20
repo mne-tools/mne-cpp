@@ -56,6 +56,7 @@ extern char** environ; // NOLINT(readability-redundant-declaration): not declare
 #include <format>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <tuple>
@@ -694,6 +695,10 @@ Expected<void> mne::open_with_default_application(const std::filesystem::path& p
     std::error_code error;
     if (!std::filesystem::exists(path, error)) {
         return fail(ErrorCode::NotFound, "cannot open {}: it does not exist", path.string());
+    }
+    // Tests, workflow runs, the UI sweep and agents' runs set MNE_CPP_OPEN_URLS=0: nothing opens on the desktop then
+    if (const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); allowed != nullptr && std::string_view(allowed) == "0") { // NOLINT(concurrency-mt-unsafe): read-only
+        return fail(ErrorCode::Unsupported, "{} is not opened: MNE_CPP_OPEN_URLS=0 keeps the desktop's applications closed", path.string());
     }
 #if defined(__APPLE__)
     const std::filesystem::path opener = "/usr/bin/open";

@@ -142,7 +142,8 @@ BASESHARED_EXPORT Expected<std::int64_t> start_detached_process(const std::files
  * @param[in] path   An existing file or directory.
  *
  * @return Nothing, or NotFound (@p path does not exist), Io (the opener could not be started) or Unsupported
- *         (WebAssembly).
+ *         (WebAssembly, or the environment variable MNE_CPP_OPEN_URLS is 0, as for tests and unattended runs: then
+ *         nothing opens on the desktop).
  *
  * @since 3.0.0
  */

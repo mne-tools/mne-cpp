@@ -98,6 +98,8 @@ void installDeduplicatingMessageHandler()
 void prepareProcessEnvironment()
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
+    // A shot opens nothing on the desktop: no web browser, no file manager
+    qputenv("MNE_CPP_OPEN_URLS", "0");
     // Without a console, Windows Qt logs to OutputDebugString and CI would show no diagnostics.
     qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qputenv("QT_ENABLE_HIGHDPI_SCALING", "0");

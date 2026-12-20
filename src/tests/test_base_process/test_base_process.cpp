@@ -571,6 +571,10 @@ void TestBaseProcess::opensOnlyAPathThatExists()
     const Expected<void> opened = open_with_default_application(dir.path() / "missing" / "file.fif");
     MNE_VERIFY(!opened);
     MNE_VERIFY(opened.error().code == ErrorCode::NotFound);
+    // Tests run with MNE_CPP_OPEN_URLS=0 (mne_add_test): an existing folder opens no file manager either
+    set_environment("MNE_CPP_OPEN_URLS", "0");
+    const Expected<void> folder = open_with_default_application(dir.path());
+    MNE_VERIFY(!folder && folder.error().code == ErrorCode::Unsupported);
 }
 
 //=============================================================================================================
