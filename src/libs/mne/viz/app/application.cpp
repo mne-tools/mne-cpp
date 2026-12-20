@@ -42,11 +42,13 @@
 #include <array>
 #include <csignal>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <future>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -1140,13 +1142,25 @@ void Application::register_common_commands()
             .group = "Help",
             .menu_path = std::format("Help/{} Help", title),
             .default_shortcut = "F1",
-            .description = std::format("Opens the manual of {} in the web browser: {}.", title, m_description.manual),
+            .description = std::format("Opens the manual of {} in the web browser: {}. Without a window, with open false or with "
+                                       "MNE_CPP_OPEN_URLS=0 (tests) it only returns the address.",
+                                       title, m_description.manual),
             .kind = CommandKind::Instant,
-            .params = object_schema(),
-            .result = result_schema("{\"url\"}"),
+            .params = object_schema(JSONObject{{"open",
+                                                JSONObject{{"type", "boolean"},
+                                                           {"default", true},
+                                                           {"title", "Open"},
+                                                           {"description", "Open the address in the web browser, not only return it."}}}}),
+            .result = result_schema("{\"url\", \"opened\"}"),
             .effects = EffectConfigure,
-            .handler = [this](const JSONObject&) -> CommandOutcome {
+            .examples = {JSONObject{{"open", false}}},
+            .handler = [this](const JSONObject& params) -> CommandOutcome {
                 const std::string& url = m_description.manual;
+                // Never a browser for a test, a headless run or an agent that only asks for the address
+                const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); // NOLINT(concurrency-mt-unsafe): read-only
+                if (!params["open"].to_bool(true) || m_frame == nullptr || (allowed != nullptr && std::string_view(allowed) == "0")) {
+                    return JSONValue(JSONObject{{"url", url}, {"opened", false}});
+                }
 #if defined(__APPLE__)
                 const std::filesystem::path opener = "open";
 #elif defined(_WIN32)
@@ -1158,7 +1172,7 @@ void Application::register_common_commands()
                 if (const Expected<std::int64_t> started = start_detached_process(opener, arguments); !started) {
                     return std::unexpected(CommandError{"failed", std::format("no web browser opened {}", url), "open the address in a web browser"});
                 }
-                return JSONValue(JSONObject{{"url", url}});
+                return JSONValue(JSONObject{{"url", url}, {"opened", true}});
             },
         });
     }

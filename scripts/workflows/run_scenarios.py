@@ -148,7 +148,7 @@ class McpSession:
         self.settings = work / "settings"
         self.settings.mkdir(parents=True, exist_ok=True)
         # The applications mne_mcp starts inherit its environment, with the scenario's variables
-        environment = dict(os.environ, MNE_CPP_UPDATE_CHECK="0", MNE_CPP_SETTINGS_DIR=str(self.settings), **(variables or {}))
+        environment = dict(os.environ, MNE_CPP_UPDATE_CHECK="0", MNE_CPP_OPEN_URLS="0", MNE_CPP_SETTINGS_DIR=str(self.settings), **(variables or {}))
         arguments = [str(mcp), "--no-tools", "--read-root", str(REPO_ROOT), "--write-root", str(out), "--timeout", str(int(timeout_s)), *(extra_arguments or [])]
         self.stderr = open(work / "mne_mcp.err", "w", encoding="utf-8")
         self.process = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, env=environment)
@@ -222,7 +222,7 @@ class Service:
         log = session.log_file(application)
         log.parent.mkdir(parents=True, exist_ok=True)
         self.log = open(log, "w", encoding="utf-8")
-        variables = {**os.environ, "MNE_CPP_UPDATE_CHECK": "0", "MNE_CPP_SETTINGS_DIR": str(session.settings), **environment}
+        variables = {**os.environ, "MNE_CPP_UPDATE_CHECK": "0", "MNE_CPP_OPEN_URLS": "0", "MNE_CPP_SETTINGS_DIR": str(session.settings), **environment}
         self.process = subprocess.Popen([str(program), *options], stdout=self.log, stderr=subprocess.STDOUT, env=variables)
         deadline = time.monotonic() + timeout_s
         while not session.instances(application):

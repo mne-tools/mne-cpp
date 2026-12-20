@@ -627,7 +627,7 @@ class Application:
         # Instance files of earlier runs name processes that are gone (their numbers may be taken by others since)
         for stale in (settings / "instances").glob("*.json"):
             stale.unlink()
-        environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0", **(extra_environment or {}))
+        environment = dict(os.environ, MNE_CPP_SETTINGS_DIR=str(settings), MNE_CPP_UPDATE_CHECK="0", MNE_CPP_OPEN_URLS="0", **(extra_environment or {}))
         if not visible:
             environment.setdefault("QT_QPA_PLATFORM", "offscreen")
             environment.setdefault("SDL_VIDEODRIVER", "dummy")
