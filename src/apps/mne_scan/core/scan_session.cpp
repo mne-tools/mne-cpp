@@ -100,16 +100,39 @@ constexpr std::string_view kSimulationHint = "This service was started with --gr
                                              "only (synthetic://, fiff://, blochsim://, simulated-audio://, the simulated digitizer). For hardware start "
                                              "mne_scan without --grant-agents; the operator grants agents in the window.";
 
-/** @return The structured error of an engine error, as a command outcome. */
-CommandOutcome outcome_of(const EngineExpected<JSONObject>& result)
+/** What to do about an unknown device, for the errors of the commands that name one. */
+constexpr std::string_view kDeviceHint = "device.list names the open devices; device.open opens one.";
+
+/** What to do when no recording is in the state a command needs, for the errors of recording.pause, resume and stop. */
+constexpr std::string_view kRecordingHint = "recording.status tells whether it records or is paused; recording.start starts a recording, recording.resume "
+                                            "continues a paused one.";
+
+/** @return The structured error of an engine error with @p hint instead of the engine's general one, if given. */
+CommandError error_of(const EngineError& error, std::string_view hint = {})
+{
+    CommandError command = command_error(error);
+    if (!hint.empty()) {
+        command.hint = std::string(hint);
+    }
+    return command;
+}
+
+/** @return The structured error of an engine error, as a command outcome; @p hint says what to do instead of the engine's general hint. */
+CommandOutcome outcome_of(const EngineExpected<JSONObject>& result, std::string_view hint = {})
 {
     if (!result) {
         if (result.error().code == EngineErrorCode::Source && result.error().message.starts_with(kSimulationOnly)) {
             return std::unexpected(CommandError{"simulation_only", result.error().message, std::string(kSimulationHint)});
         }
-        return std::unexpected(command_error(result.error()));
+        return std::unexpected(error_of(result.error(), hint));
     }
     return JSONValue(*result);
+}
+
+/** @return The outcome of recording.pause, resume or stop: a recording in another state is told what to do instead. */
+CommandOutcome recording_outcome(const EngineExpected<JSONObject>& result)
+{
+    return outcome_of(result, !result && result.error().code != EngineErrorCode::Failed ? kRecordingHint : std::string_view());
 }
 
 /** @return The severity of an executor event, after the alarm priorities of IEC 60601-1-8. */
@@ -710,7 +733,13 @@ void ScanSession::register_commands()
          .enabled = state_is({kIdle, kReady, kStopped}),
          .effects = EffectConfigure | EffectStimulate,
          .examples = {JSONObject{{"name", "eeg"}}},
-         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(measure_impedances(params["name"].to_std_string())); }});
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             const EngineExpected<JSONObject> measured = measure_impedances(params["name"].to_std_string());
+             if (!measured && measured.error().code == EngineErrorCode::Busy) {
+                 return outcome_of(measured, "scan.stop stops the acquisition; the impedances are measured before scan.start or after scan.stop.");
+             }
+             return outcome_of(measured, !measured && measured.error().code == EngineErrorCode::UnknownData ? kDeviceHint : std::string_view());
+         }});
     add({.id = "device.close",
          .label = "Close device",
          .group = "Devices",
@@ -725,7 +754,7 @@ void ScanSession::register_commands()
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              const std::string name = params["name"].to_std_string();
              if (auto closed = close_device(name); !closed) {
-                 return std::unexpected(command_error(closed.error()));
+                 return std::unexpected(error_of(closed.error(), kDeviceHint));
              }
              return JSONValue(JSONObject{{"closed", name}});
          }});
@@ -753,7 +782,7 @@ void ScanSession::register_commands()
          .result = result_schema("The recording status."),
          .when = "recording",
          .effects = EffectRecord,
-         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(pause_recording()); }});
+         .handler = [this](const JSONObject&) -> CommandOutcome { return recording_outcome(pause_recording()); }});
     add({.id = "recording.resume",
          .label = "Resume recording",
          .group = "Recording",
@@ -763,7 +792,7 @@ void ScanSession::register_commands()
          .result = result_schema("The recording status."),
          .when = "paused",
          .effects = EffectRecord,
-         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(resume_recording()); }});
+         .handler = [this](const JSONObject&) -> CommandOutcome { return recording_outcome(resume_recording()); }});
     add({.id = "recording.stop",
          .label = "Stop recording",
          .group = "Recording",
@@ -774,7 +803,7 @@ void ScanSession::register_commands()
          .result = result_schema("The status of the finished recording."),
          .when = "recording|paused",
          .effects = EffectRecord,
-         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(stop_recording()); }});
+         .handler = [this](const JSONObject&) -> CommandOutcome { return recording_outcome(stop_recording()); }});
     add({.id = "recording.status",
          .label = "Recording status",
          .group = "Recording",
@@ -902,7 +931,7 @@ void ScanSession::register_commands()
          .params = object_schema(JSONObject{{"node", JSONObject{{"type", "string"}, {"description", "A node of the loaded setup, e.g. a display_output."}}}}, {"node"}),
          .result = result_schema("{\"node\", \"sfreq\", \"channels\": [{\"name\", \"type\", \"loc\", \"bad\", ...}], \"dev_head_t\", \"geometry\"}."),
          .examples = {JSONObject{{"node", "raw_view"}}},
-         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(stream_info(params["node"].to_string())); }});
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(stream_info(params["node"].to_string()), "setup.get lists the nodes of the loaded setup; a display_output, e.g. raw_view, shows channels."); }});
     add({.id = "stream.source_space",
          .label = "Source space of an estimate",
          .group = "Observe",

@@ -261,6 +261,15 @@ void TestScanSession::opensPresetsThroughMneAcq()
     MNE_VERIFY(session.registry().invoke("device.open", JSONObject{{"name", "direct"}, {"uri", "synthetic://?eeg=4"}}));
     MNE_VERIFY(session.registry().invoke("device.open", JSONObject{{"preset", "synthetic"}, {"name", "viapreset"}, {"values", JSONObject{{"eeg", 2}}}}));
     MNE_VERIFY(session.registry().invoke("device.close", JSONObject{{"name", "direct"}}));
+    // A device that is not open, and a recording that does not run: errors that say what to do
+    for (const char* id : {"device.close", "device.impedances"}) {
+        const CommandOutcome unknown = session.registry().invoke(id, JSONObject{{"name", "direct"}});
+        MNE_VERIFY(!unknown && unknown.error().hint.find("device.list") != std::string::npos);
+    }
+    for (const char* id : {"recording.pause", "recording.resume", "recording.stop"}) {
+        const CommandOutcome idle = session.registry().invoke(id);
+        MNE_VERIFY(!idle && idle.error().hint.find("recording.status") != std::string::npos);
+    }
     MNE_COMPARE(session.state(), std::string("idle"));
     MNE_COMPARE(session.start().error().code, EngineErrorCode::NotReady);
     MNE_COMPARE(session.stop().error().code, EngineErrorCode::InvalidParameter);
