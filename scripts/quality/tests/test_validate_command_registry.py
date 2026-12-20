@@ -95,6 +95,17 @@ class ValidateCommandRegistryTestCase(unittest.TestCase):
         problems = validator.validate(registry)
         self.assertEqual(len(problems), 4, problems)
 
+    def test_commands_with_parameters_have_examples(self) -> None:
+        registry = self.registry()
+        entry = registry["commands"][0]
+        entry["examples"] = []
+        # A pipeline's entry takes its examples from the pipeline; one of the application needs its own
+        self.assertEqual(validator.validate(registry), [])
+        entry["source"] = "application"
+        self.assertEqual(validator.validate(registry), ["pipeline/filter/h_freq: it has parameters but no example"])
+        entry["params"]["properties"] = {}
+        self.assertEqual(validator.validate(registry), [])
+
     def test_value_subset(self) -> None:
         schema = {"type": "object", "required": ["pair"], "properties": {
             "pair": {"type": "array", "prefixItems": [{"type": "boolean"}, {"type": "string", "enum": ["a"]}], "minItems": 2, "maxItems": 2},

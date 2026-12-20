@@ -22,6 +22,9 @@ generated from, so CI checks its export (``ex_engine_live --registry-json <file>
 4. ``params`` is a JSON Schema of an object, and ``params`` and ``result`` use only the keywords of the subset
    mne_engine generates and validates (command_schema.h).
 5. Every example is valid against ``params``, checked by an independent implementation of that subset.
+6. Every command of the application (source "application" or none) with parameters has an example: agents learn the
+   parameters from it, and the MCP contract (test_mcp_contract) runs every command with its examples. The entries
+   generated from devices, operations and pipelines take theirs from what they are generated from.
 
 Usage
 -----
@@ -187,6 +190,8 @@ def validate(registry: Any) -> List[str]:
             problems.extend(f"{name}: {problem}" for problem in check_schema(params, "params"))
             for i, example in enumerate(command.get("examples", [])):
                 problems.extend(f"{name}: example {i}: {problem}" for problem in check_value(example, params))
+            if params.get("properties") and not command.get("examples") and command.get("source", "") in ("", "application"):
+                problems.append(f"{name}: it has parameters but no example")
         if isinstance(command.get("result"), dict) and command["result"]:
             problems.extend(f"{name}: {problem}" for problem in check_schema(command["result"], "result"))
     duplicates = sorted({entry for entry in ids if ids.count(entry) > 1})
