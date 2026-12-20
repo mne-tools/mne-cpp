@@ -505,6 +505,23 @@ int run_headless(const std::filesystem::path& data)
         std::fprintf(stderr, "The layout did not survive its JSON\n");
         return 1;
     }
+    //! [panel_dock_usage]
+    // The dock of panels at the right is plain data: the files' tab moved into a group of its own between the step's
+    // panel and the inspector, whose group shows its header alone; the window remembers it as JSON
+    PanelDock dock;
+    dock.set_default({DockGroup{.panels = {"step"}}, DockGroup{.panels = {"inspector"}}});
+    dock.add("files", 0);
+    dock.move("files", 1, -1, true);
+    dock.set_collapsed(2, true);
+    const std::vector<DockGroupSlot> slots = dock.arrange(Rect{0.0, 0.0, PanelDock::default_width, 800.0}, {});
+    PanelDock remembered;
+    remembered.set_default({DockGroup{.panels = {"step"}}, DockGroup{.panels = {"inspector"}}});
+    //! [panel_dock_usage]
+    if (slots.size() != 3 || !remembered.from_json(dock.to_json()) || remembered.groups() != dock.groups()) {
+        std::fprintf(stderr, "The dock did not survive its JSON\n");
+        return 1;
+    }
+    std::printf("Dock: %zu groups, the files' content %.0f px high\n", slots.size(), slots[1].content.height);
     FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Light, drawn by mne_viz's workbench.");
     shell.attach(nullptr);
     return first.width == 3200 && first.height == 2000 ? 0 : 1;

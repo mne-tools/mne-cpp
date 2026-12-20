@@ -1162,7 +1162,7 @@
     "test_viz_trace_browser": {
       "generators": [],
       "fixtures": {
-        "src/tests/test_viz_trace_browser/data/trace_browser.png": "64322e24d683153b0ac9c7133260f940c7b04a860fec7b06b1eb9d5e0f56bb67"
+        "src/tests/test_viz_trace_browser/data/trace_browser.png": "5ffb735a86d02803497b08b8b31bc9b0b207041cae482ca18749f44562840fad"
       }
     },
     "test_viz_trace_view": {
@@ -1178,8 +1178,8 @@
     "test_viz_workbench": {
       "generators": [],
       "fixtures": {
-        "src/tests/test_viz_workbench/data/workbench_dark.png": "50b6615c947dfec85feb76877f08c3554b7d5bd6e70f4b06fbaac7c20b911a1c",
-        "src/tests/test_viz_workbench/data/workbench_light.png": "583aca38e4f14ebd5fabdbd197338121df02748782dfcbfef851ecac74c6c4bc"
+        "src/tests/test_viz_workbench/data/workbench_dark.png": "2dd0a4e28789d037be04bed28eb53eb22c46d56679e269c493bbdd75037029f5",
+        "src/tests/test_viz_workbench/data/workbench_light.png": "5eae246a9d54f9defac8c94cad80b7d5f339f9c945b9efd6dc09426be9379053"
       }
     }
   }
