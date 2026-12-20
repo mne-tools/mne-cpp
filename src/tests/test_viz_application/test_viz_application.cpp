@@ -39,6 +39,7 @@
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/gpu/gpu_frame.h>
 #include <mne/viz/host/render_surface.h>
+#include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_host.h>
@@ -63,7 +64,9 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -1583,6 +1586,206 @@ void test_control_channel(const std::filesystem::path& dir)
 
 //=============================================================================================================
 
+void test_ui_controls(const std::filesystem::path& dir)
+{
+    // ui.controls.list and ui.controls.set reach every control a person uses - the fields of the side panel and of the
+    // inspector's forms, the steps and the rail, each tile's view kinds, quick controls and overflow menu - and ui.wheel
+    // says who takes a notch of the wheel (MNE-CPP's UI effect sweep drives the applications through them)
+    CounterApplication counter(dir / "controls");
+    Application& application = counter.application;
+    ApplicationFrame frame(application, ApplicationFrame::Options{});
+    counter.setup(frame);
+    WorkbenchTile a = *frame.workspace().tile("a");
+    a.view_kinds = {"Traces", "Spectrum"};
+    const auto quick = [](std::string id, QuickControl::Kind kind) {
+        QuickControl control;
+        control.id = std::move(id);
+        control.kind = kind;
+        control.label = control.id;
+        return control;
+    };
+    QuickControl grid = quick("grid", QuickControl::Kind::Toggle);
+    grid.on = true;
+    grid.tooltip = "Grid lines";
+    QuickControl scale = quick("scale", QuickControl::Kind::Stepper);
+    scale.value = "50 fT";
+    QuickControl order = quick("order", QuickControl::Kind::Choice);
+    order.options = {"Default", "Selection"};
+    order.selected = 1;
+    QuickControl locked = quick("locked", QuickControl::Kind::Action);
+    locked.enabled = false;
+    locked.reason = "Open a recording first";
+    a.quick_controls = {grid, scale, order, quick("fit", QuickControl::Kind::Action), locked};
+    MenuItemDescription add;
+    add.id = "example.add";
+    add.label = "Add one";
+    MenuItemDescription off;
+    off.id = "example.off";
+    off.label = "Unavailable";
+    off.enabled = false;
+    MenuItemDescription mark;
+    mark.id = "example.mark";
+    mark.label = "Marked";
+    mark.checkable = true;
+    mark.checked = true;
+    MenuItemDescription line;
+    line.separator = true;
+    MenuItemDescription more;
+    more.label = "More";
+    more.children = {mark};
+    a.menu = {add, line, off, more};
+    CHECK(frame.workspace().update_tile(a));
+
+    // A side panel of a field of every kind, one disabled with its reason; an inspector section with a form of its own
+    SettingsForm form;
+    form.add_bool("show", "Show", true);
+    form.add_int("count", "Count", 3, 0, 10);
+    form.add_double("gain", "Gain", 1.5, 0.0, 10.0, 0.5, 1);
+    form.add_choice("mode", "Mode", {SettingChoice{"fast", "Fast"}, SettingChoice{"exact", "Exact"}}, "fast");
+    form.add_text("name", "Name", "sample");
+    form.add_path("file", "File", "raw.fif", "FIFF files (*.fif)");
+    form.add_directory("folder", "Folder", "data");
+    form.add_color("color", "Colour", "#ff0000");
+    form.add_custom("preview", "Preview");
+    form.add_info("status", "Status", "ready");
+    form.add_flag("mode_flag", true);
+    form.add_action("apply", "Apply");
+    form.add_int("frozen", "Frozen", 1, 0, 5);
+    form.set_enabled("frozen", false, "Needs a recording");
+    int applied = 0;
+    form.add_listener([&applied](const std::string& key, const std::optional<SettingValue>&) { applied += key == "apply" ? 1 : 0; });
+    FormView side(form);
+    frame.shell().set_side_panel("Settings", &side, false);
+    SettingsForm details;
+    details.add_double("threshold", "Threshold", 0.5, 0.0, 1.0, 0.1, 2);
+    FormView detailsView(details);
+    InspectorSection section;
+    section.id = "details";
+    section.title = "Details";
+    section.client = &detailsView;
+    frame.shell().set_inspector("Inspector", {section}, true);
+    WorkflowStep first;
+    first.id = "first";
+    first.label = "First";
+    first.state = WorkflowStep::State::Current;
+    WorkflowStep blocked;
+    blocked.id = "blocked";
+    blocked.label = "Blocked";
+    blocked.state = WorkflowStep::State::Blocked;
+    frame.shell().set_steps({first, blocked});
+    RailEntry settings;
+    settings.id = "settings";
+    settings.label = "Settings";
+    frame.shell().set_rail({settings}, "settings");
+    frame.start();
+    std::vector<std::string> used;
+    TileWorkspace::Callbacks callbacks = frame.workspace().callbacks();
+    callbacks.quick_control = [&used, previous = callbacks.quick_control](const std::string& tile, const std::string& control, QuickControlAction action, int value) {
+        used.push_back(std::format("{}:{}:{}:{}", tile, control, static_cast<int>(action), value));
+        if (previous) {
+            previous(tile, control, action, value);
+        }
+    };
+    callbacks.menu_item = [&used](const std::string& tile, const std::string& item) {
+        used.push_back(std::format("{}:menu:{}", tile, item));
+    };
+    frame.workspace().set_callbacks(callbacks);
+    frame.root().resize(RenderSurfaceSize{1280, 800, 1280, 800, 1.0});
+    static_cast<void>(frame.root().frame(GPUFrameTarget{1280, 800, 1.0}));
+
+    // The list: every surface with its controls, their kinds, values, ranges, choices and why they are disabled
+    const CommandOutcome listed = application.run("ui.controls.list");
+    CHECK(listed.has_value());
+    if (!listed) {
+        return;
+    }
+    const auto surface_of = [&listed](std::string_view id) {
+        for (const JSONValue& surface : (*listed)["surfaces"].to_array()) {
+            if (surface["id"].to_string() == id) {
+                return surface.to_object();
+            }
+        }
+        return JSONObject();
+    };
+    const auto control_of = [](const JSONObject& surface, std::string_view key) {
+        for (const JSONValue& control : surface["controls"].to_array()) {
+            if (control["key"].to_string() == key) {
+                return control.to_object();
+            }
+        }
+        return JSONObject();
+    };
+    const JSONObject sidePanel = surface_of("side");
+    CHECK(sidePanel["kind"].to_string() == "form" && sidePanel["title"].to_string() == "Settings");
+    const std::array<std::pair<const char*, const char*>, 12> kinds{{{"show", "bool"}, {"count", "int"}, {"gain", "double"}, {"mode", "choice"}, {"name", "text"}, {"file", "path"}, {"folder", "directory"}, {"color", "color"}, {"preview", "custom"}, {"status", "info"}, {"apply", "action"}, {"frozen", "int"}}};
+    for (const auto& [key, kind] : kinds) {
+        CHECK(control_of(sidePanel, key)["kind"].to_string() == kind);
+    }
+    CHECK(control_of(sidePanel, "mode_flag").empty()); // hidden
+    CHECK(control_of(sidePanel, "gain")["value"].to_double() == 1.5 && control_of(sidePanel, "gain")["maximum"].to_double() == 10.0);
+    CHECK(control_of(sidePanel, "mode")["choices"].to_array().size() == 2);
+    CHECK(!control_of(sidePanel, "frozen")["enabled"].to_bool(true) && control_of(sidePanel, "frozen")["reason"].to_string() == "Needs a recording");
+    CHECK(control_of(surface_of("inspector:details"), "threshold")["value"].to_double() == 0.5);
+    CHECK(control_of(surface_of("steps"), "step.blocked")["enabled"].to_bool(true) == false && control_of(surface_of("steps"), "step.first")["value"].to_bool());
+    CHECK(control_of(surface_of("rail"), "rail.settings")["value"].to_bool());
+    const JSONObject tile = surface_of("tile:a");
+    CHECK(control_of(tile, "tile:a:kind")["choices"].to_array().size() == 2);
+    CHECK(control_of(tile, "qc:a:grid")["kind"].to_string() == "toggle" && control_of(tile, "qc:a:grid")["value"].to_bool());
+    CHECK(control_of(tile, "qc:a:scale")["kind"].to_string() == "stepper" && control_of(tile, "qc:a:scale")["value"].to_string() == "50 fT");
+    CHECK(control_of(tile, "qc:a:order")["kind"].to_string() == "quick_choice" && control_of(tile, "qc:a:order")["value"].to_integer() == 1);
+    CHECK(control_of(tile, "qc:a:locked")["reason"].to_string() == "Open a recording first");
+    CHECK(control_of(tile, "menu:a:example.add")["kind"].to_string() == "menu" && control_of(tile, "menu:a:example.mark")["value"].to_bool());
+    const CommandOutcome onlyTile = application.run("ui.controls.list", JSONObject{{"surface", "tile:b"}});
+    CHECK(onlyTile && (*onlyTile)["surfaces"].to_array().size() == 1);
+    CHECK(application.run("ui.controls.list", JSONObject{{"surface", "nowhere"}}).error().code == "unknown_surface");
+
+    // Setting: a field takes a value of its kind (an int rounded), an action runs, a disabled field says why
+    const auto set = [&application](std::string surface, std::string key, JSONValue value = JSONValue()) {
+        JSONObject params{{"surface", std::move(surface)}, {"control", std::move(key)}};
+        if (!value.is_null()) {
+            params.insert("value", std::move(value));
+        }
+        return application.run("ui.controls.set", params);
+    };
+    CHECK(set("side", "count", 7.4).has_value() && form.get<int>("count") == 7);
+    const CommandOutcome gain = set("side", "gain", 2.5);
+    CHECK(gain && (*gain)["value"].to_double() == 2.5 && form.get<double>("gain") == 2.5);
+    CHECK(set("side", "show", false).has_value() && !form.get<bool>("show", true));
+    CHECK(set("side", "mode", "exact").has_value() && form.get<std::string>("mode") == "exact");
+    CHECK(set("side", "name", "other").has_value() && form.get<std::string>("name") == "other");
+    CHECK(set("side", "apply").has_value() && applied == 1);
+    CHECK(set("inspector:details", "threshold", 0.8).has_value() && details.get<double>("threshold") == 0.8);
+    CHECK(set("side", "count", "seven").error().code == "invalid_value");
+    CHECK(set("side", "show", 1).error().code == "invalid_value");
+    CHECK(set("side", "frozen", 2).error().code == "disabled");
+    CHECK(set("side", "mode_flag", false).error().code == "unknown_control");
+    CHECK(set("nowhere", "count", 1).error().code == "unknown_surface");
+    // Steps and the rail are commands of the window; tiles are used as a click does
+    CHECK(set("steps", "rail.settings").error().code == "unknown_control");
+    CHECK(set("steps", "step.first").has_value() && set("rail", "rail.settings").has_value());
+    CHECK(set("tile:a", "tile:a:kind", 1).has_value() && frame.workspace().tile("a")->view_kind == 1);
+    CHECK(set("tile:a", "qc:a:grid").has_value() && set("tile:a", "qc:a:scale", "dec").has_value() && set("tile:a", "qc:a:order", 0).has_value());
+    CHECK(used.size() == 3 && used[0].starts_with("a:grid:") && used[1].starts_with("a:scale:") && used[2] == std::format("a:order:{}:0", static_cast<int>(QuickControlAction::Select)));
+    CHECK(set("tile:a", "qc:a:locked").error().code == "unknown_control");
+    // An entry of the overflow menu goes to the application's handler of the tile's menu, not a disabled one
+    CHECK(set("tile:a", "menu:a:example.add").has_value() && used.back() == "a:menu:example.add");
+    CHECK(set("tile:a", "menu:a:example.off").error().code == "unknown_control");
+
+    // The wheel over a target: where it went and whether the target moved
+    for (const char* target : {"side", "inspector", "inspector:details", "tile:a"}) {
+        const CommandOutcome wheel = application.run("ui.wheel", JSONObject{{"target", target}, {"notches", -1}});
+        CHECK(wheel && (*wheel)["target"].to_string() == target && (*wheel)["rect"].to_array().size() == 4 && (*wheel)["rect"][2].to_double() > 0.0);
+        CHECK(wheel && !(*wheel)["taken_by"].to_string().empty());
+    }
+    const CommandOutcome atPoint = application.run("ui.wheel", JSONObject{{"x", 640}, {"y", 400}, {"notches", 0}});
+    CHECK(atPoint && (*atPoint)["x"].to_double() == 640.0 && (*atPoint)["y"].to_double() == 400.0);
+    CHECK(application.run("ui.wheel", JSONObject{{"target", "tile:zz"}, {"notches", 1}}).error().code == "not_shown");
+    frame.shell().set_side_panel({}, nullptr, false);
+    frame.shell().set_inspector({}, {}, false);
+}
+
+//=============================================================================================================
+
 void test_jobs(const std::filesystem::path& dir)
 {
     // A long command plans on the application's thread, works on its own and applies its result on the application's thread.
@@ -2150,6 +2353,7 @@ int main()
     test_root();
     test_run_window(dir.path());
     test_control_channel(dir.path());
+    test_ui_controls(dir.path());
     test_jobs(dir.path());
     test_compute(dir.path());
     test_compute_started(dir.path());
