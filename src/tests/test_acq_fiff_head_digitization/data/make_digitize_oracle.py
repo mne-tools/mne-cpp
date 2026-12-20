@@ -93,7 +93,7 @@ labels = {}
 for d in dig:
     label = label_of(int(d["kind"]), int(d["ident"]))
     labels[label] = {"position_mm": [float(v) * 1000.0 for v in d["r"]]}
-oracle["labels"] = {name: labels[name] for name in ("LPA", "Nasion", "RPA", "HPI 1", "HPI 4", "EEG000", "EEG001", "EEG060", "Extra 1", "Extra 78")}
+oracle["labels"] = {name: labels[name] for name in ("LPA", "Nasion", "RPA", "HPI 1", "HPI 2", "HPI 4", "EEG000", "EEG001", "EEG005", "EEG060", "Extra 1", "Extra 78")}
 oracle["counts"] = {"fiducials": 3, "hpi": len(hpi), "eeg": len(montage.ch_names), "head_shape": len(pos["hsp"]), "total": len(dig)}
 
 # get_ras_to_neuromag_trans on fiducials of heads turned and moved anyhow

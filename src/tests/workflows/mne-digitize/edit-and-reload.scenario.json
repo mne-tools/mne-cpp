@@ -1,0 +1,594 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-digitize/edit-and-reload",
+  "title": "Correct a digitization of the MNE sample subject and read it back",
+  "description": "MNE Digitize with the simulated digitizer around the digitization of sample_audvis_raw.fif, placed by another seeded transform than mne-digitize/digitize-head: the number of HPI coils changed and back, the stylus followed, an electrode skipped, a coil taken again after it was removed, the digitization saved, cleared and read back, and the digitizer closed. Every point lands in head coordinates where mne.channels.read_dig_fif puts it (within 1 um, digitize_oracle.json of MNE-Python 1.13.2); each change is undone and redone, and invalid input is refused with a hint and changes nothing.",
+  "application": {
+    "name": "mne_digitize",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data"
+    ],
+    "files": {
+      "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+    }
+  },
+  "oracles": {
+    "digitize": {
+      "file": "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json",
+      "generator": "src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py",
+      "mne_python": "1.13.2"
+    }
+  },
+  "agent": {
+    "goal": "Digitize the sample subject's head with the simulated stylus (seed 3) and the electrodes of the sample recording: try three HPI coils and go back to four, skip EEG005 which is not on the head, take everything, then remove HPI 2 and take it again; save the digitization as edited-dig.fif, clear it, read it back and close the digitizer."
+  },
+  "steps": [
+    {
+      "id": "connect",
+      "goal": "Connect the simulated digitizer around the head of the sample recording, placed differently than before",
+      "command": "digitize.connect",
+      "params": {
+        "device": "simulated",
+        "head": "${data:raw}",
+        "seed": 3
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/device",
+          "equals": "simulated"
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/taken",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "id": "montage",
+      "goal": "Take the EEG electrodes of the sample recording",
+      "command": "digitize.montage",
+      "params": {
+        "file": "${data:raw}"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/electrodes",
+          "equals": 61
+        }
+      ]
+    },
+    {
+      "id": "three-coils",
+      "goal": "Only three HPI coils are on the head today",
+      "command": "digitize.hpi_coils",
+      "params": {
+        "count": 3
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/hpi_coils",
+          "equals": 3
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "count": 99
+          },
+          "code": "invalid_params",
+          "hint_contains": "count"
+        }
+      ]
+    },
+    {
+      "id": "four-coils",
+      "goal": "The fourth coil is on after all",
+      "command": "digitize.hpi_coils",
+      "params": {
+        "count": 4
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/hpi_coils",
+          "equals": 4
+        }
+      ]
+    },
+    {
+      "id": "stylus-before",
+      "goal": "See where the stylus is before the fiducials are taken",
+      "command": "digitize.stylus",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/connected",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "LPA"
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/kind",
+          "equals": "fiducial"
+        }
+      ]
+    },
+    {
+      "id": "fiducials",
+      "goal": "Take the left preauricular point, the nasion and the right preauricular point",
+      "command": "digitize.take",
+      "params": {
+        "count": 3
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/LPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/1",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Nasion/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/2",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/RPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "HPI 1"
+        }
+      ]
+    },
+    {
+      "id": "stylus",
+      "goal": "See the stylus in head coordinates now that the fiducials are there",
+      "command": "digitize.stylus",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/connected",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/frame",
+          "equals": "head"
+        },
+        {
+          "kind": "value",
+          "pointer": "/position_mm",
+          "length": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "HPI 1"
+        }
+      ]
+    },
+    {
+      "id": "coils",
+      "goal": "Take the four HPI coils",
+      "command": "digitize.take",
+      "params": {
+        "count": 4
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 1/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/1",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 2/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/3",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 4/position_mm"
+          },
+          "position_tol_mm": 0.001
+        }
+      ]
+    },
+    {
+      "id": "skip-electrode",
+      "goal": "EEG005 is not on the head: skip it",
+      "command": "digitize.skip",
+      "params": {
+        "label": "EEG005"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/counts/skipped",
+          "equals": 1
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "label": "Nowhere"
+          },
+          "code": "not_found",
+          "hint_contains": "digitize.points"
+        }
+      ]
+    },
+    {
+      "id": "electrodes",
+      "goal": "Take the other 60 electrodes",
+      "command": "digitize.take",
+      "params": {
+        "count": 60
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/taken",
+          "length": 60
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/EEG000/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/taken/5/label",
+          "equals": "EEG006"
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/59",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/EEG060/position_mm"
+          },
+          "position_tol_mm": 0.001
+        }
+      ]
+    },
+    {
+      "id": "head-shape",
+      "goal": "Take the 78 head shape points",
+      "command": "digitize.take",
+      "params": {
+        "count": 78
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/complete",
+          "equals": true
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Extra 1/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/77",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Extra 78/position_mm"
+          },
+          "position_tol_mm": 0.001
+        }
+      ]
+    },
+    {
+      "id": "remove-coil",
+      "goal": "HPI 2 was taken on the wrong coil: remove it",
+      "command": "digitize.remove",
+      "params": {
+        "label": "HPI 2"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/next/label",
+          "equals": "HPI 2"
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/counts/hpi",
+          "equals": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/complete",
+          "equals": false
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "label": "nope"
+          },
+          "code": "not_found",
+          "hint_contains": "digitize.points"
+        }
+      ]
+    },
+    {
+      "id": "retake-coil",
+      "goal": "Take HPI 2 again",
+      "command": "digitize.take",
+      "params": {},
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 2/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/complete",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "points",
+      "goal": "List the points",
+      "command": "digitize.points",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 145
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_frame",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "goal": "Save the digitization",
+      "command": "digitize.save",
+      "params": {
+        "file": "${out}/edited-dig.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/points",
+          "equals": 145
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "goal": "See what another window needs to show the session",
+      "command": "digitize.session",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/device",
+          "equals": "simulated"
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/hpi_coils",
+          "equals": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/points",
+          "length": 145
+        }
+      ]
+    },
+    {
+      "id": "clear",
+      "goal": "Start over: remove every point",
+      "command": "digitize.clear",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/taken",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/electrodes",
+          "equals": 61
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "goal": "Use the saved digitization instead of digitizing again",
+      "command": "digitize.load",
+      "params": {
+        "file": "${out}/edited-dig.fif"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/taken",
+          "equals": 145
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/complete",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/counts/hpi",
+          "equals": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/counts/eeg",
+          "equals": 60
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${out}/no-such-dig.fif"
+          },
+          "code": "io_error",
+          "hint_contains": "FIFF"
+        }
+      ]
+    },
+    {
+      "id": "points-loaded",
+      "goal": "Check the points read back",
+      "command": "digitize.points",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 145
+        },
+        {
+          "kind": "placement",
+          "pointer": "/points/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/LPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/points/1",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Nasion/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/points/2",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/RPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        }
+      ]
+    },
+    {
+      "id": "disconnect",
+      "goal": "Close the digitizer",
+      "command": "digitize.disconnect",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/device",
+          "equals": ""
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/taken",
+          "equals": 145
+        },
+        {
+          "kind": "error",
+          "params": {},
+          "code": "disabled",
+          "hint_contains": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "stylus-after",
+      "goal": "Check that no stylus is connected any more",
+      "command": "digitize.stylus",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/connected",
+          "equals": false
+        }
+      ]
+    }
+  ]
+}
