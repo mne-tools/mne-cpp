@@ -504,6 +504,10 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.projectors().size() == 3);
     run(application, "browse.proj.eeg_reference");
     CHECK(session.projectors().size() == 4);
+    // As mne.set_eeg_reference(projection=True): no second average reference
+    const CommandOutcome second = application.run("browse.proj.eeg_reference", JSONObject());
+    CHECK(!second && second.error().code == "exists" && second.error().hint.find("browse.proj.toggle") != std::string::npos);
+    CHECK(session.projectors().size() == 4);
     const std::filesystem::path projFile = dir / "browse-proj.fif";
     run(application, "browse.proj.save", JSONObject{{"file", utf8_from_path(projFile)}});
     run(application, "browse.proj.remove", JSONObject{{"index", 3}});

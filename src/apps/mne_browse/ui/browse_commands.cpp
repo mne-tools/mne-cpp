@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <system_error>
@@ -1633,6 +1634,13 @@ void BrowseCommands::add_projector_commands()
                               .enabled = open,
                               .effects = EffectConfigure},
                  [this, change](const JSONObject&) -> std::expected<viz::UndoableChange, CommandError> {
+                     // As mne.set_eeg_reference(projection=True): one average reference, not a second one
+                     const std::vector<Projection>& present = m_session.projectors();
+                     if (const auto found = std::ranges::find(present, FIFFV_PROJ_ITEM_EEG_AVREF, &Projection::kind); found != present.end()) {
+                         const auto index = std::distance(present.begin(), found);
+                         return std::unexpected(CommandError{"exists", std::format("the average EEG reference is projector {} already", index),
+                                                             std::format("browse.proj.toggle with index {} turns it on or off; browse.proj.remove takes it away.", index)});
+                     }
                      std::optional<Projection> reference = m_session.eeg_reference_projector();
                      if (!reference) {
                          return std::unexpected(CommandError{"not_found", "there are no good EEG channels", "An average EEG reference needs EEG channels that are not bad; browse.info counts them by type."});
