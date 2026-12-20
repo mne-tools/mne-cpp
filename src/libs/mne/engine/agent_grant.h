@@ -11,7 +11,7 @@
  *
  * Agents on the control channel observe until the person at the application (the operator) grants them to act. The
  * grant is for the session, or remembered for the application across its instances ("Always allow agents to act in
- * <App>", off by default): the key agents.act.<program> of settings.json, {"agents": {"act": {"mne_browse": true}}}.
+ * <App>", off by default): the key agents.act.&lt;program&gt; of settings.json, {"agents": {"act": {"mne_browse": true}}}.
  * Only an operator grants, revokes and remembers; an agent can never (EffectConsent).
  *
  * Precedence, first that decides: the administrator's policy (agents.allowed of policy.json), then the person's
@@ -126,7 +126,7 @@ struct ENGINESHARED_EXPORT AgentGrant
  * @param[in] settings_file   The person's settings (user_settings_file()).
  * @param[in] program         The application, e.g. "mne_browse".
  *
- * @return Whether the operator chose "Always allow agents to act" in it: agents.act.<program> of the settings.
+ * @return Whether the operator chose "Always allow agents to act" in it: agents.act.&lt;program&gt; of the settings.
  *
  * @since 3.0.0
  */

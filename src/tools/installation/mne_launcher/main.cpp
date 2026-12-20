@@ -18,6 +18,7 @@
 
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
+#include <mne/engine/mcp_clients.h>
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX

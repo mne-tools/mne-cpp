@@ -37,7 +37,7 @@
       "devices/polhemus/digitized_point_set.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it.",
-    "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
+      "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
     },
     "mne_core": {
       "hed_annotations.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
@@ -76,6 +76,9 @@
       "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
       "model_store.h": "Opt-in per-user model store (download, SHA-256 check, licence acceptance), which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
       "universal_brain_encoder.h": "Opt-in Universal Brain Model encoder, which only the programs that run the model need; it keeps the access header within its ceiling (T20.6)."
+    },
+    "mne_engine": {
+      "mcp_clients.h": "Opt-in MCP client configuration and the agent consent switch: only MNE Launcher, mne_mcp and their tests include it; it keeps the access header within its ceiling."
     }
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",

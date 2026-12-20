@@ -281,8 +281,7 @@ Four decisions say whether agents may act in an application, in this order (D67)
 - **Remember the grant.** The grant dialog offers **Always allow agents to act in &lt;App&gt;** besides the grant for
   this session (the default). `control.grant {"always": true}` does the same for an operator client. The revoke
   dialog then asks **For this session** or **Always**; `control.revoke {"always": true}` forgets the remembered grant.
-  **Help › Agents › Agent Settings…** (`app.agents {"remember": …}`; an operator client: `control.remember
-  {"always": …}`) switches it without changing the session, MNE Scan's Settings show the switch, and MNE Launcher's
+  **Help › Agents › Agent Settings…** (`app.agents {"remember": …}`; an operator client: `control.remember {"always": …}`) switches it without changing the session, MNE Scan's Settings show the switch, and MNE Launcher's
   settings show one per application in the group *AI agents*.
 - **Visible.** While agents may act, the status bar shows the badge *Agents may act* (*(always)* when remembered,
   *(always, no stimulation)* in a new instance with only the remembered grant); clicking it offers to make them

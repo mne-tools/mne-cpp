@@ -22,6 +22,7 @@
 #include "launcher_environment.h"
 
 #include <mne/engine/engine.h>
+#include <mne/engine/mcp_clients.h>
 
 //=============================================================================================================
 // STL INCLUDES

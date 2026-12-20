@@ -35,7 +35,6 @@
 #include "engine_global.h"
 #include "execution_event.h"
 #include "graph_executor.h"
-#include "mcp_clients.h"
 #include "model_store_commands.h"
 #include "node.h"
 #include "node_parameter.h"

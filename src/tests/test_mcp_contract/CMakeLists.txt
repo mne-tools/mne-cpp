@@ -56,7 +56,11 @@ mne_add_test(${PROJECT_NAME}_scan
     REQUIRES_TARGETS mne_mcp mne_scan
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
 # Each test above is a visible skip without its application; the executable needs only the gateway
+set(MNE_TEST_SKIPPED FALSE)
 if(NOT TARGET mne_mcp)
+    set(MNE_TEST_SKIPPED TRUE)
+endif()
+if(MNE_TEST_SKIPPED)
     return()
 endif()
 
