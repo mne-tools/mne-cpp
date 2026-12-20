@@ -802,6 +802,87 @@
       ]
     },
     {
+      "id": "written-files",
+      "goal": "See which files were written and where",
+      "command": "anonymize.files",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/files/0/state",
+          "equals": "written"
+        },
+        {
+          "kind": "value",
+          "pointer": "/files/2/state",
+          "equals": "written"
+        },
+        {
+          "kind": "value",
+          "pointer": "/files/1/output",
+          "contains": "anonymized/sample_audvis_raw_anonymized.fif"
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "goal": "Read the log of what was opened and written",
+      "command": "anonymize.log",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/log",
+          "contains": "Wrote phi_raw_anonymized.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/log",
+          "contains": "Wrote sample_audvis_trunc_raw_anonymized.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/log",
+          "contains": "\"severity\": \"info\""
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "goal": "Check the options and the output of the session",
+      "command": "anonymize.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "equals": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/options/measurement_date_offset",
+          "equals": 140
+        },
+        {
+          "kind": "value",
+          "pointer": "/options/his_id",
+          "equals": "0"
+        },
+        {
+          "kind": "value",
+          "pointer": "/output/mode",
+          "equals": "folder"
+        },
+        {
+          "kind": "value",
+          "pointer": "/output/suffix",
+          "equals": "_anonymized"
+        }
+      ]
+    },
+    {
       "id": "open-written",
       "goal": "Open the anonymized first and second recording to check what they hold",
       "command": "anonymize.open",
