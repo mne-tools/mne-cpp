@@ -311,6 +311,7 @@ struct ControlServer::Impl
     std::size_t publish(std::string_view topic, const JSONObject& params);
     [[nodiscard]] AgentGrant current_grant() const;
     std::optional<CommandError> set_access(bool act, bool always, const ControlClientInfo& by);
+    bool remember(bool always);
     void report(const ControlChange& change);
 };
 
@@ -456,6 +457,16 @@ std::optional<JSONObject> ControlServer::Impl::handle(Connection& connection, st
         }
         if (std::optional<CommandError> refused = set_access(method == "control.grant", params["always"].to_bool(false), client)) {
             return error_message(id, *refused);
+        }
+        result = current_grant().to_json();
+    } else if (method == "control.remember") {
+        // The operator's settings: always allow agents to act in this application, or no longer, without changing the
+        // grant of this session
+        if (client.kind != ControlClientKind::Operator) {
+            return error_message(id, {"forbidden", "only an operator may remember or forget the grant of agents", "ask the person at the application; an agent can never grant, revoke or remember its own rights"});
+        }
+        if (!remember(params["always"].to_bool(false))) {
+            return error_message(id, {"refused", "agents are refused here: the administrator's policy or the consent switch refuses them", "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"});
         }
         result = current_grant().to_json();
     } else {
@@ -720,24 +731,31 @@ void ControlServer::grant_agents(bool act, bool always)
 
 //=============================================================================================================
 
-bool ControlServer::set_remembered(bool always)
+bool ControlServer::Impl::remember(bool always)
 {
     AgentGrant now;
-    std::function<void(bool)> remember;
+    std::function<void(bool)> listener;
     {
-        const std::lock_guard lock(m_impl->grantMutex);
-        if (always && m_impl->grant.refused) {
+        const std::lock_guard lock(grantMutex);
+        if (always && grant.refused) {
             return false;
         }
-        m_impl->grant.remembered = always;
-        now = m_impl->grant;
-        remember = m_impl->rememberListener;
+        grant.remembered = always;
+        now = grant;
+        listener = rememberListener;
     }
-    if (remember) {
-        remember(always);
+    if (listener) {
+        listener(always);
     }
-    m_impl->publish("control.access", now.to_json());
+    publish("control.access", now.to_json());
     return true;
+}
+
+//=============================================================================================================
+
+bool ControlServer::set_remembered(bool always)
+{
+    return m_impl->remember(always);
 }
 
 //=============================================================================================================

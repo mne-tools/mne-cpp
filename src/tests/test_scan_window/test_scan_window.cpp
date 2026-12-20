@@ -38,9 +38,11 @@
 #include <mne/base/process.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
+#include <mne/engine/user_settings.h>
 #include <mne/viz/app/application_window.h>
 #include <mne/viz/app/window_runner.h>
 #include <mne/viz/panels/form_view.h>
@@ -1257,6 +1259,18 @@ void TestScanWindow::answersOnItsControlEndpoint()
     const CommandOutcome invoked = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggle"}}); });
     MNE_VERIFY2(invoked.has_value(), invoked ? "" : invoked.error().message.c_str());
     MNE_VERIFY(m_window->theme().is_dark);
+    // The grant stays the operator's: no dialog, acknowledgement or revoke of it through the window for an agent
+    for (const char* consent : {"agent.grant", "dialog.acknowledge.grant", "dialog.alternative.grant", "agent.revoke"}) {
+        const CommandOutcome own = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", consent}}); });
+        MNE_VERIFY2(!own && own.error().code == "forbidden", consent);
+    }
+    MNE_VERIFY(m_window->inspect()["agents_may_act"].to_bool() && !m_window->inspect()["agents_remembered"].to_bool());
+    // The operator's Settings remember the grant for every new service, and forget it, without changing this session
+    m_window->settings_form().set_value("agents_always", true);
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["agents_remembered"].to_bool() && read_remembered_grant(user_settings_file(), "mne_scan"); }, 20s));
+    m_window->settings_form().set_value("agents_always", false);
+    MNE_VERIFY(pump(*m_window, [&]() { return !m_window->inspect()["agents_remembered"].to_bool() && !read_remembered_grant(user_settings_file(), "mne_scan"); }, 20s));
+    MNE_VERIFY(m_window->inspect()["agents_may_act"].to_bool());
     // A command neither the window nor the service knows is refused (it was reported as run)
     const CommandOutcome unknown = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggel"}}); });
     MNE_VERIFY(!unknown && unknown.error().code == "unknown_command");

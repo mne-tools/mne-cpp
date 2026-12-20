@@ -1142,6 +1142,7 @@ JSONObject ScanWindow::inspect()
     json.insert("state", m_serviceState);
     json.insert("recording", m_status["recording"].to_object(JSONObject()));
     json.insert("agents_may_act", m_agentsMayAct);
+    json.insert("agents_remembered", m_agentsRemembered);
     json.insert("registry_version", static_cast<std::int64_t>(m_commands.version()));
     json.insert("commands", static_cast<std::int64_t>(m_commands.palette_entries().size()));
     JSONArray tiles;

@@ -31,6 +31,7 @@
  * | control.subscribe, control.unsubscribe | any | {"topics": [...]}: notifications to receive; "*" for all |
  * | control.clients | any | The connected clients |
  * | control.grant, control.revoke | operator | Lets agents act in this session, or makes them observe-only again; {"always": true} remembers the grant for the application, or forgets it |
+ * | control.remember | operator | {"always": true} remembers the grant for the application, false forgets it, without changing this session (set_remembered()) |
  *
  * Notifications are JSON-RPC messages without an id: "registry.changed" ({"version"}) when entries appear or
  * disappear, and whatever the application publishes (ControlServer::publish(), e.g. "observe.status",

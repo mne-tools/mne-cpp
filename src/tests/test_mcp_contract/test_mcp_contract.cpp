@@ -1374,6 +1374,7 @@ Contract scan_contract()
     c.state = "scan.status";
     c.sources = {"mne_scan"};
     c.internal = {{"control.registry", "a method of the control channel with which the window reads the service's registry, no command"},
+                  {"control.remember", "a method of the control channel with which the operator's window remembers the grant of agents, which agents never may"},
                   {"toast.action.service", "the button of the toast that connects the window to its service again: the window's own link, which the service cannot run"}};
     c.registry_arguments = {"--headless", "--window", "--registry-json", "${work}/registry.json"};
     c.registry_file = "registry.json";

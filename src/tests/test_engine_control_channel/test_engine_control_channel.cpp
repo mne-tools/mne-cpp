@@ -684,6 +684,17 @@ void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
         MNE_COMPARE(remembered, (std::vector<bool>{false, true}));
     }
 
+    // The operator's setting remembers or forgets the grant without changing this session's; an agent may do neither
+    MNE_COMPARE((*agent)->call("control.remember", JSONObject{{"always", false}}).error().code, std::string("forbidden"));
+    const CommandOutcome kept = (*operatorClient)->call("control.remember", JSONObject{{"always", false}});
+    MNE_VERIFY(kept && !(*kept)["remembered"].to_bool(true) && (*kept)["level"].to_std_string() == "session");
+    MNE_VERIFY((*operatorClient)->call("control.remember", JSONObject{{"always", true}}));
+    MNE_VERIFY((*server)->agent_grant().remembered);
+    {
+        const std::lock_guard lock(mutex);
+        MNE_COMPARE(remembered, (std::vector<bool>{false, true, false, true}));
+    }
+
     // A handler learns who calls it, with the grant at that moment, to refuse what it would run for an agent
     CommandEntry who;
     who.id = "test.who";
@@ -724,6 +735,7 @@ void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
     const CommandOutcome refusedSet = (*agent2)->call("test.set");
     MNE_VERIFY(!refusedSet && refusedSet.error().message.contains("policy or the consent switch"));
     MNE_COMPARE((*operator2)->call("control.grant").error().code, std::string("refused"));
+    MNE_COMPARE((*operator2)->call("control.remember", JSONObject{{"always", true}}).error().code, std::string("refused"));
     MNE_VERIFY((*agent2)->call("test.echo", JSONObject{{"text", "look"}})); // observing stays
 }
 

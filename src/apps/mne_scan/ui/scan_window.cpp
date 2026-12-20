@@ -136,7 +136,15 @@ ScanWindow::ScanWindow(Options options)
         limit.step = 0.5;
         limit.decimals = 1;
         limit.unit = "mm";
-        const std::array<ControlDescription, 3> settings = {theme, line, limit};
+        ControlDescription agents;
+        agents.id = "agents_always";
+        agents.kind = ControlDescription::Kind::Bool;
+        agents.label = "Always allow agents to act in MNE Scan";
+        agents.group = "Agents";
+        agents.description = "Every new acquisition service lets agents act without asking, except for stimulation, which needs the grant of the session; "
+                             "off asks again (D67)";
+        agents.value = false;
+        const std::array<ControlDescription, 4> settings = {theme, line, limit, agents};
         add_controls(*m_settingsForm, settings);
     }
     m_settingsForm->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
@@ -150,6 +158,11 @@ ScanWindow::ScanWindow(Options options)
                 if (auto* spectrum = dynamic_cast<ScanSpectrumView*>(view.get())) {
                     spectrum->set_line_frequency(std::stod(std::get<std::string>(*value)));
                 }
+            }
+        } else if (key == "agents_always") {
+            // The operator's remembered grant: a person's decision through the window, never a command of agents
+            if (const bool always = std::get<bool>(*value); always != m_agentsRemembered) {
+                call("control.remember", JSONObject{{"always", always}}, [this, always](const JSONValue&) { m_agentsRemembered = always; });
             }
         } else if (key == "hpi_limit") {
             for (auto& [id, view] : m_views) {
@@ -270,6 +283,13 @@ ScanServiceLink& ScanWindow::link()
 const ScanCommandModel& ScanWindow::commands() const
 {
     return m_commands;
+}
+
+//=============================================================================================================
+
+viz::SettingsForm& ScanWindow::settings_form()
+{
+    return *m_settingsForm;
 }
 
 //=============================================================================================================
@@ -519,6 +539,7 @@ void ScanWindow::on_notification(const ScanServiceLink::Notification& notificati
     } else if (notification.method == "control.access") {
         m_agentsMayAct = notification.params["agents_may_act"].to_bool(m_agentsMayAct);
         m_agentsRemembered = notification.params["remembered"].to_bool(m_agentsRemembered);
+        m_settingsForm->set_value("agents_always", m_agentsRemembered);
         update_health();
     }
 }
@@ -536,6 +557,7 @@ void ScanWindow::apply_status(const JSONObject& status)
     m_setupName = std::string(status["setup"].to_string());
     m_agentsMayAct = status["agents_may_act"].to_bool(false);
     m_agentsRemembered = status["agent_grant"]["remembered"].to_bool(false);
+    m_settingsForm->set_value("agents_always", m_agentsRemembered);
     if (m_agentsMayAct && m_grantText.empty()) {
         // Allowed when the service started: the grant the operator remembered for MNE Scan
         m_grantText = m_agentsRemembered ? "Agents may act (always allowed in MNE Scan, no stimulation)" : "Agents may act";

@@ -281,14 +281,15 @@ Four decisions say whether agents may act in an application, in this order (D67)
 - **Remember the grant.** The grant dialog offers **Always allow agents to act in &lt;App&gt;** besides the grant for
   this session (the default). `control.grant {"always": true}` does the same for an operator client. The revoke
   dialog then asks **For this session** or **Always**; `control.revoke {"always": true}` forgets the remembered grant.
-  **Help › Agents › Agent Settings…** (`app.agents {"remember": …}`) switches it without changing the session, and
-  MNE Launcher's settings show a switch per application in the group *AI agents*.
+  **Help › Agents › Agent Settings…** (`app.agents {"remember": …}`; an operator client: `control.remember
+  {"always": …}`) switches it without changing the session, MNE Scan's Settings show the switch, and MNE Launcher's
+  settings show one per application in the group *AI agents*.
 - **Visible.** While agents may act, the status bar shows the badge *Agents may act* (*(always)* when remembered,
   *(always, no stimulation)* in a new instance with only the remembered grant); clicking it offers to make them
   observe. `ui.inspect` reports it as `control.grant` (`level`: `refused`, `observe`, `remembered`, `session`) and
   `control.badge`.
 - **Operator only.** The commands of consent have the effect `consent`, which no agent ever has: an agent calling
-  `app.grant_agents`, `app.revoke_agents`, `app.agents`, `control.grant` or `control.revoke` is refused with
+  `app.grant_agents`, `app.revoke_agents`, `app.agents`, `control.grant`, `control.revoke` or `control.remember` is refused with
   `forbidden`, also after a grant.
 - **MNE Scan.** The remembered grant covers MNE Scan as every application, except stimulation: that needs the
   operator's grant of the session (D67). A service started without an operator (`--grant-agents`) still opens

@@ -145,6 +145,9 @@ public:
     /** @return The commands generated from the registry. @since 3.0.0 */
     [[nodiscard]] const ScanCommandModel& commands() const;
 
+    /** @return The form of the Settings panel: theme, signal quality and whether agents may always act. @since 3.0.0 */
+    [[nodiscard]] viz::SettingsForm& settings_form();
+
     //=========================================================================================================
     /**
      * Connects to the service (or starts one) and opens the control endpoint if asked.
