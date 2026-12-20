@@ -2450,9 +2450,9 @@ ToolTarget* WorkbenchShell::tool_target(const std::string& tile) const
 
 //=============================================================================================================
 
-std::string WorkbenchShell::tool_unavailable(const std::string& tile) const
+std::string WorkbenchShell::tool_unavailable(const std::string& tile, const std::string& id_of_tool) const
 {
-    const ToolDescription* tool = m_tools.find(m_tools.active());
+    const ToolDescription* tool = m_tools.find(id_of_tool.empty() ? m_tools.active() : id_of_tool);
     if (tool == nullptr) {
         return {};
     }
@@ -2462,6 +2462,10 @@ std::string WorkbenchShell::tool_unavailable(const std::string& tile) const
         return "No view: open one to use " + tool->label;
     }
     if (shown->tools == nullptr) {
+        // The first tool is the plain pointer: it works in every view as the view itself does
+        if (tool->id == m_tools.tools().front().id) {
+            return {};
+        }
         return std::format("{} does not work in {}", tool->label, shown->title);
     }
     return shown->tools->tool_unavailable(tool->id);
@@ -2535,8 +2539,9 @@ void WorkbenchShell::open_tool_flyout(const std::string& tool)
     refresh_regions();
     const HitRegion* button = m_layerRegions["rail"].find("tool." + m_tools.shown_in_slot(tool));
     const Rect cell = button != nullptr ? button->rect : Rect{0.0, areas().rail.y, kRailWidth, kToolButton};
-    // Right of the palette, level with the slot
-    m_menu.open(items, Rect{areas().rail.right() + 4.0, cell.y - 1.0, 1.0, 0.0}, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, 200.0);
+    // Right of the palette, level with the slot; before the first frame the shell has no size yet
+    const Rect bounds = m_width > 0.0 && m_height > 0.0 ? Rect{0.0, 0.0, m_width, m_height} : Rect{0.0, 0.0, 4096.0, 4096.0};
+    m_menu.open(items, Rect{areas().rail.right() + 4.0, cell.y - 1.0, 1.0, 0.0}, bounds, m_theme, *m_metrics, 200.0);
     m_menuOwner = "flyout";
     m_tooltip.clear();
     ++m_overlayRevision;
@@ -2677,19 +2682,23 @@ bool WorkbenchShell::handle_tool_text_key(const KeyEvent& event)
 
 //=============================================================================================================
 
-void WorkbenchShell::draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled)
+double WorkbenchShell::draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled)
 {
     const Theme& t = m_theme;
     Canvas& canvas = painter.canvas();
     const SettingsForm* options = m_tools.options(tool.id);
     if (options == nullptr) {
-        return;
+        return x;
     }
     const Font labelFont = t.font(t.caption_font_size + 0.5);
     const Font valueFont = t.font(t.caption_font_size + 1.0, true);
     const double h = 26.0;
     const double top = cy - h / 2.0;
+    const ToolTarget* target = tool_target(m_readoutTile);
     for (const SettingField& field : options->fields()) {
+        if (target != nullptr && !target->tool_option_applies(tool.id, field.key)) {
+            continue;
+        }
         if (field.hidden || field.kind == SettingField::Kind::Info || field.kind == SettingField::Kind::Custom || !options->is_visible(field.key)) {
             continue;
         }
@@ -2847,6 +2856,7 @@ void WorkbenchShell::draw_tool_options(const ChromePainter& painter, HitRegions&
         canvas.restore();
         x = cell.right() + 16.0;
     }
+    return x;
 }
 
 //=============================================================================================================
@@ -2932,7 +2942,15 @@ DisplayList WorkbenchShell::draw_context(const Rect& r)
     }
 
     // The tool's options between them
-    draw_tool_options(painter, regions, *tool, x, right - 8.0, cy, m_toolReason.empty());
+    const double end = draw_tool_options(painter, regions, *tool, x, right - 8.0, cy, m_toolReason.empty());
+    if (m_toolReason.empty() && m_readout.empty() && tool_target(m_readoutTile) != nullptr && right - 8.0 - end > 120.0) {
+        // Before it reads anything: what the tool does in a view of tools, without the parameters agents pass
+        const std::string help = tool->help.substr(0, tool->help.find(" (params"));
+        const Font font = t.font(t.caption_font_size + 0.5);
+        const std::string text = painter.elided(help, font, right - 8.0 - end);
+        const double w = painter.text_width(font, text) + 1.0;
+        painter.text(Rect{right - w, r.y, w, r.height}, text, font, t.muted_text);
+    }
     return canvas.take();
 }
 

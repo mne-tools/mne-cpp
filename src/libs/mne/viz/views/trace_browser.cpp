@@ -253,6 +253,10 @@ std::string mne::viz::format_trace_time(double seconds, TraceTimeFormat format)
         return std::format("{:02}:{:02}.{:03}", totalMs / 60000, (totalMs % 60000) / 1000, totalMs % 1000);
     }
     seconds = std::max(seconds, 0.0);
+    if (seconds < 0.5e-5) {
+        // The origin of the axis, which the neighbouring labels give in seconds
+        return "0 s";
+    }
     if (seconds >= 3600.0) {
         const auto whole = static_cast<long long>(seconds);
         return std::format("{}:{:02}:{:02}", whole / 3600, (whole % 3600) / 60, whole % 60);

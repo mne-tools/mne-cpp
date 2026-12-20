@@ -703,6 +703,12 @@ void AnalyzeBrainScene::apply_view_target()
         : dipoleStep && !anatomical                        ? std::string("pial")
                                                            : state.surface;
     m_view->setActiveSurface(surface);
+    if (surface != m_activeSurface) {
+        m_activeSurface = surface;
+        if (m_surfaceChanged) {
+            m_surfaceChanged();
+        }
+    }
     // The Alignment step shows the scalp with the digitized points, the helmet and the sensors: the cortex lies hidden
     // under the opaque scalp, and what lies in the head is placed whatever cortical surface is chosen
     const AnalyzeCoregistration& coreg = m_session.coregistration();

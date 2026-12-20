@@ -285,8 +285,30 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_brainTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Brain, runner);
     m_multimodalTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Brain, runner);
     m_mriTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Mri, runner);
-    m_brainTools->set_changed_handler([this]() { m_brain->view().setLiveMarkers(m_brainTools->markers()); });
-    m_multimodalTools->set_changed_handler([this]() { m_multimodal->view().setLiveMarkers(m_multimodalTools->markers()); });
+    const auto show_tool = [](BrainSceneView& view, const AnalyzeTools& tools) {
+        view.setLiveMarkers(tools.markers());
+        if (const auto ray = tools.ray()) {
+            view.setLiveRay(ray->first, ray->second, Color{33, 118, 255}, 0.0005f);
+        } else {
+            view.clearLiveRay();
+        }
+    };
+    m_brainTools->set_changed_handler([this, show_tool]() { show_tool(m_brain->view(), *m_brainTools); });
+    m_multimodalTools->set_changed_handler([this, show_tool]() { show_tool(m_multimodal->view(), *m_multimodalTools); });
+    const auto locator = [](const AnalyzeBrainScene& scene) {
+        return [&scene](int hemisphere, int vertex) -> std::optional<Eigen::Vector3d> {
+            const auto& surfaces = scene.view().surfaces();
+            const auto drawn = surfaces.find(std::string(hemisphere == 0 ? "lh_" : "rh_") + scene.active_surface());
+            if (drawn == surfaces.end() || !drawn->second || vertex < 0 || static_cast<std::size_t>(vertex) >= drawn->second->vertexDataRef().size()) {
+                return std::nullopt;
+            }
+            return drawn->second->vertexDataRef()[static_cast<std::size_t>(vertex)].pos.cast<double>();
+        };
+    };
+    m_brainTools->set_vertex_locator(locator(*m_brain));
+    m_multimodalTools->set_vertex_locator(locator(*m_multimodal));
+    m_brain->set_surface_handler([this]() { m_brainTools->refresh(); });
+    m_multimodal->set_surface_handler([this]() { m_multimodalTools->refresh(); });
     set_up_tools();
 
     // A pick on the cortex or in the MRI is a command, as an agent would run it; the active tool takes it first
@@ -417,10 +439,19 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
 void AnalyzeWindow::set_up_tools()
 {
     ToolRegistry& tools = m_frame.shell().tools();
-    tools.set_tools(analyze_tool_descriptions());
+    std::vector<ToolDescription> descriptions = analyze_tool_descriptions();
+    if (!m_profile.cookbook) {
+        // A viewer reads: no label to save, no fiducial for a coregistration it does not make
+        std::erase_if(descriptions, [](const ToolDescription& tool) { return tool.id == "label" || tool.id == "fiducial"; });
+    }
+    tools.set_tools(std::move(descriptions));
     add_analyze_tool_options(tools);
     // Save and Clear of the label drawn
-    tools.options("label")->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+    SettingsForm* label = tools.options("label");
+    if (label == nullptr) {
+        return;
+    }
+    label->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
         if (value) {
             return;
         }

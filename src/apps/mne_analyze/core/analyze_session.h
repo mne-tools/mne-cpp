@@ -920,6 +920,18 @@ public:
     /** @return The state for status commands and ui.inspect: subject, files, step, estimate, peak, pick, view. */
     [[nodiscard]] JSONObject status() const;
 
+    //=========================================================================================================
+    /**
+     * @param[in] hemisphere    0 (left) or 1 (right).
+     * @param[in] vertex        A vertex of the subject's surfaces.
+     * @param[in] surface       The surface, e.g. "white" or "pial".
+     *
+     * @return Where the vertex lies on that surface in MRI surface RAS (m); none for no such vertex or surface.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::optional<Eigen::Vector3d> vertex_position(int hemisphere, int vertex, const std::string& surface) const;
+
 private:
     void notify(Change change);
     void swap_morph_sides();
@@ -930,7 +942,6 @@ private:
     Expected<void> show_estimate_files(AnalyzeEstimate estimate);
     [[nodiscard]] std::string label_of(int hemisphere, int vertex) const;
     [[nodiscard]] Expected<std::vector<Label>> parcellation_labels(const std::string& parcellation) const;
-    [[nodiscard]] std::optional<Eigen::Vector3d> vertex_position(int hemisphere, int vertex, const std::string& surface) const;
 
     AnalyzeSubject m_subject;
     std::vector<File> m_files;

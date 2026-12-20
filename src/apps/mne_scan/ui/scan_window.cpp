@@ -228,9 +228,15 @@ ScanWindow::ScanWindow(Options options)
     m_workspace.set_empty_text("No views open", "Add a view from the palette (Ctrl+K) or choose a layout in the View menu.");
 
     m_shell.set_identity("MNE Scan", "", "");
-    // The tools of the traces that read them; Scan edits nothing in a recording, so neither Annotate nor Event. M
-    // stays the marker key: Measure is chosen in the palette
-    m_shell.tools().set_tools(trace_tool_descriptions(false, false));
+    // The tools of the traces that read them; Scan edits nothing in a recording, so neither Annotate nor Event, and a
+    // span has nothing to do. M stays the marker key: Measure is chosen in the palette and has no key here
+    std::vector<ToolDescription> tools = trace_tool_descriptions(false, false, false);
+    for (ToolDescription& tool : tools) {
+        if (tool.key == U'M') {
+            tool.key = 0;
+        }
+    }
+    m_shell.tools().set_tools(std::move(tools));
     add_trace_tool_options(m_shell.tools(), TraceSpanActions{false, false, false, false});
     m_shell.set_rail({RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
                       RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},

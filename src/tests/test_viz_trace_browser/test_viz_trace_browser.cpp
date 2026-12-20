@@ -298,7 +298,8 @@ void test_ruler_ticks()
     CHECK(format_trace_time(75.3) == "1:15.3");
     CHECK(format_trace_time(3725.0) == "1:02:05");
     CHECK(format_trace_time(0.0042) == "4.2 ms");
-    CHECK(format_trace_time(-1.0) == "0.00 ms");
+    CHECK(format_trace_time(-1.0) == "0 s");
+    CHECK(format_trace_time(0.0) == "0 s");
     CHECK(format_trace_time(125.5, TraceTimeFormat::Clock) == "02:05.500");
 }
 
@@ -1050,6 +1051,7 @@ void test_client_tools()
     add_trace_tool_options(tools);
     CHECK(tools.tools().size() == 8 && tools.find("measure")->key == U'M' && tools.find("annotate")->slot == tools.find("bad")->slot);
     CHECK(trace_tool_descriptions(false, false).size() == 5);
+    CHECK(trace_tool_descriptions(false, false, false).size() == 4);
     std::vector<std::string> spans;
     std::vector<std::string> clicks;
     std::vector<std::pair<int, bool>> bads;

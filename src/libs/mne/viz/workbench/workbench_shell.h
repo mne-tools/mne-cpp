@@ -656,12 +656,14 @@ public:
     //=========================================================================================================
     /**
      * @param[in] tile  A tile; empty for the focused one.
+     * @param[in] tool  A tool; empty for the active one.
      *
-     * @return Empty if the active tool works in the tile's view, else why not.
+     * @return Empty if the tool works in the tile's view, else why not. The first tool, the plain pointer, works in
+     *         every view.
      *
      * @since 3.0.0
      */
-    [[nodiscard]] std::string tool_unavailable(const std::string& tile = {}) const;
+    [[nodiscard]] std::string tool_unavailable(const std::string& tile = {}, const std::string& tool = {}) const;
 
     /** The height of the context bar under the top bar, shown with tools. @since 3.0.0 */
     static constexpr double context_bar_height = 40.0;
@@ -1075,7 +1077,7 @@ private:
     DisplayList draw_top(const Rect& r);
     DisplayList draw_rail(const Rect& r);
     DisplayList draw_context(const Rect& r);
-    void draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled);
+    double draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled);
     void use_tool_option(const std::string& region);
     void open_tool_flyout(const std::string& tool);
     void sync_tools();

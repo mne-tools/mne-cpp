@@ -35,6 +35,7 @@
 
 #include <functional>
 #include <optional>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -114,10 +115,13 @@ public:
     void set_tool(const std::string& tool, viz::SettingsForm* options) override;
     std::vector<viz::ToolReadout> tool_readout() const override;
 
+    /** The snapping of trace cursors means nothing in the brain or the MRI. @since 3.0.0 */
+    bool tool_option_applies(const std::string& tool, const std::string& key) const override;
+
     //=========================================================================================================
     /**
-     * As a click does: "probe" {hemisphere, vertex} or {x, y, z} in mm, "measure" {a: [x, y, z], b: [x, y, z]} in
-     * mm, "label" {hemisphere, vertex, radius} in mm and optionally {file} to save it, "fiducial" {fiducial, x, y, z}.
+     * As a click does: "probe" {hemisphere, vertex} or {x, y, z} in mm, "measure" {a, b}, each [x, y, z] in mm or
+     * {hemisphere, vertex} (its place on the pial, or white, surface), "label" {hemisphere, vertex, radius} in mm and optionally {file} to save it, "fiducial" {fiducial, x, y, z}.
      */
     std::expected<JSONValue, std::string> apply_tool(const std::string& tool, const JSONObject& params) override;
 
@@ -137,6 +141,9 @@ public:
 
     /** @return The markers to show: the measured points, the outline of the label drawn. @since 3.0.0 */
     [[nodiscard]] std::vector<viz::BrainMarker> markers() const;
+
+    /** @return The line of the measured distance, from A to B; none before both are set. @since 3.0.0 */
+    [[nodiscard]] std::optional<std::pair<Eigen::Vector3f, Eigen::Vector3f>> ray() const;
 
     /** @return The label drawn with Draw label; none before one. @since 3.0.0 */
     [[nodiscard]] const std::optional<Label>& label() const noexcept
@@ -165,19 +172,35 @@ public:
     /** @param[in] changed Called when the markers or readouts change. @since 3.0.0 */
     void set_changed_handler(std::function<void()> changed);
 
+    /**
+     * @param[in] locate    Where the view draws a vertex (hemisphere, vertex) of the cortex it shows, in its world
+     *                      coordinates (m), e.g. on the inflated surface away from its place in the head; none for a
+     *                      vertex it does not show. The markers of vertices stand there.
+     *
+     * @since 3.0.0
+     */
+    void set_vertex_locator(std::function<std::optional<Eigen::Vector3d>(int, int)> locate);
+
+    /** Shows the markers again, e.g. on the surface the view shows now. @since 3.0.0 */
+    void refresh();
+
 private:
     Expected<Label> grow(int hemisphere, int vertex, double radius_mm);
     void changed();
+    Eigen::Vector3d shown_at(const Eigen::Vector3d& point, int hemisphere, int vertex) const;
+    void add_point(const Eigen::Vector3d& point, int hemisphere, int vertex);
 
     AnalyzeSession& m_session;
     View m_view;
     Runner m_run;
     std::string m_tool;
     viz::SettingsForm* m_options = nullptr;
-    std::vector<Eigen::Vector3d> m_points; // Measure: one or two
+    std::vector<Eigen::Vector3d> m_points;            // Measure: one or two, in MRI surface RAS (m)
+    std::vector<std::pair<int, int>> m_pointVertices; // Their hemisphere and vertex, (-1, -1) off the cortex
     std::optional<Label> m_label;
-    std::vector<Eigen::Vector3d> m_outline; // The label's border vertices
+    std::vector<int> m_outline; // The label's border vertices
     std::function<void()> m_changed;
+    std::function<std::optional<Eigen::Vector3d>(int, int)> m_locate;
 };
 
 } // namespace mne

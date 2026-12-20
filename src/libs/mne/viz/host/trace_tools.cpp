@@ -68,7 +68,7 @@ SettingField switch_field(std::string key, std::string label, bool value, std::s
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool edits)
+std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool edits, bool span)
 {
     std::vector<ToolDescription> tools{
         ToolDescription{tool_id(trace_tool::navigate), "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Drag the traces through time, the wheel scrolls and zooms; the right button measures with the ruler."},
@@ -79,6 +79,9 @@ std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool
         ToolDescription{tool_id(trace_tool::probe), "Probe", Icon::Crosshair, U'I', CursorShape::Crosshair, "inspect",
                         "The time, channel and value under the pointer; a click shows the topography at that time (params: t in s, channel)."},
     };
+    if (!span) {
+        std::erase_if(tools, [](const ToolDescription& tool) { return tool.id == tool_id(trace_tool::span); });
+    }
     if (edits) {
         tools.push_back(ToolDescription{tool_id(trace_tool::annotate), "Annotate", Icon::Tag, U'A', CursorShape::Crosshair, "mark",
                                         "Drag a span to annotate it with the label of the context bar; a click selects an annotation, Delete removes it "

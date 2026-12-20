@@ -19,6 +19,9 @@
 #include <scan_view.h>
 #include <scan_window.h>
 
+#include <mne/base/base.h>
+#include <mne/viz/viz.h>
+
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
@@ -29,6 +32,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -163,6 +167,26 @@ bool renderMneScanWindow(const ShotSpec& spec, const QString& outPath, bool& ski
             const QJsonObject action = value.toObject();
             if (action.contains(QStringLiteral("trigger"))) {
                 window.trigger(action.value(QStringLiteral("trigger")).toString().toStdString());
+                pump(window, []() { return false; }, std::chrono::milliseconds(100));
+            } else if (action.contains(QStringLiteral("focus"))) {
+                // A view taken in hand, as a click on it does: the tools act on it
+                if (!window.shell().workspace().focus_tile(action.value(QStringLiteral("focus")).toString().toStdString())) {
+                    err = QStringLiteral("no view %1").arg(action.value(QStringLiteral("focus")).toString());
+                    ok = false;
+                }
+                pump(window, []() { return false; }, std::chrono::milliseconds(100));
+            } else if (action.contains(QStringLiteral("apply"))) {
+                // A tool used in the focused view, as ui.tool.apply does
+                const std::string tool = action.value(QStringLiteral("apply")).toString().toStdString();
+                const QByteArray params = QJsonDocument(action.value(QStringLiteral("params")).toObject()).toJson(QJsonDocument::Compact);
+                const mne::viz::WorkbenchTile* tile = window.shell().workspace().tile(window.shell().workspace().layout().focused_tile());
+                const auto done = tile != nullptr && tile->tools != nullptr
+                                      ? tile->tools->apply_tool(tool, mne::JSONDocument::from_json(params.toStdString()).object())
+                                      : std::expected<mne::JSONValue, std::string>(std::unexpected(std::string("the focused view has no tools")));
+                if (!done) {
+                    err = QStringLiteral("%1 failed: %2").arg(QString::fromStdString(tool), QString::fromStdString(done.error()));
+                    ok = false;
+                }
                 pump(window, []() { return false; }, std::chrono::milliseconds(100));
             } else if (action.contains(QStringLiteral("wait_s"))) {
                 pump(window, []() { return false; }, std::chrono::milliseconds(static_cast<std::int64_t>(action.value(QStringLiteral("wait_s")).toDouble() * 1000.0)));

@@ -529,6 +529,13 @@ int main()
         Label reread;
         CHECK(Label::read(dir.path() / "roi-lh.label", reread) && reread.vertices.size() == 517 && reread.hemi == 0 && reread.name == "roi");
         shoot(application, frame, "mne_analyze_tool_label", {}, 1440, 900);
+        // On the inflated surface two vertices are as far apart as on the pial one, where they lie in the head:
+        // lh vertices 77873 and 62686 of lh.pial are 31.7675 mm apart (mne.read_surface)
+        CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "inflated"}}).has_value());
+        CHECK(application.run("tool.measure").has_value());
+        frame.update(now_ms());
+        const CommandOutcome apart = application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"params", JSONObject{{"a", JSONObject{{"hemisphere", "lh"}, {"vertex", 77873}}}, {"b", JSONObject{{"hemisphere", "lh"}, {"vertex", 62686}}}}}});
+        CHECK(apart && std::abs((*apart)["distance_mm"].to_double() - 31.76753) < 1e-3);
         CHECK(application.run("tool.navigate").has_value());
         CHECK(application.run("analyze.view.surface", JSONObject{{"surface", before}}).has_value());
     }

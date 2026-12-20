@@ -289,13 +289,21 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
     if (result->kind == "evoked") {
         // One tile per condition, as tabs of the first
         if (m_step == "record" && m_workspace.tile("evoked_0") != nullptr) {
+            const std::string focused = m_workspace.layout().focused_tile();
+            bool added = false;
             for (std::size_t i = 1; i < result->evoked.size(); ++i) {
                 const std::string id = std::format("evoked_{}", i);
                 if (m_workspace.tile(id) == nullptr) {
-                    add_tile(TileSpec{id, "evoked", "evoked_0", DockSide::Center, static_cast<int>(i), 0});
+                    added = add_tile(TileSpec{id, "evoked", "evoked_0", DockSide::Center, static_cast<int>(i), 0}) || added;
                 }
             }
-            m_workspace.focus_tile("evoked_0");
+            if (added) {
+                // The first condition stays the front tab; the view the person works in keeps the focus and its tool
+                m_workspace.focus_tile("evoked_0");
+                if (!focused.empty() && m_workspace.tile(focused) != nullptr) {
+                    m_workspace.focus_tile(focused);
+                }
+            }
         }
     }
     for (auto& [id, view] : m_views) {

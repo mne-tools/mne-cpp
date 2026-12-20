@@ -1752,7 +1752,10 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
     const int first = view().first_visible_channel();
     const int firstSample = first_visible_sample();
     const int lastSample = firstSample + visible_sample_count();
-    const Font nameFont = font_of(std::clamp(lane * 0.29, 9.5, 14.5), true);
+    // A lane too low for name, type and level bar shows the name alone, over a thin level bar; the colour strip and
+    // the tooltip still tell the type
+    const bool compact = lane < 30.0;
+    const Font nameFont = compact ? font_of(std::clamp(lane * 0.6, 8.0, 11.5), true) : font_of(std::clamp(lane * 0.29, 9.5, 14.5), true);
     const Font typeFont = font_of(std::clamp(lane * 0.2, 8.0, 11.5));
     const bool reordering = m_labelDrag.active && m_labelDrag.activated && m_labelDrag.reorder;
 
@@ -1782,25 +1785,28 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
 
         // Name, elided before the badge
         const double gap = info->bad ? kBadBadgeWidth + 4.0 : 4.0;
-        const Rect nameBox{labels.x + kStripWidth + 4.0, top + 1.0, labels.width - kStripWidth - gap - 4.0, lane * 0.48};
+        const Rect nameBox{labels.x + kStripWidth + 4.0, top + 1.0, labels.width - kStripWidth - gap - 4.0, compact ? lane - 4.0 : lane * 0.48};
         text(canvas, nameBox, Align::Left | Align::VCenter, elided(*m_textMetrics, nameFont, info->name, nameBox.width), nameFont,
              info->bad ? Color{180, 20, 20} : m_colors.text);
 
-        // Status line: type, bad and derived
-        std::string status = info->type_label;
-        if (info->bad) {
-            status += ", bad";
+        if (!compact) {
+            // Status line: type, bad and derived
+            std::string status = info->type_label;
+            if (info->bad) {
+                status += ", bad";
+            }
+            if (m_order.is_virtual(row)) {
+                status += ", deriv";
+            }
+            text(canvas, {labels.x + kStripWidth + 4.0, top + lane * 0.5, labels.width - kStripWidth - 8.0, lane * 0.28}, Align::Left | Align::VCenter,
+                 status, typeFont, info->bad ? Color{190, 60, 60} : m_colors.muted_text);
         }
-        if (m_order.is_virtual(row)) {
-            status += ", deriv";
-        }
-        text(canvas, {labels.x + kStripWidth + 4.0, top + lane * 0.5, labels.width - kStripWidth - 8.0, lane * 0.28}, Align::Left | Align::VCenter,
-             status, typeFont, info->bad ? Color{190, 60, 60} : m_colors.muted_text);
 
         // RMS level bar of the visible window
         const float rms = firstSample < lastSample ? m_order.rms(row, firstSample, lastSample) : 0.f;
         const double level = info->amplitude_max > 0.f ? std::clamp(static_cast<double>(rms) / info->amplitude_max, 0.0, 1.0) : 0.0;
-        const Rect bar{labels.x + kStripWidth + 4.0, top + lane * 0.8, labels.width - kStripWidth - 8.0, std::max(2.0, lane * 0.14)};
+        const Rect bar = compact ? Rect{labels.x + kStripWidth + 4.0, top + lane - 3.0, labels.width - kStripWidth - 8.0, 2.0}
+                                 : Rect{labels.x + kStripWidth + 4.0, top + lane * 0.8, labels.width - kStripWidth - 8.0, std::max(2.0, lane * 0.14)};
         canvas.fill_rect(bar, Brush::solid(m_colors.level_track));
         if (level > 0.0) {
             Color color = level < 0.5 ? Color{50, 180, 80} : level < 0.85 ? Color{220, 160, 30}

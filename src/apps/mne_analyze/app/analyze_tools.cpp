@@ -68,13 +68,14 @@ std::optional<Vector3d> point_of(const JSONValue& value)
 
 std::vector<ToolDescription> mne::analyze_tool_descriptions()
 {
-    std::vector<ToolDescription> tools = trace_tool_descriptions(false, false);
+    std::vector<ToolDescription> tools = trace_tool_descriptions(false, false, false);
     for (ToolDescription& tool : tools) {
         if (tool.id == trace_tool::navigate) {
             tool.help = "Traces: drag through time, the wheel scrolls and zooms. Brain: a drag turns it, the right button pans, the wheel zooms, a click picks.";
         } else if (tool.id == trace_tool::measure) {
-            tool.help = "Traces: two cursors on a channel. Brain and MRI: the distance of two clicked points in mm, in MRI surface RAS "
-                        "(params: t0, t1, channel; or a, b as [x, y, z] in mm).";
+            tool.help = "Traces: two cursors on a channel. Brain and MRI: the distance of two clicked points in mm, in MRI surface RAS; a vertex "
+                        "counts where it lies in the head, on the pial (or white) surface, also when the inflated one is shown "
+                        "(params: t0, t1, channel; or a, b, each [x, y, z] in mm or {hemisphere, vertex}).";
         } else if (tool.id == trace_tool::probe) {
             tool.help = "Traces: the value under the pointer. Brain and MRI: a click picks a vertex or a point - its label, the estimate there, its MRI "
                         "surface RAS and MNI coordinates - and moves the MRI crosshair there (params: t, channel; or hemisphere, vertex; or x, y, z in mm).";
@@ -168,8 +169,13 @@ std::string AnalyzeTools::tool_unavailable(const std::string& tool) const
 
 void AnalyzeTools::set_tool(const std::string& tool, SettingsForm* options)
 {
+    const bool switched = tool != m_tool;
     m_tool = tool;
     m_options = options;
+    if (switched && m_changed) {
+        // The markers belong to the tool: the measured points and the label drawn show while it is active
+        m_changed();
+    }
     if (options != nullptr && tool == kLabel) {
         options->set_enabled("save", m_label.has_value(), "Click the cortex to draw a label first");
         options->set_enabled("clear", m_label.has_value(), "Nothing drawn");
@@ -181,6 +187,33 @@ void AnalyzeTools::set_tool(const std::string& tool, SettingsForm* options)
 void AnalyzeTools::set_changed_handler(std::function<void()> changed)
 {
     m_changed = std::move(changed);
+}
+
+//=============================================================================================================
+
+void AnalyzeTools::set_vertex_locator(std::function<std::optional<Vector3d>(int, int)> locate)
+{
+    m_locate = std::move(locate);
+}
+
+//=============================================================================================================
+
+void AnalyzeTools::refresh()
+{
+    if (m_changed) {
+        m_changed();
+    }
+}
+
+//=============================================================================================================
+
+Vector3d AnalyzeTools::shown_at(const Vector3d& point, int hemisphere, int vertex) const
+{
+    // A vertex stands where the view draws it: on the inflated surface away from its place in the head
+    if (hemisphere < 0 || vertex < 0 || !m_locate) {
+        return point;
+    }
+    return m_locate(hemisphere, vertex).value_or(point);
 }
 
 //=============================================================================================================
@@ -201,6 +234,7 @@ void AnalyzeTools::changed()
 void AnalyzeTools::clear()
 {
     m_points.clear();
+    m_pointVertices.clear();
     m_label.reset();
     m_outline.clear();
     changed();
@@ -251,13 +285,24 @@ Expected<Label> AnalyzeTools::grow(int hemisphere, int vertex, double radius_mm)
             }
         }
     }
-    const auto shown = subject.surfaces.find(std::string(hemisphere == 0 ? "lh_" : "rh_") + m_session.view().surface);
-    const FreeSurferSurface& on = shown != subject.surfaces.end() && shown->second && shown->second->rr().rows() == surface.rr().rows() ? *shown->second : surface;
-    m_outline.clear();
-    for (const int v : border) {
-        m_outline.push_back((on.rr().row(v).transpose() + on.offset()).cast<double>());
-    }
+    m_outline.assign(border.begin(), border.end());
     return label;
+}
+
+//=============================================================================================================
+
+void AnalyzeTools::add_point(const Vector3d& point, int hemisphere, int vertex)
+{
+    // On the cortex the vertex's place in the head, as a pick names it: the inflated surface is no place in it
+    std::optional<Vector3d> at;
+    if (hemisphere >= 0 && vertex >= 0) {
+        at = m_session.vertex_position(hemisphere, vertex, m_session.view().surface == "white" ? "white" : "pial");
+        if (!at) {
+            at = m_session.vertex_position(hemisphere, vertex, "white");
+        }
+    }
+    m_points.push_back(at.value_or(point));
+    m_pointVertices.emplace_back(at ? hemisphere : -1, at ? vertex : -1);
 }
 
 //=============================================================================================================
@@ -271,8 +316,9 @@ bool AnalyzeTools::take_point(const Vector3d& point, int hemisphere, int vertex)
         // A third point starts again
         if (m_points.size() >= 2) {
             m_points.clear();
+            m_pointVertices.clear();
         }
-        m_points.push_back(point);
+        add_point(point, hemisphere, vertex);
         changed();
         return true;
     }
@@ -327,6 +373,7 @@ std::vector<ToolReadout> AnalyzeTools::tool_readout() const
         if (m_points.size() > 1) {
             readout.push_back(ToolReadout{"B", mm(m_points[1]), "MRI surface RAS"});
             readout.push_back(ToolReadout{"Distance", std::format("{:.1f} mm", *distance_mm()), "Straight distance of A and B in MRI surface RAS"});
+            readout.push_back(ToolReadout{"Frame", "MRI surface RAS", "FreeSurfer tkregister RAS of the subject; vertices count where they lie on the pial (or white) surface"});
         }
     } else if (m_tool == kLabel && m_label) {
         readout.push_back(ToolReadout{"Label", m_label->name, m_label->comment});
@@ -337,19 +384,45 @@ std::vector<ToolReadout> AnalyzeTools::tool_readout() const
 
 //=============================================================================================================
 
+bool AnalyzeTools::tool_option_applies(const std::string& tool, const std::string& key) const
+{
+    return !(tool == trace_tool::measure && key == "snap");
+}
+
+//=============================================================================================================
+
 std::vector<BrainMarker> AnalyzeTools::markers() const
 {
     std::vector<BrainMarker> markers;
     if (m_tool == trace_tool::measure) {
         for (std::size_t i = 0; i < m_points.size(); ++i) {
-            markers.push_back(BrainMarker{m_points[i].cast<float>(), i == 0 ? Color{33, 118, 255} : Color{247, 107, 21}, 0.0025f, false});
+            const auto [hemisphere, vertex] = i < m_pointVertices.size() ? m_pointVertices[i] : std::pair{-1, -1};
+            markers.push_back(BrainMarker{shown_at(m_points[i], hemisphere, vertex).cast<float>(), i == 0 ? Color{33, 118, 255} : Color{247, 107, 21}, 0.0025f, false});
         }
-    } else if (m_tool == kLabel) {
-        for (const Vector3d& point : m_outline) {
-            markers.push_back(BrainMarker{point.cast<float>(), Color{255, 197, 61}, 0.0008f, false});
+    } else if (m_tool == kLabel && m_label) {
+        // Cyan stands out from the curvature greys and from the hot colours of an estimate
+        for (const int vertex : m_outline) {
+            const std::optional<Vector3d> white = m_session.vertex_position(m_label->hemi, vertex, "white");
+            if (white) {
+                markers.push_back(BrainMarker{shown_at(*white, m_label->hemi, vertex).cast<float>(), Color{0, 200, 255}, 0.0011f, false});
+            }
         }
     }
     return markers;
+}
+
+//=============================================================================================================
+
+std::optional<std::pair<Vector3f, Vector3f>> AnalyzeTools::ray() const
+{
+    if (m_tool != trace_tool::measure || m_points.size() < 2) {
+        return std::nullopt;
+    }
+    const auto at = [this](std::size_t i) {
+        const auto [hemisphere, vertex] = i < m_pointVertices.size() ? m_pointVertices[i] : std::pair{-1, -1};
+        return shown_at(m_points[i], hemisphere, vertex).cast<float>().eval();
+    };
+    return std::pair{at(0), at(1)};
 }
 
 //=============================================================================================================
@@ -391,12 +464,33 @@ std::expected<JSONValue, std::string> AnalyzeTools::apply_tool(const std::string
         return JSONValue(result);
     }
     if (tool == trace_tool::measure) {
-        const std::optional<Vector3d> a = point_of(params["a"]);
-        const std::optional<Vector3d> b = point_of(params["b"]);
-        if (!a || !b) {
-            return std::unexpected("needs a and b as [x, y, z] in mm of MRI surface RAS");
+        // A point in mm, or a vertex as a click on the cortex gives it
+        const auto take = [this](const JSONValue& value) {
+            if (value.is_object()) {
+                const std::string hemisphere = value["hemisphere"].to_std_string();
+                const int vertex = static_cast<int>(value["vertex"].to_integer(-1));
+                const int hemi = hemisphere == "lh" ? 0 : hemisphere == "rh" ? 1
+                                                                             : -1;
+                if (hemi < 0 || !m_session.vertex_position(hemi, vertex, "white")) {
+                    return false;
+                }
+                add_point(Vector3d::Zero(), hemi, vertex);
+                return true;
+            }
+            const std::optional<Vector3d> point = point_of(value);
+            if (point) {
+                add_point(*point, -1, -1);
+            }
+            return point.has_value();
+        };
+        m_points.clear();
+        m_pointVertices.clear();
+        if (!take(params["a"]) || !take(params["b"])) {
+            m_points.clear();
+            m_pointVertices.clear();
+            changed();
+            return std::unexpected("needs a and b, each [x, y, z] in mm of MRI surface RAS or {hemisphere, vertex}");
         }
-        m_points = {*a, *b};
         changed();
         return JSONValue(JSONObject{{"distance_mm", *distance_mm()}, {"frame", "MRI surface RAS"}});
     }

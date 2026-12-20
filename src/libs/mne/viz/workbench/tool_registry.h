@@ -124,6 +124,18 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] tool  The tool id.
+     * @param[in] key   An option of the tool.
+     *
+     * @return Whether the option means something in this view; the context bar shows only those of the focused view,
+     *         e.g. no snapping to peaks of traces in a brain. All by default.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual bool tool_option_applies(const std::string& tool, const std::string& key) const;
+
+    //=========================================================================================================
+    /**
      * Does what the person does with a tool, for agents and scripts (ui.tool.apply), e.g. two measure cursors at given
      * times.
      *

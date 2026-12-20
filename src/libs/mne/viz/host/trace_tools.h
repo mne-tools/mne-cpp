@@ -76,6 +76,8 @@ struct TraceSpanActions
 /**
  * @param[in] events    Whether the window adds, moves and removes events (Event tool).
  * @param[in] edits     Whether the window annotates and marks bad channels and spans (Annotate and Mark bad tools).
+ * @param[in] span      Whether the window does something with a span (Select span tool, see TraceSpanActions); a
+ *                      span with nothing to do adds nothing to Measure, which reads its length too.
  *
  * @return The tools of a trace view in palette order: Navigate (V), Zoom (Z), Select span (S), Measure (M), Probe
  *         (I), Annotate (A), Mark bad (B), Event (E); Measure and Probe share a slot, as do Annotate and Mark bad.
@@ -83,7 +85,7 @@ struct TraceSpanActions
  *
  * @since 3.0.0
  */
-VIZSHARED_EXPORT std::vector<ToolDescription> trace_tool_descriptions(bool events = true, bool edits = true);
+VIZSHARED_EXPORT std::vector<ToolDescription> trace_tool_descriptions(bool events = true, bool edits = true, bool span = true);
 
 //=============================================================================================================
 /**

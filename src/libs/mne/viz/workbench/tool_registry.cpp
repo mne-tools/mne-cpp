@@ -65,6 +65,13 @@ std::vector<ToolReadout> ToolTarget::tool_readout() const
 
 //=============================================================================================================
 
+bool ToolTarget::tool_option_applies(const std::string& /*tool*/, const std::string& /*key*/) const
+{
+    return true;
+}
+
+//=============================================================================================================
+
 std::expected<JSONValue, std::string> ToolTarget::apply_tool(const std::string& tool, const JSONObject& /*params*/)
 {
     return std::unexpected("the tool '" + tool + "' takes no parameters in this view");

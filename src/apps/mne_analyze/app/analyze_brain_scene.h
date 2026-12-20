@@ -35,6 +35,7 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -107,6 +108,12 @@ public:
         return *m_view;
     }
 
+    /** @return The view. @since 3.0.0 */
+    [[nodiscard]] const viz::BrainSceneView& view() const
+    {
+        return *m_view;
+    }
+
     /** @param[in] change   What changed in the session; the scene follows. */
     void update(AnalyzeSession::Change change);
 
@@ -158,6 +165,18 @@ public:
         return m_placed;
     }
 
+    /** @return The cortical surface the scene shows, e.g. "inflated" or "pial". @since 3.0.0 */
+    [[nodiscard]] const std::string& active_surface() const noexcept
+    {
+        return m_activeSurface;
+    }
+
+    /** @param[in] changed Called when the scene shows another cortical surface. @since 3.0.0 */
+    void set_surface_handler(std::function<void()> changed)
+    {
+        m_surfaceChanged = std::move(changed);
+    }
+
     /** @return The markers of the coregistration in the scene: digitized points coloured by their distance to the scalp, and the fiducials. */
     [[nodiscard]] const std::vector<viz::BrainMarker>& coreg_markers() const
     {
@@ -198,6 +217,8 @@ private:
     std::filesystem::path m_coregHead;
     int m_headNode = -1;
     std::string m_preset;
+    std::string m_activeSurface;
+    std::function<void()> m_surfaceChanged;
     std::string m_hemisphere;
     bool m_hasSensors = false;
     bool m_hasField = false;

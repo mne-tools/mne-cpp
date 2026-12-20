@@ -1237,9 +1237,7 @@ void WindowEndpoint::register_commands()
                 JSONArray tools;
                 const std::string focused = shell.workspace().layout().focused_tile();
                 for (const ToolDescription& tool : shell.tools().tools()) {
-                    const WorkbenchTile* tile = shell.workspace().tile(focused);
-                    const std::string reason = tile == nullptr ? std::string("No view") : tile->tools == nullptr ? std::format("{} does not work in {}", tool.label, tile->title)
-                                                                                                                 : tile->tools->tool_unavailable(tool.id);
+                    const std::string reason = shell.tool_unavailable(focused, tool.id);
                     JSONObject control{{"key", "tool." + tool.id}, {"kind", "tool"}, {"label", tool.label}, {"enabled", true}, {"visible", true}, {"value", tool.id == shell.tools().active()}};
                     if (!reason.empty()) {
                         control.insert("reason", reason);
@@ -1446,17 +1444,9 @@ void WindowEndpoint::register_commands()
     const auto tool_json = [this](const std::string& focused) {
         const WorkbenchShell& shell = m_window.window_layout().shell();
         const ToolRegistry& tools = shell.tools();
-        const WorkbenchTile* tile = shell.workspace().tile(focused);
         JSONArray list;
         for (const ToolDescription& tool : tools.tools()) {
-            std::string reason;
-            if (tile == nullptr) {
-                reason = "No view: open one to use " + tool.label;
-            } else if (tile->tools == nullptr) {
-                reason = std::format("{} does not work in {}", tool.label, tile->title);
-            } else {
-                reason = tile->tools->tool_unavailable(tool.id);
-            }
+            const std::string reason = shell.tool_unavailable(focused, tool.id);
             JSONObject entry{{"id", tool.id},
                              {"label", tool.label},
                              {"key", tool.key != 0 ? std::string(1, static_cast<char>(tool.key)) : std::string()},
