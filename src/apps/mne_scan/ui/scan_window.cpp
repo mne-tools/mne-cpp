@@ -335,6 +335,44 @@ viz::SettingsForm& ScanWindow::settings_form()
 
 //=============================================================================================================
 
+std::optional<std::uint32_t> ScanWindow::command_effects(const std::string& command) const
+{
+    const RegistryCommand* entry = m_commands.find(command);
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
+    std::uint32_t effects = 0;
+    for (std::uint32_t bit = 1; bit <= EffectConsent; bit <<= 1U) {
+        const std::vector<std::string> names = effect_names(bit);
+        if (!names.empty() && std::ranges::find(entry->effects, names.front()) != entry->effects.end()) {
+            effects |= bit;
+        }
+    }
+    return effects;
+}
+
+//=============================================================================================================
+
+void ScanWindow::sync_endpoint_grant(const JSONObject& grant)
+{
+    ControlServer* server = m_endpoint ? m_endpoint->server() : nullptr;
+    if (server == nullptr || !grant.contains("remembered")) {
+        return;
+    }
+    const AgentGrant now = server->agent_grant();
+    if (const bool remembered = grant["remembered"].to_bool(false); remembered != now.remembered) {
+        static_cast<void>(server->set_remembered(remembered));
+    }
+    const std::string session(grant["session"].to_string("none"));
+    if (session == "granted" && now.session != SessionGrant::Granted) {
+        server->grant_agents(true);
+    } else if (session == "revoked" && now.session != SessionGrant::Revoked) {
+        server->grant_agents(false);
+    }
+}
+
+//=============================================================================================================
+
 bool ScanWindow::last_frame_unchanged() const
 {
     return m_root->unchanged();
@@ -382,6 +420,8 @@ void ScanWindow::start()
     m_linkState = ScanServiceLink::State::Connecting;
     if (m_options.control && !m_endpoint) {
         m_endpoint = std::make_unique<WindowEndpoint>(*this, kEndpointApplication);
+        // Agents may do through the window what the service lets them: the grant remembered for MNE Scan
+        m_endpoint->set_grant_program("mne_scan");
         if (auto opened = m_endpoint->open(m_options.version); !opened) {
             ToastMessage toast;
             toast.id = "endpoint";
@@ -583,6 +623,7 @@ void ScanWindow::on_notification(const ScanServiceLink::Notification& notificati
         m_agentsMayAct = notification.params["agents_may_act"].to_bool(m_agentsMayAct);
         m_agentsRemembered = notification.params["remembered"].to_bool(m_agentsRemembered);
         m_settingsForm->set_value("agents_always", m_agentsRemembered);
+        sync_endpoint_grant(notification.params);
         update_health();
     }
 }
@@ -601,6 +642,7 @@ void ScanWindow::apply_status(const JSONObject& status)
     m_agentsMayAct = status["agents_may_act"].to_bool(false);
     m_agentsRemembered = status["agent_grant"]["remembered"].to_bool(false);
     m_settingsForm->set_value("agents_always", m_agentsRemembered);
+    sync_endpoint_grant(status["agent_grant"].to_object(JSONObject()));
     if (m_agentsMayAct && m_grantText.empty()) {
         // Allowed when the service started: the grant the operator remembered for MNE Scan
         m_grantText = m_agentsRemembered ? "Agents may act (always allowed in MNE Scan, no stimulation)" : "Agents may act";

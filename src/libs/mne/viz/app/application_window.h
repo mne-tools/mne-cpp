@@ -206,6 +206,19 @@ public:
     virtual void post(std::function<void()> task) = 0;
 
     //=========================================================================================================
+    /**
+     * The effects of a command of the window that is no entry of the endpoint's registry, e.g. one of the service MNE
+     * Scan's window runs as its operator, so that ui.invoke refuses an agent what the grant does not cover.
+     *
+     * @param[in] command   A command of the window (ui.commands).
+     *
+     * @return Its effects (CommandEffect bits), or nothing for a command of the window itself (it configures it).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::optional<std::uint32_t> command_effects(const std::string& command) const;
+
+    //=========================================================================================================
     /** @return Whether the window takes files dropped on it (drop_files()); false by default. @since 3.0.0 */
     [[nodiscard]] virtual bool accepts_drops() const;
 

@@ -1271,8 +1271,16 @@ void TestScanWindow::answersOnItsControlEndpoint()
     // The operator's Settings remember the grant for every new service, and forget it, without changing this session
     m_window->settings_form().set_value("agents_always", true);
     MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["agents_remembered"].to_bool() && read_remembered_grant(user_settings_file(), "mne_scan"); }, 20s));
+    // The window's endpoint follows the service's grant, under the service's name
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->endpoint()->server()->agent_grant().remembered; }, 20s));
+    MNE_VERIFY(!read_remembered_grant(user_settings_file(), ScanWindow::kEndpointApplication));
+    // A command of the service run through the window counts with the service's effects: measuring impedances stimulates
+    const std::optional<std::uint32_t> impedances = m_window->command_effects("device.impedances");
+    MNE_VERIFY(impedances && (*impedances & EffectStimulate) != 0U);
+    MNE_VERIFY(!m_window->command_effects("theme.toggle"));
     m_window->settings_form().set_value("agents_always", false);
     MNE_VERIFY(pump(*m_window, [&]() { return !m_window->inspect()["agents_remembered"].to_bool() && !read_remembered_grant(user_settings_file(), "mne_scan"); }, 20s));
+    MNE_VERIFY(pump(*m_window, [&]() { return !m_window->endpoint()->server()->agent_grant().remembered; }, 20s));
     MNE_VERIFY(m_window->inspect()["agents_may_act"].to_bool());
     // A command neither the window nor the service knows is refused (it was reported as run)
     const CommandOutcome unknown = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggel"}}); });

@@ -56,6 +56,13 @@ bool ApplicationWindow::last_frame_unchanged() const
 
 //=============================================================================================================
 
+std::optional<std::uint32_t> ApplicationWindow::command_effects(const std::string& /*command*/) const
+{
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
 bool ApplicationWindow::accepts_drops() const
 {
     return false;

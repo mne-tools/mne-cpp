@@ -277,6 +277,9 @@ public:
     /** @return The kind of the frame just drawn (frame_kinds()). @since 3.0.0 */
     [[nodiscard]] std::string frame_kind() const override;
 
+    /** @return The effects of a command of the service the window runs (its registry), for ui.invoke. @since 3.0.0 */
+    [[nodiscard]] std::optional<std::uint32_t> command_effects(const std::string& command) const override;
+
     /** @return The modality the layout follows: "meg", "eeg", "hpi", "mri", "rtfmri", "fnirs" or "fus". @since 3.0.0 */
     [[nodiscard]] const std::string& modality() const
     {
@@ -356,6 +359,8 @@ private:
     void run_digitize(const std::string& id, JSONObject params = {});
     void on_digitize_action(const std::string& key);
     void update_digitize_form();
+    /** Makes the window's endpoint grant agents what the service grants them (@p grant: its control.access). */
+    void sync_endpoint_grant(const JSONObject& grant);
     void apply_digitize_theme();
     [[nodiscard]] std::vector<viz::InspectorSection> digitize_sections() const;
     [[nodiscard]] JSONObject inspect_digitize() const;

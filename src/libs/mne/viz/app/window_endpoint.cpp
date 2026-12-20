@@ -917,6 +917,8 @@ void WindowEndpoint::register_commands()
                     effects = EffectConsent;
                 } else if (const std::optional<CommandEntry> entry = m_registry.find(command)) {
                     effects = entry->effects;
+                } else if (const std::optional<std::uint32_t> own = m_window.command_effects(command)) {
+                    effects = *own;
                 }
                 if (std::optional<CommandError> refused = agent_refusal(command, effects, caller->grant)) {
                     return std::unexpected(*refused);
