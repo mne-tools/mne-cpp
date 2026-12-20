@@ -930,7 +930,9 @@ void test_sample(const std::filesystem::path& dir)
         const double shift = (*picked)["scanner_ras_mm"].to_array().at(k).to_double() - (*picked)["position_mm"].to_array().at(k).to_double();
         CHECK(near(shift, cRas.to_array(JSONArray()).at(k).to_double(), 0.9));
     }
-    CHECK(application.run("analyze.pick", JSONObject{{"hemisphere", "rh"}, {"vertex", 999999999}}).error().code == "invalid_params");
+    // A vertex the surfaces do not have: what to give instead, not to open a subject that is open
+    const CommandOutcome noVertex = application.run("analyze.pick", JSONObject{{"hemisphere", "rh"}, {"vertex", 999999999}});
+    CHECK(noVertex.error().code == "invalid_params" && noVertex.error().hint.contains("analyze.results.peak"));
 
     // View commands are undoable; invalid ones are refused
     const AnalyzeViewState before = session.view();
@@ -941,7 +943,8 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.view.time", JSONObject{{"time", 0.05}}).has_value());
     CHECK(application.run("analyze.view.layer", JSONObject{{"layer", "annotation"}, {"visible", true}}).has_value());
     CHECK(application.run("analyze.view.thresholds", JSONObject{{"min", 2.0}, {"mid", 5.0}, {"max", 10.0}}).has_value());
-    CHECK(application.run("analyze.view.thresholds", JSONObject{{"min", 5.0}, {"mid", 2.0}, {"max", 10.0}}).error().code == "invalid_params");
+    const CommandOutcome falling = application.run("analyze.view.thresholds", JSONObject{{"min", 5.0}, {"mid", 2.0}, {"max", 10.0}});
+    CHECK(falling.error().code == "invalid_params" && !falling.error().hint.empty());
     CHECK(application.run("analyze.view.condition", JSONObject{{"condition", 2}}).has_value());
     CHECK(application.run("analyze.view.condition", JSONObject{{"condition", 9}}).error().code == "invalid_params");
     CHECK(application.run("analyze.view.crosshair", JSONObject{{"x", 10.0}, {"y", 20.0}, {"z", 30.0}}).has_value());

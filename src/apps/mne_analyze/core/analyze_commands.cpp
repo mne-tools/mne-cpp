@@ -756,7 +756,7 @@ void AnalyzeCommands::register_workflow_commands()
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             Expected<AnalyzePick> picked = m_session.pick(params["hemisphere"].to_std_string() == "rh" ? 1 : 0, static_cast<int>(params["vertex"].to_integer(0)));
             if (!picked) {
-                return std::unexpected(error_of(picked.error(), "open a subject first (analyze.subject.open)"));
+                return std::unexpected(error_of(picked.error(), picked.error().code == ErrorCode::NotFound ? "open a subject first (analyze.subject.open)" : "give a vertex of the hemisphere's surfaces, from 0 to one less than their vertices, e.g. the vertex of analyze.results.peak"));
             }
             return JSONValue(picked->to_json());
         },
@@ -884,7 +884,7 @@ void AnalyzeCommands::register_view_commands()
                  const double mid = params["mid"].to_double(0.0);
                  const double high = params["max"].to_double(0.0);
                  if (!(low <= mid && mid <= high && high > 0.0)) {
-                     return std::unexpected(CommandError{"invalid_params", "the thresholds must rise: min <= mid <= max, max > 0", {}});
+                     return std::unexpected(CommandError{"invalid_params", "the thresholds must rise: min <= mid <= max, max > 0", "e.g. min 3, mid 6, max 12, or auto: true for MNE-Python's clim='auto'"});
                  }
                  view.auto_thresholds = false;
                  view.thresholds = {low, mid, high};
