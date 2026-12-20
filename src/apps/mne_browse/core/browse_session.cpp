@@ -1485,12 +1485,15 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     }
     // The annotations as raw.save writes raw.annotations: onsets in acquisition time
     Annotations annotations = m_annotations;
-    for (Annotation& annotation : annotations) {
-        annotation.onset += first_sample() / sfreq();
-    }
-    if (range) {
-        // As raw.crop, which crops them to [first_time, last_time + 1 / sfreq] of the cropped data
-        annotations = annotations.crop(range->first / sfreq(), (range->second + 1) / sfreq());
+    // A recording has a positive sampling rate; the guard also tells MSVC so (C4723)
+    if (const double rate = sfreq(); rate > 0.0) {
+        for (Annotation& annotation : annotations) {
+            annotation.onset += first_sample() / rate;
+        }
+        if (range) {
+            // As raw.crop, which crops them to [first_time, last_time + 1 / sfreq] of the cropped data
+            annotations = annotations.crop(range->first / rate, (range->second + 1) / rate);
+        }
     }
     stream->finish_writing_raw(&annotations, info.meas_date);
     set_saved({Change::Bads, Change::Annotations, Change::Projectors});
