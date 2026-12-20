@@ -35,6 +35,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -251,9 +252,58 @@ public:
 
     //=========================================================================================================
     /**
-     * Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands (also those of
-     * the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*", which the shell carried
-     * out, are remembered.
+     * Gathers every tile of the layout as tabs into one stack (TileWorkspace::gather_into()); undoable.
+     *
+     * @param[in] tile  A tile of that stack; empty for the focused tile's.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool consolidate(const std::string& tile = {});
+
+    //=========================================================================================================
+    /**
+     * Places every tile of the layout in a stack of its own in columns, rows or a grid (TileWorkspace::tile_all());
+     * undoable.
+     *
+     * @param[in] grid  How.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool tile_all(TileGrid grid);
+
+    //=========================================================================================================
+    /**
+     * Moves a tile beside or onto another as dragging its tab does (TileWorkspace::move_tile()); undoable.
+     *
+     * @param[in] tile      The tile.
+     * @param[in] target    The tile it goes beside or behind.
+     * @param[in] side      Where.
+     * @param[in] index     For DockSide::Center the tab position, -1 for the end.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool move(const std::string& tile, const std::string& target, DockSide side, int index = -1);
+
+    /** Undocks every tile of the layout into a window of its own; one undoable change. @return The tiles undocked; none without a host. @since 3.0.0 */
+    std::vector<std::string> float_all();
+
+    /** Docks every undocked tile where it was; one undoable change. @return The tiles docked. @since 3.0.0 */
+    std::vector<std::string> dock_all();
+
+    //=========================================================================================================
+    /**
+     * Takes a command of the shell: "arrange.reset" resets the step; "arrange.tabs" (consolidate()),
+     * "arrange.columns", "arrange.rows", "arrange.grid" (tile_all()), "arrange.float_all", "arrange.dock_all",
+     * "arrange.next" and "arrange.previous" (TileWorkspace::cycle_focus()) arrange the tiles; the other "arrange.*"
+     * commands (also those of the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*",
+     * which the shell carried out, are remembered. What the person arranges with the workspace's controls (a tab
+     * dragged, a divider moved, a stack merged in a tile's menu) is undoable too.
      *
      * @param[in] command   A command the shell reported.
      *
@@ -317,7 +367,26 @@ private:
     void remember_side_panel();
     void load();
     void save() const;
+    /** Sets a flag while a method of the layout changes the workspace, whose notes say what it did. */
+    struct Operating
+    {
+        explicit Operating(bool& flag)
+        : m_flag(flag)
+        , m_was(std::exchange(flag, true))
+        {
+        }
+        ~Operating()
+        {
+            m_flag = m_was;
+        }
+        Operating(const Operating&) = delete;
+        Operating& operator=(const Operating&) = delete;
+        bool& m_flag;
+        bool m_was;
+    };
+
     void note(const std::string& label, const std::string& step, const Memory& before);
+    void note_layout(const std::string& label, const TileLayout& before);
     void note_inspector(InspectorMode before, bool closedBefore);
     void take_inspector();
 
@@ -332,7 +401,11 @@ private:
     UndoHook m_undo;
     WorkbenchHost* m_host = nullptr;
     std::shared_ptr<bool> m_alive;
+    std::string m_current;  /**< The workspace's layout as JSON, after its last change. */
+    std::string m_previous; /**< The layout before its last change. */
     bool m_applying = false;
+    bool m_operating = false; /**< A method of the layout changes the workspace and notes it. */
+    bool m_batch = false;     /**< Several changes are noted as one. */
 };
 
 } // namespace mne::viz

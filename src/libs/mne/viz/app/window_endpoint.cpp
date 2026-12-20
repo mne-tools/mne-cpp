@@ -75,7 +75,38 @@ namespace
 
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
-                                "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel"};
+                                "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel", "ui.layout.tabs", "ui.layout.columns", "ui.layout.rows",
+                                "ui.layout.grid", "ui.layout.float", "ui.layout.dock", "ui.layout.move", "ui.layout.next", "ui.layout.previous"};
+
+/** The cycle through the views: Control-Tab on macOS, where Command-Tab switches applications, Ctrl+Tab elsewhere. */
+#if defined(__APPLE__)
+constexpr std::string_view kNextView = "Meta+Tab";
+constexpr std::string_view kPreviousView = "Meta+Shift+Tab";
+#else
+constexpr std::string_view kNextView = "Ctrl+Tab";
+constexpr std::string_view kPreviousView = "Ctrl+Shift+Tab";
+#endif
+
+/** @return The side of a drop by its name: "left", "right", "top", "bottom" or "center". */
+std::optional<DockSide> dock_side_of(std::string_view name)
+{
+    if (name == "left") {
+        return DockSide::Left;
+    }
+    if (name == "right") {
+        return DockSide::Right;
+    }
+    if (name == "top") {
+        return DockSide::Top;
+    }
+    if (name == "bottom") {
+        return DockSide::Bottom;
+    }
+    if (name == "center") {
+        return DockSide::Center;
+    }
+    return std::nullopt;
+}
 
 /** The window's own commands by which the person grants, revokes or remembers what agents may do (EffectConsent). */
 constexpr std::array<std::string_view, 8> kConsentTriggers = {"dialog.confirm.grant", "dialog.alternative.grant", "dialog.acknowledge.grant", "dialog.confirm.revoke",
@@ -838,6 +869,165 @@ void WindowEndpoint::register_commands()
             });
         },
     });
+    // Window › Arrange: every view of the layout in tabs, columns, rows, a grid or windows of their own
+    const auto layout_result = [this]() {
+        WindowLayout& layout = m_window.window_layout();
+        return JSONValue(JSONObject{{"step", layout.step()}, {"layout", JSONDocument::from_json(layout.shell().workspace().layout().to_json()).object()}});
+    };
+    entries.push_back(CommandEntry{
+        .id = "ui.layout.tabs",
+        .label = "Consolidate All to Tabs",
+        .group = "Layout",
+        .menu_path = "Window/Arrange/Consolidate All to Tabs",
+        .description = "Gathers every view of the layout as tabs into one stack: the stack of the given tile, else of the focused one; the tile shown keeps the "
+                       "focus. Hidden and undocked views stay where they are. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "A tile of the stack that takes the others; empty for the focused tile."}}}}),
+        .result = result_schema("{\"step\", \"layout\"}"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .examples = {JSONObject{}, JSONObject{{"tile", "raw"}}},
+        .handler = [this, layout_result](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            return on_window([this, tile, layout_result]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                if (!tile.empty()) {
+                    if (const std::optional<CommandError> error = tile_error(layout.shell().workspace(), tile)) {
+                        return std::unexpected(*error);
+                    }
+                }
+                layout.consolidate(tile);
+                return layout_result();
+            });
+        },
+    });
+    for (const auto& [id, label, grid, description] :
+         {std::tuple{"ui.layout.columns", "Tile All in Columns", TileGrid::Columns, "side by side, of equal width"},
+          std::tuple{"ui.layout.rows", "Tile All in Rows", TileGrid::Rows, "one above the other, of equal height"},
+          std::tuple{"ui.layout.grid", "Tile All in a Grid", TileGrid::Grid, "in a grid of rows of ceil(sqrt(n)) views"}}) {
+        entries.push_back(CommandEntry{
+            .id = id,
+            .label = label,
+            .group = "Layout",
+            .menu_path = std::string("Window/Arrange/") + label,
+            .description = std::format("Places every view of the layout in a stack of its own, {}, in tab order. Hidden and undocked views stay where they are. "
+                                       "Undoable.",
+                                       description),
+            .kind = CommandKind::Instant,
+            .params = object_schema(JSONObject()),
+            .result = result_schema("{\"step\", \"layout\"}"),
+            .ui_hints = JSONObject{{"palette", true}},
+            .effects = EffectConfigure,
+            .handler = [this, layout_result, grid](const JSONObject&) -> CommandOutcome {
+                return on_window([this, layout_result, grid]() -> CommandOutcome {
+                    m_window.window_layout().tile_all(grid);
+                    return layout_result();
+                });
+            },
+        });
+    }
+    entries.push_back(CommandEntry{
+        .id = "ui.layout.float",
+        .label = "Float All in Windows",
+        .group = "Layout",
+        .menu_path = "Window/Arrange/Float All in Windows",
+        .description = "Undocks every view of the layout into a window of its own, e.g. to spread them over several screens; closing a window docks its view "
+                       "again. Needs a window (the Qt or SDL host). One undoable change.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject()),
+        .result = result_schema("{\"undocked\": [tiles], \"step\"}"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .handler = [this](const JSONObject&) -> CommandOutcome {
+            return on_window([this]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                if (!layout.can_undock()) {
+                    return std::unexpected(CommandError{"no_window_support", "this window cannot open windows of its own (headless)",
+                                                        "run the application with a window (--backend qt or sdl)"});
+                }
+                return JSONValue(JSONObject{{"undocked", JSONArray::from_string_list(layout.float_all())}, {"step", layout.step()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.layout.dock",
+        .label = "Dock All",
+        .group = "Layout",
+        .menu_path = "Window/Arrange/Dock All",
+        .description = "Docks every undocked view back where it was. One undoable change.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject()),
+        .result = result_schema("{\"docked\": [tiles], \"step\"}"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .handler = [this](const JSONObject&) -> CommandOutcome {
+            return on_window([this]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                return JSONValue(JSONObject{{"docked", JSONArray::from_string_list(layout.dock_all())}, {"step", layout.step()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.layout.move",
+        .label = "Move a view",
+        .group = "Layout",
+        .description = "Moves a view as dragging its tab does: beside another view (\"left\", \"right\", \"top\", \"bottom\"), splitting its place, or "
+                       "behind it as a tab (\"center\", at the tab position \"index\"); a view moved beside a tab of its own stack splits off. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "The view to move (ui.tiles.list)."}}},
+                                           {"target", JSONObject{{"type", "string"}, {"description", "The view it goes beside or behind."}}},
+                                           {"side", JSONObject{{"type", "string"}, {"enum", JSONArray{"left", "right", "top", "bottom", "center"}}, {"default", "center"}}},
+                                           {"index", JSONObject{{"type", "integer"}, {"minimum", -1}, {"default", -1}, {"description", "For \"center\": the tab position, -1 for the end."}}}},
+                                {"tile", "target"}),
+        .result = result_schema("{\"tile\", \"changed\", \"step\", \"layout\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tile", "evoked"}, {"target", "raw"}, {"side", "right"}}, JSONObject{{"tile", "psd"}, {"target", "raw"}, {"side", "center"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            const std::string target = params["target"].to_std_string();
+            const std::optional<DockSide> side = dock_side_of(params["side"].to_string("center"));
+            const int index = params["index"].to_int(-1);
+            if (!side) {
+                return std::unexpected(CommandError{"invalid_params", std::format("no side '{}'", params["side"].to_string()), "left, right, top, bottom or center"});
+            }
+            return on_window([this, tile, target, side = *side, index]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                const TileWorkspace& workspace = layout.shell().workspace();
+                for (const std::string& id : {tile, target}) {
+                    if (const std::optional<CommandError> error = tile_error(workspace, id)) {
+                        return std::unexpected(*error);
+                    }
+                    if (workspace.is_hidden(id)) {
+                        return std::unexpected(CommandError{"hidden", std::format("the tile '{}' is hidden in this step", id), "show it first: ui.tiles.show"});
+                    }
+                }
+                const bool changed = layout.move(tile, target, side, index);
+                return JSONValue(JSONObject{{"tile", tile},
+                                            {"changed", changed},
+                                            {"step", layout.step()},
+                                            {"layout", JSONDocument::from_json(workspace.layout().to_json()).object()}});
+            });
+        },
+    });
+    for (const auto& [id, label, shortcut, step] : {std::tuple{"ui.layout.next", "Next View", kNextView, 1}, std::tuple{"ui.layout.previous", "Previous View", kPreviousView, -1}}) {
+        entries.push_back(CommandEntry{
+            .id = id,
+            .label = label,
+            .group = "Layout",
+            .menu_path = std::string("Window/") + label,
+            .default_shortcut = std::string(shortcut),
+            .description = step > 0 ? "Gives the focus to the next view in tab order - every tab of a stack in turn - and shows it."
+                                    : "Gives the focus to the previous view in tab order and shows it.",
+            .kind = CommandKind::Instant,
+            .params = object_schema(JSONObject()),
+            .result = result_schema("{\"tile\"}"),
+            .ui_hints = JSONObject{{"palette", true}},
+            .effects = EffectConfigure,
+            .handler = [this, step](const JSONObject&) -> CommandOutcome {
+                return on_window([this, step]() -> CommandOutcome { return JSONValue(JSONObject{{"tile", m_window.window_layout().shell().workspace().cycle_focus(step)}}); });
+            },
+        });
+    }
     entries.push_back(CommandEntry{
         .id = "ui.inspector.mode",
         .label = "Inspector mode",

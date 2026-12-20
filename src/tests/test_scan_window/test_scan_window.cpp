@@ -342,7 +342,7 @@ std::string header_problems(ScanWindow& window, int width, int height)
             continue;
         }
         const std::string tooltip = workspace.tooltip(title->x + 14.0, title->center().y);
-        if (tooltip != "Drag to move" && !tooltip.starts_with(tile->title)) {
+        if (!tooltip.starts_with(tile->title)) {
             problems += std::format("{} ({}x{}): tooltip '{}' does not name '{}'; ", id, width, height, tooltip, tile->title);
         }
         if (!tile->short_badge.empty() && !workspace.region_rect("badge:" + id)) {
@@ -493,9 +493,10 @@ void TestScanWindow::generatesControlsFromTheRegistry()
     const std::vector<MenuItemDescription> menus = model.menus();
     MNE_COMPARE(menus.size(), std::size_t{3});
     MNE_COMPARE(menus[0].label, std::string("File"));
-    MNE_COMPARE(menus[1].label, std::string("Acquisition"));
-    MNE_COMPARE(menus[2].label, std::string("View"));
-    MNE_COMPARE(menus[2].children.front().label, std::string("Add View"));
+    // The standard menus first, as on every platform: File, Edit, View, then the application's own
+    MNE_COMPARE(menus[1].label, std::string("View"));
+    MNE_COMPARE(menus[2].label, std::string("Acquisition"));
+    MNE_COMPARE(menus[1].children.front().label, std::string("Add View"));
 }
 
 //=============================================================================================================

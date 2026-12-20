@@ -168,6 +168,7 @@ public:
         std::function<void()> arranged;                                                                                               /**< The person changed the layout with the workspace's controls (after layout_changed). @since 3.0.0 */
         std::function<void(const std::string& tile)> undock_requested;                                                                /**< The Undock button or menu entry of a tile was used; without it the tile is detached at once. @since 3.0.0 */
         std::function<void(const std::string& tile)> dock_requested;                                                                  /**< The Dock button or menu entry of a detached tile, the layout popover or the closed window asks to dock it; without it redock_requested, else redock(), docks it. @since 3.0.0 */
+        std::function<bool(const std::string& command, const std::string& tile)> arrange_requested;                                   /**< An entry of a tile's menu arranges every view: "arrange.tabs" (into the tile's stack), "arrange.columns", "arrange.rows", "arrange.grid", "arrange.float_all", "arrange.reset"; returns whether it was taken, else the workspace arranges what it can itself. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -294,6 +295,54 @@ public:
      * @since 3.0.0
      */
     bool move_tile(const std::string& id, const std::string& target, DockSide side, int index = -1);
+
+    //=========================================================================================================
+    /**
+     * Gathers every tile of the layout as tabs into the stack of one tile (TileLayout::gather_into()), e.g. "Merge all
+     * views into this stack" of its menu or Window › Arrange › Consolidate All to Tabs.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool gather_into(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * Places every tile of the layout in a stack of its own (TileLayout::tile_all()), e.g. Window › Arrange › Tile All
+     * in Columns.
+     *
+     * @param[in] grid  Columns, rows or a grid.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool tile_all(TileGrid grid);
+
+    //=========================================================================================================
+    /**
+     * Gives the focus to the next or previous tile in tab order (depth-first, every tab of a stack in turn) and shows
+     * it, as Ctrl+Tab and Ctrl+Shift+Tab do.
+     *
+     * @param[in] step  1 for the next tile, -1 for the previous one.
+     *
+     * @return The tile focused now; empty without tiles.
+     *
+     * @since 3.0.0
+     */
+    std::string cycle_focus(int step);
+
+    //=========================================================================================================
+    /**
+     * @param[in] available     Whether the host shows tiles in windows of their own, so a tab dragged out of the
+     *                          workspace undocks; true by default.
+     *
+     * @since 3.0.0
+     */
+    void set_undock_available(bool available);
 
     //=========================================================================================================
     /**
@@ -489,7 +538,8 @@ private:
         Rect content;
         RenderSurfaceSize size;
         std::unique_ptr<DetachedTileView> detached;
-        bool kinds_in_menu = false; /**< The header had no room for the view-kind switcher. */
+        bool kinds_in_menu = false;  /**< The header had no room for the view-kind switcher. */
+        std::size_t quick_shown = 0; /**< The quick controls the header had room for, from the first; the menu lists the others. */
     };
 
     struct Drag
@@ -510,7 +560,12 @@ private:
         std::string target;
         DockSide side = DockSide::Center;
         int index = -1;
-        Rect indicator;
+        Rect indicator;        // Where the view goes
+        Rect stack;            // The stack under the pointer
+        double caret = -1.0;   // Between the tabs of the header under the pointer: where the new tab goes; negative for none
+        bool compass = false;  // The stack under the pointer shows the drop compass
+        bool floating = false; // Out of the workspace: the view undocks into a window
+        std::string label;     // What a drop does
     };
 
     void invalidate();
@@ -521,9 +576,6 @@ private:
     void layout_children();
     void draw_base(Canvas& canvas);
     void draw_header(const ChromePainter& painter, const TileStackSlot& stack, bool focused);
-    DisplayList draw_quick_controls(const std::string& id, const Rect& layer) const;
-    Rect quick_controls_rect(const TileState& state) const;
-    void record_quick_controls(const TileState& state);
     DisplayList draw_corners(const Rect& content) const;
     DisplayList draw_drag_overlay(const Rect& layer) const;
     ControlState control_state(const std::string& id, bool enabled = true) const;
@@ -565,6 +617,7 @@ private:
     std::uint64_t m_revision = 1;
     bool m_laidOut = false;
     bool m_byUser = false;
+    bool m_undockAvailable = true;
 };
 
 //=============================================================================================================
@@ -638,6 +691,10 @@ private:
     Rect m_dockButton;
     Rect m_menuButton;
     PopupMenu m_menu;
+    HitRegions m_regions;         /**< The tile's quick controls in the title bar. */
+    std::string m_hovered;        /**< The quick control under the pointer. */
+    std::string m_pressed;        /**< The quick control pressed. */
+    std::size_t m_quickShown = 0; /**< The quick controls the title bar has room for; the menu lists the others. */
     bool m_dockHovered = false;
     bool m_menuHovered = false;
     bool m_childPressed = false;

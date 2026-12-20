@@ -842,11 +842,11 @@ void test_frame(const std::filesystem::path& dir)
     frame.start();
 
     // Palette and menus generated from the registry: the application's and the common commands, of ui.* only the
-    // layout's, not statuses
+    // layout's (Window › Arrange) and the panel toggles, not statuses
     const std::vector<PaletteEntry> palette = frame.palette_entries();
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "example.add"; }));
     CHECK(std::ranges::none_of(palette, [](const PaletteEntry& e) {
-        return (e.id.starts_with("ui.") && e.id != "ui.layout.reset" && e.id != "ui.sidebar.toggle" && e.id != "ui.inspector.toggle") || e.id == "example.count";
+        return (e.id.starts_with("ui.") && !e.id.starts_with("ui.layout.") && e.id != "ui.sidebar.toggle" && e.id != "ui.inspector.toggle") || e.id == "example.count";
     }));
     // The panel toggles carry their shortcuts into the palette and the View menu
     const auto toggle = std::ranges::find(palette, std::string("ui.inspector.toggle"), &PaletteEntry::id);

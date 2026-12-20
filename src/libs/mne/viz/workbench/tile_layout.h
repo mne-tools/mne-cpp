@@ -66,6 +66,19 @@ enum class SplitOrientation
 
 //=============================================================================================================
 /**
+ * @brief How TileLayout::tile_all() places every tile of the layout in a stack of its own.
+ *
+ * @since 3.0.0
+ */
+enum class TileGrid
+{
+    Columns, /**< Side by side, of equal width. */
+    Rows,    /**< One above the other, of equal height. */
+    Grid     /**< In rows of ceil(sqrt(n)) columns, filled row by row; the last row may have fewer, as wide. */
+};
+
+//=============================================================================================================
+/**
  * @brief A stack of tabbed tiles placed in a rectangle by TileLayout::arrange().
  *
  * @snippet ex_viz_workbench/main.cpp tile_layout_usage
@@ -191,6 +204,43 @@ public:
      * @since 3.0.0
      */
     bool move_tile(const std::string& tile, const std::string& target, DockSide side, int index = -1);
+
+    //=========================================================================================================
+    /**
+     * Gathers every tile of the layout as tabs into the stack of one tile, e.g. "Consolidate All to Tabs": the tabs
+     * of that stack first, then the others in depth-first order; the tile shown keeps the focus. Hidden and detached
+     * tiles stay where they are.
+     *
+     * @param[in] tile  A tile of the layout.
+     *
+     * @return Whether the layout changed (false for an unknown tile or a layout of one stack).
+     *
+     * @since 3.0.0
+     */
+    bool gather_into(const std::string& tile);
+
+    //=========================================================================================================
+    /**
+     * Places every tile of the layout in a stack of its own, in depth-first tab order, e.g. "Tile All in Columns";
+     * the focused tile keeps the focus, a maximised one is restored. Hidden and detached tiles stay where they are.
+     *
+     * @param[in] grid  Columns, rows or a grid.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool tile_all(TileGrid grid);
+
+    //=========================================================================================================
+    /**
+     * @param[in] tile  A tile of the layout.
+     *
+     * @return The tiles of its stack in tab order; empty for a tile not in the layout.
+     *
+     * @since 3.0.0
+     */
+    std::vector<std::string> stack_of(const std::string& tile) const;
 
     //=========================================================================================================
     /**

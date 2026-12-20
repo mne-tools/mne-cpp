@@ -53,6 +53,15 @@ namespace
 /** The manual of MNE Scan, which Help › MNE Scan Help opens. */
 constexpr std::string_view kManual = "https://mne-cpp.github.io/docs/manual/scan";
 
+/** The cycle through the views: Control-Tab on macOS, where Command-Tab switches applications, Ctrl+Tab elsewhere. */
+#if defined(__APPLE__)
+constexpr std::string_view kNextView = "Meta+Tab";
+constexpr std::string_view kPreviousView = "Meta+Shift+Tab";
+#else
+constexpr std::string_view kNextView = "Ctrl+Tab";
+constexpr std::string_view kPreviousView = "Ctrl+Shift+Tab";
+#endif
+
 } // namespace
 
 //=============================================================================================================
@@ -1506,6 +1515,15 @@ void ScanWindow::build_window_commands()
         command("view.add.haemoglobin", "Add view: Haemoglobin", "Views", "", "HbO and HbR", Icon::Droplet, "View/Add View/Haemoglobin"),
         command("view.add.block_average", "Add view: Block average", "Views", "", "", Icon::Activity, "View/Add View/Block Average"),
         command("view.add.doppler", "Add view: Power Doppler", "Views", "", "Functional ultrasound", Icon::Ultrasound, "View/Add View/Power Doppler"),
+        command("arrange.next", "Next view", "Layouts", std::string(kNextView), "Every tab of a stack in turn", Icon::ChevronRight, "Window/Next View"),
+        command("arrange.previous", "Previous view", "Layouts", std::string(kPreviousView), "", Icon::ChevronLeft, "Window/Previous View"),
+        command("arrange.tabs", "Consolidate all to tabs", "Layouts", "", "Every view as a tab of the focused view's stack", Icon::Layers,
+                "Window/Arrange/Consolidate All to Tabs"),
+        command("arrange.columns", "Tile all in columns", "Layouts", "", "", Icon::SplitHorizontal, "Window/Arrange/Tile All in Columns"),
+        command("arrange.rows", "Tile all in rows", "Layouts", "", "", Icon::SplitVertical, "Window/Arrange/Tile All in Rows"),
+        command("arrange.grid", "Tile all in a grid", "Layouts", "", "", Icon::Grid, "Window/Arrange/Tile All in a Grid"),
+        command("arrange.float_all", "Float all in windows", "Layouts", "", "Every view in a window of its own", Icon::Detach, "Window/Arrange/Float All in Windows"),
+        command("arrange.dock_all", "Dock all", "Layouts", "", "", Icon::Dock, "Window/Arrange/Dock All"),
         command("layout.reset", "Reset layout", "Layouts", "", "The layout of the modality", Icon::Grid, "Window/Layout/Reset"),
         command("layout.meg", "Layout: MEG/EEG evoked", "Layouts", "", "", Icon::Grid, "Window/Layout/MEG and EEG Evoked"),
         command("layout.eeg", "Layout: EEG clinical", "Layouts", "", "", Icon::Grid, "Window/Layout/EEG Clinical"),

@@ -108,11 +108,31 @@ WindowLayout::WindowLayout(WorkbenchShell& shell, std::filesystem::path file)
     m_shell.set_inspector_mode(m_mode);
     TileWorkspace& workspace = m_shell.workspace();
     TileWorkspace::Callbacks callbacks = workspace.callbacks();
+    callbacks.layout_changed = [this, chained = callbacks.layout_changed]() {
+        if (chained) {
+            chained();
+        }
+        // The layout before the last change, for undoing what the person arranged with the workspace's controls
+        m_previous = std::exchange(m_current, m_shell.workspace().layout().to_json());
+    };
     callbacks.arranged = [this, chained = callbacks.arranged]() {
         if (chained) {
             chained();
         }
         remember();
+        // A tab dragged, a divider moved, a stack merged: undoable; hiding, undocking and docking note themselves
+        if (!m_operating) {
+            if (const std::optional<TileLayout> before = TileLayout::from_json(m_previous)) {
+                note_layout("Arrange views", *before);
+            }
+        }
+    };
+    callbacks.arrange_requested = [this](const std::string& command, const std::string& tile) {
+        if (command == "arrange.tabs") {
+            consolidate(tile);
+            return true;
+        }
+        return handle_command(command);
     };
     callbacks.hide_requested = [this](const std::string& tile) {
         hide(tile);
@@ -143,6 +163,8 @@ WindowLayout::~WindowLayout()
     // The workspace may outlive the layout: it calls nothing of it any more
     TileWorkspace::Callbacks callbacks = m_shell.workspace().callbacks();
     callbacks.arranged = {};
+    callbacks.layout_changed = {};
+    callbacks.arrange_requested = {};
     callbacks.hide_requested = {};
     callbacks.undock_requested = {};
     callbacks.dock_requested = {};
@@ -352,6 +374,7 @@ void WindowLayout::set_host(WorkbenchHost* host, const TextMetrics* metrics)
         m_applying = false;
     }
     m_host = host;
+    m_shell.workspace().set_undock_available(host != nullptr);
     if (host) {
         host->show_detached_tiles(&m_shell.workspace(), metrics);
         restore_windows();
@@ -447,6 +470,7 @@ bool WindowLayout::keep_windows(Memory& memory) const
 
 bool WindowLayout::undock(const std::string& tile)
 {
+    const Operating operating(m_operating);
     TileWorkspace& workspace = m_shell.workspace();
     const WorkbenchTile* shown = workspace.tile(tile);
     if (shown == nullptr || !can_undock() || !workspace.layout().contains(tile)) {
@@ -472,6 +496,7 @@ bool WindowLayout::undock(const std::string& tile)
 
 bool WindowLayout::dock(const std::string& tile)
 {
+    const Operating operating(m_operating);
     const WorkbenchTile* undocked = m_shell.workspace().tile(tile);
     if (undocked == nullptr || !is_undocked(tile)) {
         return false;
@@ -536,7 +561,7 @@ void WindowLayout::note(const std::string& label, const std::string& step, const
 {
     const auto found = m_memory.find(step);
     const Memory after = found == m_memory.end() ? Memory{} : found->second;
-    if (!m_undo || m_applying || before == after) {
+    if (!m_undo || m_applying || m_batch || before == after) {
         return;
     }
     const std::weak_ptr<bool> alive = m_alive;
@@ -603,6 +628,7 @@ void WindowLayout::take_inspector()
 
 bool WindowLayout::hide(const std::string& tile)
 {
+    const Operating operating(m_operating);
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
     const WorkbenchTile* shown = m_shell.workspace().tile(tile);
     if (shown == nullptr || !m_shell.workspace().hide_tile(tile)) {
@@ -617,6 +643,7 @@ bool WindowLayout::hide(const std::string& tile)
 
 bool WindowLayout::show(const std::string& tile)
 {
+    const Operating operating(m_operating);
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
     const WorkbenchTile* hidden = m_shell.workspace().tile(tile);
     if (hidden == nullptr || !m_shell.workspace().show_tile(tile)) {
@@ -632,6 +659,7 @@ bool WindowLayout::show(const std::string& tile)
 
 void WindowLayout::reset()
 {
+    const Operating operating(m_operating);
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
     m_memory.erase(m_step);
     save();
@@ -671,10 +699,207 @@ bool WindowLayout::set_side_panel_shown(bool shown)
 
 //=============================================================================================================
 
+void WindowLayout::note_layout(const std::string& label, const TileLayout& before)
+{
+    if (!m_undo || m_applying) {
+        return;
+    }
+    const TileLayout after = m_shell.workspace().layout();
+    // Maximising and restoring a view is no arrangement to undo
+    TileLayout unmaximised = before;
+    if (after.maximised().empty()) {
+        unmaximised.restore();
+    } else {
+        unmaximised.maximise(after.maximised());
+    }
+    if (after.to_json() == before.to_json() || after.to_json() == unmaximised.to_json()) {
+        return;
+    }
+    // Only arrangements of the same tiles: a closed tile is not brought back by undo
+    const auto tiles_of = [](const TileLayout& layout) {
+        std::vector<std::string> all = layout.tiles();
+        for (const TileLayout::ParkedTile& parked : layout.hidden()) {
+            all.push_back(parked.tile);
+        }
+        for (const TileLayout::ParkedTile& parked : layout.detached()) {
+            all.push_back(parked.tile);
+        }
+        std::ranges::sort(all);
+        return all;
+    };
+    if (tiles_of(before) != tiles_of(after)) {
+        return;
+    }
+    const std::weak_ptr<bool> alive = m_alive;
+    const auto restore = [this, alive](const TileLayout& layout) {
+        if (alive.expired()) {
+            return;
+        }
+        const Operating operating(m_operating);
+        m_shell.workspace().set_layout(layout);
+        remember();
+    };
+    m_undo(label, [restore, before]() { restore(before); }, [restore, after]() { restore(after); });
+}
+
+//=============================================================================================================
+
+bool WindowLayout::consolidate(const std::string& tile)
+{
+    TileWorkspace& workspace = m_shell.workspace();
+    const std::string into = tile.empty() ? workspace.layout().focused_tile() : tile;
+    const TileLayout before = workspace.layout();
+    const Operating operating(m_operating);
+    if (into.empty() || !workspace.gather_into(into)) {
+        return false;
+    }
+    remember();
+    note_layout("Consolidate all to tabs", before);
+    return true;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::tile_all(TileGrid grid)
+{
+    TileWorkspace& workspace = m_shell.workspace();
+    const TileLayout before = workspace.layout();
+    const Operating operating(m_operating);
+    if (!workspace.tile_all(grid)) {
+        return false;
+    }
+    remember();
+    note_layout(grid == TileGrid::Columns ? "Tile all in columns" : grid == TileGrid::Rows ? "Tile all in rows"
+                                                                                           : "Tile all in a grid",
+                before);
+    return true;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::move(const std::string& tile, const std::string& target, DockSide side, int index)
+{
+    TileWorkspace& workspace = m_shell.workspace();
+    const WorkbenchTile* moved = workspace.tile(tile);
+    const TileLayout before = workspace.layout();
+    const Operating operating(m_operating);
+    if (moved == nullptr || !workspace.move_tile(tile, target, side, index)) {
+        return false;
+    }
+    remember();
+    note_layout("Move " + moved->title, before);
+    return true;
+}
+
+//=============================================================================================================
+
+std::vector<std::string> WindowLayout::float_all()
+{
+    std::vector<std::string> floated;
+    if (!can_undock()) {
+        return floated;
+    }
+    {
+        const Operating operating(m_operating);
+        const bool batch = std::exchange(m_batch, true);
+        for (const std::string& tile : m_shell.workspace().layout().tiles()) {
+            if (undock(tile)) {
+                floated.push_back(tile);
+            }
+        }
+        m_batch = batch;
+    }
+    if (!floated.empty() && m_undo && !m_applying) {
+        const std::weak_ptr<bool> alive = m_alive;
+        m_undo(
+            "Float all",
+            [this, alive, floated]() {
+                if (!alive.expired()) {
+                    const bool batch = std::exchange(m_batch, true);
+                    for (const std::string& tile : floated) {
+                        dock(tile);
+                    }
+                    m_batch = batch;
+                }
+            },
+            [this, alive, floated]() {
+                if (!alive.expired()) {
+                    const bool batch = std::exchange(m_batch, true);
+                    for (const std::string& tile : floated) {
+                        undock(tile);
+                    }
+                    m_batch = batch;
+                }
+            });
+    }
+    return floated;
+}
+
+//=============================================================================================================
+
+std::vector<std::string> WindowLayout::dock_all()
+{
+    std::vector<std::string> docked;
+    const bool batch = std::exchange(m_batch, true);
+    for (const TileLayout::ParkedTile& parked : std::vector<TileLayout::ParkedTile>(m_shell.workspace().layout().detached())) {
+        if (dock(parked.tile)) {
+            docked.push_back(parked.tile);
+        }
+    }
+    m_batch = batch;
+    if (!docked.empty() && m_undo && !m_applying) {
+        const std::weak_ptr<bool> alive = m_alive;
+        m_undo(
+            "Dock all",
+            [this, alive, docked]() {
+                if (!alive.expired()) {
+                    const bool again = std::exchange(m_batch, true);
+                    for (const std::string& tile : docked) {
+                        undock(tile);
+                    }
+                    m_batch = again;
+                }
+            },
+            [this, alive, docked]() {
+                if (!alive.expired()) {
+                    const bool again = std::exchange(m_batch, true);
+                    for (const std::string& tile : docked) {
+                        dock(tile);
+                    }
+                    m_batch = again;
+                }
+            });
+    }
+    return docked;
+}
+
+//=============================================================================================================
+
 bool WindowLayout::handle_command(const std::string& command)
 {
     if (command == "arrange.reset") {
         reset();
+        return true;
+    }
+    if (command == "arrange.tabs") {
+        consolidate();
+        return true;
+    }
+    if (command == "arrange.columns" || command == "arrange.rows" || command == "arrange.grid") {
+        tile_all(command == "arrange.columns" ? TileGrid::Columns : command == "arrange.rows" ? TileGrid::Rows
+                                                                                              : TileGrid::Grid);
+        return true;
+    }
+    if (command == "arrange.float_all") {
+        float_all();
+        return true;
+    }
+    if (command == "arrange.dock_all") {
+        dock_all();
+        return true;
+    }
+    if (command == "arrange.next" || command == "arrange.previous") {
+        m_shell.workspace().cycle_focus(command == "arrange.next" ? 1 : -1);
         return true;
     }
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};

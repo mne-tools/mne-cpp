@@ -22,9 +22,11 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <functional>
 #include <limits>
 #include <numbers>
 #include <tuple>
@@ -44,8 +46,15 @@ constexpr double kGap = 8.0;           // Between tiles; the dividers
 constexpr double kHeader = 38.0;       // Tile header
 constexpr double kHeaderButton = 28.0; // Icon buttons of the header
 constexpr double kDragThreshold = 5.0;
-constexpr double kQuickHeight = 30.0;
-constexpr double kQuickMargin = 16.0; // Room for the shadow around a quick-control group
+constexpr double kQuickHeight = 26.0;   // A quick control in a header
+constexpr double kQuickGap = 4.0;       // Between quick controls
+constexpr double kStepperButton = 22.0; // The − and + of a stepper
+constexpr double kTabMinimum = 100.0;   // The shortest a tab gets before tabs overflow into the chevron's list
+constexpr double kTabMaximum = 220.0;   // The longest a tab gets
+constexpr double kTabSqueezed = 64.0;   // The shown tab alone beside the chevron in a narrow tile: its icon and first letters
+constexpr double kFloatMargin = 24.0;   // How far out of the workspace a dragged view undocks
+constexpr double kCompassCell = 40.0;   // A target of the drop compass
+constexpr double kCompassRoom = 168.0;  // The smallest view that shows the compass
 
 bool starts_with(const std::string& text, std::string_view prefix)
 {
@@ -105,26 +114,212 @@ RenderSurfaceSize size_of(const Rect& rect, double ratio)
     return size;
 }
 
-double quick_control_width(const ChromePainter& painter, const QuickControl& control)
+/** @return The five targets of the drop compass around @p center: beside on each side, and behind as a tab. */
+std::array<std::pair<DockSide, Rect>, 5> compass_cells(Point center)
+{
+    const double h = kCompassCell / 2.0;
+    const double step = kCompassCell + 6.0;
+    return {{{DockSide::Center, Rect{center.x - h, center.y - h, kCompassCell, kCompassCell}},
+             {DockSide::Left, Rect{center.x - h - step, center.y - h, kCompassCell, kCompassCell}},
+             {DockSide::Right, Rect{center.x - h + step, center.y - h, kCompassCell, kCompassCell}},
+             {DockSide::Top, Rect{center.x - h, center.y - h - step, kCompassCell, kCompassCell}},
+             {DockSide::Bottom, Rect{center.x - h, center.y - h + step, kCompassCell, kCompassCell}}}};
+}
+
+/** @return The width of a quick control in a tile's header. */
+double header_control_width(const ChromePainter& painter, const QuickControl& control)
 {
     const Theme& t = painter.theme();
     switch (control.kind) {
         case QuickControl::Kind::Toggle:
-            return std::ceil((control.icon ? t.icon_size_small + 6.0 : 0.0) + painter.text_width(t.font(t.caption_font_size + 1.0, true), control.label) + 20.0);
+            return std::ceil((control.icon ? t.icon_size_small + 6.0 : 0.0) + painter.text_width(t.font(t.caption_font_size + 1.0, true), control.label) + 18.0);
         case QuickControl::Kind::Stepper:
-            return std::ceil(painter.text_width(t.font(t.caption_font_size), control.label) + 8.0 + 2.0 * 24.0 +
-                             std::max(44.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), control.value) + 10.0) + 10.0);
+            return std::ceil(painter.text_width(t.font(t.caption_font_size), control.label) + 8.0 + 2.0 * kStepperButton +
+                             std::max(40.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), control.value) + 10.0) + 4.0);
         case QuickControl::Kind::Choice: {
             double width = 0.0;
             for (const std::string& option : control.options) {
-                width = std::max(width, painter.text_width(t.font(t.font_size, true), option) + 18.0);
+                width = std::max(width, painter.text_width(t.font(t.caption_font_size + 1.0, true), option) + 18.0);
             }
             return std::ceil(width * static_cast<double>(control.options.size()) + 4.0);
         }
         case QuickControl::Kind::Action:
-            return 28.0;
+            return kQuickHeight;
     }
     return 0.0;
+}
+
+/** @return What a quick control says under the pointer: why it is disabled, else its explanation. */
+std::string quick_tooltip(const QuickControl& control)
+{
+    return !control.enabled && !control.reason.empty() ? control.reason : control.tooltip.empty() ? control.label
+                                                                                                  : control.tooltip;
+}
+
+/** @return The parts of a stepper in a header cell: its − and + buttons. */
+std::pair<Rect, Rect> stepper_buttons(const ChromePainter& painter, const QuickControl& control, const Rect& cell)
+{
+    const Theme& t = painter.theme();
+    const double labelWidth = painter.text_width(t.font(t.caption_font_size), control.label);
+    const double valueWidth = cell.width - labelWidth - 8.0 - 2.0 * kStepperButton - 4.0;
+    const double minus = cell.x + labelWidth + 8.0;
+    return {Rect{minus, cell.y + 2.0, kStepperButton, cell.height - 4.0}, Rect{minus + kStepperButton + valueWidth, cell.y + 2.0, kStepperButton, cell.height - 4.0}};
+}
+
+/** Adds the hit regions of a quick control in a header cell: "qc:<tile>:<id>", a stepper's ":dec" and ":inc", a choice's ":opt:<i>". */
+void add_header_control_regions(HitRegions& regions, const QuickControl& control, const Rect& cell, const std::string& cid, const ChromePainter& painter)
+{
+    const std::string tip = quick_tooltip(control);
+    switch (control.kind) {
+        case QuickControl::Kind::Toggle:
+        case QuickControl::Kind::Action:
+            regions.add(HitRegion{cell, cid, tip, true});
+            break;
+        case QuickControl::Kind::Stepper: {
+            const auto [dec, inc] = stepper_buttons(painter, control, cell);
+            regions.add(HitRegion{cell, cid + ":value", tip, false});
+            regions.add(HitRegion{dec, cid + ":dec", "Decrease " + control.label, true});
+            regions.add(HitRegion{inc, cid + ":inc", "Increase " + control.label, true});
+            break;
+        }
+        case QuickControl::Kind::Choice: {
+            const double width = (cell.width - 4.0) / static_cast<double>(std::max<std::size_t>(1, control.options.size()));
+            for (std::size_t i = 0; i < control.options.size(); ++i) {
+                regions.add(HitRegion{Rect{cell.x + 2.0 + width * static_cast<double>(i), cell.y, width, cell.height}, cid + ":opt:" + std::to_string(i),
+                                      control.enabled ? control.options[i] : tip, true});
+            }
+            break;
+        }
+    }
+}
+
+/** Draws a quick control into a header cell. */
+void paint_header_control(const ChromePainter& painter, const QuickControl& control, const Rect& cell, const std::string& cid,
+                          const std::function<ControlState(const std::string&, bool)>& state_of, const std::string& hovered)
+{
+    const Theme& t = painter.theme();
+    Canvas& canvas = painter.canvas();
+    canvas.save();
+    if (!control.enabled) {
+        canvas.set_opacity(0.45);
+    }
+    switch (control.kind) {
+        case QuickControl::Kind::Toggle: {
+            const ControlState cs = state_of(cid, control.enabled);
+            if (control.on || cs.hovered) {
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(control.on ? t.accent_subtle : t.hover));
+                canvas.draw_rounded_rect(cell, t.radius_medium, t.radius_medium);
+            }
+            const Color ink = control.on ? t.accent_foreground : t.muted_text;
+            double tx = cell.x + 9.0;
+            if (control.icon) {
+                painter.icon(*control.icon, Rect{tx, cell.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small}, ink);
+                tx += t.icon_size_small + 6.0;
+            }
+            painter.text(Rect{tx, cell.y, cell.right() - tx, cell.height}, control.label, t.font(t.caption_font_size + 1.0, true), control.on ? t.accent_foreground : t.text);
+            if (cs.focused) {
+                painter.focus_ring(cell, t.radius_medium);
+            }
+            break;
+        }
+        case QuickControl::Kind::Action:
+            painter.icon_button(cell, control.icon.value_or(Icon::More), state_of(cid, control.enabled));
+            break;
+        case QuickControl::Kind::Stepper: {
+            const Font labelFont = t.font(t.caption_font_size);
+            const double labelWidth = painter.text_width(labelFont, control.label);
+            painter.text(Rect{cell.x + 4.0, cell.y, labelWidth + 1.0, cell.height}, control.label, labelFont, t.muted_text);
+            const auto [dec, inc] = stepper_buttons(painter, control, cell);
+            // The value sits in a sunken well between − and +
+            const Rect well{dec.x, cell.y + 2.0, inc.right() - dec.x, cell.height - 4.0};
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.surface_sunken));
+            canvas.draw_rounded_rect(well, t.radius_small, t.radius_small);
+            for (const auto& [rect, suffix, glyph] : {std::tuple{dec, ":dec", Icon::Minus}, std::tuple{inc, ":inc", Icon::Plus}}) {
+                const ControlState cs = state_of(cid + suffix, control.enabled);
+                if (cs.hovered || cs.pressed) {
+                    canvas.set_pen(Pen::none());
+                    canvas.set_brush(Brush::solid(cs.pressed ? t.pressed : t.hover));
+                    canvas.draw_rounded_rect(rect, t.radius_small, t.radius_small);
+                }
+                painter.icon(glyph, Rect{rect.center().x - 6.0, rect.center().y - 6.0, 12.0, 12.0}, cs.hovered ? t.text : t.muted_text);
+                if (cs.focused) {
+                    painter.focus_ring(rect, t.radius_small);
+                }
+            }
+            painter.text(Rect{dec.right(), cell.y, inc.x - dec.right(), cell.height}, control.value, t.mono_font(t.caption_font_size + 1.0), t.text, Align::Center);
+            break;
+        }
+        case QuickControl::Kind::Choice: {
+            int hover = -1;
+            for (std::size_t i = 0; i < control.options.size(); ++i) {
+                if (hovered == cid + ":opt:" + std::to_string(i)) {
+                    hover = static_cast<int>(i);
+                }
+            }
+            painter.segmented(cell, control.options, control.selected, hover, ControlState{});
+            break;
+        }
+    }
+    canvas.restore();
+}
+
+/** @return The width of a tab at full length: icon, title and the room of its close button. */
+double tab_width(const ChromePainter& painter, const WorkbenchTile& tile)
+{
+    const Theme& t = painter.theme();
+    return std::min(kTabMaximum, std::ceil(8.0 + t.icon_size_small + 6.0 + painter.text_width(t.font(t.label_font_size, true), tile.title) + 1.0 + (tile.closable ? 22.0 : 10.0)));
+}
+
+/** @return The entries of a tile's menu for the quick controls its header has no room for, from the @p from-th. */
+std::vector<MenuItemDescription> quick_menu_items(const WorkbenchTile& tile, std::size_t from)
+{
+    std::vector<MenuItemDescription> items;
+    for (std::size_t i = from; i < tile.quick_controls.size(); ++i) {
+        const QuickControl& control = tile.quick_controls[i];
+        const auto entry = [&control](std::string suffix, std::string label) {
+            MenuItemDescription item;
+            item.id = "@qc:" + control.id + suffix;
+            item.label = std::move(label);
+            item.enabled = control.enabled;
+            return item;
+        };
+        switch (control.kind) {
+            case QuickControl::Kind::Toggle: {
+                MenuItemDescription item = entry("", control.label);
+                item.checkable = true;
+                item.checked = control.on;
+                item.icon = control.icon;
+                items.push_back(std::move(item));
+                break;
+            }
+            case QuickControl::Kind::Action: {
+                MenuItemDescription item = entry("", control.tooltip.empty() ? control.label : control.tooltip);
+                item.icon = control.icon;
+                items.push_back(std::move(item));
+                break;
+            }
+            case QuickControl::Kind::Stepper: {
+                MenuItemDescription down = entry(":dec", std::format("{} \xE2\x88\x92 ({})", control.label, control.value));
+                down.icon = Icon::Minus;
+                MenuItemDescription up = entry(":inc", std::format("{} + ({})", control.label, control.value));
+                up.icon = Icon::Plus;
+                items.push_back(std::move(down));
+                items.push_back(std::move(up));
+                break;
+            }
+            case QuickControl::Kind::Choice:
+                for (std::size_t k = 0; k < control.options.size(); ++k) {
+                    MenuItemDescription item = entry(":opt:" + std::to_string(k), control.label.empty() ? control.options[k] : control.label + ": " + control.options[k]);
+                    item.checkable = true;
+                    item.checked = static_cast<int>(k) == control.selected;
+                    items.push_back(std::move(item));
+                }
+                break;
+        }
+    }
+    return items;
 }
 
 } // namespace
@@ -273,7 +468,6 @@ bool TileWorkspace::remove_tile(const std::string& id)
     }
     close_window(*s);
     detach_child(*s);
-    m_compositor.forget_layer("qc:" + id);
     m_compositor.forget_layer("corner:" + id);
     m_layout.remove_tile(id);
     m_tiles.erase(id);
@@ -386,6 +580,51 @@ bool TileWorkspace::move_tile(const std::string& id, const std::string& target, 
 
 //=============================================================================================================
 
+bool TileWorkspace::gather_into(const std::string& id)
+{
+    if (!m_layout.gather_into(id)) {
+        return false;
+    }
+    changed_layout();
+    return true;
+}
+
+//=============================================================================================================
+
+bool TileWorkspace::tile_all(TileGrid grid)
+{
+    if (!m_layout.tile_all(grid)) {
+        return false;
+    }
+    changed_layout();
+    return true;
+}
+
+//=============================================================================================================
+
+std::string TileWorkspace::cycle_focus(int step)
+{
+    const std::vector<std::string> order = m_layout.tiles();
+    if (order.empty()) {
+        return {};
+    }
+    const auto it = std::ranges::find(order, m_layout.focused_tile());
+    const auto n = static_cast<int>(order.size());
+    const int at = it == order.end() ? 0 : static_cast<int>(it - order.begin());
+    const std::string& next = order[static_cast<std::size_t>(((at + step) % n + n) % n)];
+    focus_tile(next);
+    return next;
+}
+
+//=============================================================================================================
+
+void TileWorkspace::set_undock_available(bool available)
+{
+    m_undockAvailable = available;
+}
+
+//=============================================================================================================
+
 bool TileWorkspace::focus_tile(const std::string& id)
 {
     if (m_layout.focused_tile() == id) {
@@ -422,7 +661,6 @@ bool TileWorkspace::hide_tile(const std::string& id)
     if (!s || !m_layout.hide(id)) {
         return false;
     }
-    m_compositor.forget_layer("qc:" + id);
     m_compositor.forget_layer("corner:" + id);
     if (m_pointerChild == id) {
         m_pointerChild.clear();
@@ -458,7 +696,6 @@ bool TileWorkspace::detach(const std::string& id)
         return false;
     }
     detach_child(*s);
-    m_compositor.forget_layer("qc:" + id);
     m_compositor.forget_layer("corner:" + id);
     s->detached = std::make_unique<DetachedTileView>(*this, id);
     changed_layout();
@@ -671,9 +908,6 @@ void TileWorkspace::draw_base(Canvas& canvas)
             const Rect content = *content_rect(active);
             painter.text(content, "No content", t.font(t.font_size), t.subtle_text, Align::Center);
         }
-        if (s) {
-            record_quick_controls(*s);
-        }
     }
 
     for (std::size_t i = 0; i < arranged.dividers.size(); ++i) {
@@ -706,15 +940,16 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         return;
     }
     const WorkbenchTile& tile = active->tile;
+    const bool tabs = stack.tiles.size() > 1;
 
     canvas.set_pen(Pen{t.separator, 1.0});
     canvas.draw_line({r.x + 1.0, header.bottom() - 0.5}, {r.right() - 1.0, header.bottom() - 0.5});
 
-    // The overflow menu is always there; undock, hide, maximise and the view kinds only with room
+    // The overflow menu is always there; the rest of the header gives way in the order of what the menu has too
     const double by = header.center().y - kHeaderButton / 2.0;
     const Rect menu{header.right() - 6.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
     painter.icon_button(menu, Icon::More, control_state("tile:" + activeId + ":menu"));
-    m_regions.add(HitRegion{menu, "tile:" + activeId + ":menu", "More", true});
+    m_regions.add(HitRegion{menu, "tile:" + activeId + ":menu", "More: the view's own entries, arrange, undock, hide, close", true});
     const bool maximised = m_layout.maximised() == activeId;
     const Font titleFont = t.font(t.label_font_size, true);
     const Font badgeFont = t.mono_font(t.caption_font_size);
@@ -724,147 +959,139 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         kindCell = std::max(kindCell, painter.text_width(kindFont, kind) + 20.0);
     }
     const double kindsWidth = std::ceil(kindCell * static_cast<double>(tile.view_kinds.size()) + 4.0);
-    const bool kindsFit = tile.view_kinds.size() > 1 && kindsWidth < r.width * 0.45;
-    // Buttons: 3 for undock, hide and maximise, 2 for hide and maximise, 1 for maximise alone, 0 for none
-    const auto furniture_right = [&](int buttons, bool withKinds) {
-        const double room = buttons > 0 ? menu.x - 2.0 - buttons * kHeaderButton - (buttons - 1) * 2.0 - 8.0 : menu.x - 6.0;
-        return room - (withKinds ? kindsWidth + 10.0 : 0.0);
+    const bool hasKinds = tile.view_kinds.size() > 1;
+    std::vector<double> quickWidths;
+    quickWidths.reserve(tile.quick_controls.size());
+    for (const QuickControl& control : tile.quick_controls) {
+        quickWidths.push_back(header_control_width(painter, control));
+    }
+    const auto quick_width = [&](std::size_t count) {
+        double width = 0.0;
+        for (std::size_t i = 0; i < count; ++i) {
+            width += quickWidths[i] + (i > 0 ? kQuickGap : 0.0);
+        }
+        return width;
     };
-
-    const double left = header.x + 12.0;
-    const double iconRoom = t.icon_size + 8.0;
-    // The tabs of a stack, if all fit beside the furniture with the shortest badge and the status of the shown tile
-    double tabsWidth = 0.0;
-    for (const std::string& id : stack.tiles) {
-        if (const TileState* s = state(id)) {
-            tabsWidth += std::min(220.0, t.icon_size_small + 8.0 + painter.text_width(titleFont, s->tile.title) + 20.0 + (s->tile.closable ? 20.0 : 0.0)) + 4.0;
-        }
-    }
-    const std::string& shortestBadge = tile.short_badge.empty() ? tile.badge : tile.short_badge;
-    const double tabsRoom = tabsWidth + 6.0 + (shortestBadge.empty() ? 0.0 : painter.text_width(badgeFont, shortestBadge) + 14.0 + 8.0) +
-        (tile.status_text.empty() ? 0.0 : painter.chip_width(tile.status_text) + 1.0);
-    const bool tabs = stack.tiles.size() > 1 && left + tabsRoom <= furniture_right(2, kindsFit);
-
-    // The header that keeps the most, by the cost of what it gives up: the undock button first (the overflow menu
-    // undocks too), the hide button, the maximise button, then the title
-    // (to its first part, its short title, a few letters, nothing), the badge (to its short form, then nothing) and
-    // the view kinds
-    struct Level
-    {
-        std::string text;
-        double cost = 0.0;
-        bool elide = false;
-    };
-    std::vector<Level> titles{{tile.title, 0.0, false}};
-    std::vector<Level> badges{{tile.badge, 0.0, false}};
-    if (!tabs) {
-        if (const std::size_t part = tile.title.find(" \xC2\xB7 "); part != std::string::npos) {
-            titles.push_back({tile.title.substr(0, part), 1.0, false});
-        }
-        if (!tile.short_title.empty() && tile.short_title != tile.title) {
-            titles.push_back({tile.short_title, 2.0, false});
-        }
-        titles.push_back({tile.title, 4.0, true});
-        titles.push_back({std::string(), 6.0, false});
-        if (!tile.badge.empty()) {
-            if (!tile.short_badge.empty() && tile.short_badge != tile.badge) {
-                badges.push_back({tile.short_badge, 1.0, false});
-            }
-            if (const std::size_t part = tile.badge.find(" \xC2\xB7 "); part != std::string::npos) {
-                badges.push_back({tile.badge.substr(0, part), 2.0, false});
-            }
-            // A tile with a short badge (e.g. the number of averages) keeps it before its title, others drop it first
-            badges.push_back({std::string(), tile.short_badge.empty() ? 4.5 : 7.0, false});
-        }
-    } else if (!tile.short_badge.empty() && tile.short_badge != tile.badge) {
-        badges.push_back({tile.short_badge, 1.0, false});
-    }
-    std::vector<Level> chips{{tile.status_text, 0.0, false}};
-    if (!tile.status_text.empty()) {
-        chips.push_back({std::string(), 5.0, false});
-    }
-    struct Furniture
-    {
-        int buttons = 2;
-        bool kinds = false;
-        double cost = 0.0;
-    };
-    // A maximised tile keeps its restore button
-    const int least = maximised ? 1 : 0;
-    std::vector<Furniture> furnitures{{3, kindsFit, 0.0}, {2, kindsFit, 0.15}, {1, kindsFit, 0.25}};
-    furnitures.push_back({least, kindsFit, 0.5});
-    if (kindsFit) {
-        furnitures.push_back({least, false, 7.0});
-    }
-    // A stack whose tabs do not fit shows its active tile with a switcher of the others
-    const std::string stackText = tabs || stack.tiles.size() < 2 ? std::string() : std::format("{}/{}", stack.active + 1, stack.tiles.size());
-    const Font stackFont = t.font(t.caption_font_size, true);
-    const double switcherWidth = stackText.empty() ? 0.0 : painter.text_width(stackFont, stackText) + t.icon_size_small + 20.0;
-    const double minElided = painter.text_width(titleFont, "Abcd\xE2\x80\xA6") + 1.0;
     const auto width_of = [&](const Font& font, const std::string& text) {
         return text.empty() ? 0.0 : painter.text_width(font, text) + 1.0;
     };
-    double best = std::numeric_limits<double>::infinity();
-    Furniture chosenFurniture{3, kindsFit, 0.0};
-    std::string shown;
-    std::string badge;
-    std::string chip;
-    for (const Furniture& f : furnitures) {
-        const double room = furniture_right(f.buttons, f.kinds) - left - (tabs ? 0.0 : iconRoom);
-        for (const Level& title : titles) {
-            for (const Level& b : badges) {
-                for (const Level& c : chips) {
-                    const double cost = f.cost + title.cost + b.cost + c.cost;
-                    if (cost >= best) {
-                        continue;
-                    }
-                    const double others = (switcherWidth > 0.0 ? switcherWidth + 8.0 : 0.0) + (b.text.empty() ? 0.0 : width_of(badgeFont, b.text) + 13.0 + 8.0) +
-                        (c.text.empty() ? 0.0 : painter.chip_width(c.text) + 1.0);
-                    double titleWidth = 0.0;
-                    if (tabs) {
-                        titleWidth = tabsWidth - 4.0;
-                    } else if (title.elide) {
-                        titleWidth = room - others - 10.0;
-                        if (titleWidth < minElided || titleWidth >= width_of(titleFont, title.text)) {
-                            continue; // too narrow, or not shortened at all
-                        }
-                    } else if (!title.text.empty()) {
-                        titleWidth = width_of(titleFont, title.text);
-                    }
-                    const double used = (titleWidth > 0.0 ? titleWidth + 10.0 : 0.0) + others;
-                    if (used > room) {
-                        continue;
-                    }
-                    best = cost;
-                    chosenFurniture = f;
-                    shown = title.elide ? painter.elided(title.text, titleFont, titleWidth) : title.text;
-                    badge = b.text;
-                    chip = c.text;
-                }
-            }
-        }
-    }
-    if (!std::isfinite(best)) {
-        // Not even the icon has room beside the overflow menu
-        chosenFurniture = Furniture{least, false, 0.0};
-        shown.clear();
-        badge.clear();
-        chip.clear();
-    }
 
-    // Right side: undock, hide, maximise, view kinds
+    // What the header shows; reduced step by step until it fits
+    struct Shown
+    {
+        int buttons = 3;       // undock, hide and maximise; 2 without undock, 1 maximise alone, 0 none
+        int badge = 0;         // the badge, its short form, none
+        std::size_t quick = 0; // the quick controls in the header, from the first
+        bool chip = true;      // the status chip
+        bool kinds = false;    // the view-kind switcher
+        int title = 0;         // single: full, first part, short title, elided, none; tabs: full, shrunk, overflowing
+    };
+    Shown shown;
+    shown.quick = tile.quick_controls.size();
+    // The view-kind switcher never takes half of a header: a narrow tile lists the kinds in its menu
+    shown.kinds = hasKinds && kindsWidth < r.width * 0.45;
+    const std::string firstPart = tile.title.substr(0, tile.title.find(" \xC2\xB7 "));
+    const std::string shortBadge = tile.short_badge.empty() ? tile.badge.substr(0, tile.badge.find(" \xC2\xB7 ")) : tile.short_badge;
+    const auto badge_text = [&](int level) {
+        return level == 0 ? tile.badge : level == 1 ? shortBadge
+                                                    : std::string();
+    };
+    const auto title_text = [&](int level) {
+        switch (level) {
+            case 0:
+                return tile.title;
+            case 1:
+                return firstPart;
+            case 2:
+                return tile.short_title.empty() ? firstPart : tile.short_title;
+            default:
+                return std::string();
+        }
+    };
+    const double left = header.x + 12.0;
+    const double iconRoom = t.icon_size + 8.0;
+    const double minElided = painter.text_width(titleFont, "Abcd\xE2\x80\xA6") + 1.0;
+    // Tabs: their widths at full length, the shortest a tab keeps, and the chevron of the ones that do not fit
+    std::vector<double> tabWidths;
+    for (const std::string& id : stack.tiles) {
+        const TileState* s = state(id);
+        tabWidths.push_back(s ? tab_width(painter, s->tile) : 0.0);
+    }
+    const double tabMin = std::min(kTabMinimum, *std::ranges::max_element(tabWidths));
+    const double chevronWidth = 40.0;
+    const auto right_of = [&](const Shown& candidate) {
+        double x = candidate.buttons > 0 ? menu.x - 2.0 - candidate.buttons * kHeaderButton - (candidate.buttons - 1) * 2.0 - 8.0 : menu.x - 6.0;
+        x -= candidate.kinds ? kindsWidth + 10.0 : 0.0;
+        x -= candidate.quick > 0 ? quick_width(candidate.quick) + 13.0 : 0.0;
+        return x;
+    };
+    const auto others_width = [&](const Shown& candidate) {
+        const std::string b = badge_text(candidate.badge);
+        return (b.empty() ? 0.0 : width_of(badgeFont, b) + 13.0 + 8.0) + (candidate.chip && !tile.status_text.empty() ? painter.chip_width(tile.status_text) + 1.0 : 0.0);
+    };
+    const auto fits = [&](const Shown& candidate) {
+        const double room = right_of(candidate) - left;
+        if (tabs) {
+            double needed = 0.0;
+            if (candidate.title == 0) {
+                needed = std::accumulate(tabWidths.begin(), tabWidths.end(), 0.0) + 4.0 * static_cast<double>(tabWidths.size());
+            } else if (candidate.title == 1) {
+                needed = (tabMin + 4.0) * static_cast<double>(tabWidths.size());
+            } else {
+                needed = kTabSqueezed + 4.0 + chevronWidth;
+            }
+            return needed + 6.0 + others_width(candidate) <= room;
+        }
+        if (candidate.title == 3) {
+            return iconRoom + minElided + 10.0 + others_width(candidate) <= room;
+        }
+        const double titleWidth = width_of(titleFont, title_text(candidate.title));
+        return iconRoom + (titleWidth > 0.0 ? titleWidth + 10.0 : 0.0) + others_width(candidate) <= room;
+    };
+    // A maximised tile keeps its restore button
+    const int least = maximised ? 1 : 0;
+    std::vector<std::function<bool(Shown&)>> steps;
+    steps.emplace_back([](Shown& s) { return std::exchange(s.buttons, 2) != 2; });
+    steps.emplace_back([](Shown& s) { return std::exchange(s.buttons, 1) != 1; });
+    steps.emplace_back([&](Shown& s) { return !tile.badge.empty() && shortBadge != tile.badge && std::exchange(s.badge, 1) != 1; });
+    for (std::size_t i = tile.quick_controls.size(); i > 0; --i) {
+        steps.emplace_back([i](Shown& s) { return std::exchange(s.quick, i - 1) != i - 1; });
+    }
+    // A tile with a short badge (e.g. the number of averages) keeps it longer than its title
+    const bool keepBadge = !tile.short_badge.empty();
+    if (!keepBadge) {
+        steps.emplace_back([&](Shown& s) { return !tile.badge.empty() && std::exchange(s.badge, 2) != 2; });
+    }
+    steps.emplace_back([&](Shown& s) { return !tile.status_text.empty() && std::exchange(s.chip, false); });
+    steps.emplace_back([&](Shown& s) { return (tabs || firstPart != tile.title) && std::exchange(s.title, 1) != 1; });
+    steps.emplace_back([&](Shown& s) { return !tabs && std::exchange(s.title, 2) != 2; });
+    steps.emplace_back([least](Shown& s) { return std::exchange(s.buttons, least) != least; });
+    // The title elided or the tabs overflowing into the chevron's list before the view kinds go into the menu
+    steps.emplace_back([&](Shown& s) { return (tabs ? std::exchange(s.title, 2) : std::exchange(s.title, 3)) != (tabs ? 2 : 3); });
+    steps.emplace_back([&](Shown& s) { return !tabs && std::exchange(s.title, 4) != 4; });
+    steps.emplace_back([&](Shown& s) { return hasKinds && std::exchange(s.kinds, false); });
+    if (keepBadge) {
+        steps.emplace_back([&](Shown& s) { return std::exchange(s.badge, 2) != 2; });
+    }
+    for (std::size_t i = 0; i < steps.size() && !fits(shown); ++i) {
+        steps[i](shown);
+    }
+    active->quick_shown = shown.quick;
+    active->kinds_in_menu = hasKinds && !shown.kinds;
+
+    // Right side: undock, hide, maximise, the view kinds, then the quick controls
     double right = menu.x - 2.0;
-    if (chosenFurniture.buttons > 0) {
+    if (shown.buttons > 0) {
         const Rect maximise{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
         painter.icon_button(maximise, maximised ? Icon::Restore : Icon::Maximize, control_state("tile:" + activeId + ":maximise"));
-        m_regions.add(HitRegion{maximise, "tile:" + activeId + ":maximise", maximised ? "Restore" : "Maximise", true});
+        m_regions.add(HitRegion{maximise, "tile:" + activeId + ":maximise", maximised ? "Restore the layout (Escape)" : "Maximise (double-click the title)", true});
         right = maximise.x - 8.0;
-        if (chosenFurniture.buttons > 1) {
+        if (shown.buttons > 1) {
             const Rect hide{maximise.x - 2.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
             painter.icon_button(hide, Icon::EyeOff, control_state("tile:" + activeId + ":hide"));
-            m_regions.add(HitRegion{hide, "tile:" + activeId + ":hide", "Hide", true});
+            m_regions.add(HitRegion{hide, "tile:" + activeId + ":hide", "Hide; View \xE2\x80\xBA Tiles shows it again", true});
             right = hide.x - 8.0;
-            if (chosenFurniture.buttons > 2) {
+            if (shown.buttons > 2) {
                 const Rect undock{hide.x - 2.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
                 painter.icon_button(undock, Icon::Detach, control_state("tile:" + activeId + ":undock"));
                 m_regions.add(HitRegion{undock, "tile:" + activeId + ":undock", "Undock into a window of its own, e.g. on another screen", true});
@@ -874,8 +1101,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     } else {
         right = menu.x - 6.0;
     }
-    active->kinds_in_menu = tile.view_kinds.size() > 1 && !chosenFurniture.kinds;
-    if (chosenFurniture.kinds) {
+    if (shown.kinds) {
         const Rect seg{right - kindsWidth, header.center().y - 13.0, kindsWidth, 26.0};
         int hovered = -1;
         for (std::size_t i = 0; i < tile.view_kinds.size(); ++i) {
@@ -889,63 +1115,126 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         painter.segmented(seg, tile.view_kinds, tile.view_kind, hovered, ControlState{});
         right = seg.x - 10.0;
     }
+    if (shown.quick > 0) {
+        // The view's own controls, separated from the window's buttons by a hairline
+        const double width = quick_width(shown.quick);
+        const Rect area{right - width, header.center().y - kQuickHeight / 2.0, width, kQuickHeight};
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({area.right() + 6.5, header.y + 10.0}, {area.right() + 6.5, header.bottom() - 10.0});
+        double x = area.x;
+        for (std::size_t i = 0; i < shown.quick; ++i) {
+            const QuickControl& control = tile.quick_controls[i];
+            const Rect cell{x, area.y, quickWidths[i], kQuickHeight};
+            const std::string cid = "qc:" + activeId + ":" + control.id;
+            paint_header_control(painter, control, cell, cid, [this](const std::string& id, bool enabled) { return control_state(id, enabled); }, m_hovered);
+            add_header_control_regions(m_regions, control, cell, cid, painter);
+            x += quickWidths[i] + kQuickGap;
+        }
+        right = area.x - 13.0;
+    }
 
-    // Left side: the tabs, or the icon and title of the shown tile (with the stack's switcher), then badge and status
+    // Left side: the tabs, or the icon and title of the tile, then badge and status
     double x = left;
+    const std::string badge = badge_text(shown.badge);
+    const std::string grip = "Drag to arrange: beside or behind another view; double-click to maximise";
     if (!tabs) {
         const std::string id = "tab:" + activeId;
+        std::string title = title_text(shown.title);
+        double titleWidth = width_of(titleFont, title);
+        if (shown.title == 3) {
+            titleWidth = std::max(minElided, right - x - iconRoom - others_width(shown) - 10.0);
+            title = painter.elided(tile.title, titleFont, titleWidth);
+            titleWidth = width_of(titleFont, title);
+        }
+        const bool hovered = m_hovered == id;
+        if (hovered || (m_drag.kind == Drag::Kind::Tab && m_drag.tile == activeId)) {
+            // The grip: the header is a handle that moves the view
+            painter.icon(Icon::Grip, Rect{header.x + 1.0, header.center().y - 6.0, 12.0, 12.0}, t.subtle_text);
+        }
         painter.icon(tile.icon, Rect{x, header.center().y - t.icon_size / 2.0, t.icon_size, t.icon_size}, focused ? t.accent_foreground : t.muted_text);
         x += iconRoom;
-        const double titleWidth = width_of(titleFont, shown);
-        if (!shown.empty()) {
-            painter.text(Rect{x, header.y, titleWidth, header.height}, shown, titleFont, t.text);
+        if (!title.empty()) {
+            painter.text(Rect{x, header.y, titleWidth, header.height}, title, titleFont, t.text);
         }
-        m_regions.add(HitRegion{Rect{header.x, header.y, std::max(x - header.x, x + titleWidth - header.x), header.height}, id,
-                                shown == tile.title && stackText.empty() ? std::string("Drag to move") : tile.title + " \xC2\xB7 drag to move", false});
+        m_regions.add(HitRegion{Rect{header.x, header.y, x + titleWidth - header.x, header.height}, id, tile.title + " \xC2\xB7 " + grip, false,
+                                CursorShape::SizeAll});
         x += titleWidth > 0.0 ? titleWidth + 10.0 : 0.0;
-        if (!stackText.empty()) {
-            const std::string switcherId = "tile:" + activeId + ":stack";
-            const Rect switcher{x, header.center().y - 11.0, switcherWidth, 22.0};
-            const ControlState s = control_state(switcherId);
-            canvas.set_pen(Pen{t.border, 1.0});
-            canvas.set_brush(Brush::solid(s.hovered ? t.hover : t.surface));
-            canvas.draw_rounded_rect(switcher.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
-            painter.text(Rect{switcher.x + 8.0, switcher.y, switcher.width - 12.0 - t.icon_size_small, switcher.height}, stackText, stackFont, t.muted_text);
-            painter.icon(Icon::ChevronDown, Rect{switcher.right() - 6.0 - t.icon_size_small, header.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small},
-                         t.muted_text);
-            if (s.focused) {
-                painter.focus_ring(switcher, t.radius_small);
-            }
-            m_regions.add(HitRegion{switcher, switcherId, std::format("{} views here: choose one", stack.tiles.size()), true});
-            x = switcher.right() + 8.0;
-        }
     } else {
-        for (std::size_t i = 0; i < stack.tiles.size(); ++i) {
+        // Every tab gets the room it needs, else an equal share down to the shortest; what does not fit then goes
+        // into the chevron's list, the shown tab always in view
+        const double room = right - left - 6.0 - others_width(shown);
+        std::vector<double> widths = tabWidths;
+        std::vector<std::size_t> visible(stack.tiles.size());
+        std::iota(visible.begin(), visible.end(), std::size_t{0});
+        std::size_t overflow = 0;
+        if (shown.title >= 1) {
+            double cap = *std::ranges::max_element(widths);
+            const auto total = [&](double c) {
+                double sum = 0.0;
+                for (const double w : tabWidths) {
+                    sum += std::min(w, c) + 4.0;
+                }
+                return sum;
+            };
+            // The largest cap at which all fit
+            double low = tabMin;
+            double high = cap;
+            for (int i = 0; i < 30; ++i) {
+                const double mid = (low + high) / 2.0;
+                (total(mid) <= room ? low : high) = mid;
+            }
+            cap = low;
+            for (double& w : widths) {
+                w = std::min(w, cap);
+            }
+            if (total(tabMin) > room) {
+                // Overflow: as many tabs as fit beside the chevron, the shown one among them, squeezed if it is alone
+                const double fitting = std::floor((room - chevronWidth) / (tabMin + 4.0));
+                const auto fit = static_cast<std::size_t>(std::max(1.0, fitting));
+                for (double& w : widths) {
+                    w = fitting >= 1.0 ? tabMin : std::clamp(room - chevronWidth - 4.0, kTabSqueezed, tabMin);
+                }
+                std::vector<std::size_t> keep;
+                keep.push_back(static_cast<std::size_t>(stack.active));
+                for (std::size_t i = 0; i < stack.tiles.size() && keep.size() < fit; ++i) {
+                    if (i != static_cast<std::size_t>(stack.active)) {
+                        keep.push_back(i);
+                    }
+                }
+                std::ranges::sort(keep);
+                overflow = stack.tiles.size() - keep.size();
+                visible = std::move(keep);
+            }
+        }
+        for (const std::size_t i : visible) {
             const TileState* s = state(stack.tiles[i]);
             if (!s) {
                 continue;
             }
             const bool isActive = static_cast<int>(i) == stack.active;
             const std::string id = "tab:" + s->tile.id;
-            const double textWidth = painter.text_width(titleFont, s->tile.title);
-            const double closeRoom = s->tile.closable ? 20.0 : 0.0;
-            const double w = std::min(220.0, t.icon_size_small + 8.0 + textWidth + 20.0 + closeRoom);
-            const Rect tab{x - 6.0, header.y + 5.0, w, header.height - 10.0};
+            const Rect tab{x - 6.0, header.y + 5.0, widths[i], header.height - 10.0};
+            const bool hovered = m_hovered == id || starts_with(m_hovered, id + ":");
             if (isActive) {
                 canvas.set_pen(Pen::none());
                 canvas.set_brush(Brush::solid(t.accent_subtle));
                 canvas.draw_rounded_rect(tab, t.radius_medium, t.radius_medium);
-            } else if (m_hovered == id || starts_with(m_hovered, id + ":")) {
+            } else if (hovered) {
                 canvas.set_pen(Pen::none());
                 canvas.set_brush(Brush::solid(t.hover));
                 canvas.draw_rounded_rect(tab, t.radius_medium, t.radius_medium);
             }
             const Color ink = isActive ? (focused ? t.accent_foreground : t.text) : t.muted_text;
             painter.icon(s->tile.icon, Rect{tab.x + 8.0, tab.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small}, ink);
-            painter.text(Rect{tab.x + 8.0 + t.icon_size_small + 6.0, tab.y, textWidth + 1.0, tab.height}, s->tile.title, titleFont,
-                         isActive ? t.text : t.muted_text);
-            m_regions.add(HitRegion{tab, id, s->tile.title, true});
-            if (s->tile.closable && (isActive || m_hovered == id || starts_with(m_hovered, id + ":"))) {
+            // A squeezed tab gives its close button to its title; its menu closes it
+            const bool closeButton = s->tile.closable && widths[i] >= std::min(kTabMinimum, tabWidths[i]) - 1e-9;
+            const double closeRoom = closeButton ? 22.0 : 6.0;
+            const double textX = tab.x + 8.0 + t.icon_size_small + 6.0;
+            const double textRoom = std::max(0.0, tab.right() - closeRoom - textX);
+            const std::string title = painter.elided(s->tile.title, titleFont, textRoom);
+            painter.text(Rect{textX, tab.y, textRoom, tab.height}, title, titleFont, isActive ? t.text : t.muted_text);
+            m_regions.add(HitRegion{tab, id, s->tile.title + " \xC2\xB7 " + grip, true, CursorShape::SizeAll});
+            if (closeButton && (isActive || hovered)) {
                 const Rect close{tab.right() - 22.0, tab.center().y - 9.0, 18.0, 18.0};
                 const std::string closeId = id + ":close";
                 if (m_hovered == closeId) {
@@ -954,13 +1243,30 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
                     canvas.draw_rounded_rect(close, t.radius_small, t.radius_small);
                 }
                 painter.icon(Icon::Close, close.adjusted(3.0, 3.0, -3.0, -3.0), t.muted_text);
-                m_regions.add(HitRegion{close, closeId, "Close", false});
+                m_regions.add(HitRegion{close, closeId, "Close " + s->tile.title, false});
             }
             x = tab.right() + 10.0;
         }
+        if (overflow > 0) {
+            // The tabs that did not fit, listed by the chevron
+            const std::string switcherId = "tile:" + activeId + ":stack";
+            const Rect switcher{x - 4.0, header.center().y - 12.0, chevronWidth - 6.0, 24.0};
+            const ControlState cs = control_state(switcherId);
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(cs.hovered ? t.hover : t.surface_sunken));
+            canvas.draw_rounded_rect(switcher, t.radius_small, t.radius_small);
+            painter.text(Rect{switcher.x + 5.0, switcher.y, 16.0, switcher.height}, std::format("+{}", overflow), t.font(t.caption_font_size, true), t.muted_text);
+            painter.icon(Icon::ChevronDown, Rect{switcher.right() - 4.0 - t.icon_size_small, header.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small},
+                         t.muted_text);
+            if (cs.focused) {
+                painter.focus_ring(switcher, t.radius_small);
+            }
+            m_regions.add(HitRegion{switcher, switcherId, std::format("{} more views here: choose one", overflow), true});
+            x = switcher.right() + 10.0;
+        }
     }
 
-    // Stream badge and status of the shown tile; beside tabs each only if it fits whole
+    // Stream badge and status of the shown tile, each only if it fits whole
     if (!badge.empty()) {
         const double w = width_of(badgeFont, badge) + 13.0;
         if (x + w <= right) {
@@ -976,181 +1282,12 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
             x = box.right() + 8.0;
         }
     }
-    if (!chip.empty()) {
-        const double w = painter.chip_width(chip);
+    if (shown.chip && !tile.status_text.empty()) {
+        const double w = painter.chip_width(tile.status_text);
         if (x + w <= right + 1e-9) {
-            painter.chip(Rect{x, header.center().y - 10.0, w, 20.0}, chip, tile.status);
+            painter.chip(Rect{x, header.center().y - 10.0, w, 20.0}, tile.status_text, tile.status);
         }
     }
-}
-
-//=============================================================================================================
-
-Rect TileWorkspace::quick_controls_rect(const TileState& s) const
-{
-    if (s.tile.quick_controls.empty() || s.content.empty()) {
-        return Rect{};
-    }
-    Canvas scratch(1.0, 1.0);
-    const ChromePainter painter(scratch, m_theme, *m_metrics);
-    // The group holds the controls that fit whole, from the first; none in a tile too narrow for the first
-    double w = 8.0;
-    for (const QuickControl& control : s.tile.quick_controls) {
-        const double next = w + quick_control_width(painter, control) + 9.0;
-        if (next > s.content.width - 20.0) {
-            break;
-        }
-        w = next;
-    }
-    if (w <= 8.0) {
-        return Rect{};
-    }
-    return Rect{std::round(s.content.right() - w - 10.0), s.content.y + 10.0, w, kQuickHeight + 8.0};
-}
-
-//=============================================================================================================
-
-void TileWorkspace::record_quick_controls(const TileState& s)
-{
-    const Rect group = quick_controls_rect(s);
-    if (group.empty()) {
-        return;
-    }
-    // The group lies below the controls and swallows clicks between them, so they do not reach the view
-    m_overlayRegions.add(HitRegion{group, "qcgroup:" + s.tile.id, {}, false});
-    Canvas scratch(1.0, 1.0);
-    const ChromePainter painter(scratch, m_theme, *m_metrics);
-    double x = group.x + 4.0;
-    const double y = group.y + 4.0;
-    for (const QuickControl& control : s.tile.quick_controls) {
-        const double w = quick_control_width(painter, control);
-        if (x + w > group.right()) {
-            break;
-        }
-        const std::string id = "qc:" + s.tile.id + ":" + control.id;
-        // A disabled control tells why under the pointer
-        const std::string tip = !control.enabled && !control.reason.empty() ? control.reason : control.tooltip.empty() ? control.label
-                                                                                                                       : control.tooltip;
-        switch (control.kind) {
-            case QuickControl::Kind::Toggle:
-            case QuickControl::Kind::Action:
-                m_overlayRegions.add(HitRegion{Rect{x, y, w, kQuickHeight}, id, tip, true});
-                break;
-            case QuickControl::Kind::Stepper: {
-                const double valueWidth = w - painter.text_width(m_theme.font(m_theme.caption_font_size), control.label) - 8.0 - 2.0 * 24.0 - 10.0;
-                const double minus = x + w - 2.0 * 24.0 - valueWidth - 4.0;
-                m_overlayRegions.add(HitRegion{Rect{minus, y + 3.0, 24.0, kQuickHeight - 6.0}, id + ":dec", "Decrease " + control.label, true});
-                m_overlayRegions.add(HitRegion{Rect{minus + 24.0 + valueWidth, y + 3.0, 24.0, kQuickHeight - 6.0}, id + ":inc", "Increase " + control.label, true});
-                break;
-            }
-            case QuickControl::Kind::Choice: {
-                const double cell = (w - 4.0) / static_cast<double>(std::max<std::size_t>(1, control.options.size()));
-                for (std::size_t i = 0; i < control.options.size(); ++i) {
-                    m_overlayRegions.add(HitRegion{Rect{x + 2.0 + cell * static_cast<double>(i), y + 2.0, cell, kQuickHeight - 4.0}, id + ":opt:" + std::to_string(i),
-                                                   control.options[i], true});
-                }
-                break;
-            }
-        }
-        x += w + 9.0;
-    }
-}
-
-//=============================================================================================================
-
-DisplayList TileWorkspace::draw_quick_controls(const std::string& id, const Rect& layer) const
-{
-    const TileState* s = state(id);
-    Canvas canvas(layer.width, layer.height);
-    if (!s) {
-        return canvas.take();
-    }
-    canvas.set_antialiasing(true);
-    canvas.translate(-layer.x, -layer.y);
-    const Theme& t = m_theme;
-    const ChromePainter painter(canvas, t, *m_metrics);
-    const Rect group = quick_controls_rect(*s);
-    painter.surface(group, t.radius_medium + 3.0, with_alpha(t.surface_raised, 246), t.border, Theme::Elevation::Raised);
-    double x = group.x + 4.0;
-    const double y = group.y + 4.0;
-    bool first = true;
-    for (const QuickControl& control : s->tile.quick_controls) {
-        const double w = quick_control_width(painter, control);
-        if (x + w > group.right()) {
-            break;
-        }
-        if (!first) {
-            canvas.set_pen(Pen{t.separator, 1.0});
-            canvas.draw_line({x - 4.5, y + 7.0}, {x - 4.5, y + kQuickHeight - 7.0});
-        }
-        first = false;
-        const std::string cid = "qc:" + id + ":" + control.id;
-        const Rect cell{x, y, w, kQuickHeight};
-        canvas.save();
-        if (!control.enabled) {
-            canvas.set_opacity(0.45);
-        }
-        switch (control.kind) {
-            case QuickControl::Kind::Toggle: {
-                const ControlState cs = control_state(cid, control.enabled);
-                if (control.on || cs.hovered) {
-                    canvas.set_pen(Pen::none());
-                    canvas.set_brush(Brush::solid(control.on ? t.accent_subtle : t.hover));
-                    canvas.draw_rounded_rect(cell, t.radius_medium, t.radius_medium);
-                }
-                const Color ink = control.on ? t.accent_foreground : t.muted_text;
-                double tx = x + 10.0;
-                if (control.icon) {
-                    painter.icon(*control.icon, Rect{tx, cell.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small}, ink);
-                    tx += t.icon_size_small + 6.0;
-                }
-                painter.text(Rect{tx, cell.y, cell.right() - tx, cell.height}, control.label, t.font(t.caption_font_size + 1.0, true), control.on ? t.accent_foreground : t.text);
-                if (cs.focused) {
-                    painter.focus_ring(cell, t.radius_medium);
-                }
-                break;
-            }
-            case QuickControl::Kind::Action:
-                painter.icon_button(cell, control.icon.value_or(Icon::More), control_state(cid, control.enabled));
-                break;
-            case QuickControl::Kind::Stepper: {
-                const Font labelFont = t.font(t.caption_font_size);
-                const double labelWidth = painter.text_width(labelFont, control.label);
-                painter.text(Rect{x + 6.0, cell.y, labelWidth + 1.0, cell.height}, control.label, labelFont, t.muted_text);
-                const double valueWidth = w - labelWidth - 8.0 - 2.0 * 24.0 - 10.0;
-                const double minus = x + w - 2.0 * 24.0 - valueWidth - 4.0;
-                const Rect dec{minus, y + 3.0, 24.0, kQuickHeight - 6.0};
-                const Rect inc{minus + 24.0 + valueWidth, y + 3.0, 24.0, kQuickHeight - 6.0};
-                for (const auto& [rect, suffix, glyph] : {std::tuple{dec, ":dec", Icon::Minus}, std::tuple{inc, ":inc", Icon::Plus}}) {
-                    const ControlState cs = control_state(cid + suffix, control.enabled);
-                    if (cs.hovered || cs.pressed) {
-                        canvas.set_pen(Pen::none());
-                        canvas.set_brush(Brush::solid(cs.pressed ? t.pressed : t.hover));
-                        canvas.draw_rounded_rect(rect, t.radius_small, t.radius_small);
-                    }
-                    painter.icon(glyph, Rect{rect.center().x - 6.5, rect.center().y - 6.5, 13.0, 13.0}, cs.hovered ? t.text : t.muted_text);
-                    if (cs.focused) {
-                        painter.focus_ring(rect, t.radius_small);
-                    }
-                }
-                painter.text(Rect{dec.right(), cell.y, valueWidth, cell.height}, control.value, t.mono_font(t.caption_font_size + 1.0), t.text, Align::Center);
-                break;
-            }
-            case QuickControl::Kind::Choice: {
-                int hovered = -1;
-                for (std::size_t i = 0; i < control.options.size(); ++i) {
-                    if (m_hovered == cid + ":opt:" + std::to_string(i)) {
-                        hovered = static_cast<int>(i);
-                    }
-                }
-                painter.segmented(cell.adjusted(0.0, 1.0, 0.0, -1.0), control.options, control.selected, hovered, ControlState{});
-                break;
-            }
-        }
-        canvas.restore();
-        x += w + 9.0;
-    }
-    return canvas.take();
 }
 
 //=============================================================================================================
@@ -1194,17 +1331,72 @@ DisplayList TileWorkspace::draw_drag_overlay(const Rect& layer) const
     canvas.set_antialiasing(true);
     canvas.translate(-layer.x, -layer.y);
     const ChromePainter painter(canvas, t, *m_metrics);
+    // Where the view goes: the place it will take, tinted
     if (!m_drag.indicator.empty()) {
         canvas.set_pen(Pen{with_alpha(t.accent_foreground, 210), 2.0});
         canvas.set_brush(Brush::solid(with_alpha(t.ice, t.is_dark ? 50 : 70)));
         canvas.draw_rounded_rect(m_drag.indicator.adjusted(1.0, 1.0, -1.0, -1.0), t.radius_medium, t.radius_medium);
+    }
+    if (m_drag.caret >= 0.0 && !m_drag.stack.empty()) {
+        // Between the tabs: where the new tab goes
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(t.accent_foreground));
+        canvas.draw_rounded_rect(Rect{m_drag.caret - 1.5, m_drag.stack.y + 6.0, 3.0, kHeader - 12.0}, 1.5, 1.5);
+    }
+    // The compass of the view under the pointer: beside it on each side, or behind it as a tab
+    if (m_drag.compass && !m_drag.stack.empty()) {
+        const Rect content{m_drag.stack.x, m_drag.stack.y + kHeader, m_drag.stack.width, m_drag.stack.height - kHeader};
+        for (const auto& [side, cell] : compass_cells(content.center())) {
+            const bool chosen = !m_drag.target.empty() && m_drag.side == side && m_drag.caret < 0.0;
+            painter.surface(cell, t.radius_medium, chosen ? t.accent_foreground : t.surface_raised, chosen ? t.accent_foreground : t.border, Theme::Elevation::Raised);
+            // A pane with the part the view takes filled
+            const Rect pane = cell.adjusted(9.0, 9.0, -9.0, -9.0);
+            const Color ink = chosen ? t.surface_raised : t.muted_text;
+            canvas.set_brush(Brush{});
+            canvas.set_pen(Pen{ink, 1.2});
+            canvas.draw_rounded_rect(pane, 2.0, 2.0);
+            Rect part = pane;
+            switch (side) {
+                case DockSide::Left:
+                    part = Rect{pane.x, pane.y, pane.width / 2.0, pane.height};
+                    break;
+                case DockSide::Right:
+                    part = Rect{pane.center().x, pane.y, pane.width / 2.0, pane.height};
+                    break;
+                case DockSide::Top:
+                    part = Rect{pane.x, pane.y, pane.width, pane.height / 2.0};
+                    break;
+                case DockSide::Bottom:
+                    part = Rect{pane.x, pane.center().y, pane.width, pane.height / 2.0};
+                    break;
+                case DockSide::Center:
+                    // A tab on top of the pane
+                    canvas.set_pen(Pen::none());
+                    canvas.set_brush(Brush::solid(ink));
+                    canvas.draw_rect(Rect{pane.x, pane.y - 3.0, pane.width / 2.0, 3.0});
+                    part = pane.adjusted(3.0, 3.0, -3.0, -3.0);
+                    break;
+            }
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(with_alpha(ink, side == DockSide::Center ? 110 : 140)));
+            canvas.draw_rect(part);
+        }
+    }
+    // What a drop does, as a label at the pointer
+    if (!m_drag.label.empty()) {
+        const Font font = t.font(t.caption_font_size + 1.0, true);
+        const double w = painter.text_width(font, m_drag.label) + 20.0;
+        const Rect pill{std::clamp(m_drag.current.x - w / 2.0, 4.0, std::max(4.0, m_width - w - 4.0)), std::max(4.0, m_drag.current.y - 40.0), w, 24.0};
+        const bool acts = !m_drag.target.empty() || m_drag.floating;
+        painter.surface(pill, 12.0, acts ? t.accent_foreground : t.surface_raised, acts ? t.accent_foreground : t.border, Theme::Elevation::Overlay);
+        painter.text(pill, m_drag.label, font, acts ? t.surface_raised : t.muted_text, Align::Center);
     }
     if (const TileState* s = state(m_drag.tile)) {
         const Font font = t.font(t.label_font_size, true);
         const double w = std::min(260.0, painter.text_width(font, s->tile.title) + 48.0);
         const Rect ghost{m_drag.current.x + 12.0, m_drag.current.y + 10.0, w, 32.0};
         painter.surface(ghost, t.radius_medium, t.surface_raised, t.border, Theme::Elevation::Overlay);
-        painter.icon(s->tile.icon, Rect{ghost.x + 10.0, ghost.center().y - 8.0, 16.0, 16.0}, t.accent_foreground);
+        painter.icon(m_drag.floating ? Icon::Detach : s->tile.icon, Rect{ghost.x + 10.0, ghost.center().y - 8.0, 16.0, 16.0}, t.accent_foreground);
         painter.text(Rect{ghost.x + 34.0, ghost.y, ghost.width - 42.0, ghost.height}, s->tile.title, font, t.text);
     }
     return canvas.take();
@@ -1277,44 +1469,111 @@ void TileWorkspace::update_drop_target(Point p)
 {
     m_drag.target.clear();
     m_drag.indicator = Rect{};
+    m_drag.stack = Rect{};
     m_drag.index = -1;
+    m_drag.caret = -1.0;
+    m_drag.compass = false;
+    m_drag.floating = false;
+    m_drag.label.clear();
+    // Out of the workspace: into a window of its own
+    if (p.x < -kFloatMargin || p.y < -kFloatMargin || p.x > m_width + kFloatMargin || p.y > m_height + kFloatMargin) {
+        m_drag.floating = m_undockAvailable;
+        m_drag.label = m_undockAvailable ? "Undock into a window of its own" : "No windows of their own here: drop it on a view";
+        return;
+    }
     for (const TileStackSlot& stack : arrangement().stacks) {
         if (stack.tiles.empty() || !stack.rect.contains(p)) {
             continue;
         }
         const std::string& active = stack.tiles[static_cast<std::size_t>(stack.active)];
+        const TileState* front = state(active);
+        const std::string title = front ? front->tile.title : active;
+        const bool own = std::ranges::find(stack.tiles, m_drag.tile) != stack.tiles.end();
         const Rect& r = stack.rect;
-        if (p.y < r.y + kHeader) {
-            // Over the header: a tab of this stack
-            m_drag.target = active;
-            m_drag.side = DockSide::Center;
-            m_drag.indicator = Rect{r.x + 4.0, r.y + 4.0, r.width - 8.0, kHeader - 8.0};
-            for (std::size_t i = 0; i < stack.tiles.size(); ++i) {
-                if (const HitRegion* tab = m_regions.find("tab:" + stack.tiles[i]); tab && p.x < tab->rect.center().x) {
-                    m_drag.index = static_cast<int>(i);
-                    break;
-                }
-            }
+        m_drag.stack = r;
+        if (own && stack.tiles.size() == 1) {
+            m_drag.label = "Drop it beside or behind another view";
             return;
         }
-        const double fx = (p.x - r.x) / r.width;
-        const double fy = (p.y - r.y) / r.height;
-        m_drag.target = active;
-        if (fx < 0.25) {
-            m_drag.side = DockSide::Left;
-            m_drag.indicator = Rect{r.x, r.y, r.width / 2.0, r.height};
-        } else if (fx > 0.75) {
-            m_drag.side = DockSide::Right;
-            m_drag.indicator = Rect{r.center().x, r.y, r.width / 2.0, r.height};
-        } else if (fy < 0.3) {
-            m_drag.side = DockSide::Top;
-            m_drag.indicator = Rect{r.x, r.y, r.width, r.height / 2.0};
-        } else if (fy > 0.7) {
-            m_drag.side = DockSide::Bottom;
-            m_drag.indicator = Rect{r.x, r.center().y, r.width, r.height / 2.0};
-        } else {
+        if (p.y < r.y + kHeader) {
+            // Over the header: a tab of this stack, before the tab whose middle is right of the pointer; in its own
+            // stack relative to another of its tabs, which reorders
+            m_drag.target = active;
+            if (own && active == m_drag.tile) {
+                m_drag.target = *std::ranges::find_if(stack.tiles, [this](const std::string& other) { return other != m_drag.tile; });
+            }
             m_drag.side = DockSide::Center;
-            m_drag.indicator = r;
+            m_drag.indicator = Rect{r.x + 4.0, r.y + 4.0, r.width - 8.0, kHeader - 8.0};
+            m_drag.caret = r.x + 12.0;
+            for (std::size_t i = 0; i < stack.tiles.size(); ++i) {
+                const HitRegion* tab = m_regions.find("tab:" + stack.tiles[i]);
+                if (tab == nullptr) {
+                    continue;
+                }
+                if (p.x < tab->rect.center().x) {
+                    m_drag.index = static_cast<int>(i);
+                    m_drag.caret = tab->rect.x - 2.0;
+                    break;
+                }
+                m_drag.caret = tab->rect.right() + 2.0;
+            }
+            m_drag.label = own ? "Reorder the tabs" : "As a tab beside " + title;
+            return;
+        }
+        const Rect content{r.x, r.y + kHeader, r.width, r.height - kHeader};
+        m_drag.target = active;
+        // The compass in the middle of the view picks exactly; elsewhere the nearest edge
+        std::optional<DockSide> picked;
+        m_drag.compass = content.width >= kCompassRoom && content.height >= kCompassRoom;
+        if (m_drag.compass) {
+            for (const auto& [side, cell] : compass_cells(content.center())) {
+                if (cell.contains(p)) {
+                    picked = side;
+                }
+            }
+        }
+        const double fx = (p.x - r.x) / r.width;
+        const double fy = (p.y - content.y) / content.height;
+        DockSide side = DockSide::Center;
+        if (picked) {
+            side = *picked;
+        } else if (fx < 0.25) {
+            side = DockSide::Left;
+        } else if (fx > 0.75) {
+            side = DockSide::Right;
+        } else if (fy < 0.3) {
+            side = DockSide::Top;
+        } else if (fy > 0.7) {
+            side = DockSide::Bottom;
+        }
+        if (own && side == DockSide::Center) {
+            // Behind itself: nothing changes
+            m_drag.target.clear();
+            m_drag.label = "Drop it beside its tabs or on another view";
+            return;
+        }
+        m_drag.side = side;
+        switch (side) {
+            case DockSide::Left:
+                m_drag.indicator = Rect{r.x, r.y, r.width / 2.0, r.height};
+                m_drag.label = (own ? "Split off to the left of " : "Left of ") + title;
+                break;
+            case DockSide::Right:
+                m_drag.indicator = Rect{r.center().x, r.y, r.width / 2.0, r.height};
+                m_drag.label = (own ? "Split off to the right of " : "Right of ") + title;
+                break;
+            case DockSide::Top:
+                m_drag.indicator = Rect{r.x, r.y, r.width, r.height / 2.0};
+                m_drag.label = (own ? "Split off above " : "Above ") + title;
+                break;
+            case DockSide::Bottom:
+                m_drag.indicator = Rect{r.x, r.center().y, r.width, r.height / 2.0};
+                m_drag.label = (own ? "Split off below " : "Below ") + title;
+                break;
+            case DockSide::Center:
+                m_drag.indicator = content.adjusted(4.0, 4.0, -4.0, -4.0);
+                m_drag.label = "As a tab beside " + title;
+                break;
         }
         return;
     }
@@ -1377,7 +1636,7 @@ void TileWorkspace::activate_region(const std::string& id)
             it->on = !it->on;
             action = QuickControlAction::Toggle;
             value = it->on ? 1 : 0;
-        } else if (it->kind == QuickControl::Kind::Stepper && parts.size() == 4) {
+        } else if (it->kind == QuickControl::Kind::Stepper && parts.size() == 4 && (parts[3] == "dec" || parts[3] == "inc")) {
             action = parts[3] == "dec" ? QuickControlAction::Decrement : QuickControlAction::Increment;
         } else if (it->kind == QuickControl::Kind::Choice && parts.size() == 5) {
             it->selected = std::stoi(parts[4]);
@@ -1474,12 +1733,49 @@ void TileWorkspace::open_tile_menu(const std::string& id, const Rect& anchor)
         }
         items.push_back(menu_separator());
     }
+    // The quick controls the header had no room for
+    if (const std::vector<MenuItemDescription> quick = quick_menu_items(s->tile, s->quick_shown); !quick.empty()) {
+        items.insert(items.end(), quick.begin(), quick.end());
+        items.push_back(menu_separator());
+    }
     const bool maximised = m_layout.maximised() == id;
     items.push_back(menu_item("@hide", "Hide", Icon::EyeOff));
     items.push_back(menu_item("@maximise", maximised ? "Restore" : "Maximise", maximised ? Icon::Restore : Icon::Maximize));
     items.push_back(menu_item("@undock", "Undock into a window", Icon::Detach));
-    items.push_back(menu_item("@split_right", "Move to the right", Icon::SplitHorizontal));
-    items.push_back(menu_item("@split_down", "Move down", Icon::SplitVertical));
+    // Arrange: split off from its stack or beside the next stack, gather every view here, join another stack
+    items.push_back(menu_separator());
+    const std::vector<std::string> own = m_layout.stack_of(id);
+    const bool inStack = own.size() > 1;
+    items.push_back(menu_item("@split_right", inStack ? "Split off to the right" : "Move to the right", Icon::SplitHorizontal));
+    items.push_back(menu_item("@split_down", inStack ? "Split off below" : "Move down", Icon::SplitVertical));
+    const TileArrangement arranged = arrangement();
+    if (arranged.stacks.size() > 1) {
+        for (const TileStackSlot& stack : arranged.stacks) {
+            if (stack.tiles.empty() || std::ranges::find(stack.tiles, id) != stack.tiles.end()) {
+                continue;
+            }
+            const std::string& front = stack.tiles[static_cast<std::size_t>(stack.active)];
+            if (const TileState* other = state(front)) {
+                items.push_back(menu_item("@join:" + front, "Move to the stack of " + other->tile.title, other->tile.icon));
+            }
+        }
+    }
+    // Every view of the window
+    if (m_layout.tiles().size() > 1) {
+        items.push_back(menu_separator());
+        if (arranged.stacks.size() > 1) {
+            items.push_back(menu_item("@gather", "Merge all views into this stack", Icon::Layers));
+        }
+        items.push_back(menu_item("@arrange:columns", "Tile all in columns", Icon::SplitHorizontal));
+        items.push_back(menu_item("@arrange:rows", "Tile all in rows", Icon::SplitVertical));
+        items.push_back(menu_item("@arrange:grid", "Tile all in a grid", Icon::Grid));
+        if (m_undockAvailable) {
+            items.push_back(menu_item("@arrange:float_all", "Float all in windows", Icon::Detach));
+        }
+    }
+    if (m_callbacks.arrange_requested) {
+        items.push_back(menu_item("@arrange:reset", "Reset layout", Icon::Restore));
+    }
     if (s->tile.closable) {
         items.push_back(menu_separator());
         items.push_back(menu_item("@close", "Close view", Icon::Close, true));
@@ -1527,13 +1823,40 @@ void TileWorkspace::choose_menu_item(const std::string& chosen)
     } else if (chosen == "@close") {
         close_tile(tile);
     } else if (chosen == "@split_right" || chosen == "@split_down") {
-        // Beside the neighbouring tile, or the tile's own stack
-        for (const std::string& other : m_layout.tiles()) {
-            if (other != tile) {
-                move_tile(tile, other, chosen == "@split_right" ? DockSide::Right : DockSide::Bottom);
-                break;
+        const DockSide side = chosen == "@split_right" ? DockSide::Right : DockSide::Bottom;
+        if (m_layout.stack_of(tile).size() > 1) {
+            // Off its stack, beside it
+            move_tile(tile, tile, side);
+        } else {
+            // Beside the next stack
+            const std::vector<std::string> own = m_layout.stack_of(tile);
+            for (const std::string& other : m_layout.tiles()) {
+                if (std::ranges::find(own, other) == own.end()) {
+                    move_tile(tile, other, side);
+                    break;
+                }
             }
         }
+    } else if (chosen == "@gather") {
+        if (!m_callbacks.arrange_requested || !m_callbacks.arrange_requested("arrange.tabs", tile)) {
+            gather_into(tile);
+        }
+    } else if (starts_with(chosen, "@arrange:")) {
+        const std::string what = chosen.substr(9);
+        if (!m_callbacks.arrange_requested || !m_callbacks.arrange_requested("arrange." + what, tile)) {
+            if (what == "columns" || what == "rows" || what == "grid") {
+                tile_all(what == "columns" ? TileGrid::Columns : what == "rows" ? TileGrid::Rows
+                                                                                : TileGrid::Grid);
+            } else if (what == "float_all") {
+                for (const std::string& other : m_layout.tiles()) {
+                    request_undock(other);
+                }
+            }
+        }
+    } else if (starts_with(chosen, "@join:")) {
+        move_tile(tile, chosen.substr(6), DockSide::Center);
+    } else if (starts_with(chosen, "@qc:")) {
+        activate_region("qc:" + tile + ":" + chosen.substr(4));
     } else if (starts_with(chosen, "@kind:")) {
         activate_region("tile:" + tile + ":kind:" + chosen.substr(6));
     } else if (starts_with(chosen, "@tab:")) {
@@ -1615,7 +1938,9 @@ bool TileWorkspace::handle_pointer_event(const PointerEvent& event)
         }
         if (event.type == PointerEvent::Type::Release) {
             const Drag drag = std::exchange(m_drag, Drag{});
-            if (drag.kind == Drag::Kind::Tab && !drag.target.empty()) {
+            if (drag.kind == Drag::Kind::Tab && drag.floating) {
+                request_undock(drag.tile);
+            } else if (drag.kind == Drag::Kind::Tab && !drag.target.empty()) {
                 move_tile(drag.tile, drag.target, drag.side, drag.index);
             } else if (drag.kind == Drag::Kind::Pending) {
                 activate_region(m_pressed);
@@ -1753,16 +2078,9 @@ bool TileWorkspace::handle_key_event(const KeyEvent& event)
         invalidate();
         return true;
     }
-    // Ctrl+Tab moves the focus between tiles
+    // Ctrl+Tab moves the focus to the next tile, every tab of a stack in turn; Ctrl+Shift+Tab back
     if (event.key == Key::Tab && has_flag(event.modifiers, Modifier::Ctrl)) {
-        const std::vector<std::string> order = m_layout.tiles();
-        if (!order.empty()) {
-            auto it = std::ranges::find(order, m_layout.focused_tile());
-            const auto n = static_cast<int>(order.size());
-            const int at = it == order.end() ? 0 : static_cast<int>(it - order.begin());
-            const int next = ((at + (has_flag(event.modifiers, Modifier::Shift) ? -1 : 1)) % n + n) % n;
-            focus_tile(order[static_cast<std::size_t>(next)]);
-        }
+        cycle_focus(has_flag(event.modifiers, Modifier::Shift) ? -1 : 1);
         return true;
     }
     // Keys go to the focused chrome control, then to the focused tile's view
@@ -1869,13 +2187,6 @@ GPUFrame TileWorkspace::frame(const GPUFrameTarget& target)
         m_compositor.add_layer(key, corners, m_revision, [this, corners]() {
             return draw_corners(corners);
         });
-        const Rect group = quick_controls_rect(s);
-        if (!group.empty()) {
-            const Rect layer = group.adjusted(-kQuickMargin, -kQuickMargin, kQuickMargin, kQuickMargin);
-            m_compositor.add_layer("qc:" + id, layer, m_revision, [this, id, layer]() {
-                return draw_quick_controls(id, layer);
-            });
-        }
     }
     if (m_drag.kind == Drag::Kind::Tab) {
         m_compositor.add_layer("drag", Rect{0.0, 0.0, m_width, m_height}, m_revision, [this]() {
@@ -2008,6 +2319,11 @@ void DetachedTileView::open_menu()
         items.insert(items.end(), tile->menu.begin(), tile->menu.end());
         items.push_back(menu_separator());
     }
+    // The quick controls the title bar had no room for
+    if (const std::vector<MenuItemDescription> quick = quick_menu_items(*tile, m_quickShown); !quick.empty()) {
+        items.insert(items.end(), quick.begin(), quick.end());
+        items.push_back(menu_separator());
+    }
     items.push_back(menu_item("@dock", "Dock into the main window", Icon::Dock));
     const double width = m_size.width > 0 ? static_cast<double>(m_size.width) : m_content.width;
     const double height = m_size.height > 0 ? static_cast<double>(m_size.height) : m_content.bottom();
@@ -2026,6 +2342,8 @@ void DetachedTileView::choose(const std::string& item)
         workspace.request_dock(id);
     } else if (starts_with(item, "@kind:")) {
         workspace.activate_region("tile:" + id + ":kind:" + item.substr(6));
+    } else if (starts_with(item, "@qc:")) {
+        workspace.activate_region("qc:" + id + ":" + item.substr(4));
     } else if (workspace.m_callbacks.menu_item) {
         workspace.m_callbacks.menu_item(id, item);
     }
@@ -2064,6 +2382,24 @@ bool DetachedTileView::handle_pointer(const PointerEvent& event)
         m_dockHovered = overDock;
         m_menuHovered = overMenu;
         request_frame();
+    }
+    // The tile's quick controls in the title bar
+    const HitRegion* quick = m_regions.at(p);
+    const std::string over = quick ? quick->id : std::string();
+    if (over != m_hovered) {
+        m_hovered = over;
+        request_frame();
+    }
+    if (quick != nullptr) {
+        if (event.type == PointerEvent::Type::Press && event.button == MouseButton::Left) {
+            m_pressed = over;
+        } else if (event.type == PointerEvent::Type::Release) {
+            if (std::exchange(m_pressed, std::string()) == over && quick->focusable) {
+                m_workspace.activate_region(over);
+                request_frame();
+            }
+        }
+        return true;
     }
     if (overMenu && event.type == PointerEvent::Type::Press) {
         open_menu();
@@ -2142,6 +2478,9 @@ std::string DetachedTileView::tooltip(double x, double y) const
     if (m_menuButton.contains(p)) {
         return "More";
     }
+    if (const HitRegion* quick = m_regions.at(p)) {
+        return quick->tooltip;
+    }
     RenderSurfaceClient* c = client();
     return c && m_content.contains(p) ? c->tooltip(x - m_content.x, y - m_content.y) : std::string();
 }
@@ -2172,10 +2511,50 @@ GPUFrame DetachedTileView::frame(const GPUFrameTarget& target)
         canvas.set_antialiasing(true);
         canvas.set_pen(Pen{t.border, 1.0});
         canvas.draw_line({0.0, bar - 0.5}, {width, bar - 0.5});
+        m_regions.clear();
+        m_quickShown = 0;
         if (const WorkbenchTile* tile = m_workspace.tile(m_id)) {
-            painter.icon(tile->icon, Rect{14.0, bar / 2.0 - t.icon_size / 2.0, t.icon_size, t.icon_size}, t.accent_foreground);
+            // The tile's quick controls left of Dock, as many as leave the title room for its first letters
             const Font font = t.font(t.label_font_size, true);
-            const double room = std::max(0.0, m_dockButton.x - 10.0 - 40.0);
+            double right = m_dockButton.x - 12.0;
+            const double titleRoom = 40.0 + painter.text_width(font, "Abcdefgh\xE2\x80\xA6");
+            std::vector<double> widths;
+            double used = 0.0;
+            for (const QuickControl& control : tile->quick_controls) {
+                const double w = header_control_width(painter, control);
+                if (right - used - w - kQuickGap - 13.0 < titleRoom) {
+                    break;
+                }
+                widths.push_back(w);
+                used += w + (widths.size() > 1 ? kQuickGap : 0.0);
+            }
+            m_quickShown = widths.size();
+            if (!widths.empty()) {
+                const Rect area{right - used, bar / 2.0 - kQuickHeight / 2.0, used, kQuickHeight};
+                canvas.set_pen(Pen{t.separator, 1.0});
+                canvas.draw_line({area.right() + 6.5, 10.0}, {area.right() + 6.5, bar - 10.0});
+                double x = area.x;
+                for (std::size_t i = 0; i < widths.size(); ++i) {
+                    const QuickControl& control = tile->quick_controls[i];
+                    const Rect cell{x, area.y, widths[i], kQuickHeight};
+                    const std::string cid = "qc:" + m_id + ":" + control.id;
+                    paint_header_control(
+                        painter, control, cell, cid,
+                        [this](const std::string& id, bool enabled) {
+                            ControlState cs;
+                            cs.hovered = m_hovered == id;
+                            cs.pressed = m_pressed == id;
+                            cs.enabled = enabled;
+                            return cs;
+                        },
+                        m_hovered);
+                    add_header_control_regions(m_regions, control, cell, cid, painter);
+                    x += widths[i] + kQuickGap;
+                }
+                right = area.x - 13.0;
+            }
+            painter.icon(tile->icon, Rect{14.0, bar / 2.0 - t.icon_size / 2.0, t.icon_size, t.icon_size}, t.accent_foreground);
+            const double room = std::max(0.0, right - 40.0);
             const std::string title = painter.elided(tile->title, font, room);
             const double titleWidth = painter.text_width(font, title) + 1.0;
             painter.text(Rect{40.0, 0.0, titleWidth, bar}, title, font, t.text);
@@ -2183,7 +2562,7 @@ GPUFrame DetachedTileView::frame(const GPUFrameTarget& target)
             if (!tile->badge.empty()) {
                 const Font badgeFont = t.mono_font(t.caption_font_size);
                 const double w = painter.text_width(badgeFont, tile->badge) + 14.0;
-                if (x + w <= m_dockButton.x - 10.0) {
+                if (x + w <= right) {
                     const Rect box{x, bar / 2.0 - 10.0, w, 20.0};
                     canvas.set_pen(Pen{t.separator, 1.0});
                     canvas.set_brush(Brush::solid(t.surface_sunken));
@@ -2194,7 +2573,7 @@ GPUFrame DetachedTileView::frame(const GPUFrameTarget& target)
             }
             if (!tile->status_text.empty()) {
                 const double w = painter.chip_width(tile->status_text);
-                if (x + w <= m_dockButton.x - 10.0) {
+                if (x + w <= right) {
                     painter.chip(Rect{x, bar / 2.0 - 11.0, w, 22.0}, tile->status_text, tile->status);
                 }
             }

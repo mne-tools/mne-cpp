@@ -83,6 +83,8 @@ ScanCommandModel::ScanCommandModel()
     set_menu_layout("Recording", {"record.toggle", "record.stop", "-", "marker.add.M"});
     set_menu_layout("Digitization", {"digitize.take", "-", "digitize.clear"});
     set_menu_layout("Help", {"app.help", "-", "agent.grant", "agent.revoke", "-", "help.about"});
+    set_menu_layout("Window", {"arrange.next", "arrange.previous", "-", "Arrange", "-", "Layout"});
+    set_menu_layout("Window/Arrange", {"arrange.tabs", "-", "arrange.columns", "arrange.rows", "arrange.grid", "-", "arrange.float_all", "arrange.dock_all"});
     set_menu_layout("View", {"Add View", "-", "panel.side_panel", "panel.inspector", "-", "digitize.view", "-", "theme.toggle"});
     // The digitization's own save gives Ctrl+S to the setup's here, as the frame's commands give theirs to the application's
     set_yielding_shortcuts({"app.", "edit.", "view.", "ui.", "digitize."});

@@ -502,13 +502,270 @@ void test_quick_controls()
     click(workspace, workspace.region_rect("qc:raw:sensors:opt:1")->center());
     CHECK((reports == std::vector<std::string>{"raw:filter:0:1", "raw:scale:2:0", "raw:sensors:3:1"}));
     CHECK(workspace.tile("raw")->quick_controls[0].on);
-    // A click between the controls does not reach the view
-    const std::optional<Rect> group = workspace.region_rect("qcgroup:raw");
-    CHECK(group.has_value());
-    if (group) {
-        click(workspace, {group->right() - 2.0, group->y + 2.0});
+    // The controls are in the tile's header, beside its title: none covers the view
+    const Rect content = *workspace.content_rect("raw");
+    for (const std::string id : {"qc:raw:filter", "qc:raw:scale:inc", "qc:raw:scale:dec", "qc:raw:sensors:opt:0"}) {
+        const std::optional<Rect> control = workspace.region_rect(id);
+        CHECK(control && control->bottom() <= content.y && control->x > workspace.region_rect("tab:raw")->right());
     }
-    CHECK(view.pointers.empty());
+    // A click on a stepper's value steps nothing and does not reach the view
+    click(workspace, workspace.region_rect("qc:raw:scale:value")->center());
+    CHECK(reports.size() == 3 && view.pointers.empty());
+
+    // A narrow tile keeps the first controls that fit; its menu has the others
+    workspace.set_view_size(380.0, 600.0);
+    static_cast<void>(workspace.frame(target_of(380, 600)));
+    CHECK(workspace.region_rect("qc:raw:filter").has_value() && !workspace.region_rect("qc:raw:sensors:opt:0").has_value());
+    CHECK(workspace.use_control("menu:raw:@qc:sensors:opt:0"));
+    CHECK(reports.back() == "raw:sensors:3:0" && workspace.tile("raw")->quick_controls[2].selected == 0);
+    // Narrower still, the stepper's buttons are in the menu as well, with the value
+    workspace.set_view_size(150.0, 600.0);
+    static_cast<void>(workspace.frame(target_of(150, 600)));
+    CHECK(!workspace.region_rect("qc:raw:scale:inc").has_value());
+    CHECK(workspace.use_control("menu:raw:@qc:scale:dec") && reports.back() == "raw:scale:1:0");
+    CHECK(workspace.use_control("menu:raw:@qc:filter") && reports.back() == "raw:filter:0:0");
+}
+
+//=============================================================================================================
+
+void test_tab_strip()
+{
+    SolidView view(Color{255, 255, 255});
+    const FontTextMetrics metrics(FontLibrary::shared());
+    TileWorkspace workspace;
+    workspace.set_text_metrics(&metrics);
+    std::vector<std::string> closed;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.tile_closed = [&](const std::string& id) {
+        closed.push_back(id);
+    };
+    workspace.set_callbacks(callbacks);
+    const std::vector<std::string> titles{"Raw data", "Spectrum", "Butterfly", "Topography", "Noise covariance"};
+    for (std::size_t i = 0; i < titles.size(); ++i) {
+        WorkbenchTile t = tile("t" + std::to_string(i), view);
+        t.title = titles[i];
+        workspace.add_tile(t, i == 0 ? std::string() : "t0");
+    }
+    // Wide, every tab is shown at its full length
+    workspace.set_view_size(1200.0, 500.0);
+    static_cast<void>(workspace.frame(target_of(1200, 500)));
+    for (std::size_t i = 0; i < titles.size(); ++i) {
+        CHECK(workspace.region_rect("tab:t" + std::to_string(i)).has_value());
+    }
+    CHECK(!workspace.region_rect("tile:t4:stack").has_value());
+    // Narrower, the tabs share the room; narrower still, the ones that do not fit go into the chevron's list, the
+    // shown one always in view; at every width every tab is a click away
+    double previous = 1e9;
+    bool overflowed = false;
+    for (int pixels = 1200; pixels >= 160; pixels -= 20) {
+        workspace.set_view_size(pixels, 500.0);
+        static_cast<void>(workspace.frame(target_of(pixels, 500)));
+        const std::string active = workspace.layout().focused_tile();
+        CHECK(workspace.region_rect("tab:" + active).has_value());
+        const bool chevron = workspace.region_rect("tile:" + active + ":stack").has_value();
+        for (std::size_t i = 0; i < titles.size(); ++i) {
+            CHECK(workspace.region_rect("tab:t" + std::to_string(i)).has_value() || chevron);
+        }
+        const std::optional<Rect> first = workspace.region_rect("tab:t0");
+        if (first && !chevron) {
+            CHECK(first->width <= previous + 1e-9);
+            previous = first->width;
+        }
+        overflowed = overflowed || chevron;
+        // No tab reaches into the buttons at the right
+        for (std::size_t i = 0; i < titles.size(); ++i) {
+            if (const std::optional<Rect> tab = workspace.region_rect("tab:t" + std::to_string(i))) {
+                CHECK(tab->right() <= workspace.region_rect("tile:" + active + ":menu")->x);
+            }
+        }
+    }
+    CHECK(overflowed);
+    // The chevron lists every tab; choosing one shows it
+    click(workspace, workspace.region_rect("tile:t4:stack")->center());
+    workspace.handle_key(key(Key::Home));
+    workspace.handle_key(key(Key::Return));
+    CHECK(workspace.layout().focused_tile() == "t0");
+
+    // Click a tab to show it, Ctrl+Tab and Ctrl+Shift+Tab to go through them, the close button to close one
+    workspace.set_view_size(1200.0, 500.0);
+    static_cast<void>(workspace.frame(target_of(1200, 500)));
+    click(workspace, workspace.region_rect("tab:t2")->center());
+    CHECK(workspace.layout().focused_tile() == "t2");
+    workspace.handle_key(key(Key::Tab, Modifier::Ctrl));
+    CHECK(workspace.layout().focused_tile() == "t3");
+    workspace.handle_key(key(Key::Tab, Modifier::Ctrl | Modifier::Shift));
+    workspace.handle_key(key(Key::Tab, Modifier::Ctrl | Modifier::Shift));
+    CHECK(workspace.layout().focused_tile() == "t1");
+    CHECK(workspace.cycle_focus(-2) == "t4");
+    static_cast<void>(workspace.frame(target_of(1200, 500)));
+    click(workspace, workspace.region_rect("tab:t4:close")->center());
+    CHECK(closed == std::vector<std::string>{"t4"} && !workspace.tile("t4"));
+
+    // Drag a tab along the strip to reorder it
+    static_cast<void>(workspace.frame(target_of(1200, 500)));
+    drag(workspace, workspace.region_rect("tab:t3")->center(), {workspace.region_rect("tab:t0")->x + 4.0, workspace.region_rect("tab:t0")->center().y});
+    CHECK((workspace.layout().tiles() == std::vector<std::string>{"t3", "t0", "t1", "t2"}));
+    // The header's tooltip tells how to arrange
+    const Rect tab = *workspace.region_rect("tab:t1");
+    CHECK(workspace.tooltip(tab.center().x, tab.center().y).find("Drag to arrange") != std::string::npos);
+}
+
+//=============================================================================================================
+
+void test_drop_compass()
+{
+    SolidView view(Color{255, 255, 255});
+    TileWorkspace workspace;
+    workspace.set_view_size(1200.0, 700.0);
+    std::vector<std::string> undocked;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.undock_requested = [&](const std::string& id) {
+        undocked.push_back(id);
+    };
+    workspace.set_callbacks(callbacks);
+    workspace.add_tile(tile("a", view));
+    workspace.add_tile(tile("b", view), "a", DockSide::Right);
+    workspace.add_tile(tile("c", view), "a", DockSide::Center);
+    // a and c are tabs at the left, b at the right
+    const auto stacks = [&workspace]() {
+        std::vector<std::vector<std::string>> all;
+        for (const TileStackSlot& stack : workspace.arrangement().stacks) {
+            all.push_back(stack.tiles);
+        }
+        return all;
+    };
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a", "c"}, {"b"}}));
+    // While a tab is dragged, the view under the pointer shows the compass; each of its targets places the tab
+    const auto drop = [&workspace](const std::string& id, Point to) {
+        const Point from = workspace.region_rect("tab:" + id)->center();
+        workspace.handle_pointer(pointer(PointerEvent::Type::Press, from, MouseButtons::Left));
+        workspace.handle_pointer(pointer(PointerEvent::Type::Move, {from.x + 20.0, from.y + 20.0}, MouseButtons::Left));
+        workspace.handle_pointer(pointer(PointerEvent::Type::Move, to, MouseButtons::Left));
+        // The overlay is drawn while dragging
+        static_cast<void>(workspace.frame(target_of(1200, 700)));
+        workspace.handle_pointer(pointer(PointerEvent::Type::Release, to));
+    };
+    const Point bCenter = workspace.content_rect("b")->center();
+    // The compass's top target puts c above b
+    drop("c", {bCenter.x, bCenter.y - 46.0});
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a"}, {"c"}, {"b"}}));
+    CHECK(workspace.arrangement().stacks[1].rect.bottom() < workspace.arrangement().stacks[2].rect.y);
+    // Its middle target makes c a tab of b
+    drop("c", workspace.content_rect("b")->center());
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a"}, {"b", "c"}}));
+    // Its left target puts c left of b's stack, between a and b
+    const Point stackCenter = workspace.content_rect("c")->center();
+    drop("c", {stackCenter.x - 46.0, stackCenter.y});
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a"}, {"c"}, {"b"}}));
+    // Onto a's header: a tab of a
+    drop("c", {workspace.region_rect("tab:a")->right() + 20.0, workspace.region_rect("tab:a")->center().y});
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a", "c"}, {"b"}}));
+    // Out of the workspace: into a window of its own
+    drop("b", {1200.0 + 60.0, 300.0});
+    CHECK(undocked == std::vector<std::string>{"b"});
+    // Without windows of their own, a tab dragged out stays
+    workspace.set_undock_available(false);
+    drop("b", {-60.0, 300.0});
+    CHECK(undocked.size() == 1);
+    // Onto itself alone, nothing changes
+    drop("b", workspace.content_rect("b")->center());
+    CHECK((stacks() == std::vector<std::vector<std::string>>{{"a", "c"}, {"b"}}));
+}
+
+//=============================================================================================================
+
+void test_arrange_all()
+{
+    // Consolidate to tabs, tile in columns, rows and a grid, keeping hidden and detached tiles where they are
+    TileLayout layout;
+    for (const std::string id : {"a", "b", "c", "d", "e"}) {
+        layout.add_tile(id, id == "a" ? std::string() : std::string("a"), id == "a" ? DockSide::Center : DockSide::Right);
+    }
+    layout.hide("e");
+    layout.activate("c");
+    CHECK(layout.gather_into("b"));
+    TileArrangement arranged = layout.arrange(Rect{0.0, 0.0, 1000.0, 600.0}, 8.0);
+    CHECK(arranged.stacks.size() == 1 && arranged.stacks[0].tiles.size() == 4 && arranged.stacks[0].tiles[0] == "b");
+    CHECK(layout.focused_tile() == "c" && arranged.stacks[0].tiles[static_cast<std::size_t>(arranged.stacks[0].active)] == "c");
+    CHECK(!layout.gather_into("b") && layout.is_hidden("e"));
+    CHECK(layout.tile_all(TileGrid::Columns));
+    arranged = layout.arrange(Rect{0.0, 0.0, 1000.0, 600.0}, 8.0);
+    CHECK(arranged.stacks.size() == 4 && arranged.dividers.size() == 3);
+    for (const TileStackSlot& stack : arranged.stacks) {
+        CHECK(std::abs(stack.rect.width - (1000.0 - 3 * 8.0) / 4.0) <= 1.0 && stack.rect.height == 600.0);
+    }
+    CHECK(!layout.tile_all(TileGrid::Columns));
+    CHECK(layout.tile_all(TileGrid::Rows));
+    arranged = layout.arrange(Rect{0.0, 0.0, 1000.0, 600.0}, 8.0);
+    CHECK(arranged.stacks.size() == 4 && arranged.stacks[0].rect.width == 1000.0);
+    // A grid of 4: 2 x 2; of 5: 3 + 2
+    CHECK(layout.tile_all(TileGrid::Grid));
+    arranged = layout.arrange(Rect{0.0, 0.0, 1000.0, 600.0}, 8.0);
+    CHECK(arranged.stacks.size() == 4 && std::abs(arranged.stacks[0].rect.width - 496.0) <= 1.0 && std::abs(arranged.stacks[0].rect.height - 296.0) <= 1.0);
+    layout.show("e");
+    CHECK(layout.tile_all(TileGrid::Grid));
+    arranged = layout.arrange(Rect{0.0, 0.0, 1000.0, 600.0}, 8.0);
+    CHECK(arranged.stacks.size() == 5 && arranged.stacks[0].rect.y == arranged.stacks[2].rect.y && arranged.stacks[3].rect.y > arranged.stacks[0].rect.y);
+    CHECK(std::abs(arranged.stacks[3].rect.width - 496.0) <= 1.0);
+    CHECK(layout.stack_of("a") == std::vector<std::string>{"a"} && layout.stack_of("x").empty());
+    // Through the JSON of a project
+    CHECK(TileLayout::from_json(layout.to_json())->to_json() == layout.to_json());
+
+    // In a window: Window › Arrange and the tile's menu, each undoable
+    SolidView view(Color{255, 255, 255});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    WindowLayout window(shell);
+    std::vector<std::string> labels;
+    std::vector<std::function<void()>> undos;
+    window.set_undo_hook([&](const std::string& label, std::function<void()> undo, std::function<void()>) {
+        labels.push_back(label);
+        undos.push_back(std::move(undo));
+    });
+    workspace.set_view_size(1200.0, 700.0);
+    workspace.add_tile(tile("a", view));
+    workspace.add_tile(tile("b", view), "a", DockSide::Right);
+    workspace.add_tile(tile("c", view), "b", DockSide::Bottom);
+    const std::string start = workspace.layout().to_json();
+    window.set_base(workspace.layout());
+    CHECK(window.handle_command("arrange.tabs"));
+    CHECK(workspace.arrangement().stacks.size() == 1);
+    CHECK(window.handle_command("arrange.grid"));
+    CHECK(workspace.arrangement().stacks.size() == 3);
+    CHECK(window.move("c", "a", DockSide::Center));
+    CHECK(workspace.layout().stack_of("a") == (std::vector<std::string>{"a", "c"}));
+    CHECK((labels == std::vector<std::string>{"Consolidate all to tabs", "Tile all in a grid", "Move Tile c"}));
+    // Dragged by the person: undoable too
+    static_cast<void>(workspace.frame(target_of(1200, 700)));
+    // Onto the middle of the stack of a and c, whose shown tile is c
+    drag(workspace, workspace.region_rect("tab:b")->center(), workspace.content_rect("c")->center());
+    CHECK(labels.back() == "Arrange views" && workspace.arrangement().stacks.size() == 1);
+    // Undone in turn, back to the start
+    for (auto it = undos.rbegin(); it != undos.rend(); ++it) {
+        (*it)();
+    }
+    CHECK(workspace.layout().to_json() == start);
+    // Merge all views here and move to another stack from a tile's menu
+    static_cast<void>(workspace.frame(target_of(1200, 700)));
+    CHECK(workspace.use_control("menu:c:@join:a"));
+    CHECK(workspace.layout().stack_of("a") == (std::vector<std::string>{"a", "c"}));
+    CHECK(workspace.use_control("menu:b:@gather"));
+    CHECK(workspace.arrangement().stacks.size() == 1 && workspace.layout().stack_of("a").front() == "b");
+    CHECK(workspace.use_control("menu:c:@split_right"));
+    CHECK(workspace.arrangement().stacks.size() == 2);
+    // The tile's menu arranges every view as Window › Arrange does, with the same undo
+    CHECK(workspace.use_control("menu:c:@arrange:rows"));
+    CHECK(workspace.arrangement().stacks.size() == 3 && labels.back() == "Tile all in rows");
+    CHECK(workspace.arrangement().stacks[0].rect.width == workspace.arrangement().stacks[1].rect.width);
+    CHECK(workspace.use_control("menu:a:@gather") && labels.back() == "Consolidate all to tabs" && workspace.layout().stack_of("b").front() == "a");
+    // Reset: the base arrangement again
+    CHECK(workspace.use_control("menu:a:@arrange:reset") && workspace.arrangement().stacks.size() == 3 && workspace.layout().stack_of("a") == std::vector<std::string>{"a"});
+    // Next and previous view
+    const std::string focused = workspace.layout().focused_tile();
+    CHECK(window.handle_command("arrange.next") && workspace.layout().focused_tile() != focused);
+    CHECK(window.handle_command("arrange.previous") && workspace.layout().focused_tile() == focused);
+    // Without a host no tile floats
+    CHECK(window.float_all().empty() && window.dock_all().empty());
 }
 
 //=============================================================================================================
@@ -1651,17 +1908,18 @@ void test_narrow_headers()
         if (!title) {
             continue;
         }
-        const bool tabs = workspace.region_rect("tab:e1").has_value();
-        CHECK(tabs != workspace.region_rect("tile:e0:stack").has_value() || width < 140.0);
-        if (!tabs) {
-            CHECK(workspace.tooltip(title->x + 14.0, title->center().y).starts_with("Evoked \xC2\xB7 Auditory left"));
+        // Every condition is a tab, or listed by the chevron
+        const bool chevron = workspace.region_rect("tile:e0:stack").has_value();
+        for (int i = 1; i < 4; ++i) {
+            CHECK(workspace.region_rect("tab:e" + std::to_string(i)).has_value() || chevron);
         }
+        CHECK(workspace.tooltip(title->x + 14.0, title->center().y).starts_with("Evoked \xC2\xB7 Auditory left"));
         if (width >= 260.0) {
             CHECK(workspace.region_rect("badge:e0").has_value());
             CHECK(workspace.tooltip(workspace.region_rect("badge:e0")->center().x, workspace.region_rect("badge:e0")->center().y) == "11 averages");
         }
     }
-    // A narrow stack keeps its view kinds and shows a switcher, which lists the conditions
+    // A narrow stack keeps its view kinds and shows a chevron, which lists the conditions
     workspace.set_view_size(440.0, 400.0);
     static_cast<void>(workspace.frame(target_of(440, 400)));
     CHECK(workspace.region_rect("tile:e0:kind:1").has_value() && workspace.region_rect("badge:e0").has_value());
@@ -2498,6 +2756,9 @@ int main()
     test_divider_drag();
     test_tab_drag_and_chrome();
     test_quick_controls();
+    test_tab_strip();
+    test_drop_compass();
+    test_arrange_all();
     test_detach_and_redock();
     test_workbench_host();
     test_palette();

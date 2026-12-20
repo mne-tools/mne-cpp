@@ -369,6 +369,96 @@ bool TileLayout::move_tile(const std::string& tile, const std::string& target, D
 
 //=============================================================================================================
 
+bool TileLayout::gather_into(const std::string& tile)
+{
+    std::vector<int> path;
+    if (!m_root || !find(*m_root, tile, path) || !m_root->split) {
+        return false;
+    }
+    const Node* own = node_at(path);
+    std::vector<std::string> tabs = own->tiles;
+    const std::string shown = own->tiles[static_cast<std::size_t>(std::clamp(own->active, 0, static_cast<int>(own->tiles.size()) - 1))];
+    for (const std::string& other : tiles()) {
+        if (std::ranges::find(tabs, other) == tabs.end()) {
+            tabs.push_back(other);
+        }
+    }
+    const std::string focus = m_focus.empty() ? shown : m_focus;
+    Node stack;
+    stack.tiles = std::move(tabs);
+    stack.active = static_cast<int>(std::ranges::find(stack.tiles, focus) - stack.tiles.begin());
+    if (stack.active >= static_cast<int>(stack.tiles.size())) {
+        stack.active = static_cast<int>(std::ranges::find(stack.tiles, shown) - stack.tiles.begin());
+    }
+    m_root = std::move(stack);
+    m_focus = m_root->tiles[static_cast<std::size_t>(m_root->active)];
+    m_maximised.clear();
+    return true;
+}
+
+//=============================================================================================================
+
+bool TileLayout::tile_all(TileGrid grid)
+{
+    if (!m_root) {
+        return false;
+    }
+    const std::vector<std::string> all = tiles();
+    const auto stack_of_one = [](const std::string& tile) {
+        Node stack;
+        stack.tiles = {tile};
+        return stack;
+    };
+    const auto split_of = [](SplitOrientation orientation, std::vector<Node> children) {
+        Node split;
+        split.split = true;
+        split.orientation = orientation;
+        split.weights.assign(children.size(), 1.0 / static_cast<double>(children.size()));
+        split.children = std::move(children);
+        return split;
+    };
+    Node root;
+    if (all.size() == 1) {
+        root = stack_of_one(all.front());
+    } else if (grid == TileGrid::Columns || grid == TileGrid::Rows) {
+        std::vector<Node> children;
+        children.reserve(all.size());
+        for (const std::string& tile : all) {
+            children.push_back(stack_of_one(tile));
+        }
+        root = split_of(grid == TileGrid::Columns ? SplitOrientation::Horizontal : SplitOrientation::Vertical, std::move(children));
+    } else {
+        // Rows of ceil(sqrt(n)) columns: 4 tiles in 2 x 2, 5 in 3 + 2, 7 in 3 + 3 + 1
+        const auto columns = static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(all.size()))));
+        std::vector<Node> rows;
+        for (std::size_t first = 0; first < all.size(); first += columns) {
+            std::vector<Node> row;
+            for (std::size_t i = first; i < std::min(all.size(), first + columns); ++i) {
+                row.push_back(stack_of_one(all[i]));
+            }
+            rows.push_back(row.size() == 1 ? std::move(row.front()) : split_of(SplitOrientation::Horizontal, std::move(row)));
+        }
+        root = rows.size() == 1 ? std::move(rows.front()) : split_of(SplitOrientation::Vertical, std::move(rows));
+    }
+    const std::string before = to_json();
+    m_root = std::move(root);
+    m_maximised.clear();
+    return to_json() != before;
+}
+
+//=============================================================================================================
+
+std::vector<std::string> TileLayout::stack_of(const std::string& tile) const
+{
+    std::vector<int> path;
+    if (!m_root || !find(*m_root, tile, path)) {
+        return {};
+    }
+    return node_at(path)->tiles;
+}
+
+//=============================================================================================================
+
 bool TileLayout::activate(const std::string& tile)
 {
     std::vector<int> path;
