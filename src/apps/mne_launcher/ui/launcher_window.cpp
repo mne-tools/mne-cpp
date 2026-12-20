@@ -1092,8 +1092,9 @@ void LauncherWindow::read_settings()
     form.set_enabled("agents", !consent.managed, "Set by your organization");
     for (const std::string_view program : kGrantedApps | std::views::keys) {
         const std::string key = "act." + std::string(program);
+        // Only a refusal (the switch off, or the policy) makes a remembered grant void; unset, agents may be granted
         form.set_value(key, m_session.remembered_grant(program));
-        form.set_enabled(key, agents);
+        form.set_enabled(key, consent.allowed.value_or(true));
     }
     for (const McpClientState& client : m_session.clients()) {
         const std::string key = "client." + std::string(client_key(client.client));
