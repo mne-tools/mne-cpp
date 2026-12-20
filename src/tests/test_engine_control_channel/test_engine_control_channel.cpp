@@ -320,6 +320,9 @@ void TestEngineControlChannel::keepsAgentsObservingUntilTheOperatorGrants()
     MNE_VERIFY(!refused);
     MNE_COMPARE(refused.error().code, std::string("forbidden"));
     MNE_VERIFY(!refused.error().hint.empty());
+    // Worded by what the command does, not by an acquisition every application would have
+    MNE_VERIFY(refused.error().message.find("acquisition") == std::string::npos);
+    MNE_VERIFY(refused.error().message.find("changes the session") != std::string::npos);
     MNE_COMPARE((*agent)->call("devices/amp/gain", JSONObject{{"value", 3.0}}).error().code, std::string("forbidden"));
     MNE_COMPARE((*agent)->call("control.grant").error().code, std::string("forbidden"));
     MNE_VERIFY(!(*server)->agents_may_act());

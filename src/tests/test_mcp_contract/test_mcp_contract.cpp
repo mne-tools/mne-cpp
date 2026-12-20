@@ -698,6 +698,10 @@ private:
                 fail(std::format("consent: {} in the user's instance gives {} '{}', expected forbidden until the user grants agents to act", m_contract.effectful,
                                  refused.ok ? "a result" : refused.code, refused.message));
             }
+            // The refusal says what the command does; only MNE Scan has an acquisition to start or stop
+            if (!refused.ok && refused.message.contains("acquisition") && m_contract.application != "mne_scan") {
+                fail(std::format("consent: the refusal of {} speaks of an acquisition {} has not: '{}'", m_contract.effectful, m_contract.application, refused.message));
+            }
             if (!m_contract.grant.empty()) {
                 const Outcome granted = call(gateway, m_contract.grant);
                 if (granted.ok || granted.code != "forbidden") {

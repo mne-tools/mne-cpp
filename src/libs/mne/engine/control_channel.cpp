@@ -34,6 +34,7 @@
 #include <random>
 #include <set>
 #include <span>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -127,6 +128,24 @@ CommandError command_error_of(const JSONObject& error)
 JSONObject result_message(const JSONValue& id, JSONValue result)
 {
     return JSONObject{{"jsonrpc", "2.0"}, {"id", id}, {"result", std::move(result)}};
+}
+
+/** @return What a command with @p effects does, in words for a client it is refused to, e.g. "writes files". */
+std::string what_it_does(std::uint32_t effects)
+{
+    static constexpr std::array<std::pair<CommandEffect, std::string_view>, 6> kDoes{{{EffectAcquire, "starts or stops the acquisition"},
+                                                                                      {EffectRecord, "starts or stops a recording"},
+                                                                                      {EffectStimulate, "drives an output to a person"},
+                                                                                      {EffectWriteFile, "writes files"},
+                                                                                      {EffectNetwork, "talks to the network"},
+                                                                                      {EffectConfigure, "changes the session"}}};
+    std::string does;
+    for (const auto& [effect, words] : kDoes) {
+        if ((effects & effect) != 0) {
+            does += does.empty() ? std::string(words) : std::format(" and {}", words);
+        }
+    }
+    return does.empty() ? std::string("changes the session") : does;
 }
 
 /** @return A JSON-RPC response with an error; its data is the structured error. */
@@ -462,7 +481,7 @@ std::optional<JSONObject> ControlServer::Impl::invoke(Connection& /*connection*/
     const std::uint32_t effects = reads ? std::uint32_t{EffectObserve} : entry->effects;
     const bool changes = (effects & ~std::uint32_t{EffectObserve}) != 0;
     if (changes && !client.may_act) {
-        return error_message(id, {"forbidden", std::format("'{}' changes the acquisition and agents may only observe", method), "the operator lets agents act in this session (control.grant)"});
+        return error_message(id, {"forbidden", std::format("'{}' {}, and agents may only observe until they may act", method, what_it_does(effects)), "the person at the application lets agents act in this session (control.grant, or Allow Agents to Act in its window)"});
     }
     const CommandOutcome outcome = registry.invoke(method, params);
     if (!outcome) {
