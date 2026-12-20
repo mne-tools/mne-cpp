@@ -59,7 +59,8 @@ Dark:
 |---|---|
 | **Steps** (top) | The steps of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, Movie, Dipoles. A click goes there, opens the step's panel and the tiles the step needs. |
 | **Layout button** (top, beside the search) | Every tile and both side panels with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. The two toggles right of it close and open the side panel (`⌥⌘S`, `Ctrl+Alt+S`) and the inspector (`⌥⌘I`, `Ctrl+Alt+I`). |
-| **Rail** (left) | The entry named after the current step (e.g. **Anatomy**) opens the step's panel (a second click collapses it), **Files** lists the opened files (a click shows one in the File contents tile), **Cookbook** the steps with their MNE-Python functions, **Help** the version. |
+| **Rail** (left) | The [tool palette](#tools) at the top; below it **Files**, the opened files (a click shows one in the File contents tile), and **Cookbook**, the steps with their MNE-Python functions; **Help** with the version at the foot. A step's panel opens from its step in the top bar; a second click on the current step collapses it. |
+| **Context bar** (under the steps) | The active tool, its options and what it reads in the focused view: the vertex, label, value and coordinates of a pick, the distance of two points. |
 | **Tiles** (centre) | The views below; each tile can be split, tabbed, maximised, hidden and detached. |
 | **Inspector** (right) | Titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps, unless you closed it: then it stays closed until you open it again, a dot on its toggle telling of new details. |
 | **Status bar** | The subject, the files, the head to MRI transform in use, the job running with its progress, and the theme. |
@@ -246,6 +247,39 @@ MRI are in MRI coordinates (surface RAS). MNE Analyze draws everything in MRI co
 coordinates there with the head to MRI transform of the coregistration of the [Alignment](#alignment) step while there
 is one, else of a `-trans.fif` file, else of an inverse operator or forward solution. Without a transform they stay out of the scene, and the inspector's
 **Coordinate frames** section says which. On the inflated surface, which has no place in the head, they are hidden.
+
+## Tools
+
+The tools of the palette work in the brain, the multimodal scene, the MRI and the raw traces; in every tool the brain
+turns with a drag, pans with the right button and zooms with the wheel, so there is no tool for each. The context bar
+names the frame of every coordinate it shows.
+
+| Tool | Key | In the brain and the multimodal scene | In the MRI |
+|---|---|---|---|
+| **Navigate** | `V` | A click picks the vertex: its label in the inspector | A click moves the crosshair |
+| **Zoom** | `Z` | (the wheel zooms) | (the wheel zooms) |
+| **Measure** | `M` | Two clicks: points A and B with the straight distance between them in mm, in MRI surface RAS. A click on the cortex counts where the vertex lies in the head - on the pial surface, or the white one while it is shown - also on the inflated surface, where the points are drawn | Two clicks in the planes |
+| **Probe** | `I` | A click picks a vertex: hemisphere and vertex number (of the subject's surfaces, not a source of the source space), its aparc label, the estimate there at the time shown, its position in MRI surface RAS and in MNI305 (through the subject's `talairach.xfm`, as `mne.vertex_to_mni`); the MRI crosshair moves there | The crosshair in MRI surface RAS and MNI305 |
+| **Draw label** | `L` | A click grows a label of the **Radius** of the context bar (mm, along the white surface) around the vertex, as `mne.grow_labels`; its outline is drawn on the surface shown. **Save…** writes it as an MNE label file (`<name>-lh.label`, read by `mne.read_label`), **Clear** removes it | - |
+| **Fiducial** | `F` | A click on the scalp places the fiducial chosen in the context bar (LPA, nasion, RPA) for the [coregistration](#alignment) | A click places it in the MRI |
+
+In the raw traces of the Data step, Zoom, Measure and Probe work as in [MNE Browse](browse-raw.mdx#tools).
+
+![Draw label: 10 mm around a vertex of the left superior temporal gyrus, its outline on the inflated cortex over the dSPM estimate](/img/manual/auto/mne-analyze/tool-label.png)
+
+![Measure: the transverse temporal and the supramarginal gyrus of the left hemisphere are 31.8 mm apart on the pial surface](/img/manual/auto/mne-analyze/tool-measure.png)
+
+![Probe: the vertex, its label, the estimate and its MRI and MNI coordinates in the context bar](/img/manual/auto/mne-analyze/tool-probe.png)
+
+Against MNE-Python 1.11 on the sample subject (`test_analyze_window`): vertex 1000 of `lh.white` lies at MNI
+(-20.43, -97.03, 12.40) mm as `mne.vertex_to_mni` gives it; a label of 10 mm around it has the 517 vertices of
+`mne.grow_labels(surface="white")` and is read back by `mne.read_label`; vertices 77873 and 62686 of `lh.pial` are
+31.77 mm apart, also measured on the inflated surface.
+
+`ui.tool.apply` does the same for scripts and agents: `{"tool": "probe", "params": {"hemisphere": "lh", "vertex": 1000}}`,
+`{"tool": "measure", "params": {"a": {"hemisphere": "lh", "vertex": 77873}, "b": [-63.4, -27.9, 56.7]}}` (a vertex or
+a point in mm of MRI surface RAS), `{"tool": "label", "params": {"hemisphere": "lh", "vertex": 1000, "radius": 10,
+"file": "roi"}}`, `{"tool": "fiducial", "params": {"fiducial": "nasion", "x": 0, "y": 90, "z": 0}}`.
 
 ## Anatomy
 

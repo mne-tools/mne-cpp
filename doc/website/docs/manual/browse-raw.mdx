@@ -50,12 +50,11 @@ every tile, **Channels** and **SSP** the raw data alone, **Filter** the raw data
 with the events, **Average** with the averages and **Covariance** with the noise covariance. The layout button beside
 the search shows and hides tiles and side panels, and each step keeps what you change in it.
 
-The rail on the left holds the tools you can use in every step: **Recording** (the file actions only: open raw data,
-open the MNE sample data, save the raw data, close; with the name of the open file; it is the only part of the window
-called Recording), **Channels** (bad channels and the channel
-selections), **Events** and **SSP**. The Data, Channels, Events and SSP steps open their tool and highlight it in the
-rail. The steps with settings of their own - Filter, Average, Covariance and Save - add an entry named after the step
-below the tools. No two entries show the same panel, and a second click on the active one collapses its panel.
+The rail on the left is the [tool palette](#tools) of the traces, with **Help** at its foot. Each step opens its panel at
+the left from the stepper: **Data** the file actions (open raw data, open the MNE sample data, save the raw data, close),
+**Channels** the bad channels and the channel selections, **Events** the events and annotations, **SSP** the projectors,
+and **Filter**, **Average**, **Covariance** and **Save** their settings. A second click on the current step collapses its
+panel; **View** lists the panels as well.
 
 The inspector on the right is titled after the open file and sums up what is in it: the measurement (channels,
 sampling rate, duration, samples, the recorded band, the stimulus channel and the layout), the bad channels, the
@@ -66,7 +65,7 @@ opens its step. Every tile can be split, tabbed, maximised, hidden and detached;
 
 | Tile | What it shows |
 |---|---|
-| **Raw data** | The traces of the channel selection, scaled per channel type, with the events of the stimulus channel and the annotations; the filter, the projectors and the butterfly mode switch from its quick controls. The overview bar below the traces shows the whole recording - per channel type the largest peak-to-peak amplitude of its good channels, filtered and projected as the traces, each type scaled to its busiest moment - with the window shown framed; a click there glides to that time, a drag moves the window with the pointer |
+| **Raw data** | The traces of the channel selection, scaled per channel type, with the events of the stimulus channel and the annotations; the filter, the projectors, the butterfly mode and the length of the window switch from the controls in its header (in its **⋯** menu when the tile is narrow). The overview bar below the traces shows the whole recording - per channel type the largest peak-to-peak amplitude of its good channels, filtered and projected as the traces, each type scaled to its busiest moment - with the window shown framed; a click there glides to that time, a drag moves the window with the pointer |
 | **Averages** | The averages of the conditions as a butterfly plot of one channel type with the global field power, or on the sensor layout (**Topography**) |
 | **Covariance matrix** | The noise covariance of each channel type as an image, with its noise level |
 | **Filter response** | The band filter and the notch as they are applied: the magnitude in dB up to Nyquist with the pass-band edges (solid) and stop-band edges (dashed) and the -3 and -6 dB levels, the group delay and the impulse response |
@@ -173,7 +172,7 @@ every step up, at least two samples). Events are added, edited and removed (`bro
 `browse.events.edit`, `browse.events.remove`), saved and loaded as `-eve.fif` or as the text format `.eve` of
 `mne_browse_raw` (`browse.events.save`, `browse.events.load`). The annotations a FIFF file or an EDF+ file holds are
 shown when it is opened, placed from the first sample as `mne.io.Raw.get_annotation_spans` places them. A drag over the
-traces adds an annotation; annotations whose description starts with `BAD` drop the epochs that overlap them, as
+traces with the **Annotate** tool adds an annotation (see [Tools](#tools)); annotations whose description starts with `BAD` drop the epochs that overlap them, as
 `reject_by_annotation` does in MNE-Python. Annotations are saved and loaded in the formats of
 `mne.Annotations.save` and `mne.read_annotations` (`browse.annotations.save`, `browse.annotations.load`): `-annot.fif`,
 MNE text (`.txt`) and MNE CSV (`.csv`, onsets as dates). Their onsets count from the measurement date as those of
@@ -212,6 +211,49 @@ averages are saved as `-ave.fif` with one evoked response per condition.
 `mne.compute_covariance(epochs, tmax=0)`. The covariance is saved as `-cov.fif` with its projectors and bad channels.
 
 ![MNE Browse in Dark](/img/manual/auto/mne-browse/average-dark.png)
+
+## Tools
+
+The tools of the palette work in the raw traces; the pointer does what the active tool says, the context bar under the
+top bar shows its options and what it reads (see [the application window](app-window.mdx#tools)). Measure and Probe
+share a button, as Annotate and Mark bad do.
+
+| Tool | Key | What it does |
+|---|---|---|
+| **Navigate** | `V` | Drags the traces through time, the wheel scrolls and zooms as described above; a click on a channel name marks it bad or good |
+| **Zoom** | `Z` | A box dragged over the traces zooms into its time span and amplitude range; a click zooms in, `Alt`+click out; **Back** in the context bar returns to the view before |
+| **Select span** | `S` | A drag selects a time span, its edges adjust it. The context bar acts on it: **Spectrum** (the power spectral density of the span), **Topomap** (the topography of the mean over the span), **Annotate** (an annotation of the span with the label of the Annotate tool), **Save as…** (the span as a raw file, `raw.crop(tmin, tmax).save`) and **Clear** |
+| **Measure** | `M` | Two cursors dragged on one channel: Δt, the amplitude difference ΔA in the unit of the channel (fT/cm, fT, µV), 1/Δt in Hz, the peak-to-peak amplitude and the RMS between them. **Snap to** puts the cursors on the nearest **Peak** or **Zero crossing** of the channel |
+| **Probe** | `I` | The time, channel and value under the pointer in the context bar; a click shows the topography at that time in a tile beside the averages |
+| **Annotate** | `A` | A drag annotates the span with the **Label** of the context bar, starting with `BAD_` while **BAD_** is on (left out of averages and covariances); **Colour** colours it on the screen. A click selects an annotation: its edges resize it, `Delete` removes it |
+| **Mark bad** | `B` | A click on a channel marks it bad or good; a drag across time marks a `BAD_` span |
+| **Event** | `E` | A click adds an event with the **Event id** of the context bar, a drag moves one, `Delete` removes the selected one |
+
+The toggles of the traces that the tool keys had before are on `Shift` with the same letter: `Shift+B` butterfly,
+`Shift+S` scale bars, `Shift+E` events, `Shift+Z` z-scores, `Shift+A` annotations.
+
+![The Measure tool between 44.0 and 44.6 s on MEG 0111: Δt, ΔA, 1/Δt, peak-to-peak and RMS in the context bar](/img/manual/auto/mne-browse/tool-measure.png)
+
+![The spectrum of the gradiometers between 42 and 47 s, from Select span: the mean with the 5th and 95th percentiles of the channels](/img/manual/auto/mne-browse/tool-span.png)
+
+![A click of the Probe tool at 44.1 s: the topography of the magnetometers at that time](/img/manual/auto/mne-browse/tool-probe.png)
+
+![The Annotate tool in Dark: a BAD_blink span with its label and colour in the context bar](/img/manual/auto/mne-browse/tool-annotate-dark.png)
+
+What the tools compute is MNE-Python's, on the data as the traces show them (filtered and projected):
+
+| Tool | As MNE-Python computes it |
+|---|---|
+| Measure | Δt, ΔA, peak-to-peak and RMS of the samples between the cursors, `raw.get_data(picks, start, stop)`; for MEG 0111 from 44.0 to 44.6 s Δt = 0.59939 s, ΔA = 300.06 fT, peak-to-peak 2497.67 fT, RMS 322.52 fT, as MNE-Python 1.11 |
+| Spectrum | `raw.compute_psd(method="welch", tmin, tmax)`: a Hamming window of `n_fft = min(2048, n)` samples without overlap, in dB; for the gradiometers from 42 to 47 s 1025 frequencies, 0.293 Hz apart, MEG 0113 and the mean at 9.97 Hz within 0.01 dB |
+| Topomap | The positions of `mne.viz.plot_topomap`: the sphere fitted to the head shape, moved to the device's x and y for MEG, gradiometer pairs merged as the RMS |
+| Save as… | `raw.crop(tmin, tmax).save()`: the first and last sample at `round(t · sfreq)`, filtered before the crop, the annotations clipped to the span |
+
+Every tool is a command: `tool.<id>` and `ui.tool.select` choose it, `ui.tool.options` sets its options,
+`ui.tool.readout` reads what the context bar shows and `ui.tool.apply` does what the pointer does, e.g.
+`{"tool": "span", "params": {"t0": 42.0, "t1": 47.0, "action": "spectrum"}}`; what changes data runs the `browse.*`
+commands (`browse.annotations.add`, `browse.bads.set`, `browse.events.add`, `browse.raw.save` with `tmin` and `tmax`)
+and is one step of `Ctrl+Z`.
 
 ## Equal to MNE-Python
 

@@ -375,7 +375,9 @@ control back. A control is flagged when nothing visible changed and the window g
 say why under it (`SettingsForm::set_enabled(key, enabled, reason)`), an action that has nothing to do says so in a
 toast. The sweep also checks that the wheel over a section of fixed layout moves nothing, that every panel scrolls
 from its first item to its last and no further, that **View › Tiles** brings every hidden tile back, and that no two
-elements of a window share a name. The applications work on the sweep's own copy of the data and in a home of their
+elements of a window share a name. Every tool of the palette (`ui.controls.list`, surface `tools`) is chosen as a person
+does and must become the active tool; the options of the active tool in the context bar (surface `context`) count as
+parameters, which act when the tool is used. The applications work on the sweep's own copy of the data and in a home of their
 own; the run fails when a file of the shared data changed.
 
 ```bash
@@ -386,7 +388,7 @@ python3 scripts/quality/ui_effect_sweep.py --bin out/Release/bin --out build/swe
 ```
 
 The reports are `<app>.md` and `<app>.json` with before and after images of every flagged control, and `summary.md`.
-The short profile (MNE Analyze's layers on the pial surface, the panel of MNE Browse's SSP step) takes about three
-minutes; the full sweep about 90 minutes (MNE Analyze 29, MNE Browse 37, the others 24 together), which is why the
+The short profile (MNE Analyze's layers on the pial surface and its Draw label tool, the panel of MNE Browse's SSP step
+and its Measure and Annotate tools) takes about eight minutes; the full sweep about 90 minutes (MNE Analyze 29, MNE Browse 37, the others 24 together), which is why the
 nightly `UISweep` job of `staging.yml` runs it in three jobs, each limited to five times its duration, and lists the
 flagged controls in its summary.

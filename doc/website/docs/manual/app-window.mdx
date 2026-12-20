@@ -9,9 +9,10 @@ same controls and the same commands, in the colours of each application's icon.
 
 | Part | What it is |
 |---|---|
-| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there), the **layout button** and the **panel toggles**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
-| **Rail and side panel** (left) | The icons of the side panels; the panel of the active one opens beside the rail. The current step's own controls are in an entry of the rail too; no two entries show the same panel. |
-| **Tiles** (centre) | The views of the current step, split, tabbed, maximised or undocked into windows of their own. |
+| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there and opens the step's panel at the left, a click on the current step closes and opens it), the **layout button** and the **panel toggles**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
+| **Context bar** | Under the top bar: the active tool with its key, its options and what it reads in the focused view (see [Tools](#tools)). |
+| **Rail and side panel** (left) | The **tool palette** at the top; below it the panels an application has besides its steps (MNE Scan's sources, pipeline, events and notes, MNE Analyze's files and cookbook) and **Help** at the bottom. The panel of the active entry opens beside the rail. |
+| **Tiles** (centre) | The views of the current step, side by side or as tabs of a stack, maximised or undocked into windows of their own (see [Tabs and arranging](#tabs-and-arranging)). |
 | **Inspector** (right) | Details of what is picked or of the step, named by what it shows. |
 | **Status bar** | What the application works on, its jobs, the theme (**Light** or **Dark**) and the alerts. |
 
@@ -22,7 +23,9 @@ Every application has the menus of a desktop application, in the order every des
 Every entry is a command of the application: the palette (`Ctrl+K`) finds it, scripts and agents run it, and its
 shortcut is shown beside it. In every application `Ctrl+O` opens what the application works on (a raw file, a file of
 MNE Analyze, FIFF files to anonymize), **Help › *Application* Help** (`F1`) opens its manual and **Edit › Undo**
-(`Ctrl+Z`) takes back the last change, also of the layout.
+(`Ctrl+Z`) takes back the last change, also of the layout. **View › Tools** lists the tools of the palette with their
+keys; **Window** goes to the **Next View** and **Previous View** (`Control+Tab` and `Control+Shift+Tab`, on Linux and
+Windows `Ctrl+Tab` and `Ctrl+Shift+Tab`), arranges the views (**Window › Arrange**) and resets the layout.
 
 - **macOS**: the menus are in the menu bar at the top of the screen, as Apple's guidelines arrange them: the
   application menu with **About**, **Check for Updates…**, **Services**, **Hide** (`⌘H`), **Hide Others** (`⌥⌘H`),
@@ -44,6 +47,41 @@ Each step of the workflow opens only the tiles it works with and what it produce
 and come back in a step that needs them. In MNE Analyze, for example, **Labels** shows the brain with the source
 estimate beside the label time courses, **Alignment** the head with the digitized points beside the MRI. The pages of
 the applications list their steps.
+
+## Tabs and arranging
+
+The views of a window are arranged as in an image editor with several documents: side by side, or as **tabs** of a
+stack, of which one shows at a time. A stack of more than one view shows a tab per view, with its icon and title; a click
+on a tab shows that view, `Control+Tab` (`Ctrl+Tab` on Linux and Windows) and `Control+Shift+Tab` go to the next and the
+previous view. Tabs that do not fit shrink to their short titles first; only where even those do not fit, a chevron at
+the end of the strip lists the views. A view that can be closed (e.g. a spectrum of MNE Browse) has a close button on its
+tab; the others are hidden with the eye and come back as described below.
+
+![MNE Browse with every view as a tab of one stack: the averages in front](/img/manual/auto/mne-browse/tabs.png)
+
+**Drag** a tab, or the title of a view on its own, to arrange it - the grip of the header says *Drag to arrange: beside or
+behind another view*. While you drag, every stack shows a **compass** of five targets: the centre puts the view behind
+the others as a tab, the four arrows beside them, splitting the stack's place; the place the view would take is shaded
+before you let go. A tab dropped on another tab of its own strip changes the order, dropped on another stack's header it
+joins that stack, dropped outside the window it opens in a window of its own. `Escape` cancels the drag.
+
+**Window › Arrange** arranges every view at once:
+
+| Entry | Does |
+|---|---|
+| **Consolidate All to Tabs** | every view as a tab of the focused view's stack |
+| **Tile All in Columns**, **in Rows**, **in a Grid** | every view on its own, side by side, one above the other or in a grid |
+| **Float All in Windows**, **Dock All** | every view in a window of its own, and back |
+
+![The Window menu of MNE Browse with Arrange, Next View, Previous View and Reset Layout](/img/manual/auto/mne-browse/menu-window.png)
+
+The **⋯** menu of a view arranges that view: **Split off to the right** or **below** (out of its stack), **Move to the
+stack of** another view, **Merge all views into this stack**, **Tile all** in columns, rows or a grid, **Float all in
+windows** and **Reset layout**.
+
+![The views of MNE Browse tiled in a grid](/img/manual/auto/mne-browse/arrange-grid.png)
+
+Every arrangement is one step of `Ctrl+Z`, and the step remembers it as everything else of the layout.
 
 ## Hide and show tiles
 
@@ -108,8 +146,9 @@ toggle, its shortcut, its **View** menu entry, its eye in the popover or the com
 
 ## Side panel
 
-A click on the active icon of the rail collapses its panel and gives its room to the tiles; another click opens it
-again, as in VS Code. The **×** of the panel, its toggle, its shortcut and the panel's eye in the layout popover do
+The side panel at the left shows the controls of the current step: a click on a step in the top bar opens its panel, a
+click on the current step collapses the panel and gives its room to the tiles, another click opens it again. The same
+holds for the panels of the rail: a click on the active one collapses its panel, another click opens it, as in VS Code. The **×** of the panel, its toggle, its shortcut and the panel's eye in the layout popover do
 the same. Each step keeps the side panel open or collapsed as you left it.
 
 ## Inspector
@@ -130,6 +169,27 @@ open it again the same ways. While it is closed, a dot on its toggle tells that 
 into it, e.g. the details of a new pick; opening it shows them and the dot goes. Choosing a mode in the popover decides
 anew: **Always** opens it at once, **Automatic** when you pick something. Opening it while the mode is **Hidden**
 switches to **Automatic**.
+
+## Tools
+
+The top of the rail is a **tool palette**, as in an image editor: the tool you choose decides what the pointer does in
+the views. Each tool has a key, shown in its tooltip, in **View › Tools** and in the context bar; pressing the key
+(without modifier, while no text field has the focus) chooses it. Related tools share a button: a small triangle in its
+corner marks it, a right-click, a press held for half a second or a click on the triangle opens the others, and the
+button shows the tool last used.
+
+![The flyout of the palette: Measure and Probe share a button](/img/manual/auto/mne-browse/tool-flyout.png)
+
+The **context bar** under the top bar belongs to the active tool: its name and key, its **options** (e.g. the label of
+the next annotation, where measure cursors snap to) and, at the right, what it **reads** in the focused view (e.g. the
+time and amplitude differences between two cursors), with the view it reads named in the chip at the end. Before the
+tool has read anything, the bar says what the tool does. A tool works in the views it was made for; in another view the
+palette dims it and the context bar says why, e.g. *Draw label does not work in Evoked*. **Navigate** (`V`), the plain
+pointer, works everywhere: the views take drags, the wheel and clicks as they always do.
+
+The tools of each application are described on its page: [MNE Browse](browse-raw.mdx#tools),
+[MNE Scan](scan.mdx#tools), [MNE Analyze](analyze.mdx#tools) and [MNE Inspect](inspect.mdx). Everything a tool changes -
+an annotation, a bad channel, an event - is one step of `Ctrl+Z`.
 
 ## Light and Dark
 
@@ -179,8 +239,18 @@ The same operations are commands of the window's control endpoint, for scripts, 
 | `ui.inspector.mode` | `{"mode": "automatic"}`, `"always"` or `"hidden"`; undoable |
 | `ui.inspector.toggle` | Closes or opens the inspector as its toggle does, or sets it (`{"shown": false}`); undoable |
 | `ui.sidebar.toggle` | Collapses or opens the side panel, or sets it (`{"shown": false}`); undoable |
+| `ui.layout.tabs` | Every view as a tab of the stack of a tile (`{"tile": "raw"}`) or of the focused one; undoable |
+| `ui.layout.columns`, `ui.layout.rows`, `ui.layout.grid` | Every view on its own, in columns, rows or a grid; undoable |
+| `ui.layout.float`, `ui.layout.dock` | Every view in a window of its own, and back; undoable |
+| `ui.layout.move` | Moves a view as dragging its tab does: `{"tile": "psd", "target": "raw", "side": "center"}` behind it as a tab (at `"index"`), `"left"`, `"right"`, `"top"` or `"bottom"` beside it; undoable |
+| `ui.layout.next`, `ui.layout.previous` | Shows and focuses the next or previous view, as `Control+Tab` does |
+| `ui.tool.list` | The tools of the palette: id, label, key, slot, what each does (with the parameters of `ui.tool.apply`), whether it is active and works in the focused view, else why not, and its options |
+| `ui.tool.select` | Chooses a tool (`{"tool": "measure"}`), as its button or key does; also `tool.<id>` |
+| `ui.tool.options` | Sets options of a tool as its context bar does: `{"tool": "annotate", "values": {"label": "BAD_blink"}}` |
+| `ui.tool.readout` | What the active tool reads in a view now, as the context bar shows it |
+| `ui.tool.apply` | Does what a person does with a tool, e.g. `{"tool": "measure", "params": {"t0": 44.0, "t1": 44.6, "channel": "MEG 0111"}}`; a change of the data is one undoable step |
 | `ui.inspect` | The window as JSON, with `"layout"` as `ui.tiles.list` reports it |
-| `ui.controls.list` | Every control you can use: the fields of the side panel's form (`"side"`) and of the inspector's sections (`"inspector:view"`: layers, surfaces, colour map, ...), and per tile (`"tile:brain"`) its view kinds, quick controls and menu entries, each with its value, range or choices, whether it is enabled and, while disabled, the reason the window shows under it |
+| `ui.controls.list` | Every control you can use: the fields of the side panel's form (`"side"`) and of the inspector's sections (`"inspector:view"`: layers, surfaces, colour map, ...), the tools of the palette (`"tools"`) and the options of the active tool (`"context"`), and per tile (`"tile:brain"`) its view kinds, quick controls and menu entries, each with its value, range or choices, whether it is enabled and, while disabled, the reason the window shows under it |
 | `ui.controls.set` | Uses one of them as you do: `{"surface": "inspector:view", "control": "layer:helmet", "value": true}`; a disabled control is refused with `disabled` and its reason |
 
 A command for a tile the window does not have fails with `unknown_tile`, `ui.tiles.hide`, `ui.tiles.show`,
