@@ -284,6 +284,28 @@ double differing(const Image& a, const Image& b, int tolerance)
     return 4.0 * static_cast<double>(count) / static_cast<double>(a.rgba.size());
 }
 
+/** Sets MNE_CPP_OPEN_URLS, which says whether the hosts may show dialogs of the system. */
+void set_open_urls(const char* value)
+{
+#if defined(_WIN32)
+    static_cast<void>(_putenv_s("MNE_CPP_OPEN_URLS", value));
+#else
+    static_cast<void>(setenv("MNE_CPP_OPEN_URLS", value, 1)); // NOLINT(concurrency-mt-unsafe): the test's own thread
+#endif
+}
+
+/** Sets MNE_CPP_OPEN_URLS back to 0, as mne_add_test sets it, when it goes. */
+struct OpenUrlsOff
+{
+    OpenUrlsOff() = default;
+    OpenUrlsOff(const OpenUrlsOff&) = delete;
+    OpenUrlsOff& operator=(const OpenUrlsOff&) = delete;
+    ~OpenUrlsOff()
+    {
+        set_open_urls("0");
+    }
+};
+
 } // namespace
 
 //=============================================================================================================
@@ -520,12 +542,12 @@ void TestVizQtSurfaceView::view_offersHostServices()
     open.many = true;
     open.filters = {{"Raw files", "fif;edf"}, {"All files", "*"}};
     // A test shows no dialog of the system (MNE_CPP_OPEN_URLS=0, as mne_add_test sets): the application asks in its form
-    qputenv("MNE_CPP_OPEN_URLS", "0");
-    QVERIFY(!surface->show_file_dialog(open, done));
-    QCOMPARE(calls, 0);
-    // The dialogs here are answered by the test as they open, offscreen
-    qputenv("MNE_CPP_OPEN_URLS", "1");
-    QVERIFY(surface->show_file_dialog(open, done));
+    set_open_urls("0");
+    const bool refused = !surface->show_file_dialog(open, done) && calls == 0;
+    // The dialogs here are answered by the test as they open, offscreen; the later tests show none, also after a failure
+    set_open_urls("1");
+    const OpenUrlsOff off;
+    QVERIFY(refused && surface->show_file_dialog(open, done));
     QCOMPARE(title, QStringLiteral("Open raw data"));
     QCOMPARE(nameFilters, QStringList({QStringLiteral("Raw files (*.fif *.edf)"), QStringLiteral("All files (*)")}));
     QCOMPARE(fileMode, QFileDialog::ExistingFiles);
@@ -539,7 +561,6 @@ void TestVizQtSurfaceView::view_offersHostServices()
     QCOMPARE(acceptMode, QFileDialog::AcceptSave);
     QCOMPARE(calls, 2);
     QVERIFY(chosen.empty());
-    qputenv("MNE_CPP_OPEN_URLS", "0");
 
     view.setClient(nullptr);
 }
