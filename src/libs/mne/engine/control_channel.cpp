@@ -226,10 +226,37 @@ struct Connection
     }
 };
 
+/** The caller of the command the control channel runs on this thread; null outside such a call. */
+thread_local const ControlCaller* t_caller = nullptr;
+
 } // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
+
+std::optional<CommandError> mne::agent_refusal(std::string_view method, std::uint32_t effects, const AgentGrant& grant)
+{
+    if ((effects & EffectConsent) != 0U) {
+        return CommandError{"forbidden", std::format("'{}' changes what agents may do, which only the person at the application may", method), "ask the person at the application; an agent can never grant, revoke or remember its own rights"};
+    }
+    if ((effects & ~std::uint32_t{EffectObserve}) == 0U || grant.allows(effects)) {
+        return std::nullopt;
+    }
+    if (grant.level() == AgentGrantLevel::Refused) {
+        return CommandError{"forbidden", std::format("'{}' {}, and agents may not act here: the administrator's policy or the consent switch refuses them", method, what_it_does(effects)), "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"};
+    }
+    if (grant.may_act()) {
+        return CommandError{"forbidden", std::format("'{}' {}, which the remembered grant never covers", method, what_it_does(effects)), "the person at the application grants agents to act in this session (control.grant, or Allow Agents to Act in its window)"};
+    }
+    return CommandError{"forbidden", std::format("'{}' {}, and agents may only observe until they may act", method, what_it_does(effects)), "the person at the application lets agents act in this session (control.grant, or Allow Agents to Act in its window)"};
+}
+
+//=============================================================================================================
+
+std::optional<ControlCaller> ControlServer::calling_client()
+{
+    return t_caller != nullptr ? std::optional<ControlCaller>(*t_caller) : std::nullopt;
+}
 //=============================================================================================================
 
 std::string_view mne::to_string(ControlClientKind kind) noexcept
@@ -488,22 +515,16 @@ std::optional<JSONObject> ControlServer::Impl::invoke(Connection& /*connection*/
     const bool reads = entry->kind == CommandKind::Parameter && !params.contains("value");
     const std::uint32_t effects = reads ? std::uint32_t{EffectObserve} : entry->effects;
     const bool changes = (effects & ~std::uint32_t{EffectObserve}) != 0;
+    const ControlCaller caller{.client = client, .grant = current_grant()};
     if (changes && client.kind == ControlClientKind::Agent) {
-        const AgentGrant now = current_grant();
-        if ((effects & EffectConsent) != 0U) {
-            return error_message(id, {"forbidden", std::format("'{}' changes what agents may do, which only the person at the application may", method), "ask the person at the application; an agent can never grant, revoke or remember its own rights"});
-        }
-        if (!now.allows(effects)) {
-            if (now.level() == AgentGrantLevel::Refused) {
-                return error_message(id, {"forbidden", std::format("'{}' {}, and agents may not act here: the administrator's policy or the consent switch refuses them", method, what_it_does(effects)), "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"});
-            }
-            if (now.may_act()) {
-                return error_message(id, {"forbidden", std::format("'{}' {}, which the remembered grant never covers", method, what_it_does(effects)), "the person at the application grants agents to act in this session (control.grant, or Allow Agents to Act in its window)"});
-            }
-            return error_message(id, {"forbidden", std::format("'{}' {}, and agents may only observe until they may act", method, what_it_does(effects)), "the person at the application lets agents act in this session (control.grant, or Allow Agents to Act in its window)"});
+        if (std::optional<CommandError> refused = agent_refusal(method, effects, caller.grant)) {
+            return error_message(id, *refused);
         }
     }
+    // The handler may ask who calls (calling_client()), e.g. ui.invoke for the window commands it runs
+    const ControlCaller* outer = std::exchange(t_caller, &caller);
     const CommandOutcome outcome = registry.invoke(method, params);
+    t_caller = outer;
     if (!outcome) {
         return notification ? std::nullopt : std::optional<JSONObject>(error_message(id, outcome.error()));
     }

@@ -71,6 +71,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -131,6 +132,36 @@ struct ENGINESHARED_EXPORT ControlClientInfo
     /** @return The client as JSON: {"id", "name", "kind", "access": "act" or "observe"}. */
     [[nodiscard]] JSONObject to_json() const;
 };
+
+//=============================================================================================================
+/**
+ * @brief The client whose call the control channel runs on this thread, and the grant of agents at that moment.
+ *
+ * A command that runs other commands on behalf of its caller (ui.invoke runs window commands as the user would) asks
+ * for it with ControlServer::calling_client() and refuses what the caller may not do (agent_refusal()).
+ *
+ * @since 3.0.0
+ */
+struct ControlCaller
+{
+    ControlClientInfo client{}; /**< Who calls. */
+    AgentGrant grant{};         /**< What agents may do now. */
+};
+
+//=============================================================================================================
+/**
+ * Why an agent may not run a command, as the control channel answers it: the effect consent (granting, revoking or
+ * remembering what agents may do) never, everything else as the grant allows; worded by what the command does.
+ *
+ * @param[in] method    The command, as the refusal names it.
+ * @param[in] effects   Its effects (CommandEffect bits).
+ * @param[in] grant     What agents may do now.
+ *
+ * @return The error "forbidden" with a hint, or nothing when an agent may run it.
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT std::optional<CommandError> agent_refusal(std::string_view method, std::uint32_t effects, const AgentGrant& grant);
 
 //=============================================================================================================
 /**
@@ -275,6 +306,14 @@ public:
 
     /** @return The connected clients that have said hello. */
     [[nodiscard]] std::vector<ControlClientInfo> clients() const;
+
+    /**
+     * @return The client whose call a control channel runs on this thread (in a command's handler), with the grant
+     *         of agents at that moment; nothing outside such a call (the window, a test, a job).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::optional<ControlCaller> calling_client();
 
     /** @return A new random token of 32 hexadecimal digits. */
     [[nodiscard]] static std::string random_token();

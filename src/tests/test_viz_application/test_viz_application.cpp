@@ -1653,6 +1653,20 @@ void test_control_channel(const std::filesystem::path& dir)
         const CommandOutcome refused = call_while_pumping(frame, [&]() { return a.call(consent, JSONObject{{"always", true}}); });
         CHECK(!refused && refused.error().code == "forbidden" && !refused.error().hint.empty());
     }
+    // Nor through the window: ui.invoke refuses it the commands, dialogs and badge of consent, also while the
+    // operator's grant dialog is open
+    CHECK(write_remembered_grant(user_settings_file(), "test_viz_application", false).has_value());
+    CHECK(call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "app.grant_agents"}}); }).has_value());
+    CHECK(frame.inspect()["dialog"]["id"].to_string() == "grant");
+    for (const char* consent : {"dialog.alternative.grant", "dialog.confirm.grant", "app.grant_agents", "app.agents", "status.agent_grant", "dialog.alternative.revoke"}) {
+        const CommandOutcome refused = call_while_pumping(frame, [&]() { return a.call("ui.invoke", JSONObject{{"command", consent}}); });
+        CHECK(!refused && refused.error().code == "forbidden" && refused.error().message.contains("only the person"));
+    }
+    CHECK(!read_remembered_grant(user_settings_file(), "test_viz_application") && !application.control_server()->agent_grant().remembered);
+    CHECK(frame.inspect()["dialog"]["id"].to_string() == "grant");
+    CHECK(call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "dialog.cancel.grant"}}); }).has_value());
+    // What the grant allows an agent runs through the window as well
+    CHECK(call_while_pumping(frame, [&]() { return a.call("ui.invoke", JSONObject{{"command", "example.add"}}); }).has_value() && counter.count == 7);
     CHECK(call_while_pumping(frame, [&]() { return o.call("app.revoke_agents"); }).has_value());
     CHECK(call_while_pumping(frame, [&]() { return a.call("example.add"); }).error().code == "forbidden");
 

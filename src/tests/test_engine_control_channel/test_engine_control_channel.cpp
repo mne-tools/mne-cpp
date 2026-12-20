@@ -684,6 +684,33 @@ void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
         MNE_COMPARE(remembered, (std::vector<bool>{false, true}));
     }
 
+    // A handler learns who calls it, with the grant at that moment, to refuse what it would run for an agent
+    CommandEntry who;
+    who.id = "test.who";
+    who.effects = EffectObserve;
+    who.handler = [](const JSONObject&) -> CommandOutcome {
+        const std::optional<ControlCaller> caller = ControlServer::calling_client();
+        if (!caller) {
+            return JSONValue(JSONObject{{"caller", nullptr}});
+        }
+        const std::optional<CommandError> stimulate = agent_refusal("test.stimulate", EffectStimulate, caller->grant);
+        return JSONValue(JSONObject{{"caller", to_string(caller->client.kind)}, {"level", agent_grant_level_name(caller->grant.level())}, {"stimulate", !stimulate}});
+    };
+    MNE_VERIFY(registry.add(std::move(who)));
+    const CommandOutcome agentCalls = (*agent)->call("test.who");
+    MNE_VERIFY(agentCalls && (*agentCalls)["caller"].to_std_string() == "agent" && (*agentCalls)["level"].to_std_string() == "session" && (*agentCalls)["stimulate"].to_bool());
+    const CommandOutcome operatorCalls = (*operatorClient)->call("test.who");
+    MNE_VERIFY(operatorCalls && (*operatorCalls)["caller"].to_std_string() == "operator");
+    MNE_VERIFY(!ControlServer::calling_client());
+    MNE_VERIFY(registry.invoke("test.who", JSONObject{}).value()["caller"].is_null());
+    // The refusal by itself: consent never, the rest as the grant allows, observing always
+    const AgentGrant only = AgentGrant{.refused = false, .remembered = true, .session = SessionGrant::None};
+    MNE_VERIFY(!agent_refusal("x", EffectObserve, AgentGrant{}));
+    MNE_VERIFY(agent_refusal("x", EffectConfigure, AgentGrant{})->message.contains("may only observe"));
+    MNE_VERIFY(!agent_refusal("x", EffectConfigure, only));
+    MNE_VERIFY(agent_refusal("x", EffectStimulate, only)->message.contains("remembered grant never covers"));
+    MNE_VERIFY(agent_refusal("x", EffectConfigure | EffectConsent, AgentGrant{.refused = false, .remembered = false, .session = SessionGrant::Granted})->message.contains("only the person"));
+
     // Refused by the policy or the switch, nothing grants agents, not even the operator
     ControlServer::Options refusedOptions;
     refusedOptions.refused = true;

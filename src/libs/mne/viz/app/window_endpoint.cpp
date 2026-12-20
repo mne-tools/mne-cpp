@@ -41,6 +41,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -50,6 +51,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -74,6 +76,10 @@ namespace
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
                                 "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel"};
+
+/** The window's own commands by which the person grants, revokes or remembers what agents may do (EffectConsent). */
+constexpr std::array<std::string_view, 5> kConsentTriggers = {"dialog.confirm.grant", "dialog.alternative.grant", "dialog.confirm.revoke", "dialog.alternative.revoke",
+                                                              "status.agent_grant"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -610,6 +616,19 @@ void WindowEndpoint::register_commands()
         .examples = {JSONObject{{"command", "palette.open"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string command(params["command"].to_string());
+            // An agent runs what the grant lets it run, also through the window: a registry command by its effects;
+            // the dialogs and the badge by which the person grants or revokes are theirs alone
+            if (const std::optional<ControlCaller> caller = ControlServer::calling_client(); caller && caller->client.kind == ControlClientKind::Agent) {
+                std::uint32_t effects = EffectConfigure;
+                if (std::ranges::any_of(kConsentTriggers, [&command](std::string_view consent) { return command == consent; })) {
+                    effects = EffectConsent;
+                } else if (const std::optional<CommandEntry> entry = m_registry.find(command)) {
+                    effects = entry->effects;
+                }
+                if (std::optional<CommandError> refused = agent_refusal(command, effects, caller->grant)) {
+                    return std::unexpected(*refused);
+                }
+            }
             const auto state_of = [this, command]() {
                 const JSONObject state = m_window.inspect();
                 JSONObject result{{"command", command}, {"dialog", state["dialog"]}};
