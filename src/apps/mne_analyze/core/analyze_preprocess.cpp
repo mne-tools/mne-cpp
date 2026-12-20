@@ -33,6 +33,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <expected>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <memory>
@@ -165,21 +167,26 @@ JSONArray peak_channels(const Eigen::VectorXd& weights, const StringList& names,
 
 void AnalyzeCommands::register_preprocess_commands()
 {
-    // The raw data: an opened file's id or a file, else the raw data opened last
-    const auto raw_input = [this](const JSONObject& params) -> std::optional<std::filesystem::path> {
+    // The raw data: an opened file's id or a file, else the raw data opened last; checked before a job starts
+    const auto raw_input = [this](const JSONObject& params) -> std::expected<std::filesystem::path, CommandError> {
         const std::string given = params["measurement"].to_std_string();
         if (!given.empty()) {
             if (const AnalyzeSession::File* file = m_session.file(given)) {
                 return file->content->path;
             }
-            return path_from_utf8(given);
+            std::filesystem::path path = path_from_utf8(given);
+            if (std::error_code error; !std::filesystem::is_regular_file(path, error)) {
+                return std::unexpected(CommandError{"not_found", std::format("there is no raw data {}", given),
+                                                    "give an opened file's id (analyze.files) or a raw FIFF file that exists; empty for the raw data opened last"});
+            }
+            return path;
         }
         for (auto it = m_session.files().rbegin(); it != m_session.files().rend(); ++it) {
             if (it->content->kind == AnalyzeFileKind::Raw) {
                 return it->content->path;
             }
         }
-        return std::nullopt;
+        return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
     };
     // Opens the recording a command wrote and selects it; edit.undo closes it and selects the file selected before
     const auto opened = [this](const std::string& command, const std::string& label) {
@@ -262,9 +269,9 @@ void AnalyzeCommands::register_preprocess_commands()
                        JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}, {"overwrite", true}},
                        JSONObject{{"l_freq", 0.5}, {"h_freq", 40.0}, {"design", JSONObject{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}}}, {"overwrite", true}}};
     add_job(std::move(filter), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         RawFilter settings;
         settings.highpass = params["l_freq"].to_double(0.0);
@@ -377,9 +384,9 @@ void AnalyzeCommands::register_preprocess_commands()
     resample.effects = EffectConfigure | EffectWriteFile;
     resample.examples = {JSONObject{{"sfreq", 100.0}, {"overwrite", true}}, JSONObject{{"sfreq", 200.0}, {"method", "polyphase"}, {"overwrite", true}}};
     add_job(std::move(resample), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         const double sfreq = params["sfreq"].to_double(100.0);
         const std::string method = params["method"].to_std_string().empty() ? std::string("fft") : params["method"].to_std_string();
@@ -448,9 +455,9 @@ void AnalyzeCommands::register_preprocess_commands()
     maxwell.effects = EffectConfigure | EffectWriteFile;
     maxwell.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"calibration", "SSS/sss_cal_mgh.dat"}, {"cross_talk", "SSS/ct_sparse_mgh.fif"}, {"st_duration", 10.0}, {"overwrite", true}}};
     add_job(std::move(maxwell), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         MaxwellFilterParams settings;
         settings.calibration = path_from_utf8(params["calibration"].to_std_string());
@@ -578,9 +585,9 @@ void AnalyzeCommands::register_preprocess_commands()
     ssp.effects = EffectConfigure | EffectWriteFile;
     ssp.examples = {JSONObject{{"kind", "ecg"}, {"overwrite", true}}, JSONObject{{"kind", "eog"}, {"n_eeg", 1}, {"overwrite", true}}};
     add_job(std::move(ssp), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         const std::string kind = params["kind"].to_std_string().empty() ? std::string("ecg") : params["kind"].to_std_string();
         if (kind != "ecg" && kind != "eog") {
@@ -664,9 +671,9 @@ void AnalyzeCommands::register_preprocess_commands()
     ica.effects = EffectConfigure | EffectWriteFile;
     ica.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"n_components", 20}, {"method", "infomax"}, {"overwrite", true}}};
     add_job(std::move(ica), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         ICAParameters settings;
         settings.n_components = static_cast<int>(params["n_components"].to_integer(15));
@@ -811,9 +818,9 @@ void AnalyzeCommands::register_preprocess_commands()
     interpolate.effects = EffectConfigure | EffectWriteFile;
     interpolate.examples = {JSONObject{{"overwrite", true}}, JSONObject{{"reset_bads", false}, {"overwrite", true}}};
     add_job(std::move(interpolate), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<std::filesystem::path> input = raw_input(params);
+        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
         if (!input) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+            return std::unexpected(input.error());
         }
         const bool reset = params["reset_bads"].to_bool(true);
         auto file = analyze_output_file(params, beside(*input, "_interp"));

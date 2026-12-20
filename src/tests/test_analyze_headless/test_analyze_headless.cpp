@@ -857,6 +857,13 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
         client.call("analyze.preprocess.maxwell", JSONObject{{"measurement", utf8_from_path(raw)}, {"calibration", utf8_from_path(dir / "none.dat")}, {"file", utf8_from_path(dir / "none_sss_raw.fif")}}, 60s);
     CHECK(!noCalibration && noCalibration.error().code == "not_found" && noCalibration.error().hint.contains("sss_cal_mgh.dat"));
     CHECK(!std::filesystem::exists(dir / "none_sss_raw.fif"));
+    // Raw data that is not there is refused before the job of every preprocessing command (no job started)
+    for (const char* id : {"analyze.preprocess.filter", "analyze.preprocess.resample", "analyze.preprocess.maxwell", "analyze.preprocess.ssp", "analyze.preprocess.ica",
+                           "analyze.preprocess.interpolate_bads"}) {
+        const CommandOutcome noRaw = client.call(id, JSONObject{{"measurement", utf8_from_path(dir / "none_raw.fif")}, {"file", utf8_from_path(dir / "none_out_raw.fif")}}, 60s);
+        CHECK(!noRaw && noRaw.error().code == "not_found" && noRaw.error().hint.contains("analyze.files"));
+    }
+    CHECK(!std::filesystem::exists(dir / "none_out_raw.fif"));
     // Cancelled, a preprocessing job ends at its next step and writes nothing (it ran to the end and wrote its file)
     const JSONValue cancelling = call(client, "analyze.preprocess.filter",
                                       JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"file", utf8_from_path(dir / "trunc_cancelled_raw.fif")}});
