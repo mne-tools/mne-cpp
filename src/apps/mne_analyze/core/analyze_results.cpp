@@ -520,7 +520,7 @@ void AnalyzeCommands::register_results_commands()
         }
         Expected<Eigen::MatrixX3f> centroids = m_session.label_centroids();
         if (!centroids) {
-            return std::unexpected(CommandError{"not_found", centroids.error().what(), {}});
+            return std::unexpected(CommandError{"not_found", centroids.error().what(), "open the subject's surfaces (analyze.subject.open) and the labels of the time courses (analyze.labels.list)"});
         }
         viz::JobPlan plan;
         plan.label = std::format("Connectivity ({}) of {} labels over the epochs of {}", method, request->labels.size(), utf8_from_path(request->raw.filename()));
@@ -536,7 +536,8 @@ void AnalyzeCommands::register_results_commands()
                     return std::unexpected(CommandError{"cancelled", "cancelled", {}});
                 }
                 if (analyze_is_eeg_reference_error(labelEpochs.error().what())) {
-                    return std::unexpected(CommandError{"eeg_reference_missing", labelEpochs.error().what(), {}});
+                    return std::unexpected(CommandError{"eeg_reference_missing", labelEpochs.error().what(),
+                                                        "add the average EEG reference to the evoked responses (analyze.evoked.eeg_reference) and make the inverse operator again, or use one of MEG"});
                 }
                 return std::unexpected(analyze_error_of(labelEpochs.error()));
             }

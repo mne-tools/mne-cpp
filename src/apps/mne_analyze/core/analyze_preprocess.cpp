@@ -297,6 +297,14 @@ void AnalyzeCommands::register_preprocess_commands()
         if (settings.empty()) {
             return std::unexpected(CommandError{"invalid_params", "no band and no notch", "give l_freq, h_freq or notch"});
         }
+        // The band against the sampling rate of the recording, before the job reads its data
+        const Expected<Info> measured = read_info(*input);
+        if (!measured) {
+            return std::unexpected(analyze_error_of(measured.error(), "give a raw FIFF file that can be read"));
+        }
+        if (const std::string problem = raw_filter_problem(measured->sfreq, settings); !problem.empty()) {
+            return std::unexpected(CommandError{"invalid_params", problem, std::format("the recording is sampled at {:g} Hz: keep the band and the notches below {:g} Hz", measured->sfreq, measured->sfreq / 2.0)});
+        }
         auto file = analyze_output_file(params, beside(*input, "_filt"));
         if (!file) {
             return std::unexpected(file.error());
@@ -311,7 +319,7 @@ void AnalyzeCommands::register_preprocess_commands()
             }
             const double sfreq = recording->info.sfreq;
             if (const std::string problem = raw_filter_problem(sfreq, settings); !problem.empty()) {
-                return std::unexpected(CommandError{"invalid_params", problem, {}});
+                return std::unexpected(CommandError{"invalid_params", problem, "keep the band and the notches below the Nyquist frequency of the recording"});
             }
             const std::vector<int> picks = data_channel_picks(recording->info, true);
             MatrixXd block(static_cast<Index>(picks.size()), recording->data.cols());

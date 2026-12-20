@@ -1919,7 +1919,7 @@ void AnalyzeWindow::register_movie_command()
                 frame.draw_text(12, 30, stamp, {255, 255, 255}, 3);
                 const std::filesystem::path file = folder / path_from_utf8(std::format("frame-{:03d}.png", f));
                 if (Expected<void> saved = frame.save_png(file, {{"Description", std::format("{} at {:.1f} ms", caption, times[f] * 1000.0)}, {"Software", "MNE Analyze"}}); !saved) {
-                    return std::unexpected(CommandError{"io_error", saved.error().what(), {}});
+                    return std::unexpected(CommandError{"io_error", saved.error().what(), "give a folder you may write in (folder)"});
                 }
                 files.append(utf8_from_path(file));
                 times_ms.append(times[f] * 1000.0);
@@ -1929,11 +1929,11 @@ void AnalyzeWindow::register_movie_command()
             context.progress(0.97, "Writing the animated PNG");
             const Expected<std::vector<std::uint8_t>> animated = RasterImage::encode_apng(frames, delay, {{"Description", caption}, {"Software", "MNE Analyze"}});
             if (!animated) {
-                return std::unexpected(CommandError{"failed", animated.error().what(), {}});
+                return std::unexpected(CommandError{"failed", animated.error().what(), "export fewer or smaller frames (tmin, tmax, step, width, height)"});
             }
             const std::filesystem::path animation = folder / "movie.png";
             if (Expected<void> written = write_file_bytes(animation, std::as_bytes(std::span(*animated))); !written) {
-                return std::unexpected(CommandError{"io_error", written.error().what(), {}});
+                return std::unexpected(CommandError{"io_error", written.error().what(), "give a folder you may write in (folder)"});
             }
             return JSONValue(JSONObject{{"folder", utf8_from_path(folder)},
                                         {"frames", static_cast<std::int64_t>(frames.size())},

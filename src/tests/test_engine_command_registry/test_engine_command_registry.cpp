@@ -315,6 +315,12 @@ void TestEngineCommandRegistry::invocation()
     MNE_COMPARE(busy.code, std::string("busy"));
     MNE_VERIFY(!busy.hint.empty());
     MNE_COMPARE(command_error(EngineError{.code = EngineErrorCode::InvalidParameter, .message = ""}).code, std::string("invalid_parameter"));
+    // Every kind of engine error tells a client what to do
+    for (const EngineErrorCode code : {EngineErrorCode::InvalidGraph, EngineErrorCode::InvalidParameter, EngineErrorCode::ShapeMismatch, EngineErrorCode::UnknownType,
+                                       EngineErrorCode::UnknownData, EngineErrorCode::NotPrepared, EngineErrorCode::NotReady, EngineErrorCode::Source, EngineErrorCode::Timeout,
+                                       EngineErrorCode::EndOfStream, EngineErrorCode::SamplesLost, EngineErrorCode::Failed, EngineErrorCode::Busy}) {
+        MNE_VERIFY(!command_error(EngineError{.code = code, .message = "x"}).hint.empty());
+    }
     MNE_COMPARE(effect_names(EffectObserve | EffectWriteFile), (std::vector<std::string>{"observe", "write_file"}));
     MNE_COMPARE(to_string(CommandKind::Job), std::string_view("job"));
 }

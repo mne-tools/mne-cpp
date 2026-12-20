@@ -841,7 +841,7 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"playing", true}}, JSONObject{{"speed", 0.5}, {"realtime", true}}, JSONObject{{"playing", false}}}},
              [this](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  if (params.empty()) {
-                     return std::unexpected(CommandError{"invalid_params", "give playing, speed, realtime or loop", {}});
+                     return std::unexpected(CommandError{"invalid_params", "give playing, speed, realtime or loop", "e.g. playing: true to play the estimate, speed: 0.5 for half its speed"});
                  }
                  const double speed = params["speed"].to_double(view.speed);
                  if (speed < 0.25 || speed > 4.0) {
@@ -962,7 +962,7 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"threshold", 0.8}}, JSONObject{{"colormap", "plasma"}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  if (params.empty()) {
-                     return std::unexpected(CommandError{"invalid_params", "give threshold or colormap", {}});
+                     return std::unexpected(CommandError{"invalid_params", "give threshold or colormap", "e.g. threshold: 0.5 or colormap: viridis"});
                  }
                  const double threshold = params["threshold"].to_double(view.network_threshold);
                  if (threshold < 0.0 || threshold > 1.0) {
@@ -1047,7 +1047,7 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"eeg", true}}, JSONObject{{"meg_surface", "scalp"}, {"contours", false}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  if (params.empty()) {
-                     return std::unexpected(CommandError{"invalid_params", "give meg, eeg, meg_surface or contours", {}});
+                     return std::unexpected(CommandError{"invalid_params", "give meg, eeg, meg_surface or contours", "e.g. meg: true and meg_surface: helmet"});
                  }
                  view.field_meg = params["meg"].to_bool(view.field_meg);
                  view.field_eeg = params["eeg"].to_bool(view.field_eeg);

@@ -548,18 +548,41 @@ CommandError mne::command_error(const EngineError& error)
         }
         code += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
+    // What a client can do about each kind of failure; a command that knows better replaces it
     std::string hint;
     switch (error.code) {
         case EngineErrorCode::Busy:
             hint = "Try again after the next block.";
             break;
         case EngineErrorCode::InvalidParameter:
-            hint = "Check the value against the entry's parameter schema.";
+            hint = "Check the value against the entry's parameter schema and the state it needs.";
             break;
         case EngineErrorCode::UnknownData:
             hint = "List the data handles or nodes that exist.";
             break;
-        default:
+        case EngineErrorCode::InvalidGraph:
+            hint = "Check the setup's nodes and their connections: every input connected, no cycle, a source.";
+            break;
+        case EngineErrorCode::ShapeMismatch:
+            hint = "Connect a node whose channels and sampling rate this node takes.";
+            break;
+        case EngineErrorCode::UnknownType:
+            hint = "List the node and command types that are registered.";
+            break;
+        case EngineErrorCode::NotPrepared:
+        case EngineErrorCode::NotReady:
+            hint = "Give the node what it still needs (e.g. a noise covariance) or start the setup first.";
+            break;
+        case EngineErrorCode::Source:
+            hint = "Check the device or the file of the source.";
+            break;
+        case EngineErrorCode::Timeout:
+        case EngineErrorCode::EndOfStream:
+        case EngineErrorCode::SamplesLost:
+            hint = "Check the source: it delivers no more samples, too late or lost some.";
+            break;
+        case EngineErrorCode::Failed:
+            hint = "See the message and the log.";
             break;
     }
     return make_error(std::move(code), error.message, std::move(hint));
@@ -897,7 +920,7 @@ CommandOutcome CommandRegistry::invoke(std::string_view id, const JSONObject& pa
         when = it->second.when;
     }
     if (!handler) {
-        return std::unexpected(make_error("not_invocable", std::format("'{}' only describes; it cannot be invoked", id)));
+        return std::unexpected(make_error("not_invocable", std::format("'{}' only describes; it cannot be invoked", id), "Its description says what it describes; run the commands its group lists."));
     }
     if (enabled && !enabled()) {
         // What to do about it: the states it applies in, else where the description and the registry say it

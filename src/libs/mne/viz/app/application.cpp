@@ -1166,7 +1166,7 @@ void Application::register_common_commands()
         .handler = [this](const JSONObject&) -> CommandOutcome {
             const std::optional<std::string> undone = m_history.undo();
             if (!undone) {
-                return std::unexpected(CommandError{"disabled", "there is nothing to undo", {}});
+                return std::unexpected(CommandError{"disabled", "there is nothing to undo", "only changes are undone; ui.commands tells whether edit.undo applies now"});
             }
             return JSONValue(JSONObject{{"undone", *undone}});
         },
@@ -1186,7 +1186,7 @@ void Application::register_common_commands()
         .handler = [this](const JSONObject&) -> CommandOutcome {
             const std::optional<std::string> redone = m_history.redo();
             if (!redone) {
-                return std::unexpected(CommandError{"disabled", "there is nothing to redo", {}});
+                return std::unexpected(CommandError{"disabled", "there is nothing to redo", "edit.redo makes again what edit.undo took back, until the next change"});
             }
             return JSONValue(JSONObject{{"redone", *redone}});
         },

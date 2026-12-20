@@ -488,7 +488,7 @@ void AnalyzeCommands::register_anatomy_commands()
             setup.conductivity = {0.3f};
         }
         if (setup.conductivity.size() != 1 && setup.conductivity.size() != 3) {
-            return std::unexpected(CommandError{"invalid_params", "give one conductivity or three", {}});
+            return std::unexpected(CommandError{"invalid_params", "give one conductivity or three", "[0.3] for a one-layer model (MEG), [0.3, 0.006, 0.3] for three layers (EEG)"});
         }
         const std::string subject = m_session.subject().name;
         const int triangles = 20 * (1 << (2 * *setup.ico));
