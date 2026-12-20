@@ -275,6 +275,28 @@
    ]
   },
   {
+   "id": "metadata-read",
+   "goal": "Wait until what the sidecars leave out is read from the files, in the background",
+   "command": "ui.inspect",
+   "until": {
+    "command": "ui.inspect",
+    "pointer": "/state/extension/unread",
+    "equals": 0
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state/extension/unread",
+     "equals": 0
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
    "id": "previews",
    "goal": "Get a preview of every recording, computed in the background and kept for next time",
    "command": "inspect.library.preview",
@@ -397,8 +419,8 @@
     },
     {
      "kind": "value",
-     "pointer": "/sidecar",
-     "contains": ".mne_inspect.json"
+     "pointer": "/file",
+     "contains": "libraries"
     },
     {
      "kind": "ui",
