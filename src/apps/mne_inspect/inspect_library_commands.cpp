@@ -515,6 +515,7 @@ void InspectLibraryCommands::register_browsing()
     list.result = analyze_result_schema("{\"listed\", \"total\", \"offset\", \"returned\", \"more\": whether files listed follow (offset + returned < listed), \"filter\", "
                                         "\"items\": [{\"id\", \"title\", \"folder\", \"kind\", \"subject\", ..., \"read\", \"flag\", \"rating\"}]}");
     list.effects = EffectConfigure;
+    list.ui_hints = JSONObject{{"reveals", "library"}};
     list.examples = {JSONObject{}, JSONObject{{"subject", "01"}, {"datatype", "meg"}}, JSONObject{{"has_bads", true}, {"min_rating", 3}}};
     list.handler = [this](const JSONObject& params) -> CommandOutcome {
         std::expected<InspectLibraryFilter, CommandError> filter = filter_of(params);
@@ -623,6 +624,8 @@ void InspectLibraryCommands::register_browsing()
     layout.params = analyze_object_schema(JSONObject{{"mode", analyze_enum_schema({"grid", "list"}, "Grid of previews, or list of metadata.", "grid")}});
     layout.result = analyze_result_schema("{\"mode\"}");
     layout.effects = EffectConfigure;
+    // The library shows its new layout, also when another tile was in front of it
+    layout.ui_hints = JSONObject{{"reveals", "library"}};
     layout.examples = {JSONObject{{"mode", "list"}}};
     layout.handler = [this](const JSONObject& params) -> CommandOutcome {
         const bool list = params["mode"].to_string("grid") == "list";
