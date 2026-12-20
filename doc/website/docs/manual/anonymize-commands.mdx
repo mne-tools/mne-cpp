@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Anonymize commands
 
-Every action of [MNE Anonymize](anonymize.mdx) is one of these 10 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so does the command-line tool [`mne_anonymize`](tools-anonymize.mdx), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_anonymize_gui --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Anonymize](anonymize.mdx) is one of these 13 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so does the command-line tool [`mne_anonymize`](tools-anonymize.mdx), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_anonymize_gui --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -25,3 +25,11 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | `anonymize.run` | Anonymize › Write Anonymized Files | command, writes files | `brute` (boolean)<br/>`file` (string)<br/>`his_id` (string)<br/>`measurement_date` (string)<br/>`measurement_date_offset` (integer, d)<br/>`mne_environment` (boolean)<br/>`output` (string)<br/>`overwrite` (boolean, default `false`)<br/>`shift_measurement_date` (boolean)<br/>`shift_subject_birthday` (boolean)<br/>`subject_birthday` (string)<br/>`subject_birthday_offset` (integer, d)<br/>`verbose` (boolean) | Anonymizes a FIFF file into output (by default next to it with the suffix of anonymize.output), or every opened file. Options given here apply to this run only. The output replaces an existing file; it replaces the input only with overwrite=true, once the whole file is written. |
 | `anonymize.select` | - | command, configures | `id` (string, required) | Shows the fields of an opened file. |
 | `anonymize.status` | - | query | - | The session in short: files, the one shown, options and output. |
+
+## `dock.show`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `dock.show.fields` | View › Panels › Fields | command, configures | - | Shows the panel Fields in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.inspector` | View › Panels › Inspector | command, configures | - | Shows the panel Inspector in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.step` | View › Panels › Step Panel | command, configures | - | Shows the panel Step Panel in the dock at the right, in front of its group; the same as ui.dock.show. |

@@ -866,7 +866,7 @@ Takes the active tool: the left button and the keys Escape, Delete and Backspace
 
 ### apply_tool(tool, params)
 
-Does what a person does with a tool, in seconds from the first file sample: "zoom" \{t0, t1\} or \{back\}, "span" \{t0, t1, action\} or \{clear\}, "measure" \{t0, t1, channel\}, "probe" \{t, channel\}, "annotate" \{t0, t1\}, "bad" \{channel\} or \{t0, t1\}, "event" \{t\}, \{index, t\} or \{index, remove\}.
+Does what a person does with a tool, in seconds from the first file sample: "zoom" \{t0, t1\}, \{rows, amplitude\}, \{in\}, \{out\}, \{fit\} or \{back\}, "span" \{t0, t1, action\} or \{clear\}, "measure" \{t0, t1, channel\}, "probe" \{t, channel\}, "annotate" \{t0, t1\}, "bad" \{channel\} or \{t0, t1\}, "event" \{t\}, \{index, t\} or \{index, remove\}.
 
 **Parameters:**
 
@@ -906,11 +906,160 @@ Clears the span of the Select span tool.
 
 ### zoom_back()
 
-Returns to the window before the last zoom of the Zoom tool.
+Returns to the view before the last zoom: its time, channels and amplitude.
 
 **Returns:**
 
 - *bool* — Whether there was one.
+
+---
+
+### zoom_time(factor, center)
+
+Zooms the time axis about the middle of the window (or a sample), as Ctrl+= and Ctrl+− do: `factor` 0.5 shows half the time, 2 twice the time; Back returns.
+
+**Parameters:**
+
+- **factor** : *double*
+  Factor of the time shown.
+
+- **center** : *std::optional&lt; int &gt;*
+  Absolute sample that stays in place; none for the middle of the window.
+
+---
+
+### zoom_rows(steps)
+
+Shows fewer (`steps` below 0, larger rows) or more channels at once, one step of 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100 ... per step; Back returns.
+
+**Parameters:**
+
+- **steps** : *int*
+  Steps on that scale.
+
+---
+
+### zoom_amplitude(steps)
+
+Draws the amplitudes larger (`steps` above 0) or smaller, twice or half per step; Back returns.
+
+**Parameters:**
+
+- **steps** : *int*
+  Doublings.
+
+---
+
+### zoom_fit()
+
+The view as it first was, as Ctrl+0 does: the time of `set_fit_view()` from the start of the window, the channels per page of `set_fit_view()` (or as many as fit at about 28 units each) and the amplitudes of the scales; Back returns.
+
+---
+
+### set_fit_view(seconds, rows)
+
+**Parameters:**
+
+- **seconds** : *double*
+  The time `zoom_fit()` shows; 10 s by default, as MNE-Python's browser.
+
+- **rows** : *int*
+  The channels it shows at once; 0 (the default) for as many as fit at about 28 units a row, which the browser keeps when it is resized until a zoom chooses a number.
+
+---
+
+### set_rows_per_page(rows)
+
+**Parameters:**
+
+- **rows** : *int*
+  Channels shown at once; 0 for as many as fit (see `set_fit_view()`).
+
+---
+
+### zoom_summary()
+
+**Returns:**
+
+- *std::string* — How the view is zoomed, e.g. "10 s · 20 channels · ×2 amplitude".
+
+---
+
+### amplitude_zoom()
+
+**Returns:**
+
+- *double* — The amplitude zoom since the scales: 2 for amplitudes drawn twice as large.
+
+---
+
+### set_label_width(width)
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the channel column; 0 (the default) to fit the longest channel name. A drag on the column's right edge sets it, a double click there fits it again.
+
+---
+
+### label_width()
+
+**Returns:**
+
+- *double* — The width of the channel column now.
+
+---
+
+### tool_action(tool, action)
+
+A button of the tool's options pressed, or a step of a number of them, in this view, the focused one.
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  The tool id.
+
+- **action** : *const std::string &*
+  The key of the option; "&lt;key&gt;:dec" or "&lt;key&gt;:inc" for the − and + of a number, e.g. "rows:inc" for one step more channels of the Zoom tool.
+
+**Returns:**
+
+- *bool* — Whether the view did it; else the options form takes the press as it is (its listeners, or a number stepped by its step).
+
+---
+
+### tool_option_changed(tool, key, options)
+
+An option of the tool was set to a value (by the context bar, ui.tool.options or ui.controls.set) while this view has the focus; a view whose state the option shows, e.g.
+
+the channels per page of the Zoom tool, takes it.
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  The tool id.
+
+- **key** : *const std::string &*
+  The option.
+
+- **options** : *[SettingsForm](/docs/api/viz/settings-form) &*
+  The options, with the new value.
+
+---
+
+### sync_tool_options(tool, options)
+
+Writes what the options of the tool show of this view, the focused one, e.g.
+
+the time and channels it shows for the Zoom tool; called whenever the view or the focus changes.
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  The tool id.
+
+- **options** : *[SettingsForm](/docs/api/viz/settings-form) &*
+  The options.
 
 ---
 

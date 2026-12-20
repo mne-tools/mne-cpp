@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Digitize commands
 
-Every action of [MNE Digitize](digitize.mdx) is one of these 21 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so does the Digitize step of [MNE Scan](scan.mdx), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_digitize --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Digitize](digitize.mdx) is one of these 24 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so does the Digitize step of [MNE Scan](scan.mdx), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_digitize --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -36,3 +36,11 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | `digitize.thresholds` | - | command, configures | `fiducial_asymmetry_mm` (number, mm)<br/>`head_shape_mm` (number, mm)<br/>`montage_mm` (number, mm)<br/>`reference_moved_mm` (number, mm) | Sets the thresholds of the checks, mm: the difference of the distances of LPA and RPA from the origin, the distance of a point from the head shape of the others, of an electrode from its montage place, and of a fiducial taken again. |
 | `digitize.verify` | - | command, acquires | `label` (string, one of `LPA`, `Nasion`, `RPA`, default `"Nasion"`) | Takes a fiducial again and compares it with where it was taken: more than the threshold apart (5 mm by default) means the head reference sensor moved on the head, and digitize.status warns reference_moved. |
 | `digitize.view` | View › Look From | command, configures | `direction` (string, one of `front`, `left`, `right`, `top`, `back`, default `"front"`) | Turns the head view to look from the front, the left (the LPA in front of the left ear), the right, the top or the back. |
+
+## `dock.show`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `dock.show.inspector` | View › Panels › Inspector | command, configures | - | Shows the panel Inspector in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.order` | View › Panels › Order | command, configures | - | Shows the panel Order in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.step` | View › Panels › Step Panel | command, configures | - | Shows the panel Step Panel in the dock at the right, in front of its group; the same as ui.dock.show. |

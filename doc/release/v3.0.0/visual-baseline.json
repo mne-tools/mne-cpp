@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 131,
-    "referenced_images": 131,
+    "manifest_shots": 134,
+    "referenced_images": 134,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -296,6 +296,30 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/dock",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/dock-strip",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
       ]
     },
     {
@@ -1105,6 +1129,18 @@
     },
     {
       "id": "mne-browse/tool-span",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-zoom",
       "kind": "mne_browse_window",
       "size": [
         1440,

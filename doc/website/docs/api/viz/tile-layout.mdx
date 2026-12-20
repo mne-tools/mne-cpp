@@ -411,17 +411,18 @@ Reads a layout written by `to_json()`.
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
 
 ````cpp title="src/examples/ex_viz_workbench/main.cpp, line 377"
-    // The arrangement of the tiles is saved with the session and restored from its JSON
-    const std::string json = shell.workspace().layout().to_json();
-    const std::optional<TileLayout> restored = TileLayout::from_json(json);
-    if (!restored || restored->to_json() != json) {
-        std::fprintf(stderr, "The layout did not survive its JSON\n");
-        return 1;
-    }
-    FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Light, drawn by mne_viz's workbench.");
-    shell.attach(nullptr);
-    return first.width == 3200 && first.height == 2000 ? 0 : 1;
+// The arrangement of the tiles is saved with the session and restored from its JSON
+const std::string json = shell.workspace().layout().to_json();
+const std::optional<TileLayout> restored = TileLayout::from_json(json);
+if (!restored || restored->to_json() != json) {
+    std::fprintf(stderr, "The layout did not survive its JSON\n");
+    return 1;
 }
+// The dock of panels at the right is plain data: the files' tab moved into a group of its own between the step's
+// panel and the inspector, whose group shows its header alone; the window remembers it as JSON
+PanelDock dock;
+dock.set_default({DockGroup{.panels = {"step"}}, DockGroup{.panels = {"inspector"}}});
+dock.add("files", 0);
 ````
 
 ## Authors of this file

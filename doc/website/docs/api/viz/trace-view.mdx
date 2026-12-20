@@ -586,6 +586,31 @@ Sets whether the crosshair label shows clock time (mm:ss.zzz) or seconds.
 
 ---
 
+### set_amplitude_gain(gain)
+
+Draws the traces `gain` times as large as their channels' amplitude_max asks, e.g.
+
+after a zoom into the amplitude of a view whose source keeps its scales; the scalebars and the ruler follow.
+
+**Parameters:**
+
+- **gain** : *double*
+  Factor, clamped to [1/64, 1024].
+
+**Returns:**
+
+- *bool* — Whether the gain changed.
+
+---
+
+### amplitude_gain()
+
+**Returns:**
+
+- *double* — The factor the traces are drawn larger by, 1 by default.
+
+---
+
 ### set_scalebars_visible(visible)
 
 Shows a scalebar per channel type in the bottom-right corner.

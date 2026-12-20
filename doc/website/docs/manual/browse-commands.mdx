@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Browse commands
 
-Every action of [MNE Browse](browse-raw.mdx) is one of these 62 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Browse](browse-raw.mdx) is one of these 64 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -120,6 +120,13 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 |---|---|---|---|---|
 | `browse.sample.open` | File › Open the MNE Sample Data | command, configures | `discard` (boolean, default `false`) | Opens sample_audvis_raw.fif of the MNE sample data set: MEG and EEG of auditory and visual stimuli (events 1 to 4). |
 
+## `dock.show`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `dock.show.inspector` | View › Panels › Inspector | command, configures | - | Shows the panel Inspector in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.step` | View › Panels › Step Panel | command, configures | - | Shows the panel Step Panel in the dock at the right, in front of its group; the same as ui.dock.show. |
+
 ## `tool`
 
 | Command | Menu | Kind | Parameters | Does |
@@ -131,4 +138,4 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | `tool.navigate` | View › Tools › Navigate | command, configures | - | Drag the traces through time, the wheel scrolls and zooms; the right button measures with the ruler. Chosen with the key V. The same as ui.tool.select. |
 | `tool.probe` | View › Tools › Probe | command, configures | - | The time, channel and value under the pointer; a click shows the topography at that time (params: t in s, channel). Chosen with the key I. The same as ui.tool.select. |
 | `tool.span` | View › Tools › Select span | command, configures | - | Drag a time span for the actions of the context bar; drag its edges to adjust it (params: t0, t1 in s and an action of the context bar; or clear). Chosen with the key S. The same as ui.tool.select. |
-| `tool.zoom` | View › Tools › Zoom | command, configures | - | Drag a box to zoom into its time and amplitude; a click zooms in, Alt+click out, Back returns (params: t0, t1 in s; or back). Chosen with the key Z. The same as ui.tool.select. |
+| `tool.zoom` | View › Tools › Zoom | command, configures | - | Drag a box to zoom into its time and its channels (or, within one channel, its amplitude); a click zooms in, Alt+click or Alt+drag out; Ctrl+= and Ctrl+− zoom in any tool, Ctrl+0 fits, Back returns (params: t0, t1 in s; rows, amplitude; in, out, fit or back). Chosen with the key Z. The same as ui.tool.select. |

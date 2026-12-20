@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 89 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 93 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -189,6 +189,15 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | `analyze.view.viewport` | - | command, configures | `index` (integer, required)<br/>`preset` (string, one of `lateral`, `medial`, `dorsal`, `ventral`, `rostral`, `caudal`, required) | The direction one of several views looks from (analyze.view.views), as analyze.view.preset for the single view. |
 | `analyze.view.views` | View › Views | command, configures | `count` (integer, required) | Splits the brain tile into 1 to 4 views of the same scene, each with its own camera (a drag turns the view under the pointer) and its own direction (analyze.view.viewport). |
 
+## `dock.show`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `dock.show.cookbook` | View › Panels › Cookbook | command, configures | - | Shows the panel Cookbook in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.files` | View › Panels › Files | command, configures | - | Shows the panel Files in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.inspector` | View › Panels › Inspector | command, configures | - | Shows the panel Inspector in the dock at the right, in front of its group; the same as ui.dock.show. |
+| `dock.show.step` | View › Panels › Step Panel | command, configures | - | Shows the panel Step Panel in the dock at the right, in front of its group; the same as ui.dock.show. |
+
 ## `tool`
 
 | Command | Menu | Kind | Parameters | Does |
@@ -198,4 +207,4 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | `tool.measure` | View › Tools › Measure | command, configures | - | Traces: two cursors on a channel. Brain and MRI: the distance of two clicked points in mm, in MRI surface RAS; a vertex counts where it lies in the head, on the pial (or white) surface, also when the inflated one is shown (params: t0, t1, channel; or a, b, each [x, y, z] in mm or \{hemisphere, vertex\}). Chosen with the key M. The same as ui.tool.select. |
 | `tool.navigate` | View › Tools › Navigate | command, configures | - | Traces: drag through time, the wheel scrolls and zooms. Brain: a drag turns it, the right button pans, the wheel zooms, a click picks. Chosen with the key V. The same as ui.tool.select. |
 | `tool.probe` | View › Tools › Probe | command, configures | - | Traces: the value under the pointer. Brain and MRI: a click picks a vertex or a point - its label, the estimate there, its MRI surface RAS and MNI coordinates - and moves the MRI crosshair there (params: t, channel; or hemisphere, vertex; or x, y, z in mm). Chosen with the key I. The same as ui.tool.select. |
-| `tool.zoom` | View › Tools › Zoom | command, configures | - | Drag a box to zoom into its time and amplitude; a click zooms in, Alt+click out, Back returns (params: t0, t1 in s; or back). Chosen with the key Z. The same as ui.tool.select. |
+| `tool.zoom` | View › Tools › Zoom | command, configures | - | Drag a box to zoom into its time and its channels (or, within one channel, its amplitude); a click zooms in, Alt+click or Alt+drag out; Ctrl+= and Ctrl+− zoom in any tool, Ctrl+0 fits, Back returns (params: t0, t1 in s; rows, amplitude; in, out, fit or back). Chosen with the key Z. The same as ui.tool.select. |

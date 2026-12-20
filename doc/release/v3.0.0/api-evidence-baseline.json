@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 625,
+    "exported_classes": 626,
     "exported_free_functions": 584,
-    "registered_classes": 921,
+    "registered_classes": 924,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 283,
+    "registered_header_only": 285,
     "registered_stale": 0,
-    "registered_with_test": 833,
+    "registered_with_test": 836,
     "registered_test_unresolved": 0,
-    "registered_with_example": 659,
+    "registered_with_example": 662,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 163,
-    "registered_without_api_page": 7,
-    "with_snippet": 712,
-    "public_api_units": 921,
-    "example_eligible": 656,
+    "registered_without_api_page": 10,
+    "with_snippet": 715,
+    "public_api_units": 924,
+    "example_eligible": 659,
     "example_exempt": 265,
-    "eligible_backed_by_registry_example": 656,
+    "eligible_backed_by_registry_example": 659,
     "eligible_used_by_some_example": 27,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -189,13 +189,13 @@
       "with_snippet": 13
     },
     "viz": {
-      "public": 274,
-      "registered": 274,
-      "with_test": 273,
-      "eligible": 139,
-      "eligible_with_registry_example": 139,
+      "public": 277,
+      "registered": 277,
+      "with_test": 276,
+      "eligible": 142,
+      "eligible_with_registry_example": 142,
       "eligible_used_by_example": 0,
-      "with_snippet": 162
+      "with_snippet": 165
     }
   },
   "exported_free_functions": [
@@ -22160,6 +22160,69 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Pointer and focus bookkeeping inside the workbench clients (TileWorkspace, WorkbenchShell, CommandPalette); exercised by test_viz_workbench."
+    },
+    {
+      "name": "DockGroup",
+      "header": "viz/workbench/panel_dock.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DockGroupSlot",
+      "header": "viz/workbench/panel_dock.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PanelDock",
+      "header": "viz/workbench/panel_dock.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "MenuItemDescription",

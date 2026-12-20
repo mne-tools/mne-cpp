@@ -19,13 +19,15 @@ class mne::viz::WorkbenchShell
 
 The application chrome of the workbench around a [`TileWorkspace`](/docs/api/viz/tile-workspace), drawn entirely by mne_viz.
 
-Top bar (brand, session identity, workflow stepper, the layout button, command search, health chips, the Record control), icon rail with a side panel, the workspace or a welcome screen, an inspector with collapsible sections, an event strip with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user action is reported as a command id through `Callbacks::command` (also those of palette entries and shortcuts), so the same actions are available to menus, scripts and agents. Side panel, inspector sections and tiles are child render-surface clients composed into one frame.
+Top bar (brand, session identity, workflow stepper, the layout button, command search, health chips, the Record control), a context bar with the options of the active tool, the tool palette at the left (the rail: tools, and at its foot Help and the like), the workspace or a welcome screen, the dock of panels at the right, an event strip with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user action is reported as a command id through `Callbacks::command` (also those of palette entries and shortcuts), so the same actions are available to menus, scripts and agents. The panels, inspector sections and tiles are child render-surface clients composed into one frame.
 
-Window management: both side panels stay anchored, the side panel of the step at the left and the inspector at the right; only tiles can be undocked. Closing a panel (its close button) collapses it, and a toggle of the top bar brings it back in one click: "panel.side_panel" (PanelLeft, side_panel_shortcut) and "panel.inspector" (PanelRight, inspector_shortcut), highlighted while their panel is shown. The toggles and their shortcuts are reported as "arrange.side_panel" and "arrange.inspector", as the rows of the layout popover, so the owner of the layout ([`WindowLayout`](/docs/api/viz/window-layout)) keeps one vocabulary. A click on the active rail entry collapses the side panel and another click opens it again (reported as "arrange.side_panel"); the close button of the side panel ("side.close") collapses it too. The layout button ("arrange.open") opens a popover with every tile of the workspace and both side panels, each with a show/hide toggle ("arrange.tile.&lt;id&gt;", "arrange.side_panel", "arrange.inspector"), the inspector mode ("arrange.inspector_mode.&lt;name&gt;", `InspectorMode`) and "arrange.reset", which the shell reports for the owner of the step layouts ([`WindowLayout`](/docs/api/viz/window-layout)) to reset. The shell carries out the others itself and reports them afterwards.
+The dock (`PanelDock`) holds every panel of the window, as in Photoshop: the panel of the current step ("step"), the inspector ("inspector"), the panels of the rail's entries above its foot and those the application adds with `set_panel()`. Panels are tabs of groups stacked one above the other; by default the step's group lies above the inspector's, so the inspector stays in sight while a step's form is edited. A tab shows its panel ("dock.tab.&lt;id&gt;") and closes it ("dock.close.&lt;id&gt;": the step's panel collapses until its step is chosen again, the inspector closes, a panel of the application goes; the rail's panels stay); dragged, it goes behind another tab, into another group or into a group of its own above or below one. A group collapses to its header ("dock.group.&lt;n&gt;"), the edge between two groups shares their height, the dock's left edge its width, and the whole dock collapses to a strip of the panels' icons ("panel.dock", dock_shortcut). Choosing a step shows its panel; choosing the current step again collapses it. Moves of the dock are reported as "dock.arranged", tabs shown as "dock.shown", so that the owner of the layout ([`WindowLayout`](/docs/api/viz/window-layout)) remembers the dock and undoes its moves; "dock.reset" arranges it as at first.
 
-When the inspector is shown: never while the person keeps it closed (`inspector_closed()`); else in `InspectorMode::Automatic` while the application asks for it (`set_inspector()` with open) or the person opened it, in `InspectorMode::Always` while it has sections or is asked for, in `InspectorMode::Hidden` never. The person closes it with its close button ("inspector.close"), its toggle, inspector_shortcut, the Inspector row of the layout popover or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until the person opens it again (the toggle, the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the layout popover. Opening shows it at once; opened from `InspectorMode::Hidden` it changes to `InspectorMode::Automatic`. While it is closed, the application putting new content into it (a title or sections other than before) marks its toggle with a dot (`inspector_has_unseen_content()`) until it is opened.
+The step's panel and the inspector are also toggled by "panel.side_panel" (side_panel_shortcut) and "panel.inspector" (inspector_shortcut), reported as "arrange.side_panel" and "arrange.inspector", as the rows of the layout popover. The layout button ("arrange.open") opens a popover with every tile of the workspace and both panels, each with a show/hide toggle ("arrange.tile.&lt;id&gt;", "arrange.side_panel", "arrange.inspector"), the inspector mode ("arrange.inspector_mode.&lt;name&gt;", `InspectorMode`) and "arrange.reset", which the shell reports for the owner of the step layouts ([`WindowLayout`](/docs/api/viz/window-layout)) to reset. The shell carries out the others itself and reports them afterwards.
 
-Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels; Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+When the inspector is shown: never while the person keeps it closed (`inspector_closed()`); else in `InspectorMode::Automatic` while the application asks for it (`set_inspector()` with open) or the person opened it, in `InspectorMode::Always` while it has sections or is asked for, in `InspectorMode::Hidden` never. The person closes it with its tab ("dock.close.inspector", or "inspector.close"), inspector_shortcut, the Inspector row of the layout popover or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until the person opens it again (the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the layout popover. Opening shows it at once; opened from `InspectorMode::Hidden` it changes to `InspectorMode::Automatic`. While it is closed, the application putting new content into it (a title or sections other than before) marks the dock's toggle with a dot (`inspector_has_unseen_content()`) until it is opened.
+
+Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels and dock_shortcut the dock; Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
 
 ```cpp title="src/examples/ex_viz_workbench/main.cpp"
 WorkbenchShell& shell = screen.shell();
@@ -318,6 +320,186 @@ Shows or hides the side panel; while the person keeps it collapsed (`set_side_co
 
 - **animate** : *bool*
   Whether it slides in.
+
+---
+
+### set_panel(id, title, client, icon)
+
+Sets a panel of the dock at the right with its content, e.g.
+
+the opened files or the events of an application. A panel the dock does not have yet goes into its top group and shows: an entry of the rail at its foot (Help, Settings) opens its panel so. The entries of the rail that are not at its foot are panels of the dock, which asks for their content with the command "rail.&lt;id&gt;" when it first shows them.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  The panel, e.g. "files"; "step" (the step's panel, `set_side_panel()`) and "inspector" are the shell's own.
+
+- **title** : *std::string*
+  The label of its tab.
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) **
+  Its content; it outlives the shell or is replaced first; nullptr until it is there.
+
+- **icon** : *std::optional&lt; Icon &gt;*
+  Its icon in its tab and in the dock's strip; the rail entry's icon for a panel of the rail.
+
+---
+
+### remove_panel(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel set with `set_panel()`; it leaves the dock.
+
+---
+
+### clear_panels()
+
+Lets go of the content of every panel of `set_panel()`, e.g.
+
+before the views go with their window; nobody hears of it.
+
+---
+
+### show_panel(id)
+
+Shows a panel as a click on its tab does: its tab becomes the shown one, its group opens, the dock leaves its strip; the step's panel and the inspector open if the person had closed them.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel: "step", "inspector" or one of `set_panel()` or the rail.
+
+**Returns:**
+
+- *bool* — Whether the dock has it.
+
+---
+
+### dock()
+
+**Returns:**
+
+- *const PanelDock &* — The dock: its groups, their tabs and its width.
+
+---
+
+### arrange_dock(change)
+
+Changes the dock as the person does, e.g.
+
+a panel moved into another group; the owner of the layout hears "dock.arranged" ([`WindowLayout`](/docs/api/viz/window-layout) remembers it and can undo it).
+
+**Parameters:**
+
+- **change** : *const std::function&lt; bool(PanelDock &)&gt; &*
+  The change; it returns whether it changed anything.
+
+**Returns:**
+
+- *bool* — Whether it changed anything.
+
+---
+
+### set_dock_arrangement(json)
+
+Arranges the dock as to_json() of `PanelDock` described it, e.g.
+
+as the window remembered it or to undo a change; nobody hears of it.
+
+**Parameters:**
+
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
+  The arrangement.
+
+---
+
+### dock_panels()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The panels the dock has now (the step's only with a panel, the inspector only while shown), in group and tab order.
+
+---
+
+### panel_title(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel.
+
+**Returns:**
+
+- *std::string* — The label of its tab; empty for none.
+
+---
+
+### panel_icon(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel.
+
+**Returns:**
+
+- *Icon* — Its icon.
+
+---
+
+### panel_client(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel.
+
+**Returns:**
+
+- *[RenderSurfaceClient](/docs/api/viz/render-surface-client) ** — Its content, given with `set_panel()` (the step's with `set_side_panel()`); nullptr for none.
+
+---
+
+### panel_shown(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A panel.
+
+**Returns:**
+
+- *bool* — Whether the person sees it now: the shown tab of an open group of the open dock.
+
+---
+
+### subscribe_panels(listener)
+
+**Parameters:**
+
+- **listener** : *std::function&lt; void()&gt;*
+  Called when the panels of the dock come or go, e.g. to name them in the View menu.
+
+**Returns:**
+
+- *int* — A handle for `unsubscribe_panels()`.
+
+---
+
+### request_panels()
+
+Asks the application for the content of the panels of the rail that are in front in the dock and have none yet, by reporting "rail.\&lt;id\&gt;" as a click on its entry did; `tick()` does, and the owner of the shell in its update.
+
+---
+
+### unsubscribe_panels(handle)
+
+**Parameters:**
+
+- **handle** : *int*
+  What `subscribe_panels()` returned.
 
 ---
 
@@ -896,6 +1078,21 @@ Describes the next frame.
 **Returns:**
 
 - *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+## Static Methods
+
+### shortcut_label(shortcut)
+
+**Parameters:**
+
+- **shortcut** : *std::string_view*
+  A shortcut in portable form ("Ctrl+Alt+I").
+
+**Returns:**
+
+- *std::string* — It as people read it here, with the symbols of the keys on macOS.
 
 ---
 
