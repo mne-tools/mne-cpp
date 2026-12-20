@@ -66,7 +66,7 @@ TraceUniforms uniforms_for(const std::optional<TraceSource::Channel>& channel, b
     u.view_height = static_cast<float>(view.view_height());
     u.channel_y_center = yCenter;
     u.channel_y_range = hidden ? 0.f : yRange;
-    u.amplitude_max = style.z_score ? 4.f : (channel ? channel->amplitude_max : 0.f);
+    u.amplitude_max = (style.z_score ? 4.f : (channel ? channel->amplitude_max : 0.f)) / static_cast<float>(view.amplitude_gain());
     u.show_clipping = (style.show_clipping && !bad && !style.z_score) ? 1.f : 0.f;
     return u;
 }
@@ -453,7 +453,7 @@ void mne::viz::draw_trace_figure(Canvas& canvas, const TextMetrics& metrics, con
 
         // Z-score: (y - mean) / std, with ±4 std filling the row like the GPU path
         float offset = 0.f;
-        float amplitudeMax = channel->amplitude_max;
+        float amplitudeMax = channel->amplitude_max / static_cast<float>(view.amplitude_gain());
         if (style.z_score) {
             double sum = 0.0;
             double sumSq = 0.0;
@@ -465,7 +465,7 @@ void mne::viz::draw_trace_figure(Canvas& canvas, const TextMetrics& metrics, con
             const double mean = sum / n;
             const double var = sumSq / n - mean * mean;
             offset = static_cast<float>(mean);
-            amplitudeMax = 4.f * (var > 0.0 ? static_cast<float>(std::sqrt(var)) : 1.f);
+            amplitudeMax = 4.f * (var > 0.0 ? static_cast<float>(std::sqrt(var)) : 1.f) / static_cast<float>(view.amplitude_gain());
         }
 
         const Pen normalPen{channel->bad ? TraceStyle::bad_color() : channel->color, 1.2};

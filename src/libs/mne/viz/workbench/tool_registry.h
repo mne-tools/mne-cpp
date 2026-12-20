@@ -32,6 +32,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -133,6 +134,46 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] virtual bool tool_option_applies(const std::string& tool, const std::string& key) const;
+
+    //=========================================================================================================
+    /**
+     * A button of the tool's options pressed, or a step of a number of them, in this view, the focused one.
+     *
+     * @param[in] tool      The tool id.
+     * @param[in] action    The key of the option; "<key>:dec" or "<key>:inc" for the − and + of a number, e.g.
+     *                      "rows:inc" for one step more channels of the Zoom tool.
+     *
+     * @return Whether the view did it; else the options form takes the press as it is (its listeners, or a number
+     *         stepped by its step).
+     *
+     * @since 3.0.0
+     */
+    virtual bool tool_action(const std::string& tool, const std::string& action);
+
+    //=========================================================================================================
+    /**
+     * An option of the tool was set to a value (by the context bar, ui.tool.options or ui.controls.set) while this
+     * view has the focus; a view whose state the option shows, e.g. the channels per page of the Zoom tool, takes it.
+     *
+     * @param[in] tool      The tool id.
+     * @param[in] key       The option.
+     * @param[in] options   The options, with the new value.
+     *
+     * @since 3.0.0
+     */
+    virtual void tool_option_changed(const std::string& tool, const std::string& key, SettingsForm& options);
+
+    //=========================================================================================================
+    /**
+     * Writes what the options of the tool show of this view, the focused one, e.g. the time and channels it shows
+     * for the Zoom tool; called whenever the view or the focus changes.
+     *
+     * @param[in] tool      The tool id.
+     * @param[in] options   The options.
+     *
+     * @since 3.0.0
+     */
+    virtual void sync_tool_options(const std::string& tool, SettingsForm& options) const;
 
     //=========================================================================================================
     /**
@@ -254,6 +295,18 @@ public:
      */
     [[nodiscard]] std::string tool_for_key(char32_t key) const;
 
+    /** Called with the tool, the option and its value (none for a button) when an option of a tool changes. */
+    using OptionHandler = std::function<void(const std::string& tool, const std::string& key, const std::optional<SettingValue>& value)>;
+
+    //=========================================================================================================
+    /**
+     * @param[in] handler   Called when an option of a tool changes or one of its buttons is pressed, e.g. by the
+     *                      shell, which hands it to the focused view.
+     *
+     * @since 3.0.0
+     */
+    void set_option_handler(OptionHandler handler);
+
     //=========================================================================================================
     /**
      * @param[in] listener  Called when the active tool, the tools or an option change.
@@ -274,6 +327,7 @@ private:
     std::map<std::string, std::unique_ptr<SettingsForm>> m_options;
     std::map<std::string, std::string> m_shown; // slot -> tool
     std::map<int, Listener> m_listeners;
+    OptionHandler m_optionHandler;
     std::string m_active;
     int m_nextListener = 1;
 };

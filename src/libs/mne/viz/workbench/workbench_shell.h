@@ -1137,6 +1137,7 @@ private:
     std::map<std::string, std::pair<ToolTarget*, std::uint64_t>> m_toolsGiven; /**< The view of each tile and the revision of the tools it has. */
     std::vector<ToolReadout> m_readout;                                        /**< What the context bar shows the active tool read. */
     std::string m_readoutTile;                                                 /**< The tile it was read from. */
+    bool m_routingToolOption = false;                                          /**< An option goes to the focused view, or comes from it: not back again. */
     std::string m_toolReason;                                                  /**< Why the active tool does not work in the focused view; empty if it does. */
     PopupMenu m_menu;                                                          /**< The flyout of a tool slot or the choices of a tool option. */
     std::string m_menuOwner;                                                   /**< "flyout" or the option ("<tool>/<key>") whose choices it lists. */

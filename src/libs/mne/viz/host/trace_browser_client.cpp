@@ -23,10 +23,12 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
 #include <limits>
 #include <map>
+#include <string>
 #include <utility>
 
 //=============================================================================================================
@@ -61,6 +63,15 @@ Font font_of(double pixel_size, bool bold = false)
     font.pixel_size = pixel_size;
     font.bold = bold;
     return font;
+}
+
+/** @return The type of a channel as the label column shows it: "grad", "mag", "eeg", "eog", "stim". */
+std::string short_type(const std::string& type_label)
+{
+    const std::size_t space = type_label.rfind(' ');
+    std::string type = space == std::string::npos ? type_label : type_label.substr(space + 1);
+    std::ranges::transform(type, type.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return type;
 }
 
 Color with_alpha(Color color, std::uint8_t alpha)
@@ -388,6 +399,12 @@ void TraceBrowserClient::data_changed()
     ++m_dataRevision;
     refresh_rows();
     m_trace.data_changed();
+    // Other channels: the column fits their names, the rows their number
+    if (m_labelWidth <= 0.0 && std::abs(fitting_label_width() - m_metrics.label_width) > 0.5) {
+        relayout();
+    } else if (m_rowsPerPage == 0 && m_fitRows == 0 && !m_callbacks.rows_requested) {
+        apply_rows();
+    }
 }
 
 //=============================================================================================================
@@ -438,6 +455,8 @@ void TraceBrowserClient::set_metrics(const TraceBrowserMetrics& metrics)
 
 void TraceBrowserClient::relayout()
 {
+    // The channel column as dragged, else as wide as the longest name needs
+    m_metrics.label_width = m_labelWidth > 0.0 ? m_labelWidth : fitting_label_width();
     m_layout = TraceBrowserLayout::compute(m_size.width, m_size.height, m_metrics, m_overviewVisible);
     RenderSurfaceSize traces;
     traces.width = static_cast<int>(m_layout.traces.width);
@@ -448,6 +467,41 @@ void TraceBrowserClient::relayout()
     m_trace.resize(traces);
     geometry_changed();
     apply_window();
+    // As many rows as fit, until a zoom chose a number
+    if (m_rowsPerPage == 0 && m_fitRows == 0 && !m_callbacks.rows_requested) {
+        apply_rows();
+    }
+}
+
+//=============================================================================================================
+
+double TraceBrowserClient::fitting_label_width() const
+{
+    if (m_textMetrics == nullptr || m_order.source() == nullptr || m_order.channel_count() == 0) {
+        return 96.0;
+    }
+    if (m_labelFitRevision != m_dataRevision) {
+        // The name in the font of a normal row, the colour strip and a margin on both sides
+        const Font name = font_of(12.5, true);
+        double widest = 0.0;
+        for (int row = 0; row < m_order.channel_count(); ++row) {
+            if (const std::optional<TraceSource::Channel> info = m_order.channel(row)) {
+                widest = std::max(widest, m_textMetrics->advance(name, info->name));
+            }
+        }
+        m_labelFit = std::clamp(std::ceil(kStripWidth + 4.0 + widest + 10.0), 64.0, 200.0);
+        m_labelFitRevision = m_dataRevision;
+    }
+    return m_labelFit;
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_label_width(double width)
+{
+    m_labelWidth = width > 0.0 ? std::clamp(width, 48.0, 400.0) : 0.0;
+    relayout();
+    overlay_changed();
 }
 
 //=============================================================================================================
@@ -982,6 +1036,11 @@ void TraceBrowserClient::set_text_metrics(const TextMetrics* metrics)
 {
     m_textMetrics = metrics ? metrics : &m_approximateMetrics;
     m_trace.set_text_metrics(metrics);
+    // The channel column fits the names in the fonts measured now
+    m_labelFitRevision = ~std::uint64_t{0};
+    if (m_size.width > 0) {
+        relayout();
+    }
     update();
 }
 
@@ -998,6 +1057,40 @@ void TraceBrowserClient::resize(const RenderSurfaceSize& size)
 
 bool TraceBrowserClient::handle_pointer(const PointerEvent& event)
 {
+    // The right edge of the channel column: a drag sets its width, a double click fits it to the names again
+    const double edge = m_layout.labels.right();
+    const bool overEdge = std::abs(event.x - edge) <= 3.0 && event.y >= m_layout.header.y && event.y < m_layout.labels.bottom() && m_capture == TraceBrowserPart::None;
+    if (event.type == PointerEvent::Type::Move && m_edgeHover && !overEdge && !m_labelResize) {
+        m_edgeHover = false;
+        if (surface() != nullptr) {
+            surface()->set_cursor(CursorShape::Default);
+        }
+    }
+    if (m_labelResize || (overEdge && !m_labelDrag.active && !m_toolDrag.active)) {
+        if (event.type == PointerEvent::Type::DoubleClick && event.button == MouseButton::Left) {
+            m_labelResize = false;
+            set_label_width(0.0);
+            return true;
+        }
+        if (event.type == PointerEvent::Type::Press && event.button == MouseButton::Left) {
+            m_labelResize = true;
+            return true;
+        }
+        if (event.type == PointerEvent::Type::Move) {
+            m_edgeHover = true;
+            if (surface() != nullptr) {
+                surface()->set_cursor(CursorShape::SizeHorizontal);
+            }
+            if (m_labelResize) {
+                set_label_width(std::max(event.x, 48.0));
+            }
+            return true;
+        }
+        if (event.type == PointerEvent::Type::Release && m_labelResize) {
+            m_labelResize = false;
+            return true;
+        }
+    }
     const bool press = event.type == PointerEvent::Type::Press || event.type == PointerEvent::Type::DoubleClick;
     TraceBrowserPart part = m_capture != TraceBrowserPart::None ? m_capture : m_layout.hit_test(event.x, event.y);
     if (press && m_capture == TraceBrowserPart::None) {
@@ -1390,6 +1483,22 @@ bool TraceBrowserClient::handle_wheel(const WheelEvent& event)
     local.x = std::max(event.x - m_layout.traces.x, 0.0);
     local.y = std::max(event.y - m_layout.traces.y, 0.0);
     const TraceBrowserPart part = m_layout.hit_test(event.x, event.y);
+    // Over the traces and labels the wheel with Alt zooms the amplitude, with Ctrl+Shift the channels at once (Ctrl
+    // alone zooms the time); up is larger
+    const bool overTraces = part == TraceBrowserPart::Traces || part == TraceBrowserPart::Labels;
+    const bool ctrl = has_flag(event.modifiers, Modifier::Ctrl);
+    const double notch = std::abs(event.angle_delta_y) >= std::abs(event.angle_delta_x) ? event.angle_delta_y : event.angle_delta_x;
+    if (overTraces && notch != 0.0 && has_flag(event.modifiers, Modifier::Alt) && !ctrl) {
+        apply_amplitude(m_amplitudeZoom * (notch > 0.0 ? 1.25 : 0.8));
+        tool_changed();
+        return true;
+    }
+    if (overTraces && notch != 0.0 && ctrl && has_flag(event.modifiers, Modifier::Shift) && !butterfly_mode()) {
+        const int rows = std::clamp(view().visible_channel_count() + (notch > 0.0 ? -1 : 1), 1, std::max(m_order.channel_count(), 1));
+        set_rows_per_page(rows);
+        tool_changed();
+        return true;
+    }
     if (m_timeLocked) {
         // Only the vertical wheel over the traces and labels does something: it scrolls channels
         if ((part != TraceBrowserPart::Traces && part != TraceBrowserPart::Labels) || has_flag(event.modifiers, Modifier::Ctrl) || std::abs(event.angle_delta_x) > std::abs(event.angle_delta_y)) {
@@ -1430,6 +1539,23 @@ bool TraceBrowserClient::handle_wheel(const WheelEvent& event)
 
 bool TraceBrowserClient::handle_key(const KeyEvent& event)
 {
+    // Ctrl (Cmd) with = or +, − and 0 zoom in any tool, as in an image editor; the window's View menu has them too
+    if (event.key == Key::Character && (has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta)) &&
+        !has_flag(event.modifiers, Modifier::Alt)) {
+        const char32_t c = event.character;
+        if (c == U'=' || c == U'+') {
+            zoom_time(0.5);
+            return true;
+        }
+        if (c == U'-' || c == U'_') {
+            zoom_time(2.0);
+            return true;
+        }
+        if (c == U'0') {
+            zoom_fit();
+            return true;
+        }
+    }
     if (key_tool(event)) {
         return true;
     }
@@ -1755,8 +1881,8 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
     // A lane too low for name, type and level bar shows the name alone, over a thin level bar; the colour strip and
     // the tooltip still tell the type
     const bool compact = lane < 30.0;
-    const Font nameFont = compact ? font_of(std::clamp(lane * 0.6, 8.0, 11.5), true) : font_of(std::clamp(lane * 0.29, 9.5, 14.5), true);
-    const Font typeFont = font_of(std::clamp(lane * 0.2, 8.0, 11.5));
+    const Font nameFont = compact ? font_of(std::clamp(lane * 0.6, 8.0, 11.5), true) : font_of(std::clamp(lane * 0.29, 9.5, 12.5), true);
+    const Font typeFont = font_of(std::clamp(lane * 0.2, 8.0, 10.0));
     const bool reordering = m_labelDrag.active && m_labelDrag.activated && m_labelDrag.reorder;
 
     for (int i = 0; i < rows; ++i) {
@@ -1777,36 +1903,36 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
         }
         canvas.fill_rect({labels.x, top, kStripWidth, lane}, Brush::solid(info->color));
 
-        if (info->bad) {
-            const Rect badge{labels.right() - kBadBadgeWidth - 2.0, top + 2.0, kBadBadgeWidth, kBadBadgeHeight};
-            canvas.fill_rect(badge, Brush::solid({210, 30, 30}));
-            text(canvas, badge, Align::Center, "BAD", font_of(8.0, true), Color::white());
+        // The BAD badge where the column has room for it beside the name; else the red name and row say it
+        const double textLeft = labels.x + kStripWidth + 4.0;
+        const bool badge = info->bad && m_textMetrics != nullptr && labels.right() - textLeft - m_textMetrics->advance(nameFont, info->name) >= kBadBadgeWidth + 8.0;
+        if (badge) {
+            const Rect box{labels.right() - kBadBadgeWidth - 2.0, top + 2.0, kBadBadgeWidth, kBadBadgeHeight};
+            canvas.fill_rect(box, Brush::solid({210, 30, 30}));
+            text(canvas, box, Align::Center, "BAD", font_of(8.0, true), Color::white());
         }
 
         // Name, elided before the badge
-        const double gap = info->bad ? kBadBadgeWidth + 4.0 : 4.0;
+        const double gap = badge ? kBadBadgeWidth + 4.0 : 4.0;
         const Rect nameBox{labels.x + kStripWidth + 4.0, top + 1.0, labels.width - kStripWidth - gap - 4.0, compact ? lane - 4.0 : lane * 0.48};
         text(canvas, nameBox, Align::Left | Align::VCenter, elided(*m_textMetrics, nameFont, info->name, nameBox.width), nameFont,
              info->bad ? Color{180, 20, 20} : m_colors.text);
 
+        // Below the name, on one line: the short type ("grad", "mag", "eeg"; "deriv" for a derived channel) and the RMS
+        // level of the visible window as a bar after it. A low lane shows the name over a thin level bar alone
+        double barLeft = textLeft;
         if (!compact) {
-            // Status line: type, bad and derived
-            std::string status = info->type_label;
-            if (info->bad) {
-                status += ", bad";
-            }
-            if (m_order.is_virtual(row)) {
-                status += ", deriv";
-            }
-            text(canvas, {labels.x + kStripWidth + 4.0, top + lane * 0.5, labels.width - kStripWidth - 8.0, lane * 0.28}, Align::Left | Align::VCenter,
-                 status, typeFont, info->bad ? Color{190, 60, 60} : m_colors.muted_text);
+            std::string type = m_order.is_virtual(row) ? std::string("deriv") : short_type(info->type_label);
+            const double lineY = top + lane * 0.52;
+            const double lineH = std::min(lane * 0.36, 16.0);
+            const double typeWidth = m_textMetrics != nullptr ? m_textMetrics->advance(typeFont, type) + 1.0 : 0.0;
+            text(canvas, {textLeft, lineY, typeWidth, lineH}, Align::Left | Align::VCenter, type, typeFont, info->bad ? Color{190, 60, 60} : m_colors.muted_text);
+            barLeft = textLeft + typeWidth + 5.0;
         }
-
-        // RMS level bar of the visible window
         const float rms = firstSample < lastSample ? m_order.rms(row, firstSample, lastSample) : 0.f;
         const double level = info->amplitude_max > 0.f ? std::clamp(static_cast<double>(rms) / info->amplitude_max, 0.0, 1.0) : 0.0;
-        const Rect bar = compact ? Rect{labels.x + kStripWidth + 4.0, top + lane - 3.0, labels.width - kStripWidth - 8.0, 2.0}
-                                 : Rect{labels.x + kStripWidth + 4.0, top + lane * 0.8, labels.width - kStripWidth - 8.0, std::max(2.0, lane * 0.14)};
+        const Rect bar = compact ? Rect{textLeft, top + lane - 3.0, labels.right() - 4.0 - textLeft, 2.0}
+                                 : Rect{barLeft, top + lane * 0.52 + std::min(lane * 0.36, 16.0) / 2.0 - 1.5, std::max(0.0, labels.right() - 6.0 - barLeft), 3.0};
         canvas.fill_rect(bar, Brush::solid(m_colors.level_track));
         if (level > 0.0) {
             Color color = level < 0.5 ? Color{50, 180, 80} : level < 0.85 ? Color{220, 160, 30}

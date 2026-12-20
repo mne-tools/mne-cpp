@@ -78,7 +78,7 @@ constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
                                 "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel", "ui.layout.tabs", "ui.layout.columns", "ui.layout.rows",
                                 "ui.layout.grid", "ui.layout.float", "ui.layout.dock", "ui.layout.move", "ui.layout.next", "ui.layout.previous", "ui.tool.list",
-                                "ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply"};
+                                "ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply", "view.zoom_in", "view.zoom_out", "view.zoom_fit"};
 
 /** The cycle through the views: Control-Tab on macOS, where Command-Tab switches applications, Ctrl+Tab elsewhere. */
 #if defined(__APPLE__)
@@ -1090,6 +1090,45 @@ void WindowEndpoint::register_commands()
             .effects = EffectConfigure,
             .handler = [this, step](const JSONObject&) -> CommandOutcome {
                 return on_window([this, step]() -> CommandOutcome { return JSONValue(JSONObject{{"tile", m_window.window_layout().shell().workspace().cycle_focus(step)}}); });
+            },
+        });
+    }
+    // Zoom In, Zoom Out and Fit of the focused view in any tool, as in an image editor
+    for (const auto& [id, label, shortcut, action, description] :
+         {std::tuple{"view.zoom_in", "Zoom In", "Ctrl+=", "in", "Zooms the focused view in: half the time of traces, about the middle."},
+          std::tuple{"view.zoom_out", "Zoom Out", "Ctrl+-", "out", "Zooms the focused view out: twice the time of traces, about the middle."},
+          std::tuple{"view.zoom_fit", "Fit", "Ctrl+0", "fit", "Shows the focused view as it first was: for traces their first time, as many channels as fit and the amplitudes of "
+                                                              "their scales."}}) {
+        entries.push_back(CommandEntry{
+            .id = id,
+            .label = label,
+            .group = "View",
+            .menu_path = std::string("View/") + label,
+            .default_shortcut = shortcut,
+            .description = std::string(description) + " Back of the Zoom tool returns; ui.tool.apply with the Zoom tool sets the time, channels and amplitude.",
+            .kind = CommandKind::Instant,
+            .params = object_schema(JSONObject()),
+            .result = result_schema("{\"tile\", \"view\"}"),
+            .ui_hints = JSONObject{{"palette", true}},
+            .effects = EffectConfigure,
+            .examples = {JSONObject()},
+            .handler = [this, action](const JSONObject&) -> CommandOutcome {
+                return on_window([this, action]() -> CommandOutcome {
+                    WorkbenchShell& shell = m_window.window_layout().shell();
+                    const std::string focused = shell.workspace().layout().focused_tile();
+                    const WorkbenchTile* tile = shell.workspace().tile(focused);
+                    if (tile == nullptr || tile->tools == nullptr || !tile->tools->tool_action("zoom", action)) {
+                        return std::unexpected(CommandError{"not_zoomable", std::format("{} does not zoom this way", tile != nullptr ? tile->title : std::string("No view")),
+                                                            "focus a view of traces (ui.tiles.show); the wheel zooms the 3-D views"});
+                    }
+                    JSONObject result{{"tile", focused}};
+                    for (const ToolReadout& value : tile->tools->tool_readout()) {
+                        if (value.label == "View") {
+                            result.insert("view", value.value);
+                        }
+                    }
+                    return JSONValue(result);
+                });
             },
         });
     }

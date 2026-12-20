@@ -226,7 +226,8 @@ public:
         std::function<void()> detrend_cycle_requested;                                              /**< Key D: the host cycles the detrending of its source. */
         std::function<void(int)> trace_double_clicked;                                              /**< A double click on the trace of a row, e.g. to freeze a real-time view; if set, it replaces channel_bad_toggled for such clicks. */
         std::function<void(int first, int count)> view_requested;                                   /**< The Zoom tool asks to show the samples [first, first + count); without it the browser shows them itself. @since 3.0.0 */
-        std::function<void(double factor)> amplitude_zoom_requested;                                /**< The Zoom tool asks to show the amplitudes @p factor times as large; without it a box zooms into time only. @since 3.0.0 */
+        std::function<void(double factor)> amplitude_zoom_requested;                                /**< A zoom asks to show the amplitudes @p factor times as large, e.g. by smaller scales of the host; without it the browser draws them larger itself (TraceView::set_amplitude_gain()). @since 3.0.0 */
+        std::function<void(int rows)> rows_requested;                                               /**< A zoom asks to show @p rows channels at once; without it the browser shows them itself. @since 3.0.0 */
         std::function<void(const std::string& tool, int first, int last, int row)> tool_span_drawn; /**< A span drawn with the Annotate or Mark bad tool: first and last absolute sample, the row it was drawn on. @since 3.0.0 */
         std::function<void(const std::string& tool, int sample, int row)> tool_clicked;             /**< A click with the Event tool (add an event) or the Probe tool (the topography at that time), and the row; -1 between rows. @since 3.0.0 */
         std::function<void(int index, int sample)> event_moved;                                     /**< The Event tool moved the event @p index of set_events() to @p sample. @since 3.0.0 */
@@ -1073,7 +1074,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Does what a person does with a tool, in seconds from the first file sample: "zoom" {t0, t1} or {back}, "span"
+     * Does what a person does with a tool, in seconds from the first file sample: "zoom" {t0, t1}, {rows, amplitude}, {in}, {out}, {fit} or {back}, "span"
      * {t0, t1, action} or {clear}, "measure" {t0, t1, channel}, "probe" {t, channel}, "annotate" {t0, t1}, "bad" {channel} or
      * {t0, t1}, "event" {t}, {index, t} or {index, remove}.
      *
@@ -1098,8 +1099,97 @@ public:
     /** @return What the Measure tool reads between its cursors; none without them. @since 3.0.0 */
     [[nodiscard]] std::optional<TraceMeasurement> measurement() const;
 
-    /** Returns to the window before the last zoom of the Zoom tool. @return Whether there was one. @since 3.0.0 */
+    /** Returns to the view before the last zoom: its time, channels and amplitude. @return Whether there was one. @since 3.0.0 */
     bool zoom_back();
+
+    //=========================================================================================================
+    /**
+     * Zooms the time axis about the middle of the window (or a sample), as Ctrl+= and Ctrl+− do: @p factor 0.5 shows
+     * half the time, 2 twice the time; Back returns.
+     *
+     * @param[in] factor    Factor of the time shown.
+     * @param[in] center    Absolute sample that stays in place; none for the middle of the window.
+     *
+     * @since 3.0.0
+     */
+    void zoom_time(double factor, std::optional<int> center = std::nullopt);
+
+    //=========================================================================================================
+    /**
+     * Shows fewer (@p steps below 0, larger rows) or more channels at once, one step of 1, 2, 3, 4, 5, 6, 8, 10, 12,
+     * 15, 20, 25, 30, 40, 50, 60, 80, 100 ... per step; Back returns.
+     *
+     * @param[in] steps     Steps on that scale.
+     *
+     * @since 3.0.0
+     */
+    void zoom_rows(int steps);
+
+    //=========================================================================================================
+    /**
+     * Draws the amplitudes larger (@p steps above 0) or smaller, twice or half per step; Back returns.
+     *
+     * @param[in] steps     Doublings.
+     *
+     * @since 3.0.0
+     */
+    void zoom_amplitude(int steps);
+
+    //=========================================================================================================
+    /**
+     * The view as it first was, as Ctrl+0 does: the time of set_fit_view() from the start of the window, the
+     * channels per page of set_fit_view() (or as many as fit at about 28 units each) and the amplitudes of the
+     * scales; Back returns.
+     *
+     * @since 3.0.0
+     */
+    void zoom_fit();
+
+    //=========================================================================================================
+    /**
+     * @param[in] seconds   The time zoom_fit() shows; 10 s by default, as MNE-Python's browser.
+     * @param[in] rows      The channels it shows at once; 0 (the default) for as many as fit at about 28 units a row,
+     *                      which the browser keeps when it is resized until a zoom chooses a number.
+     *
+     * @since 3.0.0
+     */
+    void set_fit_view(double seconds, int rows = 0);
+
+    //=========================================================================================================
+    /**
+     * @param[in] rows  Channels shown at once; 0 for as many as fit (see set_fit_view()).
+     *
+     * @since 3.0.0
+     */
+    void set_rows_per_page(int rows);
+
+    /** @return How the view is zoomed, e.g. "10 s · 20 channels · ×2 amplitude". @since 3.0.0 */
+    [[nodiscard]] std::string zoom_summary() const;
+
+    /** @return The amplitude zoom since the scales: 2 for amplitudes drawn twice as large. @since 3.0.0 */
+    [[nodiscard]] double amplitude_zoom() const noexcept
+    {
+        return m_amplitudeZoom;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] width     Width of the channel column; 0 (the default) to fit the longest channel name. A drag on
+     *                      the column's right edge sets it, a double click there fits it again.
+     *
+     * @since 3.0.0
+     */
+    void set_label_width(double width);
+
+    /** @return The width of the channel column now. @since 3.0.0 */
+    [[nodiscard]] double label_width() const noexcept
+    {
+        return m_layout.labels.width;
+    }
+
+    bool tool_action(const std::string& tool, const std::string& action) override;
+    void tool_option_changed(const std::string& tool, const std::string& key, SettingsForm& options) override;
+    void sync_tool_options(const std::string& tool, SettingsForm& options) const override;
 
     void attach(RenderSurface* surface) override;
     void set_text_metrics(const TextMetrics* metrics) override;
@@ -1119,18 +1209,28 @@ private:
         bool moved = false;
         Point start;
         Point current;
-        int row = -1;   // the logical channel under the press
-        int edge = 0;   // a span's edge being moved: -1 its start, 1 its end
-        int event = -1; // the event being moved
+        int row = -1;     // the logical channel under the press
+        int edge = 0;     // a span's edge being moved: -1 its start, 1 its end
+        int event = -1;   // the event being moved
+        bool out = false; // Alt held at the press: the Zoom tool zooms out
     };
 
-    /** A window and amplitude to return to with Back. */
+    /** A window, amplitude and channels to return to with Back. */
     struct ZoomStep
     {
         int first = 0;
         int count = 0;
         double amplitude = 1.0;
+        int rows = 0; // 0: as many as fit
+        int first_channel = 0;
     };
+
+    [[nodiscard]] ZoomStep zoom_step() const;
+    void push_zoom();
+    void apply_amplitude(double amplitude);
+    void apply_rows();
+    [[nodiscard]] int fitting_rows() const;
+    [[nodiscard]] double fitting_label_width() const;
 
     bool pointer_tool(const PointerEvent& event);
     bool key_tool(const KeyEvent& event);
@@ -1143,7 +1243,7 @@ private:
     [[nodiscard]] int tool_row_of(const std::string& channel) const;
     [[nodiscard]] TraceSnap tool_snap() const;
     void show_window(int first, int count);
-    void zoom_box(double x0, double x1, double y0, double y1);
+    void zoom_box(double x0, double x1, double y0, double y1, bool out = false);
     void tool_changed();
 
     class ForwardSurface;
@@ -1264,8 +1364,16 @@ private:
     int m_selectedAnnotation = -1;
     int m_selectedEvent = -1;
     std::vector<ZoomStep> m_zoomHistory;
-    double m_amplitudeZoom = 1.0; // Of the amplitude, since the first box zoom
-    bool m_standInShown = false;  // the last frame drew the overview where the source holds no samples
+    double m_amplitudeZoom = 1.0; // Of the amplitude, since the scales
+    double m_fitSeconds = 10.0;   // The time zoom_fit() shows
+    int m_fitRows = 0;            // The channels zoom_fit() shows; 0: as many as fit
+    int m_rowsPerPage = 0;        // The channels shown at once; 0: as many as fit
+    double m_labelWidth = 0.0;    // The channel column as dragged; 0: fit the longest name
+    bool m_labelResize = false;   // The channel column's edge is being dragged
+    bool m_edgeHover = false;     // The pointer is over the channel column's edge
+    mutable double m_labelFit = 96.0;
+    mutable std::uint64_t m_labelFitRevision = ~std::uint64_t{0};
+    bool m_standInShown = false; // the last frame drew the overview where the source holds no samples
 
     // Damage: what changed since the last frame, if every change was tracked
     std::vector<SampleSpan> m_changedSamples;

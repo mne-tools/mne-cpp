@@ -1570,6 +1570,22 @@
             }
         },
         {
+            "id": "mne-browse/tool-zoom",
+            "kind": "mne_browse_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "browse.sample.open"},
+                    {"run": "browse.view", "params": {"start": 40.0, "duration": 10.0}},
+                    {"run": "tool.zoom"},
+                    {"run": "ui.tool.apply", "params": {"tool": "zoom", "params": {"t0": 43.0, "t1": 45.0}}},
+                    {"run": "ui.tool.apply", "params": {"tool": "zoom", "params": {"rows": 6, "amplitude": 2.0}}},
+                    {"wait_s": 1}
+                ]
+            }
+        },
+        {
             "id": "mne-browse/tool-measure",
             "kind": "mne_browse_window",
             "size": [1440, 900],

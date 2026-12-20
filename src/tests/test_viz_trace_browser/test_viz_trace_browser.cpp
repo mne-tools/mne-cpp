@@ -356,6 +356,7 @@ void test_client_mapping()
     fill_buffer(buffer, 8);
     TraceBrowserClient client;
     client.set_source(&buffer);
+    client.set_label_width(120.0);
     client.set_sfreq(1000.0);
     client.set_window_seconds(2.0);
     client.resize(surface_size(800, 600));
@@ -403,10 +404,11 @@ void test_client_pointer()
     fill_buffer(buffer, 8);
     TraceBrowserClient client;
     client.set_source(&buffer);
+    client.set_label_width(120.0);
     client.set_sfreq(1000.0);
     client.set_window_seconds(2.0);
     client.resize(surface_size(800, 600));
-    client.view().set_visible_channel_count(4);
+    client.set_rows_per_page(4);
 
     int clicked = -1;
     std::vector<std::pair<int, bool>> badToggles;
@@ -574,10 +576,11 @@ void test_client_frame()
     fill_buffer(buffer, 6);
     TraceBrowserClient client;
     client.set_source(&buffer);
+    client.set_label_width(120.0);
     client.set_sfreq(1000.0);
     client.set_window_seconds(2.0);
     client.set_file_bounds(0, 4999);
-    client.view().set_visible_channel_count(6);
+    client.set_rows_per_page(6);
     client.view().set_scroll_sample(500.0);
     client.set_events({{900, 1, Color{220, 0, 0}, "1"}, {1700, 2, Color{0, 140, 0}, "2"}});
     client.set_annotations({{1100, 1300, Color{0, 90, 200}, "blink"}});
@@ -1117,16 +1120,19 @@ void test_client_tools()
     CHECK(tools.options("zoom")->is_enabled("back"));
     CHECK(client.zoom_back() && std::abs(client.visible_sample_count() - before) <= 2 && amplitudes.size() == 2 && near(amplitudes[0] * amplitudes[1], 1.0, 1e-12));
     CHECK(!tools.options("zoom")->is_enabled("back"));
-    // A box over several lanes zooms into time only; a click zooms in about it
+    // A box over several lanes zooms into their time and channels, not the amplitude; a click zooms in about it
     drag(client, x_of(200.0), y_of(1), x_of(600.0), y_of(6));
-    CHECK(amplitudes.size() == 2);
-    CHECK(client.zoom_back());
+    CHECK(amplitudes.size() == 2 && client.view().visible_channel_count() == 6 && client.view().first_visible_channel() == 1);
+    CHECK(client.zoom_back() && client.view().visible_channel_count() == 8 && client.view().first_visible_channel() == 0);
     callbacks.view_requested = [&](int first, int count) {
         windows.emplace_back(first, count);
     };
     client.set_callbacks(callbacks);
-    click(client, x_of(1000.0), y_of(2));
-    CHECK(windows.size() == 1 && std::abs(windows[0].first + windows[0].second / 2 - 1000) <= 2 && std::abs(windows[0].second - before / 2) <= 2);
+    // The sample clicked stays under the pointer
+    const double clickX = x_of(1000.0);
+    const double fraction = (clickX - traces.x) / traces.width;
+    click(client, clickX, y_of(2));
+    CHECK(windows.size() == 1 && std::abs(windows[0].first + fraction * windows[0].second - 1000) <= 2 && std::abs(windows[0].second - before / 2) <= 2);
     callbacks.view_requested = {};
     client.set_callbacks(callbacks);
     client.zoom_back();
@@ -1203,6 +1209,99 @@ void test_client_tools()
 
 //=============================================================================================================
 
+void test_client_zoom()
+{
+    // Zoom out as well as in: the time, the channels at once and the amplitude, each with a way back, and Fit
+    TraceBuffer buffer;
+    fill_buffer(buffer, 30);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(2.0);
+    client.set_file_bounds(0, 4999);
+    client.set_fit_view(2.0);
+    client.resize(surface_size(800, 600));
+    // As many rows as fit at about 28 units, and a channel column as wide as the names need
+    const TraceBrowserLayout layout = client.layout();
+    CHECK(client.view().visible_channel_count() == static_cast<int>(std::lround(layout.traces.height / 28.0)));
+    CHECK(client.label_width() >= 64.0 && client.label_width() < 120.0);
+    const int fit = client.view().visible_channel_count();
+    CHECK(client.zoom_summary() == std::format("2 s \xC2\xB7 {} channels \xC2\xB7 \xC3\x97"
+                                               "1 amplitude",
+                                               fit));
+
+    // Rows: fewer and more on the steps 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20 ...; Back returns
+    client.zoom_rows(-1);
+    CHECK(client.view().visible_channel_count() < fit);
+    client.zoom_rows(+3);
+    CHECK(client.view().visible_channel_count() > fit);
+    CHECK(client.zoom_back() && client.zoom_back() && client.view().visible_channel_count() == fit);
+
+    // Amplitude: twice and half, drawn by the view itself without a host's scales
+    client.zoom_amplitude(1);
+    CHECK(near(client.amplitude_zoom(), 2.0) && near(client.view().amplitude_gain(), 2.0));
+    client.zoom_amplitude(-2);
+    CHECK(near(client.amplitude_zoom(), 0.5) && near(client.view().amplitude_gain(), 0.5));
+
+    // Time: Ctrl+= half, Ctrl+- twice, in any tool; Ctrl+0 fits everything again
+    const int count = client.visible_sample_count();
+    CHECK(client.handle_key(character(U'=', Modifier::Ctrl)) && std::abs(client.visible_sample_count() - count / 2) <= 2);
+    CHECK(client.handle_key(character(U'-', Modifier::Ctrl)) && client.handle_key(character(U'-', Modifier::Ctrl)));
+    CHECK(std::abs(client.visible_sample_count() - 2 * count) <= 4);
+    client.set_rows_per_page(3);
+    CHECK(client.handle_key(character(U'0', Modifier::Ctrl)));
+    CHECK(std::abs(client.visible_sample_count() - 2000) <= 2 && client.view().visible_channel_count() == fit && near(client.amplitude_zoom(), 1.0) &&
+          near(client.view().amplitude_gain(), 1.0));
+
+    // Alt+click with the Zoom tool zooms out about the click; Alt+drag fits the view into the box
+    ToolRegistry tools;
+    tools.set_tools(trace_tool_descriptions());
+    add_trace_tool_options(tools);
+    tools.activate("zoom");
+    client.set_tool("zoom", tools.options("zoom"));
+    const Rect traces = client.layout().traces;
+    client.handle_pointer(pointer(PointerEvent::Type::Press, traces.center().x, traces.center().y, MouseButton::Left, Modifier::Alt));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, traces.center().x, traces.center().y, MouseButton::Left, Modifier::Alt));
+    CHECK(std::abs(client.visible_sample_count() - 4000) <= 4);
+    client.zoom_back();
+    drag(client, traces.x + traces.width * 0.25, traces.y + 2.0, traces.x + traces.width * 0.75, traces.y + 10.0, Modifier::Alt);
+    CHECK(std::abs(client.visible_sample_count() - 4000) <= 8);
+    client.zoom_fit();
+
+    // The options of the Zoom tool: its buttons and the steps of its channels and amplitude go to the view
+    CHECK(client.tool_action("zoom", "rows:dec") && client.view().visible_channel_count() < fit);
+    CHECK(client.tool_action("zoom", "gain:inc") && near(client.amplitude_zoom(), 2.0));
+    CHECK(client.tool_action("zoom", "fit") && client.view().visible_channel_count() == fit && near(client.amplitude_zoom(), 1.0));
+    CHECK(!client.tool_action("zoom", "nothing"));
+    SettingsForm& options = *tools.options("zoom");
+    client.sync_tool_options("zoom", options);
+    CHECK(options.get<int>("rows") == fit && near(options.get<double>("gain"), 1.0));
+    options.set_value("rows", 5);
+    client.tool_option_changed("zoom", "rows", options);
+    CHECK(client.view().visible_channel_count() == 5);
+    CHECK(client.apply_tool("zoom", mne::JSONObject{{"rows", 0}, {"amplitude", 4.0}}));
+    CHECK(client.view().visible_channel_count() == fit && near(client.amplitude_zoom(), 4.0));
+
+    // The wheel: Alt the amplitude, Ctrl+Shift the channels
+    WheelEvent wheel;
+    wheel.x = traces.center().x;
+    wheel.y = traces.center().y;
+    wheel.angle_delta_y = 120.0;
+    wheel.modifiers = Modifier::Alt;
+    CHECK(client.handle_wheel(wheel) && near(client.amplitude_zoom(), 5.0));
+    wheel.modifiers = Modifier::Ctrl | Modifier::Shift;
+    CHECK(client.handle_wheel(wheel) && client.view().visible_channel_count() == fit - 1);
+
+    // The channel column: a drag on its edge sets its width, a double click fits it again
+    const double fitted = client.label_width();
+    client.handle_pointer(pointer(PointerEvent::Type::Press, fitted, traces.y + 20.0));
+    client.handle_pointer(pointer(PointerEvent::Type::Move, 150.0, traces.y + 20.0));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, 150.0, traces.y + 20.0));
+    CHECK(near(client.label_width(), 150.0) && near(client.layout().traces.x, 150.0));
+    client.handle_pointer(pointer(PointerEvent::Type::DoubleClick, 150.0, traces.y + 20.0));
+    CHECK(near(client.label_width(), fitted));
+}
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -1220,6 +1319,7 @@ int main()
         {"overview_of_the_whole_recording", test_overview_of_the_whole_recording},
         {"trace_measurements", test_trace_measurements},
         {"client_tools", test_client_tools},
+        {"client_zoom", test_client_zoom},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

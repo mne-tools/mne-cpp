@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 
@@ -120,7 +121,9 @@ void TraceBrowserClient::set_tool(const std::string& tool, SettingsForm* options
     const bool changed = tool != m_tool;
     m_tool = tool;
     m_toolOptions = options;
-    m_toolDrag = ToolDrag{};
+    if (changed) {
+        m_toolDrag = ToolDrag{};
+    }
     // What this view has for the tool, e.g. a span, makes its actions available; nothing here disables them, as
     // the other views of the window get the same options
     if (options != nullptr && is(tool, trace_tool::span) && m_span) {
@@ -237,23 +240,283 @@ void TraceBrowserClient::show_window(int first, int count)
 
 //=============================================================================================================
 
-void TraceBrowserClient::zoom_box(double x0, double x1, double y0, double y1)
+void TraceBrowserClient::zoom_box(double x0, double x1, double y0, double y1, bool out)
 {
-    m_zoomHistory.push_back(ZoomStep{first_visible_sample(), visible_sample_count(), m_amplitudeZoom});
-    const int first = tool_sample_at(std::min(x0, x1));
-    const int last = tool_sample_at(std::max(x0, x1));
-    // A box within a channel's lane also zooms into its amplitude: its height fills 90 % of the lane
+    push_zoom();
+    const double width = std::max(std::abs(x1 - x0), 1.0);
     const int rows = std::max(1, butterfly_mode() ? static_cast<int>(m_order.groups().size()) : view().visible_rows());
     const double lane = m_layout.traces.height / rows;
     const double height = std::abs(y1 - y0);
     const bool amplitude = m_toolOptions == nullptr || m_toolOptions->get<bool>("amplitude", true);
-    if (amplitude && m_callbacks.amplitude_zoom_requested && height >= 4.0 && height <= 0.9 * lane) {
-        const double factor = std::clamp(0.9 * lane / height, 1.0, 64.0);
-        m_amplitudeZoom *= factor;
-        m_callbacks.amplitude_zoom_requested(factor);
+    const int top = tool_row_at(std::min(y0, y1));
+    const int bottom = tool_row_at(std::max(y0, y1));
+    const int covered = top >= 0 && bottom >= top ? bottom - top + 1 : 0;
+    if (!out) {
+        // In: the box's time; its channels when it spans several, else the amplitude of its height (90 % of the lane)
+        const int first = tool_sample_at(std::min(x0, x1));
+        const int last = tool_sample_at(std::max(x0, x1));
+        if (covered >= 2) {
+            set_rows_per_page(covered);
+            view().set_first_visible_channel(top);
+        } else if (amplitude && height >= 4.0 && height <= 0.9 * lane) {
+            apply_amplitude(m_amplitudeZoom * std::clamp(0.9 * lane / height, 1.0, 64.0));
+        }
+        show_window(first, last - first);
+    } else {
+        // Out, with Alt: what is shown now fits into the box
+        const double factor = std::max(1.0, m_layout.traces.width / width);
+        const int count = static_cast<int>(std::lround(visible_sample_count() * factor));
+        const int center = tool_sample_at((x0 + x1) / 2.0);
+        if (covered >= 2) {
+            set_rows_per_page(std::min(std::max(1, m_order.channel_count()), static_cast<int>(std::lround(rows * m_layout.traces.height / std::max(height, 1.0)))));
+        } else if (amplitude && height >= 4.0 && height <= 0.9 * lane) {
+            apply_amplitude(m_amplitudeZoom / std::clamp(0.9 * lane / height, 1.0, 64.0));
+        }
+        show_window(center - count / 2, count);
     }
-    show_window(first, last - first);
     tool_changed();
+}
+
+//=============================================================================================================
+
+TraceBrowserClient::ZoomStep TraceBrowserClient::zoom_step() const
+{
+    return ZoomStep{first_visible_sample(), visible_sample_count(), m_amplitudeZoom, m_rowsPerPage, view().first_visible_channel()};
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::push_zoom()
+{
+    m_zoomHistory.push_back(zoom_step());
+    if (m_zoomHistory.size() > 64) {
+        m_zoomHistory.erase(m_zoomHistory.begin());
+    }
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::apply_amplitude(double amplitude)
+{
+    amplitude = std::clamp(amplitude, 1.0 / 64.0, 1024.0);
+    const double factor = amplitude / m_amplitudeZoom;
+    if (std::abs(factor - 1.0) < 1e-12) {
+        return;
+    }
+    m_amplitudeZoom = amplitude;
+    if (m_callbacks.amplitude_zoom_requested) {
+        m_callbacks.amplitude_zoom_requested(factor);
+    } else {
+        view().set_amplitude_gain(view().amplitude_gain() * factor);
+        m_trace.builder().invalidate_overlay();
+        overlay_changed();
+    }
+    update();
+}
+
+//=============================================================================================================
+
+int TraceBrowserClient::fitting_rows() const
+{
+    const int total = m_order.channel_count();
+    if (m_layout.traces.height <= 0.0 || total <= 0) {
+        return 0;
+    }
+    // About 28 units a row, as MNE-Python shows 20 channels in a browser of its usual height
+    return std::clamp(static_cast<int>(std::lround(m_layout.traces.height / 28.0)), 1, total);
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::apply_rows()
+{
+    const int rows = m_rowsPerPage > 0 ? m_rowsPerPage : (m_fitRows > 0 ? m_fitRows : fitting_rows());
+    if (rows <= 0) {
+        return;
+    }
+    if (m_callbacks.rows_requested) {
+        if (view().visible_channel_count() != rows) {
+            m_callbacks.rows_requested(rows);
+        }
+        return;
+    }
+    if (view().set_visible_channel_count(rows)) {
+        view().set_first_visible_channel(view().first_visible_channel());
+        m_trace.builder().geometry().invalidate();
+        overlay_changed();
+        update();
+    }
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_rows_per_page(int rows)
+{
+    m_rowsPerPage = std::max(rows, 0);
+    apply_rows();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_fit_view(double seconds, int rows)
+{
+    m_fitSeconds = seconds > 0.0 ? seconds : 10.0;
+    m_fitRows = std::max(rows, 0);
+    if (m_rowsPerPage == 0 && !m_callbacks.rows_requested) {
+        apply_rows();
+    }
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::zoom_time(double factor, std::optional<int> center)
+{
+    if ((m_timeLocked && !view().frozen()) || factor <= 0.0 || view().sfreq() <= 0.0) {
+        return;
+    }
+    const int first = first_visible_sample();
+    const int count = std::max(visible_sample_count(), 1);
+    const int at = center.value_or(first + count / 2);
+    int wanted = std::max(8, static_cast<int>(std::lround(count * factor)));
+    if (m_fileFirst >= 0 && m_fileLast > m_fileFirst) {
+        wanted = std::min(wanted, m_fileLast - m_fileFirst + 1);
+    }
+    push_zoom();
+    // The sample under the centre stays where it is
+    const double fraction = static_cast<double>(at - first) / count;
+    show_window(at - static_cast<int>(std::lround(fraction * wanted)), wanted);
+    tool_changed();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::zoom_rows(int steps)
+{
+    static constexpr std::array<int, 24> kRows = {1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400};
+    const int total = std::max(m_order.channel_count(), 1);
+    int rows = view().visible_channel_count();
+    for (int i = 0; i < std::abs(steps); ++i) {
+        if (steps > 0) {
+            const auto next = std::ranges::upper_bound(kRows, rows);
+            rows = next != kRows.end() ? *next : rows;
+        } else {
+            const auto next = std::ranges::lower_bound(kRows, rows);
+            rows = next != kRows.begin() ? *std::prev(next) : rows;
+        }
+    }
+    rows = std::clamp(rows, 1, total);
+    if (rows == view().visible_channel_count()) {
+        return;
+    }
+    push_zoom();
+    set_rows_per_page(rows);
+    tool_changed();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::zoom_amplitude(int steps)
+{
+    const double amplitude = std::clamp(m_amplitudeZoom * std::pow(2.0, steps), 1.0 / 64.0, 1024.0);
+    if (amplitude == m_amplitudeZoom) {
+        return;
+    }
+    push_zoom();
+    apply_amplitude(amplitude);
+    tool_changed();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::zoom_fit()
+{
+    push_zoom();
+    if (!(m_timeLocked && !view().frozen()) && view().sfreq() > 0.0) {
+        show_window(first_visible_sample(), static_cast<int>(std::lround(m_fitSeconds * view().sfreq())));
+    }
+    set_rows_per_page(0);
+    if (m_callbacks.rows_requested && m_fitRows > 0) {
+        m_callbacks.rows_requested(m_fitRows);
+    }
+    apply_amplitude(1.0);
+    tool_changed();
+}
+
+//=============================================================================================================
+
+std::string TraceBrowserClient::zoom_summary() const
+{
+    const double seconds = view().sfreq() > 0.0 ? visible_sample_count() / view().sfreq() : 0.0;
+    const std::string rows = butterfly_mode() ? std::string("butterfly") : std::format("{} channels", view().visible_channel_count());
+    // The time as it reads best: 10 s, 2.5 s, 250 ms, 600 s
+    const std::string time = seconds >= 100.0 ? std::format("{:.0f} s", seconds) : seconds >= 1.0 ? std::format("{:.3g} s", seconds)
+                                                                                                  : std::format("{:.3g} ms", seconds * 1000.0);
+    return std::format("{} \xC2\xB7 {} \xC2\xB7 \xC3\x97{:.3g} amplitude", time, rows, m_amplitudeZoom);
+}
+
+//=============================================================================================================
+
+bool TraceBrowserClient::tool_action(const std::string& /*tool*/, const std::string& action)
+{
+    // The zoom of the view, from the Zoom tool's options and from View › Zoom In, Zoom Out and Fit in any tool
+    if (action == "in") {
+        zoom_time(0.5);
+    } else if (action == "out") {
+        zoom_time(2.0);
+    } else if (action == "back") {
+        zoom_back();
+    } else if (action == "fit") {
+        zoom_fit();
+    } else if (action == "rows:dec" || action == "rows:inc") {
+        zoom_rows(action == "rows:inc" ? 1 : -1);
+    } else if (action == "gain:dec" || action == "gain:inc") {
+        zoom_amplitude(action == "gain:inc" ? 1 : -1);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::tool_option_changed(const std::string& tool, const std::string& key, SettingsForm& options)
+{
+    if (!is(tool, trace_tool::zoom)) {
+        return;
+    }
+    if (key == "rows") {
+        const int rows = std::clamp(options.get<int>("rows", view().visible_channel_count()), 1, std::max(m_order.channel_count(), 1));
+        if (rows != view().visible_channel_count()) {
+            push_zoom();
+            set_rows_per_page(rows);
+            tool_changed();
+        }
+    } else if (key == "gain") {
+        const double amplitude = options.get<double>("gain", m_amplitudeZoom);
+        if (amplitude > 0.0 && std::abs(amplitude - m_amplitudeZoom) > 1e-9) {
+            push_zoom();
+            apply_amplitude(amplitude);
+            tool_changed();
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::sync_tool_options(const std::string& tool, SettingsForm& options) const
+{
+    if (!is(tool, trace_tool::zoom)) {
+        return;
+    }
+    if (options.field("rows") != nullptr && options.get<int>("rows") != view().visible_channel_count()) {
+        options.set_value("rows", view().visible_channel_count());
+    }
+    if (options.field("gain") != nullptr && std::abs(options.get<double>("gain") - m_amplitudeZoom) > 1e-9) {
+        options.set_value("gain", m_amplitudeZoom);
+    }
+    if (options.field("back") != nullptr && options.is_enabled("back") != !m_zoomHistory.empty()) {
+        options.set_enabled("back", !m_zoomHistory.empty(), "Nothing zoomed yet");
+    }
 }
 
 //=============================================================================================================
@@ -265,10 +528,14 @@ bool TraceBrowserClient::zoom_back()
     }
     const ZoomStep step = m_zoomHistory.back();
     m_zoomHistory.pop_back();
-    if (step.amplitude != m_amplitudeZoom && m_callbacks.amplitude_zoom_requested) {
-        m_callbacks.amplitude_zoom_requested(step.amplitude / m_amplitudeZoom);
+    apply_amplitude(step.amplitude);
+    if (step.rows != m_rowsPerPage) {
+        set_rows_per_page(step.rows);
+        if (step.rows == 0 && m_callbacks.rows_requested && m_fitRows > 0) {
+            m_callbacks.rows_requested(m_fitRows);
+        }
     }
-    m_amplitudeZoom = step.amplitude;
+    view().set_first_visible_channel(step.first_channel);
     show_window(step.first, step.count);
     tool_changed();
     return true;
@@ -347,6 +614,7 @@ bool TraceBrowserClient::pointer_tool(const PointerEvent& event)
         m_toolDrag.start = p;
         m_toolDrag.current = p;
         m_toolDrag.row = tool_row_at(p.y);
+        m_toolDrag.out = has_flag(event.modifiers, Modifier::Alt);
         if (is(m_tool, trace_tool::span) && m_span) {
             if (std::abs(p.x - tool_x_of(m_span->first)) <= kEdgeGrab) {
                 m_toolDrag.edge = -1;
@@ -405,15 +673,12 @@ bool TraceBrowserClient::pointer_tool(const PointerEvent& event)
     const int from = std::min(tool_sample_at(drag.start.x), at);
     const int to = std::max(tool_sample_at(drag.start.x), at);
     if (is(m_tool, trace_tool::zoom)) {
+        const bool out = drag.out || has_flag(event.modifiers, Modifier::Alt);
         if (drag.moved && std::abs(p.x - drag.start.x) > kToolDrag) {
-            zoom_box(drag.start.x, p.x, drag.start.y, p.y);
+            zoom_box(drag.start.x, p.x, drag.start.y, p.y, out);
         } else {
             // A click zooms in twice about the sample, Alt+click out
-            const double factor = has_flag(event.modifiers, Modifier::Alt) ? 2.0 : 0.5;
-            const int count = std::max(8, static_cast<int>(std::lround(visible_sample_count() * factor)));
-            m_zoomHistory.push_back(ZoomStep{first_visible_sample(), visible_sample_count(), m_amplitudeZoom});
-            show_window(at - count / 2, count);
-            tool_changed();
+            zoom_time(out ? 2.0 : 0.5, at);
         }
     } else if (is(m_tool, trace_tool::span)) {
         if (m_span && m_span->first > m_span->second) {
@@ -523,11 +788,8 @@ std::vector<ToolReadout> TraceBrowserClient::tool_readout() const
     };
     if (is(m_tool, trace_tool::navigate) || is(m_tool, trace_tool::zoom)) {
         const int first = first_visible_sample();
+        readout.push_back(ToolReadout{"View", zoom_summary(), "The time, the channels at once and the amplitude against the scales: Fit (Ctrl+0) shows the view as it first was"});
         readout.push_back(ToolReadout{"Shown", std::format("{:.2f}\xE2\x80\x93{:.2f} s", tool_time_of(first), tool_time_of(first + visible_sample_count())), "The time window"});
-        readout.push_back(ToolReadout{"Length", format_trace_duration(static_cast<double>(visible_sample_count()) / view().sfreq()), ""});
-        if (is(m_tool, trace_tool::zoom)) {
-            readout.push_back(ToolReadout{"Amplitude", std::format("\xC3\x97{:.3g}", m_amplitudeZoom), "Amplitude zoom of the boxes since the first"});
-        }
     } else if (is(m_tool, trace_tool::span)) {
         if (m_span) {
             const int from = std::min(m_span->first, m_span->second);
@@ -713,16 +975,51 @@ std::expected<JSONValue, std::string> TraceBrowserClient::apply_tool(const std::
     const std::optional<int> t0 = sample_of("t0");
     const std::optional<int> t1 = sample_of("t1");
     if (is(tool, trace_tool::zoom)) {
+        const auto zoomed = [this](std::optional<bool> back = std::nullopt) {
+            JSONObject result{{"first_sample", first_visible_sample()},
+                              {"samples", visible_sample_count()},
+                              {"seconds", view().sfreq() > 0.0 ? visible_sample_count() / view().sfreq() : 0.0},
+                              {"rows", view().visible_channel_count()},
+                              {"amplitude", m_amplitudeZoom},
+                              {"view", zoom_summary()}};
+            if (back) {
+                result.insert("back", *back);
+            }
+            return JSONValue(result);
+        };
         if (params["back"].to_bool(false)) {
-            return JSONValue(JSONObject{{"back", zoom_back()}});
+            return zoomed(zoom_back());
+        }
+        for (const char* action : {"fit", "in", "out"}) {
+            if (params[action].to_bool(false)) {
+                (void)tool_action(tool, action);
+                return zoomed();
+            }
+        }
+        const bool rows = params["rows"].is_number();
+        const bool amplitude = params["amplitude"].is_number();
+        if (rows || amplitude) {
+            push_zoom();
+            if (rows) {
+                set_rows_per_page(std::clamp(static_cast<int>(params["rows"].to_integer()), 0, std::max(m_order.channel_count(), 1)));
+            }
+            if (amplitude && params["amplitude"].to_double() > 0.0) {
+                apply_amplitude(params["amplitude"].to_double());
+            }
+            tool_changed();
+            if (!t0 && !t1) {
+                return zoomed();
+            }
         }
         if (!t0 || !t1 || *t1 <= *t0) {
-            return std::unexpected("needs t0 < t1 in seconds, or back");
+            return std::unexpected("needs t0 < t1 in seconds; or rows (0: as many as fit) and amplitude (×); or in, out, fit or back");
         }
-        m_zoomHistory.push_back(ZoomStep{first_visible_sample(), visible_sample_count(), m_amplitudeZoom});
+        if (!rows && !amplitude) {
+            push_zoom();
+        }
         show_window(*t0, *t1 - *t0);
         tool_changed();
-        return JSONValue(JSONObject{{"first_sample", *t0}, {"samples", *t1 - *t0}});
+        return zoomed();
     }
     if (is(tool, trace_tool::span)) {
         if (params["clear"].to_bool(false)) {

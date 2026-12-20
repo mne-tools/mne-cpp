@@ -221,13 +221,22 @@ share a button, as Annotate and Mark bad do.
 | Tool | Key | What it does |
 |---|---|---|
 | **Navigate** | `V` | Drags the traces through time, the wheel scrolls and zooms as described above; a click on a channel name marks it bad or good |
-| **Zoom** | `Z` | A box dragged over the traces zooms into its time span and amplitude range; a click zooms in, `Alt`+click out; **Back** in the context bar returns to the view before |
+| **Zoom** | `Z` | A box dragged over the traces zooms into its time span and its channels (within one channel, into its amplitude); a click zooms in, `Alt`+click or `Alt`+drag out. The context bar has **−** and **+** (half and twice the time), **Back** (the view before), **Fit** (the view as it first was), **Channels** and **Amplitude** with their − and +, and reads the view, e.g. *10 s · 20 channels · ×2 amplitude* |
 | **Select span** | `S` | A drag selects a time span, its edges adjust it. The context bar acts on it: **Spectrum** (the power spectral density of the span), **Topomap** (the topography of the mean over the span), **Annotate** (an annotation of the span with the label of the Annotate tool), **Save as…** (the span as a raw file, `raw.crop(tmin, tmax).save`) and **Clear** |
 | **Measure** | `M` | Two cursors dragged on one channel: Δt, the amplitude difference ΔA in the unit of the channel (fT/cm, fT, µV), 1/Δt in Hz, the peak-to-peak amplitude and the RMS between them. **Snap to** puts the cursors on the nearest **Peak** or **Zero crossing** of the channel |
 | **Probe** | `I` | The time, channel and value under the pointer in the context bar; a click shows the topography at that time in a tile beside the averages |
 | **Annotate** | `A` | A drag annotates the span with the **Label** of the context bar, starting with `BAD_` while **BAD_** is on (left out of averages and covariances); **Colour** colours it on the screen. A click selects an annotation: its edges resize it, `Delete` removes it |
 | **Mark bad** | `B` | A click on a channel marks it bad or good; a drag across time marks a `BAD_` span |
 | **Event** | `E` | A click adds an event with the **Event id** of the context bar, a drag moves one, `Delete` removes the selected one |
+
+In every tool `Ctrl+=` and `Ctrl+−` (`⌘=`, `⌘−` on macOS) zoom the time in and out, `Ctrl+0` fits (**View › Zoom In**,
+**Zoom Out**, **Fit**), the wheel with `Ctrl` zooms the time, with `Alt` the amplitude and with `Ctrl+Shift` the
+channels at once. The traces show as many channels as fit at about 28 points a row (20 in a window of the usual size,
+as MNE-Python's browser) until a zoom chooses a number. The channel column is as wide as the longest channel name, with
+the short type (*grad*, *mag*, *eeg*) and the level bar on one line below it; drag its right edge to widen it,
+double-click the edge to fit it again.
+
+![The Zoom tool: two seconds of six channels at twice their amplitude, with the zoom in the context bar](/img/manual/auto/mne-browse/tool-zoom.png)
 
 The toggles of the traces that the tool keys had before are on `Shift` with the same letter: `Shift+B` butterfly,
 `Shift+S` scale bars, `Shift+E` events, `Shift+Z` z-scores, `Shift+A` annotations.

@@ -41,13 +41,13 @@ namespace
 {
 
 constexpr double kTopHeight = 56.0;
-constexpr double kRailWidth = 64.0;
+constexpr double kRailWidth = 44.0;
 constexpr double kSideWidth = 308.0;
 constexpr double kInspectorWidth = 328.0;
 constexpr double kStripHeight = 48.0;
 constexpr double kStatusHeight = 28.0;
 constexpr std::int64_t kToolHoldMs = 450; // A press on a tool slot held this long opens its flyout
-constexpr double kToolButton = 44.0;      // A tool slot of the palette
+constexpr double kToolButton = 34.0;      // A tool slot of the palette, and a panel of the rail
 constexpr double kPanelHeader = 48.0;
 constexpr double kSectionHeader = 40.0;
 constexpr double kRowHeight = 30.0;
@@ -112,7 +112,17 @@ Color color_of_hex(std::string_view hex)
 std::string option_number_text(const SettingField& field, double value)
 {
     const int decimals = field.kind == SettingField::Kind::Int ? 0 : std::max(0, field.decimals);
-    return std::format("{}{:.{}f}{}", field.prefix, value, decimals, field.unit.empty() ? std::string() : (field.unit.front() == ' ' ? field.unit : " " + field.unit));
+    // Without the zeros that say nothing: 10 s, 0.5 s, ×2
+    std::string number = std::format("{:.{}f}", value, decimals);
+    if (decimals > 0) {
+        while (number.ends_with('0')) {
+            number.pop_back();
+        }
+        if (number.ends_with('.')) {
+            number.pop_back();
+        }
+    }
+    return field.prefix + number + (field.unit.empty() ? std::string() : (field.unit.front() == ' ' ? field.unit : " " + field.unit));
 }
 
 bool starts_with(std::string_view text, std::string_view prefix)
@@ -362,6 +372,24 @@ WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
         ++m_toolsRevision;
         invalidate("rail");
         invalidate("context");
+    });
+    // An option set or a button pressed acts on the focused view, which shows what it did in the options again
+    m_tools.set_option_handler([this](const std::string& tool, const std::string& key, const std::optional<SettingValue>& value) {
+        if (m_routingToolOption) {
+            return;
+        }
+        ToolTarget* target = tool_target(m_workspace.layout().focused_tile());
+        SettingsForm* options = m_tools.options(tool);
+        if (target == nullptr || options == nullptr) {
+            return;
+        }
+        m_routingToolOption = true;
+        if (value) {
+            target->tool_option_changed(tool, key, *options);
+        } else {
+            (void)target->tool_action(tool, key);
+        }
+        m_routingToolOption = false;
     });
 }
 
@@ -2491,8 +2519,13 @@ void WorkbenchShell::sync_tools()
     }
     std::erase_if(m_toolsGiven, [this](const auto& entry) { return m_workspace.tile(entry.first) == nullptr; });
 
-    // What the context bar shows of the focused view
+    // What the context bar shows of the focused view: its readouts, and in the options what they show of it
     const std::string focused = m_workspace.layout().focused_tile();
+    if (ToolTarget* target = tool_target(focused); target != nullptr && options != nullptr) {
+        m_routingToolOption = true;
+        target->sync_tool_options(active, *options);
+        m_routingToolOption = false;
+    }
     std::string reason = tool_unavailable(focused);
     std::vector<ToolReadout> readout;
     if (reason.empty()) {
@@ -2578,7 +2611,15 @@ void WorkbenchShell::use_tool_option(const std::string& region)
         case SettingField::Kind::Double: {
             const double value = options->get<double>(key);
             if (part == "dec" || part == "inc") {
-                options->set_value(key, value + (part == "inc" ? field->step : -field->step));
+                // The focused view may step on its own scale, e.g. the window of the traces by halves
+                ToolTarget* target = tool_target(m_workspace.layout().focused_tile());
+                m_routingToolOption = true;
+                const bool stepped = target != nullptr && target->tool_action(tool, key + ":" + part);
+                m_routingToolOption = false;
+                if (!stepped) {
+                    options->set_value(key, value + (part == "inc" ? field->step : -field->step));
+                }
+                invalidate("context");
             }
             break;
         }
@@ -2717,7 +2758,7 @@ double WorkbenchShell::draw_tool_options(const ChromePainter& painter, HitRegion
                 break;
             case SettingField::Kind::Int:
             case SettingField::Kind::Double:
-                width = 2.0 * 22.0 + std::max(52.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), option_number_text(field, field.maximum)) + 12.0);
+                width = 2.0 * 22.0 + std::max({44.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), option_number_text(field, field.maximum)) + 12.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), option_number_text(field, field.minimum)) + 12.0});
                 break;
             case SettingField::Kind::Choice:
                 for (const SettingChoice& choice : field.choices) {
@@ -2969,7 +3010,6 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
     canvas.draw_line({r.right() - 0.5, r.y}, {r.right() - 0.5, r.bottom()});
     double top = r.y + 10.0;
     double bottom = r.bottom() - 10.0;
-    const Font caption = t.font(10.5, true);
 
     // The tool palette: a button per slot, showing the tool last used in it
     for (const std::vector<const ToolDescription*>& slot : m_tools.tool_slots()) {
@@ -2986,7 +3026,7 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
         // A tool that does not work in the focused view is dimmed; it can still be chosen
         const bool works = !active || m_toolReason.empty();
         const Color ink = active ? (works ? t.accent_foreground : t.muted_text) : (s.hovered ? t.text : t.muted_text);
-        painter.icon(shown->icon, Rect{cell.center().x - 11.0, cell.center().y - 11.0, 22.0, 22.0}, works ? ink : with_alpha(ink, 140));
+        painter.icon(shown->icon, Rect{cell.center().x - 10.0, cell.center().y - 10.0, 20.0, 20.0}, works ? ink : with_alpha(ink, 140));
         std::string tip = shown->label + (shown->key != 0 ? " (" + utf8_of(shown->key) + ")" : std::string()) + (shown->help.empty() ? std::string() : ": " + shown->help);
         if (active && !m_toolReason.empty()) {
             tip += " \xE2\x80\x94 " + m_toolReason;
@@ -2995,8 +3035,8 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
             // The corner of a slot of several tools opens their flyout, as a held press or the right button does
             canvas.set_pen(Pen::none());
             canvas.set_brush(Brush::solid(active ? t.accent_foreground : t.subtle_text));
-            const std::array<Point, 3> corner{Point{cell.right() - 4.0, cell.bottom() - 10.0}, Point{cell.right() - 4.0, cell.bottom() - 4.0},
-                                              Point{cell.right() - 10.0, cell.bottom() - 4.0}};
+            const std::array<Point, 3> corner{Point{cell.right() - 3.0, cell.bottom() - 8.0}, Point{cell.right() - 3.0, cell.bottom() - 3.0},
+                                              Point{cell.right() - 8.0, cell.bottom() - 3.0}};
             canvas.draw_polygon(corner);
             std::string others;
             for (const ToolDescription* other : slot) {
@@ -3009,18 +3049,20 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
         }
         regions.add(HitRegion{cell, id, tip, true});
         if (slot.size() > 1) {
-            regions.add(HitRegion{Rect{cell.right() - 14.0, cell.bottom() - 14.0, 14.0, 14.0}, "toolflyout." + shown->id, "The tools of this slot: " + shown->label + " and more", false});
+            regions.add(HitRegion{Rect{cell.right() - 11.0, cell.bottom() - 11.0, 11.0, 11.0}, "toolflyout." + shown->id, "The tools of this slot: " + shown->label + " and more", false});
         }
-        top += kToolButton + 4.0;
+        top += kToolButton + 3.0;
     }
     if (!m_tools.empty() && std::ranges::any_of(m_rail, [](const RailEntry& entry) { return !entry.bottom; })) {
         canvas.set_pen(Pen{t.separator, 1.0});
-        canvas.draw_line({r.x + 14.0, top + 3.5}, {r.right() - 14.0, top + 3.5});
+        canvas.draw_line({r.x + 10.0, top + 3.5}, {r.right() - 10.0, top + 3.5});
         top += 10.0;
     }
+    // The panels as icons alone, their names in the tooltips
     for (const RailEntry& entry : m_rail) {
-        const double h = 56.0;
-        const Rect cell = entry.bottom ? Rect{r.x + 6.0, bottom - h, r.width - 12.0, h} : Rect{r.x + 6.0, top, r.width - 12.0, h};
+        const double h = kToolButton;
+        const double x = r.center().x - kToolButton / 2.0;
+        const Rect cell = entry.bottom ? Rect{x, bottom - h, kToolButton, h} : Rect{x, top, kToolButton, h};
         const std::string id = "rail." + entry.id;
         const bool active = entry.id == m_railActive && m_sideTarget > 0.0;
         const ControlState s = control_state(id);
@@ -3031,19 +3073,18 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
         }
         if (active) {
             canvas.set_brush(Brush::solid(t.accent_foreground));
-            canvas.draw_rounded_rect(Rect{r.x + 1.0, cell.y + 14.0, 3.0, cell.height - 28.0}, 1.5, 1.5);
+            canvas.draw_rounded_rect(Rect{r.x + 1.0, cell.y + 9.0, 2.5, cell.height - 18.0}, 1.25, 1.25);
         }
         const Color ink = active ? t.accent_foreground : (s.hovered ? t.text : t.muted_text);
-        painter.icon(entry.icon, Rect{cell.center().x - 10.0, cell.y + 9.0, 20.0, 20.0}, ink);
-        painter.text(Rect{cell.x, cell.y + 32.0, cell.width, 16.0}, entry.label, caption, active ? t.accent_foreground : t.muted_text, Align::Center);
+        painter.icon(entry.icon, Rect{cell.center().x - 10.0, cell.center().y - 10.0, 20.0, 20.0}, ink);
         if (entry.badge > 0) {
             const std::string count = entry.badge > 99 ? "99+" : std::to_string(entry.badge);
-            const double bw = std::max(16.0, painter.text_width(t.font(9.5, true), count) + 8.0);
-            const Rect badge{cell.center().x + 4.0, cell.y + 4.0, bw, 16.0};
+            const double bw = std::max(14.0, painter.text_width(t.font(8.5, true), count) + 6.0);
+            const Rect badge{cell.right() - bw + 2.0, cell.y - 1.0, bw, 14.0};
             canvas.set_pen(Pen{t.chrome, 2.0});
             canvas.set_brush(Brush::solid(t.accent));
-            canvas.draw_rounded_rect(badge, 8.0, 8.0);
-            painter.text(badge, count, t.font(9.5, true), t.accent_text, Align::Center);
+            canvas.draw_rounded_rect(badge, 7.0, 7.0);
+            painter.text(badge, count, t.font(8.5, true), t.accent_text, Align::Center);
         }
         if (s.focused) {
             painter.focus_ring(cell, t.radius_medium + 2.0);

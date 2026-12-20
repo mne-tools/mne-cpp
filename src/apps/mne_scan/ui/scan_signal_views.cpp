@@ -175,6 +175,16 @@ ScanTraceView::ScanTraceView(const Theme& theme, const ScanStreamData& stream)
 , m_stream(stream)
 {
     m_browser.set_time_spacer(1000);
+    // The zoom of the traces sets the rows and the gain of this view, which its header shows
+    RawStreamBrowser::Callbacks callbacks;
+    callbacks.rows_requested = [this](int rows) {
+        set_visible_rows(rows);
+    };
+    callbacks.amplitude_zoom_requested = [this](double factor) {
+        set_gain(m_gain * factor);
+    };
+    m_browser.set_callbacks(std::move(callbacks));
+    m_browser.client().set_fit_view(10.0, m_visible);
 }
 
 //=============================================================================================================
@@ -450,7 +460,7 @@ void ScanTraceView::set_gain(double factor)
 
 void ScanTraceView::set_visible_rows(int rows)
 {
-    m_visible = std::max(4, rows);
+    m_visible = std::max(1, rows);
     if (m_configured) {
         apply_rows();
     }

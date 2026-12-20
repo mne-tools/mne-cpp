@@ -145,7 +145,12 @@ std::optional<Image> mne::viz::render_window_image(RenderSurfaceClient& root, Ti
     // A renderer per screenshot: its texture cache is keyed by the client's resource handles
     SoftwareRenderer renderer;
     renderer.set_fonts(FontLibrary::shared());
-    // The frame first: a client may only know its resources once it built a frame (the order of arguments is unspecified)
+    // The frame first: a client may only know its resources once it built a frame (the order of arguments is unspecified).
+    // The window twice: its first frame gives the tiles their sizes, which what the window shows of them (the readouts
+    // of the context bar) follows in the second
+    if (client == &root) {
+        (void)client->frame(target);
+    }
     const GPUFrame frame = client->frame(target);
     Image image = renderer.render(frame, client->resources());
     // The client goes back to the size its host gave it

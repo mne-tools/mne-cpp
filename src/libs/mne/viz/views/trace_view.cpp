@@ -468,6 +468,18 @@ void TraceView::set_clock_time_format(bool clock)
 
 //=============================================================================================================
 
+bool TraceView::set_amplitude_gain(double gain)
+{
+    gain = std::clamp(gain, 1.0 / 64.0, 1024.0);
+    if (gain == m_amplitudeGain) {
+        return false;
+    }
+    m_amplitudeGain = gain;
+    return true;
+}
+
+//=============================================================================================================
+
 bool TraceView::set_scalebars_visible(bool visible)
 {
     if (visible == m_scalebarsVisible) {
@@ -648,14 +660,14 @@ void TraceView::draw_scalebars(Canvas& canvas, const TextMetrics& metrics, const
     if (m_butterflyMode) {
         for (const TraceSource::Group& group : groups) {
             if (group.amplitude_max > 0.f) {
-                typeScales[group.type_label] = group.amplitude_max;
+                typeScales[group.type_label] = group.amplitude_max / static_cast<float>(m_amplitudeGain);
             }
         }
     } else {
         for (int i = 0; i < lanes; ++i) {
             const std::optional<TraceSource::Channel> channel = m_source->channel(m_firstVisibleChannel + i);
             if (channel && !typeScales.contains(channel->type_label) && channel->amplitude_max > 0.f) {
-                typeScales[channel->type_label] = channel->amplitude_max;
+                typeScales[channel->type_label] = channel->amplitude_max / static_cast<float>(m_amplitudeGain);
             }
         }
     }
@@ -775,7 +787,7 @@ void TraceView::draw_ruler(Canvas& canvas, const TextMetrics& metrics, const Fon
             channel = m_source->channel(0);
         }
         if (channel && channel->amplitude_max > 0.f) {
-            const float yScale = channel->amplitude_max / (laneH * 0.45f);
+            const float yScale = channel->amplitude_max / static_cast<float>(m_amplitudeGain) / (laneH * 0.45f);
             deltaAmp = -static_cast<float>(y1 - y0) * yScale;
             ampUnit = unit_for_type(channel->type_label);
         }

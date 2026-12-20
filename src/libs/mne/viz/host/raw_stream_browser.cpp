@@ -52,7 +52,24 @@ RawStreamBrowser::RawStreamBrowser()
     callbacks.channel_bad_toggled = [this](int channel, bool bad) {
         set_channel_bad(channel, bad);
     };
+    // The zoom of the channel rows and the amplitude goes to the host, which keeps them with its own controls
+    callbacks.rows_requested = [this](int rows) {
+        if (m_callbacks.rows_requested) {
+            m_callbacks.rows_requested(rows);
+        } else {
+            set_zoom(rows);
+        }
+    };
+    callbacks.amplitude_zoom_requested = [this](double factor) {
+        if (m_callbacks.amplitude_zoom_requested) {
+            m_callbacks.amplitude_zoom_requested(factor);
+        } else {
+            m_client.view().set_amplitude_gain(m_client.view().amplitude_gain() * factor);
+            refresh();
+        }
+    };
     m_client.set_callbacks(std::move(callbacks));
+    m_client.set_fit_view(10.0, static_cast<int>(m_zoom));
 
     m_source.set_trigger_callback([this](int count, const SweepTraceSource::TriggerMap& triggers) {
         if (m_callbacks.triggers_detected) {

@@ -69,7 +69,7 @@ enum class TraceBrowserPart
  */
 struct TraceBrowserMetrics
 {
-    double label_width = 120.0;        /**< Width of the label column. */
+    double label_width = 120.0;        /**< Width of the label column; TraceBrowserClient sets it to fit the longest channel name, or as dragged. */
     double ruler_time_height = 28.0;   /**< Height of the ruler's time zone (ticks and labels). */
     double ruler_stim_height = 16.0;   /**< Height of the ruler's stimulus lane (event chips). */
     double scrollbar_thickness = 14.0; /**< Thickness of both scroll bars. */

@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -72,7 +73,8 @@ std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool
 {
     std::vector<ToolDescription> tools{
         ToolDescription{tool_id(trace_tool::navigate), "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Drag the traces through time, the wheel scrolls and zooms; the right button measures with the ruler."},
-        ToolDescription{tool_id(trace_tool::zoom), "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Drag a box to zoom into its time and amplitude; a click zooms in, Alt+click out, Back returns (params: t0, t1 in s; or back)."},
+        ToolDescription{tool_id(trace_tool::zoom), "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Drag a box to zoom into its time and its channels (or, within one channel, its amplitude); a click zooms in, Alt+click or Alt+drag out; "
+                                                                                                           "Ctrl+= and Ctrl+\xE2\x88\x92 zoom in any tool, Ctrl+0 fits, Back returns (params: t0, t1 in s; rows, amplitude; in, out, fit or back)."},
         ToolDescription{tool_id(trace_tool::span), "Select span", Icon::Span, U'S', CursorShape::Crosshair, {}, "Drag a time span for the actions of the context bar; drag its edges to adjust it (params: t0, t1 in s and an action of the context bar; or clear)."},
         ToolDescription{tool_id(trace_tool::measure), "Measure", Icon::Ruler, U'M', CursorShape::Crosshair, "inspect",
                         "Drag between two times on a channel: time and amplitude differences, 1/\xCE\x94t, peak-to-peak and RMS (params: t0, t1 in s, channel)."},
@@ -101,9 +103,42 @@ std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool
 void mne::viz::add_trace_tool_options(ToolRegistry& tools, const TraceSpanActions& actions)
 {
     if (SettingsForm* zoom = tools.options(tool_id(trace_tool::zoom))) {
-        zoom->add(switch_field("amplitude", "Amplitude too", true, "A box zooms into the amplitude of its height as well as into its time"));
-        zoom->add_action("back", "Back");
+        // As in an image editor: out and in, back to the view before, the view as it first was; then the channels
+        // at once and the amplitude, each with its \xE2\x88\x92 and +, which also show where the view stands
+        const auto action = [](std::string key, std::string label, std::string tooltip) {
+            SettingField field;
+            field.key = std::move(key);
+            field.kind = SettingField::Kind::Action;
+            field.label = std::move(label);
+            field.tooltip = std::move(tooltip);
+            return field;
+        };
+        zoom->add(action("out", "\xE2\x88\x92", "Zoom out: twice the time (Ctrl+\xE2\x88\x92, Alt+click)"));
+        zoom->add(action("in", "+", "Zoom in: half the time (Ctrl+=, click)"));
+        zoom->add(action("back", "Back", "The view before the last zoom (Backspace)"));
         zoom->set_enabled("back", false, "Nothing zoomed yet");
+        zoom->add(action("fit", "Fit", "The view as it first was: its time, as many channels as fit and the amplitude of the scales (Ctrl+0)"));
+        SettingField rows;
+        rows.key = "rows";
+        rows.kind = SettingField::Kind::Int;
+        rows.label = "Channels";
+        rows.tooltip = "Channels shown at once: \xE2\x88\x92 fewer and taller, + more (Ctrl+Shift+wheel)";
+        rows.default_value = 20;
+        rows.minimum = 1;
+        rows.maximum = 1000;
+        zoom->add(rows);
+        SettingField gain;
+        gain.key = "gain";
+        gain.kind = SettingField::Kind::Double;
+        gain.label = "Amplitude";
+        gain.tooltip = "The traces against their scales: \xE2\x88\x92 half as tall, + twice (Alt+wheel)";
+        gain.default_value = 1.0;
+        gain.minimum = 1.0 / 64.0;
+        gain.maximum = 1024.0;
+        gain.decimals = 3;
+        gain.prefix = "\xC3\x97";
+        zoom->add(gain);
+        zoom->add(switch_field("amplitude", "Box: amplitude", true, "A box within one channel zooms into the amplitude of its height as well as into its time"));
     }
     if (SettingsForm* span = tools.options(tool_id(trace_tool::span))) {
         if (actions.annotate) {

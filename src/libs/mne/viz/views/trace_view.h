@@ -540,6 +540,25 @@ public:
 
     //=========================================================================================================
     /**
+     * Draws the traces @p gain times as large as their channels' amplitude_max asks, e.g. after a zoom into the
+     * amplitude of a view whose source keeps its scales; the scalebars and the ruler follow.
+     *
+     * @param[in] gain  Factor, clamped to [1/64, 1024].
+     *
+     * @return Whether the gain changed.
+     *
+     * @since 3.0.0
+     */
+    bool set_amplitude_gain(double gain);
+
+    /** @return The factor the traces are drawn larger by, 1 by default. @since 3.0.0 */
+    double amplitude_gain() const
+    {
+        return m_amplitudeGain;
+    }
+
+    //=========================================================================================================
+    /**
      * Shows a scalebar per channel type in the bottom-right corner.
      *
      * @param[in] visible   Scalebars on or off.
@@ -690,6 +709,7 @@ private:
     int m_crosshairY = -1;
     bool m_clockTime = false;
     bool m_scalebarsVisible = false;
+    double m_amplitudeGain = 1.0;
 };
 
 } // namespace mne::viz

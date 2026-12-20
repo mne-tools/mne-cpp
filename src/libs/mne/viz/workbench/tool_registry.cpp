@@ -72,6 +72,32 @@ bool ToolTarget::tool_option_applies(const std::string& /*tool*/, const std::str
 
 //=============================================================================================================
 
+bool ToolTarget::tool_action(const std::string& /*tool*/, const std::string& /*action*/)
+{
+    return false;
+}
+
+//=============================================================================================================
+
+void ToolTarget::tool_option_changed(const std::string& /*tool*/, const std::string& /*key*/, SettingsForm& /*options*/)
+{
+}
+
+//=============================================================================================================
+
+void ToolTarget::sync_tool_options(const std::string& /*tool*/, SettingsForm& /*options*/) const
+{
+}
+
+//=============================================================================================================
+
+void ToolRegistry::set_option_handler(OptionHandler handler)
+{
+    m_optionHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
 std::expected<JSONValue, std::string> ToolTarget::apply_tool(const std::string& tool, const JSONObject& /*params*/)
 {
     return std::unexpected("the tool '" + tool + "' takes no parameters in this view");
@@ -90,7 +116,12 @@ void ToolRegistry::set_tools(std::vector<ToolDescription> tools)
             continue;
         }
         auto form = std::make_unique<SettingsForm>(tool.label);
-        form->add_listener([this](const std::string&, const std::optional<SettingValue>&) { notify(); });
+        form->add_listener([this, id = tool.id](const std::string& key, const std::optional<SettingValue>& value) {
+            if (m_optionHandler) {
+                m_optionHandler(id, key, value);
+            }
+            notify();
+        });
         options.emplace(tool.id, std::move(form));
     }
     m_options = std::move(options);

@@ -603,7 +603,7 @@ void BrowseWindow::update_tiles()
         tile.short_badge = view.selection;
         const bool ssp = std::ranges::any_of(m_session.projectors(), [](const Projection& p) { return p.active; });
         QuickControl window = control_of("window", QuickControl::Kind::Stepper, "Window", "Length of the time window");
-        window.value = std::format("{:g} s", view.duration);
+        window.value = std::format("{:.3g} s", view.duration);
         tile.quick_controls = {toggle_of("filter", "Filter", Icon::Filter, m_session.filter().applies(), !m_session.filter().empty(), "Filter on or off (Ctrl+F)"),
                                toggle_of("ssp", "SSP", Icon::Layers, ssp, !m_session.projectors().empty(), "All projectors on or off"),
                                toggle_of("butterfly", "Butterfly", Icon::Activity, view.butterfly, true, "The channels of a type in one lane"), window};
@@ -1106,15 +1106,10 @@ void BrowseWindow::set_up_tools()
     ToolRegistry& tools = m_frame.shell().tools();
     tools.set_tools(trace_tool_descriptions());
     add_trace_tool_options(tools);
-    // The actions of a span, Back of the zoom
+    // The actions of a span; those of the zoom go to the focused traces (ToolTarget::tool_action)
     tools.options(std::string(trace_tool::span))->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
         if (!value) {
             m_application.post([this, key]() { span_action(key); });
-        }
-    });
-    tools.options(std::string(trace_tool::zoom))->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
-        if (!value && key == "back") {
-            m_application.post([this]() { m_traces->client().zoom_back(); });
         }
     });
     m_traces->set_tools(&tools, [this](const std::string& what, int first, int last, int row) { analyse(what, first, last, row); });

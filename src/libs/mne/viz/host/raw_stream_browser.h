@@ -75,6 +75,8 @@ public:
         std::function<void(int, const SweepTraceSource::TriggerMap&)> triggers_detected; /**< Triggers detected since the last reset and the flanks of the sweep. */
         std::function<void()> channel_marking_changed;                                   /**< A channel was marked bad or good. */
         std::function<void(bool)> frozen_changed;                                        /**< A double click froze or thawed the display. */
+        std::function<void(int)> rows_requested;                                         /**< A zoom asks for that many channel rows at once; without it the view sets them itself (set_zoom()). @since 3.0.0 */
+        std::function<void(double)> amplitude_zoom_requested;                            /**< A zoom asks to draw the amplitudes that many times as large; without it the view draws them so itself. @since 3.0.0 */
     };
 
     //=========================================================================================================
