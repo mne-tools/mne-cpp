@@ -62,6 +62,9 @@ endif()
 
 add_executable(${PROJECT_NAME} test_mcp_contract.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_network mne_base)
+# The sources of the applications, whose buttons, menus and keys run commands by id
+get_filename_component(MNE_CONTRACT_APPS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../apps" ABSOLUTE)
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_CONTRACT_APPS_DIR="${MNE_CONTRACT_APPS_DIR}")
 # The test starts the gateway and the applications
 add_dependencies(${PROJECT_NAME} mne_mcp)
 foreach(target IN ITEMS mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_launcher_gui mne_scan)

@@ -46,6 +46,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <regex>
 #include <set>
 #include <string>
 #include <string_view>
@@ -325,7 +326,34 @@ struct Contract
     std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (hardware in MNE Scan). */
     std::map<std::string, std::vector<std::pair<std::string, JSONObject>>> before; /**< Commands with parameters run before the checks of a command: what its examples need then. */
     std::map<std::string, std::string> window_only;                                /**< Menu entries that are no registry command (agents reach them with ui.invoke only), with the reason. */
+    std::vector<std::string> sources;                                              /**< Its source folders under src/apps, whose buttons, menus and keys run commands by id. */
+    std::map<std::string, std::string> internal;                                   /**< Ids its sources run that are no command of it, with the reason (a method of the control channel, ...). */
 };
+
+/**
+ * @return The command ids that the sources under @p folder run by name (run("id"), call("id"), trigger("id"),
+ *         invoke("id")), each with the first file that does; empty if the folder is not there.
+ */
+std::map<std::string, std::string> commands_run_in(const std::filesystem::path& folder)
+{
+    std::map<std::string, std::string> ids;
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error)) {
+        return ids;
+    }
+    static const std::regex pattern(R"re((?:run|call|trigger|invoke)\("([a-z_]+(?:\.[a-z_0-9]+)+)")re");
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(folder, error)) {
+        if (entry.path().extension() != ".cpp") {
+            continue;
+        }
+        std::ifstream stream(entry.path());
+        const std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+        for (auto it = std::sregex_iterator(text.begin(), text.end(), pattern); it != std::sregex_iterator(); ++it) {
+            ids.emplace((*it)[1].str(), utf8_from_path(std::filesystem::relative(entry.path(), folder, error)));
+        }
+    }
+    return ids;
+}
 
 /** @return @p value without what @p ignored names: keys anywhere, or JSON pointers ("/view/time"), recursively. */
 JSONValue comparable(const JSONValue& value, const std::vector<std::string>& ignored, const std::string& pointer = {})
@@ -466,9 +494,9 @@ public:
         end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
-                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke); %zu failures\n",
+                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke), %zu commands its sources run; %zu failures\n",
                      m_contract.application.c_str(), m_registry.size(), m_run, m_examples, m_results, m_statedErrors, m_undone, m_cancelled, m_refused,
-                     m_menuEntries, m_windowCommands, m_failures.size());
+                     m_menuEntries, m_windowCommands, m_sourceCommands, m_failures.size());
         for (const std::string& failure : m_failures) {
             std::fprintf(stdout, "  FAILURE %s\n", failure.c_str());
         }
@@ -832,6 +860,27 @@ private:
                 fail(std::format("ui: {} of the window-only entries of the contract is in no menu", id));
             }
         }
+        // What the window's buttons, menus and keys run by id is a command of the application or of the window
+        for (const std::string& folder : m_contract.sources) {
+            const std::filesystem::path root = std::filesystem::path(MNE_CONTRACT_APPS_DIR) / folder;
+            const std::map<std::string, std::string> used = commands_run_in(root);
+            if (used.empty()) {
+                std::fprintf(stdout, "%s: the sources of %s are not here (%s); the commands they run are not checked\n", m_contract.application.c_str(), folder.c_str(),
+                             utf8_from_path(root).c_str());
+                continue;
+            }
+            for (const auto& [id, file] : used) {
+                ++m_sourceCommands;
+                if (!m_registry.contains(id) && !invocable.contains(id) && !m_contract.window_only.contains(id) && !m_contract.internal.contains(id)) {
+                    fail(std::format("ui: {}/{} runs {}, which is no command of {}", folder, file, id, m_contract.application));
+                }
+            }
+            for (const auto& [id, reason] : m_contract.internal) {
+                if (!used.contains(id)) {
+                    fail(std::format("ui: {} of the internal ids of the contract is run nowhere in {}", id, folder));
+                }
+            }
+        }
         const std::optional<JSONValue> before = state(gateway);
         const Outcome unknown = call(gateway, "ui.invoke", JSONObject{{"command", "no.such.command"}});
         if (unknown.ok || unknown.hint.empty()) {
@@ -1046,6 +1095,7 @@ private:
     bool m_launched = false;
     std::set<std::string> m_completed;
     std::size_t m_menuEntries = 0;
+    std::size_t m_sourceCommands = 0;
     std::size_t m_windowCommands = 0;
     std::size_t m_run = 0;
     std::size_t m_examples = 0;
@@ -1077,6 +1127,7 @@ Contract frame_contract(std::string application, std::string tool, std::string s
 Contract browse_contract()
 {
     Contract c = frame_contract("mne_browse", "mne_app_browse", "browse.info");
+    c.sources = {"mne_browse"};
     const std::string sample = "MNE-sample-data/MEG/sample/";
     c.data = {sample + "sample_audvis_raw.fif", sample + "sample_audvis-ave.fif", sample + "sample_audvis_ecg-proj.fif"};
     c.files = {{"sample_audvis_raw.fif", sample + "sample_audvis_raw.fif"},
@@ -1096,6 +1147,7 @@ Contract browse_contract()
 Contract anonymize_contract()
 {
     Contract c = frame_contract("mne_anonymize_gui", "mne_app_anonymize_gui", "anonymize.status");
+    c.sources = {"mne_anonymize"};
     c.application = "mne_anonymize";
     const std::string sample = "MNE-sample-data/MEG/sample/";
     c.data = {sample + "sample_audvis_raw.fif"};
@@ -1157,6 +1209,7 @@ std::map<std::string, std::string> analyze_files()
 Contract analyze_contract()
 {
     Contract c = frame_contract("mne_analyze", "mne_app_analyze", "analyze.status");
+    c.sources = {"mne_analyze"};
     // A copy of the parts of the sample data the examples name: the examples name them relative to MNE-sample-data, and
     // what the commands write next to their input lands in the copy
     for (const auto& [file, source] : analyze_files()) {
@@ -1204,6 +1257,7 @@ Contract analyze_contract()
 Contract inspect_contract()
 {
     Contract c = frame_contract("mne_inspect", "mne_app_inspect", "analyze.status");
+    c.sources = {"mne_inspect"};
     for (const auto& [file, source] : analyze_files()) {
         c.data.push_back(source);
         c.files.emplace(file, source);
@@ -1244,6 +1298,7 @@ Contract inspect_contract()
 Contract digitize_contract()
 {
     Contract c = frame_contract("mne_digitize", "mne_app_digitize", "digitize.status");
+    c.sources = {"mne_digitize"};
     const std::string sample = "MNE-sample-data/";
     c.data = {sample + "MEG/sample/sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw-trans.fif", sample + "subjects/sample/bem/sample-head.fif"};
     c.files = {{"sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw.fif"},
@@ -1274,6 +1329,9 @@ Contract scan_contract()
     c.tool = "mne_command";
     c.consolidated = true;
     c.state = "scan.status";
+    c.sources = {"mne_scan"};
+    c.internal = {{"control.registry", "a method of the control channel with which the window reads the service's registry, no command"},
+                  {"toast.action.service", "the button of the toast that connects the window to its service again: the window's own link, which the service cannot run"}};
     c.registry_arguments = {"--headless", "--window", "--registry-json", "${work}/registry.json"};
     c.registry_file = "registry.json";
     c.user = {"--headless", "--control"};
@@ -1343,6 +1401,7 @@ Contract launcher_contract()
 {
     Contract c = frame_contract("mne_launcher_gui", "mne_app_launcher", "launcher.list");
     c.application = "mne_launcher";
+    c.sources = {"mne_launcher"};
     // The stable channel at 1.0.0 and the beta channel with the updates at 2.0.0, signed with a key of the test
     c.prepare = [](const std::filesystem::path& work, JSONObject& policy) {
 #if defined(_WIN32)

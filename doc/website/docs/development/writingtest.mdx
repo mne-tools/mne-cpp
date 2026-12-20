@@ -187,7 +187,9 @@ every command of its registry, what agents rely on:
 - agents only observe a user's instance until the user grants them to act and cannot grant it themselves; MNE Scan's
   service refuses hardware (`simulation_only`) whatever agents may do;
 - what people reach, agents reach: every menu entry is a registry command or a window command of the palette that
-  `ui.invoke` runs, no two menu entries share a key, and `ui.invoke` refuses a command the window does not know.
+  `ui.invoke` runs, every command id the application's sources run from buttons, menus and keys (`run("...")`,
+  `call("...")`, `trigger("...")`) is one of them or an internal id the contract names with its reason, no two menu
+  entries share a key, and `ui.invoke` refuses a command the window does not know.
 
 The contract of an application (`<app>_contract()` in the test) names the order of the commands, the setup and the
 commands whose examples may fail here with the reason; a slow command is reported (`slow: ... took N s`).
