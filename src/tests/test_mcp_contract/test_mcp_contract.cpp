@@ -494,9 +494,10 @@ public:
         end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
-                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke), %zu commands its sources run; %zu failures\n",
+                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke), %zu commands its sources run, %zu tiles revealed; "
+                     "%zu failures\n",
                      m_contract.application.c_str(), m_registry.size(), m_run, m_examples, m_results, m_statedErrors, m_undone, m_cancelled, m_refused,
-                     m_menuEntries, m_windowCommands, m_sourceCommands, m_failures.size());
+                     m_menuEntries, m_windowCommands, m_sourceCommands, m_revealed, m_failures.size());
         for (const std::string& failure : m_failures) {
             std::fprintf(stdout, "  FAILURE %s\n", failure.c_str());
         }
@@ -992,8 +993,14 @@ private:
 
     void run_example(Gateway& gateway, const std::string& id, const JSONObject& entry, const JSONObject& example)
     {
+        // A command that shows something must make it visible: its tile hidden first, then shown and focused by it
+        const std::string reveals = m_contract.consolidated ? std::string() : entry["ui_hints"]["reveals"].to_std_string();
+        const bool hidden = !reveals.empty() && call(gateway, "ui.tiles.hide", JSONObject{{"tile", reveals}}).ok;
         const std::optional<JSONValue> before = state(gateway);
         const Outcome ran = call(gateway, id, example);
+        if (!reveals.empty()) {
+            check_revealed(gateway, id, example, reveals, hidden, ran.ok);
+        }
         if (ran.launched && m_launched) {
             fail(std::format("{}: the application had ended before it and was started again", id));
         }
@@ -1025,6 +1032,33 @@ private:
             return;
         }
         check_undo(gateway, id, example, before);
+    }
+
+    /**
+     * A command that shows something (ui_hints "reveals"): after it succeeded its tile is in the layout and has the
+     * focus (ui.inspect), also when it was hidden before; a refused command leaves the tile as it was, shown again here.
+     */
+    void check_revealed(Gateway& gateway, const std::string& id, const JSONObject& example, const std::string& tile, bool hidden, bool ran)
+    {
+        if (!ran) {
+            if (hidden) {
+                static_cast<void>(call(gateway, "ui.tiles.show", JSONObject{{"tile", tile}}));
+            }
+            return;
+        }
+        const Outcome inspected = call(gateway, "ui.inspect");
+        if (!inspected.ok) {
+            fail(std::format("{} {}: ui.inspect gives {} '{}'", id, text_of(example), inspected.code, inspected.message));
+            return;
+        }
+        ++m_revealed;
+        const JSONArray stillHidden = inspected.result["layout"]["layout"]["hidden"].to_array(JSONArray());
+        const bool shown = std::ranges::none_of(stillHidden, [&tile](const JSONValue& item) { return item.to_std_string() == tile; });
+        const std::string focused = inspected.result["focused"].to_std_string();
+        if (!shown || focused != tile) {
+            fail(std::format("{} {}: reports success but its tile {} is {} (focused: '{}'{})", id, text_of(example), tile, shown ? "shown" : "hidden", focused,
+                             hidden ? ", hidden before" : ""));
+        }
     }
 
     /** An undoable command: edit.undo takes it back, edit.redo makes it again. */
@@ -1100,6 +1134,7 @@ private:
     std::set<std::string> m_completed;
     std::size_t m_menuEntries = 0;
     std::size_t m_sourceCommands = 0;
+    std::size_t m_revealed = 0;
     std::size_t m_windowCommands = 0;
     std::size_t m_run = 0;
     std::size_t m_examples = 0;

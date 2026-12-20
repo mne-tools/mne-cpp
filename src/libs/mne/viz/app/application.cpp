@@ -374,8 +374,22 @@ CommandEntry Application::on_thread(CommandEntry entry)
         entry.source = "application";
     }
     if (entry.handler) {
-        entry.handler = [this, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
-            return on_application_thread([handler, params]() { return handler(params); }, wait_limit());
+        // A command that shows something (ui_hints "reveals": a tile) makes it visible: shown again if hidden, focused
+        std::string reveals = entry.ui_hints["reveals"].to_std_string();
+        entry.handler = [this, handler = std::move(entry.handler), reveals = std::move(reveals)](const JSONObject& params) -> CommandOutcome {
+            return on_application_thread(
+                [this, handler, params, reveals]() {
+                    CommandOutcome outcome = handler(params);
+                    if (outcome && !reveals.empty() && m_frame != nullptr) {
+                        TileWorkspace& workspace = m_frame->workspace();
+                        if (workspace.is_hidden(reveals)) {
+                            workspace.show_tile(reveals);
+                        }
+                        workspace.focus_tile(reveals);
+                    }
+                    return outcome;
+                },
+                wait_limit());
         };
     }
     return entry;

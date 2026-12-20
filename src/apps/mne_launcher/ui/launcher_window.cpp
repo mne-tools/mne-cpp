@@ -372,6 +372,7 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
                              {"additionalProperties", false}};
     view.result = JSONObject{{"type", "object"}};
     view.source = "application";
+    view.ui_hints = JSONObject{{"reveals", "catalog"}};
     view.examples = {JSONObject{}, JSONObject{{"layout", "list"}}, JSONObject{{"show", "applications"}}, JSONObject{{"query", "scan"}}, JSONObject{{"selected", "mne_analyze"}}};
     view.handler = [&session](const JSONObject& params) -> CommandOutcome {
         LauncherCatalog& catalog = session.catalog();

@@ -318,6 +318,10 @@ void AnalyzeCommands::add_view(CommandEntry entry, std::function<std::expected<A
     const std::string id = entry.id;
     entry.group = "View";
     entry.effects = EffectConfigure;
+    // What a view command changes shows in the brain unless it names another tile: it is brought to the front
+    if (!entry.ui_hints.contains("reveals")) {
+        entry.ui_hints.insert("reveals", "brain");
+    }
     const std::string label = entry.label;
     auto apply = [this, change = std::move(change), label](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
         const AnalyzeViewState before = m_session.view();
@@ -444,6 +448,7 @@ void AnalyzeCommands::register_file_commands()
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The file's id (analyze.files)."}}}}, {"id"}),
         .result = result_schema("{\"selected\"}"),
+        .ui_hints = JSONObject{{"reveals", "files"}},
         .effects = EffectConfigure,
         .examples = {JSONObject{{"id", "f1"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -711,6 +716,7 @@ void AnalyzeCommands::register_workflow_commands()
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The id of an opened source estimate file (analyze.files)."}}}}, {"id"}),
         .result = result_schema("{\"id\", \"files\", \"sources\", \"samples\", \"peak\"}"),
+        .ui_hints = JSONObject{{"reveals", "brain"}},
         .effects = EffectConfigure,
         .examples = {JSONObject{{"id", "f6"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -1071,6 +1077,7 @@ void AnalyzeCommands::register_view_commands()
                           .description = "The condition of the evoked responses shown.",
                           .kind = CommandKind::Command,
                           .params = object_schema(JSONObject{{"condition", JSONObject{{"type", "integer"}, {"minimum", 0}, {"description", "Its index."}}}}, {"condition"}),
+                          .ui_hints = JSONObject{{"reveals", "evoked"}},
                           .examples = {JSONObject{{"condition", 1}}}},
              [this](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  const int condition = static_cast<int>(params["condition"].to_integer(0));
@@ -1089,6 +1096,7 @@ void AnalyzeCommands::register_view_commands()
                                                              {"y", JSONObject{{"type", "number"}, {"x-unit", "mm"}, {"description", "Anterior."}}},
                                                              {"z", JSONObject{{"type", "number"}, {"x-unit", "mm"}, {"description", "Superior."}}}},
                                                   {"x", "y", "z"}),
+                          .ui_hints = JSONObject{{"reveals", "mri"}},
                           .examples = {JSONObject{{"x", -50.0}, {"y", -20.0}, {"z", 5.0}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.crosshair = {params["x"].to_double(0.0) / 1000.0, params["y"].to_double(0.0) / 1000.0, params["z"].to_double(0.0) / 1000.0};

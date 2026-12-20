@@ -542,6 +542,7 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
     view.params = object_schema(JSONObject{{"direction", JSONObject{{"type", "string"}, {"enum", JSONArray{"front", "left", "right", "top", "back"}}, {"default", "front"}}}});
     view.result = JSONObject{{"type", "object"}, {"description", "{\"direction\"}"}};
     view.examples = {JSONObject{{"direction", "left"}}};
+    view.ui_hints = JSONObject{{"reveals", "head"}};
     view.handler = [s](const JSONObject& params) -> CommandOutcome {
         if (Expected<void> done = s->set_view(params["direction"].to_std_string()); !done) {
             return std::unexpected(error_of(done.error(), "Use front, left, right, top or back."));

@@ -547,6 +547,7 @@ void InspectLibraryCommands::register_browsing()
     select.kind = CommandKind::Command;
     select.params = analyze_object_schema(JSONObject{{"item", item_property("The file.")}}, {"item"});
     select.result = analyze_result_schema("the file with its metadata, \"annotation\" and \"preview\"");
+    select.ui_hints = JSONObject{{"reveals", "library"}};
     select.effects = EffectConfigure;
     select.examples = {JSONObject{{"item", "sub-01/meg/sub-01_task-rest_meg.fif"}}};
     select.handler = [this](const JSONObject& params) -> CommandOutcome {

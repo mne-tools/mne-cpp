@@ -823,6 +823,27 @@ void test_frame(const std::filesystem::path& dir)
     CHECK(find_item(menus, "ui.inspector.toggle") != nullptr && find_item(menus, "ui.inspector.toggle")->shortcut == "Ctrl+Alt+I");
     CHECK(find_item(menus, "ui.sidebar.toggle")->shortcut == "Ctrl+Alt+S");
 
+    // A command that shows something (ui_hints "reveals") brings its tile back and to the front; a refused one does not
+    for (const bool succeeds : {false, true}) {
+        CommandEntry show;
+        show.id = succeeds ? "example.show" : "example.show_nothing";
+        show.label = "Show second";
+        show.description = "Shows the second tile.";
+        show.ui_hints = JSONObject{{"reveals", "b"}};
+        show.handler = [succeeds](const JSONObject&) -> CommandOutcome {
+            if (!succeeds) {
+                return std::unexpected(CommandError{"invalid_params", "nothing", "something"});
+            }
+            return JSONValue(JSONObject{});
+        };
+        CHECK(application.add_command(std::move(show)).has_value());
+    }
+    CHECK(frame.workspace().hide_tile("b") && frame.workspace().is_hidden("b"));
+    CHECK(!application.run("example.show_nothing").has_value() && frame.workspace().is_hidden("b"));
+    CHECK(application.run("example.show").has_value());
+    CHECK(!frame.workspace().is_hidden("b") && frame.workspace().layout().focused_tile() == "b");
+    CHECK(frame.workspace().focus_tile("a") && application.run("example.show").has_value() && frame.workspace().layout().focused_tile() == "b");
+
     // Every action dispatches through the registry; the history updates the menus at the next update
     frame.trigger("example.add");
     CHECK(counter.count == 1);

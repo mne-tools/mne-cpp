@@ -614,6 +614,7 @@ void AnalyzeCommands::register_results_commands()
 
     CommandEntry show;
     show.id = "analyze.morph.show";
+    show.ui_hints = JSONObject{{"reveals", "brain"}};
     show.label = "Show the morphed or the subject's estimate";
     show.group = "Morph";
     show.description = "Shows the estimate morphed by analyze.morph.compute on the other subject's cortex (morphed) or the subject's own estimate (native).";

@@ -721,6 +721,7 @@ void BrowseCommands::add_view_commands()
                      .params = params_of({{"start", number("Start", "Start in seconds from the first sample.", "s", 0.0)},
                                           {"duration", number("Duration", "Length of the window in seconds.", "s", 0.1, 600.0)}}),
                      .result = result_of("{start, duration}"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"start", 30.0}, {"duration", 10.0}}},
@@ -741,6 +742,7 @@ void BrowseCommands::add_view_commands()
                      .kind = CommandKind::Command,
                      .params = params_of({{"pages", number("Pages", "Pages to scroll.", {}, {}, {}, 0.0)}, {"seconds", number("Seconds", "Seconds to scroll.", "s", {}, {}, 0.0)}}),
                      .result = result_of("{start, duration}"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"pages", 1.0}}},
@@ -758,6 +760,7 @@ void BrowseCommands::add_view_commands()
                          .default_shortcut = shortcut,
                          .description = std::format("Scrolls the traces by {} page.", pages > 0 ? "one" : "minus one"),
                          .kind = CommandKind::Instant,
+                         .ui_hints = JSONObject{{"reveals", "raw"}},
                          .enabled = open,
                          .effects = EffectConfigure,
                          .handler = [this, pages](const JSONObject&) -> CommandOutcome { return m_application.run("browse.scroll", JSONObject{{"pages", pages}}); }});
@@ -777,6 +780,7 @@ void BrowseCommands::add_view_commands()
                      .kind = CommandKind::Command,
                      .params = params_of(scales),
                      .result = result_of("the scales by type"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"grad", 800.0}, {"mag", 2000.0}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -810,6 +814,7 @@ void BrowseCommands::add_view_commands()
                      .kind = CommandKind::Command,
                      .params = params_of({{"name", text("Selection", "The selection, e.g. 'All', 'EEG' or 'Left-temporal'.", "All")}}, {"name"}),
                      .result = result_of("{name, channels, selections}"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"name", "Left-temporal"}}},
@@ -847,6 +852,7 @@ void BrowseCommands::add_view_commands()
                                           {"events", boolean("Events", "Show the events.")},
                                           {"annotations", boolean("Annotations", "Show the annotations.")}}),
                      .result = result_of("{butterfly, hide_bads, events, annotations}"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"butterfly", true}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
@@ -1310,6 +1316,7 @@ void BrowseCommands::add_event_commands()
                                           {"direction", choice("Direction", "Without an index: the next or the previous event.", {"next", "previous"}, "next")},
                                           {"id", integer("Id", "Only events of this id; 0 for any.", 0.0, 0)}}),
                      .result = result_of("{index, sample, time}"),
+                     .ui_hints = JSONObject{{"reveals", "raw"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"direction", "next"}, {"id", 1}}},
@@ -1854,6 +1861,7 @@ void BrowseCommands::add_average_commands()
                                           {"layout", choice("Layout", "Butterfly or topography.", {"butterfly", "topography"}, "butterfly")},
                                           {"condition", text("Condition", "The condition of the butterfly plot; empty for the first.")}}),
                      .result = result_of("{type, layout, condition}"),
+                     .ui_hints = JSONObject{{"reveals", "averages"}},
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"type", "mag"}, {"layout", "topography"}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {

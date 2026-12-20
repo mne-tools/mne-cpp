@@ -139,6 +139,7 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     select.params = object_schema(JSONObject{{"id", string_property("A file's id or path.")}}, {"id"});
     select.result = JSONObject{{"type", "object"}, {"description", "{\"selected\": id}"}};
     select.examples = {JSONObject{{"id", "1"}}};
+    select.ui_hints = JSONObject{{"reveals", "fields"}};
     select.handler = [s](const JSONObject& params) -> CommandOutcome {
         if (!s->select(params["id"].to_std_string())) {
             return std::unexpected(CommandError{"invalid_params", std::format("no file '{}' is open", params["id"].to_std_string()), "anonymize.files lists the opened files."});

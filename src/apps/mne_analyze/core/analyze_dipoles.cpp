@@ -1134,6 +1134,7 @@ void AnalyzeCommands::register_dipole_commands()
 
     CommandEntry select;
     select.id = "analyze.dipoles.select";
+    select.ui_hints = JSONObject{{"reveals", "brain"}};
     select.label = "Select a dipole";
     select.group = "Dipoles";
     select.description = "Selects a dipole: the brain marks it, the MRI crosshair goes to where it lies and the views to its time.";
