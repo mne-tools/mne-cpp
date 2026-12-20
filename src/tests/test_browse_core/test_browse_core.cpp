@@ -35,6 +35,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/forms/settings_form.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,11 +52,15 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <format>
+#include <memory>
 #include <fstream>
 #include <iterator>
 #include <numbers>
 #include <string>
 #include <thread>
+#include <utility>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -810,6 +815,233 @@ void test_sample_data(const std::filesystem::path& dir)
     check_saved("sample_filt", 1.0, 40.0);
 }
 
+
+//=============================================================================================================
+// The Filter step's form
+//=============================================================================================================
+
+/** @return The text of an Info row of the form; empty if it has none. */
+std::string row_text(const viz::SettingsForm& form, const std::string& key)
+{
+    const viz::SettingField* field = form.field(key);
+    const std::string* text = field != nullptr ? std::get_if<std::string>(&field->default_value) : nullptr;
+    return text != nullptr ? *text : std::string();
+}
+
+/** @return Whether @p actual is @p expected; prints both if not. */
+bool same(const std::string& actual, const std::string& expected)
+{
+    if (actual != expected) {
+        std::fprintf(stderr, "'%s' is not '%s'\n", actual.c_str(), expected.c_str());
+    }
+    return actual == expected;
+}
+
+/** @return Whether the form has an editable field @p key. */
+bool editable(const viz::SettingsForm& form, const std::string& key)
+{
+    const viz::SettingField* field = form.field(key);
+    return field != nullptr && field->kind != viz::SettingField::Kind::Info;
+}
+
+/** @return Whether any Warning row of the form shows @p text. */
+bool warned(const viz::SettingsForm& form, const std::string& text)
+{
+    return std::ranges::any_of(form.fields(), [&](const viz::SettingField& field) {
+        const std::string* shown = std::get_if<std::string>(&field.default_value);
+        return field.key.find(".warning.") != std::string::npos && shown != nullptr && *shown == text;
+    });
+}
+
+void test_filter_form()
+{
+    BrowseSession session;
+    const auto form_of = [&](const std::string& error = {}) {
+        auto form = std::make_unique<viz::SettingsForm>();
+        add_filter_form(*form, session, error);
+        return form;
+    };
+    // Without a recording the design has no sampling rate yet; the fields' changes are already parameters
+    CHECK(row_text(*form_of(), "filter.closed") == "Open a recording");
+    CHECK(filter_form_params("filter.active", viz::SettingValue(true), session) == (JSONObject{{"active", true}}));
+    CHECK(filter_form_params("filter.notch", viz::SettingValue(std::string("50, 100 150")), session) == (JSONObject{{"notch", JSONArray{50.0, 100.0, 150.0}}}));
+    CHECK(filter_form_params("filter.stop_lower", viz::SettingValue(10.0), session) == (JSONObject{{"lowpass", 10.0}}));
+    CHECK(filter_form_params("filter.stop_upper", viz::SettingValue(20), session) == (JSONObject{{"highpass", 20.0}}));
+    CHECK(filter_form_params("filter.length_mode", viz::SettingValue(std::string("given")), session) == (JSONObject{{"length", 0.0}}));
+    CHECK(filter_form_params("filter.order_mode", viz::SettingValue(std::string("given")), session) == (JSONObject{{"order", 4.0}}));
+    CHECK(!filter_form_params("filter.other_mode", viz::SettingValue(std::string("given")), session).has_value());
+    CHECK(!filter_form_params("filter.nothing", viz::SettingValue(1.0), session).has_value());
+    CHECK(!filter_form_params("view.start", viz::SettingValue(1.0), session).has_value());
+    CHECK(!filter_form_params("filter.lowpass", std::nullopt, session).has_value());
+
+    // The band types of browse.filter's "band": the edges that fit are kept, the others are MNE Browse's defaults
+    const double sfreq = 600.614990234375;
+    RawFilter bandpass;
+    bandpass.highpass = 1.0;
+    bandpass.lowpass = 40.0;
+    const auto band = [&](const RawFilter& from, const char* type) {
+        const Expected<RawFilter> to = apply_browse_filter_params(from, JSONObject{{"band", type}}, sfreq);
+        return to ? std::pair{to->highpass, to->lowpass} : std::pair{-1.0, -1.0};
+    };
+    CHECK(band(bandpass, "lowpass") == std::pair(0.0, 40.0));
+    CHECK(band(bandpass, "highpass") == std::pair(1.0, 0.0));
+    CHECK(band(bandpass, "none") == std::pair(0.0, 0.0));
+    RawFilter lowpass;
+    lowpass.lowpass = 40.0;
+    CHECK(band(lowpass, "bandstop") == std::pair(80.0, 20.0));
+    RawFilter stop;
+    stop.highpass = 80.0;
+    stop.lowpass = 20.0;
+    CHECK(band(stop, "bandpass") == std::pair(20.0, 80.0));
+    RawFilter high;
+    high.highpass = 50.0;
+    CHECK(band(high, "bandpass") == std::pair(1.0, 40.0)); // 50 Hz above the default 40 Hz: the default band
+    CHECK(!apply_browse_filter_params(bandpass, JSONObject{{"band", "comb"}}, sfreq).has_value());
+
+    // The truncated sample recording, decimated to 300.307 Hz
+    CHECK(session.open(data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif")).has_value());
+    const double rate = session.sfreq();
+    const auto set = [&](const RawFilter& filter) {
+        const Expected<void> stored = session.set_filter(filter);
+        if (!stored) {
+            std::fprintf(stderr, "set_filter: %s\n", stored.error().what());
+        }
+        return stored.has_value();
+    };
+    const auto designed = [&](const RawFilter& filter) {
+        const Expected<RawFilterDesign> d = design_raw_filter(session.sfreq(), filter, session.samples());
+        return d && d->band ? *d->band : DesignedFilter{};
+    };
+
+    // Low-pass at 40 Hz: MNE-Python's automatic transition min(max(0.25 f, 2 Hz), Nyquist - f) = 10 Hz
+    RawFilter filter = lowpass;
+    filter.active = true;
+    CHECK(set(filter));
+    auto form = form_of();
+    CHECK(editable(*form, "filter.lowpass") && !form->field("filter.highpass"));
+    CHECK(row_text(*form, "filter.h_trans_bandwidth_auto") == "10.00 Hz");
+    CHECK(row_text(*form, "filter.band_filter.transitions") == "10 Hz");
+    CHECK(row_text(*form, "filter.band_filter.delay") == "none, non-causal");
+    CHECK(same(row_text(*form, "filter.sfreq"), std::format("{:.3f} Hz", rate / 2.0)));
+    // Applied once, causal: (N - 1) / 2 samples of delay at every frequency
+    filter.design.phase = FilterPhase::Linear;
+    CHECK(set(filter));
+    const DesignedFilter linear = designed(filter);
+    CHECK(same(row_text(*form_of(), "filter.band_filter.delay"), std::format("{:.4g} ms, causal", (static_cast<double>(linear.fir.size()) - 1.0) / 2.0 * 1000.0 / rate)));
+    CHECK(same(browse_filter_summary(rate, filter), std::format("FIR Hamming, {} taps, causal", linear.fir.size())));
+
+    // High-pass with a given transition and a Kaiser window
+    filter = RawFilter{};
+    filter.highpass = 2.0;
+    filter.active = true;
+    filter.design.l_trans_bandwidth = 1.5;
+    filter.design.window = FilterWindow::Kaiser;
+    filter.design.kaiser_beta = 8.0;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(editable(*form, "filter.highpass") && editable(*form, "filter.l_trans_bandwidth") && editable(*form, "filter.kaiser_beta"));
+    CHECK(form->get<std::string>("filter.transitions") == "given");
+    CHECK(row_text(*form, "filter.band_filter.design").starts_with("firwin, Kaiser"));
+    CHECK(browse_filter_summary(rate, filter).starts_with("FIR Kaiser"));
+    // Its parameters given: the length the rule gives now, so the design stays
+    const DesignedFilter kaiser = designed(filter);
+    CHECK(filter_form_params("filter.length_mode", viz::SettingValue(std::string("given")), session) == (JSONObject{{"length", static_cast<double>(kaiser.fir.size())}}));
+
+    // Band-stop of 20 to 80 Hz: its two edges, passing below and above
+    filter = RawFilter{};
+    filter.highpass = 80.0;
+    filter.lowpass = 20.0;
+    filter.active = true;
+    filter.design.window = FilterWindow::Blackman;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(form->get<double>("filter.stop_lower") == 20.0 && form->get<double>("filter.stop_upper") == 80.0);
+    CHECK(form->get<std::string>("filter.band") == "bandstop");
+    CHECK(browse_filter_summary(rate, filter).starts_with("FIR Blackman"));
+
+    // Equiripple of given length: its targets are fields; shorter than Kaiser's estimate (83 taps for 0.1 dB, 60 dB and
+    // the 10 Hz transition at 40 Hz), it says that it misses them
+    filter = lowpass;
+    filter.active = true;
+    filter.design.family = FilterFamily::FirEquiripple;
+    filter.design.length = 41;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(editable(*form, "filter.passband_ripple") && editable(*form, "filter.stopband_attenuation") && editable(*form, "filter.length"));
+    CHECK(row_text(*form, "filter.band_filter.design") == "FIR equiripple");
+    CHECK(warned(*form, "Targets not met"));
+    CHECK(browse_filter_summary(rate, filter) == "FIR equiripple, 41 taps, zero phase");
+    // A short firwin2 design attenuates its stop band by less than 20 dB
+    filter.design.family = FilterFamily::FirWindow;
+    filter.design.fir_design = FirDesign::Firwin2;
+    filter.design.length = 31;
+    CHECK(set(filter));
+    CHECK(warned(*form_of(), "Stop band below 20 dB"));
+
+    // Butterworth of order 4, band-pass, forward-backward: 2 N = 8 poles in 4 sections, effective order 16
+    filter = bandpass;
+    filter.active = true;
+    filter.design.family = FilterFamily::Butterworth;
+    filter.design.phase = FilterPhase::Zero;
+    filter.design.order = 4;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(form->get<int>("filter.order") == 4 && !form->field("filter.passband_ripple") && !form->field("filter.stopband_attenuation"));
+    CHECK(row_text(*form, "filter.band_filter.order") == "8 in 4 SOS, 16 applied");
+    CHECK(row_text(*form, "filter.band_filter.design") == "butter, order 4");
+    CHECK(form->field("filter.band_filter.stability")->tone == viz::SettingField::Tone::Positive);
+    CHECK(browse_filter_summary(rate, filter) == "IIR butter 4, zero phase");
+    // Elliptic shows rp and rs, Chebyshev II rs only, the least order both as gpass and gstop
+    filter.design.family = FilterFamily::Elliptic;
+    filter.design.phase = FilterPhase::Forward;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(form->field("filter.passband_ripple")->label == "Ripple rp" && form->field("filter.stopband_attenuation")->label == "Atten. rs");
+    CHECK(row_text(*form, "filter.band_filter.delay").ends_with(" ms, causal") && row_text(*form, "filter.band_filter.delay").find("\xE2\x80\x93") != std::string::npos);
+    filter.design.family = FilterFamily::ChebyshevII;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(!form->field("filter.passband_ripple") && form->field("filter.stopband_attenuation")->label == "Atten. rs");
+    filter.design.family = FilterFamily::ChebyshevI;
+    filter.design.order = 0;
+    filter.design.l_trans_bandwidth = 0.5;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(row_text(*form, "filter.order_auto") == std::format("{}", designed(filter).order) && designed(filter).order > 0);
+    CHECK(form->field("filter.passband_ripple")->label == "Loss gpass" && form->field("filter.stopband_attenuation")->label == "Atten. gstop");
+    // A Butterworth low-pass at 0.05 Hz rings for longer than the 20 s of the recording
+    filter = RawFilter{};
+    filter.lowpass = 0.05;
+    filter.active = true;
+    filter.design.family = FilterFamily::Butterworth;
+    CHECK(set(filter));
+    CHECK(designed(filter).padlen > session.samples());
+    CHECK(warned(*form_of(), "Rings longer than the data"));
+
+    // Notches: the IIR notch's Q, the FIR notch's given width; the attenuation at the lines
+    filter = RawFilter{};
+    filter.notch = {60.0, 120.0};
+    filter.active = true;
+    filter.notch_design.method = NotchMethod::IirNotch;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(editable(*form, "filter.notch_quality") && !form->field("filter.notch_width_mode"));
+    CHECK(row_text(*form, "filter.notch_filter.design") == "iirnotch, Q 30");
+    CHECK(row_text(*form, "filter.notch_filter.attenuation").ends_with(" dB"));
+    CHECK(form->get<std::string>("filter.band") == "none" && !form->is_enabled("filter.family"));
+    filter.notch_design.method = NotchMethod::Fir;
+    filter.notch_design.notch_width = 2.0;
+    CHECK(set(filter));
+    form = form_of();
+    CHECK(form->get<double>("filter.notch_width") == 2.0 && row_text(*form, "filter.notch_filter.design") == "FIR band-stops");
+    CHECK(browse_filter_summary(rate, filter).empty()); // no band filter
+    // Nothing to filter, and why the last change was not made
+    CHECK(set(RawFilter{}));
+    form = form_of("the stop band vanishes");
+    CHECK(row_text(*form, "filter.none") == "Nothing is filtered");
+    CHECK(row_text(*form, "filter.error") == "the stop band vanishes");
+    CHECK(!form->is_enabled("filter.active") && !form->is_enabled("filter.notch_method"));
+}
 } // namespace
 
 //=============================================================================================================
@@ -822,6 +1054,7 @@ int main()
     test_processing();
     test_commands(dir.path());
     test_sample_data(dir.path());
+    test_filter_form();
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
         return 1;
