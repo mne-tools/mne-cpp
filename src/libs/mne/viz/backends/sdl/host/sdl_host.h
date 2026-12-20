@@ -14,8 +14,9 @@
  * SDLGPURenderer (Metal, Direct3D 12, Vulkan) or, without a GPU device, by the software renderer of mne_viz and shown as an SDL
  * texture; both draw only the damage of a frame. The host gives views the native file dialogs, the clipboard,
  * the system's pointer shapes and HiDPI per window; SDL's dummy video driver runs it headless. As a WorkbenchHost it
- * runs whole applications such as MNE Scan (`mne_scan --backend sdl`): their menu is drawn by the application, the
- * close request of the main window may be vetoed, and further windows show detached tiles.
+ * runs whole applications such as MNE Scan (`mne_scan --backend sdl`): on macOS their menus are the native menu bar
+ * (NSMenu, arranged as Apple's guidelines expect them), elsewhere the application draws them; the close request of the
+ * main window may be vetoed, and further windows show detached tiles.
  */
 
 #ifndef VIZ_SDL_SDL_HOST_H
@@ -51,6 +52,11 @@
 namespace mne::viz::sdl
 {
 
+namespace detail
+{
+class MacMenuBarView;
+}
+
 //=============================================================================================================
 /**
  * @brief An SDL3 window that hosts a SurfaceClient.
@@ -84,6 +90,7 @@ public:
         std::shared_ptr<const FontSource> fonts = FontLibrary::shared(); /**< Fonts of the text; nullptr for the bitmap font. */
         Rendering rendering = Rendering::Automatic;                      /**< How frames are drawn. @since 3.0.0 */
         Image icon;                                                      /**< Icon of the windows, RGBA; empty for SDL's. @since 3.0.0 */
+        std::string application;                                         /**< Name of the application in the menu bar of macOS ("About MNE Browse", "Quit MNE Browse"); empty for the title. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -154,18 +161,21 @@ public:
 
     //=========================================================================================================
     /**
-     * @return false: the application draws its menu itself (e.g. WorkbenchShell's application menu).
+     * @return Whether the menus are shown natively: on macOS, in its menu bar; elsewhere SDL has none and the
+     *         application draws its menu bar itself (WorkbenchRoot).
      *
      * @since 3.0.0
      */
-    [[nodiscard]] bool native_menus() const override
-    {
-        return false;
-    }
+    [[nodiscard]] bool native_menus() const override;
 
     //=========================================================================================================
     /**
-     * Ignores the menus: SDL has no native menu bar.
+     * Shows the menus in the menu bar of macOS, arranged as Apple's guidelines expect them: the application menu
+     * (About, Settings…, Services, Hide, Hide Others, Show All, Quit), Edit with the application's Undo and Redo and
+     * the text fields' Cut, Copy, Paste and Select All, the application's menus, Window (Minimize, Zoom, the
+     * application's entries, Bring All to Front, the windows) and Help with the search field of macOS. Shortcuts become
+     * key equivalents (Ctrl is ⌘), check marks and enabled states follow every call. A chosen entry runs its command
+     * on the thread of run(), before the next frame. Elsewhere the menus are ignored.
      *
      * @param[in] menus     The menus.
      *
@@ -379,6 +389,7 @@ private:
     void finish_dialogs();
     void run_posted();
     bool set_text_input_of(Output& output, bool active, const Rect& caret);
+    void send_edit_key(char32_t key);
 
     Options m_options;
     std::string m_error;
@@ -397,7 +408,10 @@ private:
     std::vector<std::function<void()>> m_posted;
     std::mutex m_dialogMutex;
     std::vector<std::unique_ptr<PendingDialog>> m_dialogs;
-    std::unique_ptr<BrowserLoop> m_browserLoop; /**< What the browser's event loop runs (WebAssembly). */
+    std::unique_ptr<BrowserLoop> m_browserLoop;        /**< What the browser's event loop runs (WebAssembly). */
+    std::unique_ptr<detail::MacMenuBarView> m_menuBar; /**< The menu bar of macOS; nullptr elsewhere and on SDL's dummy driver. */
+    RenderSurfaceClient* m_running = nullptr;          /**< The client of the main window while run() runs. */
+    bool m_altAlone = false;                           /**< Alt is held and no other key was pressed since. */
 };
 
 //=============================================================================================================

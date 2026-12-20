@@ -183,7 +183,20 @@ enum class Key
     Home,      /**< Home. */
     End,       /**< End. */
     PageUp,    /**< Page up. */
-    PageDown   /**< Page down. */
+    PageDown,  /**< Page down. */
+    F1,        /**< Function key F1 (since 3.0.0). */
+    F2,        /**< Function key F2 (since 3.0.0). */
+    F3,        /**< Function key F3 (since 3.0.0). */
+    F4,        /**< Function key F4 (since 3.0.0). */
+    F5,        /**< Function key F5 (since 3.0.0). */
+    F6,        /**< Function key F6 (since 3.0.0). */
+    F7,        /**< Function key F7 (since 3.0.0). */
+    F8,        /**< Function key F8 (since 3.0.0). */
+    F9,        /**< Function key F9 (since 3.0.0). */
+    F10,       /**< Function key F10 (since 3.0.0). */
+    F11,       /**< Function key F11 (since 3.0.0). */
+    F12,       /**< Function key F12 (since 3.0.0). */
+    Menu       /**< The menu bar's key: Alt pressed and released alone, or the Menu key, as hosts without native menus report it (since 3.0.0). */
 };
 
 /**

@@ -17,10 +17,12 @@
 #include "sdl_host.h"
 #include <mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h>
 #include <mne/viz/backends/sdl/services/sdl_host_services.h>
+#include <mne/viz/backends/sdl/services/sdl_mac_menus.h>
 #if defined(__EMSCRIPTEN__)
 #include <mne/viz/backends/sdl/services/sdl_browser_services.h>
 #endif
 #include <mne/viz/gpu/software_renderer.h>
+#include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
 #include <SDL3/SDL.h>
@@ -194,7 +196,14 @@ KeyEvent key_of(const SDL_KeyboardEvent& event, std::int64_t now)
         case SDLK_PAGEDOWN:
             key.key = Key::PageDown;
             break;
+        case SDLK_APPLICATION:
+            key.key = Key::Menu;
+            break;
         default:
+            if (event.key >= SDLK_F1 && event.key <= SDLK_F12) {
+                key.key = static_cast<Key>(static_cast<int>(Key::F1) + static_cast<int>(event.key - SDLK_F1));
+                break;
+            }
             // SDL names printable keys by their unshifted character; letters are reported in upper case
             if (event.key >= 0x20 && event.key < 0x7f) {
                 key.key = Key::Character;
@@ -407,6 +416,20 @@ SDLHost::SDLHost(Options options)
     m_native->window = m_main->window;
     if (!is_open()) {
         m_error = SDL_GetError();
+        return;
+    }
+    // The menu bar of macOS; SDL's dummy and offscreen drivers have none
+    const char* driver = SDL_GetCurrentVideoDriver();
+    if (driver != nullptr && SDL_strcmp(driver, "cocoa") == 0 && detail::MacMenuBarView::available()) {
+        detail::MacMenuBarView::Callbacks callbacks;
+        // Chosen while AppKit tracks the menu, inside SDL's event pump: the command runs before the next frame
+        callbacks.command = [this](const std::string& id) {
+            post([this, id]() { run_command(id); });
+        };
+        callbacks.edit_key = [this](char32_t key) {
+            post([this, key]() { send_edit_key(key); });
+        };
+        m_menuBar = std::make_unique<detail::MacMenuBarView>(std::move(callbacks));
     }
 }
 
@@ -414,6 +437,7 @@ SDLHost::SDLHost(Options options)
 
 SDLHost::~SDLHost()
 {
+    m_menuBar.reset();
     m_extraWindows.clear();
     m_main.reset();
     if (m_native->device) {
@@ -589,6 +613,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
 
 void SDLHost::begin_run(RenderSurfaceClient& client)
 {
+    m_running = &client;
     client.attach(this);
     // Typed text arrives as SDL_EVENT_TEXT_INPUT, in its case and with shifted and composed characters
     SDL_StartTextInput(m_native->window);
@@ -651,6 +676,7 @@ void SDLHost::end_run(RenderSurfaceClient& client)
 {
     SDL_StopTextInput(m_native->window);
     client.attach(nullptr);
+    m_running = nullptr;
     m_closeRequested = false;
 }
 
@@ -851,6 +877,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                 return false;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP: {
+                m_altAlone = false;
                 PointerEvent pointer;
                 pointer.type = event.type == SDL_EVENT_MOUSE_BUTTON_UP ? PointerEvent::Type::Release
                     : event.button.clicks == 2                         ? PointerEvent::Type::DoubleClick
@@ -886,7 +913,24 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                 client.handle_wheel(wheel);
                 break;
             }
+            case SDL_EVENT_KEY_UP:
+                // Alt pressed and released alone is the menu bar's key on Windows and Linux (Key::Menu)
+                if ((event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) && m_altAlone && !extra && !m_menuBar) {
+                    m_altAlone = false;
+                    KeyEvent menu;
+                    menu.key = Key::Menu;
+                    menu.timestamp_ms = now;
+                    if (!(m_keyHandler && m_keyHandler(menu))) {
+                        client.handle_key(menu);
+                    }
+                }
+                break;
             case SDL_EVENT_KEY_DOWN: {
+                m_altAlone = (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) && !event.key.repeat;
+                if (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT || event.key.key == SDLK_LSHIFT || event.key.key == SDLK_RSHIFT ||
+                    event.key.key == SDLK_LCTRL || event.key.key == SDLK_RCTRL || event.key.key == SDLK_LGUI || event.key.key == SDLK_RGUI) {
+                    break;
+                }
                 const KeyEvent key = key_of(event.key, now);
                 // Printable keys without shortcut modifiers come again as text input
                 const bool shortcut = has_flag(key.modifiers, Modifier::Ctrl) || has_flag(key.modifiers, Modifier::Alt) ||
@@ -1066,8 +1110,46 @@ void SDLHost::run_posted()
 
 //=============================================================================================================
 
-void SDLHost::set_menus(const std::vector<MenuItemDescription>& /*menus*/)
+bool SDLHost::native_menus() const
 {
+    return m_menuBar != nullptr;
+}
+
+//=============================================================================================================
+
+void SDLHost::set_menus(const std::vector<MenuItemDescription>& menus)
+{
+    if (!m_menuBar) {
+        return;
+    }
+    const detail::MacMenuBar bar = detail::mac_menu_bar(menus, m_options.application.empty() ? m_options.title : m_options.application);
+    if (m_menuBar->show(bar)) {
+        for (const std::string& command : bar.conflicts) {
+            mne::Log::warning("[SDLHost::set_menus] The shortcut of {} is reserved by macOS or taken by another entry; its menu entry shows none.", command);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SDLHost::send_edit_key(char32_t key)
+{
+    // ⌘ and the key, to the window with the keys, as if typed: the drawn text fields cut, copy, paste and select
+    KeyEvent event;
+    event.key = Key::Character;
+    event.character = key;
+    event.modifiers = Modifier::Meta;
+    event.timestamp_ms = now_ms();
+    SDL_Window* focus = SDL_GetKeyboardFocus();
+    if (focus != nullptr && focus != m_native->window) {
+        if (ExtraWindow* extra = extra_window(SDL_GetWindowID(focus)); extra != nullptr && extra->client != nullptr) {
+            extra->client->handle_key(event);
+        }
+        return;
+    }
+    if (m_running != nullptr && !(m_keyHandler && m_keyHandler(event))) {
+        m_running->handle_key(event);
+    }
 }
 
 //=============================================================================================================
@@ -1139,6 +1221,7 @@ std::unique_ptr<WorkbenchHost> mne::viz::sdl::make_workbench_host(const Workbenc
     }
     SDLHost::Options sdl;
     sdl.title = options.title;
+    sdl.application = options.application;
     sdl.width = options.width;
     sdl.height = options.height;
     return std::make_unique<SDLHost>(std::move(sdl));

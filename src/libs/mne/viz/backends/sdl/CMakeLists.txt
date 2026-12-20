@@ -40,6 +40,7 @@ set(SOURCES
   renderer/sdl_gpu_renderer.cpp
   renderer/sdl_offscreen_renderer.cpp
   services/sdl_host_services.cpp
+  services/sdl_mac_menus.cpp
   services/sdl_tray.cpp
 )
 
@@ -58,6 +59,7 @@ set(PRIVATE_HEADERS
   renderer/sdl_gpu_renderer.h
   renderer/sdl_gpu_shaders.h
   services/sdl_host_services.h
+  services/sdl_mac_menus.h
 )
 
 # The shaders of SDLGPURenderer, precompiled from viz/gpu/shaders by scripts/viz/generate_sdl_shaders.py (SPIR-V, MSL
@@ -81,8 +83,18 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 # The public headers include mne_viz; SDL stays private. The only target that links SDL3::SDL3
 # (scripts/quality/check_headers.py checks it): applications, examples and the SDK use SDL through mne_viz_sdl
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_viz PRIVATE SDL3::SDL3)
-# The tray icon marks its image a template image of the menu bar through the Objective-C runtime
-if(APPLE)
+# The tray icon marks its image a template image of the menu bar through the Objective-C runtime; the menu bar of
+# macOS is made with AppKit (NSMenu), which every Mac has (D65)
+if(APPLE AND NOT IOS)
+  enable_language(OBJCXX)
+  target_sources(${PROJECT_NAME} PRIVATE services/sdl_mac_menus_appkit.mm)
+  set_source_files_properties(services/sdl_mac_menus_appkit.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
+  if(NOT TARGET Apple::AppKit)
+    add_library(Apple::AppKit INTERFACE IMPORTED)
+    set_target_properties(Apple::AppKit PROPERTIES INTERFACE_LINK_LIBRARIES "-framework AppKit")
+  endif()
+  target_link_libraries(${PROJECT_NAME} PRIVATE objc Apple::AppKit)
+elseif(APPLE)
   target_link_libraries(${PROJECT_NAME} PRIVATE objc)
 endif()
 

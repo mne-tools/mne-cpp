@@ -107,7 +107,7 @@
   "qt_layers": [
     "visualization backends"
   ],
-  "$allowed_external_comment": "Third-party targets the libraries are permitted to link. Qt targets are normalised to a version-independent Qt:: spelling. Adding an entry here is an architectural decision and should be reviewed as one. objc is the Objective-C runtime of macOS, a system library like avrt, iphlpapi and ws2_32 on Windows: mne_viz_sdl marks its menu-bar image a template image through it, which SDL does not offer.",
+  "$allowed_external_comment": "Third-party targets the libraries are permitted to link. Qt targets are normalised to a version-independent Qt:: spelling. Adding an entry here is an architectural decision and should be reviewed as one. objc is the Objective-C runtime of macOS, a system library like avrt, iphlpapi and ws2_32 on Windows: mne_viz_sdl marks its menu-bar image a template image through it, which SDL does not offer. Apple::AppKit is AppKit, the system framework every Mac has (D65: no new dependency): mne_viz_sdl shows the menus of an application in the menu bar of macOS with it (NSMenu), which SDL does not offer.",
   "allowed_external": [
     "Qt::Core",
     "Qt::Gui",
@@ -125,7 +125,8 @@
     "avrt",
     "iphlpapi",
     "ws2_32",
-    "objc"
+    "objc",
+    "Apple::AppKit"
   ],
   "ignored_variables": [
     "CMAKE_DL_LIBS"
