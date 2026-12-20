@@ -391,6 +391,9 @@ public:
     void showsTheSourceEstimateOnTheCortex();
     void digitizesTheHeadInItsStep();
     void keepsTheResultsOfAFinishedRun();
+    void measuresTheImpedancesOfTheDevice();
+    void projectsAVolumeEstimate();
+    void filtersAListAsItIsTyped();
     void cleanupTestCase();
 
 private:
@@ -1723,4 +1726,248 @@ void TestScanWindow::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun))
+//=============================================================================================================
+
+void TestScanWindow::measuresTheImpedancesOfTheDevice()
+{
+    if (!m_window) {
+        MNE_SKIP("no window");
+    }
+    // The synthetic EEG amplifier, connected in the Devices step, measures its electrodes from the quick control of
+    // the device tile: the Impedances tile lists every EEG electrode the service measured, with its value
+    m_window->trigger("preset.select.synthetic");
+    MNE_COMPARE(m_window->step(), std::string("devices"));
+    m_window->trigger("device.connect");
+    const auto connected = [&]() {
+        const CommandOutcome devices = m_window->link().call_now("device.list");
+        return devices && std::ranges::any_of(devices->to_object()["devices"].to_array(), [](const JSONValue& d) { return d["name"].to_string() == "synthetic"; });
+    };
+    MNE_VERIFY2(pump(*m_window, connected, 60s), JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    m_window->workspace().callbacks().quick_control("device", "impedances", QuickControlAction::Trigger, 0);
+    MNE_VERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "impedance").contains("view"); }, 30s), JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    const CommandOutcome measured = m_window->link().call_now("device.impedances", JSONObject{{"name", "synthetic"}});
+    MNE_VERIFY(measured.has_value());
+    const std::size_t electrodes = measured->to_object()["electrodes"].to_array().size();
+    MNE_VERIFY(electrodes > 0);
+    const JSONObject tile = tile_of(m_window->inspect(), "impedance");
+    MNE_COMPARE(tile["badge"].to_std_string(), std::format("{} electrodes", electrodes));
+    const std::optional<Image> image = m_window->screenshot("impedance", 640, 480, 1.0);
+    MNE_VERIFY(image.has_value() && drawn(*image));
+}
+
+//=============================================================================================================
+
+void TestScanWindow::projectsAVolumeEstimate()
+{
+    // A volume of 6 x 5 x 4 sources 5 mm apart, as stream.source_space publishes it (positions in m, no triangles)
+    constexpr int kNx = 6;
+    constexpr int kNy = 5;
+    constexpr int kNz = 4;
+    constexpr int kSources = kNx * kNy * kNz;
+    std::vector<std::int32_t> vertices;
+    std::vector<float> positions;
+    for (int ix = 0; ix < kNx; ++ix) {
+        for (int iy = 0; iy < kNy; ++iy) {
+            for (int iz = 0; iz < kNz; ++iz) {
+                vertices.push_back(static_cast<std::int32_t>(vertices.size()) * 2);
+                positions.insert(positions.end(), {-0.0125f + 0.005f * static_cast<float>(ix), -0.01f + 0.005f * static_cast<float>(iy), 0.04f + 0.005f * static_cast<float>(iz)});
+            }
+        }
+    }
+    const auto bytes_of = [](const void* data, std::size_t size) {
+        CborByteArray bytes(size);
+        std::memcpy(bytes.data(), data, size);
+        return bytes;
+    };
+    const auto published = [&](std::int64_t nuse, std::int64_t np, CborByteArray triangles) {
+        const CborByteArray encoded = CBORValue(CBORMap{{"subject", "sample"},
+                                                        {"hemispheres", CBORArray{CBORValue(CBORMap{{"hemi", std::int64_t{0}}, {"volume", true}, {"np", np}, {"nuse", nuse}, {"vertices", bytes_of(vertices.data(), vertices.size() * sizeof(std::int32_t))}, {"positions", bytes_of(positions.data(), positions.size() * sizeof(float))}, {"triangles", std::move(triangles)}})}}})
+                                          .to_cbor();
+        return JSONObject{{"node", "inverse"}, {"encoding", "cbor"}, {"data", to_base64(encoded)}};
+    };
+    const std::optional<ScanSourceSpace> decoded = decode_scan_source_space(published(kSources, 2 * kSources, {}));
+    MNE_VERIFY(decoded.has_value());
+    MNE_COMPARE(decoded->sources(), Eigen::Index{kSources});
+    MNE_VERIFY(decoded->hemispheres.front().volume);
+    MNE_COMPARE(decoded->hemispheres.front().positions(kSources - 1, 0), 0.0125f);
+    // What does not describe a source space is refused: another encoding, no base64, no map, more sources than
+    // vertices, a vertex beyond the full source space, a triangle beyond the vertices
+    MNE_VERIFY(!decode_scan_source_space(JSONObject{{"encoding", "json"}, {"data", ""}}));
+    MNE_VERIFY(!decode_scan_source_space(JSONObject{{"encoding", "cbor"}, {"data", "%%%"}}));
+    MNE_VERIFY(!decode_scan_source_space(JSONObject{{"encoding", "cbor"}, {"data", to_base64(CBORValue(std::int64_t{3}).to_cbor())}}));
+    MNE_VERIFY(!decode_scan_source_space(published(kSources + 1, 2 * kSources, {})));
+    MNE_VERIFY(!decode_scan_source_space(published(kSources, kSources, {})));
+    const std::array<std::int32_t, 3> outside{0, 1, kSources};
+    MNE_VERIFY(!decode_scan_source_space(published(kSources, 2 * kSources, bytes_of(outside.data(), sizeof(outside)))));
+
+    const Theme theme = Theme::dark();
+    const FontTextMetrics metrics(FontLibrary::shared());
+    ScanSourceView view(theme);
+    view.set_text_metrics(&metrics);
+    view.resize(RenderSurfaceSize{900, 500, 900, 500, 1.0});
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    const auto render = [&]() {
+        GPUFrameTarget target;
+        target.pixel_width = 900;
+        target.pixel_height = 500;
+        target.device_pixel_ratio = 1.0;
+        const GPUFrame frame = view.frame(target);
+        return renderer.render(frame, view.resources());
+    };
+    MNE_VERIFY(drawn(render())); // "No source space yet"
+    view.set_source_space(std::make_shared<const ScanSourceSpace>(*decoded));
+    MNE_VERIFY(view.volume() && view.has_source_space() && !view.inflated());
+    MNE_COMPARE(view.inspect()["subject"].to_std_string(), std::string("sample"));
+    MNE_VERIFY(!view.handle_pointer(PointerEvent{})); // a volume does not turn
+    MNE_VERIFY(drawn(render()));                      // the grid, waiting for the first estimate
+
+    // An estimate of an average peaking at the source of the smallest or the largest x (left, right): the hot cells
+    // of the coronal and axial projections (x to the right, as their L and R say) move with it
+    const auto hot_centre = [&](int peakX) {
+        ScanResultData estimate;
+        estimate.kind = "estimate";
+        estimate.matrix.resize(kSources, 1);
+        for (int ix = 0; ix < kNx; ++ix) {
+            for (int iy = 0; iy < kNy; ++iy) {
+                for (int iz = 0; iz < kNz; ++iz) {
+                    const double d2 = (ix - peakX) * (ix - peakX) + (iy - 2) * (iy - 2) + (iz - 2) * (iz - 2);
+                    estimate.matrix((ix * kNy + iy) * kNz + iz, 0) = (peakX == 0 ? -1.0 : 1.0) * std::exp(-d2 / 2.0);
+                }
+            }
+        }
+        estimate.course = Eigen::VectorXd::LinSpaced(40, 0.0, 2.0);
+        estimate.largest = estimate.course * 1.5;
+        estimate.scalars = JSONObject{{"nave", 55}, {"time", 0.1}, {"tmin", -0.1}, {"sfreq", 100.0}};
+        view.set_estimate(estimate, "dSPM", "Auditory");
+        const Image image = render();
+        double sum = 0.0;
+        int count = 0;
+        for (int y = 0; y < image.height; ++y) {
+            for (int x = 0; x < image.width; ++x) {
+                const Color c = image.pixel(x, y);
+                if (c.r > 150 && c.b < 90 && c.r > c.g + 40) {
+                    sum += x;
+                    ++count;
+                }
+            }
+        }
+        return count > 0 ? sum / count : -1.0;
+    };
+    const double left = hot_centre(0);
+    MNE_COMPARE(view.peak(), 1.0); // the magnitude
+    MNE_COMPARE(view.inspect()["averages"].to_integer(), std::int64_t{55});
+    MNE_COMPARE(view.inspect()["time_course"].to_integer(), std::int64_t{40});
+    const double right = hot_centre(kNx - 1);
+    MNE_VERIFY2(left > 0.0 && right > left + 20.0, std::format("hot cells around x = {} px for the left peak, {} px for the right", left, right).c_str());
+    // An estimate of another source space is not shown
+    ScanResultData other;
+    other.matrix = Eigen::MatrixXd::Ones(kSources + 1, 1);
+    view.set_estimate(other, "MNE", "");
+    MNE_COMPARE(view.inspect()["method"].to_std_string(), std::string("dSPM"));
+    view.set_source_space(nullptr);
+    MNE_VERIFY(!view.has_source_space());
+}
+
+//=============================================================================================================
+
+void TestScanWindow::filtersAListAsItIsTyped()
+{
+    const Theme theme = Theme::light();
+    const FontTextMetrics metrics(FontLibrary::shared());
+    ScanListPanel list(theme, "devices", "Filter devices");
+    list.set_text_metrics(&metrics);
+    std::vector<std::string> chosen;
+    list.set_handler([&](const std::string& id) { chosen.push_back(id); });
+    std::vector<ScanListRow> rows;
+    for (int i = 0; i < 12; ++i) {
+        rows.push_back(ScanListRow{std::format("amp{}", i), "Amplifiers", std::format("Amplifier {}", i), "brainamp://", Icon::Plug, StatusSeverity::Neutral, i == 3 ? "2 min" : "", false, {}});
+    }
+    rows.push_back(ScanListRow{"geraet", "Simulators", "Gerät € \xF0\x9F\xA7\xA0", "synthetic://", Icon::Cube, StatusSeverity::Positive, {}, false, {}});
+    list.set_rows(rows);
+    list.resize(RenderSurfaceSize{360, 300, 360, 300, 1.0});
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    const auto render = [&]() {
+        GPUFrameTarget target;
+        target.pixel_width = 360;
+        target.pixel_height = 300;
+        target.device_pixel_ratio = 1.0;
+        const GPUFrame frame = list.frame(target);
+        return renderer.render(frame, list.resources());
+    };
+    const auto type = [&](char32_t character) {
+        KeyEvent key;
+        key.key = Key::Character;
+        key.character = character;
+        return list.handle_key(key);
+    };
+    const auto press = [&](Key k) {
+        KeyEvent key;
+        key.key = k;
+        return list.handle_key(key);
+    };
+    MNE_VERIFY(drawn(render()));
+
+    // Thirteen rows do not fit: the wheel scrolls down to the last one and no further up than the top
+    WheelEvent down;
+    down.angle_delta_y = -120.0;
+    WheelEvent up;
+    up.angle_delta_y = 120.0;
+    MNE_VERIFY(!list.handle_wheel(up));
+    MNE_VERIFY(list.handle_wheel(down));
+    MNE_VERIFY(list.handle_wheel(up));
+    MNE_VERIFY(!list.handle_wheel(up));
+
+    // The pointer highlights a row and a click chooses it; nothing beside the rows
+    PointerEvent move;
+    move.type = PointerEvent::Type::Move;
+    move.x = 100.0;
+    move.y = 90.0;
+    MNE_VERIFY(list.handle_pointer(move));
+    PointerEvent release = move;
+    release.type = PointerEvent::Type::Release;
+    release.button = MouseButton::Left;
+    MNE_VERIFY(list.handle_pointer(release));
+    MNE_VERIFY(chosen.size() == 1 && chosen.front() == "amp0");
+    move.x = 2.0;
+    MNE_VERIFY(!list.handle_pointer(move));
+
+    // Typing filters case-insensitively by title, detail or group, in UTF-8 (two-, three- and four-byte characters);
+    // Backspace removes a whole character, Return chooses the first row left
+    for (const char32_t c : {U'g', U'E', U'R', U'\u00E4'}) {
+        MNE_VERIFY(type(c));
+    }
+    MNE_COMPARE(list.inspect()["filter"].to_std_string(), std::string("gER\xC3\xA4"));
+    MNE_VERIFY(drawn(render()));
+    MNE_VERIFY(type(U'\u20AC') && type(U'\U0001F9E0'));
+    MNE_COMPARE(list.inspect()["filter"].to_std_string(), std::string("gER\xC3\xA4\xE2\x82\xAC\xF0\x9F\xA7\xA0"));
+    MNE_VERIFY(press(Key::Backspace) && press(Key::Backspace));
+    MNE_COMPARE(list.inspect()["filter"].to_std_string(), std::string("gER\xC3\xA4"));
+    MNE_VERIFY(press(Key::Return));
+    MNE_COMPARE(chosen.back(), std::string("geraet"));
+    // A filter nothing matches leaves the empty text and Return chooses nothing
+    for (const char32_t c : {U'x', U'y', U'z'}) {
+        MNE_VERIFY(type(c));
+    }
+    list.set_empty_text("No device matches");
+    MNE_VERIFY(drawn(render()));
+    MNE_VERIFY(!press(Key::Return));
+    MNE_COMPARE(chosen.size(), std::size_t{2});
+    // The filter matches the group as well: "simul" leaves the simulator
+    while (!list.inspect()["filter"].to_std_string().empty()) {
+        MNE_VERIFY(press(Key::Backspace));
+    }
+    MNE_VERIFY(!press(Key::Backspace));
+    for (const char32_t c : {U'S', U'i', U'm', U'u', U'l'}) {
+        MNE_VERIFY(type(c));
+    }
+    MNE_VERIFY(press(Key::Return));
+    MNE_COMPARE(chosen.back(), std::string("geraet"));
+    MNE_VERIFY(!list.choose("unknown"));
+    // A list without a filter field takes no keys
+    ScanListPanel plain(theme, "presets", "");
+    MNE_VERIFY(!plain.handle_key(KeyEvent{}));
+}
+
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun), MNE_TEST(measuresTheImpedancesOfTheDevice), MNE_TEST(projectsAVolumeEstimate), MNE_TEST(filtersAListAsItIsTyped))

@@ -50,6 +50,7 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -140,6 +141,7 @@ public:
     void refusesAnUnreadableForwardSolution();
     void letsAgentsActOnSimulationsOnly();
     void loadsTheHeadPositionExample();
+    void measuresTheImpedancesOfADevice();
 
 private:
     std::filesystem::path resources() const;
@@ -803,4 +805,41 @@ void TestScanSession::runsRealTimeFMRIFromTheSimulatedExport()
     MNE_VERIFY(session.run_error().empty());
 }
 
-MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsAgentsActOnSimulationsOnly), MNE_TEST(loadsTheHeadPositionExample))
+//=============================================================================================================
+
+void TestScanSession::measuresTheImpedancesOfADevice()
+{
+    ScanSession session(ScanSession::Options{});
+    MNE_COMPARE(session.measure_impedances("").error().code, EngineErrorCode::UnknownData); // no device is open
+    MNE_VERIFY(session.open_device("amp", "synthetic://?eeg=4&meg=2&realtime=0&seed=7"));
+    MNE_COMPARE(session.measure_impedances("other").error().code, EngineErrorCode::UnknownData);
+    // The first open device by default; one electrode per EEG channel (MEG has none), named as the stream's channels,
+    // in the range the synthetic device seeds wet EEG electrodes with (2 to 20 kOhm)
+    const auto measured = session.measure_impedances("");
+    MNE_VERIFY2(measured, measured ? "" : measured.error().message.c_str());
+    MNE_COMPARE((*measured)["device"].to_std_string(), std::string("amp"));
+    const JSONArray electrodes = (*measured)["electrodes"].to_array();
+    MNE_COMPARE(electrodes.size(), std::size_t{4});
+    for (std::size_t i = 0; i < electrodes.size(); ++i) {
+        MNE_COMPARE(electrodes[i]["name"].to_std_string(), std::format("EEG {:03}", i + 1));
+        const double ohms = electrodes[i]["ohms"].to_double();
+        MNE_VERIFY2(ohms >= 2e3 && ohms <= 20e3, std::format("{} ohm", ohms).c_str());
+    }
+    // The command answers the same, seeded measurement and logs it
+    const CommandOutcome command = session.registry().invoke("device.impedances", JSONObject{{"name", "amp"}});
+    MNE_VERIFY(command);
+    const JSONArray again = command->to_object()["electrodes"].to_array();
+    MNE_COMPARE(again.size(), electrodes.size());
+    for (std::size_t i = 0; i < electrodes.size(); ++i) {
+        MNE_COMPARE(again[i]["ohms"].to_double(), electrodes[i]["ohms"].to_double());
+    }
+    MNE_VERIFY(std::ranges::any_of(session.events().since(0), [](const ScanEvent& event) { return event.text.starts_with("Impedances of 'amp' measured: 4 electrodes"); }));
+    // A device that cannot measure them says so
+    MNE_VERIFY(session.open_preset("brainamp", JSONObject{{"simulate", true}}));
+    const auto refused = session.measure_impedances("brainamp");
+    MNE_VERIFY(!refused);
+    MNE_COMPARE(refused.error().code, EngineErrorCode::Source);
+    MNE_VERIFY2(refused.error().message.find("cannot measure impedances") != std::string::npos, refused.error().message.c_str());
+}
+
+MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsAgentsActOnSimulationsOnly), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
