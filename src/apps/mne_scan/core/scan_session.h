@@ -25,6 +25,8 @@
  * | workspace.get, workspace.set | The window's workspace, stored in the project next to the setup (D42) |
  * | device.list, device.open, device.close, device.impedances, preset.list | Devices by URI or preset (D41); electrode impedances |
  * | recording.start, recording.pause, recording.resume, recording.stop, recording.status | Recording to FIFF |
+ * | recording.disk, recording.folder.set | The disk space of a recording and the operator's recording folder (D67) |
+ * | stimulation.status, stimulation.propose, stimulation.confirm, stimulation.reject, stimulation.start, stimulation.stop | Stimulation protocols the operator confirms with limits (D67) |
  * | marker.add | A marker in the event log and the recording |
  * | observe.status, observe.events, observe.alerts, observe.latency, observe.buffers, observe.results, observe.result | Observation |
  * | stream.list | The display rings in shared memory, for live views in other processes |
@@ -42,6 +44,24 @@
  * starts the service) or remembered for MNE Scan. With the grant they configure the pipeline, start and stop the
  * acquisition, add markers and open devices, real ones too. The administrator's policy or the consent switch refuses
  * agents altogether, whatever was granted.
+ *
+ * Recording by agents (D67): an agent records only below the operator's recording folder (recording_folder(): --output,
+ * else the folder the operator set with recording.folder.set, kept in settings.json as mne_scan.recording_folder),
+ * never over an existing file (a file it names that exists is refused, one it leaves to the session gets a new name),
+ * and only when the disk holds the duration it states at the recording's data rate with a margin (ScanDiskBudget).
+ * While any recording runs, poll() warns when less than five minutes are left and stops it cleanly at the reserve. The
+ * files an agent writes - recordings, the digitization beside them, saved projects and digitizations, screenshots -
+ * are logged as "file" events: who, when, what, size and SHA-256 when the file is closed. The window shows a banner
+ * "Recording by agent" with a Stop button (status()["agents"]).
+ *
+ * Stimulation (D67): what drives an output to a person - the stimulation outputs of a setup (PersonOutput::Stimulation),
+ * the test current of an impedance check, the simulated stimulator - needs the operator's grant for this session
+ * (EffectStimulate; never the remembered grant) and, for an agent, a protocol the operator confirmed with limits
+ * (maximum rate, maximum total duration, maximum intensity; ScanStimulation). An agent proposes the protocol
+ * (stimulation.propose), the operator confirms it in the window's dialog (stimulation.confirm, EffectConsent, never an
+ * agent's), the agent runs it within the limits (stimulation.start; above them it is refused with a hint), and anyone
+ * stops it at once (stimulation.stop, the window's emergency stop). Every stimulus is logged as a "stimulus" event and,
+ * while recording, annotated in the recording.
  *
  * Triggers: a stream with a stimulus channel carries its triggers in its samples, where the graph's nodes find them.
  * A stream without one (fNIRS, functional ultrasound frames) describes them as events (StreamEvent, e.g. the task
@@ -72,6 +92,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "scan_agent_safety.h"
 #include "scan_event_log.h"
 #include "scan_preset.h"
 #include "scan_simulated_export.h"
@@ -92,7 +113,9 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -283,13 +306,17 @@ public:
      * measurement info holds its points and the device to head transform of the newest HPI fit made with its coils,
      * and the digitization is saved beside it as "<file without _raw.fif>-dig.fif".
      *
-     * @param[in] file   FIFF file; relative to the output folder; empty for "<setup>_<date>_raw.fif" there.
+     * @param[in] file         FIFF file; relative to the recording folder (recording_folder(), else the output folder);
+     *                         empty for a new "<setup>_<date>_raw.fif" there that replaces no file.
+     * @param[in] duration_s   How long it will record: the disk is checked for it (ScanDiskBudget) and the event log
+     *                         warns when it does not fit; 0 for kScanDefaultRecordingSeconds.
      *
      * @return The recording status with "digitization" ({"file", "points", "dev_head_t" (16 numbers, row major, if from
-     *         a fit), "head_position" (the node of the fit), "warnings"}), or NotReady (no recording_output in the setup
+     *         a fit), "head_position" (the node of the fit), "warnings"}), "disk" (disk_status() for the duration) and
+     *         "chosen" (the session chose the name), or NotReady (no recording_output in the setup
      *         or not running) or its error.
      */
-    EngineExpected<JSONObject> start_recording(const std::string& file = {});
+    EngineExpected<JSONObject> start_recording(const std::string& file = {}, double duration_s = 0.0);
 
     /** @return The recording status, or the error of RecordingOutput::pause(). */
     EngineExpected<JSONObject> pause_recording();
@@ -302,6 +329,71 @@ public:
 
     /** @return The recording status; {"state": "idle"} without a recording output. */
     [[nodiscard]] JSONObject recording_status() const;
+
+    /**
+     * @return The operator's recording folder, below which agents record: --output (Options::output_dir), else the
+     *         folder set with set_recording_folder(); empty if none.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::filesystem::path recording_folder() const;
+
+    //=========================================================================================================
+    /**
+     * Sets the operator's recording folder and keeps it in the user's settings (mne_scan.recording_folder). Only the
+     * operator sets it (recording.folder.set is EffectConsent).
+     *
+     * @param[in] folder   An absolute folder; created if missing.
+     *
+     * @return The folder, or InvalidParameter (empty or relative) or Failed (it cannot be created).
+     *
+     * @since 3.0.0
+     */
+    EngineExpected<std::filesystem::path> set_recording_folder(const std::filesystem::path& folder);
+
+    //=========================================================================================================
+    /**
+     * @param[in] duration_s   A duration to check the disk for; 0 for the running recording's.
+     *
+     * @return The disk of the recording folder (or of the running recording): {"folder", "free_bytes",
+     *         "rate_bytes_per_s", "reserve_bytes", "seconds_left", "state", "duration_s", "needed_bytes", "fits"}.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] JSONObject disk_status(double duration_s = 0.0) const;
+
+    /**
+     * Replaces how the session finds the free space of a folder, e.g. to simulate a filling disk in tests.
+     *
+     * @param[in] probe   The free bytes of the disk of a folder, or none if unknown; null for the file system's.
+     *
+     * @since 3.0.0
+     */
+    void set_free_space_probe(std::function<std::optional<std::uint64_t>(const std::filesystem::path&)> probe);
+
+    /**
+     * @return What agents do and may do (D67): {"recording_folder", "may_record", "why_not", "recording" (the agent's
+     *         recording: "by", "file", "started"; null if none), "disk", "stimulation" (ScanStimulation::to_json())}.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] JSONObject agents_status() const;
+
+    /**
+     * Guards a command that writes files for agents: with @p enforce the paths of @p params lie below the recording
+     * folder (relative ones are taken there) and an existing file is refused unless @p own_files and an agent wrote it
+     * in this session; every file it wrote is logged as a "file" event with size and SHA-256.
+     *
+     * @param[in] id          A command of the registry, e.g. "setup.save".
+     * @param[in] params      Its parameters that name files or folders, e.g. {"file"}.
+     * @param[in] own_files   Whether an agent may replace a file an agent wrote in this session.
+     * @param[in] enforce     Whether the folder and overwrite rules apply; false only logs (the window's screenshots).
+     *
+     * @return Whether the command was found and guarded.
+     *
+     * @since 3.0.0
+     */
+    bool guard_agent_writes(std::string_view id, std::vector<std::string> params, bool own_files = false, bool enforce = true);
 
     //=========================================================================================================
     /**
@@ -443,6 +535,12 @@ private:
         bool started = false;                      /**< Started by start(). */
     };
     struct SourceEvents;
+    struct AgentRecording
+    {
+        JSONObject by{};       /**< The agent, as its client's JSON. */
+        std::string file{};    /**< The recording. */
+        std::string started{}; /**< When, ISO 8601. */
+    };
 
     void register_commands();
     void register_node_types();
@@ -466,6 +564,17 @@ private:
     EngineExpected<void> reopen_devices_locked();
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
+    void register_agent_commands();
+    void note_recording_closed(const RecordingStatus& finished);
+    void log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started = {});
+    void check_disk_locked();
+    void deliver_stimuli_locked();
+    [[nodiscard]] std::expected<std::filesystem::path, CommandError> agent_path(const std::filesystem::path& path, bool own_files) const;
+    [[nodiscard]] std::optional<std::uint64_t> free_space(const std::filesystem::path& folder) const;
+    [[nodiscard]] double recording_rate_locked() const;
+    [[nodiscard]] std::filesystem::path default_recording_file_locked() const;
+    [[nodiscard]] bool stimulates_locked() const;
+    [[nodiscard]] JSONObject agents_status_locked() const;
     [[nodiscard]] EngineExpected<std::optional<SampleStream>> source_stream_locked(const JSONObject& attributes) const;
     void open_source_events_locked();
     void read_source_events_locked();
@@ -498,12 +607,21 @@ private:
     std::atomic<bool> m_runEnded{false}; /**< Set by the run thread when run() returned. */
     std::atomic<bool> m_finished{false};
     std::atomic<bool> m_quit{false};
+    std::atomic<bool> m_publishSoon{false}; /**< Publish the status at the next poll(), e.g. after a stimulation started. */
 
     mutable std::mutex m_digitizeMutex;                             /**< The digitization; taken after m_mutex where both are. */
     std::unique_ptr<DigitizeSession> m_digitize;                    /**< The digitization of the Digitize step. */
     std::uint64_t m_appliedRevision = 0;                            /**< The revision of the digitization the head position nodes fit with; guarded by m_mutex. */
     bool m_digitizationApplied = false;                             /**< Whether the nodes fit with the digitized coils; guarded by m_mutex. */
     std::map<std::string, std::uint64_t, std::less<>> m_fitsBefore; /**< Per head position node the version of its last fit before the digitized coils. */
+
+    mutable std::mutex m_agentMutex;                                                       /**< What agents do (D67); taken after m_mutex where both are. */
+    std::filesystem::path m_recordingFolder;                                               /**< The operator's recording folder. */
+    std::optional<AgentRecording> m_agentRecording;                                        /**< The recording an agent started, while it runs. */
+    std::vector<std::filesystem::path> m_agentFiles;                                       /**< The files agents wrote in this session. */
+    ScanStimulation m_stimulation;                                                         /**< The stimulation protocol, its limits and runs. */
+    std::function<std::optional<std::uint64_t>(const std::filesystem::path&)> m_freeSpace; /**< Free space of a folder; null for the file system's. */
+    bool m_diskWarned = false;                                                             /**< Whether the running recording was warned of a low disk. */
 
     mutable std::mutex m_runMutex; /**< m_runError, written by the run thread. */
     std::string m_runError;

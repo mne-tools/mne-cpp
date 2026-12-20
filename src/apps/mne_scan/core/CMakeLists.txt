@@ -3,11 +3,13 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # The Qt-free core of the new MNE Scan (D37): the session, presets, the event log and the client of the service; the
-# session hosts the digitization of the Digitize step on the core of MNE Digitize (D59).
+# session hosts the digitization of the Digitize step on the core of MNE Digitize (D59) and the rules for what agents
+# record and stimulate (D67).
 cmake_minimum_required(VERSION 3.14)
 project(mne_scan_core LANGUAGES CXX)
 
 set(SOURCES
+    scan_agent_safety.cpp
     scan_client.cpp
     scan_event_log.cpp
     scan_preset.cpp
@@ -17,6 +19,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    scan_agent_safety.h
     scan_client.h
     scan_event_log.h
     scan_exit_code.h

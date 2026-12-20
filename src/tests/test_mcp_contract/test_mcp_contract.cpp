@@ -322,7 +322,7 @@ struct Contract
     std::string registry_file;                                                     /**< The file it exports it to, relative to the working folder; empty for its standard output. */
     std::vector<std::string> user{"--headless", "--control"};                      /**< How the user's instance of the consent check starts. */
     std::string grant = "app.grant_agents";                                        /**< The command with which the user grants agents to act, which agents may not run; empty if there is none. */
-    std::vector<std::string> service;                                              /**< How the instance of the checks starts (the operator's acquisition service); empty: mne_mcp starts it. */
+    std::vector<std::string> service;                                              /**< How the instance of the checks starts (the operator's acquisition service); empty: mne_mcp starts it; ${work} is the working folder. */
     std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (the operator's decisions in MNE Scan). */
     std::map<std::string, std::vector<std::pair<std::string, JSONObject>>> before; /**< Commands with parameters run before the checks of a command: what its examples need then. */
     std::map<std::string, std::string> window_only;                                /**< Menu entries that are no registry command (agents reach them with ui.invoke only), with the reason. */
@@ -755,7 +755,11 @@ private:
         // The operator's service, which agents may act in (MNE Scan): mne_mcp would start one where they observe only
         std::unique_ptr<mne::test::ChildProcess> service;
         if (!m_contract.service.empty()) {
-            service = std::make_unique<mne::test::ChildProcess>(program(m_contract.executable), m_contract.service, options());
+            std::vector<std::string> arguments;
+            for (const std::string& argument : m_contract.service) {
+                arguments.push_back(expanded(argument));
+            }
+            service = std::make_unique<mne::test::ChildProcess>(program(m_contract.executable), arguments, options());
             const std::int64_t pid = service->wait_for_started(10s) ? service->process_id() : 0;
             if (pid == 0 ||
                 !eventually([&] { return std::ranges::any_of(find_instances(), [&](const ApplicationInstance& found) { return found.pid == pid; }); }, 60s)) {
@@ -1523,7 +1527,8 @@ Contract scan_contract()
     c.registry_file = "registry.json";
     c.user = {"--headless", "--control"};
     c.grant = {};
-    c.service = {"--headless", "--control", "--grant-agents", "--window"};
+    // The operator's recording folder, below which agents write their recordings, projects and digitizations (D67)
+    c.service = {"--headless", "--control", "--grant-agents", "--window", "--output", "${work}"};
     const std::string sample = "MNE-sample-data/";
     c.data = {sample + "MEG/sample/sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw-trans.fif", sample + "subjects/sample/bem/sample-head.fif"};
     c.files = {{"sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw.fif"},
@@ -1531,7 +1536,10 @@ Contract scan_contract()
                {"sample-head.fif", sample + "subjects/sample/bem/sample-head.fif"},
                {"resources/mne_scan/setups/mna_scan_auditory.mna", "../mne_scan/setups/mna_scan_auditory.mna"}};
     // What agents may do is the operator's decision, whatever the grant (D67)
-    c.refused = {{"control.grant", JSONObject{{"always", true}}, "forbidden"}};
+    c.refused = {{"control.grant", JSONObject{{"always", true}}, "forbidden"},
+                 {"recording.folder.set", JSONObject{{"folder", "/data/elsewhere"}}, "forbidden"},
+                 {"stimulation.confirm", JSONObject{{"max_rate_hz", 100}, {"max_duration_s", 100}, {"max_intensity", 100}}, "forbidden"},
+                 {"stimulation.reject", JSONObject(), "forbidden"}};
     // The simulated digitizer with points taken and saved; the auditory setup loaded and started, recorded and stopped
     // What changes on its own while the setup runs
     c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples",
@@ -1543,7 +1551,10 @@ Contract scan_contract()
                "marker.add", "recording.pause", "recording.resume", "observe.result"};
     c.before = {{"ui.commands", {{"ui.invoke", JSONObject{{"command", "step.record"}}}}}};
     c.last = {"digitize.remove", "digitize.clear", "digitize.disconnect", "recording.stop", "scan.stop"};
-    c.skipped = {{"scan.quit", "ends the service; the contract ends it itself"}};
+    c.skipped = {{"scan.quit", "ends the service; the contract ends it itself"},
+                 {"recording.folder.set", "the operator's decision (consent): refused to agents, see refused"},
+                 {"stimulation.confirm", "the operator's decision (consent): refused to agents, see refused"},
+                 {"stimulation.reject", "the operator's decision (consent): refused to agents, see refused"}};
     c.failing = {{"digitize.connect", "its second example is a Polhemus Fastrak on a serial port, which the test machine has not; the first, the simulated digitizer, connects"},
                  {"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
                  {"ui.layout.float", "a headless window opens no windows of its own: floating the views needs the Qt or SDL host (no_window_support with its hint)"},
@@ -1551,7 +1562,9 @@ Contract scan_contract()
                  {"ui.drop", "MNE Scan takes no dropped files; the error tells to load a setup (setup.load)"},
                  {"ui.sidebar.toggle", "the Record step shows no side panel; MNE Browse and MNE Analyze toggle theirs"},
                  {"ui.tool.apply", "the example's cursors at 40.1 and 40.2 s lie beyond the samples the replay holds when it runs (tool_failed with its hint); MNE Browse measures them on its recording"},
-                 {"stream.source_space", "its example names the inverse node of scan_sample_inverse.mna; the auditory setup the contract runs has none"}};
+                 {"stream.source_space", "its example names the inverse node of scan_sample_inverse.mna; the auditory setup the contract runs has none"},
+                 {"stimulation.start", "runs only a protocol the operator confirmed, which the contract's agent cannot; test_scan_agents runs it"},
+                 {"stimulation.stop", "stops a running stimulation, which the contract's agent cannot start; test_scan_agents stops one"}};
     c.effectful = "scan.start";
     return c;
 }

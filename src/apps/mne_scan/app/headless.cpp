@@ -277,6 +277,8 @@ int mne::run_headless(int argc, char* argv[])
         if (window) {
             headlessWindow = std::make_unique<HeadlessWindow>(headless_window_options(*instance), session.registry());
             headlessWindow->start();
+            // The screenshots an agent writes are logged with the other files it writes (D67)
+            session.guard_agent_writes("ui.screenshot", {"file"}, true, false);
         }
     }
     if (!project.empty()) {
