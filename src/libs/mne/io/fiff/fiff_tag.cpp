@@ -366,20 +366,6 @@ std::string FIFFTag::info() const
 
 //#endif /* INTEL_X86_ARCH */
 
-//=============================================================================================================
-
-void FIFFTag::convert_ch_pos(ChannelPosition* pos)
-{
-    int k;
-    pos->coil_type = swap_int(pos->coil_type);
-    for (k = 0; k < 3; k++) {
-        swap_floatp(&pos->r0[k]);
-        swap_floatp(&pos->ex[k]);
-        swap_floatp(&pos->ey[k]);
-        swap_floatp(&pos->ez[k]);
-    }
-    return;
-}
 
 //=============================================================================================================
 
@@ -407,15 +393,16 @@ void FIFFTag::convert_tag_data(FIFFTag& tag, int from_endian, int to_endian)
     // Element counts derived from tag->size(), which is a size type. A FIFF tag
     // never holds more than INT_MAX elements, so narrowing is safe, but it has
     // to be explicit: on Win64 size_t is 64-bit while int stays 32-bit.
-    int np;
-    int k, r;
-    std::byte* offset;
-    fiff_int_t* ithis;
-    fiff_short_t* sthis;
-    fiff_long_t* lthis;
-    float* fthis;
-    double* dthis;
-    FIFFDataRef* drthis;
+    int np = 0;
+    int k = 0;
+    int r = 0;
+    std::byte* offset = nullptr;
+    fiff_int_t* ithis = nullptr;
+    fiff_short_t* sthis = nullptr;
+    fiff_long_t* lthis = nullptr;
+    float* fthis = nullptr;
+    double* dthis = nullptr;
+    FIFFDataRef* drthis = nullptr;
 
     if (tag.data() == nullptr || tag.size() == 0)
         return;
@@ -674,7 +661,7 @@ Eigen::MatrixXi FIFFTag::to_int_matrix() const
     if (!this->is_matrix() || this->data_type() != FIFFT_INT || this->data() == nullptr)
         return Eigen::MatrixXi();
 
-    std::int32_t ndim;
+    std::int32_t ndim = 0;
     std::vector<std::int32_t> dims;
     this->matrix_dimensions(ndim, dims);
 
@@ -701,7 +688,7 @@ Eigen::MatrixXf FIFFTag::to_float_matrix() const
         return Eigen::MatrixXf();
     }
 
-    std::int32_t ndim;
+    std::int32_t ndim = 0;
     std::vector<std::int32_t> dims;
     this->matrix_dimensions(ndim, dims);
 

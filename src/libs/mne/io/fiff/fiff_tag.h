@@ -414,13 +414,6 @@ public:
     //from fiff_combat.c
     //
 
-    //=========================================================================================================
-    /**
-     * Convert coil position descriptor
-     *
-     * @param[in, out] pos    coil position descriptor to convert.
-     */
-    static void convert_ch_pos(ChannelPosition* pos);
 
     /*
      * Data type conversions for the little endian systems.
