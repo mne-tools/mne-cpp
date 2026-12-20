@@ -1272,6 +1272,34 @@ Contract frame_contract(std::string application, std::string tool, std::string s
     return c;
 }
 
+/**
+ * Runs the examples of View > Zoom In, Zoom Out and Fit with a view of traces focused: the views that zoom by command
+ * (the 3-D views zoom with the wheel).
+ *
+ * @param[in, out] c     The contract of a window with a view of traces.
+ * @param[in]      tile  The tile of that view.
+ */
+void zoom_in_traces(Contract& c, const std::string& tile)
+{
+    for (const char* id : {"view.zoom_in", "view.zoom_out", "view.zoom_fit"}) {
+        c.before[id].emplace_back("ui.tiles.show", JSONObject{{"tile", tile}});
+    }
+}
+
+/**
+ * States the error of View > Zoom In, Zoom Out and Fit in a window without a view of traces: not_zoomable, with the hint
+ * to focus one.
+ *
+ * @param[in, out] c            The contract of the window.
+ * @param[in]      application  The application's name.
+ */
+void zoom_without_traces(Contract& c, const std::string& application)
+{
+    for (const char* id : {"view.zoom_in", "view.zoom_out", "view.zoom_fit"}) {
+        c.failing.emplace(id, application + " has no view of traces, the only views that zoom by command: not_zoomable, with the hint to focus one");
+    }
+}
+
 /** @return The contract of MNE Browse. */
 Contract browse_contract()
 {
@@ -1311,6 +1339,7 @@ Contract anonymize_contract()
                       {"ui.sidebar.toggle", "MNE Anonymize has no side panel (no rail); MNE Browse and MNE Analyze toggle theirs"}});
     c.effectful = "anonymize.options";
     c.effectful_params = JSONObject{{"brute", true}};
+    zoom_without_traces(c, "MNE Anonymize");
     return c;
 }
 
@@ -1401,6 +1430,8 @@ Contract analyze_contract()
                       {"app.job", "job 1 is out of the list of recent jobs when the example runs; the contract reads every job of MNE Analyze by its id"}});
     c.effectful = "analyze.view.surface";
     c.effectful_params = JSONObject{{"surface", "pial"}};
+    // The raw recording analyze.file.open opened, in its view of traces
+    zoom_in_traces(c, "raw");
     return c;
 }
 
@@ -1443,6 +1474,8 @@ Contract inspect_contract()
                  {"app.open", "MNE Inspect saves no session (app.save writes and is withheld); it opens one MNE Analyze saved"}};
     c.effectful = "analyze.view.surface";
     c.effectful_params = JSONObject{{"surface", "pial"}};
+    // The raw data analyze.file.open opened, in its view of traces
+    zoom_in_traces(c, "raw");
     return c;
 }
 
@@ -1466,6 +1499,7 @@ Contract digitize_contract()
                       {"digitize.connect", "its second example is a Polhemus Fastrak on a serial port, which the test machine has not; the first, the simulated digitizer, connects"}});
     c.effectful = "digitize.thresholds";
     c.effectful_params = JSONObject{{"head_shape_mm", 30}};
+    zoom_without_traces(c, "MNE Digitize");
     return c;
 }
 
@@ -1594,6 +1628,7 @@ Contract launcher_contract()
                       {"ui.drop", "MNE Launcher takes no dropped files (it installs components, it opens no files); the error tells to use the application's open command"}});
     c.effectful = "launcher.channel";
     c.effectful_params = JSONObject{{"value", "beta"}};
+    zoom_without_traces(c, "MNE Launcher");
     return c;
 }
 
