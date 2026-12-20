@@ -121,6 +121,7 @@
 #include "host/render_surface.h"
 #include "host/settings_store.h"
 #include "host/trace_browser_client.h"
+#include "host/trace_tools.h"
 #include "host/trace_view_client.h"
 
 #include "models/channel_table.h"

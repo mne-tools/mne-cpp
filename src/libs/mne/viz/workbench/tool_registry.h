@@ -106,11 +106,13 @@ public:
      * Takes the active tool; the view interprets the pointer by it from now on.
      *
      * @param[in] tool      The tool id; one the view does not know works as its navigation.
-     * @param[in] options   The tool's options; nullptr for none. It outlives the next call.
+     * @param[in] options   The tool's options; nullptr for none. It outlives the next call. The view reads them and
+     *                      may enable or disable those that depend on what the person did in it, e.g. Back after a
+     *                      zoom.
      *
      * @since 3.0.0
      */
-    virtual void set_tool(const std::string& tool, const SettingsForm* options) = 0;
+    virtual void set_tool(const std::string& tool, SettingsForm* options) = 0;
 
     //=========================================================================================================
     /**

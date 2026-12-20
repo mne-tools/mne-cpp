@@ -2476,7 +2476,7 @@ void WorkbenchShell::sync_tools()
     }
     // Every view has the active tool and its options, also one that came or changed since
     const std::string& active = m_tools.active();
-    const SettingsForm* options = m_tools.options(active);
+    SettingsForm* options = m_tools.options(active);
     for (const std::string& id : m_workspace.tile_ids()) {
         ToolTarget* target = tool_target(id);
         std::pair<ToolTarget*, std::uint64_t>& given = m_toolsGiven[id];

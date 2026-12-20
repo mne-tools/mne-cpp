@@ -1027,7 +1027,7 @@ public:
     {
         return id == "zoom" ? std::string("Zoom needs a recording") : std::string();
     }
-    void set_tool(const std::string& id, const SettingsForm*) override
+    void set_tool(const std::string& id, SettingsForm*) override
     {
         tool = id;
     }

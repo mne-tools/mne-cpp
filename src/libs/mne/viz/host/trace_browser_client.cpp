@@ -1173,6 +1173,10 @@ bool TraceBrowserClient::pointer_traces(const PointerEvent& event)
     PointerEvent local = event;
     local.x -= m_layout.traces.x;
     local.y -= m_layout.traces.y;
+    // The active tool takes the left button; the rest works as with Navigate
+    if (pointer_tool(local)) {
+        return true;
+    }
     return m_trace.handle_pointer(local);
 }
 
@@ -1426,6 +1430,9 @@ bool TraceBrowserClient::handle_wheel(const WheelEvent& event)
 
 bool TraceBrowserClient::handle_key(const KeyEvent& event)
 {
+    if (key_tool(event)) {
+        return true;
+    }
     const double visible = visible_sample_count();
     if (m_timeLocked && (event.key != Key::Character || event.character == U'+' || event.character == U'=' || event.character == U'-')) {
         // Neither scrolling nor zooming in time
@@ -1562,6 +1569,15 @@ GPUFrame TraceBrowserClient::frame(const GPUFrameTarget& target)
     } else if (m_standInShown) {
         m_untracked = true;
         m_standInShown = false;
+    }
+
+    // What the active tool shows over the traces: a box, a span, cursors
+    if (!m_tool.empty() && m_tool != trace_tool::navigate && !m_layout.traces.empty()) {
+        Canvas canvas(m_layout.traces.width, m_layout.traces.height);
+        canvas.set_antialiasing(true);
+        canvas.translate(-m_layout.traces.x, -m_layout.traces.y);
+        draw_tool(canvas);
+        pass.draws.push_back(chrome_draw(5, m_layout.traces, canvas.take(), scale));
     }
 
     // Labels, ruler and bars, each a figure on its rectangle

@@ -103,6 +103,8 @@ set(SOURCES
   host/settings_store.cpp
   host/render_surface.cpp
   host/trace_browser_client.cpp
+  host/trace_browser_tools.cpp
+  host/trace_tools.cpp
   host/trace_view_client.cpp
   models/channel_table.cpp
   models/evoked_conditions.cpp
@@ -243,6 +245,7 @@ set(HEADERS
   host/settings_store.h
   host/render_surface.h
   host/trace_browser_client.h
+  host/trace_tools.h
   host/trace_view_client.h
   models/channel_table.h
   models/evoked_conditions.h

@@ -25,7 +25,9 @@
 
 #include "../views/trace_browser.h"
 #include "../viz_global.h"
+#include "../workbench/tool_registry.h"
 #include "render_surface.h"
+#include "trace_tools.h"
 #include "trace_view_client.h"
 
 //=============================================================================================================
@@ -35,9 +37,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -133,7 +138,7 @@ VIZSHARED_EXPORT TraceOverviewEnvelope trace_overview_envelope(const TraceSource
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT TraceBrowserClient : public RenderSurfaceClient
+class VIZSHARED_EXPORT TraceBrowserClient : public RenderSurfaceClient, public ToolTarget
 {
 public:
     /** A display setting the keyboard or the scroll-mode button toggles. */
@@ -205,21 +210,28 @@ public:
     /** What the browser tells the application; every callback may be empty. */
     struct Callbacks
     {
-        std::function<void(int)> sample_clicked;                               /**< A click on the traces at an absolute sample. */
-        std::function<void(int)> scroll_changed;                               /**< The sample at the left edge changed; during a scroll (scrolling()) at every step. */
-        std::function<void(int)> scroll_settled;                               /**< A scroll came to rest: at once, or at the end of a drag or glide (scrolling()); the sample at the left edge. @since 3.0.0 */
-        std::function<void(double)> zoom_changed;                              /**< The samples per pixel changed. */
-        std::function<void(int)> channel_offset_changed;                       /**< The first visible row changed. */
-        std::function<void(int, int)> range_selected;                          /**< A new annotation range, first and last sample. */
-        std::function<void(int, bool, int)> annotation_boundary_moved;         /**< Annotation index, start boundary, new sample. */
-        std::function<void(const TraceView::CursorData&)> cursor_data_changed; /**< The crosshair moved. */
-        std::function<void(int, bool)> channel_bad_toggled;                    /**< A label click or a double click on a trace asks to mark a source channel bad or good. */
-        std::function<void(const std::vector<int>&)> channel_order_changed;    /**< A label was dragged to another row; the new order of source channels. */
-        std::function<void(const RulerMenu&)> ruler_menu_requested;            /**< A right click on the time ruler. */
-        std::function<void(Toggle, bool)> toggled;                             /**< A key or the mode button toggled a setting. */
-        std::function<void(double)> scroll_speed_changed;                      /**< The keys [ and ] changed the scroll speed factor. */
-        std::function<void()> detrend_cycle_requested;                         /**< Key D: the host cycles the detrending of its source. */
-        std::function<void(int)> trace_double_clicked;                         /**< A double click on the trace of a row, e.g. to freeze a real-time view; if set, it replaces channel_bad_toggled for such clicks. */
+        std::function<void(int)> sample_clicked;                                                    /**< A click on the traces at an absolute sample. */
+        std::function<void(int)> scroll_changed;                                                    /**< The sample at the left edge changed; during a scroll (scrolling()) at every step. */
+        std::function<void(int)> scroll_settled;                                                    /**< A scroll came to rest: at once, or at the end of a drag or glide (scrolling()); the sample at the left edge. @since 3.0.0 */
+        std::function<void(double)> zoom_changed;                                                   /**< The samples per pixel changed. */
+        std::function<void(int)> channel_offset_changed;                                            /**< The first visible row changed. */
+        std::function<void(int, int)> range_selected;                                               /**< A new annotation range, first and last sample. */
+        std::function<void(int, bool, int)> annotation_boundary_moved;                              /**< Annotation index, start boundary, new sample. */
+        std::function<void(const TraceView::CursorData&)> cursor_data_changed;                      /**< The crosshair moved. */
+        std::function<void(int, bool)> channel_bad_toggled;                                         /**< A label click or a double click on a trace asks to mark a source channel bad or good. */
+        std::function<void(const std::vector<int>&)> channel_order_changed;                         /**< A label was dragged to another row; the new order of source channels. */
+        std::function<void(const RulerMenu&)> ruler_menu_requested;                                 /**< A right click on the time ruler. */
+        std::function<void(Toggle, bool)> toggled;                                                  /**< A key or the mode button toggled a setting. */
+        std::function<void(double)> scroll_speed_changed;                                           /**< The keys [ and ] changed the scroll speed factor. */
+        std::function<void()> detrend_cycle_requested;                                              /**< Key D: the host cycles the detrending of its source. */
+        std::function<void(int)> trace_double_clicked;                                              /**< A double click on the trace of a row, e.g. to freeze a real-time view; if set, it replaces channel_bad_toggled for such clicks. */
+        std::function<void(int first, int count)> view_requested;                                   /**< The Zoom tool asks to show the samples [first, first + count); without it the browser shows them itself. @since 3.0.0 */
+        std::function<void(double factor)> amplitude_zoom_requested;                                /**< The Zoom tool asks to show the amplitudes @p factor times as large; without it a box zooms into time only. @since 3.0.0 */
+        std::function<void(const std::string& tool, int first, int last, int row)> tool_span_drawn; /**< A span drawn with the Annotate or Mark bad tool: first and last absolute sample, the row it was drawn on. @since 3.0.0 */
+        std::function<void(const std::string& tool, int sample, int row)> tool_clicked;             /**< A click with the Event tool (add an event) or the Probe tool (the topography at that time), and the row; -1 between rows. @since 3.0.0 */
+        std::function<void(int index, int sample)> event_moved;                                     /**< The Event tool moved the event @p index of set_events() to @p sample. @since 3.0.0 */
+        std::function<void(const std::string& tool, int index)> tool_deleted;                       /**< Delete with the Annotate tool (the selected annotation of set_annotations()) or the Event tool (the selected event). @since 3.0.0 */
+        std::function<void(const std::string& tool)> tool_changed;                                  /**< What the active tool shows changed: its span, cursors or selection. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -1019,6 +1031,76 @@ public:
      */
     int label_row_at(double y) const;
 
+    // ── Tools ─────────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * @param[in] tool  A tool of trace_tool_descriptions().
+     *
+     * @return Empty if it works now, else why not: without data none works; the Measure tool and a drawn span need
+     *         the channels in rows, not in butterfly mode; editing tools need the host's callbacks.
+     *
+     * @since 3.0.0
+     */
+    std::string tool_unavailable(const std::string& tool) const override;
+
+    //=========================================================================================================
+    /**
+     * Takes the active tool: the left button and the keys Escape, Delete and Backspace work as it says; the right and
+     * the middle button, Alt + left and the wheel keep working as with Navigate.
+     *
+     * @param[in] tool      The tool; one that is not a trace tool works as Navigate.
+     * @param[in] options   Its options (add_trace_tool_options()); nullptr for the defaults.
+     *
+     * @since 3.0.0
+     */
+    void set_tool(const std::string& tool, SettingsForm* options) override;
+
+    /** @return The active tool. @since 3.0.0 */
+    [[nodiscard]] const std::string& tool() const
+    {
+        return m_tool;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return What the active tool reads now: the window (Navigate, Zoom), the span (Select span), the cursors with
+     *         Δt, 1/Δt, ΔA, peak-to-peak and RMS (Measure), the value under the pointer (Probe, Annotate, Event).
+     *
+     * @since 3.0.0
+     */
+    std::vector<ToolReadout> tool_readout() const override;
+
+    //=========================================================================================================
+    /**
+     * Does what a person does with a tool, in seconds from the first file sample: "zoom" {t0, t1} or {back}, "span"
+     * {t0, t1} or {clear}, "measure" {t0, t1, channel}, "probe" {t, channel}, "annotate" {t0, t1}, "bad" {channel} or
+     * {t0, t1}, "event" {t}, {index, t} or {index, remove}.
+     *
+     * @param[in] tool      The tool.
+     * @param[in] params    What to do.
+     *
+     * @return What it did or read, else why not.
+     *
+     * @since 3.0.0
+     */
+    std::expected<JSONValue, std::string> apply_tool(const std::string& tool, const JSONObject& params) override;
+
+    /** @return The span of the Select span tool: first and last absolute sample; none without one. @since 3.0.0 */
+    [[nodiscard]] std::optional<std::pair<int, int>> tool_span() const
+    {
+        return m_span;
+    }
+
+    /** Clears the span of the Select span tool. @since 3.0.0 */
+    void clear_tool_span();
+
+    /** @return What the Measure tool reads between its cursors; none without them. @since 3.0.0 */
+    [[nodiscard]] std::optional<TraceMeasurement> measurement() const;
+
+    /** Returns to the window before the last zoom of the Zoom tool. @return Whether there was one. @since 3.0.0 */
+    bool zoom_back();
+
     void attach(RenderSurface* surface) override;
     void set_text_metrics(const TextMetrics* metrics) override;
     void resize(const RenderSurfaceSize& size) override;
@@ -1030,6 +1112,40 @@ public:
     const GPUResources& resources() const override;
 
 private:
+    /** A press of the left button with a tool, in the coordinates of the traces. */
+    struct ToolDrag
+    {
+        bool active = false;
+        bool moved = false;
+        Point start;
+        Point current;
+        int row = -1;   // the logical channel under the press
+        int edge = 0;   // a span's edge being moved: -1 its start, 1 its end
+        int event = -1; // the event being moved
+    };
+
+    /** A window and amplitude to return to with Back. */
+    struct ZoomStep
+    {
+        int first = 0;
+        int count = 0;
+        double amplitude = 1.0;
+    };
+
+    bool pointer_tool(const PointerEvent& event);
+    bool key_tool(const KeyEvent& event);
+    void draw_tool(Canvas& canvas) const;
+    [[nodiscard]] int tool_row_at(double y) const;
+    [[nodiscard]] double tool_x_of(double sample) const;
+    [[nodiscard]] int tool_sample_at(double x) const;
+    [[nodiscard]] double tool_time_of(int sample) const;
+    [[nodiscard]] int tool_sample_of(double seconds) const;
+    [[nodiscard]] int tool_row_of(const std::string& channel) const;
+    [[nodiscard]] TraceSnap tool_snap() const;
+    void show_window(int first, int count);
+    void zoom_box(double x0, double x1, double y0, double y1);
+    void tool_changed();
+
     class ForwardSurface;
 
     /** A press on a label: scrolls the rows when dragged, or moves the channel with Shift or from the strip. */
@@ -1134,9 +1250,22 @@ private:
 
     GpuHandle m_chromePipeline = 0;
     GpuHandle m_chromeQuad = 0;
-    std::array<GpuHandle, 5> m_chromeTextures{};
-    std::array<std::uint64_t, 5> m_chromeRevisions{};
-    bool m_standInShown = false; // the last frame drew the overview where the source holds no samples
+    std::array<GpuHandle, 6> m_chromeTextures{};
+    std::array<std::uint64_t, 6> m_chromeRevisions{};
+
+    // Tools
+    std::string m_tool = std::string(trace_tool::navigate);
+    SettingsForm* m_toolOptions = nullptr;
+    ToolDrag m_toolDrag;
+    std::optional<std::pair<int, int>> m_span;    // Select span: first and last sample
+    std::optional<std::pair<int, int>> m_cursors; // Measure: cursors A and B
+    int m_measureRow = -1;                        // Measure: the logical channel
+    std::optional<Point> m_toolHover;             // The pointer over the traces
+    int m_selectedAnnotation = -1;
+    int m_selectedEvent = -1;
+    std::vector<ZoomStep> m_zoomHistory;
+    double m_amplitudeZoom = 1.0; // Of the amplitude, since the first box zoom
+    bool m_standInShown = false;  // the last frame drew the overview where the source holds no samples
 
     // Damage: what changed since the last frame, if every change was tracked
     std::vector<SampleSpan> m_changedSamples;

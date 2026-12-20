@@ -18,7 +18,10 @@
 #include "../common/scene_golden.h"
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/gpu/software_renderer.h>
+#include <mne/base/json.h>
 #include <mne/viz/host/trace_browser_client.h>
+#include <mne/viz/host/trace_tools.h>
+#include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/views/trace_browser.h>
 #include <mne/viz/views/trace_buffer.h>
 
@@ -36,6 +39,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <format>
 #include <functional>
 #include <numbers>
 #include <optional>
@@ -986,6 +990,217 @@ void test_client_scroll_settles()
 
 //=============================================================================================================
 
+void test_trace_measurements()
+{
+    // Channel C5 of fill_buffer(): 0.4 V sin(2 pi 8 t) at 1 kHz, EEG, so a period of 125 samples, shown in µV
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    CHECK(trace_display_unit("MEG grad").factor == 1e13 && trace_display_unit("MEG grad").unit == "fT/cm");
+    CHECK(trace_display_unit("MEG mag").factor == 1e15 && trace_display_unit("EEG").unit == "\xC2\xB5V" && trace_display_unit("STIM").factor == 1.0);
+    const std::optional<TraceMeasurement> period = measure_trace(buffer, 5, 0, 125, 1000.0);
+    CHECK(period.has_value());
+    if (period) {
+        // Closed forms: one period of a sine of amplitude A has RMS A / sqrt(2) over its 125 samples, and the
+        // samples next to its crest and trough (k = 31 and 94 of 125) bound its peak-to-peak amplitude
+        CHECK(near(period->dt, 0.125) && near(1.0 / period->dt, 8.0));
+        CHECK(near(period->rms, 0.4 / std::sqrt(2.0), 1e-9));
+        const double crest = 0.4 * std::sin(2.0 * std::numbers::pi * 31.0 / 125.0);
+        const double trough = 0.4 * std::sin(2.0 * std::numbers::pi * 94.0 / 125.0);
+        CHECK(near(period->peak_to_peak, crest - trough, 1e-6) && near(period->value_second - period->value_first, 0.0, 1e-6));
+        CHECK(period->channel == "C5" && period->unit.unit == "\xC2\xB5V");
+        CHECK(format_trace_value(period->rms, period->unit) == "2.828e+05 \xC2\xB5V");
+    }
+    // Cursors in either order measure the same span; B before A is a negative time
+    const std::optional<TraceMeasurement> back = measure_trace(buffer, 5, 125, 0, 1000.0);
+    CHECK(back && near(back->dt, -0.125) && near(back->rms, period->rms, 1e-12) && near(back->peak_to_peak, period->peak_to_peak, 1e-12));
+    CHECK(!measure_trace(buffer, 5, 0, 6000, 1000.0) && !measure_trace(buffer, 99, 0, 10, 1000.0) && !measure_trace(buffer, 5, 0, 10, 0.0));
+    // Snapping: the crest near the pointer (31.25 samples into the period, sample 31 the nearer of 31 and 32), a zero
+    // crossing (62.5: sample 62 is the closer to zero), the pointer itself on a monotonic stretch
+    CHECK(snap_trace_sample(buffer, 5, 27, 6, TraceSnap::Peak) == 31);
+    CHECK(snap_trace_sample(buffer, 5, 58, 6, TraceSnap::ZeroCrossing) == 62 || snap_trace_sample(buffer, 5, 58, 6, TraceSnap::ZeroCrossing) == 63);
+    CHECK(snap_trace_sample(buffer, 5, 10, 3, TraceSnap::Peak) == 10 && snap_trace_sample(buffer, 5, 27, 6, TraceSnap::None) == 27);
+    CHECK(format_trace_duration(0.125) == "125.0 ms" && format_trace_duration(1.25) == "1.250 s");
+}
+
+//=============================================================================================================
+
+void test_client_tools()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(2.0);
+    client.set_file_bounds(0, 4999);
+    client.resize(surface_size(800, 600));
+    client.view().set_visible_channel_count(8);
+    const TraceBrowserLayout layout = client.layout();
+    const Rect traces = layout.traces;
+    const double lane = traces.height / 8.0;
+    const auto x_of = [&](double sample) {
+        return traces.x + (sample - client.view().scroll_sample()) / client.view().samples_per_pixel();
+    };
+    const auto y_of = [&](int row) {
+        return traces.y + (row + 0.5) * lane;
+    };
+
+    ToolRegistry tools;
+    tools.set_tools(trace_tool_descriptions());
+    add_trace_tool_options(tools);
+    CHECK(tools.tools().size() == 8 && tools.find("measure")->key == U'M' && tools.find("annotate")->slot == tools.find("bad")->slot);
+    CHECK(trace_tool_descriptions(false, false).size() == 5);
+    std::vector<std::string> spans;
+    std::vector<std::string> clicks;
+    std::vector<std::pair<int, bool>> bads;
+    std::vector<std::pair<int, int>> moved;
+    std::vector<std::pair<std::string, int>> deleted;
+    std::vector<std::pair<int, int>> windows;
+    std::vector<double> amplitudes;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.tool_span_drawn = [&](const std::string& tool, int first, int last, int row) {
+        spans.push_back(std::format("{} {} {} {}", tool, first, last, row));
+    };
+    callbacks.tool_clicked = [&](const std::string& tool, int sample, int row) {
+        clicks.push_back(std::format("{} {} {}", tool, sample, row));
+    };
+    callbacks.channel_bad_toggled = [&](int channel, bool bad) {
+        bads.emplace_back(channel, bad);
+    };
+    callbacks.event_moved = [&](int index, int sample) {
+        moved.emplace_back(index, sample);
+    };
+    callbacks.tool_deleted = [&](const std::string& tool, int index) {
+        deleted.emplace_back(tool, index);
+    };
+    callbacks.amplitude_zoom_requested = [&](double factor) {
+        amplitudes.push_back(factor);
+    };
+    client.set_callbacks(callbacks);
+
+    // Without a tool, or with Navigate, a left drag scrolls the traces
+    const auto use = [&](std::string_view id) {
+        tools.activate(std::string(id));
+        client.set_tool(std::string(id), tools.options(std::string(id)));
+    };
+    use(trace_tool::navigate);
+    CHECK(client.tool_unavailable("measure").empty());
+
+    // Measure: a drag on C5 from one crest to the next, snapped to the crests
+    use(trace_tool::measure);
+    tools.options("measure")->set_value("snap", std::string("peak"));
+    client.set_tool("measure", tools.options("measure"));
+    drag(client, x_of(29.0), y_of(5), x_of(158.0), y_of(5));
+    const std::optional<TraceMeasurement> m = client.measurement();
+    CHECK(m && m->first == 31 && m->second == 156 && m->channel == "C5" && near(m->dt, 0.125));
+    const std::vector<ToolReadout> readout = client.tool_readout();
+    CHECK(readout.size() == 6 && readout[0].value == "C5" && readout[1].value == "125.0 ms" && readout[2].value == "8 Hz");
+    // As an agent asks: between two times on a named channel, in its unit
+    const std::expected<mne::JSONValue, std::string> measured =
+        client.apply_tool("measure", mne::JSONObject{{"t0", 0.0}, {"t1", 0.125}, {"channel", "C5"}});
+    CHECK(measured && near((*measured)["frequency"].to_double(), 8.0) && near((*measured)["rms"].to_double(), 0.4e6 / std::sqrt(2.0), 1e-3));
+    CHECK((*measured)["unit"].to_string() == "\xC2\xB5V");
+    CHECK(!client.apply_tool("measure", mne::JSONObject{{"t0", 0.0}, {"t1", 0.1}, {"channel", "X9"}}));
+    // Escape clears the cursors
+    KeyEvent escape;
+    escape.key = Key::Escape;
+    CHECK(client.handle_key(escape) && !client.measurement());
+
+    // Zoom: a box within a lane zooms into its time and amplitude; Back returns
+    use(trace_tool::zoom);
+    const int before = client.visible_sample_count();
+    drag(client, x_of(200.0), y_of(3) - 10.0, x_of(600.0), y_of(3) + 10.0);
+    CHECK(std::abs(client.visible_sample_count() - 400) <= 2 && std::abs(client.first_visible_sample() - 200) <= 2);
+    CHECK(amplitudes.size() == 1 && near(amplitudes[0], 0.9 * lane / 20.0, 1e-9));
+    CHECK(tools.options("zoom")->is_enabled("back"));
+    CHECK(client.zoom_back() && std::abs(client.visible_sample_count() - before) <= 2 && amplitudes.size() == 2 && near(amplitudes[0] * amplitudes[1], 1.0, 1e-12));
+    CHECK(!tools.options("zoom")->is_enabled("back"));
+    // A box over several lanes zooms into time only; a click zooms in about it
+    drag(client, x_of(200.0), y_of(1), x_of(600.0), y_of(6));
+    CHECK(amplitudes.size() == 2);
+    CHECK(client.zoom_back());
+    callbacks.view_requested = [&](int first, int count) {
+        windows.emplace_back(first, count);
+    };
+    client.set_callbacks(callbacks);
+    click(client, x_of(1000.0), y_of(2));
+    CHECK(windows.size() == 1 && std::abs(windows[0].first + windows[0].second / 2 - 1000) <= 2 && std::abs(windows[0].second - before / 2) <= 2);
+    callbacks.view_requested = {};
+    client.set_callbacks(callbacks);
+    client.zoom_back();
+
+    // Select span: drag, adjust an edge, clear with a click
+    use(trace_tool::span);
+    CHECK(!tools.options("span")->is_enabled("spectrum"));
+    drag(client, x_of(300.0), y_of(2), x_of(700.0), y_of(2));
+    CHECK(client.tool_span() && std::abs(client.tool_span()->first - 300) <= 1 && std::abs(client.tool_span()->second - 700) <= 1);
+    CHECK(tools.options("span")->is_enabled("spectrum") && client.tool_readout().size() == 3);
+    drag(client, x_of(client.tool_span()->second), y_of(2), x_of(900.0), y_of(2));
+    CHECK(std::abs(client.tool_span()->second - 900) <= 1 && std::abs(client.tool_span()->first - 300) <= 1);
+    click(client, x_of(1500.0), y_of(2));
+    CHECK(!client.tool_span() && !tools.options("span")->is_enabled("spectrum"));
+
+    // Annotate: a drag annotates with the label of the context bar; a click selects, Delete removes
+    use(trace_tool::annotate);
+    CHECK(annotation_description(*tools.options("annotate")) == "BAD_blink");
+    tools.options("annotate")->set_value("bad", false);
+    CHECK(annotation_description(*tools.options("annotate")) == "blink");
+    drag(client, x_of(100.0), y_of(1), x_of(400.0), y_of(1));
+    CHECK(spans.size() == 1 && spans[0].starts_with("annotate 100 ") && spans[0].ends_with(" 1"));
+    client.set_annotations({{100, 400, Color{200, 0, 0}, "blink"}});
+    client.set_annotation_selection_enabled(true);
+    click(client, x_of(250.0), y_of(1));
+    KeyEvent remove;
+    remove.key = Key::Delete;
+    CHECK(client.handle_key(remove) && deleted.size() == 1 && deleted[0] == std::make_pair(std::string("annotate"), 0));
+
+    // Mark bad: a click on a channel's trace toggles it, a drag marks a bad span
+    use(trace_tool::bad);
+    click(client, x_of(500.0), y_of(4));
+    CHECK(bads.size() == 1 && bads[0] == std::make_pair(4, true));
+    drag(client, x_of(1000.0), y_of(4), x_of(1200.0), y_of(4));
+    CHECK(spans.size() == 2 && spans[1].starts_with("bad 1000 "));
+
+    // Event: a click adds one, a drag moves one, Delete removes the selected one
+    use(trace_tool::event);
+    client.set_events({{900, 1, Color{220, 0, 0}, "1"}});
+    click(client, x_of(1500.0), y_of(0));
+    CHECK(clicks.size() == 1 && clicks[0] == "event 1500 0");
+    drag(client, x_of(900.0), y_of(2), x_of(1100.0), y_of(2));
+    CHECK(moved.size() == 1 && moved[0].first == 0 && std::abs(moved[0].second - 1100) <= 1);
+    CHECK(client.handle_key(remove) && deleted.size() == 2 && deleted[1] == std::make_pair(std::string("event"), 0));
+
+    // Probe: the value under the pointer; a click asks for the topography at its time
+    use(trace_tool::probe);
+    client.handle_pointer(pointer(PointerEvent::Type::Move, x_of(31.0), y_of(5), MouseButton::None));
+    const std::vector<ToolReadout> probed = client.tool_readout();
+    CHECK(probed.size() == 3 && probed[1].value == "C5" && probed[2].value == format_trace_value(buffer.value_at(5, 31), trace_display_unit("EEG")));
+    click(client, x_of(31.0), y_of(5));
+    CHECK(clicks.size() == 2 && clicks[1] == "probe 31 5");
+
+    // What does not work, and why
+    client.set_butterfly_mode(true);
+    CHECK(!client.tool_unavailable("measure").empty() && client.tool_unavailable("probe").empty());
+    client.set_butterfly_mode(false);
+    TraceBrowserClient empty;
+    CHECK(empty.tool_unavailable("zoom") == "No traces: open a recording");
+    CHECK(!empty.tool_unavailable("annotate").empty());
+
+    // The overlay of a tool is drawn over the traces
+    use(trace_tool::span);
+    CHECK(client.apply_tool("span", mne::JSONObject{{"t0", 0.5}, {"t1", 1.0}}).has_value());
+    GPUFrameTarget target;
+    target.pixel_width = 800;
+    target.pixel_height = 600;
+    const GPUFrame frame = client.frame(target);
+    CHECK(!frame.passes.empty() && std::ranges::any_of(frame.passes[0].draws, [&](const GPUDraw& draw) {
+        return draw.viewport == GPURect{static_cast<int>(traces.x), static_cast<int>(traces.y), static_cast<int>(traces.width), static_cast<int>(traces.height)} &&
+            client.resources().pipeline(draw.pipeline)->shader == "overlay";
+    }));
+}
+
+//=============================================================================================================
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -1001,6 +1216,8 @@ int main()
         {"client_scrolls_back_past_the_loaded_window", test_client_scrolls_back_past_the_loaded_window},
         {"client_scroll_settles", test_client_scroll_settles},
         {"overview_of_the_whole_recording", test_overview_of_the_whole_recording},
+        {"trace_measurements", test_trace_measurements},
+        {"client_tools", test_client_tools},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;
