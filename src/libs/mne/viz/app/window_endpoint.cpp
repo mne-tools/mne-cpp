@@ -495,7 +495,7 @@ void WindowEndpoint::register_panel_commands()
             .description = std::format("Shows the panel {} in the dock at the right, in front of its group; the same as ui.dock.show.", label),
             .kind = CommandKind::Instant,
             .params = object_schema(JSONObject()),
-            .result = result_schema("{\"panel\", \"shown\"}"),
+            .result = result_schema("{\"panel\", \"shown\", \"reason\" (why nothing shows)}"),
             .ui_hints = JSONObject{{"palette", true}},
             .effects = EffectConfigure,
             .examples = {JSONObject()},
@@ -503,8 +503,9 @@ void WindowEndpoint::register_panel_commands()
             .handler = [this, id = panel](const JSONObject&) -> CommandOutcome {
                 return on_window([this, id]() -> CommandOutcome {
                     WorkbenchShell& dock = m_window.window_layout().shell();
+                    // The step's panel in a step without one: nothing to show, which the result says
                     if (!dock.show_panel(id)) {
-                        return std::unexpected(CommandError{"no_panel", std::format("'{}' has nothing to show now", id), "ui.dock.list lists the panels there now"});
+                        return JSONValue(JSONObject{{"panel", id}, {"shown", false}, {"reason", "the step shows no panel"}});
                     }
                     return JSONValue(JSONObject{{"panel", id}, {"shown", dock.panel_shown(id)}});
                 });
@@ -1926,6 +1927,7 @@ void WindowEndpoint::register_commands()
         .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "A tile; empty for the focused one."}}}}),
         .result = result_schema("{\"tool\", \"tile\", \"readout\": [{\"label\", \"value\", \"tooltip\"}], \"reason\"}"),
         .effects = EffectObserve,
+        .examples = {JSONObject()},
         .handler = [this, no_tools](const JSONObject& params) -> CommandOutcome {
             const std::string tile = params["tile"].to_std_string();
             return on_window([this, tile, no_tools]() -> CommandOutcome {

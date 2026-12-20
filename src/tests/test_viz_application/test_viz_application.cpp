@@ -42,6 +42,7 @@
 #include <mne/viz/gpu/gpu_frame.h>
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/form_view.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/workbench/window_layout.h>
@@ -1306,6 +1307,32 @@ void test_window_layout(const std::filesystem::path& dir)
         CHECK(!frame.shell().side_collapsed());
         layout.enter("one");
         CHECK(frame.shell().side_collapsed());
+
+        // The dock for agents: listed, a panel moved and shown, undoably; collapsed to its icons and reset
+        CHECK(application.run("ui.sidebar.toggle", JSONObject{{"shown", true}}).has_value());
+        frame.shell().set_inspector_shown(true);
+        const CommandOutcome docked = application.run("ui.dock.list");
+        CHECK(docked && (*docked)["groups"].to_array().size() == 2 && (*docked)["groups"][0]["panels"][0]["id"].to_string() == "step" &&
+              (*docked)["groups"][1]["panels"][0]["id"].to_string() == "inspector" && (*docked)["shown"].to_array().size() == 2);
+        const CommandOutcome moved = application.run("ui.dock.move", JSONObject{{"panel", "inspector"}, {"group", 0}});
+        CHECK(moved && (*moved)["groups"].to_array().size() == 1 && application.history().undo_label() == "Arrange the panels");
+        CHECK(frame.shell().panel_shown("inspector") && !frame.shell().panel_shown("step"));
+        CHECK(application.run("dock.show.step").has_value() && frame.shell().panel_shown("step") && !frame.shell().panel_shown("inspector"));
+        CHECK(application.run("edit.undo").has_value() && frame.shell().dock().groups().size() == 2);
+        CHECK(application.run("ui.dock.move", JSONObject{{"panel", "nothing"}, {"group", 0}}).error().code == "unknown_panel");
+        const CommandOutcome collapsed = application.run("ui.dock.toggle");
+        CHECK(collapsed && frame.shell().dock().strip() && !frame.shell().panel_shown("step"));
+        CHECK(application.run("ui.dock.show", JSONObject{{"panel", "step"}}).has_value() && !frame.shell().dock().strip() && frame.shell().panel_shown("step"));
+        CHECK(application.run("ui.dock.resize", JSONObject{{"width", 400.0}}).has_value() && frame.shell().dock().width() == 400.0);
+        CHECK(application.run("ui.dock.reset").has_value() && frame.shell().dock().width() == PanelDock::default_width);
+        // View › Panels lists them with Ctrl+1 and on
+        {
+            const std::vector<MenuItemDescription> menus = frame.menus();
+            const MenuItemDescription* step = find_item(menus, "dock.show.step");
+            const MenuItemDescription* inspector = find_item(menus, "dock.show.inspector");
+            CHECK(step != nullptr && step->label == "Step Panel" && step->shortcut == "Ctrl+1");
+            CHECK(inspector != nullptr && inspector->label == "Inspector" && inspector->shortcut == "Ctrl+2");
+        }
         frame.shell().set_side_panel({}, nullptr, false);
     }
     {
@@ -2017,7 +2044,9 @@ void test_ui_controls(const std::filesystem::path& dir)
     CHECK(!control_of(sidePanel, "frozen")["enabled"].to_bool(true) && control_of(sidePanel, "frozen")["reason"].to_string() == "Needs a recording");
     CHECK(control_of(surface_of("inspector:details"), "threshold")["value"].to_double() == 0.5);
     CHECK(control_of(surface_of("steps"), "step.blocked")["enabled"].to_bool(true) == false && control_of(surface_of("steps"), "step.first")["value"].to_bool());
-    CHECK(control_of(surface_of("rail"), "rail.settings")["value"].to_bool());
+    // The rail's panels are tabs of the dock: the one the application names active in front of the step's
+    CHECK(control_of(surface_of("dock"), "dock.tab.settings")["value"].to_bool() && !control_of(surface_of("dock"), "dock.tab.step")["value"].to_bool(true));
+    CHECK(control_of(surface_of("rail"), "rail.settings").empty());
     const JSONObject tile = surface_of("tile:a");
     CHECK(control_of(tile, "tile:a:kind")["choices"].to_array().size() == 2);
     CHECK(control_of(tile, "qc:a:grid")["kind"].to_string() == "toggle" && control_of(tile, "qc:a:grid")["value"].to_bool());
