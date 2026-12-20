@@ -542,7 +542,7 @@ void ApplicationFrame::update_agent_badge()
     m_agentBadge = badge;
     std::vector<StatusItem> items;
     if (!badge.empty()) {
-        items.push_back(StatusItem{.id = "agents",
+        items.push_back(StatusItem{.id = "agent_grant",
                                    .text = badge,
                                    .icon = Icon::Sparkle,
                                    .severity = StatusSeverity::Warning,
@@ -624,7 +624,7 @@ void ApplicationFrame::on_command(const std::string& command)
         }
         return;
     }
-    if (command == "status.agents") {
+    if (command == "status.agent_grant") {
         // The badge "Agents may act": a click offers to make them observe
         on_command("app.revoke_agents");
         return;

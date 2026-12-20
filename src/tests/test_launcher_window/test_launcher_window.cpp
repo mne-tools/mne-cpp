@@ -32,6 +32,7 @@
 #include <mne/base/running_process.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/launcher/launcher.h>
 #include <mne/engine/launcher/launcher_background.h>
 #include <mne/engine/mcp_clients.h>
@@ -806,8 +807,17 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(pump(frame, [&]() { return !frame.shell().toasts().empty(); }));
         window->settings_form()->trigger("check");
         MNE_VERIFY(pump(frame, [&]() { return !session.refreshing(); }));
+        // The operator always lets agents act in an application, and asks again
+        MNE_VERIFY(settings->is_enabled("act.mne_browse"));
+        settings->set_value("act.mne_browse", true);
+        MNE_VERIFY(pump(frame, [&]() { return session.remembered_grant("mne_browse"); }));
+        MNE_VERIFY(read_remembered_grant(session.environment().settings(), "mne_browse"));
+        MNE_VERIFY(!session.remembered_grant("mne_scan"));
+        settings->set_value("act.mne_browse", false);
+        MNE_VERIFY(pump(frame, [&]() { return !session.remembered_grant("mne_browse"); }));
         settings->set_value("agents", false);
         MNE_VERIFY(pump(frame, [&]() { return !session.agents().allowed.value_or(true); }));
+        MNE_VERIFY(!settings->is_enabled("act.mne_browse"));
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_COMPARE(window->inspect()["side_panel"].to_std_string(), std::string("settings"));
         MNE_VERIFY(window->chrome_command("status.agents"));

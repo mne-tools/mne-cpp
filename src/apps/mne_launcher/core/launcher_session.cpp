@@ -310,6 +310,24 @@ AgentConsent LauncherSession::agents() const
 
 //=============================================================================================================
 
+bool LauncherSession::remembered_grant(std::string_view program) const
+{
+    return read_remembered_grant(m_environment.settings(), program);
+}
+
+//=============================================================================================================
+
+Expected<void> LauncherSession::set_remembered_grant(std::string_view program, bool always)
+{
+    if (Expected<void> written = write_remembered_grant(m_environment.settings(), program, always); !written) {
+        return written;
+    }
+    notify(Change::Consent);
+    return {};
+}
+
+//=============================================================================================================
+
 Expected<void> LauncherSession::set_agents(bool allowed)
 {
     const std::vector<std::filesystem::path> policies = m_environment.policies();

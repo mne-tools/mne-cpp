@@ -171,6 +171,31 @@ public:
      */
     Expected<void> set_agents(bool allowed);
 
+    //=========================================================================================================
+    /**
+     * @param[in] program   An application's program name, e.g. "mne_browse".
+     *
+     * @return Whether the operator always lets agents act in it (agents.act.<program> of settings.json, D67).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool remembered_grant(std::string_view program) const;
+
+    //=========================================================================================================
+    /**
+     * Always lets agents act in an application, or no longer: every new instance starts with the grant, except for
+     * stimulation. Only a person calls this (the switches of the settings), never a command of the registry; the
+     * consent switch and the policy still come first.
+     *
+     * @param[in] program   An application's program name, e.g. "mne_browse".
+     * @param[in] always    Remember the grant or forget it.
+     *
+     * @return Nothing, or why the settings cannot be written.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> set_remembered_grant(std::string_view program, bool always);
+
     /** @return The MCP clients with whether they are there and have the server "mne". @since 3.0.0 */
     [[nodiscard]] std::vector<McpClientState> clients() const;
 

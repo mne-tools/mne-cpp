@@ -30,6 +30,7 @@
 #include <format>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <thread>
 #include <utility>
@@ -68,6 +69,12 @@ namespace
 {
 
 constexpr const char* kDot = " \xC2\xB7 ";
+
+/** The applications with a control channel, whose grant of agents the operator may remember (D67). */
+constexpr std::array<std::pair<std::string_view, std::string_view>, 7> kGrantedApps = {
+    std::pair{"mne_analyze", "MNE Analyze"}, std::pair{"mne_browse", "MNE Browse"}, std::pair{"mne_inspect", "MNE Inspect"},
+    std::pair{"mne_anonymize", "MNE Anonymize"}, std::pair{"mne_digitize", "MNE Digitize"}, std::pair{"mne_scan", "MNE Scan"},
+    std::pair{"mne_launcher", "MNE-CPP"}};
 
 WorkbenchTile tile_of(std::string id, std::string title, Icon icon, RenderSurfaceClient* client)
 {
@@ -969,6 +976,11 @@ void LauncherWindow::build_settings(SettingsForm& form)
     form.add_info("background_state", "", "", "Background");
 
     toggle("agents", "Let AI agents use MNE-CPP apps", "Agents reach the applications through the MCP gateway mne_mcp; off removes it from every client", "AI agents");
+    for (const auto& [program, name] : kGrantedApps) {
+        toggle("act." + std::string(program), "Always allow agents to act in " + std::string(name),
+               "Every new window of " + std::string(name) + " lets agents act without asking (never stimulation in MNE Scan); off asks again",
+               "AI agents");
+    }
     for (const McpClient client : mcp_clients()) {
         SettingField field;
         field.key = "client." + std::string(client_key(client));
@@ -1018,6 +1030,11 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
         } else {
             m_frame.notify(flag() ? "AI agents may use MNE-CPP apps" : "AI agents may not use MNE-CPP apps",
                            flag() ? "Add MNE-CPP to your MCP client below." : "MNE-CPP was removed from every MCP client.", StatusSeverity::Info);
+        }
+    } else if (key.starts_with("act.")) {
+        // The operator's remembered grant of agents in an application: a person's decision, never a command (D67)
+        if (Expected<void> set = m_session.set_remembered_grant(key.substr(4), flag()); !set) {
+            m_frame.notify("The grant was not changed", set.error().what(), StatusSeverity::Negative);
         }
     } else if (key.starts_with("client.")) {
         const std::optional<McpClient> client = parse_mcp_client(key.substr(7));
@@ -1073,6 +1090,11 @@ void LauncherWindow::read_settings()
     const bool agents = consent.allowed.value_or(false);
     form.set_value("agents", agents);
     form.set_enabled("agents", !consent.managed, "Set by your organization");
+    for (const std::string_view program : kGrantedApps | std::views::keys) {
+        const std::string key = "act." + std::string(program);
+        form.set_value(key, m_session.remembered_grant(program));
+        form.set_enabled(key, agents);
+    }
     for (const McpClientState& client : m_session.clients()) {
         const std::string key = "client." + std::string(client_key(client.client));
         const std::string name(mcp_client_name(client.client));
