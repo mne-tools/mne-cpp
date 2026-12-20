@@ -738,6 +738,9 @@ public:
     /** @return The noise covariance; none before one was computed. @since 3.0.0 */
     [[nodiscard]] const std::optional<BrowseCovariance>& covariance() const noexcept;
 
+    /** @param[in] covariance  Replaces the noise covariance, e.g. by edit.undo; none for no covariance. @since 3.0.0 */
+    void set_covariance(std::optional<BrowseCovariance> covariance);
+
     //=========================================================================================================
     /**
      * Writes the noise covariance as a "-cov.fif" file, as mne.write_cov.

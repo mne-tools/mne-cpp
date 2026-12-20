@@ -783,6 +783,9 @@
           },
           "code": "not_found",
           "hint_contains": "browse.events.list"
+        },
+        {
+          "kind": "undo_redo"
         }
       ]
     },
@@ -872,6 +875,9 @@
             "oracle": "browse:/covariance_epochs/noise/eeg"
           },
           "rel_tol": 1e-06
+        },
+        {
+          "kind": "undo_redo"
         }
       ]
     },
@@ -927,6 +933,9 @@
           "name": "browse-covariance",
           "tile": "covariance",
           "expected_anatomy": "The noise covariance of the raw data as three matrices - 203 gradiometers, 102 magnetometers and 58 EEG channels - each strongest on its diagonal, with the noise levels in fT/cm, fT and uV"
+        },
+        {
+          "kind": "undo_redo"
         }
       ]
     },

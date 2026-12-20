@@ -542,6 +542,17 @@ void test_commands(const std::filesystem::path& dir)
     run(application, "browse.average.load", JSONObject{{"file", utf8_from_path(aveFile)}});
     CHECK(session.averages().size() == 2 && session.averages().at(1).name == "visual/left");
     CHECK(session.averages().at(0).evoked.nave == averages.at(0)["nave"].to_integer());
+    // Averages computed or opened replace the previous ones; edit.undo brings those back
+    run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}}}});
+    CHECK(session.averages().size() == 1);
+    run(application, "edit.undo");
+    CHECK(session.averages().size() == 2 && session.averages().at(1).name == "visual/left");
+    run(application, "edit.undo");
+    CHECK(session.averages().size() == 2);
+    run(application, "edit.redo");
+    run(application, "edit.redo");
+    CHECK(session.averages().size() == 1 && session.averages().at(0).name == "auditory/left");
+    run(application, "edit.undo");
 
     // Covariance of the raw data and of the epochs, saved as -cov.fif
     const JSONValue rawCov = run(application, "browse.covariance.raw", JSONObject{{"tstep", 0.2}});
@@ -549,6 +560,13 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(run(application, "browse.covariance.info")["computed"].to_bool());
     const JSONValue epochsCov = run(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}});
     CHECK(epochsCov["source"].to_std_string() == "epochs");
+    // A covariance replaces the one before; edit.undo brings it back and edit.redo the new one
+    run(application, "edit.undo");
+    CHECK(session.covariance() && session.covariance()->source == "raw" && session.covariance()->covariance.nfree == rawCov["nfree"].to_integer());
+    run(application, "edit.undo");
+    CHECK(!session.covariance() && !run(application, "browse.covariance.info")["computed"].to_bool());
+    run(application, "edit.redo");
+    run(application, "edit.redo");
     const std::filesystem::path covFile = dir / "browse-cov.fif";
     run(application, "browse.covariance.save", JSONObject{{"file", utf8_from_path(covFile)}});
     CHECK(std::filesystem::file_size(covFile) > 100000);

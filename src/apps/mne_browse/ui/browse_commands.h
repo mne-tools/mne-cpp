@@ -45,6 +45,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <span>
 #include <optional>
 #include <string>
@@ -145,6 +146,7 @@ public:
 private:
     void add(CommandEntry entry);
     void add_undoable(CommandEntry entry, viz::Application::UndoableHandler apply);
+    void remember(std::string command, std::string label, std::function<void()> undo, std::function<void()> redo);
     [[nodiscard]] std::optional<CommandError> unsaved_error(const JSONObject& params) const;
     void add_recording_commands();
     void add_view_commands();

@@ -1357,6 +1357,14 @@ const std::optional<BrowseCovariance>& BrowseSession::covariance() const noexcep
 
 //=============================================================================================================
 
+void BrowseSession::set_covariance(std::optional<BrowseCovariance> covariance)
+{
+    m_covariance = std::move(covariance);
+    notify(Change::Covariance);
+}
+
+//=============================================================================================================
+
 Expected<void> BrowseSession::write_covariance(const std::filesystem::path& path) const
 {
     if (!m_covariance) {

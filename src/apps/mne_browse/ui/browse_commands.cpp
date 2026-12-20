@@ -436,6 +436,26 @@ void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::Undoable
 
 //=============================================================================================================
 
+void BrowseCommands::remember(std::string command, std::string label, std::function<void()> undo, std::function<void()> redo)
+{
+    // A result of its own that edit.undo takes back, as add_undoable does for the commands that answer what they did
+    m_application.history().push(viz::UndoableChange{.command = std::move(command),
+                                                     .label = std::move(label),
+                                                     .undo =
+                                                         [this, undo = std::move(undo)]() {
+                                                             undo();
+                                                             m_application.session().set_dirty();
+                                                         },
+                                                     .redo =
+                                                         [this, redo = std::move(redo)]() {
+                                                             redo();
+                                                             m_application.session().set_dirty();
+                                                         }});
+    m_application.session().set_dirty();
+}
+
+//=============================================================================================================
+
 // GCC 14 with --coverage -O1 reports moving a JSONValue into a JSONArray as reading the uninitialized storage of the
 // variant's inactive vector alternatives (a false positive; no other compiler or optimisation level does), here for
 // the JSON arrays of the data read below
@@ -1787,9 +1807,11 @@ void BrowseCommands::add_average_commands()
                                  conditions.emplace_back(std::to_string(id), id);
                              }
                          }
+                         std::vector<BrowseAverage> before = m_session.averages();
                          if (Expected<int> averaged = m_session.average(conditions); !averaged) {
                              return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list; find the events with browse.events.find."));
                          }
+                         remember("browse.average", std::format("Average {} conditions", conditions.size()), [this, before = std::move(before)]() { m_session.set_averages(before); }, [this, after = m_session.averages()]() { m_session.set_averages(after); });
                          return m_application.run("browse.average.list");
                      }});
 
@@ -1876,7 +1898,9 @@ void BrowseCommands::add_average_commands()
                              average.events = evoked.nave;
                              averages.push_back(std::move(average));
                          }
-                         m_session.set_averages(std::move(averages));
+                         std::vector<BrowseAverage> before = m_session.averages();
+                         m_session.set_averages(averages);
+                         remember("browse.average.load", std::format("Open {} averages", averages.size()), [this, before = std::move(before)]() { m_session.set_averages(before); }, [this, after = std::move(averages)]() { m_session.set_averages(after); });
                          return m_application.run("browse.average.list");
                      }});
 
@@ -1930,11 +1954,13 @@ void BrowseCommands::add_covariance_commands()
                      .examples = {JSONObject{{"tmin", 0.0}, {"tmax", 0.0}, {"tstep", 0.2}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
                          const double tmax = params["tmax"].to_double();
+                         std::optional<BrowseCovariance> before = m_session.covariance();
                          if (Expected<void> computed = m_session.compute_raw_covariance(params["tmin"].to_double(), tmax > 0.0 ? std::optional<double>(tmax) : std::nullopt,
                                                                                         params["tstep"].to_double(0.2), limits_of(params, "reject_"), {});
                              !computed) {
                              return std::unexpected(failed(computed.error(), "Give a span with data and a positive tstep; loosen the rejection limits."));
                          }
+                         remember("browse.covariance.raw", "Covariance of the raw data", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
                          return m_application.run("browse.covariance.info");
                      }});
 
@@ -1964,9 +1990,11 @@ void BrowseCommands::add_covariance_commands()
                              }
                              ids.assign(all.begin(), all.end());
                          }
+                         std::optional<BrowseCovariance> before = m_session.covariance();
                          if (Expected<void> computed = m_session.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
                              return std::unexpected(failed(computed.error(), "Use event ids of browse.events.list; loosen the rejection limits (browse.average.parameters)."));
                          }
+                         remember("browse.covariance.epochs", "Covariance of the epochs", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
                          return m_application.run("browse.covariance.info");
                      }});
 
