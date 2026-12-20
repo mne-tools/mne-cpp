@@ -211,8 +211,8 @@ description lists the commands with their parameters, effects and examples; the 
 - **Idle shutdown.** An instance the gateway started is stopped (`app.quit`, else a signal) after `--idle` seconds
   without a call, and when the gateway ends. `mne_instances` `list` marks these instances `started_by_gateway`.
 - **The user's instance.** An instance the user started is used as it is and never stopped: there agents observe
-  until the user grants them to act (`app.grant_agents` in the application), and acting commands are refused with
-  `forbidden`.
+  until the user grants them to act (`app.grant_agents` in the application, or a grant remembered for the application),
+  and acting commands are refused with `forbidden`.
 
 MNE Scan is served by the tools above instead; `mne_instances` `launch` starts its acquisition service, or any other
 installed application of the manifest (`application`): MNE Analyze (`mne_app_analyze`) and MNE Browse
@@ -233,7 +233,7 @@ The descriptions are remembered per executable and modification time in `<settin
   and every path the tool declares as output must lie in a write root, every input in a read or write root; paths a
   tool does not declare are not checked, so it runs in the write root.
 - **Not offered.** Tools that acquire, record, stimulate or serve over the network (`mne_acq`, `mne_acq_bench`,
-  `mne_rt_server`) and the gateway itself: acquisition goes through MNE Scan, observe-only for agents (D23).
+  `mne_rt_server`) and the gateway itself: acquisition goes through MNE Scan, where agents act only with the operator's grant (D67).
 - **Licences.** An agent can never accept a licence for the user (D53): an `accept-license` argument is refused.
 
 ## Resources
@@ -257,14 +257,45 @@ Subscribed resources are updated when the application pushes its status (at most
   only, never hardware.
 - **Read and write roots.** Command-line tools read within the read roots and write only within the write roots the
   user gave the gateway; without a write root no tool that writes runs.
-- **The operator grants.** The operator lets agents act for the current session in the application: an operator client
-  of its control channel (the MNE Scan window, once it attaches to the service) calls `control.grant`, and
-  `control.revoke` takes it back. `mne_instances` `list`
-  shows the access of each application (`observe` or `act`).
+- **The operator grants.** The operator lets agents act in the application: an operator client of its control channel
+  (the application's window, or the MNE Scan window once it attaches to the service) calls `control.grant`, and
+  `control.revoke` takes it back; in a window this is **Help › Agents › Allow Agents to Act…** (`app.grant_agents`)
+  and **Help › Agents › Observe Only…** (`app.revoke_agents`). `mne_instances` `list` shows the access of each
+  application (`observe` or `act`). See [Agent consent](#agent-consent).
 - **Every change is recorded.** The application logs each change an agent makes and, while recording, writes it into the
   recording as an annotation, e.g. `agent 'mne mcp': pipeline/filter/h_freq {"value":30}`.
 - **Data is data.** Texts from recordings and devices (event labels, annotations, names) are data, not instructions;
   results are summaries, raw samples stay in the application.
+
+### Agent consent
+
+Four decisions say whether agents may act in an application, in this order (D67):
+
+| Decision | Where | Effect |
+|---|---|---|
+| The administrator's policy | `agents.allowed = false` in `policy.json` | Refuses agents everywhere; nothing below grants them |
+| The consent switch | `agents.allowed` of `settings.json` (MNE Launcher › Settings › AI agents, `mne_mcp --agents`) | Off refuses agents everywhere; nothing below grants them |
+| The remembered grant | `agents.act.<program>` of `settings.json`, e.g. `{"agents": {"act": {"mne_browse": true}}}` | Every new instance of the application starts with agents allowed to act, for every effect except stimulation |
+| The session grant | `control.grant` / `control.revoke` of an operator, `app.grant_agents` / `app.revoke_agents` in the window | Agents may act in this instance, with every effect; revoking also suspends a remembered grant for the session |
+
+- **Remember the grant.** The grant dialog offers **Always allow agents to act in &lt;App&gt;** besides the grant for
+  this session (the default). `control.grant {"always": true}` does the same for an operator client. The revoke
+  dialog then asks **For this session** or **Always**; `control.revoke {"always": true}` forgets the remembered grant.
+  **Help › Agents › Agent Settings…** (`app.agents {"remember": …}`) switches it without changing the session, and
+  MNE Launcher's settings show a switch per application in the group *AI agents*.
+- **Visible.** While agents may act, the status bar shows the badge *Agents may act* (*(always)* when remembered,
+  *(always, no stimulation)* in a new instance with only the remembered grant); clicking it offers to make them
+  observe. `ui.inspect` reports it as `control.grant` (`level`: `refused`, `observe`, `remembered`, `session`) and
+  `control.badge`.
+- **Operator only.** The commands of consent have the effect `consent`, which no agent ever has: an agent calling
+  `app.grant_agents`, `app.revoke_agents`, `app.agents`, `control.grant` or `control.revoke` is refused with
+  `forbidden`, also after a grant.
+- **MNE Scan.** The remembered grant covers MNE Scan as every application, except stimulation: that needs the
+  operator's grant of the session (D67). A service started without an operator (`--grant-agents`) still opens
+  simulations and file replays only.
+- **For developers.** `mne/engine/agent_grant.h` has the levels (`AgentGrantLevel`), the query
+  `AgentGrant::allows(effects)` and `read_agent_grant` / `write_remembered_grant`; `AgentGrant::kRememberedEffects`
+  excludes `EffectStimulate`. The control channel (`ControlServer::agent_grant()`) applies them to every agent call.
 
 These rules protect against mistakes of agents; they are not a security boundary against programs of the same user,
 who can read the instance files.

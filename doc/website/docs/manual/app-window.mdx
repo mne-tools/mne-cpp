@@ -126,6 +126,22 @@ application has a hue of its own (`ThemeAccent`), so its windows are told apart 
 
 ![The layout popover in Dark](/img/manual/auto/mne-analyze/layout-popover-dark.png)
 
+## Agents
+
+Started with `--control`, the window serves its commands to scripts and, through [`mne_mcp`](tools-mcp.mdx), to AI
+agents. Agents only observe until you let them act:
+
+- **Help › Agents › Allow Agents to Act…** asks whether agents may act in this session. **Always allow agents to act
+  in &lt;App&gt;** remembers it: every new window of the application starts with agents allowed to act (except
+  stimulation in MNE Scan), until you take it back.
+- While agents may act, the status bar shows **Agents may act** (with *always* when remembered). Click it, or choose
+  **Help › Agents › Observe Only…**, to make them observe: **For this session** or **Always**, which forgets the
+  remembered grant.
+- **Help › Agents › Agent Settings…** switches the remembered grant on or off without changing this session; MNE
+  Launcher's settings show the same switch for every application.
+- The administrator's policy and the switch *Let AI agents use MNE-CPP apps* come first: while they refuse agents, no
+  grant lets them act. Agents can never grant themselves (see [Agent consent](tools-mcp.mdx#agent-consent)).
+
 ## Commands
 
 The same operations are commands of the window's control endpoint, for scripts, agents and the workflow scenarios

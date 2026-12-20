@@ -184,8 +184,12 @@ every command of its registry, what agents rely on:
 - an undoable command is undone and redone to the states before and after it;
 - a job reports its state and progress, is cancelled and then changes nothing; the jobs later examples need run to
   their end once;
-- agents only observe a user's instance until the user grants them to act and cannot grant it themselves; MNE Scan's
-  service refuses hardware (`simulation_only`) whatever agents may do;
+- agents only observe a user's instance until the user grants them to act and cannot grant it themselves: the commands
+  of consent (`app.grant_agents`, `app.revoke_agents`, `app.agents`, effect `consent`) are refused to agents, and a
+  refusal says what the command does ("changes the session", "writes files"; only MNE Scan speaks of the
+  acquisition); a service started with `--grant-agents` refuses hardware (`simulation_only`) whatever agents may do;
+- a command that shows something (`ui_hints` `{"reveals": "<tile>"}`, e.g. `browse.average.show`) makes it visible:
+  the contract hides the tile first and checks through `ui.inspect` that it is shown and focused afterwards;
 - what people reach, agents reach: every menu entry is a registry command or a window command of the palette that
   `ui.invoke` runs, every command id the application's sources run from buttons, menus and keys (`run("...")`,
   `call("...")`, `trigger("...")`) is one of them or an internal id the contract names with its reason, no two menu
