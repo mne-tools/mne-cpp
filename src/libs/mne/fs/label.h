@@ -39,6 +39,7 @@
 //=============================================================================================================
 
 #include "fs_global.h"
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -163,6 +164,20 @@ public:
      * @return true if successful, false otherwise.
      */
     static bool read(const std::filesystem::path& p_sFileName, Label& p_Label);
+
+    //=========================================================================================================
+    /**
+     * Writes the label as a FreeSurfer label file, as mne.write_label: the comment, the number of vertices, then
+     * per vertex its index, position in mm (MRI surface RAS) and value. A file name that does not name the
+     * hemisphere gets "-lh" or "-rh", as MNE-Python appends it.
+     *
+     * @param[in] path  The file; ".label" is appended if missing.
+     *
+     * @return The file written, or why not.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<std::filesystem::path> write(const std::filesystem::path& path) const;
 
 public:
     std::string comment;      /**< Comment from the first line of the label file. */

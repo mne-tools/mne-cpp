@@ -10,12 +10,14 @@ project(mne_analyze LANGUAGES CXX)
 
 set(APP_SOURCES
     analyze_brain_scene.cpp
+    analyze_tools.cpp
     analyze_views.cpp
     analyze_window.cpp
 )
 
 set(APP_HEADERS
     analyze_brain_scene.h
+    analyze_tools.h
     analyze_views.h
     analyze_window.h
 )

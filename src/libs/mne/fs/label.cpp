@@ -27,6 +27,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <format>
 #include <fstream>
 #include <sstream>
 #include <unordered_set>
@@ -172,4 +173,41 @@ bool Label::read(const std::filesystem::path& p_sFileName, Label& p_Label)
     mne::Log::info("[done]\n");
 
     return true;
+}
+
+//=============================================================================================================
+
+Expected<std::filesystem::path> Label::write(const std::filesystem::path& path) const
+{
+    if (hemi != 0 && hemi != 1) {
+        return fail(ErrorCode::InvalidArgument, "the label has no hemisphere");
+    }
+    if (pos.rows() != vertices.size() || values.size() != vertices.size()) {
+        return fail(ErrorCode::InvalidArgument, "the label has {} vertices, {} positions and {} values", vertices.size(), pos.rows(), values.size());
+    }
+    // As mne.write_label: <name>-<hemi>.label unless the name starts or ends with the hemisphere
+    std::string name = utf8_from_path(path.filename());
+    if (name.ends_with(".label")) {
+        name.resize(name.size() - 6);
+    }
+    const std::string side = hemi == 0 ? "lh" : "rh";
+    if (!name.starts_with(side) && !name.ends_with(side)) {
+        name += "-" + side;
+    }
+    const std::filesystem::path file = path.parent_path() / path_from_utf8(name + ".label");
+    std::ofstream out(file, std::ios::binary);
+    if (!out) {
+        return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(file));
+    }
+    out << '#' << comment << '\n'
+        << vertices.size() << '\n';
+    for (Index i = 0; i < vertices.size(); ++i) {
+        // Python's {:f}: six decimals, positions in mm
+        out << std::format("{} {:f} {:f} {:f} {:f}\n", vertices(i), 1e3 * static_cast<double>(pos(i, 0)), 1e3 * static_cast<double>(pos(i, 1)),
+                           1e3 * static_cast<double>(pos(i, 2)), values(i));
+    }
+    if (!out) {
+        return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(file));
+    }
+    return file;
 }

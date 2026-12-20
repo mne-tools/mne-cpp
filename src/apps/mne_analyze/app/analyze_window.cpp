@@ -278,8 +278,25 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
         client->set_text_metrics(&frame.text_metrics());
     }
 
-    // A pick on the cortex or in the MRI is a command, as an agent would run it
-    const auto picked = [this](const PickResult& pick) {
+    // The tools of the palette in the brain, the multimodal scene and the MRI
+    const AnalyzeTools::Runner runner = [this](const std::string& id, const JSONObject& params) {
+        run(id, params);
+    };
+    m_brainTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Brain, runner);
+    m_multimodalTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Brain, runner);
+    m_mriTools = std::make_unique<AnalyzeTools>(session, AnalyzeTools::View::Mri, runner);
+    m_brainTools->set_changed_handler([this]() { m_brain->view().setLiveMarkers(m_brainTools->markers()); });
+    m_multimodalTools->set_changed_handler([this]() { m_multimodal->view().setLiveMarkers(m_multimodalTools->markers()); });
+    set_up_tools();
+
+    // A pick on the cortex or in the MRI is a command, as an agent would run it; the active tool takes it first
+    const auto picked = [this](AnalyzeTools& tools, const PickResult& pick) {
+        if (pick.kind != PickKind::None) {
+            const bool vertex = pick.kind == PickKind::CorticalVertex && pick.objectId >= 0 && pick.hemisphere >= 0;
+            if (tools.take_point(pick.world.cast<double>(), vertex ? pick.hemisphere : -1, vertex ? static_cast<int>(pick.objectId) : -1)) {
+                return;
+            }
+        }
         // While the Alignment panel picks a fiducial, a click on the scalp (or anything in the scene) sets it there
         if (pick.kind != PickKind::None && pick_fiducial(pick.world.cast<double>())) {
             return;
@@ -290,8 +307,12 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
             run("analyze.view.crosshair", JSONObject{{"x", pick.world.x() * 1000.0}, {"y", pick.world.y() * 1000.0}, {"z", pick.world.z() * 1000.0}});
         }
     };
-    m_brain->view().callbacks().picked = picked;
-    m_multimodal->view().callbacks().picked = picked;
+    m_brain->view().callbacks().picked = [this, picked](const PickResult& pick) {
+        picked(*m_brainTools, pick);
+    };
+    m_multimodal->view().callbacks().picked = [this, picked](const PickResult& pick) {
+        picked(*m_multimodalTools, pick);
+    };
     m_cookbook->set_click_handler([this](const std::string& step) { run("analyze.step", JSONObject{{"step", step}}); });
     m_timeline->set_command_handler([this](const std::string& id, const JSONObject& params) { run(id, params); });
     // Dragging the timeline moves the time live; its end is one undoable analyze.view.time from where it started
@@ -311,7 +332,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     });
     m_dipoleFigure->set_click_handler([this](int index) { run("analyze.dipoles.select", JSONObject{{"index", index}}); });
     m_mriFigure->set_click_handler([this](const Eigen::Vector3d& point) {
-        if (pick_fiducial(point)) {
+        if (m_mriTools->take_point(point) || pick_fiducial(point)) {
             return;
         }
         run("analyze.view.crosshair", JSONObject{{"x", point.x() * 1000.0}, {"y", point.y() * 1000.0}, {"z", point.z() * 1000.0}});
@@ -389,6 +410,47 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     update_status();
     update_health();
     update_inspector();
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::set_up_tools()
+{
+    ToolRegistry& tools = m_frame.shell().tools();
+    tools.set_tools(analyze_tool_descriptions());
+    add_analyze_tool_options(tools);
+    // Save and Clear of the label drawn
+    tools.options("label")->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+        if (value) {
+            return;
+        }
+        m_application.post([this, key]() {
+            AnalyzeTools& drawn = m_multimodalTools->label() && !m_brainTools->label() ? *m_multimodalTools : *m_brainTools;
+            if (key == "clear") {
+                drawn.clear();
+                return;
+            }
+            if (key != "save" || !drawn.label()) {
+                return;
+            }
+            FileDialogRequest request;
+            request.kind = FileDialogRequest::Kind::Save;
+            request.title = "Save the label";
+            request.filters = {FileDialogFilter{"MNE labels", "label"}};
+            RenderSurface* host = m_frame.root().surface();
+            const bool shown = host != nullptr && host->show_file_dialog(request, [this, &drawn](const std::vector<std::string>& paths) {
+                if (paths.empty()) {
+                    return;
+                }
+                const Expected<std::filesystem::path> written = drawn.save_label(path_from_utf8(paths.front()));
+                m_frame.notify(written ? "Label saved" : "The label was not saved", written ? utf8_from_path(*written) : std::string(written.error().what()),
+                               written ? StatusSeverity::Positive : StatusSeverity::Warning);
+            });
+            if (!shown) {
+                m_frame.notify("Save the label", "Use ui.tool.apply with the label tool and a file", StatusSeverity::Info);
+            }
+        });
+    });
 }
 
 //=============================================================================================================
@@ -783,10 +845,17 @@ void AnalyzeWindow::show_tiles(bool shown)
         return;
     }
     m_frame.add_view(tile_of("files", "File contents", Icon::Layers, m_structureView.get()));
-    m_frame.add_view(tile_of("brain", "Brain", Icon::Brain, &m_brain->view()), "files", DockSide::Right);
-    m_frame.add_view(tile_of("inspect", "Multimodal", Icon::Cube, &m_multimodal->view()), "brain", DockSide::Center);
+    // The tools of the palette work on the brain, the multimodal scene, the MRI and the traces
+    WorkbenchTile brain = tile_of("brain", "Brain", Icon::Brain, &m_brain->view());
+    brain.tools = m_brainTools.get();
+    m_frame.add_view(std::move(brain), "files", DockSide::Right);
+    WorkbenchTile multimodal = tile_of("inspect", "Multimodal", Icon::Cube, &m_multimodal->view());
+    multimodal.tools = m_multimodalTools.get();
+    m_frame.add_view(std::move(multimodal), "brain", DockSide::Center);
     m_frame.add_view(tile_of("raw", "Raw data", Icon::Wave, nullptr), "brain", DockSide::Center);
-    m_frame.add_view(tile_of("mri", "MRI", Icon::Image, m_mriView.get()), "brain", DockSide::Right);
+    WorkbenchTile mri = tile_of("mri", "MRI", Icon::Image, m_mriView.get());
+    mri.tools = m_mriTools.get();
+    m_frame.add_view(std::move(mri), "brain", DockSide::Right);
     WorkbenchTile evoked = tile_of("evoked", "Evoked responses", Icon::Activity, m_evokedView.get());
     evoked.view_kinds = {"Gradiometers", "Magnetometers", "EEG"};
     m_frame.add_view(evoked, "mri", DockSide::Bottom);
@@ -864,6 +933,7 @@ void AnalyzeWindow::open_raw()
     }
     WorkbenchTile updated = *tile;
     updated.client = nullptr;
+    updated.tools = nullptr;
     updated.badge.clear();
     m_frame.workspace().update_tile(updated);
     m_rawBrowser.reset();
@@ -914,6 +984,7 @@ void AnalyzeWindow::open_raw()
     m_rawBrowser->set_text_metrics(&m_frame.text_metrics());
     m_rawBrowser->set_background_color(m_theme.surface);
     updated.client = m_rawBrowser.get();
+    updated.tools = m_rawBrowser.get();
     updated.badge = std::format("{} \xC2\xB7 {:.0f} s", utf8_from_path(file->content->path.filename()), static_cast<double>(available) / raw->info.sfreq);
     m_frame.workspace().update_tile(updated);
 }
@@ -2102,13 +2173,9 @@ void AnalyzeWindow::on_job(const JobStatus& job)
 
 std::vector<RailEntry> AnalyzeWindow::rail_entries() const
 {
+    // The rail is the tool palette: the panel of a step opens from the stepper (a click on the current step hides and
+    // shows it; rail.step stays its chrome command), the panels of the files and the cookbook follow the tools
     std::vector<RailEntry> entries;
-    // The panel of the current step, if it has one, named after the step: a click on it collapses the panel and
-    // opens it again
-    const auto found = std::ranges::find(analyze_steps(), m_session.step(), &AnalyzeStep::id);
-    if (m_profile.cookbook && found != analyze_steps().end() && (!found->available || (found->id != "data" && found->id != "results"))) {
-        entries.push_back(RailEntry{"step", Icon::Sliders, found->label, 0, false});
-    }
     if (m_profile.extension != nullptr) {
         std::ranges::copy(m_profile.extension->rail_entries(), std::back_inserter(entries));
     }

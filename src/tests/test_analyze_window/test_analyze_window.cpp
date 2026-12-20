@@ -29,6 +29,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/engine/command_registry.h>
+#include <mne/fs/label.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/brain/brain_scene_view.h>
@@ -496,11 +497,51 @@ int main()
     shoot(application, frame, "mne_analyze_multimodal", "inspect", 900, 700);
     shoot(application, frame, "mne_analyze_mri_pick", "mri", 900, 360);
 
+    // The tools in the brain and the MRI, against MNE-Python 1.11 on the sample subject: vertex 1000 of lh.white lies at
+    // MNI (-20.43, -97.03, 12.40) mm (mne.vertex_to_mni) and grows into a label of 517 vertices within 10 mm
+    // (mne.grow_labels(surface="white")), whose file mne.read_label reads
+    {
+        const std::string before = session.view().surface;
+        CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "white"}}).has_value());
+        frame.workspace().focus_tile("brain");
+        CHECK(application.run("tool.probe").has_value());
+        frame.update(now_ms());
+        const CommandOutcome probed = application.run("ui.tool.apply", JSONObject{{"tool", "probe"}, {"params", JSONObject{{"hemisphere", "lh"}, {"vertex", 1000}}}});
+        CHECK(probed.has_value());
+        if (probed) {
+            const JSONArray mni = (*probed)["mni_mm"].to_array(JSONArray());
+            CHECK(mni.size() == 3 && std::abs(mni.at(0).to_double() + 20.43476825) < 0.01 && std::abs(mni.at(1).to_double() + 97.02972146) < 0.01 &&
+                  std::abs(mni.at(2).to_double() - 12.40023267) < 0.01);
+        }
+        const JSONArray readout = application.run("ui.tool.readout")->to_object()["readout"].to_array();
+        CHECK(std::ranges::any_of(readout, [](const JSONValue& v) { return v["label"].to_string() == "MNI"; }));
+        // Measure: the distance of two points, sqrt(3^2 + 4^2 + 12^2) = 13 mm
+        CHECK(application.run("tool.measure").has_value());
+        frame.update(now_ms());
+        const CommandOutcome measured = application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"params", JSONObject{{"a", JSONArray{10.0, 20.0, 30.0}}, {"b", JSONArray{13.0, 24.0, 42.0}}}}});
+        CHECK(measured && std::abs((*measured)["distance_mm"].to_double() - 13.0) < 1e-9);
+        // Draw label: grown and written as MNE-Python writes it
+        CHECK(application.run("tool.label").has_value());
+        frame.update(now_ms());
+        const std::filesystem::path labelFile = dir.path() / "roi";
+        const CommandOutcome drawn = application.run("ui.tool.apply", JSONObject{{"tool", "label"}, {"params", JSONObject{{"hemisphere", "lh"}, {"vertex", 1000}, {"radius", 10.0}, {"file", utf8_from_path(labelFile)}}}});
+        CHECK(drawn && (*drawn)["vertices"].to_integer() == 517 && (*drawn)["file"].to_std_string().ends_with("roi-lh.label"));
+        Label reread;
+        CHECK(Label::read(dir.path() / "roi-lh.label", reread) && reread.vertices.size() == 517 && reread.hemi == 0 && reread.name == "roi");
+        shoot(application, frame, "mne_analyze_tool_label", {}, 1440, 900);
+        CHECK(application.run("tool.navigate").has_value());
+        CHECK(application.run("analyze.view.surface", JSONObject{{"surface", before}}).has_value());
+    }
+
     // The Anatomy step: its panel runs the source space and the BEM model as jobs, with their progress in the status bar
     CHECK(window.chrome_command("step.anatomy") && session.step() == "anatomy" && frame.inspect()["state"]["side_panel"].to_string() == "anatomy");
-    // The rail's entry of the step's panel is named after the step
-    CHECK(std::ranges::any_of(frame.shell().rail_entries(), [](const RailEntry& entry) { return entry.id == "step" && entry.label == "Anatomy"; }));
-    CHECK(frame.shell().rail_active() == "step");
+    // The rail is the tool palette; the step's panel opens from the stepper, whose current step hides and shows it
+    CHECK(std::ranges::none_of(frame.shell().rail_entries(), [](const RailEntry& entry) { return entry.id == "step"; }) && !frame.shell().tools().empty());
+    CHECK(frame.shell().rail_active() == "step" && frame.shell().side_panel_shown());
+    frame.trigger("step.anatomy");
+    CHECK(frame.shell().side_collapsed());
+    frame.trigger("step.anatomy");
+    CHECK(!frame.shell().side_collapsed() && frame.shell().side_panel_shown());
     SettingsForm* anatomy = window.anatomy_form();
     CHECK(anatomy != nullptr && anatomy->field("analyze.anatomy.source_space|run") != nullptr && anatomy->field("analyze.anatomy.recon_all|run") != nullptr);
     CHECK(anatomy && !anatomy->is_enabled("analyze.anatomy.recon_all|run") && !anatomy->is_enabled("anatomy.cancel"));

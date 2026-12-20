@@ -21,6 +21,7 @@
 //=============================================================================================================
 
 #include "analyze_brain_scene.h"
+#include "analyze_tools.h"
 #include "analyze_views.h"
 
 #include <analyze_session.h>
@@ -322,6 +323,7 @@ private:
     void run_form_command(const viz::SettingsForm& form, const std::string& key);
     void show_job(viz::SettingsForm& form, const std::string& key, const std::string& cancel, const std::string& step);
     bool pick_fiducial(const Eigen::Vector3d& point);
+    void set_up_tools();
     void on_job(const viz::JobStatus& job);
     void focus_view_of_selection();
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
@@ -335,6 +337,9 @@ private:
     viz::Theme m_theme;
     int m_listener = 0;
 
+    std::unique_ptr<AnalyzeTools> m_brainTools;
+    std::unique_ptr<AnalyzeTools> m_multimodalTools;
+    std::unique_ptr<AnalyzeTools> m_mriTools;
     std::unique_ptr<AnalyzeBrainScene> m_brain;
     std::unique_ptr<AnalyzeBrainScene> m_multimodal;
     std::unique_ptr<AnalyzeMriFigure> m_mriFigure;
