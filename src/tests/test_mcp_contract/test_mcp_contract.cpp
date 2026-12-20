@@ -1580,8 +1580,10 @@ Contract launcher_contract()
     c.environment = {{"MNE_LAUNCHER_ROOT", "${work}/MNE-CPP"}};
     // A cancelled update keeps what it downloaded for the next one (the download resumes)
     c.ignored = {"update_downloaded"};
-    // MNE Analyze and the sample data installed: what launcher.open and launcher.remove name
-    c.setup = {{"launcher.install", JSONObject{{"components", JSONArray{"mne_analyze", "sample-data"}}}}};
+    // MNE Analyze, MNE Scan and the sample data installed: what launcher.open, launcher.update, launcher.rollback and
+    // launcher.remove name; the example of launcher.install that waits for MNE Scan may answer before it is installed on
+    // a loaded machine, and then its job is cancelled
+    c.setup = {{"launcher.install", JSONObject{{"components", JSONArray{"mne_analyze", "sample-data", "mne_scan"}}}}};
     // Installed from the stable channel, then the beta channel with its updates, MNE Scan taken back and the sample data removed
     c.first = {"launcher.install", "launcher.open", "launcher.repair", "launcher.channel", "launcher.update", "launcher.update_all", "launcher.rollback", "launcher.remove"};
     c.complete = {"launcher.install", "launcher.update", "launcher.rollback"};
