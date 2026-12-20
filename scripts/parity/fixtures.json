@@ -465,7 +465,7 @@
         "src/tests/test_inspect_profile/data/make_inspect_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_inspect_profile/data/inspect_oracle.json": "c68b2568e2fe1453ab81b195cdea32e3eec26dbfe23b78843982112b6017f9ba"
+        "src/tests/test_inspect_profile/data/inspect_oracle.json": "916df6ca726888e3b750127e7c7ab1e84cb571f5e236a24c7ab96677ff88da49"
       }
     },
     "test_inspect_readers": {

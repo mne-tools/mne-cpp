@@ -1,0 +1,654 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-inspect/explore-estimate",
+  "title": "Explore the dSPM of the sample data in MNE Inspect: time, colours, hemispheres, views, a picked vertex and the dipoles",
+  "description": "MNE Inspect on the dSPM of the MNE sample data (sample_audvis-meg-lh.stc with its -rh.stc, on the subject sample beside it): the colour limits of clim='auto' as MNE-Python's percentiles, fixed and automatic again; the left hemisphere alone, four views with the second from the medial side, playback; vertex 1000 of the left cortex picked with its aparc label, its position in MRI surface RAS and scanner RAS and its voxel of T1.mgz; and the dipoles of sample_audvis_set1.dip listed, inspected, selected, kept and forgotten. Every value is MNE-Python's and nibabel's (inspect_oracle.json); each view change is undone and redone, and invalid input is refused with a hint and changes nothing.",
+  "application": {
+    "name": "mne_inspect",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data"
+    ],
+    "files": {
+      "dspm": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc",
+      "dipoles": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_set1.dip"
+    }
+  },
+  "oracles": {
+    "inspect": {
+      "file": "src/tests/test_inspect_profile/data/inspect_oracle.json",
+      "generator": "src/tests/test_inspect_profile/data/make_inspect_oracle.py",
+      "mne_python": "1.13.2"
+    }
+  },
+  "agent": {
+    "goal": "Open the dSPM of the sample data in MNE Inspect and look at it 100 ms after the tone: try fixed colour limits 3, 6, 12 and go back to automatic ones, show the left hemisphere alone in four views with the second from the medial side, play and pause it, click on vertex 1000 of the left cortex, then load the dipoles of sample_audvis_set1.dip, look at the first one, select, keep and forget the one at 45 ms."
+  },
+  "steps": [
+    {
+      "id": "drop-dspm",
+      "goal": "Drag the dSPM of the sample data onto the window",
+      "command": "ui.drop",
+      "params": {
+        "files": [
+          "${data:dspm}"
+        ]
+      },
+      "budget_s": 5,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 1
+        },
+        {
+          "kind": "ui",
+          "focused": "brain"
+        }
+      ]
+    },
+    {
+      "id": "auto-thresholds",
+      "goal": "See the colour limits of the estimate",
+      "command": "analyze.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/0",
+          "equals": {
+            "oracle": "inspect:/thresholds_auto/0"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/1",
+          "equals": {
+            "oracle": "inspect:/thresholds_auto/1"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/2",
+          "equals": {
+            "oracle": "inspect:/thresholds_auto/2"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/sources",
+          "equals": {
+            "oracle": "inspect:/estimate/sources"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/samples",
+          "equals": {
+            "oracle": "inspect:/estimate/samples"
+          }
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "goal": "Look at the cortex 100 ms after the tone",
+      "command": "analyze.view.time",
+      "params": {
+        "time": 0.1
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "fixed-thresholds",
+      "goal": "Colour the estimate from 3 over 6 to 12",
+      "command": "analyze.view.thresholds",
+      "params": {
+        "min": 3,
+        "mid": 6,
+        "max": 12
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "min": 12,
+            "mid": 6,
+            "max": 3
+          },
+          "code": "invalid_params",
+          "hint_contains": "auto"
+        }
+      ]
+    },
+    {
+      "id": "fixed-shown",
+      "goal": "Check the colour limits",
+      "command": "analyze.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/0",
+          "equals": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/1",
+          "equals": 6
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/2",
+          "equals": 12
+        }
+      ]
+    },
+    {
+      "id": "auto-again",
+      "goal": "Let the colour limits follow the estimate again",
+      "command": "analyze.view.thresholds",
+      "params": {
+        "auto": true
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "auto-shown",
+      "goal": "Check the colour limits",
+      "command": "analyze.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/0",
+          "equals": {
+            "oracle": "inspect:/thresholds_auto/0"
+          },
+          "rel_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/estimate/thresholds/2",
+          "equals": {
+            "oracle": "inspect:/thresholds_auto/2"
+          },
+          "rel_tol": 1e-06
+        }
+      ]
+    },
+    {
+      "id": "left-hemisphere",
+      "goal": "Show the left hemisphere alone",
+      "command": "analyze.view.hemisphere",
+      "params": {
+        "hemisphere": "lh"
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "hemisphere": "left"
+          },
+          "code": "invalid_params",
+          "hint_contains": "'lh'"
+        }
+      ]
+    },
+    {
+      "id": "pick",
+      "goal": "Click on vertex 1000 of the left cortex",
+      "command": "analyze.pick",
+      "params": {
+        "hemisphere": "lh",
+        "vertex": 1000
+      },
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "vertex": {
+            "oracle": "inspect:/pick/vertex"
+          },
+          "label": {
+            "oracle": "inspect:/pick/label"
+          },
+          "position_mm": {
+            "oracle": "inspect:/pick/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/surface",
+          "equals": "pial"
+        },
+        {
+          "kind": "value",
+          "pointer": "/scanner_ras_mm/0",
+          "equals": {
+            "oracle": "inspect:/pick/scanner_ras_mm/0"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/scanner_ras_mm/1",
+          "equals": {
+            "oracle": "inspect:/pick/scanner_ras_mm/1"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/scanner_ras_mm/2",
+          "equals": {
+            "oracle": "inspect:/pick/scanner_ras_mm/2"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/voxel/0",
+          "equals": {
+            "oracle": "inspect:/pick/voxel/0"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/voxel/1",
+          "equals": {
+            "oracle": "inspect:/pick/voxel/1"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/voxel/2",
+          "equals": {
+            "oracle": "inspect:/pick/voxel/2"
+          }
+        },
+        {
+          "kind": "error",
+          "params": {
+            "hemisphere": "lh",
+            "vertex": 99999999
+          },
+          "code": "invalid_params",
+          "hint_contains": "analyze.results.peak"
+        }
+      ]
+    },
+    {
+      "id": "four-views",
+      "goal": "Look at the cortex from four directions at once",
+      "command": "analyze.view.views",
+      "params": {
+        "count": 4
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "medial-view",
+      "goal": "Turn the second view to the medial side",
+      "command": "analyze.view.viewport",
+      "params": {
+        "index": 1,
+        "preset": "medial"
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "index": 9,
+            "preset": "medial"
+          },
+          "code": "invalid_params",
+          "hint_contains": "index"
+        },
+        {
+          "kind": "screenshot",
+          "name": "four-views",
+          "tile": "brain",
+          "expected_anatomy": "The left hemisphere of the sample subject in four views at 100 ms, the second from the medial side, the dSPM strongest on the superior temporal gyrus of the lateral views"
+        }
+      ]
+    },
+    {
+      "id": "one-view",
+      "goal": "Back to one view",
+      "command": "analyze.view.views",
+      "params": {
+        "count": 1
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "lateral",
+      "goal": "Look from the side",
+      "command": "analyze.view.preset",
+      "params": {
+        "preset": "lateral"
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "goal": "Play the estimate through time",
+      "command": "analyze.view.playback",
+      "params": {
+        "playing": true
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state",
+          "ignore": [
+            "/time"
+          ]
+        },
+        {
+          "kind": "error",
+          "params": {},
+          "code": "invalid_params",
+          "hint_contains": "playing",
+          "ignore": [
+            "/view/time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pause",
+      "goal": "Pause it",
+      "command": "analyze.view.playback",
+      "params": {
+        "playing": false
+      },
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state",
+          "ignore": [
+            "/time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-state",
+      "goal": "Check what the view shows",
+      "command": "analyze.view.state",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/hemisphere",
+          "equals": "lh"
+        },
+        {
+          "kind": "value",
+          "pointer": "/preset",
+          "equals": "lateral"
+        },
+        {
+          "kind": "value",
+          "pointer": "/playing",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/auto_thresholds",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "load-dipoles",
+      "goal": "Load the dipoles fitted to the sample data",
+      "command": "analyze.dipoles.load",
+      "params": {
+        "file": "${data:dipoles}"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": {
+            "oracle": "inspect:/dipoles/count"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/index",
+          "equals": {
+            "oracle": "inspect:/dipoles/best"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/gof",
+          "equals": {
+            "oracle": "inspect:/dipoles/best_gof"
+          },
+          "abs_tol": 0.0001
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/head_mm/0",
+          "equals": {
+            "oracle": "inspect:/dipoles/best_head_mm/0"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/head_mm/1",
+          "equals": {
+            "oracle": "inspect:/dipoles/best_head_mm/1"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/head_mm/2",
+          "equals": {
+            "oracle": "inspect:/dipoles/best_head_mm/2"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/best/frame",
+          "equals": "head"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${data:dipoles}.missing"
+          },
+          "code": "not_found",
+          "hint_contains": ".dip"
+        }
+      ]
+    },
+    {
+      "id": "first-dipole",
+      "goal": "Look at the first dipole in detail",
+      "command": "analyze.dipoles.inspect",
+      "params": {
+        "index": 0
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/time_ms",
+          "equals": {
+            "oracle": "inspect:/dipoles/times_ms/0"
+          },
+          "abs_tol": 0.05
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_mm/0",
+          "equals": {
+            "oracle": "inspect:/dipoles/head_mm/0/0"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_mm/1",
+          "equals": {
+            "oracle": "inspect:/dipoles/head_mm/0/1"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_mm/2",
+          "equals": {
+            "oracle": "inspect:/dipoles/head_mm/0/2"
+          },
+          "abs_tol": 0.001
+        }
+      ]
+    },
+    {
+      "id": "select-dipole",
+      "goal": "Select the dipole at 45 ms",
+      "command": "analyze.dipoles.select",
+      "params": {
+        "index": 3
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/time_ms",
+          "equals": {
+            "oracle": "inspect:/dipoles/times_ms/3"
+          },
+          "abs_tol": 0.05
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_mm/0",
+          "equals": {
+            "oracle": "inspect:/dipoles/head_mm/3/0"
+          },
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "error",
+          "params": {
+            "index": 999
+          },
+          "code": "invalid_params",
+          "hint_contains": "analyze.dipoles.list"
+        }
+      ]
+    },
+    {
+      "id": "keep-dipole",
+      "goal": "Keep it for comparison",
+      "command": "analyze.dipoles.keep",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/dipoles/0/head_mm/2",
+          "equals": {
+            "oracle": "inspect:/dipoles/head_mm/3/2"
+          },
+          "abs_tol": 0.001
+        }
+      ]
+    },
+    {
+      "id": "kept",
+      "goal": "List the dipoles kept",
+      "command": "analyze.dipoles.kept",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 1
+        }
+      ]
+    },
+    {
+      "id": "forget",
+      "goal": "Forget it again",
+      "command": "analyze.dipoles.forget",
+      "params": {
+        "index": 0
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 0
+        },
+        {
+          "kind": "error",
+          "params": {
+            "index": 0
+          },
+          "code": "not_found",
+          "hint_contains": "analyze.dipoles.keep"
+        }
+      ]
+    }
+  ]
+}
