@@ -1046,6 +1046,36 @@
             }
         },
         {
+            "id": "mne-analyze/dock",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.coreg.digitization", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "analyze.coreg.fit_fiducials"},
+                    {"run": "analyze.coreg.fit_icp", "params": {"nasion_weight": 2.0}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.view.crosshair", "params": {"x": 7.2, "y": 95.2, "z": 14.6}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/dock-strip",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "ui.dock.toggle", "params": {"collapsed": true}}
+                ]
+            }
+        },
+        {
             "id": "mne-analyze/tool-label",
             "kind": "mne_analyze_window",
             "size": [1440, 900],

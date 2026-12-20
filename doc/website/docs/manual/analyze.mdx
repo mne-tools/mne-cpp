@@ -57,16 +57,16 @@ Dark:
 
 | Part | What it shows |
 |---|---|
-| **Steps** (top) | The steps of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, Movie, Dipoles. A click goes there, opens the step's panel and the tiles the step needs. |
-| **Layout button** (top, beside the search) | Every tile and both side panels with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. The two toggles right of it close and open the side panel (`⌥⌘S`, `Ctrl+Alt+S`) and the inspector (`⌥⌘I`, `Ctrl+Alt+I`). |
-| **Rail** (left) | The [tool palette](#tools) at the top; below it **Files**, the opened files (a click shows one in the File contents tile), and **Cookbook**, the steps with their MNE-Python functions; **Help** with the version at the foot. A step's panel opens from its step in the top bar; a second click on the current step collapses it. |
+| **Steps** (top) | The steps of the cookbook: Data, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels, Morph, Movie, Dipoles. A click goes there, shows the step's panel in the dock and the tiles the step needs; a second click on the current step collapses its panel. |
+| **Layout button** (top, beside the search) | Every tile, the step's panel and the inspector with an eye that shows or hides them, the inspector mode and **Reset layout** of the step. The toggle right of it collapses the dock to its icons (`⌥⌘P`, `Ctrl+Alt+P`). |
+| **Rail** (left) | The [tool palette](#tools); **Help** with the version at the foot. |
 | **Context bar** (under the steps) | The active tool, its options and what it reads in the focused view: the vertex, label, value and coordinates of a pick, the distance of two points. |
 | **Tiles** (centre) | The views below; each tile can be split, tabbed, maximised, hidden and detached. |
-| **Inspector** (right) | Titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps, unless you closed it: then it stays closed until you open it again, a dot on its toggle telling of new details. |
+| **Dock** (right) | The [panels](app-window.mdx#the-dock-of-panels) as tabs of two groups. Above: the step's panel, **Files**, the opened files (a click shows one in the File contents tile), and **Cookbook**, the steps with their MNE-Python functions. Below: the **inspector**, titled by what it shows: the metadata and coordinate frames of the file shown, the source estimate and its peak, the last pick, the coregistration, the selected dipole, the view controls and where objects are placed. It opens by itself when you pick on the cortex and in the Data, Alignment, Results and Dipoles steps, unless you closed it: then it stays closed until you open it again, a dot on the dock's toggle telling of new details. |
 | **Status bar** | The subject, the files, the head to MRI transform in use, the job running with its progress, and the theme. |
 | **Command palette** | `Ctrl+K` (`⌘K`): every command of the window by name. |
 
-![The steps of the cookbook in the side panel](/img/manual/auto/mne-analyze/cookbook.png)
+![The steps of the cookbook in the dock](/img/manual/auto/mne-analyze/cookbook.png)
 
 The panel of each step holds the controls of its commands, generated from the commands, with a button that runs each,
 what the step would use and what it made, and the job running with its progress and a **Cancel** button.
@@ -286,7 +286,7 @@ a point in mm of MRI surface RAS), `{"tool": "label", "params": {"hemisphere": "
 
 The **Anatomy** step makes what the forward solution needs of the subject's anatomy, as the cookbook's sections
 *Setting up the source space*, *Creating the BEM model meshes*, *Setting up the head surface triangulation files*
-and *Setting up the boundary-element model* do. Its side panel says what the subject has (the cortical surfaces and
+and *Setting up the boundary-element model* do. Its panel says what the subject has (the cortical surfaces and
 spheres of recon-all, the BEM surfaces of the watershed or FLASH segmentation, the scalp of mkheadsurf), and offers
 each step with its options, generated from the step's command:
 
@@ -330,7 +330,7 @@ ico-4 BEM models have the same surfaces, and their solutions agree to 3·10⁻�
 
 The **Alignment** step aligns the head coordinate frame of a measurement with the MRI of the subject, as the cookbook's
 section *Aligning the coordinate frames* and MNE-Python's coregistration (`mne coreg`, `mne.coreg.Coregistration`) do,
-and writes the head to MRI transform as `-trans.fif` for the forward solution. Its side panel holds every part of it,
+and writes the head to MRI transform as `-trans.fif` for the forward solution. Its panel holds every part of it,
 generated from the commands:
 
 | Part | Command | As in MNE-Python |

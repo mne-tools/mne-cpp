@@ -377,7 +377,8 @@ toast. The sweep also checks that the wheel over a section of fixed layout moves
 from its first item to its last and no further, that **View › Tiles** brings every hidden tile back, and that no two
 elements of a window share a name. Every tool of the palette (`ui.controls.list`, surface `tools`) is chosen as a person
 does and must become the active tool; the options of the active tool in the context bar (surface `context`) count as
-parameters, which act when the tool is used. The applications work on the sweep's own copy of the data and in a home of their
+parameters, which act when the tool is used. Every step and every tab of the dock (surface `dock`) is gone to as a person
+does, and the panel it shows is swept (`side` for the step's, `panel:<id>` for the application's). The applications work on the sweep's own copy of the data and in a home of their
 own; the run fails when a file of the shared data changed.
 
 ```bash

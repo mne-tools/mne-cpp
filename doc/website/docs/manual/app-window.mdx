@@ -9,11 +9,11 @@ same controls and the same commands, in the colours of each application's icon.
 
 | Part | What it is |
 |---|---|
-| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there and opens the step's panel at the left, a click on the current step closes and opens it), the **layout button** and the **panel toggles**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
+| **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there and shows the step's panel in the dock, a click on the current step hides and shows it), the **layout button**, the **dock's toggle**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
 | **Context bar** | Under the top bar: the active tool with its key, its options and what it reads in the focused view (see [Tools](#tools)). |
-| **Rail and side panel** (left) | The **tool palette** at the top; below it the panels an application has besides its steps (MNE Scan's sources, pipeline, events and notes, MNE Analyze's files and cookbook) and **Help** at the bottom. The panel of the active entry opens beside the rail. |
+| **Rail** (left) | The **tool palette**, icons alone with their names and keys in the tooltips; at its foot **Help** (and in MNE Scan the settings). |
 | **Tiles** (centre) | The views of the current step, side by side or as tabs of a stack, maximised or undocked into windows of their own (see [Tabs and arranging](#tabs-and-arranging)). |
-| **Inspector** (right) | Details of what is picked or of the step, named by what it shows. |
+| **Dock** (right) | Every panel, as tabs of groups stacked one above the other: the panel of the current step, the **inspector** with the details of what is picked, and the application's panels (MNE Analyze's files and cookbook, MNE Scan's sources, pipeline, events and notes, MNE Inspect's library filters, Help). See [The dock of panels](#the-dock-of-panels). |
 | **Status bar** | What the application works on, its jobs, the theme (**Light** or **Dark**) and the alerts. |
 
 ## Menus
@@ -87,12 +87,12 @@ Every arrangement is one step of `Ctrl+Z`, and the step remembers it as everythi
 
 - **Hide** a tile with the eye button in its header, next to **Maximise**, or with **Hide** in its **⋯** menu.
 - **Show** it again with the **layout button** in the top bar, next to the search: its popover lists every tile of the
-  window and both side panels, each with an eye. An open eye shows, a struck-through eye hides. The button has a dot
-  while tiles are hidden.
+  window, the step's panel and the inspector, each with an eye. An open eye shows, a struck-through eye hides. The
+  button has a dot while tiles are hidden.
 
-![The layout popover in MNE Analyze: every tile and both side panels with their eyes, the inspector mode and Reset layout](/img/manual/auto/mne-analyze/layout-popover.png)
+![The layout popover in MNE Analyze: every tile, the step's panel and the inspector with their eyes, the inspector mode and Reset layout](/img/manual/auto/mne-analyze/layout-popover.png)
 
-What you change - tiles hidden or shown, moved, resized or maximised, the side panel collapsed - is remembered for the
+What you change - tiles hidden or shown, moved, resized or maximised, the step's panel collapsed - is remembered for the
 step and the application, also after the application is closed (in `layout.json` of the application's settings folder,
 e.g. `~/Library/Application Support/MNE-CPP/mne_analyze/` on macOS, `%APPDATA%\MNE-CPP\mne_analyze\` on Windows,
 `~/.config/mne-cpp/mne_analyze/` on Linux). **Reset layout** in the popover (also in the **Window** menu and the palette)
@@ -126,34 +126,51 @@ In the browser (WebAssembly) there are no windows of their own: maximise the til
 
 ![An undocked tile follows the theme: the brain in Dark](/img/manual/auto/mne-analyze/undocked-brain-dark.png)
 
-## Side panels stay in place
+## The dock of panels
 
-The side panel at the left and the inspector at the right stay anchored to the window; only tiles undock. Closing a
-panel with its **×** collapses it, like minimising, and gives its room to the tiles. Two toggles in the top bar, right
-of the layout button, bring a panel back in one click: the left one (a window with a bar at the left) for the side
-panel, the right one for the inspector. A toggle is highlighted while its panel is open, and its tooltip names its
-shortcut:
+Every panel of the window lives in one **dock** at the right, as in an image editor: the panel of the current step,
+the **inspector** and the panels of the application. Panels are **tabs** of **groups**, and the groups are stacked one
+above the other. At first the step's group lies above the inspector's, so the inspector stays in sight while you edit a
+step's form; the application's panels are tabs beside the step's.
 
-| Panel | Toggle | Shortcut | Command |
+![MNE Analyze in the Alignment step: the step's panel above the inspector, Files and Cookbook as tabs beside the step's](/img/manual/auto/mne-analyze/dock.png)
+
+- **A tab** shows its panel in front of its group. When the tabs do not fit, the ones behind show their icons alone,
+  with their names in the tooltips. The **×** of a tab closes its panel: the step's panel collapses until you choose
+  its step again, the inspector closes (see below), Help and a command's form go. The panels of the application stay.
+- **Drag a tab** to arrange the dock: onto another tab or group header to join that group at that place, onto the
+  middle of a group's panel to join it, onto the top or bottom edge of a panel for a group of its own above or below.
+  A line or a shaded panel shows where it goes before you let go.
+- **The chevron** at the right of a group's header collapses the group to its header and opens it again; the edge
+  between two open groups shares their height, the dock's left edge sets its width (at most half the window).
+- **Collapse the dock** to a strip of the panels' icons with the chevron of the top group, the dock's toggle in the top
+  bar (a window with a bar at the right) or `⌥⌘P` (`Ctrl+Alt+P` on Linux and Windows), and the tiles take its room. A
+  click on an icon opens the dock with that panel.
+
+![The dock of MNE Analyze collapsed to the strip of its panels' icons](/img/manual/auto/mne-analyze/dock-strip.png)
+
+The dock is the application's, the same in every step, and is remembered with the layout (`layout.json`); every move
+is one step of `Ctrl+Z`. **Window › Arrange › Reset Panels** arranges it as at first. **View › Panels** lists the
+panels of the dock with `⌘1` to `⌘9` (`Ctrl+1` to `Ctrl+9`) in the dock's order; each shows its panel in front.
+
+| Panel | Shows and hides it | Shortcut | Command |
 |---|---|---|---|
-| Side panel | left toggle, **View › Side Panel** | `⌥⌘S` on macOS, `Ctrl+Alt+S` on Linux and Windows | `ui.sidebar.toggle` |
-| Inspector | right toggle, **View › Inspector** | `⌥⌘I` on macOS, `Ctrl+Alt+I` on Linux and Windows | `ui.inspector.toggle` |
+| The step's panel | a click on the current step, the **×** of its tab, **View › Step Panel** | `⌥⌘S` (`Ctrl+Alt+S`) | `ui.sidebar.toggle` |
+| Inspector | the **×** of its tab, **View › Inspector** | `⌥⌘I` (`Ctrl+Alt+I`) | `ui.inspector.toggle` |
+| The dock | its toggle in the top bar, **View › Collapse Panels** | `⌥⌘P` (`Ctrl+Alt+P`) | `ui.dock.toggle` |
 
-The entries of the **View** menu carry a check mark while their panel is open and name the shortcut; the side panel's
-entry is greyed out in a step without a side panel. The layout popover shows the same state: each panel's eye does what
-its toggle does, and the popover stays open while you use the toggles. A closed panel comes back by any of these: its
-toggle, its shortcut, its **View** menu entry, its eye in the popover or the command.
+A panel behind another tab comes to the front with its entry or shortcut; one in front hides. The entries of the
+**View** menu carry a check mark while their panel is open; **Step Panel** is greyed out in a step without a panel.
 
-## Side panel
+### The step's panel
 
-The side panel at the left shows the controls of the current step: a click on a step in the top bar opens its panel, a
-click on the current step collapses the panel and gives its room to the tiles, another click opens it again. The same
-holds for the panels of the rail: a click on the active one collapses its panel, another click opens it, as in VS Code. The **×** of the panel, its toggle, its shortcut and the panel's eye in the layout popover do
-the same. Each step keeps the side panel open or collapsed as you left it.
+The step's panel shows the controls of the current step: a click on a step in the top bar shows its panel in front of
+its group, a click on the current step collapses it and another click shows it again. Each step keeps its panel open or
+collapsed as you left it.
 
-## Inspector
+### Inspector
 
-The inspector at the right follows a setting in the layout popover:
+The inspector follows a setting in the layout popover:
 
 | Mode | The inspector |
 |---|---|
@@ -163,16 +180,16 @@ The inspector at the right follows a setting in the layout popover:
 
 The mode is kept for every step and the next start.
 
-Once you close the inspector - its **×**, its toggle, `⌥⌘I` (`Ctrl+Alt+I`) or its eye in the popover - it stays closed
+Once you close the inspector - the **×** of its tab, `⌥⌘I` (`Ctrl+Alt+I`) or its eye in the popover - it stays closed
 in every mode and every step, also when you pick something or a step has details, and after the next start, until you
-open it again the same ways. While it is closed, a dot on its toggle tells that the application has put something new
-into it, e.g. the details of a new pick; opening it shows them and the dot goes. Choosing a mode in the popover decides
-anew: **Always** opens it at once, **Automatic** when you pick something. Opening it while the mode is **Hidden**
-switches to **Automatic**.
+open it again the same ways. While it is closed, a dot on the dock's toggle tells that the application has put
+something new into it, e.g. the details of a new pick; opening it shows them and the dot goes. Choosing a mode in the
+popover decides anew: **Always** opens it at once, **Automatic** when you pick something. Opening it while the mode is
+**Hidden** switches to **Automatic**.
 
 ## Tools
 
-The top of the rail is a **tool palette**, as in an image editor: the tool you choose decides what the pointer does in
+The rail is the **tool palette**, as in an image editor: the tool you choose decides what the pointer does in
 the views. Each tool has a key, shown in its tooltip, in **View › Tools** and in the context bar; pressing the key
 (without modifier, while no text field has the focus) chooses it. Related tools share a button: a small triangle in its
 corner marks it, a right-click, a press held for half a second or a click on the triangle opens the others, and the
@@ -232,13 +249,20 @@ The same operations are commands of the window's control endpoint, for scripts, 
 
 | Command | Does |
 |---|---|
-| `ui.tiles.list` | Every tile with whether it is shown, hidden or undocked (with the screen, position and size of its window) and whether the step declares it; the step, the side panel, the inspector with its mode, whether you closed it (`closed`) and whether it has unseen content (`unseen`), the layout |
+| `ui.tiles.list` | Every tile with whether it is shown, hidden or undocked (with the screen, position and size of its window) and whether the step declares it; the step, the step's panel, the inspector with its mode, whether you closed it (`closed`) and whether it has unseen content (`unseen`), the layout |
 | `ui.tiles.hide`, `ui.tiles.show` | Hides or shows a tile (`{"tile": "brain"}`) in the current step; undoable |
 | `ui.tiles.undock`, `ui.tiles.dock` | Undocks a tile into a window of its own or docks it back (`{"tile": "brain"}`); undoable |
 | `ui.layout.reset` | The current step as the application arranges it; undoable |
 | `ui.inspector.mode` | `{"mode": "automatic"}`, `"always"` or `"hidden"`; undoable |
 | `ui.inspector.toggle` | Closes or opens the inspector as its toggle does, or sets it (`{"shown": false}`); undoable |
-| `ui.sidebar.toggle` | Collapses or opens the side panel, or sets it (`{"shown": false}`); undoable |
+| `ui.sidebar.toggle` | Collapses or opens the step's panel, or sets it (`{"shown": false}`); undoable |
+| `ui.dock.list` | The dock: its groups from the top with their panels in tab order (whether each is there and shown), the panel in front, whether a group is collapsed and its share of the height; the dock's width and whether it is collapsed to its icons |
+| `ui.dock.show`, `ui.dock.close` | Shows a panel in front (`{"panel": "inspector"}`; `"step"`, `"inspector"` or an application's, e.g. `"files"`), or closes it as the **×** of its tab does; also `dock.show.<id>` |
+| `ui.dock.move` | Moves a panel as dragging its tab does: `{"panel": "files", "group": 1, "index": 0}` into a group at a tab position, `"own_group": true` into a group of its own; undoable |
+| `ui.dock.collapse` | Collapses a group to its header or opens it: `{"group": 1, "collapsed": true}`; undoable |
+| `ui.dock.toggle` | Collapses the dock to its icons or opens it (`{"collapsed": false}`); undoable |
+| `ui.dock.resize` | The dock's width (`{"width": 360}`) or a group's share of the height (`{"group": 0, "weight": 2}`); undoable |
+| `ui.dock.reset` | The dock as at first; undoable |
 | `ui.layout.tabs` | Every view as a tab of the stack of a tile (`{"tile": "raw"}`) or of the focused one; undoable |
 | `ui.layout.columns`, `ui.layout.rows`, `ui.layout.grid` | Every view on its own, in columns, rows or a grid; undoable |
 | `ui.layout.float`, `ui.layout.dock` | Every view in a window of its own, and back; undoable |
@@ -250,13 +274,14 @@ The same operations are commands of the window's control endpoint, for scripts, 
 | `ui.tool.readout` | What the active tool reads in a view now, as the context bar shows it |
 | `ui.tool.apply` | Does what a person does with a tool, e.g. `{"tool": "measure", "params": {"t0": 44.0, "t1": 44.6, "channel": "MEG 0111"}}`; a change of the data is one undoable step |
 | `ui.inspect` | The window as JSON, with `"layout"` as `ui.tiles.list` reports it |
-| `ui.controls.list` | Every control you can use: the fields of the side panel's form (`"side"`) and of the inspector's sections (`"inspector:view"`: layers, surfaces, colour map, ...), the tools of the palette (`"tools"`) and the options of the active tool (`"context"`), and per tile (`"tile:brain"`) its view kinds, quick controls and menu entries, each with its value, range or choices, whether it is enabled and, while disabled, the reason the window shows under it |
+| `ui.controls.list` | Every control you can use: the fields of the step panel's form (`"side"`), of the application's panels (`"panel:files"`) and of the inspector's sections (`"inspector:view"`: layers, surfaces, colour map, ...), the tools of the palette (`"tools"`) and the options of the active tool (`"context"`), and per tile (`"tile:brain"`) its view kinds, quick controls and menu entries, each with its value, range or choices, whether it is enabled and, while disabled, the reason the window shows under it |
 | `ui.controls.set` | Uses one of them as you do: `{"surface": "inspector:view", "control": "layer:helmet", "value": true}`; a disabled control is refused with `disabled` and its reason |
 
 A command for a tile the window does not have fails with `unknown_tile`, `ui.tiles.hide`, `ui.tiles.show`,
 `view.focus` and `view.maximise` of an undocked tile with `undocked`, `ui.tiles.undock` of an undocked tile with
 `already_undocked`, of a hidden one with `hidden` and without windows (`--headless`) with `no_window_support`,
-`ui.tiles.dock` of a docked tile with `not_undocked`, `ui.sidebar.toggle` without a side panel with `no_side_panel`;
+`ui.tiles.dock` of a docked tile with `not_undocked`, `ui.sidebar.toggle` without a step's panel with `no_side_panel`,
+`ui.dock.*` of a panel the window does not have with `unknown_panel`;
 `view.focus` and `view.maximise` of a hidden tile fail with `hidden`. Each error says how to go on. `ui.screenshot`
 draws an undocked tile as its window, with its title bar.
 

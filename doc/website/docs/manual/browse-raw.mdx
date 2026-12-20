@@ -45,18 +45,18 @@ The welcome screen opens what you work on:
 ## The window
 
 The [application window](app-window.mdx) in the green of the MNE Browse icon, Light or Dark. The steps in the top bar
-follow the workflow of `mne_browse_raw`; each opens its side panel and the tiles it works on: **Data** and **Save**
+follow the workflow of `mne_browse_raw`; each shows its panel and the tiles it works on: **Data** and **Save**
 every tile, **Channels** and **SSP** the raw data alone, **Filter** the raw data with the filter's response, **Events**
 with the events, **Average** with the averages and **Covariance** with the noise covariance. The layout button beside
-the search shows and hides tiles and side panels, and each step keeps what you change in it.
+the search shows and hides tiles and panels, and each step keeps what you change in it.
 
-The rail on the left is the [tool palette](#tools) of the traces, with **Help** at its foot. Each step opens its panel at
-the left from the stepper: **Data** the file actions (open raw data, open the MNE sample data, save the raw data, close),
+The rail on the left is the [tool palette](#tools) of the traces, with **Help** at its foot. Each step shows its panel in
+the [dock](app-window.mdx#the-dock-of-panels) at the right, above the inspector: **Data** the file actions (open raw data, open the MNE sample data, save the raw data, close),
 **Channels** the bad channels and the channel selections, **Events** the events and annotations, **SSP** the projectors,
 and **Filter**, **Average**, **Covariance** and **Save** their settings. A second click on the current step collapses its
-panel; **View** lists the panels as well.
+panel; **View › Panels** lists the panels as well.
 
-The inspector on the right is titled after the open file and sums up what is in it: the measurement (channels,
+The inspector in the dock is titled after the open file and sums up what is in it: the measurement (channels,
 sampling rate, duration, samples, the recorded band, the stimulus channel and the layout), the bad channels, the
 filter, the projectors, the events, the averages and the covariance. Closed with its **×** or its toggle in the top bar
 (`⌥⌘I`, `Ctrl+Alt+I`), it stays closed until you open it again with the toggle, the shortcut or **View › Inspector**; a dot on the toggle tells of new content, e.g. new

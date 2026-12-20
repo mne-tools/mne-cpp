@@ -15,8 +15,8 @@ The sweep starts an application with its window and its control channel (``--con
 default, on SDL's ``dummy`` video driver, which runs the window's frame loop and animations off screen, unless
 ``--visible``), brings it into a defined state (``analyze.sample.open``, ``browse.sample.open``, a
 replay session in MNE Scan, ...) and lists every control the person can use (``ui.controls.list``): the fields of
-the side panel's form and of the inspector's forms (e.g. MNE Analyze's view: layers, surfaces, colour map), each
-tile's view kinds, quick controls and overflow menu and, with ``--commands``, the palette's commands
+the forms of the panels in the dock (the step's, the application's, ``panel:<id>``) and of the inspector's forms (e.g.
+MNE Analyze's view: layers, surfaces, colour map), each tile's view kinds, quick controls and overflow menu and, with ``--commands``, the palette's commands
 (``ui.commands``). For each control it
 
 1. draws every shown tile (``ui.screenshot``, the real software render path) and reads the window (``ui.inspect``),
@@ -35,15 +35,15 @@ A control is **flagged** when the person would see nothing happen and the window
 * ``wheel_moves_fixed_content``: the wheel over an inspector section moved or zoomed the section's content in its place
   (``ui.wheel``) instead of scrolling the inspector; a section has a fixed layout and only the inspector scrolls.
 
-* ``scroll_gap``: the side panel or the inspector scrolled to an end shows an empty gap before its first or after its
+* ``scroll_gap``: the step's panel or the inspector scrolled to an end shows an empty gap before its first or after its
   last item (the scroll range is not content height minus view height);
 * ``scroll_does_not_return``: scrolled to the end and back to the top, it does not look as it did;
 * ``tile_lost``: a tile hidden (``ui.tiles.hide``) cannot be brought back with its entry of View › Tiles;
-* ``duplicate_name``: two different elements of the window (tiles, panels, rail entries, steps, menu entries,
-  commands) carry the same name.
+* ``duplicate_name``: two different elements of the window (tiles, panels, tabs of the dock, rail entries, steps, menu
+  entries, commands) carry the same name.
 * ``menu_missing``: a standard menu is missing (File, View, Window, Help; Edit where the window undoes);
 * ``menu_not_a_command``: a menu entry runs nothing the window knows as a command (``ui.commands``, the registry or the
-  window's own vocabularies: ``arrange.*``, ``step.*``, ``rail.*``, ``panel.*``), so neither the palette nor an agent
+  window's own vocabularies: ``arrange.*``, ``step.*``, ``rail.*``, ``panel.*``, ``tool.*``, ``dock.*``), so neither the palette nor an agent
   reaches it;
 * ``shortcut_clash``: two menu entries show the same shortcut.
 
@@ -51,7 +51,10 @@ Every tool of the palette (``ui.controls.list``'s ``tools``) is chosen as the pe
 tool (else ``no_effect``); the options of the active tool in the context bar (``context``) are swept as parameters,
 which act when the tool is used.
 
-Over every inspector section, the side panel and every tile the sweep also turns the wheel one notch down and back up
+Every step and every tab of the dock (``ui.controls.list``'s ``dock``) is gone to as the person does, and what it shows is
+swept.
+
+Over every inspector section, the step's panel and every tile the sweep also turns the wheel one notch down and back up
 and reports who took it: what holds it (``wheel_scrolls_container``), the view itself (``wheel_used``: a tile zooms
 or scrolls its traces, a long panel scrolls; ``wheel_steps_value``: a number field under the pointer stepped) or
 nothing (``wheel_ignored``).
