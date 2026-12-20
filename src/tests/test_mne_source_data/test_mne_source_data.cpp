@@ -36,6 +36,7 @@
 #include <mne/core/epochs.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 #include <vector>
 #include <string>
 #include <filesystem>
@@ -120,6 +121,15 @@ public:
         // Right hemisphere
         auto& rh = srcSpace[1];
         MNE_VERIFY(rh.id == FIFFV_MNE_SURF_RIGHT_HEMI);
+
+        // The subject of both, as MNE-Python's subject_his_id ("sample"), kept when written
+        MNE_COMPARE(lh.subject, std::string("sample"));
+        MNE_COMPARE(rh.subject, std::string("sample"));
+        const mne::TemporaryDirectory dir;
+        const std::filesystem::path written = dir.path() / "written-src.fif";
+        MNE_VERIFY(srcSpace.write(written).has_value());
+        const Expected<SourceSpaces> reread = SourceSpaces::read(written, false);
+        MNE_VERIFY(reread.has_value() && (*reread)[0].subject == "sample" && (*reread)[1].subject == "sample");
 
         // Check that isClustered returns consistent result
         MNE_VERIFY(!srcSpace.empty());

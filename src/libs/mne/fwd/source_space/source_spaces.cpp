@@ -102,6 +102,11 @@ Expected<SourceSpaceHemisphere> read_source_space(FIFFStream& stream, const std:
     }
     p_Hemisphere.coord_frame = *t_pTag->to_int();
 
+    // The subject the source space was made for (MNE-Python's subject_his_id)
+    if (t_pTag = p_Tree->find_tag(stream, FIFF_SUBJ_HIS_ID); t_pTag) {
+        p_Hemisphere.subject = t_pTag->to_string();
+    }
+
     //=====================================================================
     //
     //   Vertices, normals, and triangles

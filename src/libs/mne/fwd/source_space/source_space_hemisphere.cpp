@@ -146,6 +146,7 @@ SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpaceHemisphere& p_MNEH
     // Copy base class (SurfaceOrVolume) fields that SourceSpaceHemisphere uses
     this->type = p_MNEHemisphere.type;
     this->id = p_MNEHemisphere.id;
+    this->subject = p_MNEHemisphere.subject;
     this->np = p_MNEHemisphere.np;
     this->ntri = p_MNEHemisphere.ntri;
     this->coord_frame = p_MNEHemisphere.coord_frame;
@@ -181,6 +182,7 @@ SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpace& space)
     // The base class fields the copy constructor copies
     this->type = space.type;
     this->id = space.id;
+    this->subject = space.subject;
     this->np = space.np;
     this->ntri = space.ntri;
     this->coord_frame = space.coord_frame;
@@ -224,6 +226,7 @@ SourceSpaceHemisphere& SourceSpaceHemisphere::operator=(SourceSpaceHemisphere&& 
         // The fields the copy operations copy
         this->type = other.type;
         this->id = other.id;
+        this->subject = std::move(other.subject);
         this->np = other.np;
         this->ntri = other.ntri;
         this->coord_frame = other.coord_frame;
@@ -270,6 +273,7 @@ SourceSpaceHemisphere& SourceSpaceHemisphere::operator=(const SourceSpaceHemisph
         // Copy base class (SurfaceOrVolume) fields
         this->type = other.type;
         this->id = other.id;
+        this->subject = other.subject;
         this->np = other.np;
         this->ntri = other.ntri;
         this->coord_frame = other.coord_frame;
@@ -585,9 +589,9 @@ void SourceSpaceHemisphere::writeToStream(FIFFStream& stream) const
         Log::warning("Unknown source space type ({})", this->type);
     stream.write_int(FIFF_MNE_SOURCE_SPACE_ID, &this->id);
 
-    //    data = this.get('subject_his_id', None)
-    //    if data:
-    //        write_string(fid, FIFF.FIFF_SUBJ_HIS_ID, data)
+    if (!subject.empty()) {
+        stream.write_string(FIFF_SUBJ_HIS_ID, subject);
+    }
     stream.write_int(FIFF_MNE_COORD_FRAME, &this->coord_frame);
 
     if (this->type == 2) //2 = Vol

@@ -83,6 +83,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -670,6 +671,28 @@ void TestScanReplay::localizesInTheVolumeWithFreeOrientations()
     const CBORValue binary = binary_result(session, "inverse", "evoked_estimate");
     const Eigen::MatrixXd values = matrix_of(binary["data"], binary["rows"].to_integer(), 1);
     MNE_COMPARE(values.rows(), want["nsource"].to_integer());
+
+    // The source space the window draws the volume with: its sources in the order of the estimate, the source of the
+    // peak at the peak's MRI position
+    MNE_COMPARE(session.source_space("average").error().code, EngineErrorCode::UnknownData);
+    const auto space = session.source_space("inverse");
+    MNE_VERIFY2(space, space ? "" : space.error().message.c_str());
+    const std::optional<std::vector<std::byte>> spaceBytes = from_base64((*space)["data"].to_string());
+    MNE_VERIFY(spaceBytes.has_value());
+    const CBORValue decoded = CBORValue::from_cbor(*spaceBytes);
+    MNE_COMPARE(std::string(decoded["subject"].to_string()), std::string("sample"));
+    MNE_COMPARE(decoded["hemispheres"].to_array().size(), std::size_t{1});
+    const CBORValue& grid = decoded["hemispheres"][std::size_t{0}];
+    MNE_VERIFY(grid["volume"].to_bool());
+    MNE_COMPARE(grid["nuse"].to_integer(), want["nsource"].to_integer());
+    const CborByteArray& positions = grid["positions"].to_byte_array();
+    MNE_COMPARE(positions.size(), static_cast<std::size_t>(want["nsource"].to_integer()) * 3 * sizeof(float));
+    std::array<float, 3> sourcePosition{};
+    std::memcpy(sourcePosition.data(), positions.data() + static_cast<std::size_t>(peak["source"].to_integer()) * 3 * sizeof(float), sizeof(sourcePosition));
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        MNE_VERIFY2(std::abs(sourcePosition[axis] * 1000.0 - peak["position_mm"][axis].to_double()) <= kPositionToleranceMm,
+                    std::format("axis {}: {} mm in the source space, {} mm at the peak", axis, sourcePosition[axis] * 1000.0, peak["position_mm"][axis].to_double()).c_str());
+    }
     const Eigen::VectorXd everyFiftieth = Eigen::Map<const Eigen::VectorXd, 0, Eigen::InnerStride<50>>(values.data(), (values.rows() + 49) / 50);
     const double error = relative_error(everyFiftieth, numbers(want["values_at_column"]));
     Log::info("Volume dSPM values {:.3g} of MNE-Python's", error);
