@@ -56,6 +56,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -65,7 +67,10 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -181,6 +186,57 @@ constexpr Tolerance kExact{1e-10, 1e-9, 1e-7, 1e-6, 1e-6, 1e-6, 1e-8};
  *  the deepest stop-band bin of a 2^20-point FFT, so scipy itself changes its taps by up to 5e-6, the gain at 0 Hz of a
  *  minimum-half high-pass by 1.2e-4 (0.6 dB of its 55 dB) and filtered data by 2e-5 when the input changes by 1e-16. */
 constexpr Tolerance kMinimumPhase{1e-5, 5e-4, 1e-3, 0.1, 1e-3, 1.0, 1e-3};
+
+/** The largest difference of second-order sections from scipy's rows [b0, b1, b2, 1, a1, a2], relative to the row. */
+double sos_error(const std::vector<IIRBiquad>& sos, const std::vector<std::array<double, 6>>& expected)
+{
+    if (sos.size() != expected.size()) {
+        return std::numeric_limits<double>::infinity();
+    }
+    double worst = 0.0;
+    for (std::size_t k = 0; k < sos.size(); ++k) {
+        const std::array<double, 6>& s = expected[k];
+        double scale = 0.0;
+        for (const double v : s) {
+            scale = std::max(scale, std::abs(v));
+        }
+        const IIRBiquad& b = sos[k];
+        for (const double v : {b.b0 - s[0], b.b1 - s[1], b.b2 - s[2], 1.0 - s[3], b.a1 - s[4], b.a2 - s[5]}) {
+            worst = std::max(worst, std::abs(v) / scale);
+        }
+    }
+    return worst;
+}
+
+/** The largest relative difference of two sets of roots, each sorted by real and then imaginary part. */
+double roots_error(std::vector<std::complex<double>> actual, std::vector<std::complex<double>> expected)
+{
+    if (actual.size() != expected.size()) {
+        return std::numeric_limits<double>::infinity();
+    }
+    const auto order = [](const std::complex<double>& a, const std::complex<double>& b) {
+        return a.real() != b.real() ? a.real() < b.real() : a.imag() < b.imag();
+    };
+    std::ranges::sort(actual, order);
+    std::ranges::sort(expected, order);
+    double worst = 0.0;
+    for (std::size_t i = 0; i < actual.size(); ++i) {
+        worst = std::max(worst, std::abs(actual[i] - expected[i]) / std::abs(expected[i]));
+    }
+    return worst;
+}
+
+/** Whether the design fails with a message containing @p text. */
+bool fails_with(const Expected<DesignedFilter>& designed, std::string_view text)
+{
+    return !designed.has_value() && std::string(designed.error().what()).find(text) != std::string::npos;
+}
+
+/** Whether the design has a warning starting with @p text. */
+bool warns(const Expected<DesignedFilter>& designed, std::string_view text)
+{
+    return designed.has_value() && std::ranges::any_of(designed->warnings, [&](const std::string& w) { return w.starts_with(text); });
+}
 
 /** The difference of two attenuations; both at the 400 dB floor (a zero of the response) count as equal. */
 double attenuation_error(double actual, double expected)
@@ -419,6 +475,342 @@ public:
         MNE_VERIFY(old.has_value());
         MNE_VERIFY(old->design == FilterDesign{} && old->notch_design == NotchDesign{});
         MNE_VERIFY(!raw_filter_from_json(JSONValue(JSONObject{{"design", JSONObject{{"family", "chebyshev"}}}})).has_value());
+        MNE_VERIFY(!raw_filter_from_json(JSONValue(JSONObject{{"design", JSONObject{{"phase", "acausal"}}}})).has_value());
+    }
+
+    void iirDesigns_matchScipyBeyondTheOracle()
+    {
+        // Expected values generated with scipy 1.18.1 (the scipy of the pinned MNE-Python reference environment).
+        // signal.ellipap(2, 0.1, 200): the Jacobi functions at the parameters m < 1e-9 and 1 - m < 1e-9 (Cephes' series)
+        Expected<ZeroPoleGain> ellip = iir_prototype(IirFamily::Elliptic, 2, 0.1, 200.0);
+        MNE_VERIFY(ellip.has_value());
+        MNE_VERIFY(roots_error(ellip->zeros, {{0.0, 181000.04443235372}, {0.0, -181000.04443235372}}) < 1e-9);
+        MNE_VERIFY(roots_error(ellip->poles, {{-1.1861781225520043, -1.3809484200201834}, {-1.1861781225520043, 1.3809484200201834}}) < 1e-12);
+        MNE_VERIFY(std::abs(ellip->gain / 9.99999999999998e-11 - 1.0) < 1e-9);
+        // signal.ellipap(1, 0.5, 40): first order, one real pole
+        ellip = iir_prototype(IirFamily::Elliptic, 1, 0.5, 40.0);
+        MNE_VERIFY(ellip.has_value() && ellip->zeros.empty());
+        MNE_VERIFY(roots_error(ellip->poles, {{-2.8627751612431886, 0.0}}) < 1e-14);
+        MNE_VERIFY(std::abs(ellip->gain - 2.8627751612431886) < 1e-14);
+
+        // Odd orders: the last real pole gets a section of its own (signal.butter / cheby1 / cheby2 / ellip, sos)
+        const auto sections = [](int order, std::vector<double> wn, FilterBand band, IirFamily family, double rp, double rs) {
+            Expected<ZeroPoleGain> zpk = iirfilter_zpk(order, wn, band, family, rp, rs);
+            return zpk ? zpk_to_sos(*zpk) : std::vector<IIRBiquad>{};
+        };
+        // signal.butter(3, 0.2, output="sos")
+        MNE_VERIFY(sos_error(sections(3, {0.2}, FilterBand::LowPass, IirFamily::Butterworth, 0.0, 0.0),
+                             {{0.01809893300751443, 0.03619786601502886, 0.01809893300751443, 1.0, -0.5095254494944288, 0.0},
+                              {1.0, 1.0, 0.0, 1.0, -1.2505164308487402, 0.5457233155094579}}) < 1e-12);
+        // signal.cheby1(3, 1, 0.3, "highpass", output="sos")
+        MNE_VERIFY(sos_error(sections(3, {0.3}, FilterBand::HighPass, IirFamily::ChebyshevI, 1.0, 0.0),
+                             {{0.3251150096182251, -0.6502300192364502, 0.3251150096182251, 1.0, 0.015298301198029768, 0.0},
+                              {1.0, -1.0, 0.0, 1.0, -0.9757995863927256, 0.6655283204344802}}) < 1e-12);
+        // signal.cheby2(3, 40, 0.25, output="sos")
+        MNE_VERIFY(sos_error(sections(3, {0.25}, FilterBand::LowPass, IirFamily::ChebyshevII, 0.0, 40.0),
+                             {{0.011557298120676705, 0.011557298120676705, 0.0, 1.0, -0.7453115153052399, 0.0},
+                              {1.0, -1.2553041442043, 1.0, 1.0, -1.7008402367868583, 0.7684261115465932}}) < 1e-12);
+        // signal.ellip(3, 1, 40, [0.2, 0.4], "bandstop", output="sos")
+        MNE_VERIFY(sos_error(sections(3, {0.2, 0.4}, FilterBand::BandStop, IirFamily::Elliptic, 1.0, 40.0),
+                             {{0.49979003368148306, -0.6177744561072226, 0.49979003368148306, 1.0, -0.7628137262993113, 0.23425853623724519},
+                              {1.0, -1.0344370852449094, 0.9999999999999999, 1.0, -0.5870166486549081, 0.8481397967387979},
+                              {1.0, -1.4038656710798176, 0.9999999999999999, 1.0, -1.5327133057504359, 0.9023530484814843}}) < 1e-10);
+        // signal.ellip(5, 0.5, 50, 0.3, output="sos")
+        MNE_VERIFY(sos_error(sections(5, {0.3}, FilterBand::LowPass, IirFamily::Elliptic, 0.5, 50.0),
+                             {{0.016768848828776075, 0.005312378863260973, 0.01676884882877607, 1.0, -0.6420124145498918, 0.0},
+                              {1.0, 1.0, 0.0, 1.0, -1.1797773260677744, 0.5970890638542681},
+                              {1.0, -0.47445484010394134, 0.9999999999999999, 1.0, -1.0843410634474087, 0.877788892278377}}) < 1e-10);
+        // signal.zpk2sos([], [], 2.0) and signal.zpk2sos([0.5], [], 1.0): a gain alone, zeros without poles
+        MNE_VERIFY(sos_error(zpk_to_sos(ZeroPoleGain{.zeros = {}, .poles = {}, .gain = 2.0}), {{2.0, 0.0, 0.0, 1.0, 0.0, 0.0}}) == 0.0);
+        MNE_VERIFY(sos_error(zpk_to_sos(ZeroPoleGain{.zeros = {{0.5, 0.0}}, .poles = {}, .gain = 1.0}), {{1.0, -0.5, 0.0, 1.0, 0.0, 0.0}}) == 0.0);
+
+        // What scipy refuses
+        MNE_VERIFY(!iir_prototype(IirFamily::Butterworth, 0, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iir_prototype(IirFamily::ChebyshevI, 4, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iir_prototype(IirFamily::ChebyshevII, 4, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iir_prototype(IirFamily::Bessel, 26, 0.0, 0.0).has_value());
+        MNE_VERIFY(iir_prototype(IirFamily::Bessel, 25, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iirfilter_zpk(4, {0.2}, FilterBand::BandPass, IirFamily::Butterworth, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iirfilter_zpk(4, {1.0}, FilterBand::LowPass, IirFamily::Butterworth, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iirfilter_zpk(4, {0.4, 0.2}, FilterBand::BandPass, IirFamily::Butterworth, 0.0, 0.0).has_value());
+        MNE_VERIFY(!iirfilter_zpk(0, {0.2}, FilterBand::LowPass, IirFamily::Butterworth, 0.0, 0.0).has_value());
+        // The names of the families, as the engine's filter node writes them
+        for (const IirFamily family : {IirFamily::Butterworth, IirFamily::ChebyshevI, IirFamily::ChebyshevII, IirFamily::Elliptic, IirFamily::Bessel}) {
+            const std::optional<FilterFamily> designFamily = filter_family_of(iir_family_name(family));
+            MNE_VERIFY(designFamily.has_value() && is_iir(*designFamily));
+        }
+    }
+
+    void iirOrders_matchScipy()
+    {
+        // Expected values generated with scipy 1.18.1: the least orders and natural frequencies of buttord, cheb2ord and
+        // ellipord (gpass 1 dB, gstop 40 dB) for the high-pass, band-stop and band-pass types
+        const auto check = [](IirFamily family, std::vector<double> wp, std::vector<double> ws, int order, std::vector<double> wn, FilterBand band) {
+            Expected<IirOrder> selected = iir_order(family, wp, ws, 1.0, 40.0);
+            MNE_VERIFY(selected.has_value());
+            MNE_COMPARE(selected->order, order);
+            MNE_VERIFY(selected->band == band);
+            MNE_VERIFY2(list_error(selected->wn, wn) < 1e-7, std::format("{}: natural frequencies differ by {}", iir_family_name(family), list_error(selected->wn, wn)));
+        };
+        // signal.buttord(0.3, 0.2, 1, 40)
+        check(IirFamily::Butterworth, {0.3}, {0.2}, 12, {0.28574364670293406}, FilterBand::HighPass);
+        // signal.cheb2ord(0.3, 0.2, 1, 40)
+        check(IirFamily::ChebyshevII, {0.3}, {0.2}, 6, {0.2036646842947451}, FilterBand::HighPass);
+        // signal.cheb2ord([0.1, 0.5], [0.2, 0.4], 1, 40)
+        check(IirFamily::ChebyshevII, {0.1, 0.5}, {0.2, 0.4}, 5, {0.1961104699177547, 0.40636353847601325}, FilterBand::BandStop);
+        // signal.cheb2ord([0.2, 0.4], [0.1, 0.5], 1, 40)
+        check(IirFamily::ChebyshevII, {0.2, 0.4}, {0.1, 0.5}, 5, {0.15229159642157847, 0.489626807256614}, FilterBand::BandPass);
+        // signal.ellipord([0.1, 0.5], [0.2, 0.4], 1, 40)
+        check(IirFamily::Elliptic, {0.1, 0.5}, {0.2, 0.4}, 4, {0.14758181977967497, 0.4999988678324317}, FilterBand::BandStop);
+        // signal.buttord(0.2, 0.3, 3, 3) is of order 0 ("Order is zero...check input parameters"): no filter
+        MNE_VERIFY(!iir_order(IirFamily::Butterworth, {0.2}, {0.3}, 3.0, 3.0).has_value());
+        MNE_VERIFY(!iir_order(IirFamily::Butterworth, {0.2}, {0.3}, 40.0, 1.0).has_value());
+        MNE_VERIFY(!iir_order(IirFamily::Butterworth, {0.2, 0.3}, {0.3}, 1.0, 40.0).has_value());
+        MNE_VERIFY(!iir_order(IirFamily::Butterworth, {0.2}, {1.0}, 1.0, 40.0).has_value());
+        MNE_VERIFY(!iir_order(IirFamily::Butterworth, {0.2, 0.4}, {0.3, 0.5}, 1.0, 40.0).has_value());
+        MNE_VERIFY(!iir_order(IirFamily::Bessel, {0.2}, {0.3}, 1.0, 40.0).has_value());
+    }
+
+    void firDesigns_matchScipyBeyondTheOracle()
+    {
+        // Expected values generated with scipy 1.18.1.
+        // signal.firwin2(31, [0, 0.3, 0.3, 1], [1, 1, 0, 0], window="hamming"): a step at a repeated frequency
+        const std::vector<double> step = {0.0018411944752306135, 0.0010455429638069347, -0.0013431662338485694, -0.004630010645510236, -0.005229037227087785,
+                                          0.0010071570004239663, 0.012470951287913394, 0.01855613231548543, 0.006627376422212158, -0.02329340536645523,
+                                          -0.049455712137725115, -0.03772391187633951, 0.03272298086218374, 0.1464800707942032, 0.25320055954952214,
+                                          0.296875};
+        Expected<RowVectorXd> h = firwin2(31, {0.0, 0.3, 0.3, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming);
+        MNE_VERIFY(h.has_value() && h->size() == 31);
+        double error = 0.0;
+        for (std::size_t i = 0; i < step.size(); ++i) {
+            error = std::max({error, std::abs((*h)(static_cast<Index>(i)) - step[i]), std::abs((*h)(30 - static_cast<Index>(i)) - step[i])});
+        }
+        MNE_VERIFY2(error < 1e-12, std::format("firwin2 with a step differs by {}", error));
+        // signal.remez(20, [0, 0.2, 0.3, 0.5], [1, 0], fs=1): an even length (type II), symmetric
+        const std::vector<double> even = {0.006038417023538288, 0.012084962573065811, -0.015458254465550145, -0.019112379848027286, 0.02794745910805666,
+                                          0.03848302113626819, -0.05570182667518331, -0.08294683832215087, 0.1464375501275388, 0.448343779413097};
+        h = remez(20, {0.0, 0.2, 0.3, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0);
+        MNE_VERIFY(h.has_value() && h->size() == 20);
+        error = 0.0;
+        for (std::size_t i = 0; i < even.size(); ++i) {
+            error = std::max({error, std::abs((*h)(static_cast<Index>(i)) - even[i]), std::abs((*h)(19 - static_cast<Index>(i)) - even[i])});
+        }
+        MNE_VERIFY2(error < 1e-9, std::format("remez of even length differs by {}", error));
+        // What scipy refuses
+        MNE_VERIFY(!remez(1, {0.0, 0.2, 0.3, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
+        MNE_VERIFY(!remez(21, {0.0, 0.2, 0.3}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
+        MNE_VERIFY(!remez(21, {0.0, 0.3, 0.2, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
+        MNE_VERIFY(!remez(21, {0.0, 0.2, 0.3, 0.6}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
+        MNE_VERIFY(!firwin2(31, {0.1, 1.0}, {1.0, 0.0}, FilterWindow::Hamming).has_value());
+        MNE_VERIFY(!firwin2(30, {0.0, 1.0}, {1.0, 1.0}, FilterWindow::Hamming).has_value());
+        MNE_VERIFY(!firwin_steps(30, {0.0, 0.2, 0.3, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming).has_value());
+        // Windows of no and of one sample (scipy.signal.get_window(..., 1) is [1.])
+        MNE_COMPARE(fir_window(FilterWindow::Hann, 0).size(), Index{0});
+        MNE_VERIFY(fir_window(FilterWindow::Blackman, 1).isApprox(RowVectorXd::Ones(1)));
+        // kaiser_attenuation inverts scipy.signal.kaiser_beta, also below 50 dB where kaiser_beta is not linear
+        for (const double attenuation : {30.0, 45.0, 60.0}) {
+            MNE_VERIFY2(std::abs(kaiser_attenuation(kaiser_beta(attenuation)) - attenuation) < 1e-9, std::format("{} dB", attenuation));
+        }
+        MNE_COMPARE(kaiser_attenuation(0.0), 21.0);
+        // The least attenuation over the stop band (50 Hz to Nyquist) of a 1 kHz, 40 Hz low-pass of each window, as
+        // mne.filter.create_filter(None, 1000., None, 40., fir_window=window) designs it and scipy.signal.freqz measures it
+        // (MNE-Python 1.14 / scipy 1.18.1): Hamming and Hann fall about 1 dB short of their nominal attenuation, Blackman
+        // with MNE-Python's length factor 5.0 by 14 dB; Kaiser's length for A = kaiser_attenuation(beta) meets A
+        // (scipy.signal.firwin(449, 45, window=("kaiser", 7.0), fs=1000))
+        const std::array<std::pair<FilterWindow, double>, 4> measured{{{FilterWindow::Hamming, 51.94}, {FilterWindow::Hann, 42.85}, {FilterWindow::Blackman, 60.09}, {FilterWindow::Kaiser, 72.37}}};
+        for (const auto& [window, attenuation] : measured) {
+            FilterDesign design;
+            design.window = window;
+            design.kaiser_beta = 7.0;
+            Expected<DesignedFilter> f = create_filter(1000.0, 0.0, 40.0, design);
+            MNE_VERIFY(f.has_value());
+            const FilterCharacteristics c = filter_characteristics(*f);
+            MNE_VERIFY2(std::abs(c.stopband_attenuation - attenuation) < 0.01,
+                        std::format("{}: {} dB, MNE-Python {} dB (nominal {} dB)", filter_window_name(window), c.stopband_attenuation, attenuation, window_attenuation(window, 7.0)));
+        }
+        MNE_COMPARE(window_attenuation(FilterWindow::Hann), 44.0);
+        MNE_COMPARE(window_attenuation(FilterWindow::Blackman), 74.0);
+        MNE_VERIFY(std::abs(window_attenuation(FilterWindow::Kaiser, 7.0) - (7.0 / 0.1102 + 8.7)) < 1e-9);
+    }
+
+    void stopBandEdges_ofChebyshevII()
+    {
+        // A Chebyshev II filter of given order is designed from its stop-band edges (scipy's Wn): its stop band is
+        // equiripple at exactly rs dB from the edge on (closed form), applied once; its pass band is measured a
+        // transition further in
+        const double sfreq = 1000.0;
+        FilterDesign design;
+        design.family = FilterFamily::ChebyshevII;
+        design.phase = FilterPhase::Forward;
+        design.order = 6;
+        design.stopband_attenuation = 50.0;
+        design.l_trans_bandwidth = 4.0;
+        design.h_trans_bandwidth = 10.0;
+        struct Case
+        {
+            double l_freq;
+            double h_freq;
+            FilterBand band;
+            std::vector<std::pair<double, double>> stopbands;
+            std::vector<std::pair<double, double>> passbands;
+        };
+        const std::vector<Case> cases = {
+            {0.0, 100.0, FilterBand::LowPass, {{100.0, 500.0}}, {{0.0, 90.0}}},
+            {20.0, 0.0, FilterBand::HighPass, {{0.0, 20.0}}, {{24.0, 500.0}}},
+            {20.0, 100.0, FilterBand::BandPass, {{0.0, 20.0}, {100.0, 500.0}}, {{24.0, 90.0}}},
+            {100.0, 20.0, FilterBand::BandStop, {{20.0, 100.0}}, {{0.0, 10.0}, {104.0, 500.0}}},
+        };
+        for (const Case& test : cases) {
+            Expected<DesignedFilter> f = create_filter(sfreq, test.l_freq, test.h_freq, design);
+            MNE_VERIFY(f.has_value());
+            MNE_VERIFY(f->band == test.band);
+            MNE_VERIFY(f->stopbands == test.stopbands);
+            MNE_VERIFY(f->passbands == test.passbands);
+            const FilterCharacteristics c = filter_characteristics(*f);
+            MNE_VERIFY2(std::abs(c.stopband_attenuation - 50.0) < 1e-6, std::format("{}: {} dB", filter_band_name(test.band), c.stopband_attenuation));
+            MNE_COMPARE(c.poles, test.band == FilterBand::BandPass || test.band == FilterBand::BandStop ? 12 : 6);
+            MNE_VERIFY(c.causal && !c.zero_phase && c.stable);
+        }
+    }
+
+    void designErrors_sayWhy()
+    {
+        const double sfreq = 1000.0;
+        MNE_VERIFY(fails_with(create_filter(0.0, 1.0, 40.0, FilterDesign{}), "sampling frequency"));
+        FilterDesign negative;
+        negative.l_trans_bandwidth = -1.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 1.0, 40.0, negative), "transition bandwidths"));
+        FilterDesign wide;
+        wide.h_trans_bandwidth = 50.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 480.0, wide), "above Nyquist"));
+        MNE_VERIFY(fails_with(create_filter(sfreq, 10.0, 480.0, wide), "upper stop band"));
+        wide.l_trans_bandwidth = 20.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 10.0, 100.0, wide), "lower stop band"));
+        FilterDesign kaiser;
+        kaiser.window = FilterWindow::Kaiser;
+        kaiser.kaiser_beta = -1.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 40.0, kaiser), "Kaiser beta"));
+        FilterDesign equiripple;
+        equiripple.family = FilterFamily::FirEquiripple;
+        equiripple.passband_ripple = 0.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 40.0, equiripple), "equiripple targets"));
+        FilterDesign flatElliptic;
+        flatElliptic.family = FilterFamily::Elliptic;
+        flatElliptic.passband_ripple = 0.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 40.0, flatElliptic), "ripple"));
+        // A Butterworth low-pass of order 4 at 0.01 Hz rings for longer than estimate_ringing_samples looks (100000
+        // samples); a high-pass at 0.001 Hz has no tail above 0.1 % of its first sample, as in MNE-Python
+        FilterDesign butter;
+        butter.family = FilterFamily::Butterworth;
+        Expected<DesignedFilter> slow = create_filter(sfreq, 0.0, 0.01, butter);
+        MNE_VERIFY(warns(slow, "Could not properly estimate ringing"));
+        MNE_COMPARE(slow->padlen, 100000);
+        MNE_COMPARE(create_filter(sfreq, 0.001, 0.0, butter)->padlen, 0);
+        MNE_VERIFY(warns(create_filter(sfreq, 1.0, 0.0, butter, 500), "The filter rings for"));
+
+        // Notches
+        MNE_VERIFY(fails_with(create_notch_filter(0.0, {50.0}, NotchDesign{}), "sampling frequency"));
+        NotchDesign forward;
+        forward.phase = FilterPhase::Forward;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0}, forward), "forward"));
+        NotchDesign noTransition;
+        noTransition.trans_bandwidth = 0.0;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0}, noTransition), "transition bandwidth"));
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {0.4}, NotchDesign{}), "reaches 0 Hz"));
+        NotchDesign broad;
+        broad.notch_width = 8.0;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0, 55.0}, broad), "not sufficiently separated"));
+        NotchDesign shortNotch;
+        shortNotch.length = 101;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0}, shortNotch), "too short"));
+        MNE_VERIFY(warns(create_notch_filter(sfreq, {50.0}, NotchDesign{}, 1000), "filter_length (6601) is longer than the signal (1000)"));
+        NotchDesign iir;
+        iir.method = NotchMethod::IirNotch;
+        MNE_VERIFY(warns(create_notch_filter(sfreq, {50.0}, iir, 100), "The notch rings for"));
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {500.0}, iir), "not within (0, Nyquist"));
+        iir.quality = 0.0;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0}, iir), "quality factor"));
+        iir.quality = 30.0;
+        iir.phase = FilterPhase::Minimum;
+        MNE_VERIFY(fails_with(create_notch_filter(sfreq, {50.0}, iir), "IIR notch"));
+    }
+
+    void descriptions_nameTheDesign()
+    {
+        const double sfreq = 1000.0;
+        const auto describe = [&](const FilterDesign& design) {
+            Expected<DesignedFilter> f = create_filter(sfreq, 1.0, 40.0, design);
+            return f ? describe_filter(*f) : std::string(f.error().what());
+        };
+        const auto contains = [](const std::string& text, std::string_view part) {
+            const bool found = text.find(part) != std::string::npos;
+            if (!found) {
+                std::printf("'%s' does not contain '%.*s'\n", text.c_str(), static_cast<int>(part.size()), part.data());
+            }
+            return found;
+        };
+        // FIR phases; "linear" states its delay of (N - 1) / 2 samples (closed form): 3301 taps, 1650 samples, 1650 ms
+        FilterDesign fir;
+        fir.phase = FilterPhase::Linear;
+        MNE_VERIFY(contains(describe(fir), "linear phase (causal, delay 1650 samples = 1650 ms)"));
+        fir.phase = FilterPhase::ZeroDouble;
+        MNE_VERIFY(contains(describe(fir), "zero phase, forward and backward"));
+        fir.phase = FilterPhase::MinimumHalf;
+        MNE_VERIFY(contains(describe(fir), "minimum phase from 2N-1 taps"));
+        fir.phase = FilterPhase::Minimum;
+        fir.window = FilterWindow::Blackman;
+        MNE_VERIFY(contains(describe(fir), "Blackman window") && contains(describe(fir), "minimum phase (causal)"));
+        fir.window = FilterWindow::Kaiser;
+        fir.kaiser_beta = 5.0;
+        MNE_VERIFY(contains(describe(fir), "Kaiser window (beta 5"));
+        FilterDesign equiripple;
+        equiripple.family = FilterFamily::FirEquiripple;
+        MNE_VERIFY(contains(describe(equiripple), "FIR, equiripple (Parks-McClellan), targets 0.1 dB ripple and 60 dB attenuation"));
+        // IIR families with the parameters each has
+        FilterDesign iir;
+        iir.phase = FilterPhase::Forward;
+        iir.family = FilterFamily::ChebyshevI;
+        MNE_VERIFY(contains(describe(iir), "IIR Chebyshev I, rp 0.1 dB, order 4 (8 poles, 4 sections), forward only (causal)"));
+        iir.family = FilterFamily::ChebyshevII;
+        MNE_VERIFY(contains(describe(iir), "IIR Chebyshev II, rs 60 dB"));
+        iir.family = FilterFamily::Elliptic;
+        MNE_VERIFY(contains(describe(iir), "IIR elliptic, rp 0.1 dB, rs 60 dB"));
+        iir.family = FilterFamily::Bessel;
+        iir.phase = FilterPhase::Zero;
+        MNE_VERIFY(contains(describe(iir), "IIR Bessel, order 4 (8 poles, 4 sections), forward-backward"));
+        // Names round-trip, unknown ones are none
+        MNE_VERIFY(!filter_family_of("chebyshev").has_value() && !filter_phase_of("acausal").has_value() && !filter_window_of("tukey").has_value());
+        for (const FilterPhase phase : {FilterPhase::Zero, FilterPhase::ZeroDouble, FilterPhase::Linear, FilterPhase::Minimum, FilterPhase::MinimumHalf, FilterPhase::Forward}) {
+            MNE_VERIFY(filter_phase_of(filter_phase_name(phase)) == phase);
+        }
+    }
+
+    void responses_ofSpecialFilters()
+    {
+        // A one-tap FIR scales, twice for zero-double
+        DesignedFilter gain;
+        gain.sfreq = 100.0;
+        gain.fir = RowVectorXd::Constant(1, 0.5);
+        const MatrixXd data = MatrixXd::Random(2, 50);
+        MNE_VERIFY(apply_filter(gain, data).isApprox(0.5 * data));
+        gain.phase = FilterPhase::ZeroDouble;
+        MNE_VERIFY(apply_filter(gain, data).isApprox(0.25 * data));
+        // Zero-double: the impulse response is h convolved with its reverse, symmetric about 0 and summing to H(0)^2
+        FilterDesign design;
+        design.phase = FilterPhase::ZeroDouble;
+        design.length = 151;
+        Expected<DesignedFilter> f = create_filter(1000.0, 0.0, 100.0, design);
+        MNE_VERIFY(f.has_value() && f->fir.size() == 151);
+        const ImpulseResponse impulse = filter_impulse_response(*f);
+        MNE_COMPARE(impulse.values.size(), Index{301});
+        MNE_COMPARE(impulse.times(0), -0.15);
+        MNE_VERIFY((impulse.values - impulse.values.reverse()).cwiseAbs().maxCoeff() < 1e-15);
+        MNE_VERIFY(std::abs(impulse.values.sum() - f->fir.sum() * f->fir.sum()) < 1e-12);
+        // A grid of fewer frequencies than taps (FFT longer than the grid) gives the exact response at its points
+        const FilterResponse coarse = filter_frequency_response(*f, 9);
+        for (Index i = 0; i < coarse.frequencies.size(); ++i) {
+            MNE_VERIFY(std::abs(coarse.magnitude(i) - std::abs(filter_response(*f, coarse.frequencies(i)))) < 1e-12);
+        }
     }
 
 private:
@@ -503,4 +895,11 @@ MNE_TEST_MAIN(TestDspFilterDesign,
               MNE_TEST(invalidDesigns_areRejected),
               MNE_TEST(warnings_likeMnePython),
               MNE_TEST(characteristics_followFromTheDesign),
-              MNE_TEST(rawFilterJson_roundTrips))
+              MNE_TEST(rawFilterJson_roundTrips),
+              MNE_TEST(iirDesigns_matchScipyBeyondTheOracle),
+              MNE_TEST(iirOrders_matchScipy),
+              MNE_TEST(firDesigns_matchScipyBeyondTheOracle),
+              MNE_TEST(stopBandEdges_ofChebyshevII),
+              MNE_TEST(designErrors_sayWhy),
+              MNE_TEST(descriptions_nameTheDesign),
+              MNE_TEST(responses_ofSpecialFilters))
