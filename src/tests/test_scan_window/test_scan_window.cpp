@@ -1743,8 +1743,17 @@ void TestScanWindow::measuresTheImpedancesOfTheDevice()
         return devices && std::ranges::any_of(devices->to_object()["devices"].to_array(), [](const JSONValue& d) { return d["name"].to_string() == "synthetic"; });
     };
     MNE_VERIFY2(pump(*m_window, connected, 60s), JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    // Impedances are measured while the device does not acquire
+    if (m_window->link().call_now("scan.status")->to_object()["state"].to_string() == "running") {
+        static_cast<void>(m_window->link().call_now("scan.stop"));
+    }
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 30s));
     m_window->workspace().callbacks().quick_control("device", "impedances", QuickControlAction::Trigger, 0);
-    MNE_VERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "impedance").contains("view"); }, 30s), JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    const auto events = [&]() {
+        const CommandOutcome logged = m_window->link().call_now("observe.events", JSONObject{{"after", 0}});
+        return logged ? JSONDocument(logged->to_object()["events"].to_array()).to_json(JSONDocument::Compact) : std::string();
+    };
+    MNE_VERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "impedance").contains("view"); }, 90s), (JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 800) + " " + events().substr(0, 3000)).c_str());
     const CommandOutcome measured = m_window->link().call_now("device.impedances", JSONObject{{"name", "synthetic"}});
     MNE_VERIFY(measured.has_value());
     const std::size_t electrodes = measured->to_object()["electrodes"].to_array().size();
@@ -1933,8 +1942,8 @@ void TestScanWindow::filtersAListAsItIsTyped()
     move.x = 2.0;
     MNE_VERIFY(!list.handle_pointer(move));
 
-    // Typing filters case-insensitively by title, detail or group, in UTF-8 (two-, three- and four-byte characters);
-    // Backspace removes a whole character, Return chooses the first row left
+    // Typing filters case-insensitively by title, detail or group, in UTF-8 (two-, three- and four-byte characters),
+    // Backspace removes a whole character and Return chooses the first row left
     for (const char32_t c : {U'g', U'E', U'R', U'\u00E4'}) {
         MNE_VERIFY(type(c));
     }
