@@ -152,6 +152,8 @@ private:
     std::unique_ptr<viz::FormView> m_projectorView;
     std::unique_ptr<viz::SettingsForm> m_sideForm;
     std::unique_ptr<viz::FormView> m_sideView;
+    std::unique_ptr<viz::SettingsForm> m_helpForm; // The Help panel of the dock
+    std::unique_ptr<viz::FormView> m_helpView;
     std::string m_sidePanel;
     std::vector<std::string> m_recent;
     bool m_tilesShown = false;

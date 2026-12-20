@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include <atomic>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
@@ -215,10 +216,15 @@ private:
     std::unique_ptr<viz::FigureView> m_view;
     std::unique_ptr<viz::SettingsForm> m_detailsForm;
     std::unique_ptr<viz::FormView> m_detailsView;
-    std::unique_ptr<viz::SettingsForm> m_panelForm;
-    std::unique_ptr<viz::FormView> m_panelView;
+    /** A panel of the dock: its form and the view of it, which goes first. */
+    struct PanelContent
+    {
+        std::unique_ptr<viz::SettingsForm> form;
+        std::unique_ptr<viz::FormView> view;
+    };
+    std::map<std::string, PanelContent> m_panels; // "settings" and "about"
     std::unique_ptr<LauncherMenuBar> m_menuBar;
-    std::string m_sidePanel;
+    std::string m_sidePanel; // The panel shown last
     std::string m_paletteFor;
     bool m_applying = false;
     bool m_restartAfterUpdate = false; /**< The update of the launcher itself runs: restart when it ends. */

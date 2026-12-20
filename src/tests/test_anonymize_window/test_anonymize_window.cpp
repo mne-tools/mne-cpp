@@ -222,15 +222,15 @@ int main()
     screenshot(frame, dir.path(), "mne_anonymize_welcome");
     CHECK(window.chrome_command("welcome.preset.fields"));
     settle(frame);
-    CHECK(window.inspect()["side_panel"].to_std_string() == "fields");
-    // A click on the active rail entry collapses the panel in the frame and opens it again
-    frame.trigger("rail.fields");
-    CHECK(frame.shell().side_collapsed() && window.inspect()["side_panel"].to_std_string() == "fields");
-    frame.trigger("rail.fields");
-    CHECK(!frame.shell().side_collapsed() && frame.shell().side_panel_shown());
+    CHECK(window.inspect()["side_panel"].to_std_string() == "fields" && frame.shell().panel_shown("fields"));
+    // Help opens as a tab of the dock from the rail's foot, and its entry closes it again
     CHECK(window.chrome_command("rail.help"));
-    CHECK(window.inspect()["side_panel"].to_std_string() == "help");
-    CHECK(window.chrome_command("rail.help"));
+    settle(frame);
+    CHECK(window.inspect()["side_panel"].to_std_string() == "help" && frame.shell().panel_shown("help") && !frame.shell().panel_shown("fields"));
+    frame.trigger("rail.help");
+    CHECK(frame.shell().dock().group_of("help") < 0);
+    settle(frame);
+    CHECK(frame.shell().panel_shown("fields"));
     CHECK(!window.chrome_command("unknown.command"));
 
     // Files opened as the file dialog opens them

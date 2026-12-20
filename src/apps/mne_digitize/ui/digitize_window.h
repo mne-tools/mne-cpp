@@ -31,6 +31,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -173,9 +174,14 @@ private:
     std::unique_ptr<viz::FormView> m_setupView;
     std::unique_ptr<viz::SettingsForm> m_pointForm;
     std::unique_ptr<viz::FormView> m_pointView;
-    std::unique_ptr<viz::SettingsForm> m_panelForm;
-    std::unique_ptr<viz::FormView> m_panelView;
-    std::string m_sidePanel;
+    /** A panel of the dock: its form and the view of it, which goes first. */
+    struct PanelContent
+    {
+        std::unique_ptr<viz::SettingsForm> form;
+        std::unique_ptr<viz::FormView> view;
+    };
+    std::map<std::string, PanelContent> m_panels; // The panels of the dock by id
+    std::string m_sidePanel;                      // The panel shown last
     std::vector<std::string> m_recent;
     bool m_tilesShown = false;
     bool m_applying = false;

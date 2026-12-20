@@ -511,7 +511,8 @@ LauncherCatalogFigure& LauncherWindow::catalog() noexcept
 
 SettingsForm* LauncherWindow::settings_form() noexcept
 {
-    return m_sidePanel == "settings" ? m_panelForm.get() : nullptr;
+    const auto it = m_panels.find("settings");
+    return it != m_panels.end() && m_frame.shell().panel_client("settings") != nullptr ? it->second.form.get() : nullptr;
 }
 
 //=============================================================================================================
@@ -525,7 +526,8 @@ SettingsForm& LauncherWindow::details_form() noexcept
 
 SettingsForm* LauncherWindow::about_form() noexcept
 {
-    return m_sidePanel == "about" ? m_panelForm.get() : nullptr;
+    const auto it = m_panels.find("about");
+    return it != m_panels.end() && m_frame.shell().panel_client("about") != nullptr ? it->second.form.get() : nullptr;
 }
 
 //=============================================================================================================
@@ -777,13 +779,11 @@ void LauncherWindow::on_change(LauncherSession::Change change)
     if (change != LauncherSession::Change::Progress) {
         update_menu_bar();
     }
-    if (m_sidePanel == "settings" || m_sidePanel == "about") {
-        if (m_sidePanel == "about" && change != LauncherSession::Change::Progress) {
-            show_side_panel("about");
-        } else {
-            read_settings();
-        }
+    // The panels of the dock follow the catalog
+    if (about_form() != nullptr && change != LauncherSession::Change::Progress) {
+        show_side_panel("about");
     }
+    read_settings();
     update_status();
 }
 
@@ -844,8 +844,10 @@ void LauncherWindow::apply_theme(const Theme& theme)
     m_view->set_background(theme.background);
     m_figure->set_theme(theme);
     m_detailsView->set_theme(panel_theme(theme));
-    if (m_panelView) {
-        m_panelView->set_theme(panel_theme(theme));
+    for (auto& [id, panel] : m_panels) {
+        if (panel.view) {
+            panel.view->set_theme(panel_theme(theme));
+        }
     }
     update_status();
 }
@@ -854,9 +856,8 @@ void LauncherWindow::apply_theme(const Theme& theme)
 
 std::vector<RailEntry> LauncherWindow::rail_entries() const
 {
-    const auto updates = static_cast<int>(m_session.catalog().updates().size());
-    return {RailEntry{"apps", Icon::Grid, "Catalog", updates, false}, RailEntry{"settings", Icon::Sliders, "Settings", 0, true},
-            RailEntry{"about", Icon::Info, "About", 0, true}};
+    // No tools and no panel above the foot: the catalog fills the window, Settings and About open in the dock
+    return {RailEntry{"settings", Icon::Sliders, "Settings", 0, true}, RailEntry{"about", Icon::Info, "About", 0, true}};
 }
 
 //=============================================================================================================
@@ -864,10 +865,10 @@ std::vector<RailEntry> LauncherWindow::rail_entries() const
 void LauncherWindow::show_side_panel(const std::string& id)
 {
     if (id == "apps") {
-        // The catalog fills the window
+        // The catalog fills the window: the dock lets its panels go
         m_sidePanel.clear();
-        m_frame.shell().set_rail(rail_entries(), "apps");
-        m_frame.shell().set_side_panel({}, nullptr);
+        m_frame.shell().remove_panel("settings");
+        m_frame.shell().remove_panel("about");
         return;
     }
     auto form = std::make_unique<SettingsForm>();
@@ -911,13 +912,13 @@ void LauncherWindow::show_side_panel(const std::string& id)
     }
     m_sidePanel = id;
     // The old view unregisters from its form when it goes, so it must go before the form: locals end in reverse order
-    const auto previousForm = std::move(m_panelForm);
-    const auto previousView = std::move(m_panelView);
-    m_panelForm = std::move(form);
-    m_panelView = std::make_unique<FormView>(*m_panelForm, panel_theme(m_theme));
-    m_panelView->set_text_metrics(&m_frame.text_metrics());
-    m_frame.shell().set_rail(rail_entries(), id);
-    m_frame.shell().set_side_panel(title, m_panelView.get());
+    PanelContent& panel = m_panels[id];
+    const auto previousForm = std::move(panel.form);
+    const auto previousView = std::move(panel.view);
+    panel.form = std::move(form);
+    panel.view = std::make_unique<FormView>(*panel.form, panel_theme(m_theme));
+    panel.view->set_text_metrics(&m_frame.text_metrics());
+    m_frame.shell().set_panel(id, id == "settings" ? std::string("Settings") : std::string("About"), panel.view.get());
     if (id == "settings") {
         read_settings();
     }
@@ -1058,10 +1059,11 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
 
 void LauncherWindow::read_settings()
 {
-    if (m_sidePanel != "settings" || !m_panelForm) {
+    SettingsForm* shown = settings_form();
+    if (shown == nullptr) {
         return;
     }
-    SettingsForm& form = *m_panelForm;
+    SettingsForm& form = *shown;
     const LauncherCatalog& listing = m_session.catalog();
     m_applying = true;
     form.set_value("channel", listing.channel());
@@ -1143,7 +1145,7 @@ void LauncherWindow::read_details()
 void LauncherWindow::update_identity()
 {
     m_frame.shell().set_identity("MNE-CPP", {}, {});
-    m_frame.shell().set_rail(rail_entries(), m_sidePanel.empty() ? std::string("apps") : m_sidePanel);
+    m_frame.shell().set_rail(rail_entries(), {});
 }
 
 //=============================================================================================================

@@ -419,9 +419,14 @@ void AnonymizeWindow::apply_theme(const Theme& theme)
     m_fields->set_theme(theme);
     m_files->set_theme(theme);
     m_log->set_theme(theme);
-    for (FormView* view : {m_optionsView.get(), m_outputView.get(), m_writeView.get(), m_panelView.get()}) {
+    for (FormView* view : {m_optionsView.get(), m_outputView.get(), m_writeView.get()}) {
         if (view != nullptr) {
             view->set_theme(inspector_theme(theme));
+        }
+    }
+    for (auto& [id, panel] : m_panels) {
+        if (panel.view) {
+            panel.view->set_theme(inspector_theme(theme));
         }
     }
     update_status();
@@ -778,13 +783,16 @@ void AnonymizeWindow::show_side_panel(const std::string& id)
     }
     m_sidePanel = id;
     // The old view unregisters from its form when it goes, so it must go before the form: locals end in reverse order
-    const auto previousForm = std::move(m_panelForm);
-    const auto previousView = std::move(m_panelView);
-    m_panelForm = std::move(form);
-    m_panelView = std::make_unique<FormView>(*m_panelForm, inspector_theme(m_theme));
-    m_panelView->set_text_metrics(&m_frame.text_metrics());
-    m_frame.shell().set_rail(rail_entries(), id);
-    m_frame.shell().set_side_panel(title, m_panelView.get());
+    PanelContent& panel = m_panels[id];
+    const auto previousForm = std::move(panel.form);
+    const auto previousView = std::move(panel.view);
+    panel.form = std::move(form);
+    panel.view = std::make_unique<FormView>(*panel.form, inspector_theme(m_theme));
+    panel.view->set_text_metrics(&m_frame.text_metrics());
+    // A tab of the dock, named as its entry of the rail
+    const std::vector<RailEntry> entries = rail_entries();
+    const auto entry = std::ranges::find(entries, id, &RailEntry::id);
+    m_frame.shell().set_panel(id, entry != entries.end() ? entry->label : title, panel.view.get());
 }
 
 //=============================================================================================================

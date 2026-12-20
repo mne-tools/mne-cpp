@@ -429,6 +429,7 @@ private:
     bool m_closeAfterStop = false;
     bool m_closing = false;
     bool m_triggerKnown = true; /**< Whether the command trigger() runs was known: the window's or the service's. */
+    int m_panelsListener = 0;   /**< On the panels of the dock, which View › Panels follows. */
 
     // Live data and views
     std::map<std::string, std::unique_ptr<ScanStreamData>> m_streams;

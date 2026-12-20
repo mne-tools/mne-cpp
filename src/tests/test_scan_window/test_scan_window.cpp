@@ -1023,18 +1023,20 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
         MNE_VERIFY2(problems.empty(), problems.c_str());
     }
     m_window->trigger("rail.pipeline");
-    // No two rail entries show the same panel (Protocol showed the pipeline again): each opens one of its own
+    // No two rail entries show the same panel (Protocol showed the pipeline again): each opens one of its own in the
+    // dock, the entries at the rail's foot close theirs again
     {
         std::set<std::string> titles;
         const std::vector<RailEntry> rail = m_window->shell().rail_entries();
         for (const RailEntry& entry : rail) {
             m_window->trigger("rail." + entry.id);
-            MNE_VERIFY(m_window->shell().side_panel_shown());
-            titles.insert(m_window->shell().side_panel_title());
+            MNE_VERIFY(pump(*m_window, [&]() { return m_window->shell().panel_shown(entry.id) && m_window->shell().panel_client(entry.id) != nullptr; }, 5s));
+            titles.insert(m_window->shell().panel_title(entry.id));
         }
         MNE_COMPARE(titles.size(), rail.size());
+        MNE_VERIFY(rail.back().bottom);
         m_window->trigger("rail." + rail.back().id);
-        MNE_VERIFY(m_window->shell().side_collapsed());
+        MNE_VERIFY(m_window->shell().dock().group_of(rail.back().id) < 0);
     }
     const std::optional<Image> raw = m_window->screenshot("raw", 0, 0, 1.0);
     MNE_VERIFY(raw.has_value());
@@ -1375,7 +1377,6 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
         std::fwrite(png.data(), 1, png.size(), f);
         std::fclose(f);
     }
-    m_window->trigger("side.close");
 }
 
 //=============================================================================================================

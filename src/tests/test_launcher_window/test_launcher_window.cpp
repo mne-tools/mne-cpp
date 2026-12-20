@@ -821,10 +821,13 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_COMPARE(window->inspect()["side_panel"].to_std_string(), std::string("settings"));
         MNE_VERIFY(window->chrome_command("status.agents"));
+        // About opens as another tab of the dock, in front of the settings
         MNE_VERIFY(window->chrome_command("rail.about"));
-        MNE_VERIFY(window->settings_form() == nullptr);
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
+        MNE_VERIFY(window->settings_form() != nullptr && frame.shell().panel_shown("about") && !frame.shell().panel_shown("settings"));
+        // The applications: the dock goes
         MNE_VERIFY(window->chrome_command("rail.apps"));
+        MNE_VERIFY(window->settings_form() == nullptr && frame.shell().dock().group_of("settings") < 0 && frame.shell().dock().group_of("about") < 0);
         MNE_VERIFY(window->chrome_command("rail.nothing"));
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         // The search opens the palette

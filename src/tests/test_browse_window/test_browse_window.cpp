@@ -303,11 +303,16 @@ int main()
     CHECK(!inspected["state"]["open"].to_bool(true) && inspected["state"]["step"].to_std_string() == "data");
     CHECK(!tile_shown(JSONValue(inspected), "raw"));
     shoot(application, frame, "mne_browse_welcome");
-    for (const char* panel : {"recording", "selections", "events", "projectors", "help"}) {
+    for (const char* panel : {"recording", "selections", "events", "projectors"}) {
         CHECK(window.chrome_command(std::string("rail.") + panel));
         CHECK(frame.inspect()["state"]["side_panel"].to_std_string() == panel);
         CHECK(window.chrome_command(std::string("rail.") + panel));
     }
+    // Help is a panel of its own in the dock, beside the step's; its entry at the rail's foot shows and closes it
+    CHECK(window.chrome_command("rail.help"));
+    frame.update(now_ms());
+    CHECK(frame.shell().panel_shown("help") && frame.shell().dock().group_of("help") >= 0);
+    CHECK(window.chrome_command("rail.help") && frame.shell().dock().group_of("help") < 0);
     CHECK(!window.chrome_command("nothing.of.mine"));
 
     section("the sample data");

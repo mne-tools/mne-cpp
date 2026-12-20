@@ -840,7 +840,7 @@ std::optional<std::pair<std::string, RenderSurfaceClient*>> InspectLibraryView::
     if (id != "library") {
         return std::nullopt;
     }
-    return std::pair<std::string, RenderSurfaceClient*>{"Library filters", m_filterView.get()};
+    return std::pair<std::string, RenderSurfaceClient*>{"Filters", m_filterView.get()};
 }
 
 //=============================================================================================================
@@ -1184,9 +1184,9 @@ void InspectLibraryView::build_filters()
     });
     m_filterView = std::make_unique<FormView>(form, panel_theme(m_theme));
     m_filterView->set_text_metrics(&m_frame.text_metrics());
-    // The side panel shows the new view before the old one goes
-    if (m_frame.shell().has_side_panel() && m_frame.shell().side_panel_title() == "Library filters") {
-        m_frame.shell().set_side_panel("Library filters", m_filterView.get(), false);
+    // The dock shows the new view before the old one goes
+    if (m_frame.shell().panel_client("library") != nullptr) {
+        m_frame.shell().set_panel("library", "Filters", m_filterView.get());
     }
 }
 

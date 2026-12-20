@@ -1412,6 +1412,13 @@ void BrowseWindow::show_side_panel(const std::string& requested, bool toggle)
     // In a step whose panel is a tool, the step's panel is that tool
     const std::string tool = requested == "step" ? tool_panel_of(m_commands.step()) : std::string();
     const std::string& id = tool.empty() ? requested : tool;
+    if (toggle && id == "help" && m_frame.shell().panel_client("help") != nullptr) {
+        // Its entry again: Help leaves the dock
+        m_frame.shell().remove_panel("help");
+        m_helpView.reset();
+        m_helpForm.reset();
+        return;
+    }
     if (toggle && id == m_sidePanel) {
         m_sidePanel.clear();
         m_frame.shell().set_side_panel({}, nullptr);
@@ -1421,6 +1428,15 @@ void BrowseWindow::show_side_panel(const std::string& requested, bool toggle)
     std::string title;
     std::unique_ptr<SettingsForm> form = side_form(id, title);
     if (!form) {
+        return;
+    }
+    if (id == "help") {
+        // A panel of its own in the dock, beside the step's
+        auto view = std::make_unique<FormView>(*form, panel_theme(m_theme));
+        view->set_text_metrics(&m_frame.text_metrics());
+        m_frame.shell().set_panel("help", title, view.get());
+        std::swap(m_helpForm, form);
+        std::swap(m_helpView, view);
         return;
     }
     m_sidePanel = id;

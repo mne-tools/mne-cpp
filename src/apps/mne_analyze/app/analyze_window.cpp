@@ -266,6 +266,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_dipoleView = std::make_unique<FigureView>(*m_dipoleFigure, m_theme);
     m_cookbook = std::make_unique<AnalyzeCookbookFigure>(session);
     m_cookbookView = std::make_unique<FigureView>(*m_cookbook, m_theme);
+    m_cookbookStepView = std::make_unique<FigureView>(*m_cookbook, m_theme);
     m_brainEmpty = std::make_unique<AnalyzeEmptyFigure>();
     m_brainEmptyView = std::make_unique<FigureView>(*m_brainEmpty, m_theme);
     m_multimodalEmpty = std::make_unique<AnalyzeEmptyFigure>();
@@ -679,7 +680,9 @@ bool AnalyzeWindow::chrome_command(const std::string& command)
         return true;
     }
     if (command.starts_with("rail.")) {
+        // Its panel in front in the dock
         show_side_panel(command.substr(5));
+        m_frame.shell().show_panel(command.substr(5));
         return true;
     }
     if (command.starts_with("view.select.")) {
@@ -820,12 +823,16 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
         m_viewFormView->set_theme(inspector_theme(theme));
     }
     m_cookbookView->set_theme(theme);
+    m_cookbookStepView->set_theme(theme);
     m_cookbook->set_theme(theme);
-    for (FigureView* view : {m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_cookbookView.get()}) {
+    for (FigureView* view : {m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_cookbookView.get(), m_cookbookStepView.get()}) {
         view->set_background(theme.surface);
     }
     if (m_filesFormView) {
         m_filesFormView->set_theme(inspector_theme(theme));
+    }
+    if (m_helpView) {
+        m_helpView->set_theme(inspector_theme(theme));
     }
     if (m_anatomyFormView) {
         m_anatomyFormView->set_theme(inspector_theme(theme));
@@ -1498,7 +1505,7 @@ void AnalyzeWindow::build_step_form()
     m_cookbook->set_step(found->id);
     m_sidePanel = "step";
     m_frame.shell().set_rail(rail_entries(), rail_active());
-    m_frame.shell().set_side_panel("The MNE cookbook", m_cookbookView.get());
+    m_frame.shell().set_side_panel("The MNE cookbook", m_cookbookStepView.get());
 }
 
 //=============================================================================================================
@@ -2209,8 +2216,8 @@ void AnalyzeWindow::on_job(const JobStatus& job)
 
 std::vector<RailEntry> AnalyzeWindow::rail_entries() const
 {
-    // The rail is the tool palette: the panel of a step opens from the stepper (a click on the current step hides and
-    // shows it; rail.step stays its chrome command), the panels of the files and the cookbook follow the tools
+    // The rail is the tool palette: the panel of a step opens from the stepper in the dock (a click on the current step
+    // hides and shows it; rail.step stays its chrome command); the files and the cookbook are tabs of the dock
     std::vector<RailEntry> entries;
     if (m_profile.extension != nullptr) {
         std::ranges::copy(m_profile.extension->rail_entries(), std::back_inserter(entries));
@@ -2234,20 +2241,19 @@ bool AnalyzeWindow::is_step_panel(const std::string& panel)
 
 std::string AnalyzeWindow::rail_active() const
 {
-    return is_step_panel(m_sidePanel) ? std::string("step") : m_sidePanel;
+    // The panels of the rail are tabs of the dock, which shows the one the person chooses
+    return {};
 }
 
 //=============================================================================================================
 
 void AnalyzeWindow::update_rail()
 {
-    if (m_sidePanel == "files") {
-        // The list of files follows the session
-        m_sidePanel.clear();
-        show_side_panel("files");
-        return;
-    }
     m_frame.shell().set_rail(rail_entries(), rail_active());
+    if (m_filesFormView) {
+        // The list of files follows the session
+        show_side_panel("files");
+    }
 }
 
 //=============================================================================================================
@@ -2260,19 +2266,13 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
     }
     if (m_profile.extension != nullptr) {
         if (const std::optional<std::pair<std::string, RenderSurfaceClient*>> panel = m_profile.extension->side_panel(id)) {
-            m_sidePanel = id;
-            m_frame.shell().set_rail(rail_entries(), id);
-            m_frame.shell().set_side_panel(panel->first, panel->second);
+            // A panel of the extension's, a tab of the dock
+            m_frame.shell().set_panel(id, panel->first, panel->second);
             return;
         }
     }
-    if (id != "step") {
-        m_sidePanel = id;
-    }
     auto form = std::make_unique<SettingsForm>();
-    std::string title;
     if (id == "files") {
-        title = "Opened files";
         // One entry as wide as the panel per file, under its kind; the file shown in the inspector marked
         for (const AnalyzeSession::File& file : m_session.files()) {
             SettingField entry;
@@ -2313,11 +2313,9 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         });
     } else if (id == "cookbook") {
         m_cookbook->set_step({});
-        m_frame.shell().set_rail(rail_entries(), id);
-        m_frame.shell().set_side_panel("The MNE cookbook", m_cookbookView.get());
+        m_frame.shell().set_panel("cookbook", "Cookbook", m_cookbookView.get());
         return;
     } else if (id == "help") {
-        title = "About " + m_profile.title;
         form->add_info("version", "Version", m_application.description().version);
         form->add_info("what", m_profile.title, m_profile.summary + " On the shared application frame of MNE-CPP: every action is a command (Ctrl+K), "
                                                                     "reachable over the control channel and by agents through mne_mcp.");
@@ -2329,13 +2327,15 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         return;
     }
     // The old view unregisters from its form when it goes, so it must go before the form: locals end in reverse order
-    const auto previousForm = std::move(m_filesForm);
-    const auto previousView = std::move(m_filesFormView);
-    m_filesForm = std::move(form);
-    m_filesFormView = std::make_unique<FormView>(*m_filesForm, inspector_theme(m_theme));
-    m_filesFormView->set_text_metrics(&m_frame.text_metrics());
-    m_frame.shell().set_rail(rail_entries(), id);
-    m_frame.shell().set_side_panel(title, m_filesFormView.get());
+    std::unique_ptr<SettingsForm>& keptForm = id == "help" ? m_helpForm : m_filesForm;
+    std::unique_ptr<FormView>& keptView = id == "help" ? m_helpView : m_filesFormView;
+    const auto previousForm = std::move(keptForm);
+    const auto previousView = std::move(keptView);
+    keptForm = std::move(form);
+    keptView = std::make_unique<FormView>(*keptForm, inspector_theme(m_theme));
+    keptView->set_text_metrics(&m_frame.text_metrics());
+    // A tab of the dock: the files above the inspector beside the step's panel, Help where it was opened
+    m_frame.shell().set_panel(id, id == "files" ? std::string("Files") : std::string("Help"), keptView.get());
 }
 
 //=============================================================================================================

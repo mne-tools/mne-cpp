@@ -369,6 +369,7 @@ private:
     std::unique_ptr<viz::FormView> m_viewFormView;
     std::unique_ptr<AnalyzeCookbookFigure> m_cookbook;
     std::unique_ptr<viz::FigureView> m_cookbookView;
+    std::unique_ptr<viz::FigureView> m_cookbookStepView; // The cookbook as the panel of a step of a later package
     std::unique_ptr<viz::SettingsForm> m_anatomyForm;
     std::unique_ptr<viz::FormView> m_anatomyFormView;
     std::unique_ptr<viz::SettingsForm> m_alignmentForm;
@@ -386,7 +387,9 @@ private:
     int m_jobListener = 0;
     std::unique_ptr<viz::SettingsForm> m_filesForm;
     std::unique_ptr<viz::FormView> m_filesFormView;
-    std::string m_sidePanel;
+    std::unique_ptr<viz::SettingsForm> m_helpForm; // The Help panel of the dock
+    std::unique_ptr<viz::FormView> m_helpView;
+    std::string m_sidePanel; // The panel of the step: "anatomy", "alignment", "cookbook.<step>" or "step"
     std::vector<std::string> m_recent;
     bool m_tilesShown = false;
     bool m_applyingForm = false;

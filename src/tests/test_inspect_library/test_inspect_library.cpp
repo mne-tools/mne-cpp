@@ -1068,9 +1068,10 @@ void TestInspectLibrary::libraryWindow()
     MNE_VERIFY(inspected["open"].to_bool());
     MNE_COMPARE(inspected["thumbnails"].to_int(), 7);
 
-    // The filter bar in the rail's panel lists through inspect.library.list, and shows a filter set elsewhere
+    // The filter bar, a panel of the dock, lists through inspect.library.list, and shows a filter set elsewhere
     MNE_VERIFY(window->chrome_command("rail.library"));
-    MNE_COMPARE(frame.shell().side_panel_title(), std::string("Library filters"));
+    MNE_VERIFY(frame.shell().panel_shown("library") && frame.shell().panel_client("library") != nullptr);
+    MNE_COMPARE(frame.shell().panel_title("library"), std::string("Filters"));
     MNE_VERIFY(view->filters().set_value("subject", std::string("01")));
     pump();
     MNE_COMPARE(session.listed().size(), std::size_t{3});

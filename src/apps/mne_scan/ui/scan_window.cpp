@@ -245,6 +245,8 @@ ScanWindow::ScanWindow(Options options)
                       RailEntry{"help", Icon::Help, "Help", 0, true},
                       RailEntry{"settings", Icon::Sliders, "Settings", 0, true}});
     m_recent = scan_read_recent_setups();
+    // View › Panels follows the panels of the dock
+    m_panelsListener = m_shell.subscribe_panels([this]() { update_palette_and_menus(); });
     build_window_commands();
     update_palette_and_menus();
     update_chrome();
@@ -260,7 +262,9 @@ ScanWindow::~ScanWindow()
     if (m_linkState == ScanServiceLink::State::Connected && m_layoutChangedAt >= 0) {
         save_workspace();
     }
+    m_shell.unsubscribe_panels(m_panelsListener);
     m_shell.set_side_panel({}, nullptr, false);
+    m_shell.clear_panels();
     m_shell.set_inspector({}, {}, false);
     clear_tiles();
     m_root.reset();
@@ -404,6 +408,8 @@ void ScanWindow::post(std::function<void()> task)
 void ScanWindow::update(std::int64_t now_ms)
 {
     m_now = now_ms;
+    // The panels of the dock in front without content yet, also before the first frame
+    m_shell.request_panels();
     std::deque<std::function<void()>> posted;
     {
         const std::lock_guard lock(m_postMutex);
@@ -779,8 +785,8 @@ void ScanWindow::on_command(const std::string& command)
     if (command.starts_with("tool.")) {
         return;
     }
-    // The layout popover, the side panel and the inspector: kept per step
-    if (m_windowLayout.handle_command(command) || command == "side.close" || command == "inspector.close") {
+    // The layout popover, the dock, its panels and the inspector: kept per step; the shell did the rest
+    if (m_windowLayout.handle_command(command) || command.starts_with("dock.") || command == "side.close" || command == "inspector.close") {
         return;
     }
     if (command.starts_with("step.")) {
@@ -1403,18 +1409,13 @@ void ScanWindow::set_dark(bool dark)
 
 void ScanWindow::show_rail_panel(const std::string& id)
 {
-    if (id == m_railActive) {
-        m_railActive.clear();
-        m_shell.set_side_panel({}, nullptr);
-        m_shell.set_rail(rail_entries(), {});
-        return;
-    }
-    m_railActive = id;
+    // Every panel is a tab of the dock: the instrument's (sources, pipeline, events, notes) and Help and Settings,
+    // which the rail's foot opens
     RenderSurfaceClient* client = nullptr;
     std::string title;
     if (id == "sources") {
         client = m_devicePanel.get();
-        title = "Devices";
+        title = "Sources";
     } else if (id == "pipeline") {
         client = m_pipelinePanel.get();
         title = "Pipeline";
@@ -1426,13 +1427,17 @@ void ScanWindow::show_rail_panel(const std::string& id)
         title = "Notes";
     } else if (id == "help") {
         client = m_aboutPanel.get();
-        title = "About MNE Scan";
+        title = "Help";
     } else if (id == "settings") {
         client = m_settingsView.get();
         title = "Settings";
     }
-    m_shell.set_rail(rail_entries(), id);
-    m_shell.set_side_panel(title, client);
+    if (client == nullptr) {
+        return;
+    }
+    m_railActive = id;
+    m_shell.set_panel(id, title, client);
+    m_shell.show_panel(id);
 }
 
 //=============================================================================================================
@@ -1558,10 +1563,13 @@ void ScanWindow::build_window_commands()
         command("layout.rtfmri", "Layout: Real-time fMRI", "Layouts", "", "", Icon::Grid, "Window/Layout/Real-time fMRI"),
         command("layout.fnirs", "Layout: fNIRS", "Layouts", "", "", Icon::Grid, "Window/Layout/fNIRS"),
         command("layout.fus", "Layout: Functional ultrasound", "Layouts", "", "", Icon::Grid, "Window/Layout/Functional Ultrasound"),
-        command("panel.side_panel", "Toggle side panel", "Layouts", std::string(WorkbenchShell::side_panel_shortcut), "The panel at the left", Icon::PanelLeft,
-                "View/Side Panel"),
-        command("panel.inspector", "Toggle inspector", "Layouts", std::string(WorkbenchShell::inspector_shortcut), "The panel at the right", Icon::PanelRight,
+        command("panel.side_panel", "Toggle step panel", "Layouts", std::string(WorkbenchShell::side_panel_shortcut), "The panel of the step, in the dock at the right",
+                Icon::Sliders, "View/Step Panel"),
+        command("panel.inspector", "Toggle inspector", "Layouts", std::string(WorkbenchShell::inspector_shortcut), "In the dock at the right", Icon::Info,
                 "View/Inspector"),
+        command("panel.dock", "Collapse panels", "Layouts", std::string(WorkbenchShell::dock_shortcut), "The dock at the right to its icons, or open again",
+                Icon::PanelRight, "View/Collapse Panels"),
+        command("dock.reset", "Reset panels", "Layouts", "", "The panels in the dock as at first", Icon::PanelRight, "Window/Arrange/Reset Panels"),
         command("theme.toggle", m_theme.is_dark ? "Switch to Light" : "Switch to Dark", "Display", "", "Low glare for dim rooms", m_theme.is_dark ? Icon::Sun : Icon::Moon,
                 "View/Toggle Theme"),
         command("device.impedances", "Measure impedances", "Devices", "", "Not while acquiring", Icon::Target, ""),
@@ -1587,6 +1595,19 @@ void ScanWindow::build_window_commands()
     // The tools of the palette, as in the other applications
     for (const ToolDescription& tool : m_shell.tools().tools()) {
         commands.push_back(command("tool." + tool.id, tool.label, "Tools", "", tool.help, tool.icon, "View/Tools/" + tool.label));
+    }
+    // The panels of the dock, in its order, with Ctrl+1 to Ctrl+9
+    int number = 1;
+    for (const DockGroup& group : m_shell.dock().groups()) {
+        for (const std::string& panel : group.panels) {
+            if (panel == "command") {
+                continue;
+            }
+            const std::string label = panel == "step" ? std::string("Step Panel") : m_shell.panel_title(panel);
+            const std::string shortcut = number <= 9 ? std::format("Ctrl+{}", number) : std::string();
+            ++number;
+            commands.push_back(command("dock.tab." + panel, label, "Panels", shortcut, "Shows the panel in the dock at the right", m_shell.panel_icon(panel), "View/Panels/" + label));
+        }
     }
     m_commands.set_window_commands(std::move(commands));
 }

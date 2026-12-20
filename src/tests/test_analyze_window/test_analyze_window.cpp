@@ -337,13 +337,16 @@ int main()
             CHECK(application.run("ui.screenshot", JSONObject{{"width", 800}, {"height", 500}, {"scale", 2.0}, {"file", file}}).has_value());
         }
     }
-    CHECK(window.chrome_command("rail.cookbook") && frame.inspect()["state"]["side_panel"].to_string() == "cookbook");
+    // The cookbook and the files are tabs of the dock at the right
+    CHECK(window.chrome_command("rail.cookbook"));
+    frame.update(now_ms());
+    CHECK(frame.shell().panel_shown("cookbook") && frame.shell().panel_client("cookbook") != nullptr);
     shoot(application, frame, "mne_analyze_cookbook");
-    // A click on the active rail entry collapses its panel and opens it again
-    frame.trigger("rail.cookbook");
-    CHECK(frame.shell().side_collapsed() && !frame.shell().side_panel_shown() && frame.inspect()["state"]["side_panel"].to_string() == "cookbook");
-    frame.trigger("rail.cookbook");
-    CHECK(!frame.shell().side_collapsed() && frame.shell().side_panel_shown());
+    frame.trigger("dock.tab.files");
+    frame.update(now_ms());
+    CHECK(frame.shell().panel_shown("files") && !frame.shell().panel_shown("cookbook") && frame.shell().panel_client("files") != nullptr);
+    frame.trigger("dock.tab.cookbook");
+    CHECK(frame.shell().panel_shown("cookbook") && frame.shell().dock().group_of("files") == frame.shell().dock().group_of("cookbook"));
     CHECK(window.chrome_command("rail.help") && window.chrome_command("rail.help"));
     CHECK(!window.chrome_command("nothing.of.mine"));
 
@@ -555,7 +558,7 @@ int main()
     CHECK(window.chrome_command("step.anatomy") && session.step() == "anatomy" && frame.inspect()["state"]["side_panel"].to_string() == "anatomy");
     // The rail is the tool palette; the step's panel opens from the stepper, whose current step hides and shows it
     CHECK(std::ranges::none_of(frame.shell().rail_entries(), [](const RailEntry& entry) { return entry.id == "step"; }) && !frame.shell().tools().empty());
-    CHECK(frame.shell().rail_active() == "step" && frame.shell().side_panel_shown());
+    CHECK(frame.shell().panel_shown("step") && frame.shell().side_panel_shown());
     frame.trigger("step.anatomy");
     CHECK(frame.shell().side_collapsed());
     frame.trigger("step.anatomy");
@@ -773,7 +776,7 @@ int main()
     CHECK(application.run("edit.undo").has_value() && session.dipoles() == nullptr);
     CHECK(window.chrome_command("step.data") && session.step() == "data");
     // The files side panel lists the files; a click shows one in the File contents tile
-    CHECK(window.chrome_command("rail.files") && frame.inspect()["state"]["side_panel"].to_string() == "files");
+    CHECK(window.chrome_command("rail.files") && frame.shell().panel_shown("files"));
     CHECK(window.chrome_command("file.f1") && session.selected_file() == "f1");
     frame.update(now_ms());
     CHECK(frame.inspect()["state"]["structure_nodes"].to_integer() > 10);
