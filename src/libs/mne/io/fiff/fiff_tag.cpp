@@ -475,6 +475,10 @@ void FIFFTag::convert_tag_data(FIFFTag& tag, int from_endian, int to_endian)
             break;
 
         case FIFFT_OLD_PACK:
+            // A tag too short for its offset and scale is left as it is; readers refuse it
+            if (tag.size() < 2 * sizeof(float)) {
+                break;
+            }
             fthis = reinterpret_cast<float*>(tag.data());
             /*
      * Offset and scale...

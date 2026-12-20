@@ -34,6 +34,10 @@
  * packing (FIFFT_OLD_PACK), on which MNE Inspect crashed (IN-001). Their
  * expected values were generated with MNE-Python (mne.read_evokeds).
  *
+ * Files written tag by tag here check the rest in closed form: old style epochs
+ * of every sample type, and every malformed evoked block refused with the item
+ * that is wrong.
+ *
  */
 
 //=============================================================================================================
@@ -45,6 +49,11 @@
 #include <mne/core/evoked.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_info_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/info.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 
@@ -60,9 +69,13 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include <format>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <filesystem>
 #include <utility>
 
@@ -100,11 +113,121 @@ public:
     void oldPackEvoked_matchesPython();
     void readSelectors_matchPython();
     void readsAndSavesByPath();
+    void readsOldStyleEpochsOfEverySampleType();
+    void refusesMalformedEvokedData();
 };
 
 //=============================================================================================================
 // DEFINE METHODS
 //=============================================================================================================
+
+//=============================================================================================================
+
+namespace
+{
+
+/**
+ * A tag of any type with the given values, as the file holds it after conversion to big-endian by write_tag.
+ */
+template<typename T>
+FIFFTag tag_of(fiff_int_t kind, fiff_int_t type, const std::vector<T>& values)
+{
+    FIFFTag tag;
+    tag.kind = kind;
+    tag.type = type;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.resize(values.size() * sizeof(T));
+    if (!values.empty()) {
+        std::memcpy(tag.data(), values.data(), tag.size());
+    }
+    return tag;
+}
+
+/**
+ * An old pack epoch tag: offset and scale as floats, then the shorts; a sample is offset + scale * short.
+ */
+FIFFTag old_pack_of(float offset, float scale, const std::vector<std::int16_t>& shorts)
+{
+    FIFFTag tag;
+    tag.kind = FIFF_EPOCH;
+    tag.type = FIFFT_OLD_PACK;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.resize(2 * sizeof(float) + shorts.size() * sizeof(std::int16_t));
+    std::memcpy(tag.data(), &offset, sizeof(float));
+    std::memcpy(tag.data() + sizeof(float), &scale, sizeof(float));
+    std::memcpy(tag.data() + 2 * sizeof(float), shorts.data(), shorts.size() * sizeof(std::int16_t));
+    return tag;
+}
+
+/** Two EEG channels of unit calibration at 100 Hz, so the samples read are the values written. */
+Info two_channels()
+{
+    Info info;
+    info.sfreq = 100.0f;
+    for (const char* name : {"EEG 001", "EEG 002"}) {
+        ChannelInfo ch;
+        ch.kind = FIFFV_EEG_CH;
+        ch.cal = 1.0f;
+        ch.range = 1.0f;
+        ch.unit = FIFF_UNIT_V;
+        ch.ch_name = name;
+        info.chs.push_back(ch);
+        info.ch_names.push_back(name);
+    }
+    info.nchan = 2;
+    return info;
+}
+
+/** The tags of one block; nothing writes none. */
+using Tags = std::function<void(FIFFStream&)>;
+
+void first_and_last(FIFFStream& stream, fiff_int_t first, fiff_int_t last)
+{
+    stream.write_int(FIFF_FIRST_SAMPLE, &first);
+    stream.write_int(FIFF_LAST_SAMPLE, &last);
+}
+
+void average_of(FIFFStream& stream, const MatrixXf& data)
+{
+    const fiff_int_t kind = FIFFV_ASPECT_AVERAGE;
+    const fiff_int_t nave = 5;
+    stream.write_int(FIFF_ASPECT_KIND, &kind);
+    stream.write_int(FIFF_NAVE, &nave);
+    if (data.size() > 0) {
+        stream.write_float_matrix(FIFF_EPOCH, data);
+    }
+}
+
+/**
+ * Writes the measurement info of two_channels() and one evoked block with the given tags and aspects, as
+ * write_evokeds lays them out.
+ */
+std::filesystem::path write_evoked(const TemporaryDirectory& dir, const std::string& name, const Tags& evoked, const std::vector<Tags>& aspects)
+{
+    const std::filesystem::path path = dir.file_path(name);
+    auto stream = FIFFStream::start_file(path);
+    write_meas_info(*stream, two_channels());
+    stream->start_block(FIFFB_PROCESSED_DATA);
+    stream->start_block(FIFFB_EVOKED);
+    if (evoked) {
+        evoked(*stream);
+    }
+    for (const Tags& aspect : aspects) {
+        stream->start_block(FIFFB_ASPECT);
+        if (aspect) {
+            aspect(*stream);
+        }
+        stream->end_block(FIFFB_ASPECT);
+    }
+    stream->end_block(FIFFB_EVOKED);
+    stream->end_block(FIFFB_PROCESSED_DATA);
+    stream->end_block(FIFFB_MEAS);
+    stream->end_file();
+    stream->close();
+    return path;
+}
+
+} // namespace
 
 std::string TestCoreEvokedPython::avePath()
 {
@@ -358,7 +481,193 @@ void TestCoreEvokedPython::readsAndSavesByPath()
 }
 
 //=============================================================================================================
+
+void TestCoreEvokedPython::readsOldStyleEpochsOfEverySampleType()
+{
+    // One FIFF_EPOCH tag per channel, as MNE-Python's read_tag decodes them: floats, doubles, integers, shorts
+    // (also 16-bit DAU packing) and the old packing offset + scale * short; the channels have unit calibration
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::vector<double> expected = {1.5, 1.75, 2.0, 2.25};
+    const std::vector<std::pair<std::string, FIFFTag>> epochs = {
+        {"float", tag_of<float>(FIFF_EPOCH, FIFFT_FLOAT, {1.5f, 1.75f, 2.0f, 2.25f})},
+        {"double", tag_of<double>(FIFF_EPOCH, FIFFT_DOUBLE, {1.5, 1.75, 2.0, 2.25})},
+        {"int", tag_of<std::int32_t>(FIFF_EPOCH, FIFFT_INT, {-3, 0, 7, 2147483647})},
+        {"short", tag_of<std::int16_t>(FIFF_EPOCH, FIFFT_SHORT, {-32768, -1, 0, 32767})},
+        {"dau_pack16", tag_of<std::int16_t>(FIFF_EPOCH, FIFFT_DAU_PACK16, {4, 3, 2, 1})},
+        {"old_pack", old_pack_of(1.5f, 0.25f, {0, 1, 2, 3})},
+    };
+    const std::vector<std::vector<double>> values = {expected, expected, {-3.0, 0.0, 7.0, 2147483647.0}, {-32768.0, -1.0, 0.0, 32767.0}, {4.0, 3.0, 2.0, 1.0}, expected};
+    for (std::size_t i = 0; i < epochs.size(); ++i) {
+        const FIFFTag& tag = epochs[i].second;
+        const std::filesystem::path path = write_evoked(dir, epochs[i].first + "-ave.fif", [](FIFFStream& s) { first_and_last(s, -1, 2); },
+                                                        {[&](FIFFStream& s) {
+                                                            average_of(s, {});
+                                                            s.write_tag(tag);
+                                                            s.write_tag(tag);
+                                                        }});
+        const auto read = read_evoked(path, 0, {}, false);
+        MNE_VERIFY2(read.has_value(), read ? "" : read.error().what());
+        MNE_COMPARE(read->data.rows(), Index(2));
+        MNE_COMPARE(read->data.cols(), Index(4));
+        MNE_COMPARE(read->first, -1);
+        MNE_COMPARE(read->last, 2);
+        MNE_COMPARE(read->nave, 5);
+        for (Index c = 0; c < 4; ++c) {
+            MNE_VERIFY2(read->data(0, c) == values[i][static_cast<std::size_t>(c)] && read->data(1, c) == values[i][static_cast<std::size_t>(c)],
+                        std::format("{} sample {}: {}", epochs[i].first, c, read->data(0, c)).c_str());
+        }
+        // The time axis runs from first / sfreq in steps of 1 / sfreq
+        MNE_VERIFY(std::fabs(read->times[0] + 0.01f) < 1e-7f && std::fabs(read->times[3] - 0.02f) < 1e-7f);
+    }
+
+    // Of several aspects the first is taken, as MNE-Python does
+    const std::filesystem::path two = write_evoked(dir, "aspects-ave.fif", [](FIFFStream& s) { first_and_last(s, 0, 1); },
+                                                   {[](FIFFStream& s) { average_of(s, MatrixXf::Constant(2, 2, 3.0f)); }, [](FIFFStream& s) { average_of(s, MatrixXf::Constant(2, 2, 9.0f)); }});
+    const auto first = read_evoked(two, 0, {}, false);
+    MNE_VERIFY(first.has_value());
+    MNE_VERIFY(first->data.isApprox(MatrixXd::Constant(2, 2, 3.0)));
+}
+
+//=============================================================================================================
+
+void TestCoreEvokedPython::refusesMalformedEvokedData()
+{
+    // A tag of another type than FIFF prescribes, or items that do not fit together, make the evoked data set
+    // invalid: read_evoked names what is wrong instead of reading past it
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const MatrixXf good = MatrixXf::Ones(2, 4);
+    const auto average = [&good](FIFFStream& s) {
+        average_of(s, good);
+    };
+    const auto four = [](FIFFStream& s) {
+        first_and_last(s, 0, 3);
+    };
+    const float aFloat = 1.0f;
+    const fiff_int_t anInt = 1;
+    const fiff_int_t two = 2;
+    const fiff_int_t three = 3;
+    const auto chs = [](FIFFStream& s) {
+        for (const ChannelInfo& ch : two_channels().chs) {
+            s.write_ch_info(ch);
+        }
+    };
+    struct Case
+    {
+        std::string name;
+        Tags evoked;
+        std::vector<Tags> aspects;
+        std::string message;
+    };
+    const std::vector<Case> cases = {
+        {"no aspect", four, {}, "Evoked data set 0 without data"},
+        {"float first sample", [&](FIFFStream& s) { s.write_float(FIFF_FIRST_SAMPLE, &aFloat); }, {average}, "Invalid first sample"},
+        {"float last sample", [&](FIFFStream& s) { s.write_float(FIFF_LAST_SAMPLE, &aFloat); }, {average}, "Invalid last sample"},
+        {"int first time", [&](FIFFStream& s) { s.write_int(FIFF_FIRST_TIME, &anInt); }, {average}, "Invalid first time"},
+        {"float number of samples", [&](FIFFStream& s) { s.write_float(FIFF_NO_SAMPLES, &aFloat); }, {average}, "Invalid number of samples"},
+        {"negative number of channels", [&](FIFFStream& s) {
+             const fiff_int_t negative = -1;
+             s.write_int(FIFF_NCHAN, &negative);
+         },
+         {average},
+         "Invalid number of channels"},
+        {"int sampling frequency", [&](FIFFStream& s) { s.write_int(FIFF_SFREQ, &anInt); }, {average}, "Invalid sampling frequency"},
+        {"int channel information", [&](FIFFStream& s) { s.write_int(FIFF_CH_INFO, &anInt); }, {average}, "Invalid channel information"},
+        {"no local channels", [&](FIFFStream& s) {
+             s.write_int(FIFF_NCHAN, &two);
+             first_and_last(s, 0, 3);
+         },
+         {average},
+         "Local channel information missing"},
+        {"more channels than definitions", [&](FIFFStream& s) {
+             s.write_int(FIFF_NCHAN, &three);
+             chs(s);
+             first_and_last(s, 0, 3);
+         },
+         {average},
+         "3 channels but 2 channel definitions"},
+        {"no time axis", [&](FIFFStream& s) { s.write_int(FIFF_FIRST_SAMPLE, &anInt); }, {average}, "Invalid time axis"},
+        {"no samples", [&](FIFFStream& s) {
+             const fiff_int_t none = 0;
+             s.write_float(FIFF_FIRST_TIME, &aFloat);
+             s.write_int(FIFF_NO_SAMPLES, &none);
+         },
+         {average},
+         "Invalid time axis"},
+        {"last before first", [&](FIFFStream& s) { first_and_last(s, 5, 2); }, {average}, "Invalid time axis"},
+        {"float aspect kind", four, {[&](FIFFStream& s) {
+             s.write_float(FIFF_ASPECT_KIND, &aFloat);
+             s.write_float_matrix(FIFF_EPOCH, good);
+         }},
+         "Invalid aspect kind"},
+        {"float number of averages", four, {[&](FIFFStream& s) {
+             s.write_float(FIFF_NAVE, &aFloat);
+             s.write_float_matrix(FIFF_EPOCH, good);
+         }},
+         "Invalid number of averages"},
+        {"no epoch", four, {[](FIFFStream& s) { average_of(s, {}); }}, "0 epoch tags for 2 channels"},
+        {"three epochs for two channels", four, {[&](FIFFStream& s) {
+             for (int i = 0; i < 3; ++i) {
+                 s.write_float(FIFF_EPOCH, &aFloat);
+             }
+         }},
+         "3 epoch tags for 2 channels"},
+        {"string epochs", four, {[](FIFFStream& s) {
+             s.write_string(FIFF_EPOCH, "abcd");
+             s.write_string(FIFF_EPOCH, "abcd");
+         }},
+         "Invalid epoch"},
+        {"short old pack", four, {[](FIFFStream& s) {
+             const std::vector<float> half = {1.0f};
+             s.write_tag(tag_of<float>(FIFF_EPOCH, FIFFT_OLD_PACK, half));
+             s.write_tag(tag_of<float>(FIFF_EPOCH, FIFFT_OLD_PACK, half));
+         }},
+         "Invalid epoch"},
+        {"epochs of different lengths", four, {[](FIFFStream& s) {
+             s.write_tag(tag_of<float>(FIFF_EPOCH, FIFFT_FLOAT, {1.0f, 2.0f, 3.0f, 4.0f}));
+             s.write_tag(tag_of<float>(FIFF_EPOCH, FIFFT_FLOAT, {1.0f, 2.0f, 3.0f}));
+         }},
+         "Old style epochs of lengths 3 and 4"},
+        {"three channels of data", four, {[](FIFFStream& s) { average_of(s, MatrixXf::Ones(3, 4)); }}, "3 channels of data instead of 2"},
+        {"five samples of data", four, {[](FIFFStream& s) { average_of(s, MatrixXf::Ones(2, 5)); }}, "5 samples instead of 4"},
+    };
+    for (const Case& c : cases) {
+        const std::filesystem::path path = write_evoked(dir, "malformed-ave.fif", c.evoked, c.aspects);
+        const auto read = read_evoked(path, 0, {}, false);
+        MNE_VERIFY2(!read.has_value(), c.name.c_str());
+        MNE_COMPARE(read.error().code, mne::ErrorCode::Format);
+        MNE_VERIFY2(std::string_view(read.error().what()).find(c.message) != std::string::npos, std::format("{}: {}", c.name, read.error().what()).c_str());
+    }
+
+    // A measurement without its info, and processed data without an evoked block
+    const std::filesystem::path noInfo = dir.file_path("no-info-ave.fif");
+    {
+        auto stream = FIFFStream::start_file(noInfo);
+        stream->start_block(FIFFB_MEAS);
+        stream->write_id(FIFF_BLOCK_ID);
+        stream->end_block(FIFFB_MEAS);
+        stream->end_file();
+        stream->close();
+    }
+    MNE_COMPARE(read_evokeds(noInfo).error().code, mne::ErrorCode::Format);
+    MNE_VERIFY(std::string_view(read_evokeds(noInfo).error().what()).starts_with("No measurement info"));
+    const std::filesystem::path noEvoked = dir.file_path("no-evoked-ave.fif");
+    {
+        auto stream = FIFFStream::start_file(noEvoked);
+        write_meas_info(*stream, two_channels());
+        stream->start_block(FIFFB_PROCESSED_DATA);
+        stream->end_block(FIFFB_PROCESSED_DATA);
+        stream->end_block(FIFFB_MEAS);
+        stream->end_file();
+        stream->close();
+    }
+    MNE_COMPARE(read_evokeds(noEvoked).error().code, mne::ErrorCode::NotFound);
+    MNE_VERIFY(std::string_view(read_evokeds(noEvoked).error().what()).starts_with("No evoked data"));
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestCoreEvokedPython, MNE_TEST_DATA(conditions_matchPython), MNE_TEST(times_matchPython), MNE_TEST(conditionOrder_matchesPython), MNE_TEST(dataSumsAreDistinct), MNE_TEST(oldStyleEvoked_matchesPython), MNE_TEST(oldPackEvoked_matchesPython), MNE_TEST(readSelectors_matchPython), MNE_TEST(readsAndSavesByPath))
+MNE_TEST_MAIN(TestCoreEvokedPython, MNE_TEST_DATA(conditions_matchPython), MNE_TEST(times_matchPython), MNE_TEST(conditionOrder_matchesPython), MNE_TEST(dataSumsAreDistinct), MNE_TEST(oldStyleEvoked_matchesPython), MNE_TEST(oldPackEvoked_matchesPython), MNE_TEST(readSelectors_matchPython), MNE_TEST(readsAndSavesByPath), MNE_TEST(readsOldStyleEpochsOfEverySampleType), MNE_TEST(refusesMalformedEvokedData))
