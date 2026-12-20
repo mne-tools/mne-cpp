@@ -445,6 +445,25 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
     HeadPositionStream twoCoils(info, {.coil_frequencies = {166, 154}, .window = 400, .hop = 200});
     MNE_VERIFY(!twoCoils.update(data.leftCols(400)));
     MNE_VERIFY(!twoCoils.update(data.topRows(3)));
+
+    // On request the coil frequencies are assigned to the digitized coils (the permutation whose coils lie closest to
+    // the digitized ones, within 10 mm): the order of the recording's coils, the one the fits above use, is kept
+    HeadPositionStream confirmed(info, {.coil_frequencies = freqs, .window = 400, .hop = 200});
+    confirmed.order_coil_frequencies();
+    MNE_VERIFY(confirmed.update(data.leftCols(400)).has_value());
+    MNE_VERIFY(confirmed.coil_frequencies() == freqs);
+    // Changes while it runs: the same measurement info and the identity projector fit as before; no fit is accepted
+    // above an error of 0; frequencies set again are used as given
+    HeadPositionStream live(info, {.coil_frequencies = freqs, .window = 400, .hop = 200, .max_error = 0.01});
+    live.set_info(info);
+    live.set_projectors(MatrixXd::Identity(info->nchan, info->nchan));
+    const std::optional<HPIFit> before = live.update(data.leftCols(400));
+    MNE_VERIFY(before && live.accepted(*before));
+    MNE_VERIFY(before->devHeadTrans.trans.isApprox(reference(400, initial).devHeadTrans.trans, 1e-5f));
+    live.set_max_error(0.0);
+    MNE_VERIFY(!live.accepted(*before));
+    live.set_coil_frequencies({166, 154, 161});
+    MNE_VERIFY(live.coil_frequencies() == std::vector<int>({166, 154, 161}));
 }
 
 //=============================================================================================================
@@ -476,6 +495,10 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
         streaming.emplace_back(raw.info, fwd, SourceEstimateStream::Settings{.method = c.method, .lambda2 = lambda2, .pick_normal = c.pickNormal});
         MNE_VERIFY(!streaming.back().ready());
     }
+    // Before an operator, nothing to inspect
+    MNE_COMPARE(streaming.front().noise_covariance().data.size(), Index{0});
+    MNE_COMPARE(streaming.front().gain().size(), Index{0});
+    MNE_COMPARE(streaming.front().source_covariance().size(), Index{0});
 
     // The stored covariance, then one estimated from the data: the operator follows each
     CovarianceStream estimate(raw.info);
@@ -492,6 +515,33 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
             MinimumNorm batch(inverse, lambda2, cases[i].name);
             batch.doInverseSetup(cases[i].nave, cases[i].pickNormal);
             const StringList& names = batch.getPreparedInverseOperator().noise_cov.names;
+            if (i == 0) {
+                // The parts of the operator: the noise covariance of its channels, decomposed as MNE-Python's; the
+                // source covariance of make_inverse_operator() (depth and orientation priors, scaled); and the gain,
+                // which with them whitens to a trace of the rank (MNE-Python's scaling of the source covariance)
+                const Covariance& noise = streaming[i].noise_covariance();
+                MNE_VERIFY(noise.names == names);
+                const double eigError = (noise.eig - inverse.noise_cov.eig).cwiseAbs().maxCoeff() / inverse.noise_cov.eig.cwiseAbs().maxCoeff();
+                MNE_VERIFY2(eigError < 1e-9, std::format("noise covariance eigenvalues differ by {}", eigError));
+                const VectorXd sourceCov = streaming[i].source_covariance();
+                const VectorXd expectedSourceCov = inverse.source_cov.data.reshaped();
+                MNE_COMPARE(sourceCov.size(), expectedSourceCov.size());
+                const double sourceError = (sourceCov - expectedSourceCov).cwiseAbs().maxCoeff() / expectedSourceCov.cwiseAbs().maxCoeff();
+                MNE_VERIFY2(sourceError < 1e-6, std::format("source covariance differs by {} of the batch operator's", sourceError));
+                const MatrixXd& gain = streaming[i].gain();
+                MNE_COMPARE(gain.rows(), static_cast<Index>(names.size()));
+                MNE_COMPARE(gain.cols(), sourceCov.size());
+                VectorXd scale = VectorXd::Zero(noise.eig.size());
+                Index rank = 0;
+                for (Index k = 0; k < scale.size(); ++k) {
+                    if (noise.eig(k) > 0.0) {
+                        scale(k) = 1.0 / std::sqrt(noise.eig(k));
+                        ++rank;
+                    }
+                }
+                const MatrixXd whitened = scale.asDiagonal() * noise.eigvec * gain * sourceCov.cwiseSqrt().asDiagonal();
+                MNE_VERIFY2(std::abs(whitened.squaredNorm() / static_cast<double>(rank) - 1.0) < 1e-9, std::format("whitened trace {} for rank {}", whitened.squaredNorm(), rank));
+            }
             MatrixXd picked(std::ssize(names), block.cols());
             for (Index row = 0; row < picked.rows(); ++row) {
                 picked.row(row) = block.row(channel_index(raw.info.ch_names, names[static_cast<std::size_t>(row)]));

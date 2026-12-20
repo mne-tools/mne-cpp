@@ -294,6 +294,43 @@ void observers_are_bound()
     check(!missing && missing.error().code == EngineErrorCode::InvalidGraph, "an unknown node is refused");
 }
 
+//=============================================================================================================
+
+void scan_nodes_refuse_what_they_do_not_have()
+{
+    std::println("refusals");
+    const NodeRegistry& registry = NodeRegistry::instance();
+    const auto info = synthetic_info(3, 250.0);
+    const std::array two{SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}},
+                         SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}}};
+    for (const char* type : {"evoked_stream", "covariance_stream", "head_position_stream", "connectivity_stream", "noise_reduction_stream", "forward_stream",
+                             "source_estimate_stream"}) {
+        auto node = registry.create(type, {});
+        if (!check(node.has_value(), std::format("{} is created", type))) {
+            continue;
+        }
+        Node& n = **node;
+        check(n.parameter("no_such").error().code == EngineErrorCode::InvalidParameter, std::format("{} has no parameter no_such", type));
+        check(n.stage_parameter("no_such", 1.0).error().code == EngineErrorCode::InvalidParameter, std::format("{} stages no parameter no_such", type));
+        check(n.result_summary("no_such").error().code == EngineErrorCode::UnknownData, std::format("{} publishes no result no_such", type));
+        check(n.prepare(two, 50).error().code == EngineErrorCode::ShapeMismatch, std::format("{} refuses two inputs", type));
+        std::array<double, 4 * 50> block{};
+        check(n.process(std::array{BlockView(block.data(), 4, 50, 0, 250.0)}, {}).error() == EngineErrorCode::NotPrepared, std::format("{} processes nothing before it is prepared", type));
+        for (const PublishedResultInfo& result : n.published_results()) {
+            check(n.result_summary(result.name).has_value(), std::format("{} summarises its result {}", type, result.name));
+        }
+    }
+    // Connectivity restarts for a new window, trial length or channel type, with the other settings
+    auto connectivity = std::dynamic_pointer_cast<ConnectivityStream>(*registry.create("connectivity_stream", JSONObject{{"trials", 3}}));
+    for (const auto& [id, value] : {std::pair<const char*, NodeParameterValue>{"window", std::string("Ones")},
+                                    std::pair<const char*, NodeParameterValue>{"trial_length", 0.5},
+                                    std::pair<const char*, NodeParameterValue>{"channels", std::string("eeg")}}) {
+        auto restarted = connectivity->replacement(id, value);
+        check(restarted && *(*restarted)->parameter(id) == value && *(*restarted)->parameter("trials") == NodeParameterValue(std::int64_t{3}),
+              std::format("connectivity restarts with {} and keeps its trials", id));
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -308,6 +345,7 @@ int main()
     connectivity_estimates_on_its_worker();
     head_position_parameters();
     observers_are_bound();
+    scan_nodes_refuse_what_they_do_not_have();
     std::println("{} failure(s)", g_failures);
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

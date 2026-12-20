@@ -39,6 +39,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <complex>
@@ -50,6 +51,7 @@
 #include <string>
 #include <utility>
 #include <memory>
+#include <span>
 #include <cstdint>
 
 //=============================================================================================================
@@ -180,6 +182,7 @@ public:
     void nodeIsAllocationFree();
     void closedLoopOnTheEngine();
     void registryCreatesNodes();
+    void feedbackChecksItsStreamsAndParameters();
 };
 
 //=============================================================================================================
@@ -450,7 +453,70 @@ void TestEngineMRI::registryCreatesNodes()
 }
 
 //=============================================================================================================
+
+void TestEngineMRI::feedbackChecksItsStreamsAndParameters()
+{
+    auto mr = AcquisitionDevice::open("blochsim://?matrix=8&pacing=free&frames=1");
+    MNE_VERIFY(mr.hasValue());
+    SequenceFeedbackOutput::Settings settings;
+    settings.trigger_channel = 1;
+    SequenceFeedbackOutput flip(mr->findStream("rf"), settings);
+    MNE_COMPARE(flip.parameters().size(), std::size_t{3});
+    // Before it is prepared a change is the setting itself, nothing to commit
+    for (const auto& [id, value] : {std::pair<const char*, NodeParameterValue>{"flip_deg", NodeParameterValue(45.0)},
+                                    std::pair<const char*, NodeParameterValue>{"hold", NodeParameterValue(0.01)},
+                                    std::pair<const char*, NodeParameterValue>{"correct_motion", NodeParameterValue(false)}}) {
+        const auto staged = flip.stage_parameter(id, value);
+        MNE_VERIFY(staged.has_value() && *staged == nullptr);
+        MNE_VERIFY(flip.parameter(id).value() == value);
+    }
+    MNE_COMPARE(flip.settings().flip_deg, 45.0);
+    MNE_COMPARE(flip.settings().hold, 0.01);
+    MNE_VERIFY(!flip.settings().correct_motion);
+    MNE_COMPARE(flip.parameter("gain").error().code, EngineErrorCode::InvalidParameter);
+    MNE_COMPARE(flip.stage_parameter("gain", NodeParameterValue(1.0)).error().code, EngineErrorCode::InvalidParameter);
+
+    // One input, an output stream that begins with "valid", a trigger row within the input
+    const SignalInfo input{.channels = 2, .sfreq = 1000.0, .info = nullptr, .geometry = {}};
+    const std::array<SignalInfo, 2> two{input, input};
+    MNE_COMPARE(flip.prepare(two, 16).error().code, EngineErrorCode::ShapeMismatch);
+    SequenceFeedbackOutput fromInput(mr->findStream("kspace"), settings);
+    MNE_COMPARE(fromInput.prepare(std::span(&input, 1), 16).error().code, EngineErrorCode::Source);
+    SequenceFeedbackOutput::Settings beyond = settings;
+    beyond.trigger_channel = 2;
+    MNE_COMPARE(SequenceFeedbackOutput(mr->findStream("rf"), beyond).prepare(std::span(&input, 1), 16).error().code, EngineErrorCode::ShapeMismatch);
+    MNE_COMPARE(SequenceFeedbackOutput(mr->findStream("pmc"), SequenceFeedbackOutput::Settings{}).prepare(std::span(&input, 1), 16).error().code,
+                EngineErrorCode::ShapeMismatch); // a pose needs six rows
+    std::array<double, 32> block{};
+    MNE_COMPARE(flip.process(std::array{BlockView(block.data(), 2, 16, 0, 1000.0)}, {}).error(), EngineErrorCode::NotPrepared);
+    MNE_VERIFY(flip.prepare(std::span(&input, 1), 16).has_value());
+    MNE_COMPARE(flip.process(std::array{BlockView(block.data(), 1, 16, 0, 1000.0)}, {}).error(), EngineErrorCode::ShapeMismatch);
+    MNE_VERIFY(flip.process(std::array{BlockView(block.data(), 2, 0, 0, 1000.0)}, {}).has_value());
+
+    // A trigger that rises once is counted once, however long it stays up; reset() forgets the level
+    for (std::size_t s = 0; s < 16; ++s) {
+        block[2 * s + 1] = 1.0;
+    }
+    MNE_VERIFY(flip.process(std::array{BlockView(block.data(), 2, 16, 0, 1000.0)}, {}).has_value());
+    MNE_VERIFY(flip.process(std::array{BlockView(block.data(), 2, 16, 16, 1000.0)}, {}).has_value());
+    MNE_COMPARE(flip.triggers(), std::uint64_t{1});
+    flip.reset();
+    MNE_VERIFY(flip.process(std::array{BlockView(block.data(), 2, 16, 32, 1000.0)}, {}).has_value());
+    MNE_COMPARE(flip.triggers(), std::uint64_t{2});
+
+    // Prepared, a change is staged and takes effect when committed at a block boundary
+    for (const auto& [id, value] : {std::pair<const char*, NodeParameterValue>{"flip_deg", NodeParameterValue(60.0)},
+                                    std::pair<const char*, NodeParameterValue>{"hold", NodeParameterValue(0.5)},
+                                    std::pair<const char*, NodeParameterValue>{"correct_motion", NodeParameterValue(true)}}) {
+        auto staged = flip.stage_parameter(id, value);
+        MNE_VERIFY(staged.has_value() && *staged != nullptr);
+        (*staged)->commit();
+        MNE_VERIFY(flip.parameter(id).value() == value);
+    }
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestEngineMRI, MNE_TEST(kernelMatchesInverseDFT), MNE_TEST(kernelCombinesCoils), MNE_TEST(nodeReconstructsBlochsim), MNE_TEST(nodeChecksTrajectory), MNE_TEST(nodeIsAllocationFree), MNE_TEST(closedLoopOnTheEngine), MNE_TEST(registryCreatesNodes))
+MNE_TEST_MAIN(TestEngineMRI, MNE_TEST(kernelMatchesInverseDFT), MNE_TEST(kernelCombinesCoils), MNE_TEST(nodeReconstructsBlochsim), MNE_TEST(nodeChecksTrajectory), MNE_TEST(nodeIsAllocationFree), MNE_TEST(closedLoopOnTheEngine), MNE_TEST(registryCreatesNodes), MNE_TEST(feedbackChecksItsStreamsAndParameters))

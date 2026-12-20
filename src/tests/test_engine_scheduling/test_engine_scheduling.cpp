@@ -62,6 +62,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <string_view>
 #include <set>
 #include <string>
 #include <thread>
@@ -1187,6 +1188,15 @@ void TestEngineScheduling::acceptance_watchdogReportsHangWithoutBlocking()
     const auto hang = std::ranges::find(events, ExecutionEventKind::Hang, &ExecutionEvent::kind);
     MNE_VERIFY(hang->value >= std::chrono::nanoseconds(20ms).count());
     MNE_COMPARE(to_string(ExecutionEventKind::Hang), std::string_view("Hang"));
+    // The event log of an application names every kind as it is declared (MNE Scan's alert "event"); a value of no
+    // kind, as read from a log of a later version, is "Unknown"
+    constexpr std::array<std::string_view, 16> kNames = {"Overrun", "Bypassed", "Stopped", "Hang", "Dropped", "Degraded",
+                                                         "Recovered", "IncidentFault", "IncidentDeadline", "IncidentConfidence", "IncidentLimit",
+                                                         "ReactionTaken", "Resumed", "Clamped", "HoldDeclared", "ParameterCommitted"};
+    for (std::size_t k = 0; k < kNames.size(); ++k) {
+        MNE_COMPARE(to_string(static_cast<ExecutionEventKind>(k)), kNames[k]);
+    }
+    MNE_COMPARE(to_string(static_cast<ExecutionEventKind>(kNames.size())), std::string_view("Unknown"));
     MNE_COMPARE((*compiled)->lost_events(), std::uint64_t{0});
     hanging->released = true;
     compiled->reset(); // its thread returns and ends with the graph
