@@ -519,6 +519,12 @@ void TestVizQtSurfaceView::view_offersHostServices()
     open.title = "Open raw data";
     open.many = true;
     open.filters = {{"Raw files", "fif;edf"}, {"All files", "*"}};
+    // A test shows no dialog of the system (MNE_CPP_OPEN_URLS=0, as mne_add_test sets): the application asks in its form
+    qputenv("MNE_CPP_OPEN_URLS", "0");
+    QVERIFY(!surface->show_file_dialog(open, done));
+    QCOMPARE(calls, 0);
+    // The dialogs here are answered by the test as they open, offscreen
+    qputenv("MNE_CPP_OPEN_URLS", "1");
     QVERIFY(surface->show_file_dialog(open, done));
     QCOMPARE(title, QStringLiteral("Open raw data"));
     QCOMPARE(nameFilters, QStringList({QStringLiteral("Raw files (*.fif *.edf)"), QStringLiteral("All files (*)")}));
@@ -533,6 +539,7 @@ void TestVizQtSurfaceView::view_offersHostServices()
     QCOMPARE(acceptMode, QFileDialog::AcceptSave);
     QCOMPARE(calls, 2);
     QVERIFY(chosen.empty());
+    qputenv("MNE_CPP_OPEN_URLS", "0");
 
     view.setClient(nullptr);
 }
