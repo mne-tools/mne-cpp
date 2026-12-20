@@ -901,10 +901,12 @@
     },
     "test_scan_replay": {
       "generators": [
-        "src/tests/test_scan_replay/data/make_replay_oracle.py"
+        "src/tests/test_scan_replay/data/make_replay_oracle.py",
+        "src/tests/test_scan_replay/data/make_scan_monitor_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_scan_replay/data/replay_oracle.json": "bf32ce00b455c7c632e646148926a1656d2d80300c90ca0fa7c4919154d777d1"
+        "src/tests/test_scan_replay/data/replay_oracle.json": "bf32ce00b455c7c632e646148926a1656d2d80300c90ca0fa7c4919154d777d1",
+        "src/tests/test_scan_replay/data/scan_monitor_oracle.json": "53af697966e538d649cffb441b73c99dd3d8eeeeef134e553e6986b8986c7ff5"
       }
     },
     "test_source_estimate_io": {

@@ -129,15 +129,17 @@
         "params": {"type": "object"},
         "wait": {"description": "For a job: wait for it (app.job) and check the expectations against its result.", "type": "boolean"},
         "until": {
-          "description": "After the command, poll a state command until a value of its result is reached within the step's budget, e.g. the end of a replay; the expectations see the state command's last result.",
+          "description": "After the command, poll a state command until a value of its result is reached (equals) or a number has grown to at least min, within the step's budget, e.g. the end of a replay or the blocks a replay has processed; the expectations see the state command's last result.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["command", "pointer", "equals"],
+          "required": ["command", "pointer"],
+          "oneOf": [{"required": ["equals"]}, {"required": ["min"]}],
           "properties": {
             "command": {"description": "The state command of the registry, e.g. scan.status.", "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
             "params": {"description": "Its parameters.", "type": "object"},
             "pointer": {"$ref": "#/$defs/pointer"},
-            "equals": {"oneOf": [{"type": "number"}, {"type": "string"}, {"type": "boolean"}]}
+            "equals": {"oneOf": [{"type": "number"}, {"type": "string"}, {"type": "boolean"}]},
+            "min": {"description": "The least value of a number that grows, e.g. 40 blocks processed.", "type": "number"}
           }
         },
         "budget_s": {"description": "Time budget of the step, s, including the job.", "type": "number", "exclusiveMinimum": 0},

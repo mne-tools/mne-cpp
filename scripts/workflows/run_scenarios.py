@@ -23,8 +23,9 @@ command exactly. The runner checks every expectation of the step:
 - ``error``: invalid input gives the structured error with a hint and changes nothing;
 - ``budget_s``: the step, its job included, ends in time.
 
-A step with ``until`` polls a state command after its command until a value is reached (the end of a replay); its
-expectations then see that command's last result.
+A step with ``until`` polls a state command after its command until a value is reached (the end of a replay) or a
+number has grown to a least value (the blocks a replay has processed); its expectations then see that command's last
+result.
 
 MNE Scan has no tool of its own: its acquisition service is served by the consolidated tools of mne_mcp, and the
 gateway starts it with agents observing only (D23). The runner, standing in for the operator, starts the service
@@ -477,16 +478,22 @@ class ScenarioRun:
         return status.get("result")
 
     def wait_until(self, until: Dict[str, Any], seconds: float, report: StepReport) -> Any:
-        """Polls until.command until the value at until.pointer equals until.equals, for at most @p seconds; returns
-        its last result, which the expectations of the step see."""
+        """Polls until.command until the value at until.pointer equals until.equals (or is a number of at least
+        until.min), for at most @p seconds; returns its last result, which the expectations of the step see."""
         deadline = time.monotonic() + max(0.0, seconds)
         while True:
             polled = self.call(until["command"], until.get("params", {})).get("result")
             found, value = resolve_pointer(polled, until["pointer"])
-            if found and value == until["equals"]:
+            if "min" in until:
+                reached = found and isinstance(value, (int, float)) and not isinstance(value, bool) and value >= until["min"]
+                wanted = f"at least {describe(until['min'])}"
+            else:
+                reached = found and value == until["equals"]
+                wanted = describe(until["equals"])
+            if reached:
                 return polled
             if time.monotonic() >= deadline:
-                report.failures.append(f"{until['command']} {until['pointer']} is {describe(value) if found else 'missing'}, it did not become {describe(until['equals'])} in time")
+                report.failures.append(f"{until['command']} {until['pointer']} is {describe(value) if found else 'missing'}, it did not become {wanted} in time")
                 return None
             time.sleep(0.2)
 

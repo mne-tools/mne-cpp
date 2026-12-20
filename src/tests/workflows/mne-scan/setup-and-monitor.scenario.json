@@ -1,0 +1,826 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-scan/setup-and-monitor",
+  "title": "Devices, setups, the workspace and monitoring of a replay in MNE Scan",
+  "description": "MNE Scan's acquisition service with agents acting on simulated devices only: a synthetic amplifier opened, its impedances measured and closed again (hardware refused); the setups of the auditory example read, loaded, the workspace set and the project saved and read back; the replay of the sample recording started, the channels of its live view with their sensor positions and bad channels compared with raw.info of MNE-Python 1.13.2 (scan_monitor_oracle.json), the status, buffers and latency watched, a recording paused, resumed, marked and stopped, the event log, alerts and published results read. Invalid input and commands in the wrong state are refused with a hint and change nothing.",
+  "application": {
+    "name": "mne_scan",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data"
+    ],
+    "files": {
+      "setup": "resources/mne_scan/setups/mna_scan_auditory.mna"
+    }
+  },
+  "oracles": {
+    "scan": {
+      "file": "src/tests/test_scan_replay/data/scan_monitor_oracle.json",
+      "generator": "src/tests/test_scan_replay/data/make_scan_monitor_oracle.py",
+      "mne_python": "1.13.2"
+    }
+  },
+  "agent": {
+    "goal": "Try a synthetic 8-channel EEG amplifier (open it, measure the impedances, close it), then load the auditory example setup, arrange the window for MEG and save the project as my_auditory.mna; start the replay, check the channels and positions of the live view, that nothing is lost and how long the nodes take; record it, pause and resume the recording, mark a probe (code 5), check the event log, the alerts and the results, stop the recording and the replay."
+  },
+  "steps": [
+    {
+      "id": "presets",
+      "goal": "See which kinds of sources MNE Scan offers",
+      "command": "preset.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/presets/0/id",
+          "equals": "synthetic"
+        },
+        {
+          "kind": "value",
+          "pointer": "/presets/0/hardware",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "open-synthetic",
+      "goal": "Open a synthetic EEG amplifier with 8 channels to try the device controls",
+      "command": "device.open",
+      "params": {
+        "name": "eeg",
+        "uri": "synthetic://?eeg=8"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/name",
+          "equals": "eeg"
+        },
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "opened"
+        },
+        {
+          "kind": "value",
+          "pointer": "/streams/0/channels",
+          "equals": 9
+        },
+        {
+          "kind": "value",
+          "pointer": "/streams/0/sfreq",
+          "equals": 1000
+        },
+        {
+          "kind": "error",
+          "params": {
+            "name": "amp",
+            "uri": "brainflow://cyton?serial_port=/dev/ttyUSB0"
+          },
+          "code": "simulation_only",
+          "hint_contains": "--grant-agents"
+        }
+      ]
+    },
+    {
+      "id": "impedances",
+      "goal": "Measure the electrode impedances of the amplifier",
+      "command": "device.impedances",
+      "params": {
+        "name": "eeg"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/device",
+          "equals": "eeg"
+        },
+        {
+          "kind": "value",
+          "pointer": "/electrodes",
+          "length": 8
+        },
+        {
+          "kind": "value",
+          "pointer": "/electrodes/0/name",
+          "equals": "EEG 001"
+        },
+        {
+          "kind": "value",
+          "pointer": "/electrodes/0/ohms",
+          "min": 0,
+          "max": 1000000.0
+        },
+        {
+          "kind": "error",
+          "params": {
+            "name": "nope"
+          },
+          "code": "unknown_data",
+          "hint_contains": "device.list"
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "goal": "See the open devices",
+      "command": "device.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/devices",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/devices/0/uri",
+          "equals": "synthetic://?eeg=8"
+        }
+      ]
+    },
+    {
+      "id": "close-synthetic",
+      "goal": "Close the amplifier again",
+      "command": "device.close",
+      "params": {
+        "name": "eeg"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/closed",
+          "equals": "eeg"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "name": "eeg"
+          },
+          "code": "unknown_data",
+          "hint_contains": "device.list"
+        }
+      ]
+    },
+    {
+      "id": "setups-of-file",
+      "goal": "See the setups of the auditory example project",
+      "command": "setup.list",
+      "params": {
+        "file": "${data:setup}"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/setups",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/setups/0/name",
+          "equals": "mna_scan_auditory"
+        },
+        {
+          "kind": "value",
+          "pointer": "/setups/0/nodes",
+          "equals": 5
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${out}/no-such-setup.mna"
+          },
+          "code": "failed",
+          "hint_contains": ".mna"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "goal": "Load the auditory setup, which replays the sample recording",
+      "command": "setup.load",
+      "params": {
+        "file": "${data:setup}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/setup",
+          "equals": "mna_scan_auditory"
+        },
+        {
+          "kind": "value",
+          "pointer": "/nodes",
+          "length": 6
+        },
+        {
+          "kind": "value",
+          "pointer": "/sources/0",
+          "equals": "meg"
+        }
+      ]
+    },
+    {
+      "id": "setup-document",
+      "goal": "Read the loaded setup with the values in effect",
+      "command": "setup.get",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/file",
+          "contains": "mna_scan_auditory.mna"
+        },
+        {
+          "kind": "value",
+          "pointer": "/setup/name",
+          "equals": "mna_scan_auditory"
+        },
+        {
+          "kind": "value",
+          "pointer": "/setup/sources/0/attributes/uri",
+          "contains": "sample_audvis_raw.fif"
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "goal": "Arrange the window for MEG",
+      "command": "workspace.set",
+      "params": {
+        "workspace": {
+          "layout": "meg",
+          "theme": "clinic_light",
+          "tiles": []
+        }
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/workspace/layout",
+          "equals": "meg"
+        }
+      ]
+    },
+    {
+      "id": "workspace-read",
+      "goal": "Check the window's workspace",
+      "command": "workspace.get",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/workspace/layout",
+          "equals": "meg"
+        },
+        {
+          "kind": "value",
+          "pointer": "/workspace/theme",
+          "equals": "clinic_light"
+        }
+      ]
+    },
+    {
+      "id": "save-setup",
+      "goal": "Save the project with my workspace next to my recordings",
+      "command": "setup.save",
+      "params": {
+        "file": "${out}/my_auditory.mna"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/file",
+          "contains": "my_auditory.mna"
+        }
+      ]
+    },
+    {
+      "id": "saved-setups",
+      "goal": "Check the saved project",
+      "command": "setup.list",
+      "params": {
+        "file": "${out}/my_auditory.mna"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/setups/0/name",
+          "equals": "mna_scan_auditory"
+        },
+        {
+          "kind": "value",
+          "pointer": "/setups/0/nodes",
+          "equals": 5
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "goal": "Start the replay",
+      "command": "scan.start",
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "running"
+        },
+        {
+          "kind": "value",
+          "pointer": "/devices/0/streams/0/channels",
+          "equals": {
+            "oracle": "scan:/channels/count"
+          }
+        }
+      ]
+    },
+    {
+      "id": "channels",
+      "goal": "See the channels the live view shows, with the sensor positions and the bad channels",
+      "command": "stream.info",
+      "params": {
+        "node": "raw_view"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channels",
+          "length": 376
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/name",
+          "equals": {
+            "oracle": "scan:/channels/first/name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/type",
+          "equals": "grad"
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/loc/0",
+          "equals": {
+            "oracle": "scan:/channels/first/loc/0"
+          },
+          "abs_tol": 1e-07
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/loc/1",
+          "equals": {
+            "oracle": "scan:/channels/first/loc/1"
+          },
+          "abs_tol": 1e-07
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/loc/2",
+          "equals": {
+            "oracle": "scan:/channels/first/loc/2"
+          },
+          "abs_tol": 1e-07
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/loc/9",
+          "equals": {
+            "oracle": "scan:/channels/first/loc/9"
+          },
+          "abs_tol": 1e-07
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/coord_frame",
+          "equals": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/280/name",
+          "equals": {
+            "oracle": "scan:/channels/bads/0/name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/280/bad",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/367/name",
+          "equals": {
+            "oracle": "scan:/channels/bads/1/name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/367/bad",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/channels/0/bad",
+          "equals": false
+        },
+        {
+          "kind": "error",
+          "params": {
+            "node": "nope"
+          },
+          "code": "unknown_data",
+          "hint_contains": "setup.get",
+          "ignore": [
+            "/last_event",
+            "/buffers",
+            "/latency",
+            "/run",
+            "/recording/elapsed",
+            "/recording/annotations",
+            "/recording/bytes",
+            "/recording/samples",
+            "/recording/free_bytes",
+            "/recording/lost",
+            "/devices"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "goal": "See what an operator watches while it runs",
+      "command": "observe.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "running"
+        },
+        {
+          "kind": "value",
+          "pointer": "/alerts",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/agents_may_act",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "buffers",
+      "goal": "Check that no samples are lost",
+      "command": "observe.buffers",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/lost",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/displays/0/node",
+          "equals": "raw_view"
+        },
+        {
+          "kind": "value",
+          "pointer": "/displays/0/overruns",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "id": "latency",
+      "goal": "Let the replay run for a while and see the processing time per block and node",
+      "command": "observe.latency",
+      "until": {
+        "command": "observe.latency",
+        "pointer": "/block/count",
+        "min": 40
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/block/block_size",
+          "equals": 100
+        },
+        {
+          "kind": "value",
+          "pointer": "/block/count",
+          "min": 40
+        },
+        {
+          "kind": "value",
+          "pointer": "/nodes/average/calls",
+          "min": 40
+        },
+        {
+          "kind": "value",
+          "pointer": "/nodes/average/overruns",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "goal": "Record the replay",
+      "command": "recording.start",
+      "params": {
+        "file": "${out}/monitored_raw.fif"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "recording"
+        },
+        {
+          "kind": "value",
+          "pointer": "/file",
+          "contains": "monitored_raw.fif"
+        }
+      ]
+    },
+    {
+      "id": "pause",
+      "goal": "Pause the recording",
+      "command": "recording.pause",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "paused"
+        },
+        {
+          "kind": "error",
+          "params": {},
+          "code": "invalid_parameter",
+          "hint_contains": "recording.status",
+          "ignore": [
+            "/last_event",
+            "/buffers",
+            "/latency",
+            "/run",
+            "/recording/elapsed",
+            "/recording/annotations",
+            "/recording/bytes",
+            "/recording/samples",
+            "/recording/free_bytes",
+            "/recording/lost",
+            "/devices"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paused",
+      "goal": "Check that the recording is paused",
+      "command": "recording.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "paused"
+        },
+        {
+          "kind": "value",
+          "pointer": "/lost",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "goal": "Resume the recording",
+      "command": "recording.resume",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "recording"
+        },
+        {
+          "kind": "error",
+          "params": {},
+          "code": "invalid_parameter",
+          "hint_contains": "recording.status",
+          "ignore": [
+            "/last_event",
+            "/buffers",
+            "/latency",
+            "/run",
+            "/recording/elapsed",
+            "/recording/annotations",
+            "/recording/bytes",
+            "/recording/samples",
+            "/recording/free_bytes",
+            "/recording/lost",
+            "/devices"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marker",
+      "goal": "Mark a probe in the recording",
+      "command": "marker.add",
+      "params": {
+        "code": 5,
+        "label": "probe"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "marker"
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/code",
+          "equals": 5
+        },
+        {
+          "kind": "value",
+          "pointer": "/text",
+          "equals": "probe"
+        }
+      ]
+    },
+    {
+      "id": "event-log",
+      "goal": "Find the probe in the event log",
+      "command": "observe.events",
+      "params": {
+        "after": 0,
+        "kind": "marker"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/events",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/0/text",
+          "equals": "probe"
+        },
+        {
+          "kind": "value",
+          "pointer": "/events/0/data/code",
+          "equals": 5
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "goal": "Check that nothing alerted",
+      "command": "observe.alerts",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/alerts",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "goal": "See the results the nodes publish",
+      "command": "observe.results",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/average/evoked/kind",
+          "equals": "evoked"
+        },
+        {
+          "kind": "value",
+          "pointer": "/average/evoked/samples",
+          "equals": 421
+        },
+        {
+          "kind": "value",
+          "pointer": "/average/evoked/channels",
+          "equals": {
+            "oracle": "scan:/channels/count"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/covariance/covariance/channels",
+          "equals": {
+            "oracle": "scan:/covariance/channels"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recorded",
+      "goal": "Let it record two more seconds",
+      "command": "recording.status",
+      "until": {
+        "command": "recording.status",
+        "pointer": "/samples",
+        "min": 1200
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "recording"
+        },
+        {
+          "kind": "value",
+          "pointer": "/samples",
+          "min": 1200
+        },
+        {
+          "kind": "value",
+          "pointer": "/lost",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "id": "stop-recording",
+      "goal": "Stop the recording and keep its file",
+      "command": "recording.stop",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "idle"
+        },
+        {
+          "kind": "value",
+          "pointer": "/samples",
+          "min": 1200
+        },
+        {
+          "kind": "value",
+          "pointer": "/lost",
+          "equals": 0
+        },
+        {
+          "kind": "value",
+          "pointer": "/annotations",
+          "min": 5
+        },
+        {
+          "kind": "error",
+          "params": {},
+          "code": "invalid_parameter",
+          "hint_contains": "recording.status",
+          "command": "recording.pause",
+          "ignore": [
+            "/last_event",
+            "/buffers",
+            "/latency",
+            "/run",
+            "/recording/elapsed",
+            "/recording/annotations",
+            "/recording/bytes",
+            "/recording/samples",
+            "/recording/free_bytes",
+            "/recording/lost",
+            "/devices"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "goal": "Stop the replay",
+      "command": "scan.stop",
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "stopped"
+        }
+      ]
+    }
+  ]
+}
