@@ -101,7 +101,47 @@ Reads a registry.
 **Parameters:**
 
 - **order** : *std::vector&lt; std::string &gt;*
-  The top-level menus in their order; "*" marks the place of every other menu (in the order the entries name them). By default File, Edit, *, View, Window, Help.
+  The top-level menus in their order; "*" marks the place of every other menu (in the order the entries name them). By default File, Edit, View, *, Window, Help, as on every desktop.
+
+---
+
+### set_menu_layout(menu, entries)
+
+Orders the entries of a menu: by default they come in the order of their ids.
+
+**Parameters:**
+
+- **menu** : *const std::string &*
+  The menu's path, e.g. "File" or "View/Tiles".
+
+- **entries** : *std::vector&lt; std::string &gt;*
+  [`Command`](/docs/api/viz/command) ids and labels of submenus in their order; "-" is a separator, "*" the place of every entry not listed (in the order of their ids, at the end without a "*"). A separator is never doubled, first or last.
+
+---
+
+### menu_layout(menu)
+
+**Parameters:**
+
+- **menu** : *const std::string &*
+  A menu's path.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — Its layout (`set_menu_layout()`); empty for none.
+
+---
+
+### set_yielding_shortcuts(prefixes)
+
+Gives the shortcut of a command whose id starts with one of `prefixes` to another command with the same shortcut: a shortcut of the application wins over one of the shared frame, e.g.
+
+Ctrl+O opens the application's file rather than the session. By default "app.", "edit.", "view." and "ui." yield.
+
+**Parameters:**
+
+- **prefixes** : *std::vector&lt; std::string &gt;*
+  The id prefixes of the commands that yield.
 
 ---
 
@@ -186,6 +226,14 @@ Reads a registry.
 **Returns:**
 
 - *std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt;* — The menus by the entries' menu paths in the menu order: the window's commands with their check marks, then the registry's entries.
+
+---
+
+### window_shortcuts()
+
+**Returns:**
+
+- *std::set&lt; std::string, std::less&lt;&gt; &gt;* — The shortcuts of the window's own commands, which registry entries of the same key give up.
 
 ---
 

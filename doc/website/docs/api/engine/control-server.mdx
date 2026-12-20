@@ -141,16 +141,19 @@ Sends a notification to every client subscribed to `topic` (or to "*"); a client
 
 ---
 
-### grant_agents(act)
+### grant_agents(act, always)
 
-Lets agents act in this session, or makes them observe-only again; what an operator's control.grant and control.revoke do.
+Lets agents act in this session, or makes them observe-only again (also with a remembered grant); with `always` the grant is remembered for the application, or forgotten.
 
-Applies to connected and future agents.
+What an operator's control.grant and control.revoke (\{"always": true\}) do. Applies to connected and future agents. Refused by the policy or the consent switch, nothing is granted.
 
 **Parameters:**
 
 - **act** : *bool*
   Whether agents may call commands that change something.
+
+- **always** : *bool*
+  Whether the grant is remembered (act) or forgotten (not act) as well; the application stores it (`set_remember_listener()`).
 
 ---
 
@@ -158,7 +161,41 @@ Applies to connected and future agents.
 
 **Returns:**
 
-- *bool* — Whether agents may act.
+- *bool* — Whether agents may act (the remembered or the session grant).
+
+---
+
+### set_remembered(always)
+
+Remembers the grant for the application, or forgets it, without changing this session's decision; what the operator's "Always allow agents to act" setting does.
+
+Refused by the policy or the consent switch, nothing is remembered.
+
+**Parameters:**
+
+- **always** : *bool*
+  Whether agents may act in every new instance of the application.
+
+**Returns:**
+
+- *bool* — Whether it was set (not refused).
+
+---
+
+### agent_grant()
+
+**Returns:**
+
+- *[AgentGrant](/docs/api/engine/agent-grant)* — The grant: refused, remembered, the session's decision, the level and what it allows.
+
+---
+
+### set_remember_listener(listener)
+
+**Parameters:**
+
+- **listener** : *std::function&lt; void(bool always)&gt;*
+  Called when the operator remembers the grant (true) or forgets it (false), to store it (`write_remembered_grant()`); null for none.
 
 ---
 
@@ -187,6 +224,14 @@ Opens the channel.
 **Returns:**
 
 - *EngineExpected&lt; std::unique_ptr&lt; ControlServer &gt; &gt;* — The listening server, or Failed (the port cannot be opened).
+
+---
+
+### calling_client()
+
+**Returns:**
+
+- *std::optional&lt; [ControlCaller](/docs/api/engine/control-caller) &gt;* — The client whose call a control channel runs on this thread (in a command's handler), with the grant of agents at that moment; nothing outside such a call (the window, a test, a job).
 
 ---
 

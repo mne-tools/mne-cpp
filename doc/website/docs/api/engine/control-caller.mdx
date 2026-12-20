@@ -1,0 +1,63 @@
+---
+id: control-caller
+title: "mne::ControlCaller"
+sidebar_label: ControlCaller
+sidebar_position: 284
+---
+
+# ControlCaller
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/control_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/control_channel.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/control_channel.h>`
+
+```cpp
+struct mne::ControlCaller
+```
+
+The client whose call the control channel runs on this thread, and the grant of agents at that moment.
+
+A command that runs other commands on behalf of its caller (ui.invoke runs window commands as the user would) asks for it with `ControlServer::calling_client()` and refuses what the caller may not do (`agent_refusal()`).
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
+// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+             agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 401"
+AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+             agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+ok &= expect(caller.grant.allows(EffectConfigure) && !caller.grant.allows(EffectStimulate) && session.allows(EffectStimulate) && !policyRefused.allows(EffectConfigure),
+             "A remembered grant lets agents configure but not stimulate; the session grant also stimulates; a refusal allows nothing");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -69,7 +69,7 @@ Set visibility of a named object.
 
 ### load(settings, prefix)
 
-Load this profile from QSettings under the given key prefix.
+Load this profile from a settings store (the application's JSON settings) under the given key prefix.
 
 **Parameters:**
 
@@ -77,13 +77,13 @@ Load this profile from QSettings under the given key prefix.
   Settings store to read from.
 
 - **prefix** : *const std::string &*
-  QSettings key prefix (e.g. "singleVis_").
+  `Key` prefix (e.g. "singleVis_").
 
 ---
 
 ### save(settings, prefix)
 
-Save this profile to QSettings under the given key prefix.
+Save this profile to a settings store (the application's JSON settings) under the given key prefix.
 
 **Parameters:**
 
@@ -91,7 +91,7 @@ Save this profile to QSettings under the given key prefix.
   Settings store to write to.
 
 - **prefix** : *const std::string &*
-  QSettings key prefix.
+  `Key` prefix.
 
 ---
 

@@ -298,7 +298,7 @@ Nothing is posted to the real-time thread.
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 399"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 412"
 // RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
 // go into the file as annotations at their samples
 const std::filesystem::path recordingDir = std::filesystem::temp_directory_path() / std::format("ex_engine_live_{}", current_process_id());

@@ -118,6 +118,23 @@ Select tris for this label from a given tri matrix.
 
 ---
 
+### write(path)
+
+Writes the label as a FreeSurfer label file, as mne.write_label: the comment, the number of vertices, then per vertex its index, position in mm (MRI surface RAS) and value.
+
+A file name that does not name the hemisphere gets "-lh" or "-rh", as MNE-Python appends it.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The file; ".label" is appended if missing.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::filesystem::path &gt;* — The file written, or why not.
+
+---
+
 ## Static Methods
 
 ### read(p_sFileName, p_Label)

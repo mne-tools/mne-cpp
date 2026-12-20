@@ -76,7 +76,7 @@ const EngineExpected<void> addedSweep = application.add_job_command(std::move(sw
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 334"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 346"
 if (const std::optional<viz::JobStatus> swept = application.job(job)) {
     // Each whole frequency f crosses zero 2 f - 1 times within the second: 1 + 3 + ... + 15 = 64 up to 8 Hz
     std::printf("%s: %s, %lld zero crossings (closed form 64)\n", swept->label.c_str(), std::string(viz::job_state_name(swept->state)).c_str(),

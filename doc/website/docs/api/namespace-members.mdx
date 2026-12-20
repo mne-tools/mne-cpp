@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 832 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 839 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -24,6 +24,9 @@ Index of 832 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **add_reference_channels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
 - **add_tiled_product** `[fn]` in [mne](/docs/api/core/) — result += lhs * rhs, tile by tile, without allocating: the real-time counterpart of result.noalias() += lhs * rhs.
 - **add_update_check** `[fn]` in [mne](/docs/api/core/) — Adds "app.update.status" (observe), "app.update.check" (network) and "app.update.settings" (configure) to a registry.
+- **agent_grant_level_name** `[fn]` in [mne](/docs/api/core/)
+- **agent_refusal** `[fn]` in [mne](/docs/api/core/) — Why an agent may not run a command, as the control channel answers it: the effect consent (granting, revoking or remembering what agents may do) never, everything else as the grant allows; worded by what the command does.
+- **AgentGrantLevel** `[enum]` in [mne](/docs/api/core/) — How far agents may act, from none to every effect.
 - **annotate_amplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
 - **annotate_break** `[fn]` in [mne](/docs/api/core/) — Annotates the breaks between the annotated (or event) spans as mne.preprocessing.annotate_break(raw, events,
 min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spans merged where they overlap, every gap of at least `min_break_duration` (also before the first and after the last span) annotated "BAD_break", from `t_start_after_previous` after the span before it to `t_stop_before_next` before the span after it (from the first sample, to the last one at the ends).
@@ -566,6 +569,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36): `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
 - **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
 - **read_agent_consent** `[fn]` in [mne](/docs/api/core/)
+- **read_agent_grant** `[fn]` in [mne](/docs/api/core/)
 - **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads an annotation file by its extension, as `mne.read_annotations`: ".fif" (the FIFFB_MNE_ANNOTATIONS block of an -annot.fif or a raw file), ".txt" (MNE text: "# MNE-Annotations", "# orig_time : ...", onsets in seconds), ".csv" (MNE CSV: onsets as dates; the first date is the time origin, the date 1970-01-01 00:00:00 none) and ".json" (MNE-CPP's \{"orig_time", "annotations": [...]\}).
 - **read_bad_channels_file** `[fn]` in [mne](/docs/api/core/) — Read bad channel names from a plain text file (one name per line, '#' comments skipped).
 - **read_beamformer** `[fn]` in [mne](/docs/api/core/) — Reads the [`LCMV`](/docs/api/inv/lcmv) or [`DICS`](/docs/api/inv/dics) filter MNE-Python saved (filters.save, read by mne.beamformer.read_beamformer): the weights (one matrix per frequency for [`DICS`](/docs/api/inv/dics)), whitener, SSP projector, channels, the vertices of each source space, source normals, pick_ori, weight_norm, inversion, rank, max_power_ori, src_type, subject and, for [`DICS`](/docs/api/inv/dics), the frequencies of its CSD.
@@ -619,6 +623,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens raw FIFF data held in bytes that are not a file, e.g.
 - **read_raw_mef** `[fn]` in [mne](/docs/api/core/) — Opens a MEF 3.0 session, like mne.io.read_raw_mef(path, password=password, preload=False).
 - **read_raw_snirf** `[fn]` in [mne](/docs/api/core/) — Opens a SNIRF file, like mne.io.read_raw_snirf(path, preload=False).
+- **read_remembered_grant** `[fn]` in [mne](/docs/api/core/)
 - **read_scalp_vertices** `[fn]` in [mne](/docs/api/core/) — Reads the vertices of a head surface for a [`HeadToMriFit`](/docs/api/fwd/head-to-mri-fit) as MNE-Python's coregistration reads them: a FreeSurfer surface's millimetres in double precision times 1e-3, a BEM file's stored metres.
 - **read_setting** `[fn]` in [mne](/docs/api/core/)
 - **read_settings_object** `[fn]` in [mne](/docs/api/core/)
@@ -695,6 +700,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
 - **save_raw** `[fn]` in [mne](/docs/api/core/) — Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded [`Raw`](/docs/api/core/raw): the measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in single precision divided by each channel's calibration, and the annotations as raw.save writes raw.annotations.
 - **savgol_filter** `[fn]` in [mne](/docs/api/core/) — Low-passes every row with a Savitzky-Golay filter as raw.savgol_filter(h_freq): scipy.signal.savgol_filter with polyorder 5 and a window of round(sfreq / h_freq) rounded down to an even number plus one samples (mode "interp": the samples within half a window of the ends from a polynomial fitted to the first and last window).
+- **SessionGrant** `[enum]` in [mne](/docs/api/core/) — The operator's grant for this session: none yet, granted or revoked (which also suspends a remembered grant).
 - **set_annotations** `[fn]` in [mne](/docs/api/core/) — The annotations of a recording as raw.set_annotations(annotations) keeps them: those that overlap the recording (0 to n_times / sfreq s from its first sample) clipped to it.
 - **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
 - **set_eeg_reference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
@@ -834,6 +840,7 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Writes MRI fiducials, as mne.io.write_fiducials with coord_frame "mri".
 - **write_raw_fif** `[fn]` in [mne](/docs/api/core/) — Save raw data to a FIFF file, optionally with decimation and channel picking, with every annotation of the recording as raw.save writes them (mne.io.read_raw_fif crops them to the data written).
 - **write_raw_snirf** `[fn]` in [mne](/docs/api/core/) — Writes fNIRS raw data as mne_nirs.io.write_raw_snirf does (SNIRF 1.1, one data block in SI units, LengthUnit m, the optode positions of loc, the digitization points as landmarks, one stimulus per annotation description), so that mne.io.read_raw_snirf reads the same channels, positions, data and annotations.
+- **write_remembered_grant** `[fn]` in [mne](/docs/api/core/) — Remembers the grant of an application, or forgets it; the rest of the settings stays.
 - **write_setting** `[fn]` in [mne](/docs/api/core/) — Sets one key of a section and keeps everything else of the file; the file is replaced at once, so a reader never sees half of it.
 - **write_source_estimate_h5** `[fn]` in [mne](/docs/api/core/) — Writes `stc` as MNE-Python's stc.save(fname, ftype="h5") does, so that mne.read_source_estimate reads it back as the class of its kind (a vector estimate when it has three rows per vertex).
 - **write_source_morph** `[fn]` in [mne](/docs/api/core/) — Writes `morph` as MNE-Python's SourceMorph.save does, so that `mne.read_source_morph` reads it back and its apply() gives MNE-CPP's result: a surface morph as morph_mat, a volume morph as vol_morph_mat (with the grid points of its source spaces as inuse; without dipy's warps).

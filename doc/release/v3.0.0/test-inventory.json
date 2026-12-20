@@ -4974,7 +4974,9 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
+        "AgentGrant",
         "ApplicationInstance",
+        "ControlCaller",
         "ControlChange",
         "ControlClient",
         "ControlClientInfo",

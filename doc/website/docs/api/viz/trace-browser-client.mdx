@@ -67,6 +67,7 @@ return host.run(browser);
 classDiagram
     RenderSurfaceClient <|-- TraceBrowserClient
     click RenderSurfaceClient href "../../viz/render-surface-client/"
+    ToolTarget <|-- TraceBrowserClient
 ```
 
 ---
@@ -817,6 +818,99 @@ Describes what the label column shows at a point, as the tooltip of a channel.
 **Returns:**
 
 - *int* — The row of the label at `y`, or -1 outside the rows (and in butterfly mode).
+
+---
+
+### tool_unavailable(tool)
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  A tool of `trace_tool_descriptions()`.
+
+**Returns:**
+
+- *std::string* — Empty if it works now, else why not: without data none works; the Measure tool and a drawn span need the channels in rows, not in butterfly mode; editing tools need the host's callbacks.
+
+---
+
+### set_tool(tool, options)
+
+Takes the active tool: the left button and the keys Escape, Delete and Backspace work as it says; the right and the middle button, Alt + left and the wheel keep working as with Navigate.
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  The tool; one that is not a trace tool works as Navigate.
+
+- **options** : *[SettingsForm](/docs/api/viz/settings-form) **
+  Its options (`add_trace_tool_options()`); nullptr for the defaults.
+
+---
+
+### tool()
+
+**Returns:**
+
+- *const std::string &* — The active tool.
+
+---
+
+### tool_readout()
+
+**Returns:**
+
+- *std::vector&lt; ToolReadout &gt;* — What the active tool reads now: the window (Navigate, Zoom), the span (Select span), the cursors with Δt, 1/Δt, ΔA, peak-to-peak and RMS (Measure), the value under the pointer (Probe, Annotate, Event).
+
+---
+
+### apply_tool(tool, params)
+
+Does what a person does with a tool, in seconds from the first file sample: "zoom" \{t0, t1\} or \{back\}, "span" \{t0, t1, action\} or \{clear\}, "measure" \{t0, t1, channel\}, "probe" \{t, channel\}, "annotate" \{t0, t1\}, "bad" \{channel\} or \{t0, t1\}, "event" \{t\}, \{index, t\} or \{index, remove\}.
+
+**Parameters:**
+
+- **tool** : *const std::string &*
+  The tool.
+
+- **params** : *const [JSONObject](/docs/api/base/json-object) &*
+  What to do.
+
+**Returns:**
+
+- *std::expected&lt; [JSONValue](/docs/api/base/json-value), std::string &gt;* — What it did or read, else why not.
+
+---
+
+### tool_span()
+
+**Returns:**
+
+- *std::optional&lt; std::pair&lt; int, int &gt; &gt;* — The span of the Select span tool: first and last absolute sample; none without one.
+
+---
+
+### clear_tool_span()
+
+Clears the span of the Select span tool.
+
+---
+
+### measurement()
+
+**Returns:**
+
+- *std::optional&lt; TraceMeasurement &gt;* — What the Measure tool reads between its cursors; none without them.
+
+---
+
+### zoom_back()
+
+Returns to the window before the last zoom of the Zoom tool.
+
+**Returns:**
+
+- *bool* — Whether there was one.
 
 ---
 

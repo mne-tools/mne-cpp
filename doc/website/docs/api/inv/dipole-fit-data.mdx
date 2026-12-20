@@ -212,7 +212,7 @@ Refactored: setup_dipole_fit_data (dipole_fit_setup.c)
   Sphere-model origin in head coordinates (may be nullptr).
 
 - **eeg_model** : *[EEGSphereModel](/docs/api/fwd/eeg-sphere-model) **
-  EEG sphere model definition (may be nullptr).
+  EEG sphere model definition (may be nullptr); the fit data owns it, and frees it when the setup fails.
 
 - **accurate_coils** : *int*
   Use accurate coil definitions.

@@ -1,0 +1,102 @@
+---
+id: agent-grant
+title: "mne::AgentGrant"
+sidebar_label: AgentGrant
+sidebar_position: 285
+---
+
+# AgentGrant
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/agent_grant.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/agent_grant.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/agent_grant.h>`
+
+```cpp
+struct mne::AgentGrant
+```
+
+What decides whether agents may act: the policy and the consent switch, the remembered and the session grant.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
+// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+             agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+```
+
+---
+
+## Public Methods
+
+### level()
+
+**Returns:**
+
+- *AgentGrantLevel* — The level, by the precedence above.
+
+---
+
+### may_act()
+
+**Returns:**
+
+- *bool* — Whether agents may act at all (Remembered or [`Session`](/docs/api/mna/session)).
+
+---
+
+### allows(effects)
+
+**Parameters:**
+
+- **effects** : *std::uint32_t*
+  The effects of a command (`CommandEffect` bits).
+
+**Returns:**
+
+- *bool* — Whether an agent may run it: observing always unless refused; consent never; stimulation only with the session grant; everything else with either grant.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — \{"level", "agents_may_act", "remembered", "session", "refused"\}.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 399"
+// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
+// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+             agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+ok &= expect(caller.grant.allows(EffectConfigure) && !caller.grant.allows(EffectStimulate) && session.allows(EffectStimulate) && !policyRefused.allows(EffectConfigure),
+             "A remembered grant lets agents configure but not stimulate; the session grant also stimulates; a refusal allows nothing");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

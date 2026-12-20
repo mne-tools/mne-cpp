@@ -19,7 +19,7 @@ class mne::viz::TileWorkspace
 
 Shows child render-surface clients as tiles of a [`TileLayout`](/docs/api/viz/tile-layout): splits with draggable dividers, tab stacks whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
 
-Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, undock, hide, maximise and overflow menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and returns where it was (`show_tile()`). A narrow header keeps the icon and gives up the rest in order of importance: the undock button, the hide button, the maximise button (the overflow menu undocks, hides and maximises too), the title (to its first part, its short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that lists the others. The workspace composes the frames of its children with a [`SurfaceCompositor`](/docs/api/viz/surface-compositor), routes input to the tile under the pointer (or the focused tile for keys) and gives each child an [`EmbeddedSurface`](/docs/api/viz/embedded-surface). Undocking (detaching) asks the host (`Callbacks::detach_requested`) to show `detached_view()` in a window of its own; docking asks it (`Callbacks::redock_requested`) to close that window. An owner of the layout, e.g. [`WindowLayout`](/docs/api/viz/window-layout), takes both requests of the person first (`Callbacks::undock_requested`, dock_requested).
+Every tile has a header (icon, title, stream badge, status chip, its quick controls, view-kind switcher, undock, hide, maximise and overflow menu); nothing is drawn over its content. A hidden tile stays in the workspace and returns where it was (`show_tile()`). A narrow header keeps the icon and gives up the rest in order of importance: the undock button, the hide button (the overflow menu undocks and hides too), the short badge, the quick controls from the last (the overflow menu lists them), the badge, the status, the title (to its first part, its short title, the maximise button, a few letters, then the tooltip) and last the view-kind switcher, whose kinds the overflow menu then lists. A stack of more than one tile shows a tab for each, which share the room down to a shortest width; the tabs that do not fit then go into the list of a chevron, the shown one always in view. Dragging a tab shows a compass of drop targets over the view under the pointer; out of the workspace it undocks. The workspace composes the frames of its children with a [`SurfaceCompositor`](/docs/api/viz/surface-compositor), routes input to the tile under the pointer (or the focused tile for keys) and gives each child an [`EmbeddedSurface`](/docs/api/viz/embedded-surface). Undocking (detaching) asks the host (`Callbacks::detach_requested`) to show `detached_view()` in a window of its own; docking asks it (`Callbacks::redock_requested`) to close that window. An owner of the layout, e.g. [`WindowLayout`](/docs/api/viz/window-layout), takes both requests of the person first (`Callbacks::undock_requested`, dock_requested).
 
 ```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
 WorkbenchTile rawTile = tile("raw", "Raw data", "MEG 306 \xC2\xB7 EEG 60 \xC2\xB7 600 Hz", Icon::Wave, raw);
@@ -239,6 +239,65 @@ Moves a tile, as a drag would.
 **Returns:**
 
 - *bool* — Whether the layout changed.
+
+---
+
+### gather_into(id)
+
+Gathers every tile of the layout as tabs into the stack of one tile (`TileLayout::gather_into()`), e.g.
+
+"Merge all
+views into this stack" of its menu or Window › Arrange › Consolidate All to Tabs.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### tile_all(grid)
+
+Places every tile of the layout in a stack of its own (`TileLayout::tile_all()`), e.g.
+
+Window › Arrange › Tile All in Columns.
+
+**Parameters:**
+
+- **grid** : *TileGrid*
+  Columns, rows or a grid.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### cycle_focus(step)
+
+Gives the focus to the next or previous tile in tab order (depth-first, every tab of a stack in turn) and shows it, as Ctrl+Tab and Ctrl+Shift+Tab do.
+
+**Parameters:**
+
+- **step** : *int*
+  1 for the next tile, -1 for the previous one.
+
+**Returns:**
+
+- *std::string* — The tile focused now; empty without tiles.
+
+---
+
+### set_undock_available(available)
+
+**Parameters:**
+
+- **available** : *bool*
+  Whether the host shows tiles in windows of their own, so a tab dragged out of the workspace undocks; true by default.
 
 ---
 

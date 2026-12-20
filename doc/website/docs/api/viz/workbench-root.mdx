@@ -17,9 +17,9 @@ Minimal include: `#include <mne/viz/app/workbench_root.h>`
 class mne::viz::WorkbenchRoot
 ```
 
-The root client of an application window: draws its [`WorkbenchShell`](/docs/api/viz/workbench-shell) and, where the host has no native menus, opens the menu bar as one drawn menu when the brand in the top bar is clicked (every top-level menu a heading with its entries below).
+The root client of an application window: draws its [`WorkbenchShell`](/docs/api/viz/workbench-shell) and, where the host has no native menus (the SDL host on Windows, Linux and in the browser), a compact menu bar above it, in the colour of the top bar: the titles of the top-level menus, each opening its entries below it (a submenu as a heading with its entries).
 
-Remembers whether the last frame had damage, for the frame statistics.
+As on Windows and Linux it works with the keyboard: Alt pressed and released alone or F10 (`Key::Menu`, `Key::F10`) selects the first title and underlines the access keys, Alt and an access key opens that menu, Left and Right move between the titles (also with a menu open), Down, Return or Space open a menu, Escape steps back. While a menu is open the pointer over another title opens that one. Remembers whether the last frame had damage, for the frame statistics.
 
 ### Inheritance
 
@@ -70,7 +70,23 @@ classDiagram
 **Parameters:**
 
 - **drawn** : *bool*
-  Whether a click on the brand opens the drawn menu bar (hosts without native menus).
+  Whether the root draws the menu bar above the shell (hosts without native menus).
+
+---
+
+### drawn_menus()
+
+**Returns:**
+
+- *bool* — Whether the root draws the menu bar.
+
+---
+
+### shell_origin()
+
+**Returns:**
+
+- *[Point](/docs/api/viz/point)* — Where the shell lies in the root: below the drawn menu bar.
 
 ---
 
@@ -82,9 +98,26 @@ classDiagram
 
 ---
 
-### open_menu()
+### open_menu(title)
 
-Opens the drawn menu bar below the brand.
+Opens a menu of the drawn menu bar below its title.
+
+**Parameters:**
+
+- **title** : *const std::string &*
+  The menu's title, e.g. "File"; empty for the first.
+
+**Returns:**
+
+- *bool* — Whether the bar has the menu and draws it.
+
+---
+
+### refresh_menus()
+
+Reads the window's menus again for the drawn menu bar, e.g.
+
+after its commands changed.
 
 ---
 
@@ -92,7 +125,41 @@ Opens the drawn menu bar below the brand.
 
 **Returns:**
 
-- *bool* — Whether the drawn menu bar is open.
+- *bool* — Whether a menu of the drawn menu bar is open.
+
+---
+
+### active_menu()
+
+**Returns:**
+
+- *std::string* — The title of the open menu, else of the title selected with the keyboard; empty for none.
+
+---
+
+### menu_title_rect(title)
+
+**Parameters:**
+
+- **title** : *const std::string &*
+  A top-level menu, e.g. "View".
+
+**Returns:**
+
+- *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — Where its title is drawn in the menu bar; none without it.
+
+---
+
+### access_key(title)
+
+**Parameters:**
+
+- **title** : *const std::string &*
+  A top-level menu.
+
+**Returns:**
+
+- *char32_t* — Its access key (Alt and the letter open it), in upper case; 0 for none.
 
 ---
 

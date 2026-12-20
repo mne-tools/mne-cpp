@@ -272,6 +272,38 @@ Sets the rail.
 
 ---
 
+### tools()
+
+**Returns:**
+
+- *ToolRegistry &* — The tools of the palette at the top of the rail, which the owner sets (`ToolRegistry::set_tools()`). With tools the rail is the tool palette (a button per slot; right-click, a held press or its corner opens the flyout of the slot's tools; a tool's key chooses it) and a context bar under the top bar shows the active tool, its options (`ToolRegistry::options()`), what it reads from the focused view (`ToolTarget::tool_readout()`) or why it does not work there. Every view with a `ToolTarget` gets the active tool.
+
+---
+
+### tools()
+
+**Returns:**
+
+- *const ToolRegistry &* — The tools of the palette at the top of the rail, which the owner sets (`ToolRegistry::set_tools()`). With tools the rail is the tool palette (a button per slot; right-click, a held press or its corner opens the flyout of the slot's tools; a tool's key chooses it) and a context bar under the top bar shows the active tool, its options (`ToolRegistry::options()`), what it reads from the focused view (`ToolTarget::tool_readout()`) or why it does not work there. Every view with a `ToolTarget` gets the active tool.
+
+---
+
+### tool_unavailable(tile, tool)
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile; empty for the focused one.
+
+- **tool** : *const std::string &*
+  A tool; empty for the active one.
+
+**Returns:**
+
+- *std::string* — Empty if the tool works in the tile's view, else why not. The first tool, the plain pointer, works in every view.
+
+---
+
 ### set_side_panel(title, client, animate)
 
 Shows or hides the side panel; while the person keeps it collapsed (`set_side_collapsed()`) a new panel waits collapsed.
@@ -497,6 +529,27 @@ Sets the status bar.
 
 ---
 
+### set_frame_status(items)
+
+Sets the fields the frame keeps in the status bar beside the application's (`set_status()`), e.g.
+
+whether agents may act; they stand on the right.
+
+**Parameters:**
+
+- **items** : *std::vector&lt; [StatusItem](/docs/api/viz/status-item) &gt;*
+  The fields.
+
+---
+
+### status_items()
+
+**Returns:**
+
+- *std::vector&lt; [StatusItem](/docs/api/viz/status-item) &gt;* — The fields of the status bar: the application's, then the frame's.
+
+---
+
 ### show_toast(toast)
 
 Shows a toast; one with the id of a shown toast replaces it.
@@ -623,6 +676,19 @@ Runs a command as a click on its control would: chrome commands (palette, inspec
 
 - **command** : *const std::string &*
   The command id.
+
+---
+
+### handles(command)
+
+**Parameters:**
+
+- **command** : *std::string_view*
+  A command id.
+
+**Returns:**
+
+- *bool* — Whether the shell handles it itself (palette, layout popover, inspector, side panel, toasts, dialogs, alerts, its rail entries); the application handles the others.
 
 ---
 

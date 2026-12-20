@@ -133,6 +133,14 @@ Sets the arrangement of every tile the steps hide some of; the workspace is chan
 
 ---
 
+### base()
+
+**Returns:**
+
+- *const std::optional&lt; [TileLayout](/docs/api/viz/tile-layout) &gt; &* — The base layout; none if none was set.
+
+---
+
 ### enter(step)
 
 Shows a step: the person's layout of it, else its declaration on the base layout, and its side panel as the person left it.
@@ -298,9 +306,85 @@ Opens or collapses the side panel of the current step.
 
 ---
 
+### consolidate(tile)
+
+Gathers every tile of the layout as tabs into one stack (`TileWorkspace::gather_into()`); undoable.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile of that stack; empty for the focused tile's.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### tile_all(grid)
+
+Places every tile of the layout in a stack of its own in columns, rows or a grid (`TileWorkspace::tile_all()`); undoable.
+
+**Parameters:**
+
+- **grid** : *TileGrid*
+  How.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### move(tile, target, side, index)
+
+Moves a tile beside or onto another as dragging its tab does (`TileWorkspace::move_tile()`); undoable.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+- **target** : *const std::string &*
+  The tile it goes beside or behind.
+
+- **side** : *DockSide*
+  Where.
+
+- **index** : *int*
+  For `DockSide::Center` the tab position, -1 for the end.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### float_all()
+
+Undocks every tile of the layout into a window of its own; one undoable change.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The tiles undocked; none without a host.
+
+---
+
+### dock_all()
+
+Docks every undocked tile where it was; one undoable change.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The tiles docked.
+
+---
+
 ### handle_command(command)
 
-Takes a command of the shell: "arrange.reset" resets the step; the other "arrange.*" commands (also those of the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*", which the shell carried out, are remembered.
+Takes a command of the shell: "arrange.reset" resets the step; "arrange.tabs" (`consolidate()`), "arrange.columns", "arrange.rows", "arrange.grid" (`tile_all()`), "arrange.float_all", "arrange.dock_all", "arrange.next" and "arrange.previous" (`TileWorkspace::cycle_focus()`) arrange the tiles; the other "arrange.*" commands (also those of the panel toggles and their shortcuts), "side.close", "inspector.close" and "rail.*", which the shell carried out, are remembered.
+
+What the person arranges with the workspace's controls (a tab dragged, a divider moved, a stack merged in a tile's menu) is undoable too.
 
 **Parameters:**
 

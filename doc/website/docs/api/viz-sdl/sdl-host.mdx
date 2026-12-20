@@ -114,13 +114,15 @@ Closes the window and shuts SDL down.
 
 **Returns:**
 
-- *bool* — false: the application draws its menu itself (e.g. [`WorkbenchShell`](/docs/api/viz/workbench-shell)'s application menu).
+- *bool* — Whether the menus are shown natively: on macOS, in its menu bar; elsewhere SDL has none and the application draws its menu bar itself ([`WorkbenchRoot`](/docs/api/viz/workbench-root)).
 
 ---
 
 ### set_menus(menus)
 
-Ignores the menus: SDL has no native menu bar.
+Shows the menus in the menu bar of macOS, arranged as Apple's guidelines expect them: the application menu (About, Settings…, Services, Hide, Hide Others, Show All, Quit), Edit with the application's Undo and Redo and the text fields' Cut, Copy, Paste and Select All, the application's menus, Window (Minimize, Zoom, the application's entries, Bring All to Front, the windows) and Help with the search field of macOS.
+
+Shortcuts become key equivalents (Ctrl is ⌘), check marks and enabled states follow every call. A chosen entry runs its command on the thread of `run()`, before the next frame. Elsewhere the menus are ignored.
 
 **Parameters:**
 

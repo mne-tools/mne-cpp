@@ -94,6 +94,23 @@ Makes the frame of `application` and registers it there (`Application::frame()`)
 
 ---
 
+### set_examples_of_tiles()
+
+Makes the examples of the commands that name a tile or a layout (ui.inspect, ui.screenshot, ui.tiles.
+
+*, view.focus, view.maximise, view.layout) name the application's first tile and the layout of its tiles, so that every example of the registry works in the application. `start()` calls it once the application added its tiles, and the export of the registry (registry-json) after the application's setup.
+
+---
+
+### set_example_tile(tile)
+
+**Parameters:**
+
+- **tile** : *std::string*
+  The tile the examples of the commands that name a tile name: one that every step of the application shows (e.g. MNE Analyze's "brain"); empty: the first tile.
+
+---
+
 ### add_view(tile, target, side)
 
 Adds a view of the application as a tile; without a base layout of the application's steps (`WindowLayout::set_base()`) the layout of the tiles when the frame starts is what ui.layout.reset restores.
@@ -141,12 +158,15 @@ Shows a short message in the window.
 
 ---
 
-### set_drop_handler(handler)
+### set_drop_handler(handler, example)
 
 **Parameters:**
 
 - **handler** : *std::function&lt; void(const std::vector&lt; std::filesystem::path &gt; &files)&gt;*
   Opens the files the user drops on the window (or ui.drop drops), e.g. with the application's command that opens a file; empty: the window takes no drops.
+
+- **example** : *const std::string &*
+  A file the window opens when it is dropped, e.g. "sample_audvis_raw.fif": the example of ui.drop in the registry; empty keeps the example.
 
 ---
 
@@ -243,6 +263,31 @@ Reads the registry again: palette, menus and shortcuts.
 
 ---
 
+### set_menu_layout(menu, entries)
+
+Orders the application's entries of a menu (`CommandModel::set_menu_layout()`): they come where the frame's layout of the menu has its "*", before the frame's own entries, e.g.
+
+File: the application's entries, then Open [Session](/docs/api/mna/session)…, Save [`Session`](/docs/api/mna/session), then Quit; Edit: Undo and Redo, then the application's; Help: the application's, then Check for Updates, Agents and About. Entries listed nowhere come after the listed ones.
+
+**Parameters:**
+
+- **menu** : *const std::string &*
+  The menu's path, e.g. "File" or "View".
+
+- **entries** : *std::vector&lt; std::string &gt;*
+  [`Command`](/docs/api/viz/command) ids and submenu labels in their order; "-" is a separator.
+
+---
+
+### set_menu_order(order)
+
+**Parameters:**
+
+- **order** : *std::vector&lt; std::string &gt;*
+  The top-level menus in their order (`CommandModel::set_menu_order()`), e.g. the steps of a workflow.
+
+---
+
 ### endpoint()
 
 **Returns:**
@@ -312,6 +357,14 @@ Shows the current step's tiles as the application declared them (`WindowLayout::
 
 ---
 
+### shell_origin()
+
+**Returns:**
+
+- *[Point](/docs/api/viz/point)* — Where the shell lies in `root()`: below the drawn menu bar.
+
+---
+
 ### workspace()
 
 **Returns:**
@@ -374,6 +427,10 @@ Runs a command as the user would by a menu, the palette or a shortcut.
 
 - **command** : *const std::string &*
   The command id.
+
+**Returns:**
+
+- *bool* — Whether the window knows the command (it ran it, asked for what it needs, or said it does not apply now); ui.invoke refuses one it does not know.
 
 ---
 

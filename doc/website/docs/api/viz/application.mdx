@@ -379,6 +379,8 @@ Waits for a job to end, off the application's thread (whose updates end it); on 
 
 Cancels a running job: its work is asked to end, and its result is not applied.
 
+Work that ends what it did before it hears of the cancel makes the job done, with its result applied: what the work did is in place.
+
 **Parameters:**
 
 - **id** : *std::string_view*

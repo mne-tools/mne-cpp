@@ -51,12 +51,12 @@ The documented classes this example uses most:
 |---|---|
 | [`JSONObject`](../../api/base/json-object.mdx) | Base |
 | [`JSONDocument`](../../api/base/json-document.mdx) | Base |
+| [`AgentGrant`](../../api/engine/agent-grant.mdx) | Engine |
 | [`CommandError`](../../api/engine/command-error.mdx) | Engine |
 | [`EvokedStream`](../../api/engine/evoked-stream.mdx) | Engine |
 | [`ParameterCommit`](../../api/engine/parameter-commit.mdx) | Engine |
 | [`AcquisitionDevice`](../../api/acq/acquisition-device.mdx) | Acquisition |
 | [`BlockView`](../../api/engine/block-view.mdx) | Engine |
-| [`Color`](../../api/viz/color.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -65,11 +65,13 @@ The documented classes this example uses most:
 - [JSONDocument](../../api/base/json-document.mdx)
 - [JSONObject](../../api/base/json-object.mdx)
 - [LatestValue](../../api/base/latest-value.mdx)
+- [AgentGrant](../../api/engine/agent-grant.mdx)
 - [ApplicationInstance](../../api/engine/application-instance.mdx)
 - [BlockView](../../api/engine/block-view.mdx)
 - [CommandEntry](../../api/engine/command-entry.mdx)
 - [CommandError](../../api/engine/command-error.mdx)
 - [CommandRegistry](../../api/engine/command-registry.mdx)
+- [ControlCaller](../../api/engine/control-caller.mdx)
 - [ControlChange](../../api/engine/control-change.mdx)
 - [ControlClientInfo](../../api/engine/control-client-info.mdx)
 - [ControlClient](../../api/engine/control-client.mdx)
@@ -498,6 +500,19 @@ int main(int argc, char* argv[])
     if (channel) {
         (*channel)->stop();
     }
+
+    //! [engine_live_agent_grant]
+    // What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
+    // remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+    AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+    AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+    AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+    const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+    std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+                 agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+    //! [engine_live_agent_grant]
+    ok &= expect(caller.grant.allows(EffectConfigure) && !caller.grant.allows(EffectStimulate) && session.allows(EffectStimulate) && !policyRefused.allows(EffectConfigure),
+                 "A remembered grant lets agents configure but not stimulate; the session grant also stimulates; a refusal allows nothing");
 
     //! [engine_live_recording]
     // RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients

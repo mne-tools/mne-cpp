@@ -745,7 +745,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/update-schedule',
         'api/engine/launcher-background-settings',
         'api/engine/launcher-background-state',
-        'api/engine/launcher-background-control'
+        'api/engine/launcher-background-control',
+        'api/engine/control-caller',
+        'api/engine/agent-grant'
       ],
     },
     {

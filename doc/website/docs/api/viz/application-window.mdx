@@ -77,6 +77,14 @@ classDiagram
 
 ---
 
+### shell_origin()
+
+**Returns:**
+
+- *[Point](/docs/api/viz/point)* — Where the shell lies in `root()`: below a drawn menu bar, else at the origin.
+
+---
+
 ### workspace()
 
 **Returns:**
@@ -139,6 +147,10 @@ Runs a command as the user would by a menu, the palette or a shortcut.
 
 - **command** : *const std::string &*
   The command id.
+
+**Returns:**
+
+- *bool* — Whether the window knows the command (it ran it, asked for what it needs, or said it does not apply now); ui.invoke refuses one it does not know.
 
 ---
 
