@@ -63,7 +63,7 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& frame_menu_
     static const std::vector<std::pair<std::string, std::vector<std::string>>> kLayouts{
         {"File", {"*", "-", "app.open", "app.save", "-", "app.quit"}},
         {"Edit", {"edit.undo", "edit.redo", "-", "*"}},
-        {"View", {"*", "-", "ui.sidebar.toggle", "ui.inspector.toggle", "Tiles", "-", "view.palette", "view.theme"}},
+        {"View", {"*", "-", "Tools", "-", "ui.sidebar.toggle", "ui.inspector.toggle", "Tiles", "-", "view.palette", "view.theme"}},
         {"Window", {"ui.layout.next", "ui.layout.previous", "-", "Arrange", "-", "*", "-", "ui.layout.reset"}},
         {"Window/Arrange", {"ui.layout.tabs", "-", "ui.layout.columns", "ui.layout.rows", "ui.layout.grid", "-", "ui.layout.float", "ui.layout.dock"}},
         {"Help", {"*", "-", "app.update.check", "Agents", "-", "app.about"}},

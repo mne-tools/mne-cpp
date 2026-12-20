@@ -121,6 +121,12 @@ public:
         return m_browser;
     }
 
+    /** @return The traces, which the tools of the window's palette work on. @since 3.0.0 */
+    [[nodiscard]] viz::TraceBrowserClient& traces() noexcept
+    {
+        return m_browser.client();
+    }
+
     std::string kind() const override;
     JSONObject inspect() const override;
     void attach(viz::RenderSurface* surface) override;

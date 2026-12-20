@@ -619,6 +619,8 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         QuickControl window = quick("window", QuickControl::Kind::Stepper, "Window");
         window.value = std::format("{:.0f} s", traces->window());
         tile.quick_controls = {scale, window};
+        // The tools of the palette that read live traces: Probe while they run, the others on frozen ones
+        tile.tools = &traces->traces();
         for (const JSONValue& node : m_setup["graph"]["nodes"].to_array()) {
             if (node["op_type"].to_string() == "filter_stream") {
                 const JSONObject& a = node["attributes"].to_object();
@@ -822,6 +824,8 @@ void ScanWindow::on_view_kind(const std::string& tile, int kind)
         replacement->set_text_metrics(m_metrics.get());
         WorkbenchTile updated = *m_workspace.tile(tile);
         updated.client = replacement.get();
+        auto* traces = dynamic_cast<ScanTraceView*>(replacement.get());
+        updated.tools = traces != nullptr ? &traces->traces() : nullptr;
         updated.view_kind = kind;
         if (kind == 1) {
             updated.quick_controls.clear();
@@ -1104,6 +1108,7 @@ void ScanWindow::open_review()
     tile.badge = std::format("{} \xC2\xB7 {:.0f} s", std::filesystem::path(m_reviewFile).filename().string(), static_cast<double>(available) / raw->info.sfreq);
     tile.icon = Icon::Eye;
     tile.client = m_reviewBrowser.get();
+    tile.tools = m_reviewBrowser.get();
     tile.closable = false;
     m_workspace.add_tile(tile);
     // The results of the session next to it

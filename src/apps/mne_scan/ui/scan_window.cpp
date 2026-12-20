@@ -228,6 +228,10 @@ ScanWindow::ScanWindow(Options options)
     m_workspace.set_empty_text("No views open", "Add a view from the palette (Ctrl+K) or choose a layout in the View menu.");
 
     m_shell.set_identity("MNE Scan", "", "");
+    // The tools of the traces that read them; Scan edits nothing in a recording, so neither Annotate nor Event. M
+    // stays the marker key: Measure is chosen in the palette
+    m_shell.tools().set_tools(trace_tool_descriptions(false, false));
+    add_trace_tool_options(m_shell.tools(), TraceSpanActions{false, false, false, false});
     m_shell.set_rail({RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
                       RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
                       RailEntry{"help", Icon::Help, "Help", 0, true},
@@ -763,6 +767,10 @@ bool ScanWindow::trigger(const std::string& command)
 
 void ScanWindow::on_command(const std::string& command)
 {
+    // A tool of the palette, which the shell chose
+    if (command.starts_with("tool.")) {
+        return;
+    }
     // The layout popover, the side panel and the inspector: kept per step
     if (m_windowLayout.handle_command(command) || command == "side.close" || command == "inspector.close") {
         return;
@@ -1557,6 +1565,10 @@ void ScanWindow::build_window_commands()
         const RecentSetup described = scan_describe_setup(example.string());
         commands.push_back(command("example." + example.stem().string(), "Open example: " + described.title, "Examples", "", described.subtitle, Icon::Folder,
                                    "File/Examples/" + described.title));
+    }
+    // The tools of the palette, as in the other applications
+    for (const ToolDescription& tool : m_shell.tools().tools()) {
+        commands.push_back(command("tool." + tool.id, tool.label, "Tools", "", tool.help, tool.icon, "View/Tools/" + tool.label));
     }
     m_commands.set_window_commands(std::move(commands));
 }
