@@ -117,7 +117,7 @@ FakeComponent tools(const std::string& version)
                          .suite = true};
 }
 
-/** An application whose program is this test (opened by the test, it ends at once: kChildVariable). */
+/** An application whose program is @p program (program_bytes(): opened by the test, it ends at once). */
 FakeComponent app_component(const std::string& id, const std::string& version, const std::string& program)
 {
     return FakeComponent{.id = id,
@@ -128,13 +128,22 @@ FakeComponent app_component(const std::string& id, const std::string& version, c
                          .executables = {"test_launcher_window"}};
 }
 
+/**
+ * @return The program of an application component: on Windows this test (kChildVariable ends it at once), elsewhere
+ *         a script that ends at once, so that no copy of an executable is launched from a temporary folder (endpoint
+ *         security scanners scan each such launch in full).
+ */
 std::string program_bytes()
 {
+#if defined(_WIN32)
     return read_file_bytes(self())
         .transform([](const std::vector<std::byte>& bytes) {
             return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes
         })
         .value_or(std::string());
+#else
+    return "#!/bin/sh\nexit 0\n";
+#endif
 }
 
 /** The environment of a test: everything in @p root, the catalog of @p manifest trusted by @p seed. */
