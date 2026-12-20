@@ -41,6 +41,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <functional>
 #include <map>
 #include <memory>
@@ -50,6 +51,7 @@
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -295,25 +297,33 @@ private:
  */
 struct Contract
 {
-    std::string application;                                                /**< The application, e.g. mne_browse. */
-    std::string executable;                                                 /**< Its program, e.g. mne_launcher_gui. */
-    std::string tool;                                                       /**< Its tool of mne_mcp, e.g. mne_app_browse. */
-    std::string state;                                                      /**< The command whose result is its state, e.g. browse.info. */
-    std::vector<std::string> ignored;                                       /**< Keys of the state that change on their own. */
-    std::vector<std::string> data;                                          /**< Files under resources/data the examples need; without them the test skips. */
-    std::map<std::string, std::string> files;                               /**< The files the examples name, by name in the working folder, from resources/data. */
-    std::map<std::string, std::string> texts;                               /**< Text files the examples name, by name in the working folder, with their content. */
-    std::vector<std::string> first;                                         /**< Commands that run first, in this order: what the other examples assume. */
-    std::vector<std::string> last;                                          /**< Commands that run last, in this order (closing). */
-    std::map<std::string, std::string> failing;                             /**< Commands whose examples give a structured error here, with the reason. */
-    std::map<std::string, std::string> skipped;                             /**< Commands not run, with the reason (they end the application). */
-    std::vector<std::pair<std::string, JSONObject>> setup;                  /**< Commands with parameters that prepare the state before the checks (no examples). */
-    std::set<std::string> complete;                                         /**< Jobs that run to their end after the check of cancelling them: later examples need what they make. */
-    std::string effectful;                                                  /**< A command that changes the state, for the consent check. */
-    JSONObject effectful_params;                                            /**< Its parameters. */
-    std::vector<std::pair<std::string, std::string>> environment;           /**< Environment of mne_mcp and the applications; ${work} is the working folder. */
-    std::string folder;                                                     /**< The folder in the working folder where the applications start; empty for the working folder. */
-    std::function<bool(const std::filesystem::path&, JSONObject&)> prepare; /**< Writes what the examples need into the working folder and adds to the policy; none if nothing. */
+    std::string application;                                                       /**< The application, e.g. mne_browse. */
+    std::string executable;                                                        /**< Its program, e.g. mne_launcher_gui. */
+    std::string tool;                                                              /**< Its tool of mne_mcp, e.g. mne_app_browse. */
+    std::string state;                                                             /**< The command whose result is its state, e.g. browse.info. */
+    std::vector<std::string> ignored;                                              /**< Keys of the state that change on their own. */
+    std::vector<std::string> data;                                                 /**< Files under resources/data the examples need; without them the test skips. */
+    std::map<std::string, std::string> files;                                      /**< The files the examples name, by name in the working folder, from resources/data. */
+    std::map<std::string, std::string> texts;                                      /**< Text files the examples name, by name in the working folder, with their content. */
+    std::vector<std::string> first;                                                /**< Commands that run first, in this order: what the other examples assume. */
+    std::vector<std::string> last;                                                 /**< Commands that run last, in this order (closing). */
+    std::map<std::string, std::string> failing;                                    /**< Commands whose examples give a structured error here, with the reason. */
+    std::map<std::string, std::string> skipped;                                    /**< Commands not run, with the reason (they end the application). */
+    std::vector<std::pair<std::string, JSONObject>> setup;                         /**< Commands with parameters that prepare the state before the checks (no examples). */
+    std::set<std::string> complete;                                                /**< Jobs that run to their end after the check of cancelling them: later examples need what they make. */
+    std::string effectful;                                                         /**< A command that changes the state, for the consent check. */
+    JSONObject effectful_params;                                                   /**< Its parameters. */
+    std::vector<std::pair<std::string, std::string>> environment;                  /**< Environment of mne_mcp and the applications; ${work} is the working folder. */
+    std::string folder;                                                            /**< The folder in the working folder where the applications start; empty for the working folder. */
+    std::function<bool(const std::filesystem::path&, JSONObject&)> prepare;        /**< Writes what the examples need into the working folder and adds to the policy; none if nothing. */
+    bool consolidated = false;                                                     /**< Served by mne_command (action "run") of mne_mcp instead of a tool of its own: MNE Scan. */
+    std::vector<std::string> registry_arguments{"--registry-json"};                /**< How the program exports its registry; ${work} is the working folder. */
+    std::string registry_file;                                                     /**< The file it exports it to, relative to the working folder; empty for its standard output. */
+    std::vector<std::string> user{"--headless", "--control"};                      /**< How the user's instance of the consent check starts. */
+    std::string grant = "app.grant_agents";                                        /**< The command with which the user grants agents to act, which agents may not run; empty if there is none. */
+    std::vector<std::string> service;                                              /**< How the instance of the checks starts (the operator's acquisition service); empty: mne_mcp starts it. */
+    std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (hardware in MNE Scan). */
+    std::map<std::string, std::vector<std::pair<std::string, JSONObject>>> before; /**< Commands with parameters run before the checks of a command: what its examples need then. */
 };
 
 /** @return @p value without what @p ignored names: keys anywhere, or JSON pointers ("/view/time"), recursively. */
@@ -445,11 +455,7 @@ public:
         }
         set_environment("MNE_CPP_POLICY", utf8_from_path(policy));
         for (const auto& [name, value] : m_contract.environment) {
-            std::string expanded = value;
-            if (const std::size_t at = expanded.find("${work}"); at != std::string::npos) {
-                expanded.replace(at, 7, utf8_from_path(m_work.path()));
-            }
-            set_environment(name, expanded);
+            set_environment(name, expanded(value));
         }
         if (!read_registry()) {
             return;
@@ -499,6 +505,15 @@ private:
         return true;
     }
 
+    /** @return @p text with ${work} replaced by the working folder. */
+    std::string expanded(std::string text) const
+    {
+        if (const std::size_t at = text.find("${work}"); at != std::string::npos) {
+            text.replace(at, 7, utf8_from_path(m_work.path()));
+        }
+        return text;
+    }
+
     /** Ends what still runs in the test's settings folder once mne_mcp has ended (it ends what it started). */
     void end_the_rest()
     {
@@ -531,9 +546,17 @@ private:
     {
         ProcessOptions exporting = options();
         exporting.timeout = 120s;
-        const std::vector<std::string> arguments{"--registry-json"};
+        std::vector<std::string> arguments;
+        for (const std::string& argument : m_contract.registry_arguments) {
+            arguments.push_back(expanded(argument));
+        }
         const ProcessResult exported = run_process(program(m_contract.executable), arguments, exporting);
-        const JSONDocument document = JSONDocument::from_json(exported.std_out);
+        std::string text = exported.std_out;
+        if (!m_contract.registry_file.empty()) {
+            std::ifstream in(m_work.path() / m_contract.registry_file, std::ios::binary);
+            text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        }
+        const JSONDocument document = JSONDocument::from_json(text);
         if (!document.is_object()) {
             fail(std::format("{} --registry-json gives no registry: {}", m_contract.executable, shortened(exported.std_err)));
             return false;
@@ -564,19 +587,21 @@ private:
         const std::string description = (*tool)["description"].to_std_string();
         for (const auto& [id, entry] : m_registry) {
             const bool hasParameters = !entry["params"]["properties"].to_object(JSONObject()).empty();
-            // Listed, with its description and the JSON schema of its parameters
-            if (!listed.contains(JSONValue(id))) {
+            // Listed, with its description and the JSON schema of its parameters (mne_command describes them, once the
+            // application runs: check_described())
+            if (!m_contract.consolidated && !listed.contains(JSONValue(id))) {
                 fail(std::format("{}: the tool {} does not list it", id, m_contract.tool));
             }
             if (entry["description"].to_string().empty()) {
                 fail(std::format("{}: no description", id));
-            } else if (description.find(std::format("[{};", id)) == std::string::npos && description.find(std::format("- {}", id)) == std::string::npos) {
+            } else if (!m_contract.consolidated && description.find(std::format("[{};", id)) == std::string::npos &&
+                       description.find(std::format("- {}", id)) == std::string::npos) {
                 fail(std::format("{}: the tool's description does not describe it", id));
             }
             if (entry["params"]["type"].to_string() != "object") {
                 fail(std::format("{}: its parameters are no JSON schema of an object", id));
             }
-            if (hasParameters && !typed.contains(id)) {
+            if (!m_contract.consolidated && hasParameters && !typed.contains(id)) {
                 fail(std::format("{}: the tool gives no schema of its parameters", id));
             }
             // With parameters, an example of them
@@ -591,7 +616,11 @@ private:
     /** @return The outcome of a command of the application. */
     Outcome call(Gateway& gateway, const std::string& command, const JSONObject& params = {})
     {
-        return gateway.call_tool(m_contract.tool, JSONObject{{"command", command}, {"params", params}, {"detail", "full"}});
+        JSONObject arguments{{"command", command}, {"params", params}, {"detail", "full"}};
+        if (m_contract.consolidated) {
+            arguments.insert("action", "run");
+        }
+        return gateway.call_tool(m_contract.tool, arguments);
     }
 
     /** @return The state of the application without what changes on its own, and the length of its undo history; none if it cannot be read. */
@@ -612,7 +641,7 @@ private:
     /** Agents observe the user's instance until the user grants them to act, and cannot grant it themselves. */
     void check_consent()
     {
-        mne::test::ChildProcess user(program(m_contract.executable), {"--headless", "--control"}, options());
+        mne::test::ChildProcess user(program(m_contract.executable), m_contract.user, options());
         if (!user.wait_for_started(10s)) {
             fail("consent: the user's instance does not start");
             return;
@@ -640,9 +669,11 @@ private:
                 fail(std::format("consent: {} in the user's instance gives {} '{}', expected forbidden until the user grants agents to act", m_contract.effectful,
                                  refused.ok ? "a result" : refused.code, refused.message));
             }
-            const Outcome granted = call(gateway, "app.grant_agents");
-            if (granted.ok || granted.code != "forbidden") {
-                fail(std::format("consent: an agent granted itself to act ({})", granted.ok ? "a result" : granted.code));
+            if (!m_contract.grant.empty()) {
+                const Outcome granted = call(gateway, m_contract.grant);
+                if (granted.ok || granted.code != "forbidden") {
+                    fail(std::format("consent: an agent granted itself to act ({})", granted.ok ? "a result" : granted.code));
+                }
             }
             if (state(gateway) != before) {
                 fail("consent: what agents were refused changed the state");
@@ -687,11 +718,27 @@ private:
                 fail(std::format("{} of the contract's order is no command of {}", id, m_contract.application));
             }
         }
+        // The operator's service, which agents may act in (MNE Scan): mne_mcp would start one where they observe only
+        std::unique_ptr<mne::test::ChildProcess> service;
+        if (!m_contract.service.empty()) {
+            service = std::make_unique<mne::test::ChildProcess>(program(m_contract.executable), m_contract.service, options());
+            const std::int64_t pid = service->wait_for_started(10s) ? service->process_id() : 0;
+            if (pid == 0 ||
+                !eventually([&] { return std::ranges::any_of(find_instances(), [&](const ApplicationInstance& found) { return found.pid == pid; }); }, 60s)) {
+                fail("the service does not start or opens no control channel");
+                service->kill();
+                return;
+            }
+        }
         Gateway gateway;
         if (!gateway.start(gateway_arguments(), options())) {
             fail("mne_mcp does not start");
             return;
         }
+        if (m_contract.consolidated) {
+            check_described(gateway);
+        }
+        check_refused(gateway);
         for (const auto& [id, params] : m_contract.setup) {
             if (const Outcome prepared = call(gateway, id, params); !prepared.ok) {
                 fail(std::format("the setup {} {} gives {} '{}'", id, text_of(params), prepared.code, prepared.message));
@@ -706,6 +753,44 @@ private:
             check_command(gateway, id, m_registry.at(id));
         }
         static_cast<void>(gateway.finish());
+        if (service) {
+            static_cast<void>(terminate_process(service->process_id()));
+            if (!service->wait_for_finished(20s)) {
+                service->kill();
+            }
+        }
+    }
+
+    /** mne_command describes every command of a consolidated application with its description, schema and examples. */
+    void check_described(Gateway& gateway)
+    {
+        for (const auto& [id, entry] : m_registry) {
+            const Outcome described = gateway.call_tool(m_contract.tool, JSONObject{{"action", "describe"}, {"command", id}});
+            const JSONObject got = described.result["entry"].is_object() ? described.result["entry"].to_object() : described.result.to_object(JSONObject());
+            if (!described.ok) {
+                fail(std::format("{}: {} does not describe it ({} '{}')", id, m_contract.tool, described.code, described.message));
+            } else if (got["description"].to_string() != entry["description"].to_string() || got["params"] != entry["params"]) {
+                fail(std::format("{}: {} describes it otherwise than the registry ({})", id, m_contract.tool, shortened(text_of(described.result))));
+            }
+        }
+    }
+
+    /** What is refused whatever the consent (hardware in MNE Scan): the stated error with a hint, and nothing changes. */
+    void check_refused(Gateway& gateway)
+    {
+        for (const auto& [id, params, code] : m_contract.refused) {
+            const std::optional<JSONValue> before = state(gateway);
+            const Outcome refused = call(gateway, id, params);
+            if (refused.ok || refused.code != code || refused.hint.empty()) {
+                fail(std::format("{} {}: gives {} '{}' ('{}'), expected the error {} with a hint", id, text_of(params), refused.ok ? "a result" : refused.code,
+                                 refused.message, refused.hint, code));
+            } else {
+                ++m_refused;
+            }
+            if (state(gateway) != before) {
+                fail(std::format("{} {}: refused, it changed the state", id, text_of(params)));
+            }
+        }
     }
 
     /** @return The parameter sets of @p entry that must be refused: an unknown parameter, one of the wrong type, none of the required, a file to open that is not there. */
@@ -743,6 +828,13 @@ private:
     void check_command(Gateway& gateway, const std::string& id, const JSONObject& entry)
     {
         ++m_run;
+        if (const auto prepared = m_contract.before.find(id); prepared != m_contract.before.end()) {
+            for (const auto& [command, params] : prepared->second) {
+                if (const Outcome ran = call(gateway, command, params); !ran.ok) {
+                    fail(std::format("{} {} before {} gives {} '{}'", command, text_of(params), id, ran.code, ran.message));
+                }
+            }
+        }
         // Invalid parameters: a structured error with a hint, and nothing changes
         for (const auto& [what, params] : invalid_sets(entry)) {
             const std::optional<JSONValue> before = state(gateway);
@@ -1101,6 +1193,53 @@ Contract digitize_contract()
     return c;
 }
 
+/**
+ * @return The contract of MNE Scan: its acquisition service started as its operator would, agents acting on simulated
+ *         devices and file replays only (--grant-agents); every command through mne_command of mne_mcp.
+ */
+Contract scan_contract()
+{
+    Contract c;
+    c.application = "mne_scan";
+    c.executable = "mne_scan";
+    c.tool = "mne_command";
+    c.consolidated = true;
+    c.state = "scan.status";
+    c.registry_arguments = {"--headless", "--window", "--registry-json", "${work}/registry.json"};
+    c.registry_file = "registry.json";
+    c.user = {"--headless", "--control"};
+    c.grant = {};
+    c.service = {"--headless", "--control", "--grant-agents", "--window"};
+    const std::string sample = "MNE-sample-data/";
+    c.data = {sample + "MEG/sample/sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw-trans.fif", sample + "subjects/sample/bem/sample-head.fif"};
+    c.files = {{"sample_audvis_raw.fif", sample + "MEG/sample/sample_audvis_raw.fif"},
+               {"sample_audvis_raw-trans.fif", sample + "MEG/sample/sample_audvis_raw-trans.fif"},
+               {"sample-head.fif", sample + "subjects/sample/bem/sample-head.fif"},
+               {"resources/mne_scan/setups/mna_scan_auditory.mna", "../mne_scan/setups/mna_scan_auditory.mna"}};
+    // Hardware is refused for the service's whole life, whatever an agent may do
+    c.refused = {{"device.open", JSONObject{{"name", "amplifier"}, {"uri", "brainflow://cyton?serial_port=/dev/ttyUSB0"}}, "simulation_only"},
+                 {"digitize.connect", JSONObject{{"device", "polhemus:///dev/cu.usbserial-1"}}, "simulation_only"}};
+    // The simulated digitizer with points taken and saved; the auditory setup loaded and started, recorded and stopped
+    // What changes on its own while the setup runs
+    c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples"};
+    // The simulated digitizer with points taken and saved; devices opened and closed while nothing runs; the auditory
+    // setup loaded, saved, started and recorded; the rest while it runs, the window in its Record step; stopped at the end
+    c.first = {"digitize.connect", "digitize.montage", "digitize.hpi_coils", "digitize.take", "digitize.save", "digitize.save_bids", "digitize.verify", "digitize.skip",
+               "device.open", "device.impedances", "device.list", "device.close", "setup.list", "setup.load", "setup.save", "scan.start", "recording.start",
+               "marker.add", "recording.pause", "recording.resume", "observe.result"};
+    c.before = {{"ui.commands", {{"ui.invoke", JSONObject{{"command", "step.record"}}}}}};
+    c.last = {"digitize.remove", "digitize.clear", "digitize.disconnect", "recording.stop", "scan.stop"};
+    c.skipped = {{"scan.quit", "ends the service; the contract ends it itself"}};
+    c.failing = {{"digitize.connect", "its second example is a Polhemus Fastrak on a serial port: hardware, which the service refuses (simulation_only)"},
+                 {"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
+                 {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"},
+                 {"ui.drop", "MNE Scan takes no dropped files; the error tells to load a setup (setup.load)"},
+                 {"ui.sidebar.toggle", "the Record step shows no side panel; MNE Browse and MNE Analyze toggle theirs"},
+                 {"stream.source_space", "its example names the inverse node of scan_sample_inverse.mna; the auditory setup the contract runs has none"}};
+    c.effectful = "scan.start";
+    return c;
+}
+
 /** @return The components of a channel of MNE Launcher at @p version; MNE Analyze's program is this test, which ends at once. */
 std::vector<mne::test::FakeComponent> launcher_components(const std::string& version, const std::string& program)
 {
@@ -1189,6 +1328,7 @@ public:
     void digitize();
     void inspect();
     void launcher();
+    void scan();
 
 private:
     static void check(Contract contract);
@@ -1251,6 +1391,13 @@ void TestMcpContract::launcher()
 }
 
 //=============================================================================================================
+
+void TestMcpContract::scan()
+{
+    check(scan_contract());
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
@@ -1263,5 +1410,5 @@ int main(int argc, char* argv[])
     mne::test::let_children_find_the_libraries();
     using MneTestSuite = TestMcpContract;
     return mne::test::run<TestMcpContract>("TestMcpContract",
-                                           {MNE_TEST(analyze), MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize), MNE_TEST(inspect), MNE_TEST(launcher)}, argc, argv);
+                                           {MNE_TEST(analyze), MNE_TEST(anonymize), MNE_TEST(browse), MNE_TEST(digitize), MNE_TEST(inspect), MNE_TEST(launcher), MNE_TEST(scan)}, argc, argv);
 }

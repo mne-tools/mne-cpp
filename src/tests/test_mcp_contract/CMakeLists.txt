@@ -49,6 +49,12 @@ mne_add_test(${PROJECT_NAME}_launcher
     LABELS integration
     TIMEOUT 600
     REQUIRES_TARGETS mne_mcp mne_launcher_gui)
+mne_add_test(${PROJECT_NAME}_scan
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> scan
+    LABELS integration
+    TIMEOUT 600
+    REQUIRES_TARGETS mne_mcp mne_scan
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
 # Each test above is a visible skip without its application; the executable needs only the gateway
 if(NOT TARGET mne_mcp)
     return()
