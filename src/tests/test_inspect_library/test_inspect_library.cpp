@@ -237,6 +237,7 @@ public:
     void previewsInBackgroundAndCached();
     void commands();
     void libraryWindow();
+    void libraryWindowOfAFolder();
 
 private:
     TemporaryDirectory m_dir;
@@ -1180,6 +1181,127 @@ void TestInspectLibrary::libraryWindow()
 
 //=============================================================================================================
 
+//=============================================================================================================
+
+void TestInspectLibrary::libraryWindowOfAFolder()
+{
+    // A folder that is no dataset with a raw recording named by BIDS, a noise covariance (a kind without preview) and
+    // an EDF file that cannot be read
+    const std::filesystem::path folder = m_dir.path() / "window_folder";
+    const std::string raw = "sub-05_ses-02_task-rest_run-01_meg.fif";
+    const std::string covariance = "sample_audvis-cov.fif";
+    const std::string broken = "broken.edf";
+    std::filesystem::create_directories(folder);
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"), folder / path_from_utf8(raw));
+    std::filesystem::copy_file(test_data("mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif"), folder / covariance);
+    MNE_VERIFY(write_text_file(folder / broken, "no EDF file").has_value());
+
+    viz::Application application(inspect_application_description(), m_dir.path() / "settings" / "folder_window");
+    application.registry().set_admission(inspect_admission);
+    AnalyzeSession analyze;
+    const AnalyzeCommands analyzeCommands(application, analyze);
+    InspectLibrarySession session([&application](std::function<void()> task) { application.post(std::move(task)); });
+    const InspectLibraryCommands commands(application, session);
+    std::unique_ptr<InspectLibraryView> view;
+    std::unique_ptr<AnalyzeWindow> window;
+    viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
+    view = std::make_unique<InspectLibraryView>(frame, application, session);
+    AnalyzeWindowProfile profile = inspect_window_profile();
+    profile.extension = view.get();
+    window = std::make_unique<AnalyzeWindow>(frame, application, analyze, profile);
+    const auto pump = [&application]() {
+        for (int i = 0; i < 5; ++i) {
+            application.process_posted();
+        }
+    };
+    const auto drawn = [&frame](const std::string& tile) {
+        const std::optional<viz::Image> image = frame.screenshot(tile, 1200, 760);
+        return image.has_value() && image->width == 1200;
+    };
+
+    MNE_VERIFY(application.run("inspect.library.open", JSONObject{{"folder", utf8_from_path(folder)}}).has_value());
+    MNE_VERIFY(settle_scan(application, session));
+    std::string ids;
+    for (const InspectLibraryItem& item : session.library()->items()) {
+        ids += item.id + " ";
+    }
+    MNE_VERIFY2(session.library()->items().size() == 3, ids.c_str());
+    MNE_VERIFY(!session.library()->bids());
+    // The entities of a file named by BIDS, also in a folder that is no dataset
+    const InspectLibraryItem* named = session.library()->find(raw);
+    MNE_VERIFY(named != nullptr);
+    MNE_COMPARE(named->subject, std::string("05"));
+    MNE_COMPARE(named->session, std::string("02"));
+    MNE_COMPARE(named->task, std::string("rest"));
+    MNE_COMPARE(named->run, std::string("01"));
+    // The grid while the previews are computed, and the comparison tile before anything is compared
+    MNE_VERIFY(drawn("library"));
+    MNE_VERIFY(drawn("compare"));
+
+    // The previews of the kinds that have one: the raw file's is drawn, the broken file's fails with its reason
+    const CommandOutcome previewed = application.run("inspect.library.preview");
+    MNE_VERIFY2(previewed.has_value(), previewed ? "" : previewed.error().message.c_str());
+    MNE_COMPARE((*previewed)["previews"].to_array().size(), std::size_t{2});
+    MNE_COMPARE((*previewed)["failed"].to_int(), 1);
+    for (const JSONValue& outcome : (*previewed)["previews"].to_array()) {
+        MNE_COMPARE(outcome.to_object().contains("error"), outcome["item"].to_string() == broken);
+    }
+    MNE_VERIFY(session.previews().wait_idle(std::chrono::seconds(120)));
+    pump();
+    // The covariance shows its kind, the broken file "No preview"
+    MNE_VERIFY(drawn("library"));
+    MNE_COMPARE(view->figure().drawn().size(), std::size_t{3});
+
+    // The inspector of the broken file says why its header was not read
+    MNE_VERIFY(application.run("inspect.library.select", JSONObject{{"item", broken}}).has_value());
+    pump();
+    bool header = false;
+    for (const viz::InspectorSection& section : frame.shell().inspector_sections()) {
+        for (const viz::InspectorRow& row : section.rows) {
+            header |= row.label == "Header" && !row.value.empty();
+        }
+    }
+    MNE_VERIFY(header);
+    // Two files without previews compared side by side
+    MNE_VERIFY(application.run("inspect.library.compare", JSONObject{{"a", broken}, {"b", covariance}}).has_value());
+    pump();
+    MNE_VERIFY(drawn("compare"));
+
+    // The filters of the rail's panel: a sampling rate, bad channels and stars become one inspect.library.list, and
+    // the bar shows them as chips (a number, yes or no, text)
+    MNE_VERIFY(window->chrome_command("rail.library"));
+    MNE_VERIFY(view->filters().set_value("sfreq", std::string("300.31")));
+    pump();
+    MNE_COMPARE(session.listed().size(), std::size_t{1});
+    MNE_COMPARE(session.listed().front()->id, raw);
+    MNE_VERIFY(view->filters().set_value("has_bads", std::string("yes")));
+    pump();
+    MNE_COMPARE(session.listed().size(), std::size_t{1});
+    MNE_VERIFY(drawn("library"));
+    MNE_VERIFY(session.filter().has_bads.value_or(false));
+    MNE_VERIFY(std::abs(session.filter().sfreq.value_or(0.0) - 300.31) < 1e-9);
+    // No file has a star: nothing matches, and the grid says so
+    MNE_VERIFY(view->filters().set_value("min_rating", 2));
+    pump();
+    MNE_COMPARE(session.filter().min_rating, 2);
+    MNE_VERIFY(session.listed().empty());
+    MNE_VERIFY(drawn("library"));
+    view->filters().trigger("clear");
+    pump();
+    MNE_COMPARE(session.listed().size(), std::size_t{3});
+    // The list by the layout field of the panel
+    MNE_VERIFY(view->filters().set_value("layout", std::string("list")));
+    pump();
+    MNE_VERIFY(session.list_mode());
+    MNE_VERIFY(drawn("library"));
+
+    // inspect.library.list takes BIDS entities with or without their prefix, and a sampling rate
+    MNE_COMPARE((*application.run("inspect.library.list", JSONObject{{"session", "ses-02"}}))["listed"].to_int(), 1);
+    MNE_COMPARE(session.filter().session, std::string("02"));
+    MNE_COMPARE((*application.run("inspect.library.list", JSONObject{{"sfreq", 300.307}}))["listed"].to_int(), 1);
+    MNE_VERIFY(application.run("inspect.library.close").has_value());
+}
+
 MNE_TEST_MAIN(TestInspectLibrary,
               MNE_TEST(rawToBidsTool),
               MNE_TEST(listsDatasetFromSidecars),
@@ -1190,4 +1312,5 @@ MNE_TEST_MAIN(TestInspectLibrary,
               MNE_TEST(scansMetadataAsAJob),
               MNE_TEST(previewsInBackgroundAndCached),
               MNE_TEST(commands),
-              MNE_TEST(libraryWindow))
+              MNE_TEST(libraryWindow),
+              MNE_TEST(libraryWindowOfAFolder))

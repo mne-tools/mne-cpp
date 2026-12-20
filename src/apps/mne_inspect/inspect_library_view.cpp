@@ -1041,6 +1041,11 @@ void InspectLibraryView::on_change(InspectLibrarySession::Change change)
             if (m_library.compared()) {
                 m_compare->refresh();
             }
+            // The choices of the filters follow the metadata read in the background (the sampling rates of a folder's
+            // files), once it is read
+            if (m_library.scan_job().empty() && m_library.library() != nullptr && m_library.library()->facets() != m_filterFacets) {
+                build_filters();
+            }
             break;
         case InspectLibrarySession::Change::Selected:
         case InspectLibrarySession::Change::Layout:
@@ -1073,10 +1078,12 @@ void InspectLibraryView::build_filters()
     SettingsForm& form = *m_filterForm;
     const InspectLibrary* library = m_library.library();
     form.add_action("open", "Open library\xE2\x80\xA6", "Library");
+    m_filterFacets = JSONObject();
     if (library != nullptr) {
         form.add_info("root", library->bids() ? "BIDS dataset" : "Folder", utf8_from_path(library->root()), "Library");
         form.add_text("text", "Search", m_library.filter().text, "Filters");
         const JSONObject facets = library->facets();
+        m_filterFacets = facets;
         const auto choice = [&form, &facets](const std::string& key, const std::string& label, const std::string& value, const std::string& prefix) {
             std::vector<SettingChoice> choices{SettingChoice{"", "All"}};
             for (const JSONValue& entry : facets[key].to_array()) {

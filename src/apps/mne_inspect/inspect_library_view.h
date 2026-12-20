@@ -261,6 +261,7 @@ private:
     std::unique_ptr<viz::FigureView> m_compareView;
     std::unique_ptr<viz::SettingsForm> m_filterForm;
     std::unique_ptr<viz::FormView> m_filterView;
+    JSONObject m_filterFacets; /**< The facets of the library the filters offer as choices. */
     std::unique_ptr<viz::SettingsForm> m_annotationForm;
     std::unique_ptr<viz::FormView> m_annotationView;
     std::unique_ptr<viz::SettingsForm> m_retiredAnnotationForm;
