@@ -519,7 +519,7 @@ def menu_leaves(items: Sequence[Dict[str, Any]], path: str = "") -> List[Tuple[s
 
 
 # The window's own vocabularies of commands besides the registry and the palette (WorkbenchShell, WindowLayout)
-WINDOW_COMMAND_PREFIXES = ("arrange.", "step.", "rail.", "panel.", "tool.")
+WINDOW_COMMAND_PREFIXES = ("arrange.", "step.", "rail.", "panel.", "tool.", "dock.")
 
 
 def judge_menus(menus: Sequence[Dict[str, Any]], commands: Iterable[str]) -> List[Tuple[str, str, str]]:
@@ -554,12 +554,23 @@ def judge_menus(menus: Sequence[Dict[str, Any]], commands: Iterable[str]) -> Lis
 def target_of(element: str) -> str:
     """@return What a tile, panel, rail entry, step, menu entry or command shows or does, so names of one thing agree."""
     # A rail entry named after a step opens that step's panel: both stand for the step
-    for prefix, kind in (("arrange.tile.", "tile:"), ("rail.", "place:"), ("step.", "place:")):
+    panels = {"app.about": "place:help", "ui.inspector.toggle": "panel:inspector", "panel.inspector": "panel:inspector", "arrange.inspector": "panel:inspector",
+              "ui.sidebar.toggle": "panel:side", "panel.side_panel": "panel:side", "arrange.side_panel": "panel:side",
+              "dock.tab.step": "panel:side", "dock.show.step": "panel:side", "dock.tab.inspector": "panel:inspector", "dock.show.inspector": "panel:inspector",
+              "panel.dock": "panel:dock", "ui.dock.toggle": "panel:dock"}
+    if element in panels:
+        return panels[element]
+    # The tab of a panel in the dock, its entry in View › Panels and its rail entry show one panel
+    for prefix, kind in (("arrange.tile.", "tile:"), ("rail.", "place:"), ("step.", "place:"), ("dock.tab.", "place:"), ("dock.show.", "place:")):
         if element.startswith(prefix):
             return kind + element[len(prefix):]
-    panels = {"app.about": "place:help", "ui.inspector.toggle": "panel:inspector", "panel.inspector": "panel:inspector", "arrange.inspector": "panel:inspector",
-              "ui.sidebar.toggle": "panel:side", "panel.side_panel": "panel:side", "arrange.side_panel": "panel:side"}
-    return panels.get(element, element)
+    return element
+
+
+def dock_surface(panel: str) -> str:
+    """@return The surface of ui.controls.list that a panel of the dock shows: "side" for the step's, the sections of
+    the inspector, "panel:<id>" for the application's."""
+    return {"step": "side", "inspector": "inspector:"}.get(panel, "panel:" + panel)
 
 
 def is_place(target: str) -> bool:
@@ -984,26 +995,43 @@ class Sweep:
         if not entry.get("enabled", True):
             self.notes.append(f"{moved.name}: not reachable now")
             return
-        # The active rail entry collapses its panel when clicked again: it is shown already
-        listed = self.application.call("ui.tiles.list", {})
-        side = listed.get("side_panel", {}) if isinstance(listed, dict) else {}
-        already = surface == "rail" and entry.get("value") and side.get("shown")
+        # An entry at the rail's foot closes its panel when clicked again: it is shown already; so is a tab in front
+        already = surface in ("rail", "dock") and entry.get("value")
         _, error = ("", "") if already else self.application.try_call("ui.controls.set", {"surface": surface, "control": entry["key"]})
         if error:
             self.notes.append(f"{moved.name}: {error}")
             return
         self.state = moved
         time.sleep(1.0)
-        listed = self.application.call("ui.tiles.list", {})
-        side = listed.get("side_panel", {}) if isinstance(listed, dict) else {}
-        if side.get("shown") and side.get("title"):
-            self.panel_of[entry["key"]] = side["title"]
+        if surface in ("rail", "dock"):
+            # The panel it shows in the dock
+            panel = entry["key"].split(".")[-1]
+            title = self.dock_title(panel)
+            if title:
+                self.panel_of[entry["key"]] = title
+        else:
+            listed = self.application.call("ui.tiles.list", {})
+            side = listed.get("side_panel", {}) if isinstance(listed, dict) else {}
+            if side.get("shown") and side.get("title"):
+                self.panel_of[entry["key"]] = side["title"]
         self.baseline()
         self.log(f"{self.profile.title}: {moved.name}")
         self.sweep_surfaces(prefixes)
         self.sweep_wheel()
         self.sweep_scroll()
         self.sweep_tiles()
+
+    def dock_title(self, panel: str) -> str:
+        """@return The title of a panel shown in the dock (ui.dock.list); empty while it is not shown."""
+        assert self.application is not None
+        listed, error = self.application.try_call("ui.dock.list", {})
+        if error or not isinstance(listed, dict):
+            return ""
+        for group in listed.get("groups", []):
+            for shown in group.get("panels", []):
+                if shown.get("id") == panel and shown.get("shown"):
+                    return str(shown.get("title", ""))
+        return ""
 
     def go_safely(self, state: SweepState, surface: str, entry: Dict[str, Any], prefixes: Sequence[str]) -> None:
         """go(), and when the window stops answering there (e.g. a native file dialog waits for a person), a note and
@@ -1031,7 +1059,12 @@ class Sweep:
                 self.start(state)
             for entry in self.navigation("rail"):
                 if state.rails is None or entry["key"] in state.rails:
-                    self.go_safely(state, "rail", entry, ["side"])
+                    self.go_safely(state, "rail", entry, ["panel:" + entry["key"][len("rail."):]])
+            # Every tab of the dock: the step's panel, the inspector and the application's panels
+            for entry in self.navigation("dock"):
+                panel = entry["key"][len("dock.tab."):]
+                if state.rails is None or entry["key"] in state.rails or "rail." + panel in state.rails:
+                    self.go_safely(state, "dock", entry, [dock_surface(panel)])
         # Every tool of the palette, chosen as the person does, with its options in the context bar
         tools = [entry for entry in self.navigation("tools") if state.tools is None or entry["key"] in state.tools]
         if tools:
@@ -1340,28 +1373,39 @@ class Sweep:
         about = next((rail for rail, title in self.panel_of.items() if title.startswith("About ")), "rail.help")
         # A step and the rail entry of its name (e.g. rail.step, the panel of the step shown) are one place, also when
         # only one of them was visited
-        navigation = {surface: self.navigation(surface) for surface in ("steps", "rail")}
+        navigation = {surface: self.navigation(surface) for surface in ("steps", "rail", "dock")}
         twins: Dict[str, str] = {}
         for step in navigation["steps"]:
             for rail in navigation["rail"]:
                 if rail.get("label", "").lower() == step.get("label", "").lower():
                     twins[step["key"]], twins[rail["key"]] = rail["key"], step["key"]
+        # The tab of the step's panel is named after the step: one place with the current step
+        current = next((step["key"] for step in navigation["steps"] if step.get("value")), "")
+        if current:
+            twins["dock.tab.step"] = current
 
         def place(key: str) -> str:
             key = about if key == "app.about" else key
-            for known in (key, twins.get(key, key)):
-                if known in self.panel_of:
-                    return "panel:" + self.panel_of[known]
-            return target_of(twins[key] if key.startswith("rail.") and key in twins else key)
+            known = [key, twins.get(key, key)]
+            # A panel's tab, its entry in View › Panels and its rail entry are one place
+            for prefix in ("dock.show.", "dock.tab.", "rail."):
+                if key.startswith(prefix):
+                    panel = key[len(prefix):]
+                    known += ["dock.tab." + panel, "dock.show." + panel, "rail." + panel]
+            for alias in known:
+                if alias in self.panel_of:
+                    return "panel:" + self.panel_of[alias]
+            return target_of(twins[key] if key.startswith(("rail.", "dock.tab.")) and key in twins else key)
 
         # A rail entry that opens no panel brings its view: the tile of its name
         tiles = {tile.get("title", "").lower(): "tile:" + tile["id"] for tile in (listed.get("tiles", []) if isinstance(listed, dict) else [])}
-        for surface in ("steps", "rail"):
+        for surface in ("steps", "rail", "dock"):
             for entry in navigation[surface]:
                 target = place(entry["key"])
                 if surface == "rail" and entry["key"] not in self.panel_of and entry["key"] not in twins and entry.get("label", "").lower() in tiles:
                     target = tiles[entry.get("label", "").lower()]
-                elements.append((surface.rstrip("s") if surface == "steps" else "rail entry", entry.get("label", ""), target))
+                kind = {"steps": "step", "rail": "rail entry", "dock": "panel tab"}[surface]
+                elements.append((kind, entry.get("label", ""), target))
         menus = self.application.call("ui.menus", {})
         for path, entry in menu_leaves(menus.get("menus", []) if isinstance(menus, dict) else []):
             elements.append((f"menu entry ({path})", entry.get("label", ""), place(entry["id"])))

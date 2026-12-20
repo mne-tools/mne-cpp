@@ -330,6 +330,12 @@ class NameTests(unittest.TestCase):
                     ("menu entry (View)", "Inspector", sweep.target_of("ui.inspector.toggle")), ("command", "Inspector\u2026", sweep.target_of("panel.inspector"))]
         self.assertEqual(sweep.duplicate_names(elements), {})
         self.assertEqual(sweep.duplicate_names([("rail entry", "Inverse", sweep.target_of("rail.inverse")), ("step", "Inverse", sweep.target_of("step.inverse"))]), {})
+        # A panel's tab in the dock, its entry in View › Panels and the panels' toggles name one panel each
+        elements = [("panel tab", "Files", sweep.target_of("dock.tab.files")), ("menu entry (View \u203a Panels)", "Files", sweep.target_of("dock.show.files")),
+                    ("menu entry (View)", "Step Panel", sweep.target_of("ui.sidebar.toggle")), ("command", "Step Panel", sweep.target_of("dock.show.step")),
+                    ("panel tab", "Inspector", sweep.target_of("dock.tab.inspector")), ("command", "Inspector", sweep.target_of("panel.inspector"))]
+        self.assertEqual(sweep.duplicate_names(elements), {})
+        self.assertEqual([sweep.dock_surface(panel) for panel in ("step", "inspector", "files")], ["side", "inspector:", "panel:files"])
 
     def test_an_action_may_carry_the_name_of_its_step(self):
         elements = [("step", "Filter", sweep.target_of("step.filter")), ("command", "Filter\u2026", "browse.filter")]
@@ -343,8 +349,8 @@ class NameTests(unittest.TestCase):
         elements.append(("command", "fNIRS", "palette.fnirs"))
         self.assertEqual(len(sweep.duplicate_names(elements)["fnirs"]), 3)
 
-    def test_a_step_and_its_rail_entry_are_one_place_when_one_was_visited(self):
-        # The short profile visits the step Inverse, not the rail entry of the step shown (rail.step) that opens its panel
+    def test_a_step_and_the_tab_of_its_panel_are_one_place_when_one_was_visited(self):
+        # The short profile visits the step Inverse, not the tab of the step's panel in the dock (dock.tab.step)
         class Window:
             def try_call(self, method, params=None):
                 return self.call(method, params), ""
@@ -354,7 +360,8 @@ class NameTests(unittest.TestCase):
                     return {"tiles": [{"id": "inverse", "title": "Inverse"}], "side_panel": {"title": "Inverse operator"}}
                 if method in ("ui.menus", "ui.commands"):
                     return {}
-                navigation = {"steps": [{"key": "step.inverse", "label": "Inverse"}], "rail": [{"key": "rail.step", "label": "Inverse"}]}
+                navigation = {"steps": [{"key": "step.inverse", "label": "Inverse", "value": True}], "rail": [{"key": "rail.help", "label": "Help"}],
+                              "dock": [{"key": "dock.tab.step", "label": "Inverse"}]}
                 return {"surfaces": [{"id": params["surface"], "controls": navigation[params["surface"]]}]}
 
         swept = object.__new__(sweep.Sweep)
@@ -362,7 +369,7 @@ class NameTests(unittest.TestCase):
         for visited in ({"step.inverse": "Inverse operator"}, {}):
             swept.panel_of = visited
             elements = swept.elements()
-            self.assertEqual(len({target for kind, _, target in elements if kind in ("step", "rail entry")}), 1)
+            self.assertEqual(len({target for kind, _, target in elements if kind in ("step", "panel tab")}), 1)
 
     def test_one_name_for_two_things_is_found(self):
         # The right-hand panel and a tile both called Inspector: View › Inspector opened the panel, not the tile
