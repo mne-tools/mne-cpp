@@ -1292,6 +1292,9 @@
       "test_math_warp": {
         "qt_free": true
       },
+      "test_mcp_contract": {
+        "qt_free": true
+      },
       "test_mesh_interpolation": {
         "qt_free": true
       },
