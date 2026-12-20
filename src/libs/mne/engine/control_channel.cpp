@@ -734,7 +734,7 @@ void ControlServer::grant_agents(bool act, bool always)
 bool ControlServer::Impl::remember(bool always)
 {
     AgentGrant now;
-    std::function<void(bool)> listener;
+    std::function<void(bool)> store;
     {
         const std::lock_guard lock(grantMutex);
         if (always && grant.refused) {
@@ -742,10 +742,10 @@ bool ControlServer::Impl::remember(bool always)
         }
         grant.remembered = always;
         now = grant;
-        listener = rememberListener;
+        store = rememberListener;
     }
-    if (listener) {
-        listener(always);
+    if (store) {
+        store(always);
     }
     publish("control.access", now.to_json());
     return true;
