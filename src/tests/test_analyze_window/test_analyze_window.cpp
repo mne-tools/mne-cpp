@@ -536,6 +536,17 @@ int main()
         frame.update(now_ms());
         const CommandOutcome apart = application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"params", JSONObject{{"a", JSONObject{{"hemisphere", "lh"}, {"vertex", 77873}}}, {"b", JSONObject{{"hemisphere", "lh"}, {"vertex", 62686}}}}}});
         CHECK(apart && std::abs((*apart)["distance_mm"].to_double() - 31.76753) < 1e-3);
+        // A probe on the inflated surface reads the vertex on the pial one: lh vertex 77873 at MNI (-43.562, -25.056,
+        // 10.152) mm, mne.transforms.apply_trans(mne.read_talxfm("sample"), pial position)
+        CHECK(application.run("tool.probe").has_value());
+        frame.update(now_ms());
+        const CommandOutcome pial = application.run("ui.tool.apply", JSONObject{{"tool", "probe"}, {"params", JSONObject{{"hemisphere", "lh"}, {"vertex", 77873}}}});
+        CHECK(pial.has_value());
+        if (pial) {
+            const JSONArray mni = (*pial)["mni_mm"].to_array(JSONArray());
+            CHECK(mni.size() == 3 && std::abs(mni.at(0).to_double() + 43.5622801) < 0.01 && std::abs(mni.at(1).to_double() + 25.0558154) < 0.01 &&
+                  std::abs(mni.at(2).to_double() - 10.1516677) < 0.01);
+        }
         CHECK(application.run("tool.navigate").has_value());
         CHECK(application.run("analyze.view.surface", JSONObject{{"surface", before}}).has_value());
     }

@@ -721,6 +721,11 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
         case AnalyzeSession::Change::Estimate:
         case AnalyzeSession::Change::View:
         case AnalyzeSession::Change::Pick:
+            if (change == AnalyzeSession::Change::Pick) {
+                // The probe marks the vertex picked
+                m_brainTools->refresh();
+                m_multimodalTools->refresh();
+            }
             m_mriFigure->refresh();
             m_evokedFigure->refresh();
             m_labelFigure->refresh();

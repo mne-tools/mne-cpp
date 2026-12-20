@@ -259,7 +259,7 @@ names the frame of every coordinate it shows.
 | **Navigate** | `V` | A click picks the vertex: its label in the inspector | A click moves the crosshair |
 | **Zoom** | `Z` | (the wheel zooms) | (the wheel zooms) |
 | **Measure** | `M` | Two clicks: points A and B with the straight distance between them in mm, in MRI surface RAS. A click on the cortex counts where the vertex lies in the head - on the pial surface, or the white one while it is shown - also on the inflated surface, where the points are drawn | Two clicks in the planes |
-| **Probe** | `I` | A click picks a vertex: hemisphere and vertex number (of the subject's surfaces, not a source of the source space), its aparc label, the estimate there at the time shown, its position in MRI surface RAS and in MNI305 (through the subject's `talairach.xfm`, as `mne.vertex_to_mni`); the MRI crosshair moves there | The crosshair in MRI surface RAS and MNI305 |
+| **Probe** | `I` | A click picks a vertex: hemisphere and vertex number (of the subject's surfaces, not a source of the source space), its aparc label, the estimate there at the time shown, its position in MRI surface RAS and in MNI305 (through the subject's `talairach.xfm`, as `mne.read_talxfm`), on the pial surface or the white one while it is shown (`mne.vertex_to_mni` gives the white surface's); the MRI crosshair moves there | The crosshair in MRI surface RAS and MNI305 |
 | **Draw label** | `L` | A click grows a label of the **Radius** of the context bar (mm, along the white surface) around the vertex, as `mne.grow_labels`; its outline is drawn on the surface shown. **Save…** writes it as an MNE label file (`<name>-lh.label`, read by `mne.read_label`), **Clear** removes it | - |
 | **Fiducial** | `F` | A click on the scalp places the fiducial chosen in the context bar (LPA, nasion, RPA) for the [coregistration](#alignment) | A click places it in the MRI |
 
@@ -272,7 +272,8 @@ In the raw traces of the Data step, Zoom, Measure and Probe work as in [MNE Brow
 ![Probe: the vertex, its label, the estimate and its MRI and MNI coordinates in the context bar](/img/manual/auto/mne-analyze/tool-probe.png)
 
 Against MNE-Python 1.11 on the sample subject (`test_analyze_window`): vertex 1000 of `lh.white` lies at MNI
-(-20.43, -97.03, 12.40) mm as `mne.vertex_to_mni` gives it; a label of 10 mm around it has the 517 vertices of
+(-20.43, -97.03, 12.40) mm as `mne.vertex_to_mni` gives it (vertex 77873 on `lh.pial`, in the figure, at
+(-43.56, -25.06, 10.15) mm, `mne.transforms.apply_trans(mne.read_talxfm(...), ...)`); a label of 10 mm around it has the 517 vertices of
 `mne.grow_labels(surface="white")` and is read back by `mne.read_label`; vertices 77873 and 62686 of `lh.pial` are
 31.77 mm apart, also measured on the inflated surface.
 

@@ -348,10 +348,10 @@ std::vector<ToolReadout> AnalyzeTools::tool_readout() const
 {
     std::vector<ToolReadout> readout;
     const AnalyzeSubject& subject = m_session.subject();
-    const auto with_mni = [&](const std::string& name, const Vector3d& point) {
-        readout.push_back(ToolReadout{name, mm(point), "MRI surface RAS (FreeSurfer tkregister RAS) of the subject"});
+    const auto with_mni = [&](const std::string& name, const Vector3d& point, const std::string& where) {
+        readout.push_back(ToolReadout{name, mm(point), "MRI surface RAS (FreeSurfer tkregister RAS) of the subject" + where});
         if (const std::optional<Vector3d> mni = analyze_mni_of(subject, point)) {
-            readout.push_back(ToolReadout{"MNI", mm(*mni), "MNI305 through the subject's talairach.xfm, as mne.vertex_to_mni"});
+            readout.push_back(ToolReadout{"MNI", mm(*mni), "MNI305 through the subject's talairach.xfm (mne.read_talxfm)" + where + "; mne.vertex_to_mni gives that of the white surface"});
         }
     };
     if (m_tool == trace_tool::probe || m_tool == trace_tool::navigate) {
@@ -361,10 +361,10 @@ std::vector<ToolReadout> AnalyzeTools::tool_readout() const
             if (pick->value) {
                 readout.push_back(ToolReadout{"Value", std::format("{:.4g}", *pick->value), "The estimate at the vertex at the time shown"});
             }
-            with_mni("MRI", pick->position);
+            with_mni("MRI", pick->position, ", the vertex on the " + pick->surface + " surface");
         } else if (m_view == View::Mri) {
             const std::array<double, 3>& c = m_session.view().crosshair;
-            with_mni("Crosshair", Vector3d(c[0], c[1], c[2]));
+            with_mni("Crosshair", Vector3d(c[0], c[1], c[2]), "");
         }
     } else if (m_tool == trace_tool::measure) {
         if (!m_points.empty()) {
@@ -394,7 +394,12 @@ bool AnalyzeTools::tool_option_applies(const std::string& tool, const std::strin
 std::vector<BrainMarker> AnalyzeTools::markers() const
 {
     std::vector<BrainMarker> markers;
-    if (m_tool == trace_tool::measure) {
+    if (m_tool == trace_tool::probe) {
+        // The vertex probed, in cyan, which stands out from the curvature greys and the hot colours of an estimate
+        if (const std::optional<AnalyzePick>& pick = m_session.last_pick(); pick && m_view == View::Brain) {
+            markers.push_back(BrainMarker{shown_at(pick->position, pick->hemisphere, pick->vertex).cast<float>(), Color{0, 200, 255}, 0.003f, false});
+        }
+    } else if (m_tool == trace_tool::measure) {
         for (std::size_t i = 0; i < m_points.size(); ++i) {
             const auto [hemisphere, vertex] = i < m_pointVertices.size() ? m_pointVertices[i] : std::pair{-1, -1};
             markers.push_back(BrainMarker{shown_at(m_points[i], hemisphere, vertex).cast<float>(), i == 0 ? Color{33, 118, 255} : Color{247, 107, 21}, 0.0025f, false});

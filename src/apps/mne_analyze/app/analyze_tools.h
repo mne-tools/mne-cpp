@@ -139,7 +139,7 @@ public:
      */
     bool take_point(const Eigen::Vector3d& point, int hemisphere = -1, int vertex = -1);
 
-    /** @return The markers to show: the measured points, the outline of the label drawn. @since 3.0.0 */
+    /** @return The markers to show: the vertex probed, the measured points, the outline of the label drawn. @since 3.0.0 */
     [[nodiscard]] std::vector<viz::BrainMarker> markers() const;
 
     /** @return The line of the measured distance, from A to B; none before both are set. @since 3.0.0 */
