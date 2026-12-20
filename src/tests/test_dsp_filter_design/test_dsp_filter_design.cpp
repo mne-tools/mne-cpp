@@ -765,7 +765,9 @@ public:
         MNE_VERIFY(contains(describe(fir), "Kaiser window (beta 5"));
         FilterDesign equiripple;
         equiripple.family = FilterFamily::FirEquiripple;
-        MNE_VERIFY(contains(describe(equiripple), "FIR, equiripple (Parks-McClellan), targets 0.1 dB ripple and 60 dB attenuation"));
+        // With transitions of 5 Hz (661 taps): Parks-McClellan's time grows with the square of the taps
+        const Expected<DesignedFilter> ripple = create_filter(sfreq, 20.0, 40.0, equiripple);
+        MNE_VERIFY(ripple && contains(describe_filter(*ripple), "FIR, equiripple (Parks-McClellan), targets 0.1 dB ripple and 60 dB attenuation"));
         // IIR families with the parameters each has
         FilterDesign iir;
         iir.phase = FilterPhase::Forward;
