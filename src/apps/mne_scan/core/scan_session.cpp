@@ -614,6 +614,7 @@ void ScanSession::register_commands()
          .params = object_schema(JSONObject{{"file", string_schema("Where; empty for the file the project was read from.")}}),
          .result = result_schema("{\"file\"}."),
          .effects = EffectWriteFile,
+         .examples = {JSONObject{{"file", "my_setup.mna"}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              auto saved = save(params["file"].to_std_string());
              if (!saved) {
@@ -831,6 +832,7 @@ void ScanSession::register_commands()
          .params = object_schema(JSONObject{{"after", integer_schema("Sequence number of the last alert the client has.", 0)},
                                             {"limit", integer_schema("Most alerts; 0 for no limit.", 0)}}),
          .result = result_schema("{\"alerts\": [...], \"last\"}."),
+         .examples = {JSONObject{}, JSONObject{{"after", 0}, {"limit", 20}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              JSONArray list;
              for (const ScanEvent& event :
@@ -868,6 +870,7 @@ void ScanSession::register_commands()
          .kind = CommandKind::Status,
          .params = object_schema(JSONObject{{"node", string_schema("Only this node; empty for all.")}}),
          .result = result_schema("{\"<node>\": {\"<result>\": summary}}."),
+         .examples = {JSONObject{}, JSONObject{{"node", "average"}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome { return JSONValue(results(params["node"].to_string())); }});
     add({.id = "observe.result",
          .label = "Result data",
