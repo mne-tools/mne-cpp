@@ -395,6 +395,19 @@ int main(int argc, char* argv[])
         (*channel)->stop();
     }
 
+    //! [engine_live_agent_grant]
+    // What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
+    // remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+    AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
+    AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
+    AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
+    const ControlCaller caller{.client = ControlClientInfo{}, .grant = remembered}; // what a command handler asks of its caller
+    std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_grant_level_name(remembered.level()),
+                 agent_grant_level_name(session.level()), agent_grant_level_name(policyRefused.level()));
+    //! [engine_live_agent_grant]
+    ok &= expect(caller.grant.allows(EffectConfigure) && !caller.grant.allows(EffectStimulate) && session.allows(EffectStimulate) && !policyRefused.allows(EffectConfigure),
+                 "A remembered grant lets agents configure but not stimulate; the session grant also stimulates; a refusal allows nothing");
+
     //! [engine_live_recording]
     // RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
     // go into the file as annotations at their samples

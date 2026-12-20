@@ -90,6 +90,8 @@ enum class SessionGrant : std::uint8_t
 /**
  * @brief What decides whether agents may act: the policy and the consent switch, the remembered and the session grant.
  *
+ * @snippet ex_engine_live/main.cpp engine_live_agent_grant
+ *
  * @since 3.0.0
  */
 struct ENGINESHARED_EXPORT AgentGrant

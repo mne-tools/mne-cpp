@@ -141,6 +141,8 @@ struct ENGINESHARED_EXPORT ControlClientInfo
  * A command that runs other commands on behalf of its caller (ui.invoke runs window commands as the user would) asks
  * for it with ControlServer::calling_client() and refuses what the caller may not do (agent_refusal()).
  *
+ * @snippet ex_engine_live/main.cpp engine_live_agent_grant
+ *
  * @since 3.0.0
  */
 struct ControlCaller
