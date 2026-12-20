@@ -198,6 +198,12 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(self.judge({"kind": "double"}, surface="side", action=True), "parameter")
         self.assertEqual(self.judge({"kind": "double"}, surface="side", action=False), "view_unchanged")
 
+    def test_an_option_of_the_active_tool_is_a_parameter(self):
+        # The label of the next annotation, the snap of the measure tool: they act when the tool is used
+        self.assertEqual(self.judge({"kind": "choice"}, surface="context"), "parameter")
+        self.assertEqual(self.judge({"kind": "bool"}, surface="context", pixels=600, tiles=["raw"]), "visible")
+        self.assertEqual(self.judge({"kind": "action"}, surface="context", value_changed=False), "no_effect")
+
     def test_feedback_and_dialogs_explain(self):
         self.assertEqual(self.judge({"kind": "action"}, toast="No raw data open", value_changed=False), "feedback")
         self.assertEqual(self.judge({"kind": "menu"}, dialog=True, value_changed=False), "dialog")

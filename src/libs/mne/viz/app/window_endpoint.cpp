@@ -354,6 +354,12 @@ std::vector<FormSurface> form_surfaces(WorkbenchShell& shell)
             surfaces.push_back(FormSurface{"inspector:" + section.id, section.title, shell.inspector_shown() && section.expanded, section.client->settings_form()});
         }
     }
+    // The options of the active tool in the context bar
+    if (const ToolDescription* tool = shell.tools().find(shell.tools().active())) {
+        if (SettingsForm* options = shell.tools().options(tool->id); options != nullptr && !options->fields().empty()) {
+            surfaces.push_back(FormSurface{"context", tool->label, true, options});
+        }
+    }
     return surfaces;
 }
 
@@ -1203,7 +1209,8 @@ void WindowEndpoint::register_commands()
         .group = "Window",
         .description = "Every control the person can use in the window: the forms of the side panel (\"side\") and of the inspector's sections "
                        "(\"inspector:<section>\", e.g. a view's layers, surfaces and colour map) with their fields, and per tile (\"tile:<id>\") its view "
-                       "kinds, quick controls and overflow menu, and where the person goes: the workflow steps (\"steps\") and the rail (\"rail\"). "
+                       "kinds, quick controls and overflow menu, where the person goes: the workflow steps (\"steps\") and the rail (\"rail\"), "
+                       "the tools of the palette (\"tools\") and the options of the active one in the context bar (\"context\"). "
                        "Each control has its key, kind, label, group, value, range or choices, whether it is "
                        "enabled and visible and, while disabled, the reason the window shows for it. ui.controls.set changes one as the person does.",
         .kind = CommandKind::Status,
@@ -1226,8 +1233,22 @@ void WindowEndpoint::register_commands()
                 for (const RailEntry& entry : shell.rail_entries()) {
                     rail.append(JSONObject{{"key", "rail." + entry.id}, {"kind", "navigation"}, {"label", entry.label}, {"enabled", true}, {"visible", true}, {"value", entry.id == shell.rail_active()}});
                 }
+                // The tool palette: each tool, active or not; one that does not work in the focused view says why
+                JSONArray tools;
+                const std::string focused = shell.workspace().layout().focused_tile();
+                for (const ToolDescription& tool : shell.tools().tools()) {
+                    const WorkbenchTile* tile = shell.workspace().tile(focused);
+                    const std::string reason = tile == nullptr ? std::string("No view") : tile->tools == nullptr ? std::format("{} does not work in {}", tool.label, tile->title)
+                                                                                                                 : tile->tools->tool_unavailable(tool.id);
+                    JSONObject control{{"key", "tool." + tool.id}, {"kind", "tool"}, {"label", tool.label}, {"enabled", true}, {"visible", true}, {"value", tool.id == shell.tools().active()}};
+                    if (!reason.empty()) {
+                        control.insert("reason", reason);
+                    }
+                    tools.append(control);
+                }
                 for (const auto& [surfaceId, heading, listed] : {std::tuple<const char*, const char*, const JSONArray&>{"steps", "Workflow steps", steps},
-                                                                 std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail}}) {
+                                                                 std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail},
+                                                                 std::tuple<const char*, const char*, const JSONArray&>{"tools", "Tools", tools}}) {
                     if (!listed.empty() && (only.empty() || only == surfaceId)) {
                         surfaces.append(JSONObject{{"id", surfaceId}, {"kind", "navigation"}, {"title", heading}, {"shown", true}, {"controls", listed}});
                     }
@@ -1277,8 +1298,9 @@ void WindowEndpoint::register_commands()
             const std::string key(params["control"].to_string());
             const JSONValue value = params["value"];
             return on_window([this, surface, key, value]() -> CommandOutcome {
-                if (surface == "steps" || surface == "rail") {
-                    if (!key.starts_with(surface == "steps" ? "step." : "rail.")) {
+                if (surface == "steps" || surface == "rail" || surface == "tools") {
+                    if (!key.starts_with(surface == "steps" ? "step." : surface == "rail" ? "rail."
+                                                                                          : "tool.")) {
                         return std::unexpected(CommandError{"unknown_control", std::format("'{}' has no control '{}'", surface, key), "ui.controls.list lists its controls"});
                     }
                     m_window.trigger(key);

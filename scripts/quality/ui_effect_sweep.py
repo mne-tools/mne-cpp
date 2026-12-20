@@ -47,6 +47,10 @@ A control is **flagged** when the person would see nothing happen and the window
   reaches it;
 * ``shortcut_clash``: two menu entries show the same shortcut.
 
+Every tool of the palette (``ui.controls.list``'s ``tools``) is chosen as the person does: it must become the active
+tool (else ``no_effect``); the options of the active tool in the context bar (``context``) are swept as parameters,
+which act when the tool is used.
+
 Over every inspector section, the side panel and every tile the sweep also turns the wheel one notch down and back up
 and reports who took it: what holds it (``wheel_scrolls_container``), the view itself (``wheel_used``: a tile zooms
 or scrolls its traces, a long panel scrolls; ``wheel_steps_value``: a number field under the pointer stepped) or
@@ -454,6 +458,9 @@ def classify(control: Dict[str, Any], surface: str, difference_pixels: int, tile
         return "state_not_shown", "the window reports a change (" + ", ".join(reported[:4]) + ("" if len(reported) <= 4 else ", ...") + ") but the tiles look the same"
     kind = control.get("kind")
     if value_changed and kind not in ("action", "menu", "quick_action", "command"):
+        # An option of the active tool in the context bar acts when the tool is used, e.g. the label of the next annotation
+        if surface == "context":
+            return "parameter", "an option of the active tool: it acts when the tool is used"
         if not is_view_surface(surface) and form_has_action:
             return "parameter", "changes a parameter of a button of the panel"
         return "view_unchanged", "only the control's own value changed; the tiles look the same"
@@ -512,7 +519,7 @@ def menu_leaves(items: Sequence[Dict[str, Any]], path: str = "") -> List[Tuple[s
 
 
 # The window's own vocabularies of commands besides the registry and the palette (WorkbenchShell, WindowLayout)
-WINDOW_COMMAND_PREFIXES = ("arrange.", "step.", "rail.", "panel.")
+WINDOW_COMMAND_PREFIXES = ("arrange.", "step.", "rail.", "panel.", "tool.")
 
 
 def judge_menus(menus: Sequence[Dict[str, Any]], commands: Iterable[str]) -> List[Tuple[str, str, str]]:
@@ -714,6 +721,7 @@ class SweepState:
     rails: Optional[List[str]] = None          # the rail entries opened ("rail.<id>"), None for all
     step_surfaces: List[str] = field(default_factory=lambda: ["side", "tile:"])  # the surfaces swept in each step
     controls: Optional[List[str]] = None       # the controls swept in the state's own surfaces, by key prefix; None for all
+    tools: Optional[List[str]] = None          # the tools of the palette chosen, with their options swept ("tool.<id>"), None for all
 
 
 @dataclass
@@ -742,9 +750,10 @@ def profiles(sample: Path) -> Dict[str, Profile]:
     return {
         # The sample opens on the inflated cortex; on the pial surface the layers in the head (helmet, sensors, BEM) show
         "analyze": Profile("mne_analyze", "MNE Analyze", [], [SweepState("sample", analyze), SweepState("sample on the pial surface", analyze + pial, ["inspector:view"], [], [])],
-                           [SweepState("sample on the pial surface", analyze + pial, ["inspector:view"], [], [], controls=["layer:"])],
+                           [SweepState("sample on the pial surface", analyze + pial, ["inspector:view"], [], [], controls=["layer:"], tools=["tool.label"])],
                            [sample / "MEG" / "sample" / "sample_audvis-ave.fif"]),
-        "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)], [SweepState("sample", browse, [], ["step.ssp"], [], ["side"])], [raw]),
+        "browse": Profile("mne_browse", "MNE Browse", [], [SweepState("sample", browse)],
+                          [SweepState("sample", browse, [], ["step.ssp"], [], ["side"], tools=["tool.measure", "tool.annotate"])], [raw]),
         "scan": Profile("mne_scan", "MNE Scan", [], [SweepState("replay", scan)], [SweepState("replay", scan, [], [], None, ["side"])], [raw]),
         "inspect": Profile("mne_inspect", "MNE Inspect", [str(sample)], [SweepState("sample files", inspect)], [SweepState("sample files", inspect, [], [], None, ["side"])],
                            [sample]),
@@ -1023,6 +1032,12 @@ class Sweep:
             for entry in self.navigation("rail"):
                 if state.rails is None or entry["key"] in state.rails:
                     self.go_safely(state, "rail", entry, ["side"])
+        # Every tool of the palette, chosen as the person does, with its options in the context bar
+        tools = [entry for entry in self.navigation("tools") if state.tools is None or entry["key"] in state.tools]
+        if tools:
+            self.start(state)
+            for entry in tools:
+                self.go_tool(state, entry)
         # The names, once every step and rail entry showed its panel
         self.state = state
         try:
@@ -1036,6 +1051,26 @@ class Sweep:
             self.state = state
             self.start(state)
             self.sweep_commands(state)
+
+    def go_tool(self, state: SweepState, entry: Dict[str, Any]) -> None:
+        """Chooses a tool of the palette as the person does: it must become the active one, which the context bar shows
+        with its options; then sweeps those options."""
+        assert self.application is not None
+        self.state = SweepState(f"{state.name} / tool {entry.get('label', entry['key'])}", state.setup + [("ui.controls.set", {"surface": "tools", "control": entry["key"]})])
+        base = Trial(self.app, self.state.name, "tools", entry["key"], entry.get("label", ""), "tool")
+        _, error = self.application.try_call("ui.controls.set", {"surface": "tools", "control": entry["key"]})
+        if error:
+            self.record(Trial(**{**asdict(base), "change": "choose", "outcome": "refused", "detail": error[:300]}))
+            return
+        listed = self.application.call("ui.tool.list", {})
+        active = listed.get("active", "") if isinstance(listed, dict) else ""
+        chosen = f"tool.{active}" == entry["key"]
+        self.record(Trial(**{**asdict(base), "change": "choose", "outcome": "visible" if chosen else "no_effect",
+                             "detail": "the context bar shows the tool" + (f"; it does not work in the focused view: {entry['reason']}" if entry.get("reason") else "")
+                             if chosen else f"the active tool is still {active}"}))
+        if chosen:
+            self.baseline()
+            self.sweep_surfaces(["context"])
 
     def current(self, surface: str, key: str) -> Optional[Dict[str, Any]]:
         for listed in self.controls(surface):

@@ -170,9 +170,9 @@ void AnalyzeTools::set_tool(const std::string& tool, SettingsForm* options)
 {
     m_tool = tool;
     m_options = options;
-    if (options != nullptr && tool == kLabel && m_label) {
-        options->set_enabled("save", true);
-        options->set_enabled("clear", true);
+    if (options != nullptr && tool == kLabel) {
+        options->set_enabled("save", m_label.has_value(), "Click the cortex to draw a label first");
+        options->set_enabled("clear", m_label.has_value(), "Nothing drawn");
     }
 }
 
