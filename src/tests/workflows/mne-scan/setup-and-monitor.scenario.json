@@ -505,7 +505,8 @@
             "/recording/samples",
             "/recording/free_bytes",
             "/recording/lost",
-            "/devices"
+            "/devices",
+            "/agents/disk"
           ]
         }
       ]
@@ -635,7 +636,8 @@
             "/recording/samples",
             "/recording/free_bytes",
             "/recording/lost",
-            "/devices"
+            "/devices",
+            "/agents/disk"
           ]
         }
       ]
@@ -684,7 +686,8 @@
             "/recording/samples",
             "/recording/free_bytes",
             "/recording/lost",
-            "/devices"
+            "/devices",
+            "/agents/disk"
           ]
         }
       ]
@@ -857,7 +860,8 @@
             "/recording/samples",
             "/recording/free_bytes",
             "/recording/lost",
-            "/devices"
+            "/devices",
+            "/agents/disk"
           ]
         }
       ]

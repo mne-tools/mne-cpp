@@ -269,7 +269,8 @@
       "/recording/samples",
       "/recording/free_bytes",
       "/recording/lost",
-      "/devices"
+      "/devices",
+      "/agents/disk"
      ]
     },
     {

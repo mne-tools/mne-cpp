@@ -254,7 +254,8 @@
             "/recording/annotations",
             "/recording/bytes",
             "/recording/samples",
-            "/recording/free_bytes"
+            "/recording/free_bytes",
+            "/agents/disk"
           ]
         }
       ]
