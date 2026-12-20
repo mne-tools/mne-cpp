@@ -15,8 +15,12 @@
 //=============================================================================================================
 
 #include "workbench_window.h"
+
 #include "render_surface_view.h"
 #include <mne/viz/workbench/tile_workspace.h>
+#if defined(__APPLE__)
+#include <crt_externs.h>
+#endif
 
 //=============================================================================================================
 // QT INCLUDES
@@ -42,7 +46,10 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <filesystem>
 #include <format>
+#include <span>
+#include <system_error>
 #include <vector>
 
 //=============================================================================================================
@@ -389,9 +396,25 @@ std::optional<std::string> WorkbenchWindow::saveFile(const std::string& title, c
 
 bool WorkbenchWindow::eventFilter(QObject* watched, QEvent* event)
 {
-    // A file opened with the application by the desktop arrives as a dropped one
+    // A file opened with the application by the desktop arrives as a dropped one. macOS also hands every argument of
+    // the command line that does not begin with '-' over as a file to open (also an option's value such as the 1440x900
+    // of --size), which the application has read from its command line already: those are not opened again
     if (event->type() == QEvent::FileOpen && m_dropHandler) {
-        m_dropHandler({std::filesystem::path(static_cast<QFileOpenEvent*>(event)->file().toStdU16String())});
+        const std::filesystem::path file(static_cast<QFileOpenEvent*>(event)->file().toStdU16String());
+        const auto absolute = [](const std::filesystem::path& path) {
+            std::error_code error;
+            return std::filesystem::absolute(path, error).lexically_normal();
+        };
+        bool given = false;
+#if defined(__APPLE__)
+        const std::span<char*> arguments(*_NSGetArgv(), static_cast<std::size_t>(*_NSGetArgc()));
+        for (const char* argument : arguments.subspan(1)) {
+            given = given || absolute(std::filesystem::path(argument)) == absolute(file);
+        }
+#endif
+        if (!given) {
+            m_dropHandler({file});
+        }
         return true;
     }
     if (event->type() == QEvent::Close) {
