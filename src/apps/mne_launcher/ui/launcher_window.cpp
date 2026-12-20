@@ -304,6 +304,21 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
                     ids = session.catalog().updates();
                     planned.insert("components", JSONArray::from_string_list(ids));
                 }
+                // Checked before the job once the catalog is read: a component the channel does not offer, or one
+                // not installed, failed only in the job, after the command had answered
+                if (!session.refreshing() && !session.catalog().cards().empty()) {
+                    for (const std::string& component : ids) {
+                        const LauncherCard* card = component == "launcher" ? session.catalog().self() : session.catalog().find(component);
+                        if (card == nullptr) {
+                            return std::unexpected(CommandError{"not_found", std::format("the catalog has no component '{}'", component),
+                                                                "launcher.list with available: true lists the components of the channel"});
+                        }
+                        if (id != "launcher.install" && !card->is_installed()) {
+                            return std::unexpected(
+                                CommandError{"not_installed", std::format("{} is not installed", component), std::format("install it first: launcher.install {}", component)});
+                        }
+                    }
+                }
                 const std::string job = session.next_job();
                 LauncherTask task = session.task_for(job, ids);
                 JobPlan plan;

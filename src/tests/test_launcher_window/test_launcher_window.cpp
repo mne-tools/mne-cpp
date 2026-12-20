@@ -647,6 +647,12 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_COMPARE(window->catalog().drawn().size(), std::size_t{3});
         MNE_COMPARE(window->inspect()["cards"].to_integer(), std::int64_t{3});
 
+        // A component the channel does not offer, or one not installed, is refused before a job starts
+        MNE_COMPARE(application.run("launcher.install", JSONObject{{"components", JSONArray{"nothing"}}}).error().code, std::string("not_found"));
+        const CommandOutcome notInstalled = application.run("launcher.repair", JSONObject{{"components", JSONArray{"mne_analyze"}}});
+        MNE_VERIFY(!notInstalled && notInstalled.error().code == "not_installed" && notInstalled.error().hint.contains("launcher.install"));
+        MNE_VERIFY(application.jobs().empty());
+
         // Install by the command, as an agent: a job with progress, then the toast
         const std::optional<viz::JobStatus> installed = finish(application, frame, application.run("launcher.install", JSONObject{{"components", JSONArray{"tools"}}}));
         MNE_VERIFY(installed && installed->state == viz::JobState::Done);
