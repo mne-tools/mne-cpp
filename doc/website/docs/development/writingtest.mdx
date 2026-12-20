@@ -169,6 +169,33 @@ mne_analyze --registry-json > analyze.json
 python3 scripts/quality/validate_workflow_scenarios.py --registry mne_analyze=analyze.json
 ```
 
+### MCP Contract
+
+`test_mcp_contract` (one CTest per application: `test_mcp_contract_analyze`, `_browse`, `_scan`, ...; label
+`integration`) starts each real application headless through `mne_mcp` on copies of the test data and checks, for
+every command of its registry, what agents rely on:
+
+- it is listed with its description and the JSON schema of its parameters (MNE Scan: `mne_command` describes it), and
+  a command with parameters has examples in the registry (`scripts/validate_command_registry.py` requires them too);
+- run with each example it gives a result, or the structured error the contract states with its reason (no hardware,
+  FreeSurfer or fsaverage on the test machines, ...); a command without a working example fails;
+- invalid parameters (an unknown one, one of the wrong type, none of the required ones, a file to open that is not
+  there) give a structured error with a hint and change nothing (the state command and the undo history compared);
+- an undoable command is undone and redone to the states before and after it;
+- a job reports its state and progress, is cancelled and then changes nothing; the jobs later examples need run to
+  their end once;
+- agents only observe a user's instance until the user grants them to act and cannot grant it themselves; MNE Scan's
+  service refuses hardware (`simulation_only`) whatever agents may do;
+- what people reach, agents reach: every menu entry is a registry command or a window command of the palette that
+  `ui.invoke` runs, no two menu entries share a key, and `ui.invoke` refuses a command the window does not know.
+
+The contract of an application (`<app>_contract()` in the test) names the order of the commands, the setup and the
+commands whose examples may fail here with the reason; a slow command is reported (`slow: ... took N s`).
+
+```bash
+ctest --test-dir build/dev -R test_mcp_contract --output-on-failure
+```
+
 ### Replay Runner
 
 `scripts/workflows/run_scenarios.py` starts each application headless through `mne_mcp`, runs every step's reference
