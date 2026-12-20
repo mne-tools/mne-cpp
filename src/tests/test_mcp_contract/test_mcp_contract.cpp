@@ -1543,7 +1543,7 @@ Contract scan_contract()
     // The simulated digitizer with points taken and saved; the auditory setup loaded and started, recorded and stopped
     // What changes on its own while the setup runs
     c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples",
-                 "/recording/annotations"};
+                 "/recording/annotations", "/agents/disk"};
     // The simulated digitizer with points taken and saved; devices opened and closed while nothing runs; the auditory
     // setup loaded, saved, started and recorded; the rest while it runs, the window in its Record step; stopped at the end
     c.first = {"digitize.connect", "digitize.montage", "digitize.hpi_coils", "digitize.take", "digitize.save", "digitize.save_bids", "digitize.verify", "digitize.skip",
@@ -1563,6 +1563,7 @@ Contract scan_contract()
                  {"ui.sidebar.toggle", "the Record step shows no side panel; MNE Browse and MNE Analyze toggle theirs"},
                  {"ui.tool.apply", "the example's cursors at 40.1 and 40.2 s lie beyond the samples the replay holds when it runs (tool_failed with its hint); MNE Browse measures them on its recording"},
                  {"stream.source_space", "its example names the inverse node of scan_sample_inverse.mna; the auditory setup the contract runs has none"},
+                 {"device.impedances", "its test current stimulates: an agent measures with a protocol the operator confirmed, which the contract's agent cannot; test_scan_agents measures with one"},
                  {"stimulation.start", "runs only a protocol the operator confirmed, which the contract's agent cannot; test_scan_agents runs it"},
                  {"stimulation.stop", "stops a running stimulation, which the contract's agent cannot start; test_scan_agents stops one"}};
     c.effectful = "scan.start";

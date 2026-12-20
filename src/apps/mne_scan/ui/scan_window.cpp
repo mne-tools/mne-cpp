@@ -716,6 +716,10 @@ void ScanWindow::apply_status(const JSONObject& status)
             }
         }
     }
+    if (recording != previousRecording && (m_step == "record" || m_step == "review")) {
+        // The Recording section of the inspector says what the banner and the Record control say
+        update_inspector();
+    }
     update_agent_banners();
     update_chrome();
 }
@@ -1452,9 +1456,10 @@ void ScanWindow::update_agent_banners()
         ShellBanner banner;
         banner.id = "stimulation";
         banner.title = "Stimulation running";
-        banner.detail = std::format("{} by '{}'  \xC2\xB7  {:g} Hz, {:g} {}  \xC2\xB7  {} stimuli, {:.0f} s of {:g} s", protocol["name"].to_string(),
+        const std::int64_t stimuli = run["stimuli"].to_integer(0);
+        banner.detail = std::format("{} by '{}'  \xC2\xB7  {:g} Hz, {:g} {}  \xC2\xB7  {} {}, {:.0f} s of {:g} s", protocol["name"].to_string(),
                                     run["by"]["name"].to_string("operator"), run["rate_hz"].to_double(0.0), run["intensity"].to_double(0.0), protocol["unit"].to_string(),
-                                    run["stimuli"].to_integer(0), run["elapsed_s"].to_double(0.0), run["duration_s"].to_double(0.0));
+                                    stimuli, stimuli == 1 ? "stimulus" : "stimuli", run["elapsed_s"].to_double(0.0), run["duration_s"].to_double(0.0));
         banner.severity = StatusSeverity::AlarmHigh;
         banner.action_label = "Stop stimulation";
         banners.push_back(std::move(banner));
@@ -1525,23 +1530,20 @@ void ScanWindow::ask_stimulation()
     ConfirmationDialog dialog;
     dialog.id = "stimulation";
     dialog.title = std::format("Run the stimulation protocol of '{}'?", stimulation["proposed_by"]["name"].to_string("an agent"));
-    dialog.message = std::format("{}{}The agent may then stimulate within your limits only, and only in this session; everything above them is refused, "
-                                 "every stimulus is logged and you stop it at any time.",
+    dialog.message = std::format("{}{}It stimulates within your limits only, in this session; more is refused, every stimulus is logged, and you stop it at any time.",
                                  protocol["description"].to_string(), protocol["description"].to_string().empty() ? "" : " ");
     dialog.severity = StatusSeverity::AlarmMedium;
     dialog.confirm_label = "Confirm with these limits";
     dialog.cancel_label = "Decline";
     dialog.alternative_label = "Set limits\xE2\x80\xA6";
     dialog.acknowledgement = "I stay with the person while it stimulates";
-    dialog.details = {InspectorRow{"Protocol", std::string(protocol["name"].to_string()), StatusSeverity::Neutral, false, -1.0},
-                      InspectorRow{"Target", std::string(protocol["target"].to_string()), StatusSeverity::Neutral, false, -1.0},
-                      InspectorRow{"Rate", std::format("{:g} Hz", protocol["rate_hz"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
-                      InspectorRow{"Duration", std::format("{:g} s ({} stimuli)", protocol["duration_s"].to_double(0.0), protocol["stimuli"].to_integer(0)), StatusSeverity::Neutral, true, -1.0},
-                      InspectorRow{"Intensity", std::format("{:g} {}, pulses of {:g} ms", protocol["intensity"].to_double(0.0), unit, protocol["pulse_ms"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
-                      InspectorRow{"Your limits", std::format("{:g} Hz, {:g} s in total, {:g} {}", maxRate, maxDuration, maxIntensity, unit), above ? StatusSeverity::Warning : StatusSeverity::Positive, true, -1.0}};
-    if (above) {
-        dialog.details.push_back(InspectorRow{"Note", "The protocol is above your limits: runs above them are refused", StatusSeverity::Warning, false, -1.0});
-    }
+    // Few, short rows: the dialog shows them whole above its acknowledgement
+    dialog.details = {InspectorRow{"Protocol", std::format("{} on {}", protocol["name"].to_string(), protocol["target"].to_string()), StatusSeverity::Neutral, false, -1.0},
+                      InspectorRow{"Train", std::format("{:g} Hz for {:g} s, {} stimuli", protocol["rate_hz"].to_double(0.0), protocol["duration_s"].to_double(0.0), protocol["stimuli"].to_integer(0)),
+                                   StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{"Intensity", std::format("{:g} {}, {:g} ms pulses", protocol["intensity"].to_double(0.0), unit, protocol["pulse_ms"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{above ? "Your limits (exceeded)" : "Your limits", std::format("{:g} Hz, {:g} s, {:g} {}", maxRate, maxDuration, maxIntensity, unit),
+                                   above ? StatusSeverity::Warning : StatusSeverity::Positive, true, -1.0}};
     m_shell.show_dialog(dialog);
 }
 

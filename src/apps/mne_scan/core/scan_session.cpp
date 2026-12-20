@@ -800,12 +800,16 @@ void ScanSession::register_commands()
          .examples = {JSONObject{{"name", "eeg"}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              std::string name = params["name"].to_std_string();
-             if (name.empty()) {
+             bool opened = false;
+             {
                  const std::lock_guard lock(m_mutex);
-                 name = m_devices.empty() ? std::string() : m_devices.begin()->first;
+                 if (name.empty()) {
+                     name = m_devices.empty() ? std::string() : m_devices.begin()->first;
+                 }
+                 opened = m_devices.contains(name);
              }
              // The test current reaches the person: an agent measures with a protocol the operator confirmed for the device (D67)
-             if (called_by_agent()) {
+             if (opened && called_by_agent()) {
                  const std::lock_guard lock(m_agentMutex);
                  if (m_stimulation.state() != ScanStimulation::State::Confirmed || m_stimulation.protocol().target != name) {
                      return std::unexpected(CommandError{"no_protocol", std::format("measuring the impedances of '{}' drives a test current through the electrodes, which needs a "
@@ -1866,9 +1870,13 @@ EngineExpected<JSONObject> ScanSession::stop_recording()
         return std::unexpected(finished.error());
     }
     log("recording", "info", std::format("Recording stopped: {} ({} samples)", finished->file, finished->samples), finished->to_json());
-    note_recording_closed(*finished);
+    JSONObject result = finished->to_json();
+    // An agent's recording: the files as the session's protocol has them, with size and hash
+    if (const JSONArray logged = note_recording_closed(*finished); !logged.empty()) {
+        result.insert("logged", logged);
+    }
     m_publishSoon.store(true);
-    return finished->to_json();
+    return result;
 }
 
 //=============================================================================================================
@@ -3187,26 +3195,27 @@ std::expected<std::filesystem::path, CommandError> ScanSession::agent_path(const
 
 //=============================================================================================================
 
-void ScanSession::log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started)
+JSONObject ScanSession::log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started)
 {
     std::error_code error;
     const auto bytes = std::filesystem::file_size(file, error);
     const std::string hash = scan_file_sha256(file);
     const std::string closed = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()), true);
-    log("file", "info", std::format("Agent '{}' wrote {} ({} bytes, SHA-256 {})", by["name"].to_string(), utf8_from_path(file), error ? 0 : bytes, hash.empty() ? "unreadable" : hash.substr(0, 12)),
-        JSONObject{{"by", by},
-                   {"file", utf8_from_path(file)},
-                   {"kind", kind},
-                   {"state", "closed"},
-                   {"bytes", error ? JSONValue(nullptr) : JSONValue(static_cast<std::int64_t>(bytes))},
-                   {"sha256", hash},
-                   {"started", started.empty() ? closed : std::string(started)},
-                   {"closed", closed}});
+    JSONObject data{{"by", by},
+                    {"file", utf8_from_path(file)},
+                    {"kind", kind},
+                    {"state", "closed"},
+                    {"bytes", error ? JSONValue(nullptr) : JSONValue(static_cast<std::int64_t>(bytes))},
+                    {"sha256", hash},
+                    {"started", started.empty() ? closed : std::string(started)},
+                    {"closed", closed}};
+    log("file", "info", std::format("Agent '{}' wrote {} ({} bytes, SHA-256 {})", by["name"].to_string(), utf8_from_path(file), error ? 0 : bytes, hash.empty() ? "unreadable" : hash.substr(0, 12)), data);
+    return data;
 }
 
 //=============================================================================================================
 
-void ScanSession::note_recording_closed(const RecordingStatus& finished)
+JSONArray ScanSession::note_recording_closed(const RecordingStatus& finished)
 {
     std::optional<AgentRecording> recording;
     {
@@ -3214,8 +3223,9 @@ void ScanSession::note_recording_closed(const RecordingStatus& finished)
         recording = std::exchange(m_agentRecording, std::nullopt);
         m_diskWarned = false;
     }
+    JSONArray logged;
     if (!recording) {
-        return;
+        return logged;
     }
     std::vector<std::string> files = finished.files;
     if (files.empty()) {
@@ -3226,9 +3236,10 @@ void ScanSession::note_recording_closed(const RecordingStatus& finished)
             const std::lock_guard lock(m_agentMutex);
             m_agentFiles.push_back(path_from_utf8(file));
         }
-        log_file(recording->by, path_from_utf8(file), "recording", recording->started);
+        logged.append(log_file(recording->by, path_from_utf8(file), "recording", recording->started));
     }
     m_publishSoon.store(true);
+    return logged;
 }
 
 //=============================================================================================================
@@ -3462,12 +3473,11 @@ JSONObject ScanSession::agents_status_locked() const
     const std::shared_ptr<ControlServer> channel = control_server();
     const AgentGrant grant = channel ? channel->agent_grant() : AgentGrant{};
     const std::shared_ptr<RecordingOutput> active = recorder();
-    // The disk of the running recording, else of the recording folder
-    std::filesystem::path folder = recording_folder();
+    // The disk of a running recording, for the banner of the window; recording.disk tells it at any time
+    std::optional<ScanDiskBudget> disk;
     if (active && active->status().state != RecordingOutputState::Idle) {
-        folder = path_from_utf8(active->status().file).parent_path();
+        disk = scan_disk_budget(free_space(path_from_utf8(active->status().file).parent_path()), recording_rate_locked());
     }
-    const ScanDiskBudget disk = scan_disk_budget(free_space(folder.empty() ? m_options.output_dir : folder), recording_rate_locked());
     const bool hasRecorder = active != nullptr;
     const std::lock_guard lock(m_agentMutex);
     std::string whyNot;
@@ -3486,7 +3496,7 @@ JSONObject ScanSession::agents_status_locked() const
                       {"may_record", whyNot.empty()},
                       {"why_not", whyNot},
                       {"recording", m_agentRecording ? JSONValue(recording) : JSONValue(nullptr)},
-                      {"disk", disk.to_json()},
+                      {"disk", disk ? JSONValue(disk->to_json()) : JSONValue(nullptr)},
                       {"stimulation", m_stimulation.to_json(ScanStimulation::Clock::now())},
                       {"files", static_cast<std::int64_t>(m_agentFiles.size())}};
 }

@@ -324,7 +324,10 @@ public:
     /** @return The recording status, or the error of RecordingOutput::resume(). */
     EngineExpected<JSONObject> resume_recording();
 
-    /** @return The status of the finished recording, or the error of RecordingOutput::stop(). */
+    /**
+     * @return The status of the finished recording, with "logged" (the files of an agent's recording as the event log
+     *         has them: "file", "bytes", "sha256", ...), or the error of RecordingOutput::stop().
+     */
     EngineExpected<JSONObject> stop_recording();
 
     /** @return The recording status; {"state": "idle"} without a recording output. */
@@ -373,7 +376,8 @@ public:
 
     /**
      * @return What agents do and may do (D67): {"recording_folder", "may_record", "why_not", "recording" (the agent's
-     *         recording: "by", "file", "started"; null if none), "disk", "stimulation" (ScanStimulation::to_json())}.
+     *         recording: "by", "file", "started"; null if none), "disk" (ScanDiskBudget of a running recording; null
+     *         if none), "stimulation" (ScanStimulation::to_json()), "files" (written by agents)}.
      *
      * @since 3.0.0
      */
@@ -565,8 +569,8 @@ private:
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
     void register_agent_commands();
-    void note_recording_closed(const RecordingStatus& finished);
-    void log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started = {});
+    JSONArray note_recording_closed(const RecordingStatus& finished);
+    JSONObject log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started = {});
     void check_disk_locked();
     void deliver_stimuli_locked();
     [[nodiscard]] std::expected<std::filesystem::path, CommandError> agent_path(const std::filesystem::path& path, bool own_files) const;
