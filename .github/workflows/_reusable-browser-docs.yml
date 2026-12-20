@@ -361,7 +361,9 @@ jobs:
     - name: Replay the scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       env:
+        # The live MCP journeys (session user-window) start the applications with their windows: drawn offscreen here
         QT_QPA_PLATFORM: offscreen
+        SDL_VIDEODRIVER: dummy
         MNE_CPP_UPDATE_CHECK: '0'
       run: python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out "$RUNNER_TEMP/workflow-scenarios" --timeout 900
 

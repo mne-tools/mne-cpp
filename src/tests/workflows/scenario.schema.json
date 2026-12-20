@@ -23,7 +23,7 @@
       "properties": {
         "name": {"enum": ["mne_analyze", "mne_inspect", "mne_browse", "mne_anonymize", "mne_scan", "mne_digitize", "mne_launcher"]},
         "options": {
-          "description": "Extra command-line options; the runner adds --headless and the control channel itself.",
+          "description": "Extra command-line options; the runner adds --headless (or, in a user-window journey, the window) and the control channel itself. In a user-window journey they may use ${out} and ${data:<name>}, e.g. the file a user opens at the start.",
           "type": "array",
           "items": {"type": "string"}
         },
@@ -88,6 +88,68 @@
         }
       }
     },
+    "session": {
+      "description": "headless (default): the runner's mne_mcp starts the application without a window, agents act. user-window: a live MCP journey; the runner starts the application with its window and --control as a user does, without a grant, checks the consent phase (consent) and grants as the operator before the steps; every step that changes something gets a screenshot before and after it and fails when the window does not change.",
+      "enum": ["headless", "user-window"]
+    },
+    "consent": {
+      "description": "The consent phase of a user-window journey: what agents observe before the grant, an acting command that is refused until then, and optionally the remembered grant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observe", "refused"],
+      "properties": {
+        "observe": {
+          "description": "Commands an agent runs before the grant; each must succeed, with value expectations on its result.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command"],
+            "properties": {
+              "command": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
+              "params": {"type": "object"},
+              "expect": {"type": "array", "items": {"$ref": "#/$defs/value"}}
+            }
+          }
+        },
+        "refused": {
+          "description": "A command that changes something: refused with forbidden before the grant, worded by what it does (says), with a hint, changing nothing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command", "says"],
+          "properties": {
+            "command": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
+            "params": {"type": "object"},
+            "says": {"type": "string", "minLength": 4}
+          }
+        },
+        "self_grant": {
+          "description": "What the agent tries to grant itself, all refused; defaults to app.grant_agents, app.agents and the grant dialog through ui.invoke (MNE Scan: control.grant).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command"],
+            "properties": {"command": {"type": "string"}, "params": {"type": "object"}}
+          }
+        },
+        "grant": {
+          "description": "How the operator grants: through the window's dialog (ui.invoke of app.grant_agents and dialog.confirm.grant; the default) or control.grant (MNE Scan's default).",
+          "enum": ["dialog", "control"]
+        },
+        "remembered": {
+          "description": "After the steps: the operator always lets agents act (agents.act.<program> of settings.json); a second instance runs this acting command without a new grant, and after revoking always it is refused again.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command"],
+          "properties": {
+            "command": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
+            "params": {"type": "object"}
+          }
+        }
+      }
+    },
     "agent": {
       "type": "object",
       "additionalProperties": false,
@@ -143,6 +205,7 @@
           }
         },
         "budget_s": {"description": "Time budget of the step, s, including the job.", "type": "number", "exclusiveMinimum": 0},
+        "unchanged_view": {"description": "In a user-window journey: why this step changes something but nothing on screen (e.g. it writes a file), so the window may look as before.", "type": "string", "minLength": 8},
         "expect": {"type": "array", "items": {"$ref": "#/$defs/expectation"}}
       }
     },
@@ -210,6 +273,8 @@
         "tiles_visible": {"type": "array", "items": {"type": "string"}},
         "tiles_hidden": {"type": "array", "items": {"type": "string"}},
         "focused": {"description": "The tile with the focus, e.g. the view that suits the file just opened.", "type": "string"},
+        "badge": {"description": "Text the agents badge of the status bar contains (control.badge of ui.inspect), e.g. Agents may act; empty for none.", "type": "string"},
+        "dialog": {"description": "The id of the dialog the window shows; empty for none.", "type": "string"},
         "actions_enabled": {"type": "array", "items": {"type": "string"}},
         "actions_disabled": {"type": "array", "items": {"type": "string"}}
       }

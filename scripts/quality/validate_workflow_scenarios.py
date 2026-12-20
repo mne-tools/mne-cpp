@@ -240,6 +240,41 @@ def check_scenario(path: Path, scenario: Any, validator: Any, registries: Dict[s
 
         if registry is not None:
             problems.extend(check_against_registry(where, step, registry))
+    problems.extend(check_user_window(scenario, registry))
+    return problems
+
+
+def check_user_window(scenario: Dict[str, Any], registry: Optional[Dict[str, Any]]) -> List[str]:
+    """A live MCP journey has its consent phase, checks the window after every step (ui) and refuses an acting command
+    before the grant; a headless scenario has no consent phase."""
+    problems: List[str] = []
+    if scenario.get("session") != "user-window":
+        if "consent" in scenario:
+            problems.append("consent belongs to a user-window journey (\"session\": \"user-window\")")
+        return problems
+    if "consent" not in scenario:
+        problems.append("a user-window journey needs its consent phase (consent)")
+        return problems
+    for step in scenario["steps"]:
+        if not any(expectation["kind"] == "ui" for expectation in step.get("expect", [])):
+            problems.append(f"step '{step['id']}': a user-window journey checks the window after every step (an expectation of kind ui)")
+    if registry is None:
+        return problems
+    consent = scenario["consent"]
+    calls = [item["command"] for item in consent["observe"]] + [consent["refused"]["command"]]
+    if "remembered" in consent:
+        calls.append(consent["remembered"]["command"])
+    for command in calls:
+        if command not in registry:
+            problems.append(f"consent: '{command}' is no command of the registry")
+    for item in consent["observe"]:
+        effects = registry.get(item["command"], {}).get("effects", ["observe"])
+        if set(effects) != {"observe"}:
+            problems.append(f"consent.observe: '{item['command']}' changes something ({', '.join(effects)}); agents only observe before the grant")
+    for command in [consent["refused"]["command"]] + ([consent["remembered"]["command"]] if "remembered" in consent else []):
+        effects = registry.get(command, {}).get("effects", [])
+        if command in registry and set(effects) <= {"observe"}:
+            problems.append(f"consent: '{command}' only observes, which agents may before the grant; name a command that changes something")
     return problems
 
 

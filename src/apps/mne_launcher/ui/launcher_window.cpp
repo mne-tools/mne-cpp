@@ -73,7 +73,7 @@ constexpr const char* kDot = " \xC2\xB7 ";
 /** The applications with a control channel, whose grant of agents the operator may remember (D67). */
 constexpr std::array<std::pair<std::string_view, std::string_view>, 7> kGrantedApps = {
     std::pair{"mne_analyze", "MNE Analyze"}, std::pair{"mne_browse", "MNE Browse"}, std::pair{"mne_inspect", "MNE Inspect"},
-    std::pair{"mne_anonymize", "MNE Anonymize"}, std::pair{"mne_digitize", "MNE Digitize"}, std::pair{"mne_scan", "MNE Scan"},
+    std::pair{"mne_anonymize_gui", "MNE Anonymize"}, std::pair{"mne_digitize", "MNE Digitize"}, std::pair{"mne_scan", "MNE Scan"},
     std::pair{"mne_launcher", "MNE-CPP"}};
 
 WorkbenchTile tile_of(std::string id, std::string title, Icon icon, RenderSurfaceClient* client)

@@ -251,6 +251,35 @@ class TestScenarios(unittest.TestCase):
         code, output = self.run_validator(scenario)
         self.assertEqual(code, 1)
 
+    def test_user_window_journey(self) -> None:
+        """A live MCP journey has its consent phase, checks the window after every step, observes with observing
+        commands only and is refused a command that changes something."""
+        registry = copy.deepcopy(REGISTRY)
+        for entry in registry["commands"]:
+            entry["effects"] = ["observe"] if entry["id"] in ("analyze.status", "ui.inspect", "ui.screenshot") else ["configure"]
+        (self.root / "registry.json").write_text(json.dumps(registry), encoding="utf-8")
+        journey = copy.deepcopy(SCENARIO)
+        journey["session"] = "user-window"
+        journey["consent"] = {"observe": [{"command": "analyze.status"}], "refused": {"command": "analyze.file.open", "says": "changes the session"},
+                              "remembered": {"command": "analyze.results.apply_inverse", "params": {"method": "MNE"}}}
+        for step in journey["steps"]:
+            step.setdefault("expect", []).append({"kind": "ui"})
+        code, output = self.run_validator(journey, registry=True)
+        self.assertEqual(code, 0, output)
+        journey["steps"][2]["expect"] = []
+        journey["consent"]["observe"] = [{"command": "analyze.file.open"}]
+        journey["consent"]["refused"]["command"] = "analyze.status"
+        code, output = self.run_validator(journey, registry=True)
+        self.assertEqual(code, 1)
+        self.assertIn("step 'forward': a user-window journey checks the window after every step", output)
+        self.assertIn("consent.observe: 'analyze.file.open' changes something", output)
+        self.assertIn("consent: 'analyze.status' only observes", output)
+        del journey["consent"]
+        self.assertIn("needs its consent phase", self.run_validator(journey)[1])
+        headless = copy.deepcopy(SCENARIO)
+        headless["consent"] = {"observe": [{"command": "analyze.status"}], "refused": {"command": "analyze.file.open", "says": "changes"}}
+        self.assertIn("consent belongs to a user-window journey", self.run_validator(headless)[1])
+
     def test_id_follows_the_file(self) -> None:
         code, output = self.run_validator(SCENARIO, name="other")
         self.assertEqual(code, 1)

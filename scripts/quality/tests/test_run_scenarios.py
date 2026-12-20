@@ -206,5 +206,103 @@ class TestScan(unittest.TestCase):
             self.assertIn("mne_scan is not in", report.skipped)
 
 
+class WindowSession(FakeSession):
+    """A user's window: replies per command, screenshots written as the window looks (self.look)."""
+
+    def __init__(self, folder: Path, replies: dict) -> None:
+        super().__init__(folder, [{}], [[]])
+        self.replies = replies
+        self.look = b"window"
+
+    def call(self, tool: str, command: str, params: dict) -> dict:
+        self.calls.append((tool, command, params))
+        if command == "ui.screenshot":
+            Path(params["file"]).write_bytes(self.look)
+            return {"result": {"file": params["file"]}}
+        reply = self.replies.get(command, {"result": {}})
+        if callable(reply):
+            return reply(params)
+        return reply
+
+
+class FakeWindow:
+    """The window as the consent phase sees it: the access mne_mcp lists, the operator's decisions."""
+
+    def __init__(self) -> None:
+        self.instance = "mne_browse"
+        self.granted = False
+        self.decisions: list = []
+
+    def access(self, want=None, timeout_s: float = 15.0) -> str:
+        return "act" if self.granted else "observe"
+
+    def remembered(self) -> bool:
+        return False
+
+    def decide(self, grant: bool, always: bool) -> list:
+        self.decisions.append((grant, always))
+        self.granted = grant
+        return []
+
+
+FORBIDDEN = {"error": {"code": "forbidden", "message": "'browse.bads.set' changes the session, and agents may only observe until they may act", "hint": "the person grants"}}
+
+
+class TestUserWindow(unittest.TestCase):
+    """A live MCP journey: the window checked after every step, the consent phase before the steps."""
+
+    SCENARIO = {"application": {"name": "mne_browse"}, "session": "user-window", "steps": [],
+                "consent": {"observe": [{"command": "browse.info", "expect": [{"kind": "value", "pointer": "/samples", "equals": 166800}]}],
+                            "refused": {"command": "browse.bads.set", "params": {"channel": "EEG 001"}, "says": "changes the session"}}}
+
+    def test_ui_badge_and_dialog(self) -> None:
+        inspected = {"tiles": [], "control": {"badge": "Agents may act (always)"}, "dialog": {"id": "grant"}}
+        self.assertEqual(runner.check_ui({"badge": "always", "dialog": "grant"}, inspected), [])
+        self.assertEqual(len(runner.check_ui({"badge": "", "dialog": ""}, inspected)), 2)
+        self.assertEqual(runner.check_ui({"badge": "", "dialog": ""}, {"tiles": [], "control": {"badge": ""}, "dialog": None}), [])
+
+    def test_a_step_that_changes_nothing_visible_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            session = WindowSession(Path(folder), {"browse.average.show": {"result": {"layout": "butterfly"}}})
+            run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))
+            run.effects = {"browse.average.show": ["configure"], "browse.info": ["observe"]}
+            step = {"id": "show", "goal": "Show the averages", "command": "browse.average.show"}
+            report = run.run_step(step)
+            self.assertEqual(len(report.failures), 1)
+            self.assertIn("looks exactly as before", report.failures[0])
+            self.assertEqual(report.screenshots[0]["name"], "after show")
+            # A step that says why the window stays, and one that observes, pass; so does one the window shows
+            self.assertEqual(run.run_step({**step, "unchanged_view": "it writes a file only"}).failures, [])
+            observed = len(session.calls)
+            self.assertEqual(run.run_step({"id": "info", "goal": "Look at it", "command": "browse.info"}).failures, [])
+            self.assertEqual(len(session.calls), observed + 1)
+            session.replies["browse.average.show"] = lambda params: setattr(session, "look", b"averages") or {"result": {}}
+            self.assertEqual(run.run_step(step).failures, [])
+
+    def test_consent_phase(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            replies = {"browse.info": {"result": {"samples": 166800}}, "browse.bads.set": FORBIDDEN, "app.grant_agents": FORBIDDEN, "app.agents": FORBIDDEN,
+                       "ui.invoke": FORBIDDEN, "ui.inspect": {"result": {"tiles": [], "control": {"badge": "Agents may act"}, "dialog": None}}}
+            session = WindowSession(Path(folder), replies)
+            run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))
+            window = FakeWindow()
+            report = runner.consent_phase(run, window)  # type: ignore[arg-type]
+            self.assertEqual(report.failures, [])
+            self.assertEqual(window.decisions, [(True, False)])
+            self.assertIn(("mne_app_browse", "ui.invoke", {"command": "dialog.alternative.grant"}), session.calls)
+            # An agent that may act before the grant, a refusal worded otherwise, an agent that grants itself: each fails
+            replies["browse.bads.set"] = {"error": {"code": "forbidden", "message": "changes the acquisition", "hint": "h"}}
+            replies["app.grant_agents"] = {"result": {}}
+            failures = runner.consent_phase(run, window).failures  # type: ignore[arg-type]
+            self.assertTrue(any("mne_instances lists" in failure for failure in failures))
+            self.assertTrue(any("expected it to say 'changes the session'" in failure for failure in failures))
+            self.assertTrue(any("the agent's app.grant_agents" in failure for failure in failures))
+
+    def test_a_journey_needs_its_window_program(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            report = runner.run_scenario(runner.SCENARIO_DIR / "mne-browse" / "live-journey.scenario.json", Path(folder) / "mne_mcp", Path(folder), 10.0)
+            self.assertTrue(report.skipped)
+
+
 if __name__ == "__main__":
     unittest.main()
