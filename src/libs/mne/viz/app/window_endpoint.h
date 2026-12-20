@@ -31,9 +31,11 @@
 #include <chrono>
 #include <expected>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -44,6 +46,7 @@ namespace mne
 class CommandRegistry;
 class ControlServer;
 struct ApplicationInstance;
+struct CommandEntry;
 struct CommandError;
 } // namespace mne
 
@@ -138,6 +141,17 @@ public:
      */
     EngineExpected<ApplicationInstance> open(const std::string& version, bool agents_may_act = false);
 
+    //=========================================================================================================
+    /**
+     * Makes the endpoint follow the grant of agents remembered for another program (agents.act.\<program\> of
+     * settings.json), e.g. MNE Scan's window that of its service "mne_scan"; call it before open().
+     *
+     * @param[in] program   The program; empty for the endpoint's application.
+     *
+     * @since 3.0.0
+     */
+    void set_grant_program(std::string program);
+
     /** Closes the channel and removes the instance file; idempotent. @since 3.0.0 */
     void close();
 
@@ -178,10 +192,26 @@ public:
      */
     void set_example_tile(const std::string& tile);
 
+    //=========================================================================================================
+    /**
+     * Gives a command of the window this application's own examples, for a control or a part of the window that only
+     * it has (e.g. MNE Analyze's inspector section "view" for ui.controls.set); every example must work there.
+     *
+     * @param[in] id        The command, e.g. "ui.controls.set".
+     * @param[in] examples  Its examples.
+     *
+     * @since 3.0.0
+     */
+    void set_examples(const std::string& id, std::vector<JSONObject> examples);
+
 private:
     void register_commands();
     void register_tool_commands();
     void register_panel_commands();
+    /** Registers ui.tool.select, .options, .readout and .apply while the window has tools, with examples of them. */
+    void adapt_tool_commands();
+    /** Names this window's first rail entry, else its first workflow step, in the examples of ui.controls.set. */
+    void set_control_examples();
 
     ApplicationWindow& m_window;
     std::unique_ptr<CommandRegistry> m_ownRegistry;
@@ -190,12 +220,18 @@ private:
     std::thread::id m_windowThread;
     std::unique_ptr<ControlServer> m_server;
     std::unique_ptr<ApplicationInstance> m_instance;
-    int m_toolsListener = 0;                  /**< On the window's tools, which tool.* commands follow. */
-    std::vector<std::string> m_toolCommands;  /**< The tool.\<id\> commands registered. */
-    std::string m_toolSignature;              /**< The tools they were registered for. */
-    int m_panelsListener = 0;                 /**< On the window's dock, which dock.show.* commands follow. */
-    std::vector<std::string> m_panelCommands; /**< The dock.show.\<id\> commands registered. */
-    std::string m_panelSignature;             /**< The panels they were registered for. */
+    int m_toolsListener = 0;                                      /**< On the window's tools, which tool.* commands follow. */
+    std::vector<std::string> m_toolCommands;                      /**< The tool.\<id\> commands registered. */
+    std::string m_toolSignature;                                  /**< The tools they were registered for. */
+    bool m_examplesAdapted = false;                               /**< Whether the application has named its own examples. */
+    std::string m_exampleTile;                                    /**< The tile the examples name (set_example_tile()); empty: none named. */
+    std::map<std::string, std::vector<JSONObject>> m_ownExamples; /**< The application's own examples (set_examples()). */
+    std::vector<CommandEntry> m_toolEntries;                      /**< ui.tool.select, .options, .readout and .apply, registered while there are tools. */
+    bool m_toolSignatureSet = false;                              /**< Whether the tool commands were registered once. */
+    std::string m_grantProgram;                                   /**< The program whose remembered grant the endpoint follows; empty: m_application. */
+    int m_panelsListener = 0;                                     /**< On the window's dock, which dock.show.* commands follow. */
+    std::vector<std::string> m_panelCommands;                     /**< The dock.show.\<id\> commands registered. */
+    std::string m_panelSignature;                                 /**< The panels they were registered for. */
 };
 
 } // namespace mne::viz

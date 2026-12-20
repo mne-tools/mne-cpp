@@ -41,6 +41,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -131,6 +132,18 @@ public:
      * @since 3.0.0
      */
     void set_example_tile(std::string tile);
+
+    //=========================================================================================================
+    /**
+     * Gives a command of the window this application's own examples where the frame's would not work in it (e.g.
+     * MNE Analyze's inspector section "view" for ui.controls.set); applied by set_examples_of_tiles().
+     *
+     * @param[in] id        The command, e.g. "ui.controls.set".
+     * @param[in] examples  Its examples; every one must work in the application.
+     *
+     * @since 3.0.0
+     */
+    void set_command_examples(std::string id, std::vector<JSONObject> examples);
 
     //=========================================================================================================
     /**
@@ -349,7 +362,8 @@ private:
     std::unique_ptr<FontTextMetrics> m_metrics;
     std::unique_ptr<WorkbenchRoot> m_root;
     std::unique_ptr<WindowEndpoint> m_endpoint;
-    std::string m_exampleTile; // The tile the examples of the commands that name one name; empty: the first
+    std::string m_exampleTile;                                        // The tile the examples of the commands that name one name; empty: the first
+    std::map<std::string, std::vector<JSONObject>> m_commandExamples; // The application's own examples of window commands
     CommandModel m_commands;
     ApplicationHostHooks m_host;
     RenderSurfaceSize m_hostSize;

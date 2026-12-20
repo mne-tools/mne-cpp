@@ -548,6 +548,16 @@ void ApplicationFrame::set_examples_of_tiles()
     set_examples("view.focus", {JSONObject{{"tile", example}}});
     set_examples("view.maximise", {JSONObject{{"tile", example}}});
     set_examples("view.layout", {JSONObject{{"layout", layout}}});
+    for (const auto& [id, examples] : m_commandExamples) {
+        m_endpoint->set_examples(id, examples);
+    }
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_command_examples(std::string id, std::vector<JSONObject> examples)
+{
+    m_commandExamples.insert_or_assign(std::move(id), std::move(examples));
 }
 
 //=============================================================================================================

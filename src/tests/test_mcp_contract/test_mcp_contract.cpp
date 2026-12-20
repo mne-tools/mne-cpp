@@ -494,10 +494,10 @@ public:
         end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
-                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke), %zu commands its sources run, %zu tiles revealed; "
-                     "%zu failures\n",
+                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke), %zu commands its sources run, %zu tiles revealed, "
+                     "%zu tools chosen, %zu View > Tiles entries run; %zu failures\n",
                      m_contract.application.c_str(), m_registry.size(), m_run, m_examples, m_results, m_statedErrors, m_undone, m_cancelled, m_refused,
-                     m_menuEntries, m_windowCommands, m_sourceCommands, m_revealed, m_failures.size());
+                     m_menuEntries, m_windowCommands, m_sourceCommands, m_revealed, m_tools, m_menuRun, m_failures.size());
         for (const std::string& failure : m_failures) {
             std::fprintf(stdout, "  FAILURE %s\n", failure.c_str());
         }
@@ -774,6 +774,7 @@ private:
         }
         check_refused(gateway);
         check_ui(gateway);
+        check_workbench(gateway);
         for (const auto& [id, params] : m_contract.setup) {
             if (const Outcome prepared = call(gateway, id, params); !prepared.ok) {
                 fail(std::format("the setup {} {} gives {} '{}'", id, text_of(params), prepared.code, prepared.message));
@@ -893,6 +894,108 @@ private:
         }
         if (state(gateway) != before) {
             fail("ui: ui.invoke of a command the window does not know changed the state");
+        }
+    }
+
+    /**
+     * The workbench a person works with besides the commands: every tool of the palette is a command tool.<id> and a
+     * control of ui.controls.list ("tools"); choosing it makes it the active one, and the context bar ("context")
+     * shows its options; every entry of View > Tiles hides its tile through ui.invoke and shows it again; the views
+     * gathered as tabs (ui.layout.tabs), ui.layout.next brings the next one to the front.
+     */
+    void check_workbench(Gateway& gateway)
+    {
+        if (!m_registry.contains("ui.tool.list")) {
+            return;
+        }
+        const Outcome listed = call(gateway, "ui.tool.list");
+        const JSONArray tools = listed.result["tools"].to_array(JSONArray());
+        if (!listed.ok) {
+            fail(std::format("workbench: ui.tool.list gives {} '{}'", listed.code, listed.message));
+        }
+        const Outcome palette = call(gateway, "ui.controls.list", JSONObject{{"surface", "tools"}});
+        std::set<std::string> controls;
+        for (const JSONValue& control : palette.result["surfaces"].to_array(JSONArray()).empty() ? JSONArray() : palette.result["surfaces"].to_array().first()["controls"].to_array(JSONArray())) {
+            controls.insert(control["key"].to_std_string());
+        }
+        for (const JSONValue& tool : tools) {
+            const std::string id = tool["id"].to_std_string();
+            ++m_tools;
+            if (!m_registry.contains("tool." + id)) {
+                fail(std::format("workbench: the tool {} of the palette is no command tool.{}", id, id));
+                continue;
+            }
+            if (!controls.contains("tool." + id)) {
+                fail(std::format("workbench: the tool {} is no control of the palette in ui.controls.list (\"tools\")", id));
+            }
+            if (const Outcome chosen = call(gateway, "tool." + id); !chosen.ok || chosen.result["active"].to_std_string() != id) {
+                fail(std::format("workbench: tool.{} gives {} (active '{}')", id, chosen.ok ? "a result" : chosen.code, chosen.result["active"].to_std_string()));
+                continue;
+            }
+            // The context bar shows the options of the active tool, each as a control
+            const JSONArray options = tool["options"].to_array(JSONArray());
+            if (options.empty()) {
+                continue;
+            }
+            const Outcome context = call(gateway, "ui.controls.list", JSONObject{{"surface", "context"}});
+            const JSONArray surfaces = context.result["surfaces"].to_array(JSONArray());
+            const JSONArray shown = surfaces.empty() ? JSONArray() : surfaces.first()["controls"].to_array(JSONArray());
+            for (const JSONValue& option : options) {
+                const std::string key = option["key"].to_std_string();
+                if (std::ranges::none_of(shown, [&key](const JSONValue& control) { return control["key"].to_std_string() == key; })) {
+                    fail(std::format("workbench: the context bar of the tool {} does not show its option {} ({} '{}')", id, key, context.ok ? "listed" : context.code, context.message));
+                }
+            }
+        }
+        if (!tools.empty()) {
+            static_cast<void>(call(gateway, "tool." + tools.first()["id"].to_std_string()));
+        }
+        // View > Tiles: the menu's entries, run as a person runs them, hide their tile and show it again
+        const Outcome menus = call(gateway, "ui.menus");
+        std::set<std::string> enabled;
+        for (const JSONValue& command : call(gateway, "ui.commands").result["commands"].to_array(JSONArray())) {
+            if (command["enabled"].to_bool(true)) {
+                enabled.insert(command["id"].to_std_string());
+            }
+        }
+        std::vector<std::tuple<std::string, std::string, std::string>> entries;
+        menu_entries(menus.result["menus"].to_array(JSONArray()), {}, entries);
+        for (const auto& [id, path, shortcut] : entries) {
+            // An entry that does not apply now (the last tile shown, an undocked one) is not run
+            if (!id.starts_with("arrange.tile.") || m_registry.contains(id) || !enabled.contains(id)) {
+                continue;
+            }
+            const std::string tile = id.substr(13);
+            const auto hidden = [&]() {
+                const Outcome inspected = call(gateway, "ui.inspect");
+                const JSONArray list = inspected.result["layout"]["layout"]["hidden"].to_array(JSONArray());
+                return std::ranges::any_of(list, [&tile](const JSONValue& item) { return item.to_std_string() == tile; });
+            };
+            const bool before = hidden();
+            const Outcome first = call(gateway, "ui.invoke", JSONObject{{"command", id}});
+            const bool between = hidden();
+            const Outcome second = call(gateway, "ui.invoke", JSONObject{{"command", id}});
+            ++m_menuRun;
+            if (!first.ok || !second.ok || between == before || hidden() != before) {
+                fail(std::format("workbench: {} ({}) through ui.invoke does not {} the tile and back ({} '{}')", path, id, before ? "show" : "hide",
+                                 first.ok ? second.code : first.code, first.ok ? second.message : first.message));
+            }
+        }
+        // Tabs: the views of the layout in one stack, the next one brought to the front
+        const Outcome tiles = call(gateway, "ui.tiles.list");
+        const std::size_t visible = static_cast<std::size_t>(std::ranges::count_if(tiles.result["tiles"].to_array(JSONArray()), [](const JSONValue& tile) {
+            return !tile["hidden"].to_bool(false) && !tile["undocked"].to_bool(false);
+        }));
+        if (visible >= 2 && m_registry.contains("ui.layout.tabs") && m_registry.contains("ui.layout.next")) {
+            const Outcome stacked = call(gateway, "ui.layout.tabs");
+            const std::string front = call(gateway, "ui.inspect").result["focused"].to_std_string();
+            const Outcome next = call(gateway, "ui.layout.next");
+            const std::string now = call(gateway, "ui.inspect").result["focused"].to_std_string();
+            if (!stacked.ok || !next.ok || now == front) {
+                fail(std::format("workbench: in one stack of tabs ui.layout.next leaves '{}' in front ({} '{}')", front, stacked.ok ? next.code : stacked.code,
+                                 stacked.ok ? next.message : stacked.message));
+            }
+            static_cast<void>(call(gateway, "ui.layout.reset"));
         }
     }
 
@@ -1135,6 +1238,8 @@ private:
     std::size_t m_menuEntries = 0;
     std::size_t m_sourceCommands = 0;
     std::size_t m_revealed = 0;
+    std::size_t m_tools = 0;
+    std::size_t m_menuRun = 0;
     std::size_t m_windowCommands = 0;
     std::size_t m_run = 0;
     std::size_t m_examples = 0;
@@ -1162,6 +1267,7 @@ Contract frame_contract(std::string application, std::string tool, std::string s
     // Undo and redo of what came before, then the session: the first example of app.save writes the file app.open reads
     c.last = {"edit.undo", "edit.redo", "app.save", "app.open"};
     c.failing = {{"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
+                 {"ui.layout.float", "a headless window opens no windows of its own: floating the views needs the Qt or SDL host (no_window_support with its hint)"},
                  {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"}};
     return c;
 }
@@ -1183,6 +1289,8 @@ Contract browse_contract()
                       {"app.cancel", "MNE Browse runs no job 1 to cancel; app.cancel is checked on the jobs of MNE Analyze"}});
     c.effectful = "browse.step";
     c.effectful_params = JSONObject{{"step", "filter"}};
+    // The measure tool reads one channel: the traces leave the butterfly mode an earlier example turned on
+    c.before = {{"ui.tool.apply", {{"browse.display", JSONObject{{"butterfly", false}}}}}};
     return c;
 }
 
@@ -1327,6 +1435,7 @@ Contract inspect_contract()
                "analyze.dipoles.load", "analyze.dipoles.keep"};
     c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "inspect.library.close", "analyze.file.close"});
     c.failing = {{"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
+                 {"ui.layout.float", "a headless window opens no windows of its own: floating the views needs the Qt or SDL host (no_window_support with its hint)"},
                  {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"},
                  {"analyze.file.open", "its last example opens session.mna, an MNA project, which MNE Inspect does not write (MNE Analyze's analyze.project.write does)"},
                  {"app.job", "MNE Inspect runs no jobs: it analyses nothing"},
@@ -1404,9 +1513,11 @@ Contract scan_contract()
     c.skipped = {{"scan.quit", "ends the service; the contract ends it itself"}};
     c.failing = {{"digitize.connect", "its second example is a Polhemus Fastrak on a serial port: hardware, which the service refuses (simulation_only)"},
                  {"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
+                 {"ui.layout.float", "a headless window opens no windows of its own: floating the views needs the Qt or SDL host (no_window_support with its hint)"},
                  {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"},
                  {"ui.drop", "MNE Scan takes no dropped files; the error tells to load a setup (setup.load)"},
                  {"ui.sidebar.toggle", "the Record step shows no side panel; MNE Browse and MNE Analyze toggle theirs"},
+                 {"ui.tool.apply", "the example's cursors at 40.1 and 40.2 s lie beyond the samples the replay holds when it runs (tool_failed with its hint); MNE Browse measures them on its recording"},
                  {"stream.source_space", "its example names the inverse node of scan_sample_inverse.mna; the auditory setup the contract runs has none"}};
     c.effectful = "scan.start";
     return c;

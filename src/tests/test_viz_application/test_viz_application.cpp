@@ -1060,13 +1060,21 @@ void test_window_tools(const std::filesystem::path& dir)
     a.tools = &view;
     frame.workspace().update_tile(a);
     frame.workspace().focus_tile("a");
-    CHECK(application.run("ui.tool.list").has_value() && application.run("ui.tool.select", JSONObject{{"tool", "measure"}}).error().code == "no_tools");
+    // Without tools a window offers no commands of the palette to choose one, only the empty list
+    CHECK(application.run("ui.tool.list").has_value() && !application.registry().find("ui.tool.select") && !application.registry().find("ui.tool.apply"));
     ToolRegistry& tools = frame.shell().tools();
     tools.set_tools({ToolDescription{"navigate", "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Scroll and zoom the view."},
                      ToolDescription{"zoom", "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Zoom into a box."},
                      ToolDescription{"measure", "Measure", Icon::Ruler, U'M', CursorShape::Crosshair, {}, "Two cursors."}});
     tools.options("measure")->add_bool("snap", "Snap to peaks", true);
     frame.start();
+    // With tools they are there, their examples naming this window's tools and the options added after them
+    const std::optional<CommandEntry> select = application.registry().find("ui.tool.select");
+    CHECK(select && select->examples.size() == 1 && select->examples.front()["tool"].to_std_string() == "navigate");
+    const std::optional<CommandEntry> options = application.registry().find("ui.tool.options");
+    CHECK(options && options->examples.front()["tool"].to_std_string() == "measure" && options->examples.front()["values"]["snap"].to_bool(false));
+    // An option set to the value it has is no error
+    CHECK(application.run("ui.tool.options", JSONObject{{"tool", "measure"}, {"values", JSONObject{{"snap", true}}}}).has_value());
     frame.update(steady_now_ms());
     CHECK(application.registry().find("tool.measure").has_value());
     const std::vector<MenuItemDescription> menus = frame.menus();

@@ -115,6 +115,8 @@ public:
     : m_window(std::move(options))
     , m_endpoint(m_window, registry, kName)
     {
+        // Every layout of MNE Scan has the live traces ("raw"): the examples of the window's commands name them
+        m_endpoint.set_example_tile("raw");
     }
 
     /** Attaches to the service. */

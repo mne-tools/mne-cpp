@@ -32,6 +32,7 @@
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/views/input_event.h>
+#include <mne/viz/workbench/popup_menu.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/workbench/window_layout.h>
@@ -48,11 +49,12 @@
 #include <cstdio>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
-#include <string_view>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -73,6 +75,9 @@ using namespace mne::viz;
 
 namespace
 {
+
+/** The commands of the tool palette, which a window without tools does not have. */
+constexpr std::array<std::string_view, 4> kToolIds = {"ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply"};
 
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
@@ -530,12 +535,20 @@ void WindowEndpoint::register_tool_commands()
     const ToolRegistry& tools = m_window.window_layout().shell().tools();
     std::string signature;
     for (const ToolDescription& tool : tools.tools()) {
-        signature += tool.id + "|" + tool.label + "|" + tool.help + "|" + std::to_string(static_cast<std::uint32_t>(tool.key)) + ";";
+        signature += tool.id + "|" + tool.label + "|" + tool.help + "|" + std::to_string(static_cast<std::uint32_t>(tool.key));
+        // Its options, which the example of ui.tool.options names
+        if (const SettingsForm* options = tools.options(tool.id)) {
+            for (const SettingField& field : options->fields()) {
+                signature += "|" + field.key;
+            }
+        }
+        signature += ";";
     }
-    if (signature == m_toolSignature) {
+    if (signature == m_toolSignature && m_toolSignatureSet) {
         return;
     }
     m_toolSignature = signature;
+    m_toolSignatureSet = true;
     for (const std::string& id : m_toolCommands) {
         m_registry.remove(id);
     }
@@ -569,6 +582,48 @@ void WindowEndpoint::register_tool_commands()
     }
     if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
         std::fputs(std::format("{}: the tools' commands clash with the registry: {}\n", m_application, added.error().message).c_str(), stderr);
+    }
+    adapt_tool_commands();
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::adapt_tool_commands()
+{
+    // ui.tool.select, .options, .readout and .apply only where there are tools, with examples of this window's tools
+    // and their options (which an application may add after the tools)
+    const ToolRegistry& tools = m_window.window_layout().shell().tools();
+    if (tools.tools().empty()) {
+        for (const CommandEntry& entry : m_toolEntries) {
+            m_registry.remove(entry.id);
+        }
+        return;
+    }
+    const ToolDescription& first = tools.tools().front();
+    std::optional<JSONObject> option;
+    for (const ToolDescription& tool : tools.tools()) {
+        const SettingsForm* form = tools.options(tool.id);
+        if (form == nullptr) {
+            continue;
+        }
+        for (const SettingField& field : form->fields()) {
+            const std::optional<SettingValue> value = form->value(field.key);
+            if (!option && !field.hidden && field.kind != SettingField::Kind::Action && value && form->is_enabled(field.key) && form->is_visible(field.key)) {
+                option = JSONObject{{"tool", tool.id}, {"values", JSONObject{{field.key, setting_json(*value)}}}};
+            }
+        }
+    }
+    for (CommandEntry entry : m_toolEntries) {
+        if (const auto own = m_ownExamples.find(entry.id); own != m_ownExamples.end()) {
+            entry.examples = own->second;
+        } else if (entry.id == "ui.tool.select") {
+            entry.examples = {JSONObject{{"tool", first.id}}};
+        } else if (entry.id == "ui.tool.options" && option) {
+            entry.examples = {*option};
+        } else if (entry.id == "ui.tool.readout") {
+            entry.examples = {JSONObject{}};
+        }
+        static_cast<void>(m_registry.add(std::move(entry), true));
     }
 }
 
@@ -612,7 +667,8 @@ EngineExpected<ApplicationInstance> WindowEndpoint::open(const std::string& vers
     options.version = version;
     options.agents_may_act = agents_may_act;
     // What agents may do: the policy and the consent switch, and the grant the operator remembered for the application
-    const AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), m_application);
+    const std::string program = m_grantProgram.empty() ? m_application : m_grantProgram;
+    const AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), program);
     options.refused = grant.refused;
     options.remembered = grant.remembered;
     auto started = ControlServer::start(m_registry, std::move(options));
@@ -620,7 +676,11 @@ EngineExpected<ApplicationInstance> WindowEndpoint::open(const std::string& vers
         return std::unexpected(started.error());
     }
     m_server = std::move(*started);
-    m_server->set_remember_listener([program = m_application](bool always) {
+    if (!m_examplesAdapted) {
+        // A window no application adapts the examples of, e.g. MNE Scan's drawn for its service
+        set_control_examples();
+    }
+    m_server->set_remember_listener([program](bool always) {
         if (Expected<void> written = write_remembered_grant(user_settings_file(), program, always); !written) {
             Log::warning("the grant of agents cannot be remembered: {}", written.error().what());
         }
@@ -675,18 +735,68 @@ CommandOutcome WindowEndpoint::on_window(const std::function<CommandOutcome()>& 
 
 void WindowEndpoint::set_example_tile(const std::string& tile)
 {
+    m_exampleTile = tile;
     const std::vector<std::pair<const char*, std::vector<JSONObject>>> examples{
         {"ui.inspect", {JSONObject{}, JSONObject{{"tile", tile}}}},
         {"ui.screenshot", {JSONObject{{"tile", tile}, {"width", 800}, {"height", 600}}}},
         {"ui.tiles.hide", {JSONObject{{"tile", tile}}}},
         {"ui.tiles.show", {JSONObject{{"tile", tile}}}},
         {"ui.tiles.undock", {JSONObject{{"tile", tile}}}},
-        {"ui.tiles.dock", {JSONObject{{"tile", tile}}}}};
+        {"ui.tiles.dock", {JSONObject{{"tile", tile}}}},
+        {"ui.controls.list", {JSONObject{}, JSONObject{{"surface", "tile:" + tile}}}},
+        {"ui.layout.tabs", {JSONObject{}, JSONObject{{"tile", tile}}}},
+        // Behind itself: nothing moves, as dragging a tab onto its own stack; the tile is one every step shows
+        {"ui.layout.move", {JSONObject{{"tile", tile}, {"target", tile}, {"side", "center"}}}}};
     for (const auto& [id, list] : examples) {
         if (std::optional<CommandEntry> entry = m_registry.find(id)) {
             entry->examples = list;
             static_cast<void>(m_registry.add(std::move(*entry), true));
         }
+    }
+    set_control_examples();
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::set_control_examples()
+{
+    // A window no application named a tile of (set_example_tile()): moving a view behind itself, which every window can
+    if (m_exampleTile.empty()) {
+        TileWorkspace& workspace = m_window.workspace();
+        for (const std::string& id : workspace.tile_ids()) {
+            if (!workspace.is_hidden(id)) {
+                set_examples("ui.layout.move", {JSONObject{{"tile", id}, {"target", id}, {"side", "center"}}});
+                set_examples("ui.layout.tabs", {JSONObject{}, JSONObject{{"tile", id}}});
+                break;
+            }
+        }
+    }
+    adapt_tool_commands();
+    // A control every window has: its first rail entry, else its first workflow step
+    const WorkbenchShell& shell = m_window.window_layout().shell();
+    if (!shell.rail_entries().empty()) {
+        set_examples("ui.controls.set", {JSONObject{{"surface", "rail"}, {"control", "rail." + shell.rail_entries().front().id}}});
+    } else if (!shell.steps().empty()) {
+        set_examples("ui.controls.set", {JSONObject{{"surface", "steps"}, {"control", "step." + shell.steps().front().id}}});
+    }
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::set_grant_program(std::string program)
+{
+    m_grantProgram = std::move(program);
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::set_examples(const std::string& id, std::vector<JSONObject> examples)
+{
+    m_examplesAdapted = true;
+    m_ownExamples.insert_or_assign(id, examples);
+    if (std::optional<CommandEntry> entry = m_registry.find(id)) {
+        entry->examples = std::move(examples);
+        static_cast<void>(m_registry.add(std::move(*entry), true));
     }
 }
 
@@ -846,7 +956,8 @@ void WindowEndpoint::register_commands()
         .id = "ui.commands",
         .label = "Window commands",
         .group = "Window",
-        .description = "The commands ui.invoke runs: the entries of the window's palette, with labels, groups and shortcuts.",
+        .description = "The commands ui.invoke runs: the entries of the window's palette and the entries of its menus that are no registry command "
+                       "(e.g. View > Tiles), with labels, groups (a menu entry's menu path) and shortcuts.",
         .kind = CommandKind::Status,
         .params = object_schema(JSONObject()),
         .result = result_schema("{\"commands\": [{\"id\", \"label\", \"group\", \"shortcut\", \"enabled\"}]}"),
@@ -854,9 +965,27 @@ void WindowEndpoint::register_commands()
         .handler = [this](const JSONObject&) -> CommandOutcome {
             return on_window([this]() -> CommandOutcome {
                 JSONArray list;
+                std::set<std::string> listed;
                 for (const PaletteEntry& entry : m_window.palette_entries()) {
                     list.append(JSONObject{{"id", entry.id}, {"label", entry.label}, {"group", entry.group}, {"shortcut", entry.shortcut}, {"enabled", entry.enabled}});
+                    listed.insert(entry.id);
                 }
+                // What a person reaches in the menus only (e.g. View > Tiles > <tile>) an agent runs with ui.invoke as well
+                const std::function<void(const std::vector<MenuItemDescription>&, const std::string&)> add_menu = [&](const std::vector<MenuItemDescription>& items, const std::string& path) {
+                    for (const MenuItemDescription& item : items) {
+                        if (item.separator) {
+                            continue;
+                        }
+                        const std::string here = path.empty() ? item.label : path + "/" + item.label;
+                        if (!item.children.empty()) {
+                            add_menu(item.children, here);
+                        } else if (!item.id.empty() && !listed.contains(item.id) && !m_registry.find(item.id)) {
+                            list.append(JSONObject{{"id", item.id}, {"label", item.label}, {"group", path}, {"shortcut", item.shortcut}, {"enabled", item.enabled}});
+                            listed.insert(item.id);
+                        }
+                    }
+                };
+                add_menu(m_window.menus(), {});
                 return JSONValue(JSONObject{{"commands", list}});
             });
         },
@@ -1566,7 +1695,7 @@ void WindowEndpoint::register_commands()
         .result = result_schema("{\"surfaces\": [{\"id\", \"kind\" (form|tile), \"title\", \"shown\", \"controls\": [{\"key\", \"kind\", \"label\", \"value\", "
                                 "\"enabled\", \"visible\", \"reason\", ...}]}]}"),
         .effects = EffectObserve,
-        .examples = {JSONObject{}, JSONObject{{"surface", "inspector:view"}}},
+        .examples = {JSONObject{}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string only(params["surface"].to_string());
             return on_window([this, only]() -> CommandOutcome {
@@ -1647,7 +1776,8 @@ void WindowEndpoint::register_commands()
                                 {"surface", "control"}),
         .result = result_schema("{\"surface\", \"control\", \"value\"}: the control's value afterwards"),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"surface", "inspector:view"}, {"control", "layer:helmet"}, {"value", true}}},
+        // A control every window has: its first workflow step or rail entry (set_example_tile() names this window's)
+        .examples = {JSONObject{{"surface", "rail"}, {"control", "rail.settings"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string surface(params["surface"].to_string());
             const std::string key(params["control"].to_string());
@@ -1724,7 +1854,7 @@ void WindowEndpoint::register_commands()
                                            {"notches", JSONObject{{"type", "number"}, {"minimum", -20}, {"maximum", 20}, {"default", -1}, {"description", "Wheel notches; negative scrolls down."}}}}),
         .result = result_schema("{\"target\", \"x\", \"y\", \"handled\", \"taken_by\" (container: what holds it scrolled; target: it used the wheel; none), \"rect\", \"rect_after\"}"),
         .effects = EffectConfigure,
-        .examples = {JSONObject{{"target", "inspector:playback"}, {"notches", -1}}},
+        .examples = {JSONObject{{"x", 400}, {"y", 300}, {"notches", -1}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string target(params["target"].to_string());
             const double notches = params["notches"].to_double(-1.0);
@@ -1908,7 +2038,8 @@ void WindowEndpoint::register_commands()
                 for (const auto& member : values) {
                     const SettingField* field = options->field(member.key());
                     const std::optional<SettingValue> value = field != nullptr ? setting_of_json(*field, member.value()) : std::nullopt;
-                    if (!value || !options->set_value(field->key, *value)) {
+                    // A value the option has already is no error: set_value() reports only a change
+                    if (!value || (!options->set_value(field->key, *value) && options->value(field->key) != value)) {
                         return std::unexpected(CommandError{"invalid_params", std::format("'{}' is no option of '{}' or takes no such value", member.key(), id),
                                                             "ui.tool.list lists the options with their kinds and choices"});
                     }
@@ -1995,6 +2126,15 @@ void WindowEndpoint::register_commands()
     });
     for (CommandEntry& entry : entries) {
         entry.source = "application";
+    }
+    // The commands of the tool palette are a window's that has tools (register_tool_commands())
+    for (auto entry = entries.begin(); entry != entries.end();) {
+        if (std::ranges::find(kToolIds, entry->id) != kToolIds.end()) {
+            m_toolEntries.push_back(std::move(*entry));
+            entry = entries.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
         std::fputs(std::format("{}: the window's commands clash with the registry: {}\n", m_application, added.error().message).c_str(), stderr);

@@ -410,6 +410,10 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { open_paths(files); });
     // The brain is shown in every step: the tile the examples of ui.inspect, ui.screenshot and ui.tiles.* name
     frame.set_example_tile("brain");
+    // The inspector's view section (layers, surfaces) is MNE Analyze's own; its measure tool takes two points in MRI
+    // surface RAS (mm), 10 mm apart
+    frame.set_command_examples("ui.controls.list", {JSONObject{}, JSONObject{{"surface", "inspector:view"}}});
+    frame.set_command_examples("ui.tool.apply", {JSONObject{{"tool", "measure"}, {"params", JSONObject{{"a", JSONArray{0.0, 0.0, 0.0}}, {"b", JSONArray{10.0, 0.0, 0.0}}}}}});
 
     frame.shell().set_rail(rail_entries(), {});
     frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+O) or drop them on the window.");

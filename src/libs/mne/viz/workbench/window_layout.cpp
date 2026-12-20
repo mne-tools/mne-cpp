@@ -1083,6 +1083,8 @@ void WindowLayout::add_tile_menu(std::vector<MenuItemDescription>& menus) const
     const StepLayout* step = declaration();
     MenuItemDescription tiles;
     tiles.label = "Tiles";
+    // The last tile shown stays: the workspace hides no tile when it is the only one
+    const auto shown = std::ranges::count_if(workspace.tile_ids(), [&workspace](const std::string& id) { return !workspace.is_hidden(id); });
     for (const bool inStep : {true, false}) {
         for (const std::string& id : workspace.tile_ids()) {
             const WorkbenchTile* tile = workspace.tile(id);
@@ -1097,7 +1099,7 @@ void WindowLayout::add_tile_menu(std::vector<MenuItemDescription>& menus) const
             entry.checkable = true;
             entry.checked = !workspace.is_hidden(id);
             // An undocked tile is in its window; its Dock button brings it back
-            entry.enabled = !is_detached(workspace.layout(), id);
+            entry.enabled = !is_detached(workspace.layout(), id) && !(entry.checked && shown <= 1);
             tiles.children.push_back(std::move(entry));
         }
     }
