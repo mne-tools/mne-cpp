@@ -252,9 +252,9 @@ Subscribed resources are updated when the application pushes its status (at most
 - **Observe by default.** The gateway is an *agent* client: the application refuses every command that changes
   something (any effect besides `observe`) with the error `forbidden`. The gateway passes the refusal on as a tool error
   that says how to get the grant. Only an instance the gateway started itself without a window lets agents act
-  (`--grant-agents`); the gateway never starts MNE Scan's acquisition service so. A replay harness without an operator
-  may (`mne_scan --headless --control --grant-agents`), and that service then opens simulated devices and file replays
-  only, never hardware.
+  (`--grant-agents`); the gateway never starts MNE Scan's acquisition service so. The operator who starts the service
+  with `mne_scan --headless --control --grant-agents` (a replay or test harness) gives the grant of the session; agents
+  then act as with the grant of the window, real devices included, within the rules of [MNE Scan](#agents-in-mne-scan).
 - **Read and write roots.** Command-line tools read within the read roots and write only within the write roots the
   user gave the gateway; without a write root no tool that writes runs.
 - **The operator grants.** The operator lets agents act in the application: an operator client of its control channel
@@ -273,8 +273,8 @@ Four decisions say whether agents may act in an application, in this order (D67)
 
 | Decision | Where | Effect |
 |---|---|---|
-| The administrator's policy | `agents.allowed = false` in `policy.json` | Refuses agents everywhere; nothing below grants them |
-| The consent switch | `agents.allowed` of `settings.json` (MNE Launcher › Settings › AI agents, `mne_mcp --agents`) | Off refuses agents everywhere; nothing below grants them |
+| The administrator's policy | `agents.allowed = false` in `policy.json` | Refuses agents everywhere, observing too; nothing below grants them |
+| The consent switch | `agents.allowed` of `settings.json` (MNE Launcher › Settings › AI agents, `mne_mcp --agents`) | Off refuses agents everywhere, observing too; nothing below grants them |
 | The remembered grant | `agents.act.<program>` of `settings.json`, e.g. `{"agents": {"act": {"mne_browse": true}}}` | Every new instance of the application starts with agents allowed to act, for every effect except stimulation |
 | The session grant | `control.grant` / `control.revoke` of an operator, `app.grant_agents` / `app.revoke_agents` in the window | Agents may act in this instance, with every effect; revoking also suspends a remembered grant for the session |
 
@@ -293,10 +293,12 @@ Four decisions say whether agents may act in an application, in this order (D67)
 - **MNE Scan.** The remembered grant covers MNE Scan as every application, except stimulation: that needs the
   operator's grant of the session (D67). The window's own endpoint (`mne_scan_window`, its `ui.*` commands) follows
   the service's grant, and `ui.invoke` counts a service command by the service's effects, so stimulation stays out
-  there too. A service started without an operator (`--grant-agents`) still opens simulations and file replays only.
+  there too. What agents may do there is below.
 - **Nothing outside the program.** With `MNE_CPP_OPEN_URLS=0` (every test, the workflow runs, the UI sweep) no command
-  opens a web browser (`app.help`, MNE Scan's Help), the file manager, a file dialog of the system or another
+  opens a web browser (`app.help`, MNE Scan's Help, never from its headless window), the file manager, a file dialog of the system or another
   application (MNE Inspect's handover); `app.help {"open": false}` only returns the address.
+- **Not even observing.** While the policy or the consent switch refuses agents, the control channel refuses an agent
+  every command, also those that only observe ("observing always, once agents are allowed at all", D67).
 - **For developers.** `mne/engine/agent_grant.h` has the levels (`AgentGrantLevel`), the query
   `AgentGrant::allows(effects)` and `read_agent_grant` / `write_remembered_grant`; `AgentGrant::kRememberedEffects`
   excludes `EffectStimulate`. The control channel (`ControlServer::agent_grant()`) applies them to every agent call.
@@ -368,3 +370,56 @@ mne_acquisition {"action": "record_stop"}
 - [MNE Scan setups and the service](mne-scan-deployment.mdx): the acquisition service `mne_scan --headless --control`, its control channel and safety
 - [Automation Architecture](../development/automation-architecture.mdx): the registry, the control channel and the
   design of the gateway
+
+### Agents in MNE Scan
+
+Agents push the edge of brain recording with the operator (D67): automated, optimised recordings of human brain data.
+Their rights are graded; only the operator grants them, an agent never grants itself.
+
+| With | An agent may |
+|---|---|
+| Agents allowed at all (policy and switch) | Observe: `scan.status`, `observe.*`, `stream.*`, `recording.status`, `recording.disk`, `stimulation.status`, `ui.inspect`, `ui.screenshot` |
+| The remembered or the session grant | Configure the pipeline (setups, filters, averaging, inverse, display), start and stop the acquisition, add markers, open and connect devices, real ones too, and record within the rules below |
+| The session grant and a protocol the operator confirmed | Stimulate within the operator's limits |
+
+**Recording by agents.**
+
+- An agent writes only below the operator's **recording folder**: `--output` of the service, else the folder the
+  operator set (Settings › *Recording by agents*, `recording.folder.set`, kept in `settings.json` as
+  `mne_scan.recording_folder`). A relative name is taken there; a path outside is refused with `outside_recording_folder`
+  and the folder in the hint; without a folder agents write nothing (`no_recording_folder`).
+- An agent never overwrites a file: a name that exists (or whose digitization `-dig.fif` exists) is refused with
+  `file_exists`; `recording.start` without a file chooses a new name and says so (`"chosen": true`). Projects
+  (`setup.save`) and digitizations (`digitize.save`, `digitize.save_bids`) follow the same rules.
+- The disk is checked before the recording: `recording.start {"duration_s": …}` needs the stated duration (600 s if not
+  stated) at the recording's data rate (channels × sampling rate × 4 bytes) with a margin of 25 %, plus a reserve of
+  64 MiB or 30 s of data; else `disk_space`. While any recording runs the service warns once when less than five
+  minutes are left and stops it cleanly at the reserve, the file closed and complete. `recording.disk` reports the
+  folder, `may_record` (and `why_not`), the free space, the rate, the reserve, the time left and whether a duration fits.
+- The window shows the banner **Recording by agent** with the agent, the file and the disk left, and a **Stop
+  recording** button for the operator.
+- Every file an agent writes is a `file` event of the session's protocol (`observe.events {"kind": "file"}`): who
+  (the client), when (`started`, `closed`), what (`file`, `kind`), its size (`bytes`) and its `sha256` when it is closed.
+  Screenshots an agent writes are logged too.
+- The parameters of a recording output (`pipeline/<node>/recording`) and setups that record from the start are no way
+  around these rules: they are refused to agents.
+
+**Stimulation.**
+
+- What stimulates: the simulated stimulator of the service (protocol target `simulated`), the stimulation outputs of
+  a setup (`setup`: nodes that deliver `PersonOutput::Stimulation`, e.g. a `signal_output` to a stimulator) and the
+  test current of an impedance check (target: the device). Everything that stimulates has the effect `stimulate`, which
+  the remembered grant never covers.
+- The agent proposes a protocol (`stimulation.propose`: name, target, rate, duration, intensity and unit, pulse width,
+  what it is for). The window shows it in a dialog with the operator's limits (Settings › *Stimulation limits*): the
+  maximum rate, the maximum total duration and the maximum intensity. The operator confirms it (`stimulation.confirm`)
+  or declines it (`stimulation.reject`); both have the effect `consent`, so no agent runs them, also not through
+  `ui.invoke` or the fields of the window.
+- The agent runs the confirmed protocol with `stimulation.start`; a rate, intensity or duration above the limits (the
+  total over every run) is refused with `limit_exceeded` and the limits in the hint, a run without a confirmed protocol
+  with `no_protocol`. An agent starts a setup with stimulation outputs only within such a run, measures impedances only
+  with a protocol for the device, and never changes the parameters of a stimulation output.
+- While it runs, the window shows the red banner **Stimulation running** with **Stop stimulation**, the emergency stop
+  (`stimulation.stop`, also for the operator's scripts); with the target `setup` it stops the acquisition.
+- Every stimulus is a `stimulus` event (index, time in the run, intensity, unit, protocol, who started it) and, while
+  recording, an annotation in the recording.

@@ -23,8 +23,8 @@ MNE Scan 3.0 consists of two processes:
 
 Everything the window does is a command of the service's registry: starting and stopping, opening devices, loading
 setups, recording, setting the parameters of devices and processing nodes. The same commands are available to
-scripts over the control channel and, observe-only until the operator grants more, to agents through
-[`mne_mcp`](tools-mcp.mdx). [The command reference](scan-commands.mdx) lists every command of the service with its
+scripts over the control channel and, observe-only until the operator grants more ([Agents](#agents)), to agents
+through [`mne_mcp`](tools-mcp.mdx). [The command reference](scan-commands.mdx) lists every command of the service with its
 menu, parameters and defaults, generated from the registry (`mne_scan --headless --registry-json <file>`).
 
 | Part | Role |
@@ -114,6 +114,45 @@ The step is optional. A recording without a digitization keeps the digitizer poi
 device, for a replayed file those of the file, and says so: a toast and an event in the log, *No digitization*; for
 MEG without a fit of the head position also *No head position from an HPI fit*, since MEG source analysis needs the
 fiducials, the HPI coils and a fit.
+
+## Agents
+
+Agents - an AI assistant through [`mne_mcp`](tools-mcp.mdx), a script that calls itself an agent - help to record
+brain data automatically and well: they set up the pipeline, watch the signals, start and stop the acquisition, add
+markers, open the devices and record. Their rights are graded, and only you, the operator, grant them (D67):
+
+| Agents may | When |
+|---|---|
+| Observe the session (status, events, results, views, `ui.inspect`) | Agents are allowed at all (the administrator's policy and the consent switch of MNE Launcher) |
+| Configure, acquire, add markers, open real devices, record | You allowed them: **Help › Agents › Allow Agents to Act…** for this session, or *Always allow agents to act in MNE Scan* in Settings |
+| Stimulate | You allowed them for this session, and confirmed the protocol with your limits |
+
+### Operator controls
+
+- **Recording folder.** Settings (the tab of the dock at the right) › *Recording by agents* › **Recording folder** (or
+  `--output` of the service): agents
+  write recordings, projects and digitizations only below it, never over an existing file, and only when the disk
+  holds the duration they state. While a recording runs, MNE Scan warns when about five minutes of disk are left and
+  stops the recording cleanly before the disk is full, the file whole.
+- **Recording by agent.** While an agent records, a banner above the views names the agent, the file, the time
+  recorded and the disk left; **Stop recording** in it stops the recording at once. Every file an agent writes is in
+  the event log with its size and SHA-256.
+- **Stimulation limits.** Settings › *Stimulation limits*: the **maximum rate**, the **total duration** and the
+  **maximum intensity** you confirm protocols with. When an agent proposes a stimulation protocol, a dialog shows it -
+  target, rate, duration and number of stimuli, intensity and pulse width - with your limits; tick *I stay with the
+  person while it stimulates* and **Confirm with these limits**, **Decline**, or **Set limits…** first (the banner
+  *Stimulation protocol waiting for you* brings the dialog back with **Review…**). The agent cannot exceed the limits;
+  a remembered grant never covers stimulation.
+- **Emergency stop.** While a stimulation runs, a red banner *Stimulation running* above the views shows the protocol and the stimuli so
+  far, with **Stop stimulation**, which ends it at once. Every stimulus is in the event log and, while recording, in
+  the recording.
+- **Yours alone.** The recording folder, the stimulation limits, confirming or declining a protocol and the grant are
+  your decisions: agents are refused them, also through the window's commands and forms (`ui.invoke`,
+  `ui.controls.set`).
+
+The commands behind these controls are `recording.disk`, `recording.folder.set`, `stimulation.status`,
+`stimulation.propose`, `stimulation.confirm`, `stimulation.reject`, `stimulation.start` and `stimulation.stop`
+([commands](scan-commands.mdx)); [Agents in MNE Scan](tools-mcp.mdx#agents-in-mne-scan) describes the rules in full.
 
 ## Guides
 

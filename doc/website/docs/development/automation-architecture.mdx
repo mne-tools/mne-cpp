@@ -512,7 +512,7 @@ Subscriptions push observations and registry changes.
 TCP (newline-delimited JSON-RPC 2.0, `control.hello` with the token first, then
 `control.registry`, `control.subscribe`, `control.clients`, `control.grant`) and
 `ApplicationInstance` publishes the instance files; `mne_scan --headless --control` is the
-first service using both. Agents connect observe-only until an operator grants more. The
+first service using both. Agents connect observe-only until an operator grants more (D67). The
 local socket and the WebSocket endpoint are still to come.
 :::
 
@@ -702,10 +702,28 @@ Acquisition involves people, often patients, and hardware. The engine enforces:
   modes, chosen by the operator: *observe* (read only, the default in acquisition),
   *suggest* (proposed patches appear in the application for the operator to accept),
   and *act within the envelope*.
+- **Graded rights in acquisition (D67).** MNE-CPP pushes the edge of brain recording
+  with agents: automated and optimised recording of human brain data. Only the
+  operator grants, an agent never grants itself. Precedence, first that decides: the
+  administrator's policy, the consent switch (either refuses agents altogether, also
+  observing), the operator's revocation for the session, the session grant, the
+  remembered grant. Observing needs nothing more; with the grant (session or remembered)
+  agents configure the pipeline, start and stop the acquisition, add markers and open
+  real devices; recording is mitigated (below the operator's recording folder, never
+  over a file, the disk checked before and during it with a clean stop before it is
+  full, a banner *Recording by agent* with a stop button, every file logged with its
+  size and SHA-256); stimulation needs the session grant and a protocol the operator
+  confirms with limits (rate, total duration, intensity) that the agent cannot exceed,
+  with an emergency stop always visible while it runs and every stimulus logged. The
+  operator's decisions (`recording.folder.set`, `stimulation.confirm`,
+  `stimulation.reject`, the grant) have the effect `consent` and are refused to agents,
+  also through `ui.invoke` and the window's forms. MNE Scan implements it in
+  `ScanSession` and `scan_agent_safety.h`; see
+  [Agents in MNE Scan](../manual/tools-mcp.mdx#agents-in-mne-scan).
 - **Safety envelope.** Per device and per setup: allowed ranges, the states in
   which a control may change, rate limits, and commands that always need the
-  operator (`stimulate`, stopping a running recording). `stimulate` is never
-  available headless.
+  operator (`stimulate` without a confirmed protocol, stopping a running recording).
+  `stimulate` is never covered by a remembered grant.
 - **Emergency stop is local.** Stopping acquisition and stimulation is always
   possible in the application and on the device, independently of any client.
 - **Outputs to a person.** The engine and `mne_acq` provide mechanisms with safe

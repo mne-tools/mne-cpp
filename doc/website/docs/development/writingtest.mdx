@@ -187,7 +187,8 @@ every command of its registry, what agents rely on:
 - agents only observe a user's instance until the user grants them to act and cannot grant it themselves: the commands
   of consent (`app.grant_agents`, `app.revoke_agents`, `app.agents`, effect `consent`) are refused to agents, and a
   refusal says what the command does ("changes the session", "writes files"; only MNE Scan speaks of the
-  acquisition); a service started with `--grant-agents` refuses hardware (`simulation_only`) whatever agents may do;
+  acquisition); in MNE Scan the operator's decisions (`recording.folder.set`, `stimulation.confirm`,
+  `stimulation.reject`, `control.grant`) are refused to agents also with the grant (D67);
 - a command that shows something (`ui_hints` `{"reveals": "<tile>"}`, e.g. `browse.average.show`) makes it visible:
   the contract hides the tile first and checks through `ui.inspect` that it is shown and focused afterwards;
 - what people reach, agents reach: every menu entry is a registry command or a window command (`ui.commands`: the
@@ -223,9 +224,11 @@ budget (`{"command": "scan.status", "pointer": "/state", "equals": "stopped"}`, 
 grown to a least value (`{"command": "observe.latency", "pointer": "/block/count", "min": 40}`); its expectations see
 that command's last result. MNE Scan has no tool of its own in `mne_mcp`: the runner, standing in for the
 operator, starts its acquisition service itself with `mne_scan --headless --control --grant-agents --window`, so
-agents may act on simulated devices and file replays only (the service refuses hardware for its whole life, D23) and
+agents act with the operator's grant for the session (D67; the scenarios use simulated devices and file replays) and
 the window is drawn without being shown for `ui.inspect` and `ui.screenshot`; every command then runs through
-`mne_command` (action `run`), and `scan.quit` ends the service. The agent runner leaves MNE Scan's scenarios out.
+`mne_command` (action `run`), and `scan.quit` ends the service. A step `"as": "operator"` runs over the runner's
+operator client instead, for what only the operator decides (the recording folder, confirming a stimulation
+protocol with limits, its emergency stop); `ui` expectations may name the window's `banners`. The agent runner leaves MNE Scan's scenarios out.
 
 ```bash
 python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows --scenario mne-analyze/dipole-fitting

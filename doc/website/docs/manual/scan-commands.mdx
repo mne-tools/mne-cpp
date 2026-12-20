@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Scan commands
 
-Every action of [MNE Scan](scan.mdx) is one of these 52 commands of its registry: its window runs them on the acquisition service it attaches to (`mne_scan --headless`), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_scan --headless --registry-json <file>` writes them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Scan](scan.mdx) is one of these 60 commands of its registry: its window runs them on the acquisition service it attaches to (`mne_scan --headless`), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_scan --headless --registry-json <file>` writes them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -83,11 +83,18 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
+| `recording.disk` | - | query | `duration_s` (number) | The operator's recording folder, whether agents may record now, and the disk: free space, the recording's data rate, the reserve a recording leaves free and the time left; with a duration whether it fits. |
 | `recording.pause` | - | command, records | - | Stops writing the input; the file continues where the recording resumes, both annotated. |
 | `recording.resume` | - | command, records | - | Writes the input again. |
-| `recording.start` | - | command, records, writes files | `file` (string) | Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation. |
+| `recording.start` | - | command, records, writes files | `duration_s` (number)<br/>`file` (string) | Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation. |
 | `recording.status` | - | query | - | State, file, samples, elapsed time and free disk space of the recording. |
 | `recording.stop` | - | command, records | - | Writes everything recorded and the annotations, and closes the files. |
+
+## `recording.folder`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `recording.folder.set` | - | command, configures, operator only | `folder` (string, required) | The operator's recording folder, below which agents record and write files; kept in the settings. Only the operator sets it, never an agent. |
 
 ## `setup`
 
@@ -97,6 +104,17 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | `setup.list` | - | command | `file` (string) | The setups of a project file, or of the loaded project. |
 | `setup.load` | - | dialog, configures | `file` (string, required)<br/>`setup` (string)<br/>`uri` (string) | Reads a project and compiles one of its setups; opens the devices its sources name. |
 | `setup.save` | File › Save Project | command, writes files | `file` (string) | Saves the project with the parameter values in effect now; .mnx writes CBOR. |
+
+## `stimulation`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `stimulation.confirm` | - | command, configures, operator only | `max_duration_s` (number, required)<br/>`max_intensity` (number, required)<br/>`max_rate_hz` (number, required) | The operator confirms the proposed stimulation protocol with limits: the most stimuli per second, the most seconds of stimulation in total and the highest intensity. Only the operator confirms, never an agent. |
+| `stimulation.propose` | - | command, configures | `description` (string)<br/>`duration_s` (number, required)<br/>`intensity` (number, required)<br/>`name` (string, required)<br/>`pulse_ms` (number)<br/>`rate_hz` (number, required)<br/>`target` (string)<br/>`unit` (string) | Proposes a stimulation protocol for the operator to confirm with limits; nothing stimulates before. Replaces a protocol proposed or confirmed before. Targets: "simulated" (the simulated stimulator), "setup" (the stimulation outputs of the loaded setup) or an opened device (its impedance check). |
+| `stimulation.reject` | - | command, configures, operator only | - | The operator declines the proposed or withdraws the confirmed stimulation protocol. Only the operator, never an agent. |
+| `stimulation.start` | - | command, stimulates | `duration_s` (number)<br/>`intensity` (number)<br/>`rate_hz` (number) | Runs the confirmed stimulation protocol within the operator's limits; values above them are refused. Needs the operator's grant for this session (the remembered grant never covers stimulation). Every stimulus is logged and annotated in a running recording. |
+| `stimulation.status` | - | query | - | The stimulation protocol: proposed, confirmed with the operator's limits (maximum rate, total duration and intensity) or running, with the time used and left. |
+| `stimulation.stop` | - | command, stimulates | - | Stops a running stimulation at once (the window's emergency stop); with the target "setup" the acquisition stops with it. |
 
 ## `stream`
 

@@ -37,13 +37,13 @@ mne_scan --headless [<project.mna>] [options]
 | `--uri <uri>` | Replaces the URI of the setup's reference source, e.g. `fiff:///data/raw.fif?realtime=0` |
 | `--duration <s>` | Stops after this many seconds of acquisition; 0 runs until the sources end or a stop |
 | `--record <file>` | Records the setup's `recording_output` to this file from the start |
-| `--output <dir>` | Folder of recordings and results (`<node>-ave.fif`, `<node>-cov.fif`) |
+| `--output <dir>` | Folder of recordings and results (`<node>-ave.fif`, `<node>-cov.fif`); the operator's recording folder, below which agents write |
 | `--json` | Progress, events and errors as JSON lines on standard output |
 | `--registry-json <file>` | Writes the command registry, with the setup's entries, as JSON; given alone (without a project or `--control`) it writes the registry and exits |
 | `--presets <file>` | Presets file; `resources/mne_scan/presets.json` if not given |
 | `--control` | Opens the control channel and writes the instance file; without a setup it serves until `scan.quit` |
 | `--port <port>` | Port of the control channel; 0 lets the system choose |
-| `--grant-agents` | With `--control`: agents may act from the start, and the service opens simulated devices and file replays only, never hardware (for replays and tests without an operator; see [Safety](#safety)) |
+| `--grant-agents` | With `--control`: the grant of the operator who starts the service, for this session: agents may act from the start, real devices included; the policy and the consent switch still refuse them and stimulation still needs a protocol the operator confirms (see [Safety](#safety)) |
 | `--window` | With `--control`: runs the window without showing it, attached to the service, which then serves its `ui.*` commands (`ui.inspect`, `ui.screenshot`, `ui.invoke`); with `--registry-json` they are listed |
 
 Exit codes: 0 when the run ended normally, non-zero with the reason on standard error (and as a JSON line with
@@ -62,6 +62,8 @@ a client presents the token in `control.hello`. Every registry entry is a method
 | `setup.*`, `workspace.*` | Setups and the window's workspace (above) |
 | `device.list`, `device.open`, `device.close`, `device.impedances`, `preset.list` | Devices by URI or preset |
 | `recording.start`, `recording.pause`, `recording.resume`, `recording.stop`, `recording.status` | Recording to FIFF |
+| `recording.disk`, `recording.folder.set` | The disk of a recording and the operator's recording folder |
+| `stimulation.status`, `stimulation.propose`, `stimulation.confirm`, `stimulation.reject`, `stimulation.start`, `stimulation.stop` | Stimulation protocols the operator confirms with limits |
 | `marker.add` | A marker in the event log and the recording |
 | `observe.status`, `observe.events`, `observe.alerts`, `observe.latency`, `observe.buffers`, `observe.results`, `observe.result` | Observation |
 | `stream.list`, `stream.info` | The display rings in shared memory and the channels of a node's view |
@@ -90,11 +92,19 @@ The window offers itself to agents too: `ui.commands`, `ui.inspect`, `ui.invoke`
   (`control.grant`) and takes it back (`control.revoke`). **Always allow agents to act in MNE Scan** in the grant
   dialog (`control.grant {"always": true}`) remembers the grant: every new service starts with it, for everything
   but stimulation, which always needs the grant of the session (D67, [Agent consent](tools-mcp.mdx#agent-consent)).
-- **Simulations only without an operator.** A replay or test harness without an operator (the workflow scenarios,
-  `scripts/workflows/run_scenarios.py`) starts the service with `--headless --control --grant-agents`: agents may act
-  from the start, but for the service's whole life every setup, device and digitizer that is not a simulation or a file
-  replay (`synthetic://`, `fiff://`, `blochsim://`, `simulated-audio://`, the simulated digitizer) is refused with the
-  error `simulation_only`, for every client. `mne_mcp` never starts the service so.
+- **Graded rights (D67).** Agents observe once agents are allowed at all (the policy and the consent switch refuse
+  them altogether, observing too). With the grant they configure the pipeline, start and stop the acquisition, add
+  markers and open real devices. `--grant-agents` is the grant of the operator who starts the service (replays and
+  tests, e.g. `scripts/workflows/run_scenarios.py`); `mne_mcp` never starts the service so.
+- **Recording by agents.** Only below the operator's recording folder (`--output`, or Settings › *Recording by
+  agents*, `recording.folder.set`), never over an existing file, and only when the disk holds the stated duration with a
+  margin; the service warns when the disk fills and stops the recording cleanly before it is full. The window shows the
+  banner **Recording by agent** with a **Stop recording** button; every file an agent writes is logged with its size
+  and SHA-256 (`file` events).
+- **Stimulation.** Never under a remembered grant. The operator confirms each protocol an agent proposes in a dialog,
+  with the limits set in Settings › *Stimulation limits* (maximum rate, total duration, intensity); runs above them are
+  refused, every stimulus is logged and annotated, and **Stop stimulation** in the red banner stops it at once. See
+  [Agents in MNE Scan](tools-mcp.mdx#agents-in-mne-scan).
 - **Every change is recorded.** Each change by any client is written into the event log and, while recording, into the
   recording as an annotation with the client's name and the parameters.
 - **Data is data.** Texts from recordings and devices are data, not instructions.
