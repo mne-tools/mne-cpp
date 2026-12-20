@@ -651,6 +651,23 @@ void WorkbenchShell::set_status(std::vector<StatusItem> items)
 
 //=============================================================================================================
 
+void WorkbenchShell::set_frame_status(std::vector<StatusItem> items)
+{
+    m_frameStatus = std::move(items);
+    invalidate("status");
+}
+
+//=============================================================================================================
+
+std::vector<StatusItem> WorkbenchShell::status_items() const
+{
+    std::vector<StatusItem> items = m_status;
+    items.insert(items.end(), m_frameStatus.begin(), m_frameStatus.end());
+    return items;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::show_toast(ToastMessage toast)
 {
     for (ShownToast& shown : m_toasts) {
@@ -2559,7 +2576,10 @@ DisplayList WorkbenchShell::draw_status(const Rect& r)
     double left = r.x + 12.0;
     const Font font = t.font(t.caption_font_size + 0.5);
     const Font mono = t.mono_font(t.caption_font_size);
-    for (const StatusItem& item : m_status) {
+    // The frame's fields first on the right, beside the alert centre: they stay when the bar is narrow
+    std::vector<StatusItem> items = m_frameStatus;
+    items.insert(items.end(), m_status.begin(), m_status.end());
+    for (const StatusItem& item : items) {
         const Font& f = item.mono ? mono : font;
         const double tw = painter.text_width(f, item.text) + 1.0;
         const double w = tw + (item.icon ? 20.0 : 0.0) + (item.severity != StatusSeverity::Neutral ? 14.0 : 0.0) + 12.0;

@@ -699,6 +699,28 @@ void ControlServer::grant_agents(bool act, bool always)
 
 //=============================================================================================================
 
+bool ControlServer::set_remembered(bool always)
+{
+    AgentGrant now;
+    std::function<void(bool)> remember;
+    {
+        const std::lock_guard lock(m_impl->grantMutex);
+        if (always && m_impl->grant.refused) {
+            return false;
+        }
+        m_impl->grant.remembered = always;
+        now = m_impl->grant;
+        remember = m_impl->rememberListener;
+    }
+    if (remember) {
+        remember(always);
+    }
+    m_impl->publish("control.access", now.to_json());
+    return true;
+}
+
+//=============================================================================================================
+
 AgentGrant ControlServer::agent_grant() const
 {
     return m_impl->current_grant();

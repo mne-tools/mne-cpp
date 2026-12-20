@@ -310,6 +310,8 @@ public:
     [[nodiscard]] JSONArray wait_for_jobs(const std::vector<std::string>& jobs, std::chrono::milliseconds timeout) override;
 
 private:
+    /** Shows "Agents may act" in the status bar while agents may act, with the way to make them observe. */
+    void update_agent_badge();
     void on_command(const std::string& command);
     void run_command(const RegistryCommand& command, const JSONObject& params, std::function<void(bool succeeded)> after = {});
     void ask_arguments(const RegistryCommand& command);
@@ -331,6 +333,7 @@ private:
     RenderSurfaceSize m_hostSize;
     std::unique_ptr<SettingsForm> m_form;
     std::unique_ptr<FormView> m_formView;
+    std::string m_agentBadge; /**< The text of the badge of agents; empty while they observe. */
     std::string m_formCommand;
     std::function<void(const Theme&)> m_themeListener;
     std::function<bool(const std::string&)> m_chromeHandler;

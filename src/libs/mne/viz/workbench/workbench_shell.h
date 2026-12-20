@@ -792,6 +792,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the fields the frame keeps in the status bar beside the application's (set_status()), e.g. whether agents
+     * may act; they stand on the right.
+     *
+     * @param[in] items     The fields.
+     *
+     * @since 3.0.0
+     */
+    void set_frame_status(std::vector<StatusItem> items);
+
+    /** @return The fields of the status bar: the application's, then the frame's. @since 3.0.0 */
+    [[nodiscard]] std::vector<StatusItem> status_items() const;
+
+    //=========================================================================================================
+    /**
      * Shows a toast; one with the id of a shown toast replaces it.
      *
      * @param[in] toast     The toast.
@@ -1099,6 +1113,7 @@ private:
     double m_inspectorScroll = 0.0;
     std::optional<EventStripContent> m_strip;
     std::vector<StatusItem> m_status;
+    std::vector<StatusItem> m_frameStatus;
     std::vector<ShownToast> m_toasts;
     std::vector<AlertEntry> m_alerts;
     bool m_alertsOpen = false;

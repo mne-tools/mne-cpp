@@ -168,6 +168,10 @@ void TestInspectProfile::admission()
     MNE_VERIFY(inspect_admission(entry_of("analyze.forward.compute", EffectConfigure | EffectWriteFile))->message.contains("writes files"));
     MNE_VERIFY(inspect_admission(entry_of("app.update.check", EffectNetwork))->message.contains("talks to the network"));
     MNE_COMPARE(inspect_admission(entry_of("scan.start", EffectAcquire | EffectRecord))->code, std::string("read_only"));
+    // What agents may do is decided in a viewer as in every application (D67)
+    for (const char* id : {"app.grant_agents", "app.revoke_agents", "app.agents"}) {
+        MNE_VERIFY(!inspect_admission(entry_of(id, EffectConfigure | EffectConsent)));
+    }
     // The steps of the analysis belong to MNE Analyze, though they write nothing; a prefix only matches below it
     for (const char* id : {"analyze.step", "analyze.sample.open", "analyze.coreg.fit_icp", "analyze.results.apply_inverse", "analyze.dipoles.fit", "analyze.dipoles.music", "analyze.dipoles.refit",
                            "analyze.labels.time_courses", "analyze.morph.show", "analyze.connectivity.compute"}) {
@@ -197,7 +201,8 @@ void TestInspectProfile::registryIsReadOnly()
     MNE_VERIFY(application.description().accent == viz::ThemeAccent::Gold);
     MNE_VERIFY(!application.description().icon_png.empty());
 
-    // What --registry-json prints, with the ui.* commands of a frame: every command reads or changes what is shown
+    // What --registry-json prints, with the ui.* commands of a frame: every command reads or changes what is shown, or is
+    // the person's decision what agents may do
     const JSONObject registry = application.registry_json();
     const JSONArray entries = registry["commands"].to_array();
     MNE_VERIFY(entries.size() > 50);
@@ -209,13 +214,13 @@ void TestInspectProfile::registryIsReadOnly()
         const bool sidecar = std::ranges::find(InspectLibraryCommands::kAnnotationWriters, id) != InspectLibraryCommands::kAnnotationWriters.end();
         for (const JSONValue& effect : entry["effects"].to_array()) {
             const std::string name = effect.to_std_string();
-            MNE_VERIFY2(name == "observe" || name == "configure" || (sidecar && name == "write_file"), (id + " has the effect " + name).c_str());
+            MNE_VERIFY2(name == "observe" || name == "configure" || name == "consent" || (sidecar && name == "write_file"), (id + " has the effect " + name).c_str());
         }
         MNE_VERIFY2(!id.starts_with("analyze.anatomy.") && !id.starts_with("analyze.coreg.") && !id.starts_with("analyze.inverse.") && id != "analyze.step", id.c_str());
     }
     for (const char* kept : {"analyze.file.open", "analyze.file.contents", "analyze.subject.open", "analyze.view.surface", "inspect.handover.analyze", "inspect.library.open",
                              "inspect.library.flag", "inspect.library.rate", "inspect.library.note", "inspect.library.preview",
-                             "inspect.handover.browse", "ui.inspect", "ui.screenshot", "ui.drop", "edit.undo"}) {
+                             "inspect.handover.browse", "app.grant_agents", "app.agents", "ui.inspect", "ui.screenshot", "ui.drop", "edit.undo"}) {
         MNE_VERIFY2(std::ranges::find(ids, kept) != ids.end(), kept);
     }
     // Commands that write or analyse are not there and answer with why, as the control channel does

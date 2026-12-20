@@ -20,6 +20,7 @@
 #include "application_frame.h"
 #include "window_endpoint.h"
 
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
@@ -1129,40 +1130,79 @@ void Application::register_common_commands()
             return JSONValue(JSONObject{{"application", m_description.program}, {"title", m_description.title}, {"version", m_description.version}});
         },
     });
+    // What agents may do: only a person changes it (EffectConsent), never an agent, whatever it may do otherwise
+    const auto refused_here = []() {
+        return CommandError{"refused", "the administrator's policy or the consent switch refuses agents in MNE-CPP, so nothing grants them",
+                            "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"};
+    };
     entries.push_back(CommandEntry{
         .id = "app.grant_agents",
-        .label = "Allow agents to act in this session",
+        .label = "Allow agents to act",
         .group = "Automation",
-        .menu_path = "Help/Agents/Allow Agents to Act",
-        .description = "Agents on the control channel (mne_mcp) may then run every command, not only observe; the window asks first.",
+        .menu_path = "Help/Agents/Allow Agents to Act\xE2\x80\xA6",
+        .description = "Agents on the control channel (mne_mcp) may then run every command, not only observe; the window asks first. With always the "
+                       "grant is remembered for the application: every new instance starts with it (agents.act.<program> of settings.json), except "
+                       "for stimulation, which needs the grant of the session. Only the person at the application may; never an agent.",
         .kind = CommandKind::Instant,
-        .params = object_schema(),
-        .result = result_schema("{\"agents_may_act\"}"),
-        .effects = EffectConfigure,
-        .handler = [this](const JSONObject&) -> CommandOutcome {
+        .params = object_schema(JSONObject{{"always", JSONObject{{"type", "boolean"}, {"default", false}, {"title", "Always"}, {"description", "Remember the grant for this application across its instances."}}}}),
+        .result = result_schema("the grant: {\"level\", \"agents_may_act\", \"remembered\", \"session\", \"refused\"}"),
+        .effects = EffectConfigure | EffectConsent,
+        .examples = {JSONObject{}, JSONObject{{"always", true}}},
+        .handler = [this, refused_here](const JSONObject& params) -> CommandOutcome {
             ControlServer* server = control_server();
             if (server == nullptr) {
                 return std::unexpected(CommandError{"disabled", "the control channel is closed", "Start the application with --control."});
             }
-            server->grant_agents(true);
-            return JSONValue(JSONObject{{"agents_may_act", true}});
+            if (server->agent_grant().refused) {
+                return std::unexpected(refused_here());
+            }
+            server->grant_agents(true, params["always"].to_bool(false));
+            return JSONValue(server->agent_grant().to_json());
         },
     });
     entries.push_back(CommandEntry{
         .id = "app.revoke_agents",
         .label = "Make agents observe only",
         .group = "Automation",
-        .menu_path = "Help/Agents/Make Agents Observe Only",
-        .description = "Agents on the control channel may only observe again.",
+        .menu_path = "Help/Agents/Make Agents Observe Only\xE2\x80\xA6",
+        .description = "Agents on the control channel may only observe again: for this session (also with a remembered grant), or always, which "
+                       "forgets the remembered grant of the application as well.",
         .kind = CommandKind::Instant,
-        .params = object_schema(),
-        .result = result_schema("{\"agents_may_act\"}"),
-        .effects = EffectConfigure,
-        .handler = [this](const JSONObject&) -> CommandOutcome {
-            if (ControlServer* server = control_server()) {
-                server->grant_agents(false);
+        .params = object_schema(JSONObject{{"always", JSONObject{{"type", "boolean"}, {"default", false}, {"title", "Always"}, {"description", "Forget the remembered grant of this application as well."}}}}),
+        .result = result_schema("the grant: {\"level\", \"agents_may_act\", \"remembered\", \"session\", \"refused\"}"),
+        .effects = EffectConfigure | EffectConsent,
+        .examples = {JSONObject{}, JSONObject{{"always", true}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            ControlServer* server = control_server();
+            if (server == nullptr) {
+                return JSONValue(AgentGrant{}.to_json());
             }
-            return JSONValue(JSONObject{{"agents_may_act", false}});
+            server->grant_agents(false, params["always"].to_bool(false));
+            return JSONValue(server->agent_grant().to_json());
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "app.agents",
+        .label = "Agent settings",
+        .group = "Automation",
+        .menu_path = "Help/Agents/Agent Settings\xE2\x80\xA6",
+        .description = "Whether agents may act in every new instance of this application (\"Always allow agents to act\", remembered in "
+                       "agents.act.<program> of settings.json; never for stimulation), without changing this session. Without parameters it "
+                       "reports the grant. Only the person at the application may; never an agent.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"remember", JSONObject{{"type", "boolean"}, {"title", "Always allow agents to act in this application"}, {"description", "Every new instance starts with agents allowed to act, except for stimulation."}}}}),
+        .result = result_schema("the grant: {\"level\", \"agents_may_act\", \"remembered\", \"session\", \"refused\"}"),
+        .effects = EffectConfigure | EffectConsent,
+        .examples = {JSONObject{}, JSONObject{{"remember", false}}},
+        .handler = [this, refused_here](const JSONObject& params) -> CommandOutcome {
+            ControlServer* server = control_server();
+            if (server == nullptr) {
+                return std::unexpected(CommandError{"disabled", "the control channel is closed", "Start the application with --control."});
+            }
+            if (params.contains("remember") && !server->set_remembered(params["remember"].to_bool())) {
+                return std::unexpected(refused_here());
+            }
+            return JSONValue(server->agent_grant().to_json());
         },
     });
     entries.push_back(CommandEntry{

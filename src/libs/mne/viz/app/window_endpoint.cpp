@@ -19,10 +19,13 @@
 
 #include "application_window.h"
 
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
+#include <mne/engine/user_settings.h>
 
+#include <mne/base/log.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/figures/geometry.h>
@@ -419,11 +422,20 @@ EngineExpected<ApplicationInstance> WindowEndpoint::open(const std::string& vers
     options.application = m_application;
     options.version = version;
     options.agents_may_act = agents_may_act;
+    // What agents may do: the policy and the consent switch, and the grant the operator remembered for the application
+    const AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), m_application);
+    options.refused = grant.refused;
+    options.remembered = grant.remembered;
     auto started = ControlServer::start(m_registry, std::move(options));
     if (!started) {
         return std::unexpected(started.error());
     }
     m_server = std::move(*started);
+    m_server->set_remember_listener([program = m_application](bool always) {
+        if (Expected<void> written = write_remembered_grant(user_settings_file(), program, always); !written) {
+            Log::warning("the grant of agents cannot be remembered: {}", written.error().what());
+        }
+    });
     ApplicationInstance& instance = *m_instance;
     instance = ApplicationInstance{};
     instance.application = m_application;

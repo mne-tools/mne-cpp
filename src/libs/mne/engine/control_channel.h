@@ -249,6 +249,19 @@ public:
     /** @return Whether agents may act (the remembered or the session grant). */
     [[nodiscard]] bool agents_may_act() const noexcept;
 
+    /**
+     * Remembers the grant for the application, or forgets it, without changing this session's decision; what the
+     * operator's "Always allow agents to act" setting does. Refused by the policy or the consent switch, nothing is
+     * remembered.
+     *
+     * @param[in] always    Whether agents may act in every new instance of the application.
+     *
+     * @return Whether it was set (not refused).
+     *
+     * @since 3.0.0
+     */
+    bool set_remembered(bool always);
+
     /** @return The grant: refused, remembered, the session's decision, the level and what it allows. @since 3.0.0 */
     [[nodiscard]] AgentGrant agent_grant() const;
 

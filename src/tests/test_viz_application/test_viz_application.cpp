@@ -23,10 +23,12 @@
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
 #include <mne/engine/update_check.h>
+#include <mne/engine/user_settings.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/app/application_session.h>
@@ -1520,6 +1522,61 @@ void test_run_window(const std::filesystem::path& dir)
 
 //=============================================================================================================
 
+/** The grant the operator remembers for the application (D67): settings.json, new instances, the badge, revoking always. */
+void test_remembered_grant(Application& application, ApplicationFrame& frame)
+{
+    const std::filesystem::path settings = user_settings_file();
+    CHECK(write_remembered_grant(settings, "test_viz_application", false).has_value());
+    CHECK(application.open_control().has_value());
+    CHECK(application.control_server() != nullptr && application.control_server()->agent_grant().level() == AgentGrantLevel::Observe);
+
+    // The grant dialog offers "Always"; it remembers the grant in settings.json, the badge shows it
+    frame.trigger("app.grant_agents");
+    CHECK(frame.inspect()["dialog"]["id"].to_string() == "grant" && frame.inspect()["dialog"]["buttons"].to_object().contains("alternative"));
+    frame.trigger("dialog.alternative.grant");
+    CHECK(read_remembered_grant(settings, "test_viz_application"));
+    frame.update(steady_now_ms());
+    CHECK(frame.inspect()["control"]["badge"].to_std_string().starts_with("Agents may act"));
+    CHECK(frame.inspect()["control"]["grant"]["remembered"].to_bool());
+
+    // A new instance starts with agents allowed to act, but not to stimulate; the settings form shows the toggle on
+    application.close_control();
+    CHECK(application.open_control().has_value());
+    const AgentGrant remembered = application.control_server()->agent_grant();
+    CHECK(remembered.level() == AgentGrantLevel::Remembered && remembered.allows(EffectConfigure) && !remembered.allows(EffectStimulate));
+    frame.update(steady_now_ms());
+    CHECK(frame.inspect()["control"]["badge"].to_std_string() == "Agents may act (always, no stimulation)");
+    frame.trigger("app.agents");
+    CHECK(frame.command_form() != nullptr && frame.inspect()["form"].to_std_string() == "app.agents");
+
+    // Revoked for this session it stays remembered; revoked always it is forgotten
+    frame.trigger("app.revoke_agents");
+    CHECK(frame.inspect()["dialog"]["id"].to_string() == "revoke");
+    frame.trigger("dialog.confirm.revoke");
+    CHECK(!application.control_server()->agents_may_act() && read_remembered_grant(settings, "test_viz_application"));
+    frame.trigger("app.revoke_agents");
+    frame.trigger("dialog.alternative.revoke");
+    CHECK(!read_remembered_grant(settings, "test_viz_application") && !application.control_server()->agent_grant().remembered);
+    frame.update(steady_now_ms());
+    CHECK(frame.inspect()["control"]["badge"].to_std_string().empty());
+
+    // The settings toggle remembers it without granting this session anything else; the consent switch off refuses
+    // agents, so nothing grants or remembers
+    CHECK(application.run("app.agents", JSONObject{{"remember", true}}).has_value() && read_remembered_grant(settings, "test_viz_application"));
+    CHECK(application.run("app.agents", JSONObject{{"remember", false}}).has_value() && !read_remembered_grant(settings, "test_viz_application"));
+    CHECK(write_setting(settings, "agents", "allowed", JSONValue(false)).has_value());
+    application.close_control();
+    CHECK(application.open_control().has_value());
+    CHECK(application.control_server()->agent_grant().level() == AgentGrantLevel::Refused);
+    CHECK(application.run("app.grant_agents").error().code == "refused");
+    CHECK(application.run("app.agents", JSONObject{{"remember", true}}).error().code == "refused");
+    CHECK(!read_remembered_grant(settings, "test_viz_application"));
+    CHECK(write_setting(settings, "agents", "allowed", JSONValue(nullptr)).has_value());
+    application.close_control();
+}
+
+//=============================================================================================================
+
 void test_control_channel(const std::filesystem::path& dir)
 {
     // The ui.* endpoint and the common commands over a loopback ControlClient, the window's thread pumped meanwhile
@@ -1591,7 +1648,12 @@ void test_control_channel(const std::filesystem::path& dir)
     CHECK(call_while_pumping(frame, [&]() { return o.call("app.grant_agents"); }).has_value());
     CHECK(frame.inspect()["control"]["agents_may_act"].to_bool());
     CHECK(call_while_pumping(frame, [&]() { return a.call("example.add"); }).has_value() && counter.count == 6);
-    CHECK(call_while_pumping(frame, [&]() { return a.call("app.revoke_agents"); }).has_value());
+    // What agents may do is the person's only: an agent can neither revoke nor grant nor remember it
+    for (const char* consent : {"app.revoke_agents", "app.grant_agents", "app.agents"}) {
+        const CommandOutcome refused = call_while_pumping(frame, [&]() { return a.call(consent, JSONObject{{"always", true}}); });
+        CHECK(!refused && refused.error().code == "forbidden" && !refused.error().hint.empty());
+    }
+    CHECK(call_while_pumping(frame, [&]() { return o.call("app.revoke_agents"); }).has_value());
     CHECK(call_while_pumping(frame, [&]() { return a.call("example.add"); }).error().code == "forbidden");
 
     // A window that does not update does not answer
@@ -1605,6 +1667,8 @@ void test_control_channel(const std::filesystem::path& dir)
     application.close_control();
     CHECK(application.control_server() == nullptr);
     CHECK(std::ranges::none_of(find_instances("test_viz_application"), [](const ApplicationInstance& i) { return i.pid == current_process_id(); }));
+
+    test_remembered_grant(application, frame);
 
     // An endpoint with a registry of its own, as MNE Scan's window has
     WindowEndpoint own(frame, "test_viz_application_window");

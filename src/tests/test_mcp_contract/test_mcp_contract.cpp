@@ -1154,7 +1154,11 @@ Contract frame_contract(std::string application, std::string tool, std::string s
     c.tool = std::move(tool);
     c.state = std::move(state);
     c.skipped = {{"app.quit", "ends the application; the gateway stopping what it started is test_mne_mcp's (startsApplicationsOnDemand)"},
-                 {"app.revoke_agents", "makes the agents observe only; the consent check covers observing"}};
+                 {"app.grant_agents", "what agents may do is the person's only (consent): refused to agents, see refused"},
+                 {"app.revoke_agents", "what agents may do is the person's only (consent): refused to agents, see refused"},
+                 {"app.agents", "what agents may do is the person's only (consent): refused to agents, see refused"}};
+    // An agent can never grant, revoke or remember its own rights, also when it may act (D67)
+    c.refused = {{"app.grant_agents", JSONObject{{"always", true}}, "forbidden"}, {"app.revoke_agents", JSONObject{{"always", true}}, "forbidden"}, {"app.agents", JSONObject{{"remember", true}}, "forbidden"}};
     // Undo and redo of what came before, then the session: the first example of app.save writes the file app.open reads
     c.last = {"edit.undo", "edit.redo", "app.save", "app.open"};
     c.failing = {{"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},

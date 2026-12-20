@@ -22,6 +22,7 @@
 
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
@@ -524,6 +525,36 @@ void ApplicationFrame::start()
 
 //=============================================================================================================
 
+void ApplicationFrame::update_agent_badge()
+{
+    // "Agents may act" in the status bar while they may, with the way to make them observe; nothing while they observe
+    const ControlServer* server = m_endpoint->server();
+    const AgentGrant grant = server != nullptr ? server->agent_grant() : AgentGrant{};
+    std::string badge;
+    if (grant.level() == AgentGrantLevel::Session) {
+        badge = grant.remembered ? "Agents may act (always)" : "Agents may act";
+    } else if (grant.level() == AgentGrantLevel::Remembered) {
+        badge = "Agents may act (always, no stimulation)";
+    }
+    if (badge == m_agentBadge) {
+        return;
+    }
+    m_agentBadge = badge;
+    std::vector<StatusItem> items;
+    if (!badge.empty()) {
+        items.push_back(StatusItem{.id = "agents",
+                                   .text = badge,
+                                   .icon = Icon::Sparkle,
+                                   .severity = StatusSeverity::Warning,
+                                   .mono = false,
+                                   .right = true,
+                                   .tooltip = "Agents on the control channel may change " + title() + ". Click to make them observe only."});
+    }
+    m_shell.set_frame_status(std::move(items));
+}
+
+//=============================================================================================================
+
 void ApplicationFrame::update(std::int64_t now_ms)
 {
     m_application.process_posted();
@@ -536,6 +567,7 @@ void ApplicationFrame::update(std::int64_t now_ms)
         // The View menu's check marks of the panels and tiles follow them
         m_host.menus_changed();
     }
+    update_agent_badge();
     // Without a window no host ticks the chrome: panels slide in all the same, so ui.screenshot shows them at rest
     if (m_options.host == "headless") {
         m_root->tick(now_ms);
@@ -585,10 +617,16 @@ void ApplicationFrame::on_command(const std::string& command)
         }
         return;
     }
-    if (command == "dialog.confirm.grant") {
-        if (const RegistryCommand* grant = m_commands.find("app.grant_agents")) {
-            run_command(*grant, {});
+    // The person's decisions on agents (EffectConsent): for this session or always, granted or revoked
+    if (command == "dialog.confirm.grant" || command == "dialog.alternative.grant" || command == "dialog.confirm.revoke" || command == "dialog.alternative.revoke") {
+        if (const RegistryCommand* consent = m_commands.find(command.ends_with(".grant") ? "app.grant_agents" : "app.revoke_agents")) {
+            run_command(*consent, command.starts_with("dialog.alternative.") ? JSONObject{{"always", true}} : JSONObject{});
         }
+        return;
+    }
+    if (command == "status.agents") {
+        // The badge "Agents may act": a click offers to make them observe
+        on_command("app.revoke_agents");
         return;
     }
     if (command == "side.close" && m_form) {
@@ -614,13 +652,48 @@ void ApplicationFrame::on_command(const std::string& command)
         return;
     }
     if (command == "app.grant_agents") {
+        const ControlServer* server = m_endpoint->server();
+        if (server != nullptr && server->agent_grant().refused) {
+            notify("Agents may not act in MNE-CPP", "The administrator's policy or the consent switch refuses agents (agents.allowed); MNE Launcher's Settings change the switch.");
+            return;
+        }
         ConfirmationDialog dialog;
         dialog.id = "grant";
         dialog.title = "Allow agents to act in this session?";
-        dialog.message = "Agents connected through mne_mcp may then run every command of " + title() + ", not only observe. You can revoke it at any time.";
+        dialog.message = "Agents connected through mne_mcp may then run every command of " + title() +
+            ", not only observe. You can revoke it at any time. \"Always\" lets them act in every new instance of " + title() +
+            " as well, except for stimulation.";
         dialog.severity = StatusSeverity::Warning;
-        dialog.confirm_label = "Allow agents to act";
+        dialog.confirm_label = "Allow for this session";
+        dialog.alternative_label = "Always allow agents to act in " + title();
         m_shell.show_dialog(dialog);
+        return;
+    }
+    if (command == "app.revoke_agents") {
+        const ControlServer* server = m_endpoint->server();
+        if (server != nullptr && server->agent_grant().remembered) {
+            ConfirmationDialog dialog;
+            dialog.id = "revoke";
+            dialog.title = "Make agents observe only?";
+            dialog.message = "Agents may act in every new instance of " + title() + " (remembered). Make them observe in this session only, or always.";
+            dialog.severity = StatusSeverity::Info;
+            dialog.confirm_label = "For this session";
+            dialog.alternative_label = "Always";
+            m_shell.show_dialog(dialog);
+            return;
+        }
+    }
+    if (command == "app.agents") {
+        // The settings of agents: the toggle "Always allow agents to act" as it is now
+        const ControlServer* server = m_endpoint->server();
+        RegistryCommand shown = *entry;
+        JSONObject remember = shown.params["properties"]["remember"].to_object(JSONObject());
+        remember.insert("default", server != nullptr && server->agent_grant().remembered);
+        JSONObject properties = shown.params["properties"].to_object(JSONObject());
+        properties.insert("remember", remember);
+        shown.params.insert("properties", properties);
+        shown.params.insert("required", JSONArray{"remember"});
+        ask_arguments(shown);
         return;
     }
     if (entry->needs_arguments()) {
@@ -918,7 +991,7 @@ JSONObject ApplicationFrame::inspect()
                          {"toast_titles", toastTitles},
                          {"session", JSONObject{{"file", utf8_from_path(session.file())}, {"dirty", session.dirty()}}},
                          {"history", m_application.history().to_json()},
-                         {"control", JSONObject{{"open", server != nullptr}, {"agents_may_act", server != nullptr && server->agents_may_act()}}}};
+                         {"control", JSONObject{{"open", server != nullptr}, {"agents_may_act", server != nullptr && server->agents_may_act()}, {"grant", server != nullptr ? JSONValue(server->agent_grant().to_json()) : JSONValue(nullptr)}, {"badge", m_agentBadge}}}};
     if (m_inspectHandler) {
         inspected.insert("state", m_inspectHandler());
     }
