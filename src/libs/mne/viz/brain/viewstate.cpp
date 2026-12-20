@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Implementation of per-viewport SubView / ViewVisibilityProfile state and QSettings round-trip.
+ * @brief    Implementation of per-viewport SubView / ViewVisibilityProfile state and its round-trip through a SettingsStore.
  */
 
 //=============================================================================================================

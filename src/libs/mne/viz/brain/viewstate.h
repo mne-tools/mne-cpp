@@ -116,19 +116,19 @@ struct VIZSHARED_EXPORT ViewVisibilityProfile
 
     //=========================================================================================================
     /**
-     * Load this profile from QSettings under the given key prefix.
+     * Load this profile from a settings store (the application's JSON settings) under the given key prefix.
      *
      * @param[in] settings Settings store to read from.
-     * @param[in] prefix   QSettings key prefix (e.g. "singleVis_").
+     * @param[in] prefix   Key prefix (e.g. "singleVis_").
      */
     void load(const SettingsStore& settings, const std::string& prefix);
 
     //=========================================================================================================
     /**
-     * Save this profile to QSettings under the given key prefix.
+     * Save this profile to a settings store (the application's JSON settings) under the given key prefix.
      *
      * @param[out] settings  Settings store to write to.
-     * @param[in]  prefix    QSettings key prefix.
+     * @param[in]  prefix    Key prefix.
      */
     void save(SettingsStore& settings, const std::string& prefix) const;
 };
@@ -206,7 +206,7 @@ struct VIZSHARED_EXPORT SubView : viz::PaneCamera
     // ── Serialisation ──────────────────────────────────────────────────
 
     /**
-     * Load this SubView's state from QSettings under the given prefix.
+     * Load this SubView's state from a settings store (the application's JSON settings) under the given prefix.
      *
      * @param[in] settings  Settings store to read from.
      * @param[in] prefix    Key prefix (e.g. "multi0_").
@@ -216,7 +216,7 @@ struct VIZSHARED_EXPORT SubView : viz::PaneCamera
               const Eigen::Quaternionf& fallbackRotation = Eigen::Quaternionf::Identity());
 
     /**
-     * Save this SubView's state to QSettings under the given prefix.
+     * Save this SubView's state to a settings store (the application's JSON settings) under the given prefix.
      *
      * @param[out] settings  Settings store to write to.
      * @param[in]  prefix    Key prefix (e.g. "multi0_").

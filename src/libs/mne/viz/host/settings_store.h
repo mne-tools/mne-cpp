@@ -10,9 +10,9 @@
  * @brief    SettingsStore persists view state as key/value pairs in whatever storage a backend provides.
  *
  * Views remember their state (camera, visibility, shaders) between runs. They read and write it through
- * SettingsStore, so the storage is the backend's choice: QSettings in the Qt backend, a file or memory elsewhere.
- * MemorySettingsStore keeps the values in memory, for tests and hosts without persistent settings;
- * FileSettingsStore keeps them in a JSON file, for programs that persist settings without a toolkit.
+ * SettingsStore, whatever the backend: FileSettingsStore keeps the values in a JSON file, the application's own in its
+ * folder of user_settings_dir() beside the settings.json every MNE-CPP program shares; MemorySettingsStore keeps them
+ * in memory, for tests and hosts without persistent settings.
  */
 
 #ifndef VIZ_SETTINGS_STORE_H

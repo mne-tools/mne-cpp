@@ -52,7 +52,7 @@ using namespace mne::viz;
 namespace
 {
 
-// Field keys; the files keep the QSettings keys of the former ChannelSelectionView
+// Field keys of the settings store (the application's JSON settings), named as before so saved choices stay
 constexpr const char* kLayoutFile = "selectedLayoutFile";
 constexpr const char* kGroupFile = "selectedGroupFile";
 constexpr const char* kShowBad = "showBadChannelsAsRed";
