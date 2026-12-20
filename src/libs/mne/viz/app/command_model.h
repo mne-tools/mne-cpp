@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -222,6 +223,10 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] std::vector<MenuItemDescription> menus() const;
+
+    //=========================================================================================================
+    /** @return The shortcuts of the window's own commands, which registry entries of the same key give up. @since 3.0.0 */
+    [[nodiscard]] std::set<std::string, std::less<>> window_shortcuts() const;
 
     //=========================================================================================================
     /**

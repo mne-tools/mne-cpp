@@ -505,6 +505,7 @@ void test_command_model()
                                   {"label", "Open"},
                                   {"kind", "dialog"},
                                   {"menu_path", "File/Open"},
+                                  {"default_shortcut", "Ctrl+D"},
                                   {"effects", JSONArray{"configure"}},
                                   {"enabled", false},
                                   {"params",
@@ -529,6 +530,7 @@ void test_command_model()
     dark.menu_path = "View/Theme/Dark";
     dark.checkable = true;
     dark.checked = true;
+    dark.entry.shortcut = "Ctrl+D";
     WindowCommand run;
     run.entry.id = "app.run";
     run.entry.label = "Run now";
@@ -550,6 +552,9 @@ void test_command_model()
     CHECK(find_item(menus, "app.run") != nullptr && find_item(menus, "app.run")->label == "Now");
     CHECK(find_item(menus, "app.stop") != nullptr && find_item(menus, "app.stop")->destructive);
     CHECK(find_item(menus, "app.about") != nullptr && find_item(menus, "app.about")->label == "about");
+    // The window's command keeps its key; the registry entry of the same key gives it up (it never ran by it)
+    CHECK(find_item(menus, "theme.dark")->shortcut == "Ctrl+D" && find_item(menus, "file.open") != nullptr && find_item(menus, "file.open")->shortcut.empty());
+    CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "file.open" && e.shortcut.empty(); }));
 
     // A menu order, a palette filter and icons of the application
     model.set_menu_order({"Help", "*", "File"});

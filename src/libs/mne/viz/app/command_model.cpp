@@ -206,6 +206,19 @@ const WindowCommand* CommandModel::find_window_command(std::string_view id) cons
 
 //=============================================================================================================
 
+std::set<std::string, std::less<>> CommandModel::window_shortcuts() const
+{
+    std::set<std::string, std::less<>> shortcuts;
+    for (const WindowCommand& command : m_windowCommands) {
+        if (!command.entry.shortcut.empty()) {
+            shortcuts.insert(command.entry.shortcut);
+        }
+    }
+    return shortcuts;
+}
+
+//=============================================================================================================
+
 std::vector<PaletteEntry> CommandModel::palette_entries() const
 {
     std::vector<PaletteEntry> entries;
@@ -215,6 +228,8 @@ std::vector<PaletteEntry> CommandModel::palette_entries() const
         entries.push_back(command.entry);
         ids.insert(command.entry.id);
     }
+    // A key the window's own command has stays its own: two entries of one key, one of them never runs
+    const std::set<std::string, std::less<>> taken = window_shortcuts();
     for (const RegistryCommand& command : m_commands) {
         const bool admitted = m_paletteFilter ? m_paletteFilter(command) : command.kind != "status" && command.kind != "parameter";
         if (!admitted || ids.contains(command.id)) {
@@ -224,7 +239,7 @@ std::vector<PaletteEntry> CommandModel::palette_entries() const
         entry.id = command.id;
         entry.label = command.label.empty() ? command.id : command.label;
         entry.group = command.group;
-        entry.shortcut = command.shortcut;
+        entry.shortcut = taken.contains(command.shortcut) ? std::string() : command.shortcut;
         entry.description = command.description;
         entry.enabled = command.enabled;
         entry.icon = m_icons ? m_icons(command) : Icon::Command;
@@ -256,6 +271,7 @@ std::vector<MenuItemDescription> CommandModel::menus() const
         item.checked = command.checked;
         add_to_menus(menus, command.menu_path, std::move(item));
     }
+    const std::set<std::string, std::less<>> taken = window_shortcuts();
     for (const RegistryCommand& command : m_commands) {
         if (command.menu_path.empty() || find_window_command(command.id) != nullptr) {
             continue;
@@ -263,7 +279,7 @@ std::vector<MenuItemDescription> CommandModel::menus() const
         MenuItemDescription item;
         item.id = command.id;
         item.label = command.label + (command.needs_arguments() ? "\xE2\x80\xA6" : "");
-        item.shortcut = command.shortcut;
+        item.shortcut = taken.contains(command.shortcut) ? std::string() : command.shortcut;
         item.enabled = command.enabled;
         item.icon = m_icons ? m_icons(command) : Icon::Command;
         item.destructive = std::ranges::find(command.effects, "record") != command.effects.end() && command.id.find("stop") != std::string::npos;
