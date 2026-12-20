@@ -17,6 +17,7 @@
         "src/tests/test_analyze_core/data/make_dipole_oracle.py",
         "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
         "src/tests/test_analyze_core/data/make_file_oracle.py",
+        "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
         "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
         "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
       ],
@@ -27,6 +28,7 @@
         "src/tests/test_analyze_core/data/dipole_oracle.json": "1950b25038aaa586e36b3b2b4b4a3cc378b1dbb7de1c2a1d8d1dc8f3beb70e04",
         "src/tests/test_analyze_core/data/eeg_reference_oracle.json": "8930e4ea498fe5cb86435665a784d518a291cc6e1997f48306f141937aa22ca2",
         "src/tests/test_analyze_core/data/file_oracle.json": "4195c09d3c3ce4932b074d95408e71ba0c2a0a0da1b8202128680f5fe35e23f9",
+        "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json": "2cf93f35dca1fa9a02bc573a185df7870337edfe0599c49d6cb4e7af58289cdb",
         "src/tests/test_analyze_core/data/sample_audvis_set1.bdip": "a7b3679def60edbc4efc3fef066493be44cfd21fc7b762c8bcc7be88d9c1276a",
         "src/tests/test_analyze_core/data/signed_colour_oracle.json": "746388820b9b284798119314f0204a2e6c60a1e2cb377dd94a19115ce2dc65a4",
         "src/tests/test_analyze_core/data/walkthrough_oracle.json": "70de74cb88f8a4f3c1b6ae4d7d4467136ea6151136f9adf0e7ceea47db86a817"
@@ -42,10 +44,12 @@
     },
     "test_browse_core": {
       "generators": [
+        "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
         "src/tests/test_browse_core/data/make_browse_oracle.py",
         "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
       ],
       "fixtures": {
+        "src/tests/test_browse_core/data/browse_annotations_oracle.json": "f2767a21373e2bd84e4f6b081c674aee58e5cc32cafe42c57aecfda7f01903d0",
         "src/tests/test_browse_core/data/browse_oracle.json": "6241ad4400372c6924c03e6083793f98391654916282d6c910421d34d784969a",
         "src/tests/test_browse_core/data/browse_workflow_oracle.json": "f5f50b4112a6e08c0350f68f12b3d130cc3abbad55f4d10135fd5212320127c8"
       }

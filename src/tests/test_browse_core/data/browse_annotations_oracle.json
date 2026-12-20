@@ -1,0 +1,140 @@
+{
+ "mne_version": "1.13.2",
+ "raw": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+ "recording": {
+  "samples": 166800,
+  "first_sample": 25800,
+  "sfreq": 600.614990234,
+  "channels": 376
+ },
+ "events": {
+  "count": 320,
+  "first_id": 2
+ },
+ "added": {
+  "sample": 33308
+ },
+ "jump": {
+  "sample": 53494,
+  "time": 46.1094052767
+ },
+ "selection": {
+  "left_temporal_meg": 39,
+  "left_temporal_shown": 40
+ },
+ "evoked": {
+  "auditory/left": {
+   "events": 72,
+   "nave": 52,
+   "dropped": {
+    "BAD_movement": 1,
+    "BAD_noise": 4
+   }
+  },
+  "auditory/right": {
+   "events": 73,
+   "nave": 54,
+   "dropped": {
+    "BAD_movement": 1,
+    "BAD_noise": 4
+   }
+  },
+  "visual/left": {
+   "events": 73,
+   "nave": 61,
+   "dropped": {
+    "BAD_movement": 1,
+    "BAD_noise": 3
+   }
+  },
+  "visual/right": {
+   "events": 71,
+   "nave": 52,
+   "dropped": {
+    "BAD_movement": 1,
+    "BAD_noise": 4
+   }
+  }
+ },
+ "covariance_raw": {
+  "channels": 364,
+  "nfree": 159119,
+  "noise": {
+   "grad": 74.0484444927,
+   "mag": 872.826351537,
+   "eeg": 22.982087413
+  }
+ },
+ "referenced": {
+  "channels": [
+   "EEG 021",
+   "EEG 001",
+   "MEG 0113"
+  ],
+  "first_sample": 55831,
+  "projectors": 4,
+  "values": [
+   [
+    1.10612696606e-05,
+    1.2602300814e-05,
+    1.37261959609e-05,
+    1.41517314164e-05,
+    1.205058014e-05,
+    9.74290826051e-06,
+    1.06505822771e-05,
+    1.20796950658e-05,
+    1.13007763016e-05,
+    9.26055939073e-06,
+    7.73641024426e-06,
+    7.88631259136e-06
+   ],
+   [
+    -4.43422315396e-05,
+    -3.1974753687e-05,
+    -2.00316444821e-05,
+    -1.70475761211e-05,
+    -2.0586257972e-05,
+    -2.041773375e-05,
+    -1.74561962275e-05,
+    -1.95600729131e-05,
+    -2.09164453089e-05,
+    -1.71269808688e-05,
+    -1.57381052072e-05,
+    -1.71939462917e-05
+   ],
+   [
+    -3.85742192311e-12,
+    1.92871096156e-12,
+    2.89306644234e-12,
+    -9.64355480778e-13,
+    -2.89306644234e-12,
+    6.40875932842e-29,
+    9.2768622556e-29,
+    -2.89306644234e-12,
+    -2.89306644234e-12,
+    -3.85742192311e-12,
+    -1.25366212501e-11,
+    -1.63940431732e-11
+   ]
+  ]
+ },
+ "ecg_projectors": [
+  "ECG-planar-999--0.200-0.400-PCA-01",
+  "ECG-planar-999--0.200-0.400-PCA-02",
+  "ECG-axial-999--0.200-0.400-PCA-01",
+  "ECG-axial-999--0.200-0.400-PCA-02",
+  "ECG-eeg-999--0.200-0.400-PCA-01",
+  "ECG-eeg-999--0.200-0.400-PCA-02"
+ ],
+ "bads": {
+  "file": [
+   "MEG 2443",
+   "EEG 053"
+  ],
+  "marked": [
+   "MEG 2443",
+   "EEG 053",
+   "EEG 001"
+  ]
+ }
+}

@@ -254,7 +254,10 @@ filter, events, annotations, projectors, epoch parameters, averages and covarian
 from the registry. The workflow scenario `mne-browse/raw-to-covariance` (in `src/tests/workflows`) goes through the
 steps on a copy of the sample recording - a bad channel, the events, a 1-40 Hz band-pass, SSP, averages and both
 covariances, everything saved and read back - and checks every value against MNE-Python; each change is undone and
-redone, and invalid input gives a structured error with a hint and changes nothing.
+redone, and invalid input gives a structured error with a hint and changes nothing. The scenario
+`mne-browse/annotate-and-reference` does the same for the events (saved, added, edited, read back), paging and the
+channel selections, bad spans annotated and left out of the averages and the noise covariance, the average EEG
+reference, the ECG projectors and the bad channels written into a copy and into the file itself.
 
 | Group | Commands |
 |---|---|
