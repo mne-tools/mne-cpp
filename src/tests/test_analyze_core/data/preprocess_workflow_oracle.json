@@ -38,5 +38,23 @@
    "EOG-planar--0.200-0.200-PCA-01",
    "EOG-axial--0.200-0.200-PCA-01"
   ]
+ },
+ "interpolate": {
+  "interpolated": [
+   "EEG 053"
+  ],
+  "bads": [
+   "MEG 2443"
+  ]
+ },
+ "ica": {
+  "eog": [
+   0
+  ],
+  "ecg": [
+   1
+  ],
+  "n_iter": 278,
+  "n_components": 20
  }
 }

@@ -22,6 +22,13 @@ maxwell
 ecg, eog
     mne.preprocessing.compute_proj_ecg and compute_proj_eog with n_grad=1, n_mag=1, n_eeg=0: the number of events
     and the descriptions of the projectors they compute.
+interpolate
+    raw.interpolate_bads(reset_bads=True) of the EEG channels: the bad EEG channels it interpolates, and the bad MEG
+    channels, which MNE Analyze leaves to Maxwell filtering.
+ica
+    mne.preprocessing.ICA(n_components=20, method="infomax", random_state=97) fitted on raw.copy().filter(1, None),
+    ica.find_bads_eog(raw) and ica.find_bads_ecg(raw, method="correlation", threshold="auto"): the components found
+    and the iterations of the fit.
 
 Run from this directory with the pinned reference environment and the test data in resources/data:
 python make_preprocess_workflow_oracle.py
@@ -76,6 +83,17 @@ def main() -> int:
         projs, events = compute(raw.copy(), n_grad=1, n_mag=1, n_eeg=0)
         computed = [p["desc"] for p in projs if p["desc"].startswith(kind.upper())]
         oracle[kind] = {"events": int(len(events)), "projectors": computed}
+
+    types = dict(zip(raw.ch_names, raw.get_channel_types()))
+    interpolated = raw.copy().pick("eeg", exclude=[]).interpolate_bads(reset_bads=True)
+    oracle["interpolate"] = {"interpolated": [name for name in raw.info["bads"] if types[name] == "eeg" and name not in interpolated.info["bads"]],
+                             "bads": [name for name in raw.info["bads"] if types[name] != "eeg"]}
+
+    ica = mne.preprocessing.ICA(n_components=20, method="infomax", random_state=97, max_iter="auto")
+    ica.fit(raw.copy().filter(l_freq=1.0, h_freq=None))
+    eog, _ = ica.find_bads_eog(raw)
+    ecg, _ = ica.find_bads_ecg(raw, method="correlation", threshold="auto")
+    oracle["ica"] = {"eog": [int(i) for i in eog], "ecg": [int(i) for i in ecg], "n_iter": int(ica.n_iter_), "n_components": int(ica.n_components_)}
 
     (HERE / "preprocess_workflow_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n")
     print(f"wrote {HERE / 'preprocess_workflow_oracle.json'}")
