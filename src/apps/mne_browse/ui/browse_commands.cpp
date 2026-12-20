@@ -656,7 +656,9 @@ void BrowseCommands::add_recording_commands()
                                           {"filtered", boolean("Filtered", "Apply the active filter; without an active filter the data are saved as recorded.", true)},
                                           {"projected", boolean("Projected", "Apply the projectors that are on.", false)},
                                           {"drop_off", boolean("Leave out projectors that are off", "MNE-Python applies stored projectors by default.", false)},
-                                          {"precision", choice("Precision", "32-bit (MNE-Python's default) or 64-bit samples.", {"single", "double"}, "single")}},
+                                          {"precision", choice("Precision", "32-bit (MNE-Python's default) or 64-bit samples.", {"single", "double"}, "single")},
+                                          {"tmin", number("From", "Only from this time on, in s from the first sample, as raw.crop(tmin, tmax); the span tool's Save as.", "s", 0.0)},
+                                          {"tmax", number("To", "Only up to this time (included), in s from the first sample.", "s", 0.0)}},
                                          {"file"}),
                      .result = result_of("{file, summary, filtered: the band or none, projectors: {applied, inactive, left_out}, annotations, bads}"),
                      .ui_hints = file_filters({{"Raw FIFF", "fif"}}),
@@ -668,7 +670,19 @@ void BrowseCommands::add_recording_commands()
                          const bool filtered = params["filtered"].to_bool(true) && m_session.filter().applies();
                          const bool projected = params["projected"].to_bool(false);
                          const bool dropOff = params["drop_off"].to_bool(false);
-                         if (Expected<void> written = m_session.write_raw(path_from_utf8(path), filtered, projected, params["precision"].to_std_string() == "double", dropOff);
+                         // A span as raw.crop(tmin, tmax): the samples round(tmin * sfreq) to round(tmax * sfreq), both included
+                         std::optional<std::pair<int, int>> range;
+                         if (params.contains("tmin") || params.contains("tmax")) {
+                             const int last = m_session.first_sample() + static_cast<int>(m_session.data().cols()) - 1;
+                             const int from = m_session.first_sample() + static_cast<int>(std::lround(params["tmin"].to_double(0.0) * m_session.sfreq()));
+                             const int to = params.contains("tmax") ? m_session.first_sample() + static_cast<int>(std::lround(params["tmax"].to_double() * m_session.sfreq())) : last;
+                             if (to < from || to > last) {
+                                 return std::unexpected(invalid(std::format("the span {:g}..{:g} s is not within the recording", params["tmin"].to_double(0.0), params["tmax"].to_double())));
+                             }
+                             range = std::pair{from, to};
+                         }
+                         if (Expected<void> written =
+                                 m_session.write_raw(path_from_utf8(path), filtered, projected, params["precision"].to_std_string() == "double", dropOff, range);
                              !written) {
                              return std::unexpected(failed(written.error(), "Write into a folder that exists and that you may write in."));
                          }

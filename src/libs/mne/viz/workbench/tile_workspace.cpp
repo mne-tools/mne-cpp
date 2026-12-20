@@ -1233,7 +1233,11 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
             const double closeRoom = closeButton ? 22.0 : 6.0;
             const double textX = tab.x + 8.0 + t.icon_size_small + 6.0;
             const double textRoom = std::max(0.0, tab.right() - closeRoom - textX);
-            const std::string title = painter.elided(s->tile.title, titleFont, textRoom);
+            // A tab too narrow for its title shows its short title if that fits, else the title elided
+            const bool full = painter.text_width(titleFont, s->tile.title) <= textRoom;
+            const bool brief = !full && !s->tile.short_title.empty() && painter.text_width(titleFont, s->tile.short_title) <= textRoom;
+            const std::string title = full ? s->tile.title : brief ? s->tile.short_title
+                                                                   : painter.elided(s->tile.title, titleFont, textRoom);
             painter.text(Rect{textX, tab.y, textRoom, tab.height}, title, titleFont, isActive ? t.text : t.muted_text);
             m_regions.add(HitRegion{tab, id, s->tile.title + " \xC2\xB7 " + grip, true, CursorShape::SizeAll});
             if (closeButton && (isActive || hovered)) {

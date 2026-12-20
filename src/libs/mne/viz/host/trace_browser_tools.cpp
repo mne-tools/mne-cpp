@@ -734,6 +734,14 @@ std::expected<JSONValue, std::string> TraceBrowserClient::apply_tool(const std::
         }
         m_span = std::pair{*t0, *t1};
         tool_changed();
+        // An action of the context bar on the span, as its button does
+        if (const std::string action = params["action"].to_std_string(); !action.empty()) {
+            if (m_toolOptions == nullptr || !is(m_tool, trace_tool::span) || m_toolOptions->field(action) == nullptr ||
+                m_toolOptions->field(action)->kind != SettingField::Kind::Action) {
+                return std::unexpected("no action '" + action + "' of the span here: choose the span tool first (ui.tool.select), ui.tool.list lists its actions");
+            }
+            m_toolOptions->trigger(action);
+        }
         return JSONValue(JSONObject{{"first_sample", *t0}, {"last_sample", *t1}, {"t0", tool_time_of(*t0)}, {"t1", tool_time_of(*t1)}});
     }
     if (is(tool, trace_tool::measure)) {

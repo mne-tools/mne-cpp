@@ -136,7 +136,7 @@ bool ToolRegistry::activate(const std::string& id)
 
 //=============================================================================================================
 
-std::vector<std::vector<const ToolDescription*>> ToolRegistry::slots() const
+std::vector<std::vector<const ToolDescription*>> ToolRegistry::tool_slots() const
 {
     std::vector<std::vector<const ToolDescription*>> slots;
     std::vector<std::string> names;

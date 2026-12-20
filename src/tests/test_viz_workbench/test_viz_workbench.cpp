@@ -1637,7 +1637,7 @@ void test_tool_registry()
     tools.set_tools(trace_tools());
     CHECK(tools.active() == "navigate" && heard == 1);
     // Tools of a slot share a button; the slot shows the one last used
-    const std::vector<std::vector<const ToolDescription*>> slots = tools.slots();
+    const std::vector<std::vector<const ToolDescription*>> slots = tools.tool_slots();
     CHECK(slots.size() == 3 && slots[2].size() == 2 && slots[2][1]->id == "probe");
     CHECK(tools.shown_in_slot("probe") == "measure");
     CHECK(tools.activate("probe") && tools.shown_in_slot("measure") == "probe" && !tools.activate("lasso"));

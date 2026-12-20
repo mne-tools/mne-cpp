@@ -85,24 +85,6 @@ std::string tool_panel_of(const std::string& step)
     return found != tools.end() ? found->second : std::string();
 }
 
-/** @return The icon of the rail entry of a step with settings of its own. */
-Icon step_icon(const std::string& step)
-{
-    if (step == "filter") {
-        return Icon::Filter;
-    }
-    if (step == "average") {
-        return Icon::Activity;
-    }
-    if (step == "covariance") {
-        return Icon::Grid;
-    }
-    if (step == "save") {
-        return Icon::Download;
-    }
-    return Icon::Sliders;
-}
-
 /** The tile ids. */
 constexpr std::array<const char*, 5> kTiles = {"raw", "averages", "covariance", "filter", "events"};
 
@@ -236,6 +218,8 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     m_covariance = std::make_unique<BrowseCovarianceFigure>(session);
     m_covarianceView = std::make_unique<FigureView>(*m_covariance, m_theme);
     m_traces->client().set_text_metrics(&frame.text_metrics());
+    m_analysis = std::make_unique<BrowseAnalysis>(session);
+    m_analysis->set_text_metrics(&frame.text_metrics());
     for (FigureView* view : {m_evokedView.get(), m_topographyView.get(), m_filterView.get(), m_covarianceView.get()}) {
         view->set_text_metrics(&frame.text_metrics());
     }
@@ -292,6 +276,7 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     frame.set_menu_layout("Process", {"browse.events.find", "-", "browse.proj.compute", "browse.proj.eeg_reference", "-", "browse.average", "browse.covariance.raw", "browse.covariance.epochs"});
     frame.set_menu_layout("Adjust", {"browse.filter", "browse.filter.toggle", "-", "browse.proj.all", "-", "browse.selection", "browse.scales", "browse.average.parameters"});
     frame.shell().set_rail(rail_entries(), {});
+    set_up_tools();
     frame.workspace().set_empty_text("No recording open", "Open a raw data file or the MNE sample data (File menu or Ctrl+K).");
     frame.window_layout().set_steps(step_layouts());
     if (std::optional<TileLayout> layout = TileLayout::from_json(kLayout)) {
@@ -584,10 +569,16 @@ void BrowseWindow::show_tiles(bool shown)
         for (const char* id : kTiles) {
             workspace.remove_tile(id);
         }
+        for (const char* id : {"spectrum", "topomap"}) {
+            workspace.remove_tile(id);
+        }
         return;
     }
     build_events_form();
-    m_frame.add_view(tile_of("raw", "Raw data", Icon::Wave, &m_traces->client()));
+    WorkbenchTile raw = tile_of("raw", "Raw data", Icon::Wave, &m_traces->client());
+    // The tools of the palette work on the traces
+    raw.tools = &m_traces->client();
+    m_frame.add_view(std::move(raw));
     WorkbenchTile averages = tile_of("averages", "Averages", Icon::Activity, m_evokedView.get(), "Avg");
     averages.view_kinds = {"Gradiometers", "Magnetometers", "EEG"};
     m_frame.add_view(std::move(averages), "raw", DockSide::Right);
@@ -1103,22 +1094,114 @@ void BrowseWindow::build_events_form()
 
 std::vector<RailEntry> BrowseWindow::rail_entries() const
 {
-    // The tools, usable in every step, then the settings of a step that has no tool as its panel: no two entries
-    // show the same panel
-    std::vector<RailEntry> entries{RailEntry{"recording", Icon::Folder, "Recording", 0, false},
-                                   RailEntry{"selections", Icon::Layers, "Channels", static_cast<int>(std::min<std::size_t>(m_session.bads().size(), 99)), false},
-                                   RailEntry{"events", Icon::Flag, "Events", 0, false},
-                                   RailEntry{"projectors", Icon::Magnet, "SSP", 0, false}};
-    const std::string step = m_commands.step();
-    if (tool_panel_of(step).empty()) {
-        for (const BrowseStep& shown : browse_steps()) {
-            if (shown.id == step) {
-                entries.push_back(RailEntry{"step", step_icon(step), shown.label, 0, false});
+    // The rail is the tool palette; each step's panel opens from the stepper (the chrome commands rail.<panel> still
+    // show the panels), what the recording holds is in the inspector
+    return {RailEntry{"help", Icon::Help, "Help", 0, true}};
+}
+
+//=============================================================================================================
+
+void BrowseWindow::set_up_tools()
+{
+    ToolRegistry& tools = m_frame.shell().tools();
+    tools.set_tools(trace_tool_descriptions());
+    add_trace_tool_options(tools);
+    // The actions of a span, Back of the zoom
+    tools.options(std::string(trace_tool::span))->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+        if (!value) {
+            m_application.post([this, key]() { span_action(key); });
+        }
+    });
+    tools.options(std::string(trace_tool::zoom))->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+        if (!value && key == "back") {
+            m_application.post([this]() { m_traces->client().zoom_back(); });
+        }
+    });
+    m_traces->set_tools(&tools, [this](const std::string& what, int first, int last, int row) { analyse(what, first, last, row); });
+}
+
+//=============================================================================================================
+
+void BrowseWindow::analyse(const std::string& what, int first, int last, int row)
+{
+    // The type of the channel asked on, else the one of the averages
+    std::string type = m_session.view().evoked_type.empty() ? std::string("grad") : m_session.view().evoked_type;
+    if (const std::optional<TraceSource::Channel> channel = row >= 0 ? m_traces->client().channels().channel(row) : std::nullopt) {
+        type = channel->type_label == "MEG grad" ? "grad" : channel->type_label == "MEG mag" ? "mag"
+            : channel->type_label == "EEG"                                                   ? "eeg"
+                                                                                             : type;
+    }
+    const bool spectrum = what == "spectrum";
+    const std::string failed = spectrum ? m_analysis->show_spectrum(first, last, type) : m_analysis->show_topomap(first, last, type);
+    if (!failed.empty()) {
+        m_frame.notify(spectrum ? "No spectrum" : "No topography", failed, StatusSeverity::Warning);
+        return;
+    }
+    const std::string id = spectrum ? "spectrum" : "topomap";
+    TileWorkspace& workspace = m_frame.workspace();
+    // The traces keep the focus and the tool
+    const std::string focused = workspace.layout().focused_tile();
+    if (workspace.tile(id) == nullptr) {
+        WorkbenchTile tile = tile_of(id, spectrum ? "Spectrum" : "Topography", spectrum ? Icon::Activity : Icon::Topomap,
+                                     spectrum ? static_cast<RenderSurfaceClient*>(&m_analysis->spectrum_view()) : &m_analysis->topomap_view(), spectrum ? "PSD" : "Topo");
+        tile.closable = true;
+        // A tab beside the other result or the averages, which leaves the traces their width; else right of them
+        std::string target = "raw";
+        for (const char* other : {spectrum ? "topomap" : "spectrum", "averages", "covariance"}) {
+            if (target == "raw" && workspace.layout().contains(other)) {
+                target = other;
             }
         }
+        m_frame.add_view(std::move(tile), target, target == "raw" ? DockSide::Right : DockSide::Center);
+    } else if (workspace.is_hidden(id)) {
+        m_frame.window_layout().show(id);
     }
-    entries.push_back(RailEntry{"help", Icon::Help, "Help", 0, true});
-    return entries;
+    if (const WorkbenchTile* shown = workspace.tile(id)) {
+        WorkbenchTile tile = *shown;
+        tile.badge = spectrum ? m_analysis->spectrum_title() : m_analysis->topomap_title();
+        workspace.update_tile(tile);
+    }
+    // Shown in front of its stack
+    workspace.focus_tile(id);
+    if (!focused.empty() && focused != id) {
+        workspace.focus_tile(focused);
+    }
+}
+
+//=============================================================================================================
+
+void BrowseWindow::span_action(const std::string& action)
+{
+    const std::optional<std::pair<int, int>> span = m_traces->client().tool_span();
+    if (!span || !m_session.is_open()) {
+        return;
+    }
+    const auto [first, last] = *span;
+    const double t0 = (first - m_session.first_sample()) / m_session.sfreq();
+    const double t1 = (last - m_session.first_sample()) / m_session.sfreq();
+    if (action == "clear") {
+        m_traces->client().clear_tool_span();
+    } else if (action == "annotate") {
+        const SettingsForm* annotate = m_frame.shell().tools().options(std::string(trace_tool::annotate));
+        run("browse.annotations.add", JSONObject{{"onset", t0}, {"duration", (last - first + 1) / m_session.sfreq()}, {"description", annotate != nullptr ? annotation_description(*annotate) : std::string("BAD_")}});
+    } else if (action == "spectrum" || action == "topomap") {
+        analyse(action, first, last, -1);
+    } else if (action == "save") {
+        // The span as a raw file of its own, as raw.crop(tmin, tmax).save
+        FileDialogRequest request;
+        request.kind = FileDialogRequest::Kind::Save;
+        request.title = "Save the span as";
+        request.filters = {FileDialogFilter{"Raw FIFF", "fif"}};
+        RenderSurface* host = m_frame.root().surface();
+        const bool shown = host != nullptr && host->show_file_dialog(request, [this, t0, t1](const std::vector<std::string>& paths) {
+            if (!paths.empty()) {
+                m_application.post([this, file = paths.front(), t0, t1]() { run("browse.raw.save", JSONObject{{"file", file}, {"tmin", t0}, {"tmax", t1}}); });
+            }
+        });
+        if (!shown) {
+            m_frame.notify("Save the span", std::format("Run browse.raw.save with tmin {:.3f} and tmax {:.3f}", t0, t1), StatusSeverity::Info);
+        }
+    }
 }
 
 //=============================================================================================================
@@ -1373,6 +1456,12 @@ JSONObject BrowseWindow::inspect() const
 {
     JSONArray tiles;
     for (const char* id : kTiles) {
+        if (const WorkbenchTile* tile = m_frame.workspace().tile(id)) {
+            tiles.append(JSONObject{{"id", std::string(id)}, {"badge", tile->badge}, {"shown", tile->client != nullptr}});
+        }
+    }
+    // What the Probe and Select span tools showed
+    for (const char* id : {"spectrum", "topomap"}) {
         if (const WorkbenchTile* tile = m_frame.workspace().tile(id)) {
             tiles.append(JSONObject{{"id", std::string(id)}, {"badge", tile->badge}, {"shown", tile->client != nullptr}});
         }

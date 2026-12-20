@@ -194,6 +194,77 @@ BrowseTraces::BrowseTraces(BrowseSession& session, BrowseRunner run, BrowsePoste
         m_run("browse.annotations.add",
               JSONObject{{"onset", (first - m_session.first_sample()) / m_session.sfreq()}, {"duration", (last - first + 1) / m_session.sfreq()}, {"description", "BAD_"}});
     };
+    // The tools of the palette
+    const auto seconds = [this](int sample) {
+        return (sample - m_session.first_sample()) / m_session.sfreq();
+    };
+    callbacks.view_requested = [this, seconds](int first, int count) {
+        if (m_session.is_open() && count > 0) {
+            m_run("browse.view", JSONObject{{"start", std::max(0.0, seconds(first))}, {"duration", std::clamp(count / m_session.sfreq(), 0.1, 600.0)}});
+        }
+    };
+    callbacks.amplitude_zoom_requested = [this](double factor) {
+        if (!m_session.is_open() || factor <= 0.0) {
+            return;
+        }
+        // The scale is the amplitude at the edge of a lane: a larger trace is a smaller scale, the same for every type
+        const std::map<std::string, double> current = m_session.view().scales.empty() ? browse_default_scales() : m_session.view().scales;
+        JSONObject scales;
+        for (const auto& [type, scale] : current) {
+            scales.insert(type, scale / factor);
+        }
+        m_run("browse.scales", scales);
+    };
+    callbacks.tool_span_drawn = [this, seconds](const std::string& tool, int first, int last, int row) {
+        if (!m_session.is_open() || last <= first) {
+            return;
+        }
+        if (tool == viz::trace_tool::probe) {
+            if (m_analyse) {
+                m_analyse("spectrum", first, last, row);
+            }
+            return;
+        }
+        std::string description = "BAD_";
+        if (m_tools != nullptr && tool == viz::trace_tool::annotate) {
+            if (const SettingsForm* options = m_tools->options(tool)) {
+                description = annotation_description(*options);
+                const std::string hex = options->get<std::string>("color");
+                if (hex.size() == 7 && hex[0] == '#') {
+                    m_annotationColors[description] = Color{static_cast<std::uint8_t>(std::stoi(hex.substr(1, 2), nullptr, 16)),
+                                                            static_cast<std::uint8_t>(std::stoi(hex.substr(3, 2), nullptr, 16)),
+                                                            static_cast<std::uint8_t>(std::stoi(hex.substr(5, 2), nullptr, 16))};
+                }
+            }
+        } else if (m_tools != nullptr && tool == viz::trace_tool::bad) {
+            if (const SettingsForm* options = m_tools->options(tool)) {
+                description = options->get<std::string>("label");
+            }
+        }
+        m_run("browse.annotations.add", JSONObject{{"onset", seconds(first)}, {"duration", (last - first + 1) / m_session.sfreq()}, {"description", description}});
+    };
+    callbacks.tool_clicked = [this](const std::string& tool, int sample, int row) {
+        if (!m_session.is_open()) {
+            return;
+        }
+        if (tool == viz::trace_tool::event) {
+            const SettingsForm* options = m_tools != nullptr ? m_tools->options(tool) : nullptr;
+            m_run("browse.events.add", JSONObject{{"sample", sample}, {"id", options != nullptr ? options->get<int>("id", 1) : 1}});
+        } else if (tool == viz::trace_tool::probe && m_analyse) {
+            m_analyse("topomap", sample, sample, row);
+        }
+    };
+    callbacks.event_moved = [this, seconds](int index, int sample) {
+        if (m_session.is_open() && index >= 0 && index < m_session.events().rows()) {
+            m_run("browse.events.edit", JSONObject{{"index", index}, {"time", std::max(0.0, seconds(sample))}});
+        }
+    };
+    callbacks.tool_deleted = [this](const std::string& tool, int index) {
+        if (!m_session.is_open() || index < 0) {
+            return;
+        }
+        m_run(tool == viz::trace_tool::event ? "browse.events.remove" : "browse.annotations.remove", JSONObject{{"index", index}});
+    };
     m_browser->set_callbacks(std::move(callbacks));
     m_browser->set_annotation_selection_enabled(true);
     m_post = std::move(post);
@@ -217,6 +288,14 @@ BrowseTraces::~BrowseTraces()
     m_alive.reset();
     m_cache.reset();
     join_finished(true);
+}
+
+//=============================================================================================================
+
+void BrowseTraces::set_tools(ToolRegistry* tools, std::function<void(const std::string& what, int first, int last, int row)> analyse)
+{
+    m_tools = tools;
+    m_analyse = std::move(analyse);
 }
 
 //=============================================================================================================
@@ -550,7 +629,10 @@ void BrowseTraces::apply_markers()
         const int start = m_session.first_sample() + static_cast<int>(std::lround(annotation.onset * m_session.sfreq()));
         const int end = m_session.first_sample() + static_cast<int>(std::lround((annotation.onset + annotation.duration) * m_session.sfreq()));
         const bool bad = annotation.description.size() >= 3 && (annotation.description[0] == 'B' || annotation.description[0] == 'b');
-        annotations.push_back(TraceView::Annotation{start, std::max(start, end), with_alpha(bad ? m_theme.negative : m_theme.info, 60), annotation.description});
+        // A label annotated with the Annotate tool in its colour; MNE-Python's files keep no colours, its browser colours by label too
+        const auto chosen = m_annotationColors.find(annotation.description);
+        const Color color = chosen != m_annotationColors.end() ? chosen->second : (bad ? m_theme.negative : m_theme.info);
+        annotations.push_back(TraceView::Annotation{start, std::max(start, end), with_alpha(color, 60), annotation.description});
     }
     m_browser->set_annotations(std::move(annotations));
 }

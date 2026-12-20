@@ -73,7 +73,7 @@ std::vector<ToolDescription> mne::viz::trace_tool_descriptions(bool events, bool
     std::vector<ToolDescription> tools{
         ToolDescription{tool_id(trace_tool::navigate), "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Drag the traces through time, the wheel scrolls and zooms; the right button measures with the ruler."},
         ToolDescription{tool_id(trace_tool::zoom), "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Drag a box to zoom into its time and amplitude; a click zooms in, Alt+click out, Back returns (params: t0, t1 in s; or back)."},
-        ToolDescription{tool_id(trace_tool::span), "Select span", Icon::Span, U'S', CursorShape::Crosshair, {}, "Drag a time span for the actions of the context bar; drag its edges to adjust it (params: t0, t1 in s; or clear)."},
+        ToolDescription{tool_id(trace_tool::span), "Select span", Icon::Span, U'S', CursorShape::Crosshair, {}, "Drag a time span for the actions of the context bar; drag its edges to adjust it (params: t0, t1 in s and an action of the context bar; or clear)."},
         ToolDescription{tool_id(trace_tool::measure), "Measure", Icon::Ruler, U'M', CursorShape::Crosshair, "inspect",
                         "Drag between two times on a channel: time and amplitude differences, 1/\xCE\x94t, peak-to-peak and RMS (params: t0, t1 in s, channel)."},
         ToolDescription{tool_id(trace_tool::probe), "Probe", Icon::Crosshair, U'I', CursorShape::Crosshair, "inspect",

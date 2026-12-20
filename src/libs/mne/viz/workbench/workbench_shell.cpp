@@ -2513,7 +2513,7 @@ void WorkbenchShell::sync_tools()
 void WorkbenchShell::open_tool_flyout(const std::string& tool)
 {
     std::vector<const ToolDescription*> slot;
-    for (const std::vector<const ToolDescription*>& tools : m_tools.slots()) {
+    for (const std::vector<const ToolDescription*>& tools : m_tools.tool_slots()) {
         if (std::ranges::find(tools, tool, &ToolDescription::id) != tools.end()) {
             slot = tools;
         }
@@ -2954,7 +2954,7 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
     const Font caption = t.font(10.5, true);
 
     // The tool palette: a button per slot, showing the tool last used in it
-    for (const std::vector<const ToolDescription*>& slot : m_tools.slots()) {
+    for (const std::vector<const ToolDescription*>& slot : m_tools.tool_slots()) {
         const ToolDescription* shown = m_tools.find(m_tools.shown_in_slot(slot.front()->id));
         const Rect cell{r.center().x - kToolButton / 2.0, top, kToolButton, kToolButton};
         const std::string id = "tool." + shown->id;

@@ -219,7 +219,7 @@ public:
      *
      * @since 3.0.0
      */
-    [[nodiscard]] std::vector<std::vector<const ToolDescription*>> slots() const;
+    [[nodiscard]] std::vector<std::vector<const ToolDescription*>> tool_slots() const;
 
     //=========================================================================================================
     /**

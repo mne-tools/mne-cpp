@@ -36,6 +36,7 @@
 
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -133,6 +134,22 @@ public:
         return {m_loadedFirst, m_loadedLast};
     }
 
+    //=========================================================================================================
+    /**
+     * Connects the tools of the window's palette with the traces: an annotation drawn with the Annotate tool runs
+     * browse.annotations.add with its label (its colour draws the label's spans), a span drawn with Mark bad one
+     * with the chosen BAD_ label, a click with Event browse.events.add with the chosen id, a moved event
+     * browse.events.edit, Delete browse.annotations.remove or browse.events.remove, the Zoom tool browse.view and
+     * browse.scales; what the Probe tool and the span actions show goes to @p analyse.
+     *
+     * @param[in] tools     The window's tools; they outlive the traces.
+     * @param[in] analyse   Shows an analysis of the traces: "topomap" at a sample (first == last) or of the mean over
+     *                      a span, "spectrum" of a span; the row (logical channel) it was asked on, -1 for none.
+     *
+     * @since 3.0.0
+     */
+    void set_tools(viz::ToolRegistry* tools, std::function<void(const std::string& what, int first, int last, int row)> analyse);
+
 private:
     void reload_channels();
     void reload_data(bool force);
@@ -147,6 +164,9 @@ private:
     BrowseSession& m_session;
     BrowseRunner m_run;
     viz::Theme m_theme;
+    viz::ToolRegistry* m_tools = nullptr;
+    std::function<void(const std::string&, int, int, int)> m_analyse;
+    std::map<std::string, viz::Color> m_annotationColors; // Of the labels annotated with the Annotate tool, as it chose them
     std::unique_ptr<viz::TraceBuffer> m_buffer;
     std::unique_ptr<viz::TraceBrowserClient> m_browser;
     int m_loadedFirst = 0;

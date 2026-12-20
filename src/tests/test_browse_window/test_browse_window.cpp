@@ -358,38 +358,23 @@ int main()
     CHECK(frame.shell().inspector_title() == "sample_audvis_raw.fif" && frame.shell().inspector_shown());
     CHECK(!frame.shell().inspector_sections().empty() && frame.shell().inspector_sections().front().title == "Measurement");
 
-    // The rail: the tools in every step, and in a step with settings of its own an entry named after the step. No two
-    // entries show the same panel; a click on an entry shows its panel, a click on the active one collapses it
+    // The rail is the tool palette, with Help at its foot; each step shows its panel at the left, a click on the
+    // current step of the stepper hides it and shows it again. No two steps with panels of their own show the same
+    CHECK(frame.shell().rail_entries().size() == 1 && frame.shell().rail_entries().front().id == "help" && frame.shell().tools().tools().size() == 8);
+    std::map<std::string, std::string> panels;
     for (const BrowseStep& step : browse_steps()) {
         CHECK(application.run("browse.step", JSONObject{{"step", step.id}}).has_value());
-        const std::vector<RailEntry> rail = frame.shell().rail_entries();
-        const bool tool = step.id == "data" || step.id == "channels" || step.id == "events" || step.id == "ssp";
-        const auto own = std::ranges::find(rail, std::string("step"), &RailEntry::id);
-        CHECK((own == rail.end()) == tool);
-        if (own != rail.end()) {
-            CHECK(own->label == step.label && frame.shell().rail_active() == "step");
-        } else {
-            const std::map<std::string, std::string> tools{{"data", "recording"}, {"channels", "selections"}, {"events", "events"}, {"ssp", "projectors"}};
-            CHECK(frame.shell().rail_active() == tools.at(step.id));
-        }
-        std::set<std::string> titles;
-        for (const RailEntry& entry : rail) {
-            const std::string before = frame.shell().side_panel_title();
-            if (entry.id == frame.shell().rail_active()) {
-                frame.trigger("rail." + entry.id);
-                CHECK(frame.shell().side_collapsed() && !frame.shell().side_panel_shown());
-                frame.trigger("rail." + entry.id);
-                CHECK(!frame.shell().side_collapsed());
-            } else {
-                frame.trigger("rail." + entry.id);
-                CHECK(frame.shell().rail_active() == entry.id && frame.shell().side_panel_title() != before && frame.shell().side_panel_shown());
-            }
-            titles.insert(frame.shell().side_panel_title());
-        }
-        CHECK(titles.size() == rail.size());
-        if (titles.size() != rail.size()) {
-            std::fprintf(stderr, "step %s: two rail entries show the same panel\n", step.id.c_str());
-        }
+        CHECK(frame.shell().side_panel_shown());
+        panels[step.id] = frame.shell().side_panel_title();
+        frame.trigger("step." + step.id);
+        CHECK(frame.shell().side_collapsed() && !frame.shell().side_panel_shown());
+        frame.trigger("step." + step.id);
+        CHECK(!frame.shell().side_collapsed() && frame.shell().side_panel_shown());
+    }
+    CHECK(panels["data"] == "Recording" && panels["events"] != panels["ssp"] && panels["filter"] != panels["average"] && panels["channels"] != panels["data"]);
+    // The panels of the former rail entries are still chrome commands
+    for (const char* panel : {"recording", "selections", "events", "projectors"}) {
+        CHECK(window.chrome_command(std::string("rail.") + panel) && frame.inspect()["state"]["side_panel"].to_std_string() == panel);
     }
     CHECK(application.run("browse.step", JSONObject{{"step", "data"}}).has_value() && frame.shell().side_panel_title() == "Recording");
     // The Recording panel holds the file actions, the inspector what is in the file, titled after it; nothing else in
@@ -404,6 +389,101 @@ int main()
         CHECK(std::ranges::none_of(frame.palette_entries(), [](const PaletteEntry& entry) { return entry.group == "Recording" || entry.label.find("Recording") != std::string::npos; }));
     }
     shoot(application, frame, "mne_browse_recording_panel");
+
+    section("tools");
+    // The tools of the palette on the traces, with values computed with MNE-Python 1.11 on the sample data with its
+    // three projectors applied (raw.apply_proj()), as the traces show it
+    CHECK(application.run("browse.step", JSONObject{{"step", "data"}}).has_value());
+    CHECK(application.run("browse.view", JSONObject{{"start", 40.0}, {"duration", 10.0}}).has_value());
+    frame.workspace().focus_tile("raw");
+    frame.update(now_ms());
+    {
+        const JSONObject listed = application.run("ui.tool.list")->to_object();
+        CHECK(listed["tile"].to_std_string() == "raw" && listed["tools"].to_array().size() == 8);
+        CHECK(application.run("tool.measure").has_value() && frame.shell().tools().active() == "measure");
+        frame.update(now_ms());
+        // Measure: samples round(44.0 sfreq) and round(44.6 sfreq) from the first, MEG 0111 (a magnetometer, in fT)
+        const CommandOutcome measured =
+            application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"params", JSONObject{{"t0", 44.0}, {"t1", 44.6}, {"channel", "MEG 0111"}}}});
+        CHECK(measured.has_value());
+        if (measured) {
+            CHECK((*measured)["first_sample"].to_integer() == session.first_sample() + 26427 && (*measured)["second_sample"].to_integer() == session.first_sample() + 26787);
+            CHECK(std::abs((*measured)["dt"].to_double() - 0.5993856394751635) < 1e-9 && (*measured)["unit"].to_std_string() == "fT");
+            CHECK(std::abs((*measured)["peak_to_peak"].to_double() - 2497.672429550024) < 0.05);
+            CHECK(std::abs((*measured)["rms"].to_double() - 322.51492841761933) < 0.01);
+            CHECK(std::abs((*measured)["delta"].to_double() - 300.0586479495822) < 0.01);
+        }
+        const JSONArray readout = application.run("ui.tool.readout")->to_object()["readout"].to_array();
+        CHECK(readout.size() == 6 && readout[0]["value"].to_std_string() == "MEG 0111" && readout[5]["value"].to_std_string() == "322.5 fT");
+        shoot(application, frame, "mne_browse_tool_measure");
+
+        // Select span and its spectrum: Raw.compute_psd(method="welch", tmin=42, tmax=47, picks="grad") of the 203 good
+        // gradiometers, 1025 frequencies 0.2933 Hz apart; at 9.971 Hz MEG 0113 19.854 dB and the mean 20.847 dB re 1 fT²/cm²/Hz
+        CHECK(application.run("tool.span").has_value());
+        frame.update(now_ms());
+        CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "span"}, {"params", JSONObject{{"t0", 42.0}, {"t1", 47.0}, {"action", "spectrum"}}}}).has_value());
+        frame.update(now_ms());
+        CHECK(tile_shown(frame.inspect(), "spectrum") && frame.workspace().layout().focused_tile() == "raw");
+        const BrowseAnalysis& analysis = window.analysis();
+        CHECK(analysis.psd().rows() == 203 && analysis.frequencies().size() == 1025 && std::abs(analysis.frequencies()(1) - 0.2932690382003784) < 1e-9);
+        if (analysis.psd().rows() == 203 && analysis.frequencies().size() == 1025) {
+            const auto bin = static_cast<Eigen::Index>(34);
+            CHECK(std::abs(analysis.frequencies()(bin) - 9.971147298812866) < 1e-6);
+            const auto row = std::ranges::find(analysis.psd_channels(), std::string("MEG 0113")) - analysis.psd_channels().begin();
+            CHECK(std::abs(10.0 * std::log10(analysis.psd()(row, bin) * 1e26) - 19.854336267664177) < 0.01);
+            CHECK(std::abs(10.0 * std::log10(analysis.psd().col(bin).mean() * 1e26) - 20.846539521070735) < 0.01);
+        }
+        shoot(application, frame, "mne_browse_tool_spectrum");
+
+        // The span as a file of its own: raw.crop(42, 47) keeps 3004 samples from 51026 on
+        const TemporaryDirectory dir;
+        const std::filesystem::path cropped = dir.path() / "span_raw.fif";
+        CHECK(application.run("browse.raw.save", JSONObject{{"file", utf8_from_path(cropped)}, {"tmin", 42.0}, {"tmax", 47.0}}).has_value());
+        {
+            BrowseSession reread;
+            CHECK(reread.open(cropped).has_value() && reread.first_sample() == 51026 && reread.samples() == 3004);
+        }
+
+        // Probe: the topography of the magnetometers at a time, at the positions of mne.viz.plot_topomap (sphere fitted
+        // to the head shape: radius 0.0911773 m; MEG 0111 at (-0.16016642, 0.06038181), MEG 0331 at (-0.0512135,
+        // 0.06053638) in device x/y)
+        CHECK(application.run("tool.probe").has_value());
+        frame.update(now_ms());
+        CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "probe"}, {"params", JSONObject{{"t", 44.1}, {"channel", "MEG 0111"}, {"topomap", true}}}}).has_value());
+        frame.update(now_ms());
+        const BrowseTopomapSensors& sensors = analysis.topomap_sensors();
+        CHECK(tile_shown(frame.inspect(), "topomap") && sensors.type == "mag" && sensors.sensors.size() == 102 && std::abs(sensors.radius - 0.0911773) < 1e-5);
+        for (const auto& [name, x, y] : {std::tuple{"MEG 0111", -0.16016642, 0.06038181}, std::tuple{"MEG 0331", -0.0512135, 0.06053638}}) {
+            const auto found = std::ranges::find(sensors.sensors, std::string(name), &SensorLayout::Sensor::name);
+            CHECK(found != sensors.sensors.end() && std::abs(found->position.x - x) < 1e-5 && std::abs(found->position.y - y) < 1e-5);
+        }
+        // EEG 001 at (-0.03339353, 0.09498734) in head x/y about the sphere's centre
+        const BrowseTopomapSensors eeg = browse_topomap_sensors(session.info(), "eeg");
+        const auto first = std::ranges::find(eeg.sensors, std::string("EEG 001"), &SensorLayout::Sensor::name);
+        CHECK(eeg.sensors.size() == 59 && first != eeg.sensors.end() && std::abs(first->position.x + 0.03339353) < 1e-5 && std::abs(first->position.y - 0.09498734) < 1e-5);
+        shoot(application, frame, "mne_browse_tool_probe");
+
+        // Annotate, mark bad and add an event with the tools, each one undoable step
+        CHECK(application.run("tool.annotate").has_value());
+        frame.update(now_ms());
+        const std::size_t annotations = session.annotations().size();
+        CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "annotate"}, {"params", JSONObject{{"t0", 43.0}, {"t1", 44.5}}}}).has_value());
+        CHECK(session.annotations().size() == annotations + 1 && std::prev(session.annotations().end())->description == "BAD_blink");
+        CHECK(application.run("edit.undo").has_value() && session.annotations().size() == annotations);
+        const Eigen::Index events = session.events().rows();
+        CHECK(application.run("tool.event").has_value());
+        frame.update(now_ms());
+        CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "event"}, {"params", JSONObject{{"t", 45.0}}}}).has_value() && session.events().rows() == events + 1);
+        CHECK(application.run("edit.undo").has_value() && session.events().rows() == events);
+        CHECK(application.run("tool.bad").has_value());
+        frame.update(now_ms());
+        CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "bad"}, {"params", JSONObject{{"channel", "MEG 0113"}}}}).has_value());
+        CHECK(std::ranges::contains(session.bads(), std::string("MEG 0113")));
+        CHECK(application.run("edit.undo").has_value() && !std::ranges::contains(session.bads(), std::string("MEG 0113")));
+        CHECK(application.run("tool.navigate").has_value());
+        frame.workspace().remove_tile("spectrum");
+        frame.workspace().remove_tile("topomap");
+    }
 
     section("view and channels");
     // The view follows its commands; scroll and pages

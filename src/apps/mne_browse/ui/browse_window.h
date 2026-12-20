@@ -18,6 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "browse_analysis.h"
 #include "browse_commands.h"
 #include "browse_views.h"
 
@@ -95,6 +96,12 @@ public:
         return *m_traces;
     }
 
+    /** @return The spectrum and the topography the Probe and Select span tools show. @since 3.0.0 */
+    [[nodiscard]] const BrowseAnalysis& analysis() const noexcept
+    {
+        return *m_analysis;
+    }
+
 private:
     void on_change(BrowseSession::Change change);
     void on_step(const std::string& step);
@@ -116,6 +123,9 @@ private:
     void refresh_side_panel();
     void build_events_form();
     void build_projector_form();
+    void set_up_tools();
+    void analyse(const std::string& what, int first, int last, int row);
+    void span_action(const std::string& action);
     [[nodiscard]] std::unique_ptr<viz::SettingsForm> side_form(const std::string& id, std::string& title);
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
 
@@ -127,6 +137,7 @@ private:
     int m_listener = 0;
 
     std::unique_ptr<BrowseTraces> m_traces;
+    std::unique_ptr<BrowseAnalysis> m_analysis;
     std::unique_ptr<BrowseEvokedFigure> m_evoked;
     std::unique_ptr<viz::FigureView> m_evokedView;
     std::unique_ptr<BrowseTopographyFigure> m_topography;

@@ -1411,10 +1411,21 @@ Expected<int> BrowseSession::compute_projectors(double start,
 
 //=============================================================================================================
 
-Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off) const
+Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off,
+                                        std::optional<std::pair<int, int>> range) const
 {
     if (!is_open()) {
         return fail(ErrorCode::NotFound, "no recording is open");
+    }
+    // The columns of the data to write
+    Index firstColumn = 0;
+    Index columns = m_data->cols();
+    if (range) {
+        if (range->second < range->first || range->first < first_sample() || range->second >= first_sample() + m_data->cols()) {
+            return fail(ErrorCode::InvalidArgument, "the span {}..{} is not within the recording", range->first, range->second);
+        }
+        firstColumn = range->first - first_sample();
+        columns = range->second - range->first + 1;
     }
     Info info = m_info;
     if (drop_off) {
@@ -1438,7 +1449,7 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
-    int first = first_sample();
+    int first = first_sample() + static_cast<int>(firstColumn);
     stream->write_int(FIFF_FIRST_SAMPLE, &first);
 
     MatrixXd data = *m_data;
@@ -1456,6 +1467,10 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     if (projected && std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; })) {
         data = projector() * data;
     }
+    // Filtered and projected as a whole, then cropped: the span equals that of the processed recording
+    if (range) {
+        data = data.middleCols(firstColumn, columns).eval();
+    }
     const RowVectorXd inverse = cals.cwiseInverse();
     constexpr Index kBlock = 2000;
     for (Index from = 0; from < data.cols(); from += kBlock) {
@@ -1472,6 +1487,10 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     Annotations annotations = m_annotations;
     for (Annotation& annotation : annotations) {
         annotation.onset += first_sample() / sfreq();
+    }
+    if (range) {
+        // As raw.crop, which crops them to [first_time, last_time + 1 / sfreq] of the cropped data
+        annotations = annotations.crop(range->first / sfreq(), (range->second + 1) / sfreq());
     }
     stream->finish_writing_raw(&annotations, info.meas_date);
     set_saved({Change::Bads, Change::Annotations, Change::Projectors});

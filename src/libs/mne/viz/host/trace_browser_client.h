@@ -1074,7 +1074,7 @@ public:
     //=========================================================================================================
     /**
      * Does what a person does with a tool, in seconds from the first file sample: "zoom" {t0, t1} or {back}, "span"
-     * {t0, t1} or {clear}, "measure" {t0, t1, channel}, "probe" {t, channel}, "annotate" {t0, t1}, "bad" {channel} or
+     * {t0, t1, action} or {clear}, "measure" {t0, t1, channel}, "probe" {t, channel}, "annotate" {t0, t1}, "bad" {channel} or
      * {t0, t1}, "event" {t}, {index, t} or {index, remove}.
      *
      * @param[in] tool      The tool.

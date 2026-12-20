@@ -8,6 +8,7 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_browse_ui LANGUAGES CXX)
 
 set(SOURCES
+    browse_analysis.cpp
     browse_commands.cpp
     browse_filter_step.cpp
     browse_views.cpp
@@ -15,6 +16,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    browse_analysis.h
     browse_commands.h
     browse_filter_step.h
     browse_views.h

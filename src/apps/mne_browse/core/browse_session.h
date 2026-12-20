@@ -794,12 +794,16 @@ public:
      * @param[in] projected     Apply the projectors that are on.
      * @param[in] double_precision  Store 64-bit samples instead of 32-bit ones.
      * @param[in] drop_off      Leave out the projectors that are off.
+     * @param[in] range         Only the samples [first, last] (absolute, both included), as raw.crop(tmin, tmax).save:
+     *                          filtered before the crop, the first sample of the file is the first of the range, the
+     *                          annotations are clipped to it and those outside it left out; none for the whole recording.
      *
      * @return Nothing, or why it cannot be written.
      *
      * @since 3.0.0
      */
-    Expected<void> write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off = false) const;
+    Expected<void> write_raw(const std::filesystem::path& path, bool filtered, bool projected, bool double_precision, bool drop_off = false,
+                             std::optional<std::pair<int, int>> range = std::nullopt) const;
 
 private:
     void reset();
