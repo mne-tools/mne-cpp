@@ -1,0 +1,294 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-launcher/background-and-update",
+  "title": "Choose the install scope and the background process of MNE Launcher, update one application",
+  "description": "MNE Launcher on a signed local channel that scripts/release/make_manifest.py demo writes, everything in the folder of the scenario (MNE_LAUNCHER_ROOT, the login item in its home folder): the install scope read and set, the background process turned off and on again without starting it, MNE Analyze installed, then updated alone on the beta channel; updates of a component not installed or not in the catalog are refused before a job starts, with a hint. Nothing goes over the network.",
+  "application": {
+    "name": "mne_launcher",
+    "environment": {
+      "MNE_LAUNCHER_ROOT": "${out}/MNE-CPP",
+      "MNE_CPP_POLICY": "${out}/channels/policy.json"
+    },
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "prepare": [
+      {
+        "script": "scripts/release/make_manifest.py",
+        "args": [
+          "demo",
+          "--out",
+          "${out}/channels",
+          "--version",
+          "3.0.0",
+          "--next-version",
+          "3.0.1"
+        ]
+      }
+    ]
+  },
+  "agent": {
+    "goal": "With MNE Launcher: check for whom it installs and switch to everyone and back to me, turn its background process off and on again without starting it now, install MNE Analyze, follow the beta channel and update only MNE Analyze."
+  },
+  "steps": [
+    {
+      "id": "catalog",
+      "goal": "See what the stable channel offers",
+      "command": "launcher.status",
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channel",
+          "equals": "stable"
+        },
+        {
+          "kind": "value",
+          "pointer": "/components",
+          "contains": "MNE Analyze"
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "goal": "See for whom new components are installed",
+      "command": "launcher.scope",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/value",
+          "equals": "user"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "value": "nobody"
+          },
+          "code": "invalid_params",
+          "hint_contains": "'user', 'all'"
+        }
+      ]
+    },
+    {
+      "id": "scope-all",
+      "goal": "Install new components for everyone on this computer",
+      "command": "launcher.scope",
+      "params": {
+        "value": "all"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/value",
+          "equals": "all"
+        }
+      ]
+    },
+    {
+      "id": "scope-user",
+      "goal": "Install them only for me after all",
+      "command": "launcher.scope",
+      "params": {
+        "value": "user"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/value",
+          "equals": "user"
+        }
+      ]
+    },
+    {
+      "id": "background-off",
+      "goal": "Do not run MNE Launcher in the background or at login",
+      "command": "launcher.background.disable",
+      "params": {},
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/enabled",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/registered",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/running",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "background-on",
+      "goal": "Run it at login again to check for updates, but do not start it now",
+      "command": "launcher.background.enable",
+      "params": {
+        "start": false
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/enabled",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/registered",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/location",
+          "contains": "MNE-CPP"
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/command",
+          "contains": "--background"
+        },
+        {
+          "kind": "value",
+          "pointer": "/running",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "goal": "Check the background process",
+      "command": "launcher.background.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/enabled",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/registered",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/running",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "install-analyze",
+      "goal": "Install MNE Analyze",
+      "command": "launcher.install",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "mne_analyze"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "components": [
+              "mne_scan"
+            ]
+          },
+          "code": "not_installed",
+          "hint_contains": "launcher.install",
+          "command": "launcher.update"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "components": [
+              "no_such_component"
+            ]
+          },
+          "code": "not_found",
+          "hint_contains": "launcher.list",
+          "command": "launcher.update"
+        }
+      ]
+    },
+    {
+      "id": "beta-channel",
+      "goal": "Follow the beta channel",
+      "command": "launcher.channel",
+      "params": {
+        "value": "beta"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "",
+          "contains": "beta"
+        }
+      ]
+    },
+    {
+      "id": "update-analyze",
+      "goal": "Update MNE Analyze to the beta version",
+      "command": "launcher.update",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "",
+          "contains": "3.0.1"
+        }
+      ]
+    },
+    {
+      "id": "installed",
+      "goal": "List what is installed",
+      "command": "launcher.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channel",
+          "equals": "beta"
+        },
+        {
+          "kind": "value",
+          "pointer": "/components",
+          "contains": "3.0.1"
+        }
+      ]
+    },
+    {
+      "id": "jobs",
+      "goal": "See the jobs that ran",
+      "command": "app.jobs",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/jobs",
+          "contains": "launcher.update"
+        }
+      ]
+    }
+  ]
+}
