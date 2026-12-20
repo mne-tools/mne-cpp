@@ -35,10 +35,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <format>
+#include <initializer_list>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
+#include <system_error>
 #include <utility>
 
 //=============================================================================================================
@@ -478,6 +482,17 @@ void AnalyzeCommands::register_inverse_commands()
         }
         return std::nullopt;
     };
+    // Files named in the parameters that are neither opened nor there: refused before a job starts, not in its thread
+    const auto missing_input = [this](const JSONObject& params, std::initializer_list<const char*> keys) -> std::optional<CommandError> {
+        for (const char* key : keys) {
+            const std::string given = params[key].to_std_string();
+            if (std::error_code error; !given.empty() && m_session.file(given) == nullptr && !std::filesystem::is_regular_file(path_from_utf8(given), error)) {
+                return CommandError{"not_found", std::format("there is no file {} ({})", given, key),
+                                    std::format("give an opened file's id (analyze.files) or a file that exists as {}; empty for the one opened last", key)};
+            }
+        }
+        return std::nullopt;
+    };
     const auto bem_folder = [this]() {
         return m_session.subject().empty() ? std::filesystem::path() : m_session.subject().subjects_dir / path_from_utf8(m_session.subject().name) / "bem";
     };
@@ -557,7 +572,10 @@ void AnalyzeCommands::register_inverse_commands()
                                    {"measurement", "MEG/sample/sample_audvis_raw.fif"},
                                    {"overwrite", true}},
                         JSONObject{{"eeg", false}, {"mindist", 5.0}, {"file", "sample_audvis-meg-oct-6-fwd.fif"}, {"overwrite", true}}};
-    add_job(std::move(forward), [this, source_space_of, bem_solution_of, measurement_of, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+    add_job(std::move(forward), [this, source_space_of, bem_solution_of, measurement_of, show, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        if (std::optional<CommandError> missing = missing_input(params, {"source_space", "bem_solution", "measurement"})) {
+            return std::unexpected(*missing);
+        }
         const std::optional<InputFile> src = source_space_of(params);
         if (!src) {
             return std::unexpected(CommandError{"not_found", "no source space", "set one up in the Anatomy step (analyze.anatomy.source_space) or open a -src.fif"});
@@ -692,7 +710,10 @@ void AnalyzeCommands::register_inverse_commands()
     covariance.examples = {JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}, {"overwrite", true}},
                            JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"method", JSONArray{"shrunk", "empirical"}}, {"file", "MEG/sample/sample_audvis_shrunk-cov.fif"}, {"overwrite", true}},
                            JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_events-cov.fif"}, {"overwrite", true}}};
-    add_job(std::move(covariance), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+    add_job(std::move(covariance), [input, show, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        if (std::optional<CommandError> missing = missing_input(params, {"measurement"})) {
+            return std::unexpected(*missing);
+        }
         const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
         if (!raw) {
             return std::unexpected(CommandError{"not_found", "no raw data", "open the raw data (or the empty-room recording) first"});
@@ -877,7 +898,10 @@ void AnalyzeCommands::register_inverse_commands()
     average.effects = EffectConfigure | EffectWriteFile;
     average.examples = {JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}, {"file", "MEG/sample/sample_audvis_aud_l-ave.fif"}, {"overwrite", true}},
                         JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_avg-ave.fif"}, {"overwrite", true}}};
-    add_job(std::move(average), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+    add_job(std::move(average), [input, show, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        if (std::optional<CommandError> missing = missing_input(params, {"measurement"})) {
+            return std::unexpected(*missing);
+        }
         const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
         if (!raw) {
             return std::unexpected(CommandError{"not_found", "no raw data", "open the raw data first"});
@@ -1085,7 +1109,10 @@ void AnalyzeCommands::register_inverse_commands()
     inverse.effects = EffectConfigure | EffectWriteFile;
     inverse.examples = {JSONObject{{"forward", "MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"}, {"covariance", "MEG/sample/sample_audvis-cov.fif"}, {"overwrite", true}},
                         JSONObject{{"fixed", true}, {"overwrite", true}}, JSONObject{{"loose", 1.0}, {"depth", 0.0}, {"overwrite", true}}};
-    add_job(std::move(inverse), [this, input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+    add_job(std::move(inverse), [this, input, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        if (std::optional<CommandError> missing = missing_input(params, {"forward", "covariance", "measurement"})) {
+            return std::unexpected(*missing);
+        }
         const std::optional<InputFile> fwd = input(params, "forward", {AnalyzeFileKind::Forward}, {});
         if (!fwd) {
             return std::unexpected(CommandError{"not_found", "no forward solution", "compute one in the Forward step (analyze.forward.compute) or open a -fwd.fif"});

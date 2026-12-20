@@ -864,6 +864,17 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
         CHECK(!noRaw && noRaw.error().code == "not_found" && noRaw.error().hint.contains("analyze.files"));
     }
     CHECK(!std::filesystem::exists(dir / "none_out_raw.fif"));
+    // So are the files of the covariance, the average, the forward solution and the inverse operator
+    const std::string none = utf8_from_path(dir / "none.fif");
+    for (const auto& [id, key] : {std::pair{"analyze.covariance.compute", "measurement"}, std::pair{"analyze.evoked.average", "measurement"},
+                                  std::pair{"analyze.forward.compute", "source_space"}, std::pair{"analyze.inverse.make", "forward"}, std::pair{"analyze.inverse.make", "covariance"}}) {
+        JSONObject params{{key, none}, {"file", utf8_from_path(dir / "none_out-cov.fif")}};
+        if (key == std::string_view("measurement")) {
+            params.insert("events", JSONArray{1});
+        }
+        const CommandOutcome missing = client.call(id, params, 60s);
+        CHECK(!missing && missing.error().code == "not_found" && missing.error().message.contains(key) && missing.error().hint.contains("analyze.files"));
+    }
     // Cancelled, a preprocessing job ends at its next step and writes nothing (it ran to the end and wrote its file)
     const JSONValue cancelling = call(client, "analyze.preprocess.filter",
                                       JSONObject{{"measurement", utf8_from_path(raw)}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"file", utf8_from_path(dir / "trunc_cancelled_raw.fif")}});
