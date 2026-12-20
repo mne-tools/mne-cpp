@@ -1,0 +1,443 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-analyze/live-journey",
+ "title": "A live MCP journey in MNE Analyze: observe, the operator's grant, then the auditory cookbook",
+ "description": "MNE Analyze as a user starts it, with its window and the control channel. An agent first only observes, is refused opening the sample data and cannot grant itself; the operator grants through the window's dialog. Then the agent follows the MNE-Python cookbook on the auditory responses of the sample data: the shipped estimate, the forward solution, the noise covariance, the inverse operator, dSPM and sLORETA and the label time courses, where every value and peak is MNE-Python's (the cookbook oracles), the window checked and photographed after every step, and the last two changes undone in order. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_analyze",
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "requires": [
+   "MNE-sample-data",
+   "fsaverage"
+  ],
+  "files": {
+   "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+   "evoked": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif",
+   "source_space": "resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif",
+   "bem_solution": "resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif"
+  }
+ },
+ "oracles": {
+  "cookbook": {
+   "file": "src/tests/test_analyze_core/data/cookbook_oracle.json",
+   "generator": "src/tests/test_analyze_core/data/make_cookbook_oracle.py",
+   "mne_python": "1.13.2"
+  },
+  "forward": {
+   "file": "src/tests/test_fwd_sample_forward/data/forward_oracle.json",
+   "generator": "src/tests/test_fwd_sample_forward/data/make_forward_oracle.py",
+   "mne_python": "1.13.2"
+  },
+  "results": {
+   "file": "src/tests/test_inv_sample_results/data/results_oracle.json",
+   "generator": "src/tests/test_inv_sample_results/data/make_results_oracle.py",
+   "mne_python": "1.13.2"
+  }
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "analyze.status"
+   },
+   {
+    "command": "analyze.files"
+   }
+  ],
+  "refused": {
+   "command": "analyze.sample.open",
+   "says": "changes the session"
+  },
+  "remembered": {
+   "command": "analyze.step",
+   "params": {
+    "step": "results"
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "open-sample",
+   "goal": "Open the MNE sample data with its auditory responses",
+   "command": "analyze.sample.open",
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/files",
+     "length": 3
+    },
+    {
+     "kind": "placement",
+     "pointer": "/peak",
+     "frame": "mri_surface_ras",
+     "hemisphere": "lh",
+     "vertex": {
+      "oracle": "results:/peak/vertex"
+     },
+     "label": {
+      "oracle": "results:/peak/label"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/peak/sample",
+     "equals": {
+      "oracle": "results:/peak/sample"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/peak/value",
+     "equals": {
+      "oracle": "results:/peak/value"
+     },
+     "rel_tol": 0.0001
+    },
+    {
+     "kind": "ui",
+     "step": "results",
+     "tiles_visible": [
+      "brain"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-shipped-dspm",
+     "tile": "brain",
+     "expected_anatomy": "dSPM of the left auditory N100 on the inflated left hemisphere, strongest on the superior temporal gyrus around Heschl's gyrus"
+    }
+   ]
+  },
+  {
+   "id": "forward",
+   "goal": "Compute the MEG and EEG forward solution of the sample subject",
+   "command": "analyze.forward.compute",
+   "params": {
+    "source_space": "${data:source_space}",
+    "bem_solution": "${data:bem_solution}",
+    "measurement": "${data:raw}",
+    "file": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif"
+   },
+   "wait": true,
+   "budget_s": 600,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/channels/meg",
+     "equals": {
+      "oracle": "forward:/nmeg"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/channels/eeg",
+     "equals": {
+      "oracle": "forward:/neeg"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/sources/0",
+     "equals": {
+      "oracle": "forward:/nsource/0"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/sources/1",
+     "equals": {
+      "oracle": "forward:/nsource/1"
+     }
+    },
+    {
+     "kind": "ui",
+     "step": "forward"
+    }
+   ],
+   "unchanged_view": "the forward solution is written to a file and shows in the next step's estimate"
+  },
+  {
+   "id": "covariance",
+   "goal": "Estimate the noise covariance from the pre-stimulus part of the auditory and visual epochs",
+   "command": "analyze.covariance.compute",
+   "params": {
+    "measurement": "${data:raw}",
+    "events": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "file": "${out}/sample_audvis-cov.fif"
+   },
+   "wait": true,
+   "budget_s": 300,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/epochs",
+     "equals": {
+      "oracle": "cookbook:/covariance/epochs"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/nfree",
+     "equals": {
+      "oracle": "cookbook:/covariance_regularized/nfree"
+     }
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ],
+   "unchanged_view": "it is written to a file and used by the next step"
+  },
+  {
+   "id": "inverse",
+   "goal": "Make the inverse operator with loose orientations and depth weighting",
+   "command": "analyze.inverse.make",
+   "params": {
+    "forward": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif",
+    "covariance": "${out}/sample_audvis-cov.fif",
+    "measurement": "${data:evoked}"
+   },
+   "wait": true,
+   "budget_s": 300,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/channels",
+     "equals": {
+      "oracle": "cookbook:/inverse/nchan"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/sources",
+     "equals": {
+      "oracle": "cookbook:/inverse/nsource"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/singular_values/0",
+     "equals": {
+      "oracle": "cookbook:/inverse/sing/0"
+     },
+     "rel_tol": 1e-05
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ],
+   "unchanged_view": "it is written to a file and used by the next step"
+  },
+  {
+   "id": "dspm",
+   "goal": "Show the dSPM estimate of the left auditory responses and where it peaks",
+   "command": "analyze.results.apply_inverse",
+   "params": {
+    "method": "dSPM",
+    "condition": 0
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "/peak",
+     "frame": "mri_surface_ras",
+     "hemisphere": "lh",
+     "vertex": {
+      "oracle": "cookbook:/estimates/dSPM_0/peak/vertex"
+     },
+     "label": {
+      "oracle": "cookbook:/estimates/dSPM_0/peak/label"
+     },
+     "position_mm": {
+      "oracle": "cookbook:/estimates/dSPM_0/peak/position_mm"
+     },
+     "position_tol_mm": 0.01
+    },
+    {
+     "kind": "value",
+     "pointer": "/peak/time",
+     "equals": {
+      "oracle": "cookbook:/estimates/dSPM_0/peak_time"
+     },
+     "abs_tol": 1e-06
+    },
+    {
+     "kind": "value",
+     "pointer": "/peak/value",
+     "equals": {
+      "oracle": "cookbook:/estimates/dSPM_0/peak/value"
+     },
+     "rel_tol": 0.0001
+    },
+    {
+     "kind": "undo_redo",
+     "state_command": "analyze.status"
+    },
+    {
+     "kind": "error",
+     "params": {
+      "method": "dSPM",
+      "condition": 7
+     },
+     "code": "invalid_params",
+     "hint_contains": "condition"
+    },
+    {
+     "kind": "ui",
+     "step": "results",
+     "tiles_visible": [
+      "brain"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-cookbook-dspm",
+     "tile": "brain",
+     "expected_anatomy": "dSPM of the operator made in the cookbook on the left hemisphere, peaking on the superior temporal gyrus at about 103 ms"
+    }
+   ]
+  },
+  {
+   "id": "sloreta",
+   "goal": "Compare with the sLORETA estimate of the same responses",
+   "command": "analyze.results.apply_inverse",
+   "params": {
+    "method": "sLORETA",
+    "condition": 0
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "/peak",
+     "frame": "mri_surface_ras",
+     "hemisphere": "lh",
+     "vertex": {
+      "oracle": "cookbook:/estimates/sLORETA_0/peak/vertex"
+     },
+     "label": {
+      "oracle": "cookbook:/estimates/sLORETA_0/peak/label"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/peak/value",
+     "equals": {
+      "oracle": "cookbook:/estimates/sLORETA_0/peak/value"
+     },
+     "rel_tol": 0.0001
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "labels",
+   "goal": "Get the time courses of the auditory labels in every mode",
+   "command": "analyze.labels.time_courses",
+   "params": {
+    "labels": [
+     "superiortemporal-lh",
+     "transversetemporal-lh",
+     "bankssts-lh",
+     "superiortemporal-rh"
+    ],
+    "modes": [
+     "mean",
+     "mean_flip",
+     "pca_flip",
+     "max"
+    ]
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/courses",
+     "length": 16
+    },
+    {
+     "kind": "undo_redo",
+     "state_command": "analyze.status",
+     "ignore": [
+      "/step"
+     ]
+    },
+    {
+     "kind": "error",
+     "params": {
+      "labels": [
+       "nowhere-lh"
+      ]
+     },
+     "code": "invalid_params",
+     "hint_contains": "analyze.labels.list"
+    },
+    {
+     "kind": "ui",
+     "step": "labels",
+     "tiles_visible": [
+      "brain",
+      "labels"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-label-time-courses",
+     "tile": "labels",
+     "expected_anatomy": "Label time courses of the auditory labels with the negative N100 deflection between 95 and 105 ms, strongest in superiortemporal-lh"
+    }
+   ]
+  },
+  {
+   "id": "undo-labels",
+   "goal": "Take back the label time courses",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Label time courses"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "undo-sloreta",
+   "goal": "Take back the sLORETA estimate as well",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Compute source estimate"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  }
+ ]
+}

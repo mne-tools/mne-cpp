@@ -1,0 +1,468 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-digitize/live-journey",
+ "title": "A live MCP journey in MNE Digitize: observe, the operator's grant, then a head digitized with the simulated device",
+ "description": "MNE Digitize as a user starts it, with its window and the control channel. An agent first only observes, is refused connecting the digitizer and cannot grant itself; the operator grants through the window's dialog. Then the agent digitizes the head of the sample subject with the simulated device: fiducials, four HPI coils, the EEG electrodes with one skipped, the head shape, a coil removed and taken again, and saves it; every point lands where MNE-Python has it (digitize oracle), the window is checked and photographed after every step, and the last two changes are undone in order. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_digitize",
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "requires": [
+   "MNE-sample-data"
+  ],
+  "files": {
+   "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  }
+ },
+ "oracles": {
+  "digitize": {
+   "file": "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json",
+   "generator": "src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py",
+   "mne_python": "1.13.2"
+  }
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "digitize.status"
+   }
+  ],
+  "refused": {
+   "command": "digitize.connect",
+   "params": {
+    "device": "simulated"
+   },
+   "says": "acquisition"
+  },
+  "remembered": {
+   "command": "digitize.hpi_coils",
+   "params": {
+    "count": 5
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "connect",
+   "goal": "Connect the simulated digitizer around the head of the sample recording, placed differently than before",
+   "command": "digitize.connect",
+   "params": {
+    "device": "simulated",
+    "head": "${data:raw}",
+    "seed": 3
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/device",
+     "equals": "simulated"
+    },
+    {
+     "kind": "value",
+     "pointer": "/status/taken",
+     "equals": 0
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "montage",
+   "goal": "Take the EEG electrodes of the sample recording",
+   "command": "digitize.montage",
+   "params": {
+    "file": "${data:raw}"
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/status/electrodes",
+     "equals": 61
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "three-coils",
+   "goal": "Only three HPI coils are on the head today",
+   "command": "digitize.hpi_coils",
+   "params": {
+    "count": 3
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/status/hpi_coils",
+     "equals": 3
+    },
+    {
+     "kind": "undo_redo"
+    },
+    {
+     "kind": "error",
+     "params": {
+      "count": 99
+     },
+     "code": "invalid_params",
+     "hint_contains": "count"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "four-coils",
+   "goal": "The fourth coil is on after all",
+   "command": "digitize.hpi_coils",
+   "params": {
+    "count": 4
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/status/hpi_coils",
+     "equals": 4
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "fiducials",
+   "goal": "Take the left preauricular point, the nasion and the right preauricular point",
+   "command": "digitize.take",
+   "params": {
+    "count": 3
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "/taken/0",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/LPA/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/1",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/Nasion/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/2",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/RPA/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "value",
+     "pointer": "/next/label",
+     "equals": "HPI 1"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "coils",
+   "goal": "Take the four HPI coils",
+   "command": "digitize.take",
+   "params": {
+    "count": 4
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "/taken/0",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/HPI 1/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/1",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/HPI 2/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/3",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/HPI 4/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "skip-electrode",
+   "goal": "EEG005 is not on the head: skip it",
+   "command": "digitize.skip",
+   "params": {
+    "label": "EEG005"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/status/counts/skipped",
+     "equals": 1
+    },
+    {
+     "kind": "undo_redo"
+    },
+    {
+     "kind": "error",
+     "params": {
+      "label": "Nowhere"
+     },
+     "code": "not_found",
+     "hint_contains": "digitize.points"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "electrodes",
+   "goal": "Take the other 60 electrodes",
+   "command": "digitize.take",
+   "params": {
+    "count": 60
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/taken",
+     "length": 60
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/0",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/EEG000/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "value",
+     "pointer": "/taken/5/label",
+     "equals": "EEG006"
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/59",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/EEG060/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "head-shape",
+   "goal": "Take the 78 head shape points",
+   "command": "digitize.take",
+   "params": {
+    "count": 78
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/complete",
+     "equals": true
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/0",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/Extra 1/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "placement",
+     "pointer": "/taken/77",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/Extra 78/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "remove-coil",
+   "goal": "HPI 2 was taken on the wrong coil: remove it",
+   "command": "digitize.remove",
+   "params": {
+    "label": "HPI 2"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/status/next/label",
+     "equals": "HPI 2"
+    },
+    {
+     "kind": "value",
+     "pointer": "/status/counts/hpi",
+     "equals": 3
+    },
+    {
+     "kind": "value",
+     "pointer": "/status/complete",
+     "equals": false
+    },
+    {
+     "kind": "undo_redo"
+    },
+    {
+     "kind": "error",
+     "params": {
+      "label": "nope"
+     },
+     "code": "not_found",
+     "hint_contains": "digitize.points"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "retake-coil",
+   "goal": "Take HPI 2 again",
+   "command": "digitize.take",
+   "params": {},
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "/point",
+     "frame": "head",
+     "position_mm": {
+      "oracle": "digitize:/labels/HPI 2/position_mm"
+     },
+     "position_tol_mm": 0.001
+    },
+    {
+     "kind": "value",
+     "pointer": "/complete",
+     "equals": true
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "save",
+   "goal": "Save the digitization",
+   "command": "digitize.save",
+   "params": {
+    "file": "${out}/edited-dig.fif"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/points",
+     "equals": 145
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ],
+   "unchanged_view": "it writes the digitization to a file; the window keeps showing it"
+  },
+  {
+   "id": "undo-retake",
+   "goal": "Take back the coil just taken again",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Take HPI 2"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "undo-remove",
+   "goal": "Take back removing the coil as well",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Remove HPI 2"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  }
+ ]
+}

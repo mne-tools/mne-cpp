@@ -1,0 +1,694 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-inspect/live-journey",
+ "title": "A live MCP journey in MNE Inspect: observe, the operator's grant, then a library and a quick view",
+ "description": "MNE Inspect as a user starts it, with its window and the control channel. An agent first only observes, is refused opening a library and cannot grant itself; the operator grants through the window's dialog. Then the agent opens a BIDS library, previews, reads, flags, rates and compares recordings, views one, and quick-views the dSPM estimate of the sample data with its peak where MNE-Python has it (inspect oracle), the window checked and photographed after every step, and the last two changes undone in order. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_inspect",
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "requires": [
+   "MNE-sample-data",
+   "mne-cpp-test-data"
+  ],
+  "files": {
+   "trunc_raw": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+   "hpi_raw": "resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif",
+   "edf": "resources/data/mne-cpp-test-data/BIDS/sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf",
+   "vhdr": "resources/data/mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr",
+   "sample_folder": "resources/data/MNE-sample-data/MEG/sample",
+   "dspm": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc"
+  },
+  "prepare": [
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:trunc_raw}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "01",
+     "--session",
+     "01",
+     "--task",
+     "audvis",
+     "--run",
+     "01",
+     "--tmin",
+     "0",
+     "--tmax",
+     "5",
+     "--events",
+     "STI 014"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:trunc_raw}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "01",
+     "--session",
+     "01",
+     "--task",
+     "audvis",
+     "--run",
+     "02",
+     "--tmin",
+     "5",
+     "--tmax",
+     "10",
+     "--events",
+     "STI 014"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:trunc_raw}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "01",
+     "--session",
+     "02",
+     "--task",
+     "audvis",
+     "--run",
+     "01",
+     "--tmin",
+     "10",
+     "--tmax",
+     "15",
+     "--events",
+     "STI 014",
+     "--bads",
+     "MEG 1332,EEG 001",
+     "--line-freq",
+     "60"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:hpi_raw}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "02",
+     "--session",
+     "01",
+     "--task",
+     "audvis",
+     "--run",
+     "01",
+     "--tmin",
+     "0",
+     "--tmax",
+     "4"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:hpi_raw}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "02",
+     "--session",
+     "01",
+     "--task",
+     "audvis",
+     "--run",
+     "02",
+     "--tmin",
+     "4",
+     "--tmax",
+     "8",
+     "--bads",
+     "MEG0113"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:edf}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "03",
+     "--task",
+     "rest",
+     "--run",
+     "01",
+     "--line-freq",
+     "50"
+    ]
+   },
+   {
+    "tool": "mne_raw_to_bids",
+    "args": [
+     "--raw",
+     "${data:vhdr}",
+     "--bids-root",
+     "${out}/library",
+     "--dataset-name",
+     "MNE Inspect library test",
+     "--subject",
+     "03",
+     "--task",
+     "rest",
+     "--run",
+     "02",
+     "--datatype",
+     "ieeg",
+     "--line-freq",
+     "50"
+    ]
+   }
+  ]
+ },
+ "oracles": {
+  "library": {
+   "file": "src/tests/test_inspect_library/data/library_oracle.json",
+   "generator": "src/tests/test_inspect_library/data/make_library_oracle.py",
+   "mne_python": "1.13.2"
+  },
+  "inspect": {
+   "file": "src/tests/test_inspect_profile/data/inspect_oracle.json",
+   "generator": "src/tests/test_inspect_profile/data/make_inspect_oracle.py",
+   "mne_python": "1.13.2"
+  }
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "analyze.status"
+   }
+  ],
+  "refused": {
+   "command": "inspect.library.open",
+   "params": {
+    "folder": "${out}/library"
+   },
+   "says": "changes the session"
+  },
+  "remembered": {
+   "command": "ui.inspector.mode",
+   "params": {
+    "mode": "always"
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "open-dataset",
+   "goal": "Open the BIDS dataset of three subjects as a library",
+   "command": "inspect.library.open",
+   "params": {
+    "folder": "${out}/library"
+   },
+   "budget_s": 3,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/items",
+     "equals": 7
+    },
+    {
+     "kind": "value",
+     "pointer": "/bids",
+     "equals": true
+    },
+    {
+     "kind": "value",
+     "pointer": "/name",
+     "equals": "MNE Inspect library test"
+    },
+    {
+     "kind": "value",
+     "pointer": "/facets/subject",
+     "length": 3
+    },
+    {
+     "kind": "value",
+     "pointer": "/seconds",
+     "max": 1.0
+    },
+    {
+     "kind": "ui",
+     "focused": "library",
+     "tiles_visible": [
+      "library",
+      "compare",
+      "files"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "previews",
+   "goal": "Get a preview of every recording, computed in the background and kept for next time",
+   "command": "inspect.library.preview",
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/previews",
+     "length": 7
+    },
+    {
+     "kind": "value",
+     "pointer": "/failed",
+     "equals": 0
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-library-grid",
+     "tile": "library",
+     "expected_anatomy": "Seven cards: the first seconds of the MEG of the sample data (gradiometers blue, magnetometers dark blue, EEG black with the eye blinks) in three runs of subject 01, the HPI and line noise of the MEG of subject 02, the EEG of the EDF and the square waves of the iEEG test signal of subject 03; '2 bad', '4 bad' and '1 bad' badges on the runs with bad channels"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "metadata",
+   "goal": "Check what the second session's run of subject 01 holds",
+   "command": "inspect.library.select",
+   "params": {
+    "item": "sub-01/ses-02/meg/sub-01_ses-02_task-audvis_run-01_meg.fif"
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/info/sfreq",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/sfreq"
+     },
+     "abs_tol": 1e-06
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/channels",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/nchan"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/line_freq",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/line_freq"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/duration",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/duration"
+     },
+     "abs_tol": 1e-06
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/events",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/events"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/channel_types/grad",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/channel_types/grad"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/bads",
+     "length": 4
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/bads/0",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/bads/0"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/info/digitized",
+     "equals": {
+      "oracle": "library:/recordings/sub-01~1ses-02~1meg~1sub-01_ses-02_task-audvis_run-01_meg.fif/digitized"
+     }
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "pick",
+   "goal": "Keep the second session's run for the analysis",
+   "command": "inspect.library.flag",
+   "params": {
+    "item": "sub-01/ses-02/meg/sub-01_ses-02_task-audvis_run-01_meg.fif",
+    "flag": "pick"
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/flag",
+     "equals": "pick"
+    },
+    {
+     "kind": "value",
+     "pointer": "/sidecar",
+     "contains": ".mne_inspect.json"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "rate",
+   "goal": "Give that run four stars",
+   "command": "inspect.library.rate",
+   "params": {
+    "item": "sub-01/ses-02/meg/sub-01_ses-02_task-audvis_run-01_meg.fif",
+    "stars": 4
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/rating",
+     "equals": 4
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "compare",
+   "goal": "Compare the first run of subject 01 with the second run of subject 02 side by side",
+   "command": "inspect.library.compare",
+   "params": {
+    "a": "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif",
+    "b": "sub-02/ses-01/meg/sub-02_ses-01_task-audvis_run-02_meg.fif"
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/differences",
+     "min": 5
+    },
+    {
+     "kind": "value",
+     "pointer": "/bads_only_b/0",
+     "equals": "MEG0113"
+    },
+    {
+     "kind": "ui",
+     "focused": "compare"
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-library-compare",
+     "tile": "compare",
+     "expected_anatomy": "The previews of both runs side by side (the sample data's MEG and EEG at 300 Hz at the left, the MEG at 600 Hz with HPI and line noise at the right), below them the metadata row by row with the rows that differ tinted: sampling rate, duration, channels, EEG, EOG and stimulus channels, bad channels, events, acquisition time"
+    }
+   ]
+  },
+  {
+   "id": "list",
+   "goal": "See every recording as a list of its metadata",
+   "command": "inspect.library.layout",
+   "params": {
+    "mode": "list"
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/mode",
+     "equals": "list"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "view",
+   "goal": "Look at the resting-state EEG of subject 03 in the viewer",
+   "command": "inspect.library.view",
+   "params": {
+    "item": "sub-03/eeg/sub-03_task-rest_run-01_eeg.edf"
+   },
+   "budget_s": 2,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/kind",
+     "equals": "raw"
+    },
+    {
+     "kind": "ui",
+     "focused": "raw",
+     "tiles_visible": [
+      "raw",
+      "library"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-viewed-raw",
+     "tile": "raw",
+     "expected_anatomy": "The resting-state EEG of the EDF recording without the offset of each channel: about 5.6 s of EEG with slow drifts and fast activity of some tens of microvolts (a step artefact on F8), then flat to 9.6 s, as MNE-Python reads the padded end of the file"
+    }
+   ]
+  },
+  {
+   "id": "drop-dspm",
+   "goal": "Drag the dSPM of the sample data from the file manager onto the window",
+   "command": "ui.drop",
+   "params": {
+    "files": [
+     "${data:dspm}"
+    ]
+   },
+   "budget_s": 2,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/files",
+     "length": 1
+    },
+    {
+     "kind": "ui",
+     "focused": "brain",
+     "tiles_visible": [
+      "files",
+      "brain",
+      "evoked",
+      "mri"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "peak",
+   "goal": "See where the estimate is largest",
+   "command": "analyze.results.peak",
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "placement",
+     "pointer": "",
+     "frame": "mri_surface_ras",
+     "hemisphere": "lh",
+     "vertex": {
+      "oracle": "inspect:/peak/vertex"
+     },
+     "label": {
+      "oracle": "inspect:/peak/label"
+     },
+     "position_mm": {
+      "oracle": "inspect:/peak/position_mm"
+     },
+     "position_tol_mm": 0.01
+    },
+    {
+     "kind": "value",
+     "pointer": "/time",
+     "equals": {
+      "oracle": "inspect:/peak/time"
+     },
+     "abs_tol": 1e-06
+    },
+    {
+     "kind": "value",
+     "pointer": "/value",
+     "equals": {
+      "oracle": "inspect:/peak/value"
+     },
+     "rel_tol": 1e-05
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-dspm-brain",
+     "tile": "brain",
+     "expected_anatomy": "The dSPM of the left auditory response at 100 ms on the lateral view of the left hemisphere of the subject sample: the activation on the superior temporal gyrus (auditory cortex) below the Sylvian fissure"
+    },
+    {
+     "kind": "screenshot",
+     "name": "journey-side-by-side",
+     "expected_anatomy": "The files side by side: the file inspector at the left, the dSPM on the left superior temporal gyrus in the middle, the MRI slices and the butterfly plot of the evoked responses at the right"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "earlier",
+   "goal": "Look at the estimate 50 ms after the stimulus",
+   "command": "analyze.view.time",
+   "params": {
+    "time": 0.05
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "later",
+   "goal": "Look at the estimate 150 ms after the stimulus",
+   "command": "analyze.view.time",
+   "params": {
+    "time": 0.15
+   },
+   "budget_s": 1,
+   "expect": [
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "undo-time",
+   "goal": "Take back the time I moved to",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Time point"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "at-earlier",
+   "goal": "See which time the estimate shows now",
+   "command": "analyze.status",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/view/time",
+     "equals": 0.05,
+     "abs_tol": 0.002
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "undo-earlier",
+   "goal": "Take back the earlier time as well",
+   "command": "edit.undo",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/undone",
+     "equals": "Time point"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "at-peak",
+   "goal": "See that the estimate is back at its peak",
+   "command": "analyze.status",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/view/time",
+     "equals": {
+      "oracle": "inspect:/peak/time"
+     },
+     "abs_tol": 0.002
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  }
+ ]
+}

@@ -262,6 +262,7 @@ class TestUserWindow(unittest.TestCase):
         self.assertEqual(runner.check_ui({"badge": "", "dialog": ""}, {"tiles": [], "control": {"badge": ""}, "dialog": None}), [])
 
     def test_a_step_that_changes_nothing_visible_fails(self) -> None:
+        runner.VISIBLE_WAIT_S = 0.6
         with tempfile.TemporaryDirectory() as folder:
             session = WindowSession(Path(folder), {"browse.average.show": {"result": {"layout": "butterfly"}}})
             run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))

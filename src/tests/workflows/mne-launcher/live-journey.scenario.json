@@ -1,0 +1,178 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-launcher/live-journey",
+ "title": "A live MCP journey in MNE Launcher: observe, the operator's grant, then the catalog and the settings without installing",
+ "description": "MNE Launcher as a user starts it on a signed local channel, with its window and the control channel. An agent first only observes the installed components, is refused changing who it installs for and cannot grant itself; the operator grants through the window's dialog. Then the agent reads the catalog, opens the settings, switches the scope and the channel and lists what is installed, without installing anything, the window checked and photographed after every step; settings are not edits, so nothing is undone. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_launcher",
+  "environment": {
+   "MNE_LAUNCHER_ROOT": "${out}/MNE-CPP",
+   "MNE_CPP_POLICY": "${out}/channels/policy.json"
+  },
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "prepare": [
+   {
+    "script": "scripts/release/make_manifest.py",
+    "args": [
+     "demo",
+     "--out",
+     "${out}/channels",
+     "--version",
+     "3.0.0",
+     "--next-version",
+     "3.0.1"
+    ]
+   }
+  ]
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "launcher.list"
+   }
+  ],
+  "refused": {
+   "command": "launcher.scope",
+   "params": {
+    "value": "all"
+   },
+   "says": "changes the session"
+  },
+  "remembered": {
+   "command": "launcher.channel",
+   "params": {
+    "value": "stable"
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "catalog",
+   "goal": "See what the stable channel offers",
+   "command": "launcher.status",
+   "budget_s": 20,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/channel",
+     "equals": "stable"
+    },
+    {
+     "kind": "value",
+     "pointer": "/components",
+     "contains": "MNE Analyze"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ],
+   "unchanged_view": "it reads the catalog of the channel, which the window shows already"
+  },
+  {
+   "id": "settings",
+   "goal": "Open the settings",
+   "command": "ui.invoke",
+   "params": {
+    "command": "rail.settings"
+   },
+   "expect": [
+    {
+     "kind": "ui",
+     "panel": "settings",
+     "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "scope-all",
+   "goal": "Install new components for everyone on this computer",
+   "command": "launcher.scope",
+   "params": {
+    "value": "all"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/value",
+     "equals": "all"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act",
+     "panel": "settings"
+    }
+   ]
+  },
+  {
+   "id": "scope-user",
+   "goal": "Install them only for me after all",
+   "command": "launcher.scope",
+   "params": {
+    "value": "user"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/value",
+     "equals": "user"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act",
+     "panel": "settings"
+    }
+   ]
+  },
+  {
+   "id": "beta-channel",
+   "goal": "Follow the beta channel",
+   "command": "launcher.channel",
+   "params": {
+    "value": "beta"
+   },
+   "budget_s": 10,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "",
+     "contains": "beta"
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act",
+     "panel": "settings"
+    }
+   ]
+  },
+  {
+   "id": "installed",
+   "goal": "List what is installed",
+   "command": "launcher.list",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/channel",
+     "equals": "beta"
+    },
+    {
+     "kind": "value",
+     "pointer": "/components",
+     "length": 0
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act"
+    }
+   ]
+  }
+ ]
+}

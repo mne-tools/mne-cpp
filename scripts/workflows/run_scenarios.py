@@ -108,6 +108,8 @@ FRAMES = {
 # A live MCP journey (session "user-window"): the application as a user starts it, with its window and the control
 # channel but no grant; the program and the name of its instance where they differ from the application's
 USER_WINDOW = "user-window"
+# How long a window may take to show what a step changed
+VISIBLE_WAIT_S = 3.0
 WINDOW_PROGRAMS = {"mne_anonymize": "mne_anonymize_gui", "mne_launcher": "mne_launcher_gui"}
 INSTANCE_NAMES = {"mne_anonymize": "mne_anonymize_gui"}
 # MNE Scan's acquisition service as a user starts it, with its window drawn for ui.inspect and ui.screenshot
@@ -570,6 +572,11 @@ class ScenarioRun:
         report.screenshots.append({"name": f"after {step['id']}", "file": str(after.relative_to(self.out_root)), "expected_anatomy": f"The window after: {step['goal']}"})
         if before is None or "unchanged_view" in step:
             return []
+        # A window may show the change a moment later, e.g. once a catalog is fetched in the background
+        deadline = time.monotonic() + VISIBLE_WAIT_S
+        while before.read_bytes() == after.read_bytes() and time.monotonic() < deadline:
+            time.sleep(0.5)
+            self.window_shot(f"{step['id']}-after")
         if before.read_bytes() == after.read_bytes():
             return [f"{step['command']} reported success, but the window looks exactly as before it (nothing visible changed; "
                     "a step that changes nothing on screen says why in unchanged_view)"]

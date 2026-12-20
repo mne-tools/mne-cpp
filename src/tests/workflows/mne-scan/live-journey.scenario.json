@@ -1,0 +1,297 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-scan/live-journey",
+ "title": "A live MCP journey in MNE Scan: observe, the operator's grant, then a replay recorded with a marker",
+ "description": "MNE Scan's acquisition service as a user starts it, with the control channel and its window drawn. An agent first only observes the service, is refused loading a setup and cannot grant itself; the operator grants (control.grant). Then the agent loads the auditory setup, which replays the sample recording, starts it, waits for the blocks, records into a file with a marker, stops the recording and the replay, the window checked and photographed after every step. The operator finally remembers the grant: a second service lets agents act at once except for stimulation, until the operator revokes it always.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_scan",
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "requires": [
+   "MNE-sample-data"
+  ],
+  "files": {
+   "setup": "resources/mne_scan/setups/mna_scan_auditory.mna"
+  }
+ },
+ "oracles": {
+  "scan": {
+   "file": "src/tests/test_scan_replay/data/scan_monitor_oracle.json",
+   "generator": "src/tests/test_scan_replay/data/make_scan_monitor_oracle.py",
+   "mne_python": "1.13.2"
+  }
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "scan.status"
+   },
+   {
+    "command": "preset.list"
+   }
+  ],
+  "refused": {
+   "command": "setup.load",
+   "params": {
+    "file": "${data:setup}"
+   },
+   "says": "changes the session"
+  },
+  "remembered": {
+   "command": "workspace.set",
+   "params": {
+    "workspace": {
+     "layout": "meg"
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "load",
+   "goal": "Load the auditory setup, which replays the sample recording",
+   "command": "setup.load",
+   "params": {
+    "file": "${data:setup}"
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/setup",
+     "equals": "mna_scan_auditory"
+    },
+    {
+     "kind": "value",
+     "pointer": "/nodes",
+     "length": 6
+    },
+    {
+     "kind": "value",
+     "pointer": "/sources/0",
+     "equals": "meg"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "goal": "Start the replay",
+   "command": "scan.start",
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "running"
+    },
+    {
+     "kind": "value",
+     "pointer": "/devices/0/streams/0/channels",
+     "equals": {
+      "oracle": "scan:/channels/count"
+     }
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "latency",
+   "goal": "Let the replay run for a while and see the processing time per block and node",
+   "command": "observe.latency",
+   "until": {
+    "command": "observe.latency",
+    "pointer": "/block/count",
+    "min": 40
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/block/block_size",
+     "equals": 100
+    },
+    {
+     "kind": "value",
+     "pointer": "/block/count",
+     "min": 40
+    },
+    {
+     "kind": "value",
+     "pointer": "/nodes/average/calls",
+     "min": 40
+    },
+    {
+     "kind": "value",
+     "pointer": "/nodes/average/overruns",
+     "equals": 0
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "record",
+   "goal": "Record the replay",
+   "command": "recording.start",
+   "params": {
+    "file": "${out}/monitored_raw.fif"
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "recording"
+    },
+    {
+     "kind": "value",
+     "pointer": "/file",
+     "contains": "monitored_raw.fif"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "marker",
+   "goal": "Mark a probe in the recording",
+   "command": "marker.add",
+   "params": {
+    "code": 5,
+    "label": "probe"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/kind",
+     "equals": "marker"
+    },
+    {
+     "kind": "value",
+     "pointer": "/data/code",
+     "equals": 5
+    },
+    {
+     "kind": "value",
+     "pointer": "/text",
+     "equals": "probe"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "recorded",
+   "goal": "Let it record two more seconds",
+   "command": "recording.status",
+   "until": {
+    "command": "recording.status",
+    "pointer": "/samples",
+    "min": 1200
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "recording"
+    },
+    {
+     "kind": "value",
+     "pointer": "/samples",
+     "min": 1200
+    },
+    {
+     "kind": "value",
+     "pointer": "/lost",
+     "equals": 0
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "stop-recording",
+   "goal": "Stop the recording and keep its file",
+   "command": "recording.stop",
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "idle"
+    },
+    {
+     "kind": "value",
+     "pointer": "/samples",
+     "min": 1200
+    },
+    {
+     "kind": "value",
+     "pointer": "/lost",
+     "equals": 0
+    },
+    {
+     "kind": "value",
+     "pointer": "/annotations",
+     "min": 2
+    },
+    {
+     "kind": "error",
+     "params": {},
+     "code": "invalid_parameter",
+     "hint_contains": "recording.status",
+     "command": "recording.pause",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/recording/elapsed",
+      "/recording/annotations",
+      "/recording/bytes",
+      "/recording/samples",
+      "/recording/free_bytes",
+      "/recording/lost",
+      "/devices"
+     ]
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "stop",
+   "goal": "Stop the replay",
+   "command": "scan.stop",
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "stopped"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  }
+ ]
+}
