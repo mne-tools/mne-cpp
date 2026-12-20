@@ -163,6 +163,19 @@ class TestScan(unittest.TestCase):
                                      "until": {"command": "scan.status", "pointer": "/state", "equals": "stopped"}})
             self.assertIn('scan.status /state is "running", it did not become "stopped" in time', report.failures[0])
 
+    def test_a_step_waits_until_a_number_has_grown(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            session = FakeSession(Path(folder), [{}, {"block": {"count": 10}}, {"block": {"count": 39}}, {"block": {"count": 41}}], [[]])
+            run = runner.ScenarioRun({"application": {"name": "mne_scan"}, "steps": []}, session, Path(folder), Path(folder))
+            report = run.run_step({"id": "latency", "goal": "Let it run", "command": "observe.latency", "budget_s": 30,
+                                   "until": {"command": "observe.latency", "pointer": "/block/count", "min": 40}})
+            self.assertEqual(report.failures, [])
+            self.assertEqual(len(session.calls), 4)
+            slow = runner.ScenarioRun({"application": {"name": "mne_scan"}, "steps": []}, FakeSession(Path(folder), [{"block": {"count": 3}}], [[]]), Path(folder), Path(folder))
+            report = slow.run_step({"id": "latency", "goal": "Let it run", "command": "observe.latency", "budget_s": 0.1,
+                                    "until": {"command": "observe.latency", "pointer": "/block/count", "min": 40}})
+            self.assertIn("observe.latency /block/count is 3, it did not become at least 40 in time", report.failures[0])
+
     def test_the_runner_starts_and_quits_the_service(self) -> None:
         if os.name == "nt":
             return
