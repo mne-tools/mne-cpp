@@ -37,7 +37,11 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <format>
+#include <limits>
 #include <string>
+#include <string_view>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -167,6 +171,25 @@ std::vector<FIFFTag> annotation_tags(const std::filesystem::path& path)
     return tags;
 }
 
+//=============================================================================================================
+/** @return Annotations at @p onsets (seconds) from 2002-12-03 19:01:10 UTC with the given extras. */
+TimedAnnotations timed_at(const std::vector<double>& onsets, const std::vector<Annotation::Extras>& extras = {})
+{
+    TimedAnnotations timed;
+    timed.orig_time = std::chrono::sys_time<std::chrono::microseconds>(std::chrono::seconds(1038942070));
+    for (std::size_t i = 0; i < onsets.size(); ++i) {
+        Annotation a;
+        a.onset = onsets[i];
+        a.duration = i == 0 ? 0.5 : 0.0;
+        a.description = std::string(1, static_cast<char>('a' + i));
+        if (i < extras.size()) {
+            a.extras = extras[i];
+        }
+        timed.push_back(a);
+    }
+    return timed;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -190,6 +213,11 @@ public:
     void writesTheAnnotationBlockOfMnePython();
     void rawFilesKeepTheirAnnotations_data();
     void rawFilesKeepTheirAnnotations();
+    void writesExtrasAsJsonDumps();
+    void writesCsvAsPandas();
+    void readsZonedCsvDates();
+    void refusesMalformedFiles();
+    void refusesTextThatTextFilesCannotHold();
     void cleanupTestCase();
 
 private:
@@ -367,6 +395,142 @@ void TestIoAnnotationsPython::rawFilesKeepTheirAnnotations()
 
 //=============================================================================================================
 
+void TestIoAnnotationsPython::writesExtrasAsJsonDumps()
+{
+    // FIFF_FREE_LIST holds the extras as json.dumps writes them: floats as repr() (exponent form below 1e-4 and from
+    // 1e16 on), NaN and infinities as JavaScript names, None as null, strings ASCII only with the escapes of JSON and
+    // \uXXXX (surrogate pairs above U+FFFF). The expected text was generated with Python's json.dumps.
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    const TimedAnnotations timed = timed_at({1.0, 2.0},
+                                            {{{"a", 1.5e-07}, {"b", 1e16}, {"c", 12345.678}, {"d", -0.0}, {"e", nan}, {"f", inf}, {"g", -inf}, {"h", std::monostate{}}, {"i", true}, {"j", std::int64_t{-7}}, {"k", 0.1 + 0.2}, {"l", 123.0}},
+                                             {{"q", std::string("a\"b\\c\nd\re\tf\bg\fh\x01i\x7f")}, {"u", std::string("\xC3\xA4\xE2\x82\xAC\xF0\x9F\x98\x80")}}});
+    const std::filesystem::path path = m_tempDir.file_path("extras_json-annot.fif");
+    MNE_VERIFY(write_annotations(path, timed));
+    std::string extras;
+    for (const FIFFTag& tag : annotation_tags(path)) {
+        if (tag.kind == FIFF_FREE_LIST) {
+            extras = tag.to_string();
+        }
+    }
+    MNE_COMPARE(extras,
+                std::string(R"([{"a": 1.5e-07, "b": 1e+16, "c": 12345.678, "d": -0.0, "e": NaN, "f": Infinity, "g": -Infinity, "h": null, "i": true, "j": -7, "k": 0.30000000000000004, "l": 123.0}, )"
+                            R"({"q": "a\"b\\c\nd\re\tf\bg\fh\u0001i\u007f", "u": "\u00e4\u20ac\ud83d\ude00"}])"));
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::writesCsvAsPandas()
+{
+    // mne.Annotations.save of the same annotations (MNE-Python 1.11, pandas): dates with the fewest decimals that keep
+    // every onset (none, milliseconds), a missing float (NaN) as an empty field, infinities and repr() otherwise
+    const std::filesystem::path path = m_tempDir.file_path("pandas.csv");
+    MNE_VERIFY(write_annotations(path, timed_at({1.5, 2.25})));
+    MNE_COMPARE(read_text_file(path).value(), std::string("onset,duration,description\n2002-12-03 19:01:11.500,0.5,a\n2002-12-03 19:01:12.250,0.0,b\n"));
+    MNE_VERIFY(write_annotations(path, timed_at({1.0, 2.0})));
+    MNE_COMPARE(read_text_file(path).value(), std::string("onset,duration,description\n2002-12-03 19:01:11,0.5,a\n2002-12-03 19:01:12,0.0,b\n"));
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    MNE_VERIFY(write_annotations(path, timed_at({1.0, 2.0}, {{{"x", nan}, {"y", 1.5e-7}}, {{"x", -inf}, {"y", 1e16}}})));
+    MNE_COMPARE(read_text_file(path).value(), std::string("onset,duration,description,x,y\n2002-12-03 19:01:11,0.5,a,,1.5e-07\n2002-12-03 19:01:12,0.0,b,-inf,1e+16\n"));
+    // MNE text files write NaN as numpy does
+    const std::filesystem::path text = m_tempDir.file_path("numpy.txt");
+    MNE_VERIFY(write_annotations(text, timed_at({1.0, 2.0}, {{{"x", nan}}, {{"x", -inf}}})));
+    MNE_VERIFY(read_text_file(text).value().ends_with("# onset, duration, description, x\n1.0,0.5,a,nan\n2.0,0.0,b,-inf\n"));
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::readsZonedCsvDates()
+{
+    // Dates with a UTC offset or Z: the onsets from the first, as MNE-Python reads them (0 and 1.75 s), and the time
+    // origin in UTC, 2002-12-03 19:01:11.5 for all three files
+    const auto origin = std::chrono::sys_time<std::chrono::microseconds>(std::chrono::seconds(1038942071) + std::chrono::microseconds(500000));
+    for (const std::string zone : {"+01:00", "-00:30", "Z"}) {
+        const std::string hour = zone == "+01:00" ? "20:01" : zone == "-00:30" ? "18:31"
+                                                                               : "19:01";
+        const std::filesystem::path path = m_tempDir.file_path("zoned.csv");
+        MNE_VERIFY(write_text_file(path, std::format("onset,duration,description\n2002-12-03T{0}:11.5{1},1.0,a\n2002-12-03T{0}:13.25{1},0.0,b\n", hour, zone)));
+        const Expected<TimedAnnotations> read = read_annotations(path);
+        MNE_VERIFY2(read.has_value(), zone.c_str());
+        MNE_COMPARE(read->size(), std::size_t(2));
+        MNE_COMPARE((*read)[0].onset, 0.0);
+        MNE_COMPARE((*read)[1].onset, 1.75);
+        MNE_VERIFY2(read->orig_time == origin, zone.c_str());
+    }
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::refusesMalformedFiles()
+{
+    const auto read = [&](const std::string& name, const std::string& text) {
+        const std::filesystem::path path = m_tempDir.file_path(name);
+        static_cast<void>(write_text_file(path, text));
+        return read_annotations(path);
+    };
+    const auto refused = [&](const std::string& name, const std::string& text, const std::string& why) {
+        const Expected<TimedAnnotations> annotations = read(name, text);
+        if (annotations) {
+            return std::format("{} was read", name);
+        }
+        const std::string_view message = annotations.error().what();
+        return annotations.error().code == ErrorCode::Format && message.find(why) != std::string_view::npos ? std::string() : std::string(message);
+    };
+
+    // MNE text files: lines ending in CR LF, as numpy.loadtxt reads them; four columns without a header are channels
+    const Expected<TimedAnnotations> crlf = read("crlf.txt", "# MNE-Annotations\r\n# orig_time : 2002-12-03 19:01:10.720100\r\n# onset, duration, description\r\n1.0,0.5,a\r\n");
+    MNE_VERIFY(crlf.has_value());
+    MNE_COMPARE(crlf->size(), std::size_t(1));
+    MNE_COMPARE((*crlf)[0].description, std::string("a"));
+    MNE_VERIFY(crlf->orig_time == std::chrono::sys_time<std::chrono::microseconds>(std::chrono::seconds(1038942070) + std::chrono::microseconds(720100)));
+    const Expected<TimedAnnotations> channels = read("channels.txt", "1.0,0.5,a,EEG 001:EEG{COLON}2\n");
+    MNE_VERIFY(channels.has_value());
+    MNE_COMPARE((*channels)[0].ch_names, (std::vector<std::string>{"EEG 001", "EEG:2"}));
+    MNE_COMPARE(refused("ragged.txt", "1.0,0.5,a\n2.0,0.5\n", "the number of columns changes"), std::string());
+    MNE_COMPARE(refused("two.txt", "1.0,0.5\n", "has 2 columns without a header"), std::string());
+    MNE_COMPARE(refused("header.txt", "# onset, duration, description, x\n1.0,0.5,a\n", "the header names 4 columns, the rows have 3"), std::string());
+    MNE_COMPARE(refused("twice.txt", "# onset, duration, description, onset\n1.0,0.5,a,1\n", "(or names one twice)"), std::string());
+    MNE_COMPARE(refused("words.txt", "soon,0.5,a\n", "'soon' or '0.5' is no number of seconds"), std::string());
+
+    // CSV files as pandas.read_csv reads them
+    MNE_COMPARE(refused("empty.csv", "", "is empty"), std::string());
+    MNE_COMPARE(refused("columns.csv", "a,b,c\n1,2,3\n", "has no onset, duration and description columns"), std::string());
+    MNE_COMPARE(refused("fields.csv", "onset,duration,description\n2002-12-03 19:01:11,1.0\n", "a row has another number of fields"), std::string());
+    const Expected<TimedAnnotations> header = read("header.csv", "onset,duration,description\n");
+    MNE_VERIFY(header.has_value() && header->empty() && !header->orig_time);
+    MNE_COMPARE(refused("duration.csv", "onset,duration,description\n2002-12-03 19:01:11,long,a\n", "the duration 'long' is no number"), std::string());
+    MNE_COMPARE(refused("numbers.csv", "onset,duration,description\n1.0,1.0,a\nlater,1.0,b\n", "the onset 'later' is no number like the first"), std::string());
+    // Dates: too short, not digits, other separators, no such day or hour, a point without digits, offsets without
+    // colon, text after them
+    for (const std::string date : {"2002-12-03 19:01", "2002-12-0x 19:01:11", "2002/12/03 19:01:11", "2002-02-30 19:01:11", "2002-12-03 24:01:11", "2002-12-03 19:01:11.",
+                                   "2002-12-03 19:01:11+0100", "2002-12-03 19:01:11+01:0", "2002-12-03 19:01:11 UTC"}) {
+        MNE_COMPARE(refused("dates.csv", std::format("onset,duration,description\n2002-12-03 19:01:11,1.0,a\n{},1.0,b\n", date), std::format("the onset '{}' is no date", date)), std::string());
+    }
+
+    // JSON files of MNE-CPP
+    MNE_COMPARE(refused("orig.json", R"({"orig_time": "yesterday", "annotations": []})", "orig_time 'yesterday' is no date"), std::string());
+}
+
+//=============================================================================================================
+
+void TestIoAnnotationsPython::refusesTextThatTextFilesCannotHold()
+{
+    // An MNE text file has no quoting: a comma, '#' or line break in a field would change the columns or end the line
+    const std::filesystem::path path = m_tempDir.file_path("unwritable.txt");
+    const auto refused = [&](const TimedAnnotations& timed, const std::string& what) {
+        const Expected<void> written = write_annotations(path, timed);
+        return !written && written.error().code == ErrorCode::InvalidArgument && std::string_view(written.error().what()).find(what) != std::string_view::npos;
+    };
+    MNE_VERIFY(refused(timed_at({1.0}, {{{"a,b", std::int64_t{1}}}}), "the extras column 'a,b'"));
+    TimedAnnotations named = timed_at({1.0});
+    named[0].ch_names = {"EEG #1"};
+    MNE_VERIFY(refused(named, "the channel name 'EEG #1'"));
+    MNE_VERIFY(refused(timed_at({1.0}, {{{"note", std::string("two\nlines")}}}), "the extra 'two\nlines'"));
+}
+
+//=============================================================================================================
+
 void TestIoAnnotationsPython::cleanupTestCase()
 {
 }
@@ -379,4 +543,9 @@ MNE_TEST_MAIN(TestIoAnnotationsPython,
               MNE_TEST_DATA(readsWhatMnePythonWrites),
               MNE_TEST_DATA(writesWhatMnePythonWrites),
               MNE_TEST_DATA(writesTheAnnotationBlockOfMnePython),
-              MNE_TEST_DATA(rawFilesKeepTheirAnnotations))
+              MNE_TEST_DATA(rawFilesKeepTheirAnnotations),
+              MNE_TEST(writesExtrasAsJsonDumps),
+              MNE_TEST(writesCsvAsPandas),
+              MNE_TEST(readsZonedCsvDates),
+              MNE_TEST(refusesMalformedFiles),
+              MNE_TEST(refusesTextThatTextFilesCannotHold))

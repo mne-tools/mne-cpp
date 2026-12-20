@@ -39,6 +39,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -531,28 +532,24 @@ Expected<TimedAnnotations> read_txt(const std::filesystem::path& path)
     if (columns.size() != width || std::set<std::string>(columns.begin(), columns.end()).size() != columns.size()) {
         return fail(ErrorCode::Format, "{}: the header names {} columns, the rows have {} (or names one twice)", name, columns.size(), width);
     }
-    const auto column = [&](std::string_view wanted) -> std::optional<std::size_t> {
-        const auto it = std::ranges::find(columns, wanted);
-        return it == columns.end() ? std::nullopt : std::optional(static_cast<std::size_t>(it - columns.begin()));
-    };
-    const std::optional<std::size_t> onsetColumn = column("onset");
-    const std::optional<std::size_t> durationColumn = column("duration");
-    const std::optional<std::size_t> descriptionColumn = column("description");
-    if (!onsetColumn || !durationColumn || !descriptionColumn) {
-        return fail(ErrorCode::Format, "{}: the header names no onset, duration or description column", name);
-    }
-    const std::optional<std::size_t> channelColumn = column("ch_names");
+    // The columns start with onset, duration and description: so does the only header taken, so do those without one
+    constexpr std::size_t onsetColumn = 0;
+    constexpr std::size_t durationColumn = 1;
+    constexpr std::size_t descriptionColumn = 2;
+    const auto channels = std::ranges::find(columns, "ch_names");
+    const bool hasChannels = channels != columns.end();
+    const auto channelColumn = static_cast<std::size_t>(channels - columns.begin());
     Annotations annotations;
     for (const std::vector<std::string>& r : cells) {
-        const std::optional<double> onset = mne::to_double(r[*onsetColumn]);
-        const std::optional<double> duration = mne::to_double(r[*durationColumn]);
+        const std::optional<double> onset = mne::to_double(r[onsetColumn]);
+        const std::optional<double> duration = mne::to_double(r[durationColumn]);
         if (!onset || !duration) {
-            return fail(ErrorCode::Format, "{}: '{}' or '{}' is no number of seconds", name, r[*onsetColumn], r[*durationColumn]);
+            return fail(ErrorCode::Format, "{}: '{}' or '{}' is no number of seconds", name, r[onsetColumn], r[durationColumn]);
         }
         annotations.push_back({*onset,
                                *duration,
-                               std::string(mne::trimmed(r[*descriptionColumn])),
-                               channelColumn ? split_names(mne::trimmed(r[*channelColumn])) : std::vector<std::string>{},
+                               std::string(mne::trimmed(r[descriptionColumn])),
+                               hasChannels ? split_names(mne::trimmed(r[channelColumn])) : std::vector<std::string>{},
                                {},
                                {}});
     }
@@ -811,7 +808,9 @@ Expected<void> write_csv(const std::filesystem::path& path, const TimedAnnotatio
         }
         for (const std::string& key : extras) {
             const auto it = a.extras.find(key);
-            text += "," + csv_field(it == a.extras.end() ? std::string() : extra_text(it->second));
+            // pandas.DataFrame.to_csv writes a missing float (NaN) as an empty field
+            const bool missing = it == a.extras.end() || (std::holds_alternative<double>(it->second) && std::isnan(std::get<double>(it->second)));
+            text += "," + csv_field(missing ? std::string() : extra_text(it->second));
         }
         text += "\n";
     }
