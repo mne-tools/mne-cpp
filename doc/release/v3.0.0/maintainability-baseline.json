@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_maintainability.py",
   "policy": "scripts/quality/maintainability_policy.json",
-  "scanned_files": 1593,
-  "scanned_lines": 497248,
+  "scanned_files": 1606,
+  "scanned_lines": 506378,
   "metrics": {
     "null_macro": {
       "total": 0,

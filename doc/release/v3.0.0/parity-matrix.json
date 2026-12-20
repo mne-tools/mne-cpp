@@ -2161,10 +2161,12 @@
     {
      "oracle": "test_mne_anonymize",
      "generators": [
-      "src/tests/test_mne_anonymize/data/make_anonymize_oracle.py"
+      "src/tests/test_mne_anonymize/data/make_anonymize_oracle.py",
+      "src/tests/test_mne_anonymize/data/make_anonymize_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_mne_anonymize/data/anonymize_oracle.json",
+      "src/tests/test_mne_anonymize/data/anonymize_workflow_oracle.json",
       "src/tests/test_mne_anonymize/data/phi_raw.fif"
      ]
     }
@@ -2931,10 +2933,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -3281,10 +3287,12 @@
     {
      "oracle": "test_mne_anonymize",
      "generators": [
-      "src/tests/test_mne_anonymize/data/make_anonymize_oracle.py"
+      "src/tests/test_mne_anonymize/data/make_anonymize_oracle.py",
+      "src/tests/test_mne_anonymize/data/make_anonymize_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_mne_anonymize/data/anonymize_oracle.json",
+      "src/tests/test_mne_anonymize/data/anonymize_workflow_oracle.json",
       "src/tests/test_mne_anonymize/data/phi_raw.fif"
      ]
     }
@@ -3401,10 +3409,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -3560,10 +3572,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     },
     {
@@ -3749,10 +3765,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     },
     {
@@ -6564,10 +6584,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -6602,10 +6626,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -6632,10 +6660,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     },
     {
@@ -6647,6 +6679,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -6657,6 +6690,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -6868,10 +6902,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -9317,10 +9355,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     },
     {
@@ -9332,6 +9374,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -9342,6 +9385,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -9380,10 +9424,14 @@
     {
      "oracle": "test_browse_core",
      "generators": [
-      "src/tests/test_browse_core/data/make_browse_oracle.py"
+      "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
-      "src/tests/test_browse_core/data/browse_oracle.json"
+      "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_oracle.json",
+      "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
     }
    ],
@@ -11342,6 +11390,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -11352,6 +11401,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -11465,6 +11515,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -11475,6 +11526,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -12982,6 +13034,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -12992,6 +13045,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -13107,6 +13161,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -13117,6 +13172,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -15315,6 +15371,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -15325,6 +15382,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -15406,6 +15464,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -15416,6 +15475,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -15555,6 +15615,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -15565,6 +15626,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -17057,6 +17119,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -17067,6 +17130,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -17099,6 +17163,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -17109,6 +17174,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -18219,6 +18285,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -18229,6 +18296,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"
@@ -18290,6 +18358,7 @@
       "src/tests/test_analyze_core/data/make_dipole_oracle.py",
       "src/tests/test_analyze_core/data/make_eeg_reference_oracle.py",
       "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
       "src/tests/test_analyze_core/data/make_signed_colour_oracle.py",
       "src/tests/test_analyze_core/data/make_walkthrough_oracle.py"
      ],
@@ -18300,6 +18369,7 @@
       "src/tests/test_analyze_core/data/dipole_oracle.json",
       "src/tests/test_analyze_core/data/eeg_reference_oracle.json",
       "src/tests/test_analyze_core/data/file_oracle.json",
+      "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
       "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
       "src/tests/test_analyze_core/data/signed_colour_oracle.json",
       "src/tests/test_analyze_core/data/walkthrough_oracle.json"

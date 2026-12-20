@@ -85,7 +85,7 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 |---|---|---|---|---|
 | `recording.pause` | - | command, records | - | Stops writing the input; the file continues where the recording resumes, both annotated. |
 | `recording.resume` | - | command, records | - | Writes the input again. |
-| `recording.start` | Acquisition › Record | command, records, writes files | `file` (string) | Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation. |
+| `recording.start` | - | command, records, writes files | `file` (string) | Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation. |
 | `recording.status` | - | query | - | State, file, samples, elapsed time and free disk space of the recording. |
 | `recording.stop` | - | command, records | - | Writes everything recorded and the annotations, and closes the files. |
 
@@ -95,8 +95,8 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 |---|---|---|---|---|
 | `setup.get` | - | query | - | The loaded setup as its MNA document, with the parameter values in effect now. |
 | `setup.list` | - | command | `file` (string) | The setups of a project file, or of the loaded project. |
-| `setup.load` | File › Open Setup | dialog, configures | `file` (string, required)<br/>`setup` (string)<br/>`uri` (string) | Reads a project and compiles one of its setups; opens the devices its sources name. |
-| `setup.save` | File › Save Setup | command, writes files | `file` (string) | Saves the project with the parameter values in effect now; .mnx writes CBOR. |
+| `setup.load` | - | dialog, configures | `file` (string, required)<br/>`setup` (string)<br/>`uri` (string) | Reads a project and compiles one of its setups; opens the devices its sources name. |
+| `setup.save` | File › Save Project | command, writes files | `file` (string) | Saves the project with the parameter values in effect now; .mnx writes CBOR. |
 
 ## `stream`
 

@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 ## Registration
 
-- Test directories: 390
-- Registered unconditionally: 385
+- Test directories: 391
+- Registered unconditionally: 386
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,20 +18,20 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50243551682 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 482 | 0 | 16 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_ui_effect_sweep` |
-| ubuntu-24.04 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_ui_effect_sweep` |
-| windows-2025-vs2026 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_ui_effect_sweep` |
+| macos-26 | 482 | 0 | 16 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_mcp_contract`, `test_ui_effect_sweep` |
+| ubuntu-24.04 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_mcp_contract`, `test_ui_effect_sweep` |
+| windows-2025-vs2026 | 482 | 0 | 17 | `test_browse_scrolling`, `test_connectivity_directed`, `test_dsp_filter_design`, `test_engine_covariance_stream_python`, `test_inspect_readers`, `test_io_annotations_python`, `test_io_edf_python`, `test_mcp_contract`, `test_ui_effect_sweep` |
 
 ## Run-time requirements (lexical signals)
 
 | Requirement | Tests |
 |---|---:|
-| freesurfer | 4 |
+| freesurfer | 5 |
 | python | 16 |
-| sample-data | 59 |
-| test-data | 135 |
+| sample-data | 60 |
+| test-data | 136 |
 | GUI (`QTEST_MAIN`) | 3 |
-| Contains `QSKIP` | 114 |
+| Contains `QSKIP` | 115 |
 
 ## Conditional and unregistered tests
 

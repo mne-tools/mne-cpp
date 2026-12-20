@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 390,
+    "directories": 391,
     "registration": {
-      "unconditional": 385,
+      "unconditional": 386,
       "conditional": 4,
       "unregistered": 1
     },
@@ -22,13 +22,13 @@
     "without_labels": 0,
     "without_timeout": 0,
     "requirements": {
-      "freesurfer": 4,
+      "freesurfer": 5,
       "python": 16,
-      "sample-data": 59,
-      "test-data": 135
+      "sample-data": 60,
+      "test-data": 136
     },
     "gui": 3,
-    "with_qskip": 114,
+    "with_qskip": 115,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -44,6 +44,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -162,6 +163,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -280,6 +282,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -1077,6 +1080,7 @@
       ],
       "labels": [
         "integration",
+        "parity",
         "requires-data"
       ],
       "timeout": 1320,
@@ -2221,6 +2225,7 @@
       ],
       "labels": [
         "integration",
+        "parity",
         "requires-data"
       ],
       "timeout": 900,
@@ -9006,6 +9011,46 @@
       ]
     },
     {
+      "name": "test_mcp_contract",
+      "cmake": "src/tests/test_mcp_contract/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mcp_contract_analyze",
+        "test_mcp_contract_anonymize",
+        "test_mcp_contract_browse",
+        "test_mcp_contract_inspect",
+        "test_mcp_contract_digitize",
+        "test_mcp_contract_launcher",
+        "test_mcp_contract_scan"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 900,
+      "requirements": [
+        "freesurfer",
+        "sample-data",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_mesh_interpolation",
       "cmake": "src/tests/test_mesh_interpolation/CMakeLists.txt",
       "registration": {
@@ -11128,7 +11173,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 20,
+      "qskip_sites": 21,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -13251,14 +13296,21 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
+        "ToolDescription",
+        "ToolReadout",
+        "ToolRegistry",
+        "ToolTarget",
         "TraceBrowserClient",
         "TraceBrowserLayout",
         "TraceBrowserMetrics",
         "TraceChannelOrder",
+        "TraceDisplayUnit",
+        "TraceMeasurement",
         "TraceOverview",
         "TraceOverviewEnvelope",
         "TraceRulerTick",
-        "TraceScrollBar"
+        "TraceScrollBar",
+        "TraceSpanActions"
       ]
     },
     {

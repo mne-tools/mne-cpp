@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 118,
-    "referenced_images": 118,
+    "manifest_shots": 131,
+    "referenced_images": 131,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -683,6 +683,42 @@
       ]
     },
     {
+      "id": "mne-analyze/tool-label",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/tool-measure",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/tool-probe",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
       "id": "mne-analyze/undocked-brain",
       "kind": "mne_analyze_window",
       "size": [
@@ -852,6 +888,18 @@
       ]
     },
     {
+      "id": "mne-browse/arrange-grid",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
       "id": "mne-browse/average",
       "kind": "mne_browse_window",
       "size": [
@@ -948,6 +996,30 @@
       ]
     },
     {
+      "id": "mne-browse/menu-bar",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/menu-window",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
       "id": "mne-browse/raw",
       "kind": "mne_browse_window",
       "size": [
@@ -961,6 +1033,78 @@
     },
     {
       "id": "mne-browse/ssp",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tabs",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-annotate-dark",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-flyout",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-measure",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-probe",
+      "kind": "mne_browse_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-browse/tool-span",
       "kind": "mne_browse_window",
       "size": [
         1440,
@@ -1438,6 +1582,18 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/mne-scan-quickstart.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/tool-measure",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/scan.mdx"
       ]
     }
   ]

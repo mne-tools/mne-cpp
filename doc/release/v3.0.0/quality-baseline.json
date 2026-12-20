@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 389,
+      "registered": 390,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -38,6 +38,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ],
         "ubuntu-24.04": [
@@ -48,6 +49,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ],
         "windows-2025-vs2026": [
@@ -58,6 +60,7 @@
           "test_inspect_readers",
           "test_io_annotations_python",
           "test_io_edf_python",
+          "test_mcp_contract",
           "test_ui_effect_sweep"
         ]
       },
@@ -82,15 +85,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 912,
-      "exported_not_registered": 0,
-      "example_eligible": 650,
-      "eligible_backed_percent": 100.0,
-      "snippets": 706,
-      "registered_test_percent": 90.35
+      "public_api_units": 920,
+      "exported_not_registered": 1,
+      "example_eligible": 655,
+      "eligible_backed_percent": 99.85,
+      "snippets": 710,
+      "registered_test_percent": 90.42
     },
     "G4_screenshots": {
-      "referenced_images": 118,
+      "referenced_images": 131,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -121,9 +124,9 @@
       },
       "claims": 453,
       "claims_by_evidence": {
-        "cross-validated-static": 281,
+        "cross-validated-static": 282,
         "cross-validated-live": 0,
-        "tested": 172,
+        "tested": 171,
         "unverified": 0
       },
       "claims_by_status": {

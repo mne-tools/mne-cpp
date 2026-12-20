@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Inspect commands
 
-Every action of [MNE Inspect](inspect.mdx) is one of these 53 commands of its registry: the menus, the command palette (`Ctrl+K`), the library and the views run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_inspect --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Inspect](inspect.mdx) is one of these 57 commands of its registry: the menus, the command palette (`Ctrl+K`), the library and the views run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_inspect --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -110,3 +110,12 @@ The `analyze.*` commands are those of the views and the File contents tile of MN
 | `inspect.library.scan` | - | job, configures | - | Reads the metadata of the library's files that are not read yet (inspect.library.open starts it): the header of raw data, the measurement info and facts of the other kinds. A job: its progress in app.job, cancelled by app.cancel (the files read so far keep their metadata); what is read is kept in the user's cache, so that the library opens again at once. |
 | `inspect.library.select` | - | command, configures | `item` (string, required) | Selects a file of the library and shows all its metadata, its flag, stars and note and its preview in the inspector. |
 | `inspect.library.view` | - | command, configures | `item` (string, required) | Opens a file of the library in the quick viewer, in the view that suits it (as analyze.file.open), as a double click on it does. |
+
+## `tool`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `tool.measure` | View › Tools › Measure | command, configures | - | Traces: two cursors on a channel. Brain and MRI: the distance of two clicked points in mm, in MRI surface RAS; a vertex counts where it lies in the head, on the pial (or white) surface, also when the inflated one is shown (params: t0, t1, channel; or a, b, each [x, y, z] in mm or \{hemisphere, vertex\}). Chosen with the key M. The same as ui.tool.select. |
+| `tool.navigate` | View › Tools › Navigate | command, configures | - | Traces: drag through time, the wheel scrolls and zooms. Brain: a drag turns it, the right button pans, the wheel zooms, a click picks. Chosen with the key V. The same as ui.tool.select. |
+| `tool.probe` | View › Tools › Probe | command, configures | - | Traces: the value under the pointer. Brain and MRI: a click picks a vertex or a point - its label, the estimate there, its MRI surface RAS and MNI coordinates - and moves the MRI crosshair there (params: t, channel; or hemisphere, vertex; or x, y, z in mm). Chosen with the key I. The same as ui.tool.select. |
+| `tool.zoom` | View › Tools › Zoom | command, configures | - | Drag a box to zoom into its time and amplitude; a click zooms in, Alt+click out, Back returns (params: t0, t1 in s; or back). Chosen with the key Z. The same as ui.tool.select. |

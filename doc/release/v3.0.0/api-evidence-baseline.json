@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 622,
-    "exported_free_functions": 568,
-    "registered_classes": 912,
-    "exported_not_registered": 0,
+    "exported_classes": 625,
+    "exported_free_functions": 584,
+    "registered_classes": 919,
+    "exported_not_registered": 1,
     "registered_function_modules": 13,
-    "registered_header_only": 277,
+    "registered_header_only": 282,
     "registered_stale": 0,
-    "registered_with_test": 824,
+    "registered_with_test": 831,
     "registered_test_unresolved": 0,
-    "registered_with_example": 653,
+    "registered_with_example": 657,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 163,
-    "registered_without_api_page": 0,
-    "with_snippet": 706,
-    "public_api_units": 912,
-    "example_eligible": 650,
-    "example_exempt": 262,
-    "eligible_backed_by_registry_example": 650,
+    "registered_without_api_page": 7,
+    "with_snippet": 710,
+    "public_api_units": 920,
+    "example_eligible": 655,
+    "example_exempt": 265,
+    "eligible_backed_by_registry_example": 654,
     "eligible_used_by_some_example": 27,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -81,10 +81,10 @@
       "with_snippet": 80
     },
     "engine": {
-      "public": 112,
+      "public": 113,
       "registered": 112,
       "with_test": 112,
-      "eligible": 76,
+      "eligible": 77,
       "eligible_with_registry_example": 76,
       "eligible_used_by_example": 0,
       "with_snippet": 78
@@ -189,13 +189,13 @@
       "with_snippet": 13
     },
     "viz": {
-      "public": 267,
-      "registered": 267,
-      "with_test": 266,
-      "eligible": 135,
-      "eligible_with_registry_example": 135,
+      "public": 274,
+      "registered": 274,
+      "with_test": 273,
+      "eligible": 139,
+      "eligible_with_registry_example": 139,
       "eligible_used_by_example": 0,
-      "with_snippet": 158
+      "with_snippet": 162
     }
   },
   "exported_free_functions": [
@@ -1665,6 +1665,26 @@
       "library": "dsp"
     },
     {
+      "name": "agent_grant_level_name",
+      "header": "engine/agent_grant.h",
+      "library": "engine"
+    },
+    {
+      "name": "read_remembered_grant",
+      "header": "engine/agent_grant.h",
+      "library": "engine"
+    },
+    {
+      "name": "write_remembered_grant",
+      "header": "engine/agent_grant.h",
+      "library": "engine"
+    },
+    {
+      "name": "read_agent_grant",
+      "header": "engine/agent_grant.h",
+      "library": "engine"
+    },
+    {
       "name": "instances_dir",
       "header": "engine/application_instance.h",
       "library": "engine"
@@ -1736,6 +1756,11 @@
     },
     {
       "name": "to_string",
+      "header": "engine/control_channel.h",
+      "library": "engine"
+    },
+    {
+      "name": "agent_refusal",
       "header": "engine/control_channel.h",
       "library": "engine"
     },
@@ -2620,6 +2645,21 @@
       "library": "viz"
     },
     {
+      "name": "mac_key_equivalent",
+      "header": "viz/backends/sdl/services/sdl_mac_menus.h",
+      "library": "viz"
+    },
+    {
+      "name": "mac_menu_bar",
+      "header": "viz/backends/sdl/services/sdl_mac_menus.h",
+      "library": "viz"
+    },
+    {
+      "name": "same_menu_structure",
+      "header": "viz/backends/sdl/services/sdl_mac_menus.h",
+      "library": "viz"
+    },
+    {
       "name": "make_tray_icon",
       "header": "viz/backends/sdl/services/sdl_tray.h",
       "library": "viz"
@@ -2867,6 +2907,46 @@
     {
       "name": "trace_overview_envelope",
       "header": "viz/host/trace_browser_client.h",
+      "library": "viz"
+    },
+    {
+      "name": "trace_tool_descriptions",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "add_trace_tool_options",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "annotation_description",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "trace_display_unit",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "snap_trace_sample",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "measure_trace",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "format_trace_value",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz"
+    },
+    {
+      "name": "format_trace_duration",
+      "header": "viz/host/trace_tools.h",
       "library": "viz"
     },
     {
@@ -9343,6 +9423,25 @@
       ],
       "api_page": "doc/website/docs/api/dsp/xdawn-transformer.mdx",
       "python_equiv": "mne.decoding.XdawnTransformer",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "AgentGrant",
+      "header": "engine/agent_grant.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": false,
+      "registry_status": null,
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -20841,6 +20940,63 @@
       "exempt_reason": "registry: What the overview bar of TraceBrowserClient draws (trace_overview_envelope()); covered by test_viz_trace_browser against the data."
     },
     {
+      "name": "TraceDisplayUnit",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The unit a channel type's values are read in by the tools of TraceBrowserClient; shown through MNE Browse and MNE Scan, covered by test_viz_trace_browser."
+    },
+    {
+      "name": "TraceMeasurement",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: What the Measure tool of TraceBrowserClient reads between its cursors; shown through MNE Browse and MNE Scan, covered by test_viz_trace_browser against MNE-Python."
+    },
+    {
+      "name": "TraceSpanActions",
+      "header": "viz/host/trace_tools.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Which actions the Select span tool of a window offers (trace_tool_descriptions, add_trace_tool_options); shown through MNE Browse, covered by test_viz_trace_browser."
+    },
+    {
       "name": "TraceViewClient",
       "header": "viz/host/trace_view_client.h",
       "library": "viz",
@@ -22242,6 +22398,90 @@
         "ex_viz_workbench/main.cpp#detached_tiles_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-tile.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ToolDescription",
+      "header": "viz/workbench/tool_registry.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": "ex_viz_application",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_application/main.cpp#tool_registry_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ToolReadout",
+      "header": "viz/workbench/tool_registry.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": "ex_viz_application",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_application/main.cpp#tool_registry_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ToolRegistry",
+      "header": "viz/workbench/tool_registry.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": "ex_viz_application",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_application/main.cpp#tool_registry_usage"
+      ],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ToolTarget",
+      "header": "viz/workbench/tool_registry.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "implemented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": "ex_viz_application",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_application/main.cpp#tool_registry_usage"
+      ],
+      "api_page": null,
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
