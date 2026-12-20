@@ -849,7 +849,11 @@ def check_ctest_json(entries: dict[str, TestEntry], ctest_json: Path) -> list[Fi
     ctest_names = {test.get("name") for test in data.get("tests", []) if test.get("name")}
     static_names = {name for name, entry in entries.items() if entry.registered and entry.has_add_test}
 
-    for name in sorted(static_names - ctest_names):
+    # A folder registers its own name, or tests named after it with a suffix (test_mcp_contract_analyze, ...)
+    def configured(name: str) -> bool:
+        return name in ctest_names or any(test.startswith(name + "_") for test in ctest_names)
+
+    for name in sorted(name for name in static_names if not configured(name)):
         findings.append(
             error(
                 "TI081",
@@ -859,7 +863,7 @@ def check_ctest_json(entries: dict[str, TestEntry], ctest_json: Path) -> list[Fi
             )
         )
 
-    for name in sorted(ctest_names - static_names):
+    for name in sorted(test for test in ctest_names - static_names if not any(test.startswith(folder + "_") for folder in static_names)):
         findings.append(
             warning(
                 "TI082",

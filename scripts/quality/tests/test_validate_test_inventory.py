@@ -658,6 +658,13 @@ class TestCTestCrossCheck(ValidatorTestCase):
         ctest.write_text(json.dumps({"tests": [{"name": "test_alpha"}]}), encoding="utf-8")
         self.assertEqual([], vti.check_ctest_json(entries, ctest))
 
+    def test_tests_named_after_their_folder_count(self) -> None:
+        self.fixture.add_test_dir("test_alpha")
+        entries, _ = self.fixture.collect()
+        ctest = self.root / "ctest.json"
+        ctest.write_text(json.dumps({"tests": [{"name": "test_alpha_one"}, {"name": "test_alpha_two"}]}), encoding="utf-8")
+        self.assertEqual([], vti.check_ctest_json(entries, ctest))
+
     def test_gui_test_needs_a_qt_platform(self) -> None:
         self.fixture.add_test_dir("test_alpha")
         entries, _ = self.fixture.collect()
