@@ -23,6 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "agent_grant.h"
 #include "application_instance.h"
 #include "block_executor.h"
 #include "command_registry.h"
@@ -34,7 +35,6 @@
 #include "engine_global.h"
 #include "execution_event.h"
 #include "graph_executor.h"
-#include "agent_grant.h"
 #include "mcp_clients.h"
 #include "model_store_commands.h"
 #include "node.h"
