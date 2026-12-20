@@ -324,6 +324,7 @@ struct Contract
     std::vector<std::string> service;                                              /**< How the instance of the checks starts (the operator's acquisition service); empty: mne_mcp starts it. */
     std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (hardware in MNE Scan). */
     std::map<std::string, std::vector<std::pair<std::string, JSONObject>>> before; /**< Commands with parameters run before the checks of a command: what its examples need then. */
+    std::map<std::string, std::string> window_only;                                /**< Menu entries that are no registry command (agents reach them with ui.invoke only), with the reason. */
 };
 
 /** @return @p value without what @p ignored names: keys anywhere, or JSON pointers ("/view/time"), recursively. */
@@ -465,9 +466,9 @@ public:
         end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
-                     "invalid parameter sets refused; %zu failures\n",
+                     "invalid parameter sets refused, %zu menu entries (%zu window commands, run by ui.invoke); %zu failures\n",
                      m_contract.application.c_str(), m_registry.size(), m_run, m_examples, m_results, m_statedErrors, m_undone, m_cancelled, m_refused,
-                     m_failures.size());
+                     m_menuEntries, m_windowCommands, m_failures.size());
         for (const std::string& failure : m_failures) {
             std::fprintf(stdout, "  FAILURE %s\n", failure.c_str());
         }
@@ -739,6 +740,7 @@ private:
             check_described(gateway);
         }
         check_refused(gateway);
+        check_ui(gateway);
         for (const auto& [id, params] : m_contract.setup) {
             if (const Outcome prepared = call(gateway, id, params); !prepared.ok) {
                 fail(std::format("the setup {} {} gives {} '{}'", id, text_of(params), prepared.code, prepared.message));
@@ -772,6 +774,71 @@ private:
             } else if (got["description"].to_string() != entry["description"].to_string() || got["params"] != entry["params"]) {
                 fail(std::format("{}: {} describes it otherwise than the registry ({})", id, m_contract.tool, shortened(text_of(described.result))));
             }
+        }
+    }
+
+    /** Adds the entries of the menus @p items under @p path to @p entries: id, path and shortcut, depth first. */
+    static void menu_entries(const JSONArray& items, const std::string& path, std::vector<std::tuple<std::string, std::string, std::string>>& entries)
+    {
+        for (const JSONValue& item : items) {
+            const std::string label = path + "/" + item["label"].to_std_string();
+            if (!item["children"].to_array(JSONArray()).empty()) {
+                menu_entries(item["children"].to_array(), label, entries);
+            } else if (!item["id"].to_string().empty()) {
+                entries.emplace_back(item["id"].to_std_string(), label, item["shortcut"].to_std_string());
+            }
+        }
+    }
+
+    /**
+     * What a person reaches is what an agent reaches: every entry of the menus is a registry command or a command of
+     * the window's palette (ui.commands), which ui.invoke runs, else an entry the contract states the reason of; no
+     * two entries share a shortcut; ui.invoke refuses a command the window does not know.
+     */
+    void check_ui(Gateway& gateway)
+    {
+        if (!m_registry.contains("ui.menus")) {
+            return;
+        }
+        const Outcome menus = call(gateway, "ui.menus");
+        const Outcome palette = call(gateway, "ui.commands");
+        if (!menus.ok || !palette.ok) {
+            fail(std::format("ui: ui.menus or ui.commands gives no result ({} '{}')", menus.ok ? palette.code : menus.code, menus.ok ? palette.message : menus.message));
+            return;
+        }
+        std::set<std::string> invocable;
+        for (const JSONValue& command : palette.result["commands"].to_array(JSONArray())) {
+            invocable.insert(command["id"].to_std_string());
+        }
+        std::vector<std::tuple<std::string, std::string, std::string>> entries;
+        menu_entries(menus.result["menus"].to_array(JSONArray()), {}, entries);
+        std::map<std::string, std::string> shortcuts;
+        for (const auto& [id, path, shortcut] : entries) {
+            ++m_menuEntries;
+            if (!m_registry.contains(id)) {
+                ++m_windowCommands;
+            }
+            if (!m_registry.contains(id) && !invocable.contains(id) && !m_contract.window_only.contains(id)) {
+                fail(std::format("ui: the menu entry {} ({}) is no command agents can run", path, id));
+            }
+            if (!shortcut.empty()) {
+                if (const auto [at, added] = shortcuts.emplace(shortcut, id); !added && at->second != id) {
+                    fail(std::format("ui: {} and {} share the shortcut {}", at->second, id, shortcut));
+                }
+            }
+        }
+        for (const auto& [id, reason] : m_contract.window_only) {
+            if (std::ranges::none_of(entries, [&id](const auto& entry) { return std::get<0>(entry) == id; })) {
+                fail(std::format("ui: {} of the window-only entries of the contract is in no menu", id));
+            }
+        }
+        const std::optional<JSONValue> before = state(gateway);
+        const Outcome unknown = call(gateway, "ui.invoke", JSONObject{{"command", "no.such.command"}});
+        if (unknown.ok || unknown.hint.empty()) {
+            fail(std::format("ui: ui.invoke of a command the window does not know gives {} '{}'", unknown.ok ? "a result" : unknown.code, unknown.message));
+        }
+        if (state(gateway) != before) {
+            fail("ui: ui.invoke of a command the window does not know changed the state");
         }
     }
 
@@ -978,6 +1045,8 @@ private:
     std::vector<std::string> m_failures;
     bool m_launched = false;
     std::set<std::string> m_completed;
+    std::size_t m_menuEntries = 0;
+    std::size_t m_windowCommands = 0;
     std::size_t m_run = 0;
     std::size_t m_examples = 0;
     std::size_t m_results = 0;
@@ -1221,7 +1290,8 @@ Contract scan_contract()
                  {"digitize.connect", JSONObject{{"device", "polhemus:///dev/cu.usbserial-1"}}, "simulation_only"}};
     // The simulated digitizer with points taken and saved; the auditory setup loaded and started, recorded and stopped
     // What changes on its own while the setup runs
-    c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples"};
+    c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples",
+                 "/recording/annotations"};
     // The simulated digitizer with points taken and saved; devices opened and closed while nothing runs; the auditory
     // setup loaded, saved, started and recorded; the rest while it runs, the window in its Record step; stopped at the end
     c.first = {"digitize.connect", "digitize.montage", "digitize.hpi_coils", "digitize.take", "digitize.save", "digitize.save_bids", "digitize.verify", "digitize.skip",
