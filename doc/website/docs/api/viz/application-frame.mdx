@@ -111,6 +111,22 @@ Makes the examples of the commands that name a tile or a layout (ui.inspect, ui.
 
 ---
 
+### set_command_examples(id, examples)
+
+Gives a command of the window this application's own examples where the frame's would not work in it (e.g.
+
+MNE Analyze's inspector section "view" for ui.controls.set); applied by `set_examples_of_tiles()`.
+
+**Parameters:**
+
+- **id** : *std::string*
+  The command, e.g. "ui.controls.set".
+
+- **examples** : *std::vector&lt; [JSONObject](/docs/api/base/json-object) &gt;*
+  Its examples; every one must work in the application.
+
+---
+
 ### add_view(tile, target, side)
 
 Adds a view of the application as a tile; without a base layout of the application's steps (`WindowLayout::set_base()`) the layout of the tiles when the frame starts is what ui.layout.reset restores.

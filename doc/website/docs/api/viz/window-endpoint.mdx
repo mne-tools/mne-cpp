@@ -149,6 +149,19 @@ Opens the control channel and writes the instance file.
 
 ---
 
+### set_grant_program(program)
+
+Makes the endpoint follow the grant of agents remembered for another program (agents.act.
+
+&lt;program&gt; of settings.json), e.g. MNE Scan's window that of its service "mne_scan"; call it before `open()`.
+
+**Parameters:**
+
+- **program** : *std::string*
+  The program; empty for the endpoint's application.
+
+---
+
 ### close()
 
 Closes the channel and removes the instance file; idempotent.
@@ -215,6 +228,22 @@ Makes the examples of the commands that name a tile (ui.inspect, ui.screenshot, 
 
 - **tile** : *const std::string &*
   The id of a tile of the window.
+
+---
+
+### set_examples(id, examples)
+
+Gives a command of the window this application's own examples, for a control or a part of the window that only it has (e.g.
+
+MNE Analyze's inspector section "view" for ui.controls.set); every example must work there.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  The command, e.g. "ui.controls.set".
+
+- **examples** : *std::vector&lt; [JSONObject](/docs/api/base/json-object) &gt;*
+  Its examples.
 
 ---
 

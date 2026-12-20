@@ -242,6 +242,23 @@ Runs a task on the window's thread at its next `update()`; any thread may call i
 
 ---
 
+### command_effects(command)
+
+The effects of a command of the window that is no entry of the endpoint's registry, e.g.
+
+one of the service MNE Scan's window runs as its operator, so that ui.invoke refuses an agent what the grant does not cover.
+
+**Parameters:**
+
+- **command** : *const std::string &*
+  A command of the window (ui.commands).
+
+**Returns:**
+
+- *std::optional&lt; std::uint32_t &gt;* — Its effects (`CommandEffect` bits), or nothing for a command of the window itself (it configures it).
+
+---
+
 ### accepts_drops()
 
 **Returns:**
