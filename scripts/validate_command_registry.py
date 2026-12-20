@@ -49,7 +49,7 @@ from typing import Any, Dict, List
 
 SCHEMA_ID = "mne-cpp.command-registry/1"
 KINDS = {"parameter", "command", "status", "instant", "dialog", "interactive", "job"}
-EFFECTS = {"observe", "configure", "acquire", "record", "stimulate", "write_file", "network"}
+EFFECTS = {"observe", "configure", "acquire", "record", "stimulate", "write_file", "network", "consent"}
 APPLY = {"immediate", "block_boundary", "restart_required"}
 BINDINGS = {"internal", "cli", "script"}
 SOURCES = {"", "application", "operation", "device", "pipeline"}

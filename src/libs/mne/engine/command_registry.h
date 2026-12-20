@@ -100,7 +100,8 @@ enum CommandEffect : std::uint32_t
     EffectRecord = 1U << 3U,    /**< Starts or stops a recording. */
     EffectStimulate = 1U << 4U, /**< Drives an output to a person. */
     EffectWriteFile = 1U << 5U, /**< Writes files. */
-    EffectNetwork = 1U << 6U    /**< Talks to the network. */
+    EffectNetwork = 1U << 6U,   /**< Talks to the network. */
+    EffectConsent = 1U << 7U    /**< Changes what agents may do (grants, revokes, remembers it): only an operator may, never an agent. @since 3.0.0 */
 };
 
 //=============================================================================================================

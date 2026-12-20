@@ -30,7 +30,7 @@
  * | control.registry | any | The registry as JSON (CommandRegistry::to_json()) |
  * | control.subscribe, control.unsubscribe | any | {"topics": [...]}: notifications to receive; "*" for all |
  * | control.clients | any | The connected clients |
- * | control.grant, control.revoke | operator | Lets agents act in this session, or makes them observe-only again |
+ * | control.grant, control.revoke | operator | Lets agents act in this session, or makes them observe-only again; {"always": true} remembers the grant for the application, or forgets it |
  *
  * Notifications are JSON-RPC messages without an id: "registry.changed" ({"version"}) when entries appear or
  * disappear, and whatever the application publishes (ControlServer::publish(), e.g. "observe.status",
@@ -40,8 +40,10 @@
  * parse error, -32600 invalid request, -32601 unknown method, -32602 invalid parameters, -32000 the command failed,
  * -32001 unauthorized (no or a wrong control.hello), -32003 forbidden (an agent without act access).
  *
- * Agent safety (D40). Agents are observe-only by default: they may call only entries whose effects are observe;
- * an operator client grants act for the session (control.grant), or the application does (grant_agents()). Every
+ * Agent safety (D40, D67). Agents are observe-only by default: they may call only entries whose effects are observe;
+ * an operator client grants act for the session (control.grant), or the application does (grant_agents()), or the
+ * grant is remembered for the application (AgentGrant: never stimulation; the policy and the consent switch first).
+ * Entries with EffectConsent (what agents may do) are an operator's only, whatever the grant. Every
  * successful call that changes something, from any client, is reported to the application
  * (set_change_listener()), which writes it into its event log and, while recording, into the recording. This is a
  * safety mode against mistakes of agents, not a security boundary: any program of the same user can read the token
@@ -55,6 +57,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "agent_grant.h"
 #include "command_registry.h"
 #include "engine_error.h"
 #include "engine_global.h"
@@ -170,7 +173,9 @@ public:
         std::string address{"127.0.0.1"}; /**< Address to listen on; loopback by design. */
         std::uint16_t port = 0;           /**< Port; 0 lets the system choose one. */
         std::string token{};              /**< Token clients present; empty for a random one (random_token()). */
-        bool agents_may_act = false;      /**< Whether agents may act from the start. */
+        bool agents_may_act = false;      /**< Whether the operator granted agents to act in this session from the start (e.g. --grant-agents). */
+        bool refused = false;             /**< Whether the administrator's policy or the consent switch refuses agents (read_agent_grant()). @since 3.0.0 */
+        bool remembered = false;          /**< Whether the grant of the application is remembered (read_agent_grant()). @since 3.0.0 */
     };
 
     /** Called after a successful call that changes something; on the client's thread. */
@@ -230,15 +235,30 @@ public:
 
     //=========================================================================================================
     /**
-     * Lets agents act in this session, or makes them observe-only again; what an operator's control.grant and
-     * control.revoke do. Applies to connected and future agents.
+     * Lets agents act in this session, or makes them observe-only again (also with a remembered grant); with
+     * @p always the grant is remembered for the application, or forgotten. What an operator's control.grant and
+     * control.revoke ({"always": true}) do. Applies to connected and future agents. Refused by the policy or the
+     * consent switch, nothing is granted.
      *
-     * @param[in] act   Whether agents may call commands that change something.
+     * @param[in] act       Whether agents may call commands that change something.
+     * @param[in] always    Whether the grant is remembered (act) or forgotten (not act) as well; the application stores
+     *                      it (set_remember_listener()).
      */
-    void grant_agents(bool act);
+    void grant_agents(bool act, bool always = false);
 
-    /** @return Whether agents may act. */
+    /** @return Whether agents may act (the remembered or the session grant). */
     [[nodiscard]] bool agents_may_act() const noexcept;
+
+    /** @return The grant: refused, remembered, the session's decision, the level and what it allows. @since 3.0.0 */
+    [[nodiscard]] AgentGrant agent_grant() const;
+
+    /**
+     * @param[in] listener  Called when the operator remembers the grant (true) or forgets it (false), to store it
+     *                      (write_remembered_grant()); null for none.
+     *
+     * @since 3.0.0
+     */
+    void set_remember_listener(std::function<void(bool always)> listener);
 
     /** @return The connected clients that have said hello. */
     [[nodiscard]] std::vector<ControlClientInfo> clients() const;

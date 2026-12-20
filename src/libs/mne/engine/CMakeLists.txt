@@ -18,6 +18,7 @@ set(SOURCES
   engine_error.cpp
   execution_event.cpp
   graph_executor.cpp
+  agent_grant.cpp
   mcp_clients.cpp
   model_store_commands.cpp
   node.cpp
@@ -74,6 +75,7 @@ set(HEADERS
   engine_global.h
   execution_event.h
   graph_executor.h
+  agent_grant.h
   mcp_clients.h
   model_store_commands.h
   node.h

@@ -520,13 +520,14 @@ std::string_view mne::to_string(CommandKind kind) noexcept
 
 std::vector<std::string> mne::effect_names(std::uint32_t effects)
 {
-    constexpr std::array<std::pair<CommandEffect, const char*>, 7> kNames{{{EffectObserve, "observe"},
+    constexpr std::array<std::pair<CommandEffect, const char*>, 8> kNames{{{EffectObserve, "observe"},
                                                                            {EffectConfigure, "configure"},
                                                                            {EffectAcquire, "acquire"},
                                                                            {EffectRecord, "record"},
                                                                            {EffectStimulate, "stimulate"},
                                                                            {EffectWriteFile, "write_file"},
-                                                                           {EffectNetwork, "network"}}};
+                                                                           {EffectNetwork, "network"},
+                                                                           {EffectConsent, "consent"}}};
     std::vector<std::string> names;
     names.reserve(kNames.size());
     for (const auto& [effect, name] : kNames) {

@@ -95,7 +95,7 @@ APPLICATIONS = {
 KIND_TEXT = {"job": "job", "status": "query", "parameter": "setting", "command": "command", "instant": "command",
              "dialog": "dialog", "interactive": "interactive"}
 EFFECT_TEXT = {"write_file": "writes files", "network": "network", "acquire": "acquires", "record": "records",
-               "stimulate": "stimulates", "configure": "configures"}
+               "stimulate": "stimulates", "configure": "configures", "consent": "operator only"}
 
 
 def text(value: str) -> str:

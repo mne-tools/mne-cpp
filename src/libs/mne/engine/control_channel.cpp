@@ -253,8 +253,10 @@ struct ControlServer::Impl
     Impl(CommandRegistry& commands, Options settings)
     : registry(commands)
     , options(std::move(settings))
-    , agentsMayAct(options.agents_may_act)
     {
+        grant.refused = options.refused;
+        grant.remembered = options.remembered;
+        grant.session = options.agents_may_act ? SessionGrant::Granted : SessionGrant::None;
     }
 
     CommandRegistry& registry;
@@ -262,7 +264,9 @@ struct ControlServer::Impl
     TCPServer listener;
     std::thread acceptor;
     std::atomic<bool> stopping{false};
-    std::atomic<bool> agentsMayAct{false};
+    mutable std::mutex grantMutex; /**< The grant. */
+    AgentGrant grant;
+    std::function<void(bool always)> rememberListener;
     std::uint64_t registrySubscription = 0;
 
     mutable std::mutex mutex; /**< Connections, client infos, topics, listeners. */
@@ -278,7 +282,8 @@ struct ControlServer::Impl
     std::optional<JSONObject> invoke(Connection& connection, const ControlClientInfo& client, const JSONValue& id, bool notification,
                                      std::string_view method, const JSONObject& params);
     std::size_t publish(std::string_view topic, const JSONObject& params);
-    void set_access(bool act, const ControlClientInfo& by);
+    [[nodiscard]] AgentGrant current_grant() const;
+    std::optional<CommandError> set_access(bool act, bool always, const ControlClientInfo& by);
     void report(const ControlChange& change);
 };
 
@@ -392,7 +397,7 @@ std::optional<JSONObject> ControlServer::Impl::handle(Connection& connection, st
         }
         client = connection.info;
     }
-    client.may_act = client.kind == ControlClientKind::Operator || agentsMayAct.load();
+    client.may_act = client.kind == ControlClientKind::Operator || current_grant().may_act();
     JSONValue result;
     if (method == "control.registry") {
         result = registry.to_json();
@@ -413,7 +418,7 @@ std::optional<JSONObject> ControlServer::Impl::handle(Connection& connection, st
         for (const auto& other : connections) {
             if (other->hello) {
                 ControlClientInfo info = other->info;
-                info.may_act = info.kind == ControlClientKind::Operator || agentsMayAct.load();
+                info.may_act = info.kind == ControlClientKind::Operator || current_grant().may_act();
                 list.append(info.to_json());
             }
         }
@@ -422,8 +427,10 @@ std::optional<JSONObject> ControlServer::Impl::handle(Connection& connection, st
         if (client.kind != ControlClientKind::Operator) {
             return error_message(id, {"forbidden", "only an operator may grant or revoke access", "ask the operator at the acquisition computer"});
         }
-        set_access(method == "control.grant", client);
-        result = JSONObject{{"agents_may_act", agentsMayAct.load()}};
+        if (std::optional<CommandError> refused = set_access(method == "control.grant", params["always"].to_bool(false), client)) {
+            return error_message(id, *refused);
+        }
+        result = current_grant().to_json();
     } else {
         return invoke(connection, client, id, notification, method, params);
     }
@@ -451,7 +458,7 @@ JSONObject ControlServer::Impl::hello(Connection& connection, const JSONValue& i
         }
         connection.info.name = client["name"].to_std_string();
         connection.info.kind = client["kind"].to_string() == "operator" ? ControlClientKind::Operator : ControlClientKind::Agent;
-        connection.info.may_act = connection.info.kind == ControlClientKind::Operator || agentsMayAct.load();
+        connection.info.may_act = connection.info.kind == ControlClientKind::Operator || current_grant().may_act();
         connection.hello = true;
         info = connection.info;
         notify = clientListener;
@@ -459,7 +466,8 @@ JSONObject ControlServer::Impl::hello(Connection& connection, const JSONValue& i
     if (notify) {
         notify(info, true);
     }
-    JSONObject server{{"application", options.application}, {"version", options.version}, {"agents_may_act", agentsMayAct.load()}};
+    const AgentGrant now = current_grant();
+    JSONObject server{{"application", options.application}, {"version", options.version}, {"agents_may_act", now.may_act()}, {"grant", now.to_json()}};
     return result_message(id, JSONObject{{"protocol", kProtocol}, {"client", info.to_json()}, {"server", server}});
 }
 
@@ -480,8 +488,20 @@ std::optional<JSONObject> ControlServer::Impl::invoke(Connection& /*connection*/
     const bool reads = entry->kind == CommandKind::Parameter && !params.contains("value");
     const std::uint32_t effects = reads ? std::uint32_t{EffectObserve} : entry->effects;
     const bool changes = (effects & ~std::uint32_t{EffectObserve}) != 0;
-    if (changes && !client.may_act) {
-        return error_message(id, {"forbidden", std::format("'{}' {}, and agents may only observe until they may act", method, what_it_does(effects)), "the person at the application lets agents act in this session (control.grant, or Allow Agents to Act in its window)"});
+    if (changes && client.kind == ControlClientKind::Agent) {
+        const AgentGrant now = current_grant();
+        if ((effects & EffectConsent) != 0U) {
+            return error_message(id, {"forbidden", std::format("'{}' changes what agents may do, which only the person at the application may", method), "ask the person at the application; an agent can never grant, revoke or remember its own rights"});
+        }
+        if (!now.allows(effects)) {
+            if (now.level() == AgentGrantLevel::Refused) {
+                return error_message(id, {"forbidden", std::format("'{}' {}, and agents may not act here: the administrator's policy or the consent switch refuses them", method, what_it_does(effects)), "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"});
+            }
+            if (now.may_act()) {
+                return error_message(id, {"forbidden", std::format("'{}' {}, which the remembered grant never covers", method, what_it_does(effects)), "the person at the application grants agents to act in this session (control.grant, or Allow Agents to Act in its window)"});
+            }
+            return error_message(id, {"forbidden", std::format("'{}' {}, and agents may only observe until they may act", method, what_it_does(effects)), "the person at the application lets agents act in this session (control.grant, or Allow Agents to Act in its window)"});
+        }
     }
     const CommandOutcome outcome = registry.invoke(method, params);
     if (!outcome) {
@@ -515,11 +535,41 @@ std::size_t ControlServer::Impl::publish(std::string_view topic, const JSONObjec
 
 //=============================================================================================================
 
-void ControlServer::Impl::set_access(bool act, const ControlClientInfo& by)
+AgentGrant ControlServer::Impl::current_grant() const
 {
-    agentsMayAct.store(act);
-    publish("control.access", JSONObject{{"agents_may_act", act}, {"by", by.to_json()}});
-    report(ControlChange{.client = by, .method = act ? "control.grant" : "control.revoke", .params = {}, .result = JSONObject{{"agents_may_act", act}}, .effects = EffectConfigure});
+    const std::lock_guard lock(grantMutex);
+    return grant;
+}
+
+//=============================================================================================================
+
+std::optional<CommandError> ControlServer::Impl::set_access(bool act, bool always, const ControlClientInfo& by)
+{
+    AgentGrant now;
+    std::function<void(bool)> remember;
+    {
+        const std::lock_guard lock(grantMutex);
+        if (act && grant.refused) {
+            return CommandError{"refused", "the administrator's policy or the consent switch refuses agents in MNE-CPP, so nothing grants them",
+                                "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"};
+        }
+        grant.session = act ? SessionGrant::Granted : SessionGrant::Revoked;
+        if (always) {
+            grant.remembered = act;
+        }
+        now = grant;
+        if (always) {
+            remember = rememberListener;
+        }
+    }
+    if (remember) {
+        remember(act);
+    }
+    JSONObject access = now.to_json();
+    access.insert("by", by.to_json());
+    publish("control.access", access);
+    report(ControlChange{.client = by, .method = act ? "control.grant" : "control.revoke", .params = JSONObject{{"always", always}}, .result = now.to_json(), .effects = EffectConfigure | EffectConsent});
+    return std::nullopt;
 }
 
 //=============================================================================================================
@@ -642,16 +692,31 @@ void ControlServer::set_client_listener(ClientListener listener)
 
 //=============================================================================================================
 
-void ControlServer::grant_agents(bool act)
+void ControlServer::grant_agents(bool act, bool always)
 {
-    m_impl->set_access(act, ControlClientInfo{.id = 0, .name = m_impl->options.application, .kind = ControlClientKind::Operator, .may_act = true});
+    static_cast<void>(m_impl->set_access(act, always, ControlClientInfo{.id = 0, .name = m_impl->options.application, .kind = ControlClientKind::Operator, .may_act = true}));
+}
+
+//=============================================================================================================
+
+AgentGrant ControlServer::agent_grant() const
+{
+    return m_impl->current_grant();
+}
+
+//=============================================================================================================
+
+void ControlServer::set_remember_listener(std::function<void(bool always)> listener)
+{
+    const std::lock_guard lock(m_impl->grantMutex);
+    m_impl->rememberListener = std::move(listener);
 }
 
 //=============================================================================================================
 
 bool ControlServer::agents_may_act() const noexcept
 {
-    return m_impl->agentsMayAct.load();
+    return m_impl->current_grant().may_act();
 }
 
 //=============================================================================================================
@@ -664,7 +729,7 @@ std::vector<ControlClientInfo> ControlServer::clients() const
     for (const auto& connection : m_impl->connections) {
         if (connection->hello) {
             ControlClientInfo info = connection->info;
-            info.may_act = info.kind == ControlClientKind::Operator || m_impl->agentsMayAct.load();
+            info.may_act = info.kind == ControlClientKind::Operator || m_impl->current_grant().may_act();
             list.push_back(std::move(info));
         }
     }

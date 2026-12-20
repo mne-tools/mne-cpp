@@ -20,11 +20,13 @@
 #include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
 #include <mne/engine/nodes/display_output.h>
 #include <mne/engine/shared_display_memory.h>
+#include <mne/engine/user_settings.h>
 #include <mne/network/tcp_socket.h>
 #include <mne/base/temporary_directory.h>
 
@@ -154,6 +156,22 @@ void fill(CommandRegistry& registry)
         return JSONValue(JSONObject{{"value", value->load()}});
     };
     MNE_VERIFY(registry.add(std::move(gain)));
+
+    CommandEntry stimulate;
+    stimulate.id = "test.stimulate";
+    stimulate.effects = EffectStimulate;
+    stimulate.handler = [](const JSONObject&) -> CommandOutcome {
+        return JSONValue(JSONObject{{"stimulated", true}});
+    };
+    MNE_VERIFY(registry.add(std::move(stimulate)));
+
+    CommandEntry consent;
+    consent.id = "test.grant";
+    consent.effects = EffectConfigure | EffectConsent;
+    consent.handler = [](const JSONObject&) -> CommandOutcome {
+        return JSONValue(JSONObject{{"granted", true}});
+    };
+    MNE_VERIFY(registry.add(std::move(consent)));
 }
 
 /** Sends one raw line and reads one reply line. */
@@ -196,6 +214,8 @@ public:
     void refusesWrongTokensAndBadRequests();
     void callsTheRegistry();
     void keepsAgentsObservingUntilTheOperatorGrants();
+    void ordersAndRemembersTheGrant();
+    void keepsTheRememberedGrantWithinItsLimits();
     void notifiesSubscribers();
     void reportsClientsAndStops();
     void writesFindsAndRemovesInstanceFiles();
@@ -567,6 +587,120 @@ void TestEngineControlChannel::sharesDisplayRingsWithAnotherProcess()
 }
 
 //=============================================================================================================
+
+void TestEngineControlChannel::ordersAndRemembersTheGrant()
+{
+    // Precedence (D67): the policy and the consent switch refuse; then a revocation for this session, the session
+    // grant, the remembered grant
+    const std::uint32_t configure = EffectConfigure;
+    const std::uint32_t stimulate = EffectStimulate;
+    AgentGrant grant;
+    MNE_COMPARE(grant.level(), AgentGrantLevel::Observe);
+    MNE_VERIFY(grant.allows(EffectObserve) && !grant.allows(configure));
+    grant.remembered = true;
+    MNE_COMPARE(grant.level(), AgentGrantLevel::Remembered);
+    MNE_VERIFY(grant.allows(configure | EffectRecord | EffectAcquire | EffectWriteFile) && !grant.allows(stimulate) && !grant.allows(configure | stimulate));
+    grant.session = SessionGrant::Granted;
+    MNE_COMPARE(grant.level(), AgentGrantLevel::Session);
+    MNE_VERIFY(grant.allows(stimulate));
+    MNE_VERIFY(!grant.allows(EffectConfigure | EffectConsent)); // never an agent's
+    grant.session = SessionGrant::Revoked;
+    MNE_COMPARE(grant.level(), AgentGrantLevel::Observe);
+    grant.session = SessionGrant::Granted;
+    grant.refused = true;
+    MNE_COMPARE(grant.level(), AgentGrantLevel::Refused);
+    MNE_VERIFY(!grant.may_act() && !grant.allows(configure) && grant.allows(EffectObserve));
+    MNE_COMPARE(grant.to_json()["level"].to_std_string(), std::string("refused"));
+
+    // Remembered per application in settings.json, beside the other settings; the policy and the switch win over it
+    const TemporaryDirectory dir("test_engine_control_channel");
+    MNE_VERIFY(dir.is_valid());
+    const std::filesystem::path settings = dir.path() / "settings.json";
+    const std::filesystem::path policy = dir.path() / "policy.json";
+    MNE_VERIFY(write_setting(settings, "updates", "check_at_startup", JSONValue(false)).has_value());
+    MNE_VERIFY(!read_remembered_grant(settings, "mne_browse"));
+    MNE_VERIFY(write_remembered_grant(settings, "mne_browse", true).has_value());
+    MNE_VERIFY(write_remembered_grant(settings, "mne_scan", true).has_value());
+    MNE_VERIFY(read_remembered_grant(settings, "mne_browse") && read_remembered_grant(settings, "mne_scan") && !read_remembered_grant(settings, "mne_analyze"));
+    MNE_COMPARE(read_setting(settings, "agents", "act").value_or(JSONValue())["mne_browse"].to_bool(), true);
+    MNE_COMPARE(read_setting(settings, "updates", "check_at_startup").value_or(JSONValue(true)).to_bool(), false);
+    MNE_VERIFY(write_remembered_grant(settings, "mne_scan", false).has_value());
+    MNE_VERIFY(!read_remembered_grant(settings, "mne_scan") && read_remembered_grant(settings, "mne_browse"));
+    const std::vector<std::filesystem::path> none;
+    const std::vector<std::filesystem::path> policies{policy};
+    AgentGrant started = read_agent_grant(settings, none, "mne_browse");
+    MNE_VERIFY(started.remembered && !started.refused && started.level() == AgentGrantLevel::Remembered);
+    MNE_VERIFY(write_setting(settings, "agents", "allowed", JSONValue(false)).has_value());
+    started = read_agent_grant(settings, none, "mne_browse");
+    MNE_COMPARE(started.level(), AgentGrantLevel::Refused);
+    MNE_VERIFY(write_setting(settings, "agents", "allowed", JSONValue(true)).has_value());
+    MNE_VERIFY(write_setting(policy, "agents", "allowed", JSONValue(false)).has_value());
+    MNE_COMPARE(read_agent_grant(settings, policies, "mne_browse").level(), AgentGrantLevel::Refused);
+}
+
+//=============================================================================================================
+
+void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
+{
+    CommandRegistry registry;
+    fill(registry);
+    ControlServer::Options options;
+    options.remembered = true;
+    auto server = ControlServer::start(registry, options);
+    MNE_VERIFY(server);
+    std::mutex mutex;
+    std::vector<bool> remembered;
+    (*server)->set_remember_listener([&](bool always) {
+        const std::lock_guard lock(mutex);
+        remembered.push_back(always);
+    });
+    auto agent = ControlClient::connect("127.0.0.1", (*server)->port(), (*server)->token(), "assistant", ControlClientKind::Agent);
+    auto operatorClient = ControlClient::connect("127.0.0.1", (*server)->port(), (*server)->token(), "window", ControlClientKind::Operator);
+    MNE_VERIFY(agent && operatorClient);
+
+    // A new instance with a remembered grant: agents act at once, but never stimulate nor change what they may do
+    MNE_VERIFY((*server)->agents_may_act());
+    MNE_VERIFY((*agent)->call("test.set"));
+    const CommandOutcome stimulation = (*agent)->call("test.stimulate");
+    MNE_VERIFY(!stimulation && stimulation.error().code == "forbidden" && stimulation.error().message.contains("remembered grant never covers"));
+    const CommandOutcome consent = (*agent)->call("test.grant");
+    MNE_VERIFY(!consent && consent.error().code == "forbidden" && !consent.error().hint.empty());
+    MNE_COMPARE((*agent)->call("control.grant", JSONObject{{"always", true}}).error().code, std::string("forbidden"));
+    MNE_VERIFY((*operatorClient)->call("test.grant")); // the operator may
+
+    // The operator's grant for this session covers stimulation; revoked for this session, even the remembered grant
+    // is suspended; revoked always, it is forgotten
+    MNE_VERIFY((*operatorClient)->call("control.grant"));
+    MNE_VERIFY((*agent)->call("test.stimulate"));
+    MNE_VERIFY((*operatorClient)->call("control.revoke"));
+    MNE_COMPARE((*agent)->call("test.set").error().code, std::string("forbidden"));
+    MNE_VERIFY((*server)->agent_grant().remembered);
+    const CommandOutcome forgotten = (*operatorClient)->call("control.revoke", JSONObject{{"always", true}});
+    MNE_VERIFY(forgotten && !(*forgotten)["remembered"].to_bool(true) && (*forgotten)["level"].to_std_string() == "observe");
+    MNE_VERIFY((*operatorClient)->call("control.grant", JSONObject{{"always", true}}));
+    MNE_VERIFY((*server)->agent_grant().remembered && (*server)->agent_grant().level() == AgentGrantLevel::Session);
+    {
+        const std::lock_guard lock(mutex);
+        MNE_COMPARE(remembered, (std::vector<bool>{false, true}));
+    }
+
+    // Refused by the policy or the switch, nothing grants agents, not even the operator
+    ControlServer::Options refusedOptions;
+    refusedOptions.refused = true;
+    refusedOptions.remembered = true;
+    auto refusing = ControlServer::start(registry, refusedOptions);
+    MNE_VERIFY(refusing);
+    auto agent2 = ControlClient::connect("127.0.0.1", (*refusing)->port(), (*refusing)->token(), "assistant", ControlClientKind::Agent);
+    auto operator2 = ControlClient::connect("127.0.0.1", (*refusing)->port(), (*refusing)->token(), "window", ControlClientKind::Operator);
+    MNE_VERIFY(agent2 && operator2);
+    MNE_VERIFY(!(*refusing)->agents_may_act());
+    const CommandOutcome refusedSet = (*agent2)->call("test.set");
+    MNE_VERIFY(!refusedSet && refusedSet.error().message.contains("policy or the consent switch"));
+    MNE_COMPARE((*operator2)->call("control.grant").error().code, std::string("refused"));
+    MNE_VERIFY((*agent2)->call("test.echo", JSONObject{{"text", "look"}})); // observing stays
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
@@ -576,5 +710,5 @@ int main(int argc, char* argv[])
         return ring_reader(argv[2], argv[3]);
     }
     using MneTestSuite = TestEngineControlChannel;
-    return mne::test::run<TestEngineControlChannel>("TestEngineControlChannel", {MNE_TEST(refusesWrongTokensAndBadRequests), MNE_TEST(callsTheRegistry), MNE_TEST(keepsAgentsObservingUntilTheOperatorGrants), MNE_TEST(notifiesSubscribers), MNE_TEST(reportsClientsAndStops), MNE_TEST(writesFindsAndRemovesInstanceFiles), MNE_TEST(sharesDisplayRingsWithAnotherProcess)}, argc, argv);
+    return mne::test::run<TestEngineControlChannel>("TestEngineControlChannel", {MNE_TEST(refusesWrongTokensAndBadRequests), MNE_TEST(callsTheRegistry), MNE_TEST(keepsAgentsObservingUntilTheOperatorGrants), MNE_TEST(ordersAndRemembersTheGrant), MNE_TEST(keepsTheRememberedGrantWithinItsLimits), MNE_TEST(notifiesSubscribers), MNE_TEST(reportsClientsAndStops), MNE_TEST(writesFindsAndRemovesInstanceFiles), MNE_TEST(sharesDisplayRingsWithAnotherProcess)}, argc, argv);
 }

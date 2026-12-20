@@ -195,13 +195,14 @@ Known known_entries(const MCPInstanceHub& hub)
 /** @return The bits of CommandEffect of a registry entry's "effects" names. */
 std::uint32_t effects_of(const JSONObject& entry)
 {
-    static constexpr std::array<std::pair<std::string_view, std::uint32_t>, 7> kNames{{{"observe", EffectObserve},
+    static constexpr std::array<std::pair<std::string_view, std::uint32_t>, 8> kNames{{{"observe", EffectObserve},
                                                                                        {"configure", EffectConfigure},
                                                                                        {"acquire", EffectAcquire},
                                                                                        {"record", EffectRecord},
                                                                                        {"stimulate", EffectStimulate},
                                                                                        {"write_file", EffectWriteFile},
-                                                                                       {"network", EffectNetwork}}};
+                                                                                       {"network", EffectNetwork},
+                                                                                       {"consent", EffectConsent}}};
     std::uint32_t effects = 0;
     for (const std::string& name : entry["effects"].to_array().to_string_list()) {
         for (const auto& [known, bit] : kNames) {

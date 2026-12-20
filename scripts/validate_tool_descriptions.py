@@ -49,7 +49,7 @@ from typing import Any, Dict, List, Optional
 
 SCHEMA_ID = "mne-cpp.tool-description/1"
 JSON_SCHEMA_2020 = "https://json-schema.org/draft/2020-12/schema"
-EFFECTS = {"observe", "configure", "acquire", "record", "stimulate", "write_file", "network"}
+EFFECTS = {"observe", "configure", "acquire", "record", "stimulate", "write_file", "network", "consent"}
 TYPES = {"object", "array", "string", "number", "integer", "boolean", "null"}
 PATH_ROLES = {"input", "output", "unknown"}
 FIELDS: Dict[str, type] = {
