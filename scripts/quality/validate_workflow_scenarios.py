@@ -251,6 +251,10 @@ def check_user_window(scenario: Dict[str, Any], registry: Optional[Dict[str, Any
     if scenario.get("session") != "user-window":
         if "consent" in scenario:
             problems.append("consent belongs to a user-window journey (\"session\": \"user-window\")")
+        # The runner is the operator of a user's window and of the MNE Scan service it starts itself
+        for step in scenario["steps"]:
+            if step.get("as") == "operator" and scenario["application"]["name"] != "mne_scan":
+                problems.append(f"step '{step['id']}': only a user-window journey or the MNE Scan service has an operator to run it (\"as\": \"operator\")")
         return problems
     if "consent" not in scenario:
         problems.append("a user-window journey needs its consent phase (consent)")

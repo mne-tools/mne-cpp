@@ -261,6 +261,34 @@ class TestUserWindow(unittest.TestCase):
         self.assertEqual(len(runner.check_ui({"badge": "", "dialog": ""}, inspected)), 2)
         self.assertEqual(runner.check_ui({"badge": "", "dialog": ""}, {"tiles": [], "control": {"badge": ""}, "dialog": None}), [])
 
+    def test_ui_banners(self) -> None:
+        inspected = {"tiles": [], "banners": [{"id": "stimulation", "title": "Stimulation running"}, {"id": "agent_recording", "title": "Recording by agent"}]}
+        self.assertEqual(runner.check_ui({"banners": ["Stimulation running", "Recording by agent"]}, inspected), [])
+        self.assertEqual(len(runner.check_ui({"banners": ["Recording by agent"]}, inspected)), 1)
+        self.assertEqual(runner.check_ui({"banners": []}, {"tiles": []}), [])
+
+    def test_a_step_runs_as_the_operator(self) -> None:
+        """A step "as": "operator" runs over the operator's client, not through the agent's mne_mcp."""
+
+        class Operator:
+            def __init__(self) -> None:
+                self.calls: list = []
+
+            def call(self, method: str, params: object = None) -> dict:
+                self.calls.append((method, params))
+                return {"result": {"state": "confirmed"}}
+
+        with tempfile.TemporaryDirectory() as folder:
+            session = WindowSession(Path(folder), {})
+            run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))
+            step = {"id": "confirm", "goal": "The operator confirms", "command": "stimulation.confirm", "as": "operator", "params": {"max_rate_hz": 10},
+                    "unchanged_view": "the fake window draws nothing", "expect": [{"kind": "value", "pointer": "/state", "equals": "confirmed"}]}
+            self.assertIn("only a user-window journey has", run.run_step(step).failures[0])
+            run.operator = Operator()  # type: ignore[assignment]
+            self.assertEqual(run.run_step(step).failures, [])
+            self.assertEqual(run.operator.calls, [("stimulation.confirm", {"max_rate_hz": 10})])  # type: ignore[union-attr]
+            self.assertFalse(any(call[1] == "stimulation.confirm" for call in session.calls))
+
     def test_a_step_that_changes_nothing_visible_fails(self) -> None:
         runner.VISIBLE_WAIT_S = 0.6
         with tempfile.TemporaryDirectory() as folder:

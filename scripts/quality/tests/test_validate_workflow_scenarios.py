@@ -279,6 +279,9 @@ class TestScenarios(unittest.TestCase):
         headless = copy.deepcopy(SCENARIO)
         headless["consent"] = {"observe": [{"command": "analyze.status"}], "refused": {"command": "analyze.file.open", "says": "changes"}}
         self.assertIn("consent belongs to a user-window journey", self.run_validator(headless)[1])
+        operated = copy.deepcopy(SCENARIO)
+        operated["steps"][0]["as"] = "operator"
+        self.assertIn("only a user-window journey or the MNE Scan service has an operator", self.run_validator(operated)[1])
 
     def test_id_follows_the_file(self) -> None:
         code, output = self.run_validator(SCENARIO, name="other")

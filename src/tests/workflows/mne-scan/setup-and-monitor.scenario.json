@@ -93,6 +93,56 @@
       ]
     },
     {
+      "id": "impedance-protocol",
+      "goal": "Ask the operator to let the test current of an impedance check through the amplifier's electrodes",
+      "command": "stimulation.propose",
+      "params": {
+        "name": "impedance check",
+        "target": "eeg",
+        "rate_hz": 1,
+        "duration_s": 1,
+        "intensity": 0.01,
+        "unit": "mA"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "proposed"
+        },
+        {
+          "kind": "error",
+          "command": "device.impedances",
+          "params": {
+            "name": "eeg"
+          },
+          "code": "no_protocol",
+          "hint_contains": "stimulation.propose",
+          "ignore": [
+            "/last_event"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "impedance-confirmed",
+      "goal": "The operator confirms the impedance check with its limits",
+      "command": "stimulation.confirm",
+      "as": "operator",
+      "params": {
+        "max_rate_hz": 1,
+        "max_duration_s": 1,
+        "max_intensity": 0.01
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/state",
+          "equals": "confirmed"
+        }
+      ]
+    },
+    {
       "id": "impedances",
       "goal": "Measure the electrode impedances of the amplifier",
       "command": "device.impedances",

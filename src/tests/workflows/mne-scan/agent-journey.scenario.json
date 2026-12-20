@@ -1,0 +1,619 @@
+{
+ "$schema": "../scenario.schema.json",
+ "schema": "mne-cpp.workflow-scenario/1",
+ "id": "mne-scan/agent-journey",
+ "title": "An agent records and stimulates in MNE Scan within the operator's rules (D67)",
+ "description": "MNE Scan's acquisition service as a user starts it, with its window drawn and the operator's recording folder (--output). The agent first only observes and is refused a change; the operator grants. The agent then sets up the default setup, acquires from its simulated amplifier and records into the operator's folder, is refused writing outside it and over a file, reads the disk check, and the window shows the banner Recording by agent. Stimulation is refused without a confirmed protocol; the agent proposes one, the operator confirms it with limits, a run above them is refused and one within them runs until the operator stops it with the emergency stop. Every step is checked through ui.inspect and photographed.",
+ "session": "user-window",
+ "application": {
+  "name": "mne_scan",
+  "theme": "light",
+  "size": [
+   1440,
+   900
+  ]
+ },
+ "data": {
+  "files": {
+   "setup": "resources/mne_scan/setups/scan_default.mna"
+  }
+ },
+ "consent": {
+  "observe": [
+   {
+    "command": "scan.status",
+    "expect": [
+     {
+      "kind": "value",
+      "pointer": "/state",
+      "equals": "idle"
+     }
+    ]
+   },
+   {
+    "command": "recording.disk",
+    "expect": [
+     {
+      "kind": "value",
+      "pointer": "/may_record",
+      "equals": false
+     },
+     {
+      "kind": "value",
+      "pointer": "/why_not",
+      "contains": "observe"
+     }
+    ]
+   },
+   {
+    "command": "stimulation.status",
+    "expect": [
+     {
+      "kind": "value",
+      "pointer": "/state",
+      "equals": "none"
+     }
+    ]
+   }
+  ],
+  "refused": {
+   "command": "setup.load",
+   "params": {
+    "file": "${data:setup}"
+   },
+   "says": "changes the session"
+  }
+ },
+ "steps": [
+  {
+   "id": "load",
+   "goal": "Set up the default acquisition: a simulated 32-channel EEG amplifier, a live view and a recorder",
+   "command": "setup.load",
+   "params": {
+    "file": "${data:setup}"
+   },
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/setup",
+     "equals": "default"
+    },
+    {
+     "kind": "value",
+     "pointer": "/sources/0",
+     "equals": "source"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "goal": "Acquire from the simulated amplifier",
+   "command": "scan.start",
+   "budget_s": 60,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "running"
+    },
+    {
+     "kind": "value",
+     "pointer": "/devices/0/uri",
+     "contains": "synthetic://"
+    },
+    {
+     "kind": "ui",
+     "banners": []
+    }
+   ]
+  },
+  {
+   "id": "watch",
+   "goal": "Show the live EEG of the Record step in the window",
+   "command": "ui.invoke",
+   "params": {
+    "command": "step.record"
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/step",
+     "equals": "record"
+    },
+    {
+     "kind": "ui",
+     "step": "record",
+     "tiles_visible": [
+      "raw"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "disk",
+   "goal": "See the operator's recording folder and whether the disk holds ten minutes of this recording",
+   "command": "recording.disk",
+   "params": {
+    "duration_s": 600
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/may_record",
+     "equals": true
+    },
+    {
+     "kind": "value",
+     "pointer": "/fits",
+     "equals": true
+    },
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "ok"
+    },
+    {
+     "kind": "value",
+     "pointer": "/rate_bytes_per_s",
+     "min": 128000
+    },
+    {
+     "kind": "value",
+     "pointer": "/folder",
+     "contains": "mne-scan/agent-journey"
+    },
+    {
+     "kind": "error",
+     "command": "recording.folder.set",
+     "params": {
+      "folder": "/"
+     },
+     "code": "forbidden",
+     "hint_contains": "person",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/agents/disk",
+      "/recording/free_bytes"
+     ]
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "record",
+   "goal": "Record a minute of the amplifier into the operator's folder",
+   "command": "recording.start",
+   "params": {
+    "file": "agent_raw.fif",
+    "duration_s": 60
+   },
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "recording"
+    },
+    {
+     "kind": "value",
+     "pointer": "/file",
+     "contains": "mne-scan/agent-journey/agent_raw.fif"
+    },
+    {
+     "kind": "value",
+     "pointer": "/disk/fits",
+     "equals": true
+    },
+    {
+     "kind": "value",
+     "pointer": "/chosen",
+     "equals": false
+    },
+    {
+     "kind": "ui",
+     "banners": [
+      "Recording by agent"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "agent-recording-banner",
+     "expected_anatomy": "The Record step with the live traces of the 32 simulated EEG channels; above the views, between the tool rail and the dock, the amber banner Recording by agent with the agent's name, agent_raw.fif, the seconds recorded and the disk left, and a red Stop recording button at its right."
+    }
+   ]
+  },
+  {
+   "id": "outside",
+   "goal": "Try to write a second recording outside the operator's folder and over the first one",
+   "command": "recording.status",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "recording"
+    },
+    {
+     "kind": "error",
+     "command": "recording.start",
+     "params": {
+      "file": "../outside_raw.fif",
+      "duration_s": 10
+     },
+     "code": "outside_recording_folder",
+     "hint_contains": "mne-scan/agent-journey",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/recording",
+      "/agents/disk",
+      "/alerts"
+     ]
+    },
+    {
+     "kind": "error",
+     "command": "recording.start",
+     "params": {
+      "file": "agent_raw.fif",
+      "duration_s": 10
+     },
+     "code": "file_exists",
+     "hint_contains": "another name",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/recording",
+      "/agents/disk",
+      "/alerts"
+     ]
+    },
+    {
+     "kind": "ui",
+     "banners": [
+      "Recording by agent"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no-protocol",
+   "goal": "Try to stimulate before the operator has confirmed any protocol",
+   "command": "stimulation.status",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "none"
+    },
+    {
+     "kind": "error",
+     "command": "stimulation.start",
+     "params": {
+      "rate_hz": 5,
+      "duration_s": 3,
+      "intensity": 1.5
+     },
+     "code": "no_protocol",
+     "hint_contains": "stimulation.propose",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/recording",
+      "/agents/disk",
+      "/alerts"
+     ]
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "propose",
+   "goal": "Ask the operator for a 5 Hz train of 1.5 mA pulses for 3 seconds on the simulated stimulator",
+   "command": "stimulation.propose",
+   "params": {
+    "name": "5 Hz train",
+    "target": "simulated",
+    "rate_hz": 5,
+    "duration_s": 3,
+    "intensity": 1.5,
+    "unit": "mA",
+    "description": "A short train to test the closed loop."
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "proposed"
+    },
+    {
+     "kind": "value",
+     "pointer": "/protocol/stimuli",
+     "equals": 15
+    },
+    {
+     "kind": "ui",
+     "dialog": "stimulation",
+     "banners": [
+      "Stimulation protocol waiting for you",
+      "Recording by agent"
+     ]
+    },
+    {
+     "kind": "error",
+     "command": "ui.invoke",
+     "params": {
+      "command": "dialog.confirm.stimulation"
+     },
+     "code": "forbidden",
+     "hint_contains": "person",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/recording",
+      "/agents/disk",
+      "/alerts"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "stimulation-protocol-dialog",
+     "expected_anatomy": "The dialog Run the stimulation protocol of the agent over the Record step: protocol 5 Hz train on simulated, train 5 Hz for 3 s with 15 stimuli, 1.5 mA in 0.2 ms pulses, the operator's limits whole, the acknowledgement to tick and the buttons Set limits, Decline and Confirm with these limits; above it the banners of the waiting protocol and of the agent's recording."
+    }
+   ]
+  },
+  {
+   "id": "confirm",
+   "goal": "The operator confirms the train with limits of 10 Hz, 4 seconds in total and 2 mA",
+   "command": "stimulation.confirm",
+   "as": "operator",
+   "params": {
+    "max_rate_hz": 10,
+    "max_duration_s": 4,
+    "max_intensity": 2
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "confirmed"
+    },
+    {
+     "kind": "value",
+     "pointer": "/limits/max_intensity",
+     "equals": 2
+    },
+    {
+     "kind": "ui",
+     "dialog": "",
+     "banners": [
+      "Recording by agent"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stimulate",
+   "goal": "Run the train within the limits after a stronger one is refused",
+   "command": "stimulation.start",
+   "params": {
+    "rate_hz": 5,
+    "duration_s": 3,
+    "intensity": 1.5
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "running"
+    },
+    {
+     "kind": "value",
+     "pointer": "/run/by/kind",
+     "equals": "agent"
+    },
+    {
+     "kind": "ui",
+     "banners": [
+      "Stimulation running",
+      "Recording by agent"
+     ]
+    },
+    {
+     "kind": "screenshot",
+     "name": "stimulation-emergency-stop",
+     "expected_anatomy": "Two banners above the views, between the tool rail and the dock: the red Stimulation running with the protocol, 5 Hz, 1.5 mA and the stimuli so far, and its red Stop stimulation button; under it the banner Recording by agent with its Stop recording button."
+    }
+   ]
+  },
+  {
+   "id": "stop-stimulation",
+   "goal": "The operator stops the stimulation at once",
+   "command": "stimulation.stop",
+   "as": "operator",
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "confirmed"
+    },
+    {
+     "kind": "value",
+     "pointer": "/used_s",
+     "max": 3
+    },
+    {
+     "kind": "ui",
+     "banners": [
+      "Recording by agent"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stimuli",
+   "goal": "Read the stimuli the train delivered and the limits left",
+   "command": "observe.events",
+   "params": {
+    "kind": "stimulus",
+    "limit": 2
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/index",
+     "equals": 1
+    },
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/intensity",
+     "equals": 1.5
+    },
+    {
+     "kind": "value",
+     "pointer": "/events/1/data/at_s",
+     "equals": 0.2,
+     "abs_tol": 1e-12
+    },
+    {
+     "kind": "error",
+     "command": "stimulation.start",
+     "params": {
+      "rate_hz": 20,
+      "duration_s": 0.5,
+      "intensity": 1.5
+     },
+     "code": "limit_exceeded",
+     "hint_contains": "10 Hz",
+     "ignore": [
+      "/last_event",
+      "/buffers",
+      "/latency",
+      "/run",
+      "/devices",
+      "/recording",
+      "/agents/disk",
+      "/alerts"
+     ]
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "stop-recording",
+   "goal": "Stop the recording and keep its file",
+   "command": "recording.stop",
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "idle"
+    },
+    {
+     "kind": "value",
+     "pointer": "/samples",
+     "min": 1000
+    },
+    {
+     "kind": "value",
+     "pointer": "/logged/0/file",
+     "contains": "mne-scan/agent-journey/agent_raw.fif"
+    },
+    {
+     "kind": "value",
+     "pointer": "/logged/0/sha256",
+     "length": 64
+    },
+    {
+     "kind": "value",
+     "pointer": "/logged/0/bytes",
+     "min": 100000
+    },
+    {
+     "kind": "value",
+     "pointer": "/logged/0/by/kind",
+     "equals": "agent"
+    },
+    {
+     "kind": "ui",
+     "banners": []
+    }
+   ]
+  },
+  {
+   "id": "protocol",
+   "goal": "Read in the session's protocol the files the agent wrote, its screenshots of the window among them, with size and hash",
+   "command": "observe.events",
+   "params": {
+    "kind": "file",
+    "limit": 1
+   },
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/by/kind",
+     "equals": "agent"
+    },
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/state",
+     "equals": "closed"
+    },
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/sha256",
+     "length": 64
+    },
+    {
+     "kind": "value",
+     "pointer": "/events/0/data/bytes",
+     "min": 1000
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  },
+  {
+   "id": "stop",
+   "goal": "Stop the acquisition",
+   "command": "scan.stop",
+   "budget_s": 30,
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/state",
+     "equals": "stopped"
+    },
+    {
+     "kind": "ui"
+    }
+   ]
+  }
+ ]
+}

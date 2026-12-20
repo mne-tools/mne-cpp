@@ -29,8 +29,8 @@ result.
 
 MNE Scan has no tool of its own: its acquisition service is served by the consolidated tools of mne_mcp, and the
 gateway starts it with agents observing only (D23). The runner, standing in for the operator, starts the service
-itself with ``mne_scan --headless --control --grant-agents --window``: agents may act from the start, on simulated
-devices and file replays only (the service refuses hardware for its whole life), and the service draws its window
+itself with ``mne_scan --headless --control --grant-agents --window``: the operator's grant for the session lets agents
+act from the start (D67; the scenarios use simulated devices and file replays), and the service draws its window
 without showing it, so ``ui.inspect`` and ``ui.screenshot`` work. Every command then runs through ``mne_command``
 (action ``run``) of mne_mcp, which reaches the running service, and the service ends with ``scan.quit``.
 
@@ -41,7 +41,10 @@ command is refused (``forbidden``, worded by what it does) without changing anyt
 itself; then the runner grants as the operator: over an operator client of the control channel, through the window's
 grant dialog (``ui.invoke`` of ``app.grant_agents`` and ``dialog.confirm.grant``) or ``control.grant``, never through the
 agent. Every step then also gets a screenshot before and after it; a step that changes something but leaves the window
-as it was fails, unless it says why (``unchanged_view``). With ``consent.remembered`` the runner then remembers the
+as it was fails, unless it says why (``unchanged_view``). A step with ``"as": "operator"`` runs over the operator's
+client instead of the agent's, for what only the person at the window decides (MNE Scan's recording folder, a
+stimulation protocol confirmed with limits, its emergency stop); the runner is the operator of the MNE Scan service it
+starts for a headless scenario too. With ``consent.remembered`` the runner then remembers the
 grant (``dialog.alternative.grant``), starts a second instance that lets agents act without a new grant, and revokes it
 always, after which agents observe again and ``agents.act.<program>`` of ``settings.json`` is gone.
 
@@ -88,7 +91,7 @@ PLACEMENT_TAG = re.compile(r"\[placement/[a-z-]+\]")
 TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui", "mne_digitize": "mne_app_digitize", "mne_launcher": "mne_app_launcher"}
 # Applications served by a consolidated tool of mne_mcp, which the runner starts itself as the operator would
 CONSOLIDATED = {"mne_scan": "mne_command"}
-# How the runner starts them: MNE Scan's acquisition service letting agents act on simulated devices only, with its
+# How the runner starts them: MNE Scan's acquisition service with the operator's grant for the session, with its
 # window drawn offscreen for ui.inspect and ui.screenshot
 SERVICE_OPTIONS = {"mne_scan": ["--headless", "--control", "--grant-agents", "--window"]}
 SERVICE_QUIT = {"mne_scan": "scan.quit"}
@@ -437,6 +440,11 @@ def check_ui(expectation: Dict[str, Any], inspected: Dict[str, Any]) -> List[str
         badge = control.get("badge", "") if isinstance(control, dict) else ""
         if (expectation["badge"] == "" and badge) or expectation["badge"] not in (badge or ""):
             failures.append(f"the status bar shows the agents badge {describe(badge)}, expected {describe(expectation['badge'])}")
+    if "banners" in expectation:
+        banners = inspected.get("banners", []) if isinstance(inspected, dict) else []
+        titles = [banner.get("title", "") for banner in banners if isinstance(banner, dict)]
+        if titles != expectation["banners"]:
+            failures.append(f"the window shows the banners {describe(titles)}, expected {describe(expectation['banners'])}")
     if "dialog" in expectation:
         dialog = inspected.get("dialog") if isinstance(inspected, dict) else None
         shown = dialog.get("id", "") if isinstance(dialog, dict) else ""
@@ -502,6 +510,8 @@ class ScenarioRun:
         # A live MCP journey: a screenshot before and after every step that changes something
         self.user_window = scenario.get("session") == USER_WINDOW
         self.effects: Dict[str, List[str]] = {}
+        # The operator's client of a user-window journey, for its steps "as": "operator"
+        self.operator: Optional["OperatorClient"] = None
 
     def read_effects(self) -> None:
         """The effects of every command of the running instance (mne_command search), to tell steps that change
@@ -550,6 +560,8 @@ class ScenarioRun:
             result = self.wait_until(step["until"], step.get("budget_s", 600) - (time.monotonic() - started), report)
         report.seconds = time.monotonic() - started
         if watched and result is not None:
+            # The window after the step shows what its ui expectations say (it follows the service a moment later)
+            self.settle_ui(expectations)
             report.failures += self.visible_change(step, shot_before, report)
         if "budget_s" in step and report.seconds > step["budget_s"]:
             report.failures.append(f"took {report.seconds:.1f} s, the budget is {step['budget_s']} s")
@@ -562,6 +574,17 @@ class ScenarioRun:
             except RunnerError as error:
                 report.failures.append(str(error))
         return report
+
+    def settle_ui(self, expectations: List[Dict[str, Any]]) -> None:
+        """Waits up to VISIBLE_WAIT_S until the window shows what the ui expectations of the step say; they are checked
+        (and fail) later."""
+        checks = [expectation for expectation in expectations if expectation["kind"] == "ui"]
+        deadline = time.monotonic() + VISIBLE_WAIT_S
+        while checks and time.monotonic() < deadline:
+            inspected = self.state("ui.inspect") or {}
+            if not any(check_ui(check, inspected) for check in checks):
+                return
+            time.sleep(0.2)
 
     def visible_change(self, step: Dict[str, Any], before: Optional[Path], report: StepReport) -> List[str]:
         """The window after a step that changes something, for the figure review; the step fails when the window looks
@@ -583,7 +606,14 @@ class ScenarioRun:
         return []
 
     def run_command(self, step: Dict[str, Any], report: StepReport) -> Any:
-        reply = self.call(step["command"], substitute(step.get("params", {}), self.data, self.out))
+        params = substitute(step.get("params", {}), self.data, self.out)
+        if step.get("as") == "operator":
+            if self.operator is None:
+                report.failures.append(f"{step['command']} runs as the operator, which only a user-window journey has")
+                return None
+            reply = self.operator.call(step["command"], params)
+        else:
+            reply = self.call(step["command"], params)
         if "error" in reply:
             error = reply["error"]
             report.failures.append(f"{step['command']} failed: {error.get('code')}: {error.get('message')} ({error.get('hint')})")
@@ -627,7 +657,13 @@ class ScenarioRun:
         if kind == "placement":
             return check_placement(expectation, result, self.oracles)
         if kind == "ui":
-            return check_ui(expectation, self.state("ui.inspect") or {})
+            # The window shows what the service published a moment later, e.g. a banner after the status it pushes
+            deadline = time.monotonic() + VISIBLE_WAIT_S
+            failures = check_ui(expectation, self.state("ui.inspect") or {})
+            while failures and time.monotonic() < deadline:
+                time.sleep(0.2)
+                failures = check_ui(expectation, self.state("ui.inspect") or {})
+            return failures
         if kind == "screenshot":
             return self.screenshot(expectation, report)
         if kind == "undo_redo":
@@ -714,6 +750,7 @@ class UserWindow:
     def start(self) -> None:
         self.service = Service(self.program, self.options, self.run.session, self.instance, self.environment, 120.0)
         self.operator = OperatorClient(self.run.session.settings, self.service.process.pid)
+        self.run.operator = self.operator
 
     def stop(self) -> None:
         """Quits as the user would (app.quit, MNE Scan scan.quit), discarding unsaved changes when the window asks."""
@@ -738,6 +775,7 @@ class UserWindow:
         if operator is not None:
             operator.close()
         self.service, self.operator = None, None
+        self.run.operator = None
 
     def access(self, want: Optional[str] = None, timeout_s: float = 15.0) -> str:
         """The access mne_mcp reports for the instance ("observe" or "act"), waited for until it is @p want."""
@@ -952,12 +990,17 @@ def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> Sce
             options = [*SERVICE_OPTIONS[application], "--output", str(out), *scenario["application"].get("options", [])]
             try:
                 service = Service(program, options, session, application, variables, 120.0)
+                # The runner is the operator of the service it starts, for the steps only the operator runs
+                run.operator = OperatorClient(session.settings, service.process.pid)
             except RunnerError as error:
                 report.steps.append(StepReport("start", f"Start {application}", " ".join(options), failures=[str(error)]))
         if service is not None or program is None:
             for step in scenario["steps"]:
                 report.steps.append(run.run_step(step))
     finally:
+        if run.operator is not None:
+            run.operator.close()
+            run.operator = None
         if service is not None:
             service.stop(lambda: run.call(SERVICE_QUIT[application]))
         session.close()

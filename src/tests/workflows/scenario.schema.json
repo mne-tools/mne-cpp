@@ -189,6 +189,7 @@
         "goal": {"description": "What a person wants, in their words, without command names.", "type": "string", "minLength": 8},
         "command": {"description": "The reference command of the registry.", "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
         "params": {"type": "object"},
+        "as": {"description": "In a user-window journey and with the MNE Scan service the runner starts: who runs the step. operator runs it over the operator's client of the control channel, as the person at the window would (e.g. setting the recording folder or confirming a stimulation protocol, which agents never may); by default the agent runs it through mne_mcp.", "enum": ["agent", "operator"]},
         "wait": {"description": "For a job: wait for it (app.job) and check the expectations against its result.", "type": "boolean"},
         "until": {
           "description": "After the command, poll a state command until a value of its result is reached (equals) or a number has grown to at least min, within the step's budget, e.g. the end of a replay or the blocks a replay has processed; the expectations see the state command's last result.",
@@ -275,6 +276,7 @@
         "focused": {"description": "The tile with the focus, e.g. the view that suits the file just opened.", "type": "string"},
         "badge": {"description": "Text the agents badge of the status bar contains (control.badge of ui.inspect), e.g. Agents may act; empty for none.", "type": "string"},
         "dialog": {"description": "The id of the dialog the window shows; empty for none.", "type": "string"},
+        "banners": {"description": "The titles of the banners the window shows below its top bar, in order (banners of ui.inspect), e.g. Recording by agent; empty for none.", "type": "array", "items": {"type": "string"}},
         "actions_enabled": {"type": "array", "items": {"type": "string"}},
         "actions_disabled": {"type": "array", "items": {"type": "string"}}
       }
