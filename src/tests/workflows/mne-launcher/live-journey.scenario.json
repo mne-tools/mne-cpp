@@ -3,7 +3,7 @@
  "schema": "mne-cpp.workflow-scenario/1",
  "id": "mne-launcher/live-journey",
  "title": "A live MCP journey in MNE Launcher: observe, the operator's grant, then the catalog and the settings without installing",
- "description": "MNE Launcher as a user starts it on a signed local channel, with its window and the control channel. An agent first only observes the installed components, is refused changing who it installs for and cannot grant itself; the operator grants through the window's dialog. Then the agent reads the catalog, opens the settings, switches the scope and the channel and lists what is installed, without installing anything, the window checked and photographed after every step; settings are not edits, so nothing is undone. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "description": "MNE Launcher as a user starts it on a signed local channel, with its window and the control channel. An agent first only observes the installed components, is refused changing who it installs for and cannot grant itself; the operator grants through the window's dialog. Then the agent reads the catalog, opens the settings, keeps MNE-CPP out of the background, switches the scope and the channel and lists what is installed, without installing anything, the window checked and photographed after every step; settings are not edits, so nothing is undone. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
  "session": "user-window",
  "application": {
   "name": "mne_launcher",
@@ -89,6 +89,34 @@
      "kind": "ui",
      "panel": "settings",
      "badge": "Agents may act"
+    }
+   ]
+  },
+  {
+   "id": "background-off",
+   "goal": "Do not run MNE Launcher in the background or at login",
+   "command": "launcher.background.disable",
+   "params": {},
+   "expect": [
+    {
+     "kind": "value",
+     "pointer": "/enabled",
+     "equals": false
+    },
+    {
+     "kind": "value",
+     "pointer": "/autostart/registered",
+     "equals": false
+    },
+    {
+     "kind": "value",
+     "pointer": "/running",
+     "equals": false
+    },
+    {
+     "kind": "ui",
+     "badge": "Agents may act",
+     "panel": "settings"
     }
    ]
   },
