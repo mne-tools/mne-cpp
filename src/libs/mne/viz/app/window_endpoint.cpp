@@ -608,7 +608,10 @@ void WindowEndpoint::register_commands()
             };
             auto started = std::make_shared<std::vector<std::string>>();
             const CommandOutcome triggered = on_window([this, command, started, state_of]() -> CommandOutcome {
-                m_window.trigger(command);
+                if (!m_window.trigger(command)) {
+                    return std::unexpected(CommandError{"unknown_command", std::format("the window has no command '{}'", command),
+                                                        "ui.commands lists the commands of the window and ui.menus those of its menus"});
+                }
                 *started = m_window.take_started_jobs();
                 return JSONValue(state_of());
             });

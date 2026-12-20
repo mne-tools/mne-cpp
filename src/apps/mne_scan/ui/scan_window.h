@@ -172,7 +172,7 @@ public:
      *
      * @since 3.0.0
      */
-    void trigger(const std::string& command) override;
+    bool trigger(const std::string& command) override;
 
     /** @return The menus, for the host's native menu bar. @since 3.0.0 */
     [[nodiscard]] std::vector<viz::MenuItemDescription> menus() const override;
@@ -421,6 +421,7 @@ private:
     bool m_layoutApplied = false;
     bool m_closeAfterStop = false;
     bool m_closing = false;
+    bool m_triggerKnown = true; /**< Whether the command trigger() runs was known: the window's or the service's. */
 
     // Live data and views
     std::map<std::string, std::unique_ptr<ScanStreamData>> m_streams;

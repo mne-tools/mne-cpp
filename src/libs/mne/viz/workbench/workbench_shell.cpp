@@ -1176,6 +1176,24 @@ void WorkbenchShell::trigger(const std::string& command)
 
 //=============================================================================================================
 
+bool WorkbenchShell::handles(std::string_view command) const
+{
+    static constexpr std::array<std::string_view, 10> kCommands{"palette.open", "panel.side_panel", "panel.inspector", "arrange.open", "arrange.close",
+                                                                "arrange.side_panel", "arrange.inspector", "alerts.toggle", "inspector.close", "side.close"};
+    static constexpr std::array<std::string_view, 11> kPrefixes{"arrange.dock.", "arrange.tile.", "arrange.inspector_mode.", "inspector.toggle.",
+                                                                "toast.close.", "toast.action.", "dialog.acknowledge.", "dialog.confirm.",
+                                                                "dialog.cancel.", "dialog.alternative.", "alert.acknowledge."};
+    if (std::ranges::find(kCommands, command) != kCommands.end()) {
+        return true;
+    }
+    if (std::ranges::any_of(kPrefixes, [command](std::string_view prefix) { return command.starts_with(prefix) && command.size() > prefix.size(); })) {
+        return true;
+    }
+    return command.starts_with("rail.") && std::ranges::any_of(m_rail, [command](const RailEntry& entry) { return command.substr(5) == entry.id; });
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::attach(RenderSurface* s)
 {
     RenderSurfaceClient::attach(s);

@@ -1257,6 +1257,10 @@ void TestScanWindow::answersOnItsControlEndpoint()
     const CommandOutcome invoked = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggle"}}); });
     MNE_VERIFY2(invoked.has_value(), invoked ? "" : invoked.error().message.c_str());
     MNE_VERIFY(m_window->theme().is_dark);
+    // A command neither the window nor the service knows is refused (it was reported as run)
+    const CommandOutcome unknown = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggel"}}); });
+    MNE_VERIFY(!unknown && unknown.error().code == "unknown_command");
+    MNE_VERIFY(m_window->theme().is_dark);
     m_window->trigger("theme.toggle");
     m_window->trigger("agent.revoke");
     MNE_VERIFY(pump(*m_window, [&]() { return !m_window->inspect()["agents_may_act"].to_bool(); }, 20s));

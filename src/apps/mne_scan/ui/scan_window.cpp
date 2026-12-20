@@ -696,10 +696,12 @@ void ScanWindow::apply_setup(const JSONObject& setup)
 // Commands
 //=============================================================================================================
 
-void ScanWindow::trigger(const std::string& command)
+bool ScanWindow::trigger(const std::string& command)
 {
     // Chrome commands (palette, inspector sections, alert centre) are handled by the shell, which reports every command
+    m_triggerKnown = true;
     m_shell.trigger(command);
+    return m_triggerKnown || m_shell.handles(command);
 }
 
 //=============================================================================================================
@@ -848,7 +850,7 @@ void ScanWindow::on_command(const std::string& command)
             call("scan.stop", {});
         }
     } else {
-        run_service_command(command);
+        m_triggerKnown = run_service_command(command);
     }
 }
 

@@ -544,14 +544,16 @@ void ApplicationFrame::update(std::int64_t now_ms)
 
 //=============================================================================================================
 
-void ApplicationFrame::trigger(const std::string& command)
+bool ApplicationFrame::trigger(const std::string& command)
 {
     // The shell handles its chrome (palette, toasts, dialogs) and reports every command; the commands it starts that
     // compute on are kept for take_started_jobs()
     m_startedJobs.clear();
     m_triggering = true;
+    m_triggerKnown = true;
     m_shell.trigger(command);
     m_triggering = false;
+    return m_triggerKnown || m_shell.handles(command);
 }
 
 //=============================================================================================================
@@ -604,9 +606,7 @@ void ApplicationFrame::on_command(const std::string& command)
     }
     const RegistryCommand* entry = m_commands.find(command);
     if (entry == nullptr) {
-        if (m_chromeHandler) {
-            m_chromeHandler(command);
-        }
+        m_triggerKnown = m_chromeHandler && m_chromeHandler(command);
         return;
     }
     if (!entry->enabled) {

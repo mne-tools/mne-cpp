@@ -294,7 +294,7 @@ public:
     void set_host(ApplicationHostHooks hooks) override;
     void start() override;
     void update(std::int64_t now_ms) override;
-    void trigger(const std::string& command) override;
+    bool trigger(const std::string& command) override;
     [[nodiscard]] std::vector<MenuItemDescription> menus() const override;
     [[nodiscard]] std::vector<PaletteEntry> palette_entries() const override;
     bool request_close() override;
@@ -350,6 +350,7 @@ private:
     mutable std::size_t m_tileMenuState = 0; // WindowLayout::tile_menu_state() of the menus the host shows
     bool m_closing = false;
     bool m_triggering = false;
+    bool m_triggerKnown = true; /**< Whether the command trigger() runs was known: the registry's, the frame's or the application's. */
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };
 

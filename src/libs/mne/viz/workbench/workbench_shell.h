@@ -914,6 +914,17 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] command   A command id.
+     *
+     * @return Whether the shell handles it itself (palette, layout popover, inspector, side panel, toasts, dialogs,
+     *         alerts, its rail entries); the application handles the others.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool handles(std::string_view command) const;
+
+    //=========================================================================================================
+    /**
      * Sets the shell's size without a host, e.g. for headless rendering.
      *
      * @param[in] width     Width in logical units.

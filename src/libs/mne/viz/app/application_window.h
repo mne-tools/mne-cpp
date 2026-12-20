@@ -133,9 +133,12 @@ public:
      *
      * @param[in] command   The command id.
      *
+     * @return Whether the window knows the command (it ran it, asked for what it needs, or said it does not apply
+     *         now); ui.invoke refuses one it does not know.
+     *
      * @since 3.0.0
      */
-    virtual void trigger(const std::string& command) = 0;
+    virtual bool trigger(const std::string& command) = 0;
 
     //=========================================================================================================
     /** @return The menu bar, for hosts with native menus. @since 3.0.0 */

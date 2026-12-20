@@ -1544,6 +1544,12 @@ void test_control_channel(const std::filesystem::path& dir)
     CHECK(undone && (*undone)["undone"].to_string() == "Count 5");
     CHECK(counter.count == 1);
     CHECK(call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "edit.redo"}}); }).has_value() && counter.count == 5);
+    // A command the window does not know is refused with where the commands are (it was reported as run), the shell's
+    // own are run
+    const CommandOutcome unknown = call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "example.ad"}}); });
+    CHECK(!unknown && unknown.error().code == "unknown_command" && unknown.error().hint.contains("ui.commands") && counter.count == 5);
+    CHECK(call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "palette.open"}}); }).has_value());
+    CHECK(call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", "toast.close.none"}}); }).has_value());
 
     // Screenshots as base64 or into a file, in a theme of their own
     const CommandOutcome shot = call_while_pumping(frame, [&]() { return a.call("ui.screenshot", JSONObject{{"width", 400}, {"height", 300}, {"theme", "dark"}}); });
