@@ -1155,7 +1155,7 @@ void LauncherWindow::update_status()
     const LauncherCatalog& listing = m_session.catalog();
     const std::size_t updates = listing.updates().size();
     const JSONObject background = m_session.background_status();
-    const bool agents = m_session.agents().allowed.value_or(false);
+    const AgentConsent consent = m_session.agents();
     std::vector<StatusItem> items;
     items.push_back(status_of("channel", capitalized(listing.channel()) + " channel", Icon::Signal));
     items.push_back(status_of("installed", plural(listing.installed().size(), "installed", "installed"), Icon::Layers));
@@ -1166,8 +1166,21 @@ void LauncherWindow::update_status()
     }
     items.push_back(status_of("background", background["running"].to_bool() ? std::string("Background: on") : (background["enabled"].to_bool() ? std::string("Background: at login") : std::string("Background: off")),
                               Icon::Clock, StatusSeverity::Neutral, true, "The background process: update checks, downloads, the menu-bar icon and the MCP gateway"));
-    items.push_back(status_of("agents", agents ? std::string("Agents: on") : std::string("Agents: off"), Icon::Sparkle, agents ? StatusSeverity::Positive : StatusSeverity::Neutral,
-                              true, "Whether AI agents may use MNE-CPP apps"));
+    // What applies: on (MNE-CPP is offered to the MCP clients), off (refused, by the switch or the administrator), or
+    // unset, where agents of an MCP client set up by hand may use the apps as each grants them
+    std::string agentsText = "Agents: allowed";
+    std::string agentsTip = "Agents of an MCP client you set up yourself may use MNE-CPP apps, observing until an app lets them act; Settings add MNE-CPP to your clients";
+    StatusSeverity agentsSeverity = StatusSeverity::Info;
+    if (consent.allowed.has_value() && *consent.allowed) {
+        agentsText = "Agents: on";
+        agentsTip = "AI agents may use MNE-CPP apps, observing until an app lets them act";
+        agentsSeverity = StatusSeverity::Positive;
+    } else if (consent.allowed.has_value()) {
+        agentsText = "Agents: off";
+        agentsTip = consent.managed ? "The administrator refuses AI agents the use of MNE-CPP apps" : "AI agents may not use MNE-CPP apps; Settings change it";
+        agentsSeverity = StatusSeverity::Neutral;
+    }
+    items.push_back(status_of("agents", agentsText, Icon::Sparkle, agentsSeverity, true, agentsTip));
     items.push_back(status_of("theme", m_theme.name, m_theme.is_dark ? Icon::Moon : Icon::Sun, StatusSeverity::Neutral, true, "Switch theme"));
     items.push_back(status_of("version", "MNE-CPP " + version(), std::nullopt, StatusSeverity::Neutral, true));
     m_frame.shell().set_status(std::move(items));

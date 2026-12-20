@@ -781,8 +781,16 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_COMPARE(std::get<std::string>(settings->value("channel").value_or(viz::SettingValue(std::string()))), std::string("stable"));
         MNE_VERIFY(!settings->is_enabled("client.claude-desktop"));
+        // The status bar says what applies: unset, agents of a client set up by hand may use the apps
+        const auto agents_status = [&frame]() {
+            const std::vector<viz::StatusItem> status = frame.shell().status_items();
+            const auto item = std::ranges::find(status, std::string("agents"), &viz::StatusItem::id);
+            return item != status.end() ? item->text : std::string();
+        };
+        MNE_COMPARE(agents_status(), std::string("Agents: allowed"));
         settings->set_value("agents", true);
         MNE_VERIFY(pump(frame, [&]() { return session.agents().allowed.value_or(false); }));
+        MNE_VERIFY(pump(frame, [&]() { return agents_status() == "Agents: on"; }));
         MNE_VERIFY(window->settings_form()->is_enabled("client.claude-desktop"));
         window->settings_form()->trigger("client.claude-desktop");
         MNE_VERIFY(pump(frame, [&]() { return mcp_client_state(McpClient::ClaudeDesktop, session.environment().clients).has_entry; }));
@@ -817,6 +825,7 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(pump(frame, [&]() { return !session.remembered_grant("mne_browse"); }));
         settings->set_value("agents", false);
         MNE_VERIFY(pump(frame, [&]() { return !session.agents().allowed.value_or(true); }));
+        MNE_VERIFY(pump(frame, [&]() { return agents_status() == "Agents: off"; }));
         MNE_VERIFY(!settings->is_enabled("act.mne_browse"));
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_COMPARE(window->inspect()["side_panel"].to_std_string(), std::string("settings"));
