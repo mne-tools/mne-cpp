@@ -1054,6 +1054,8 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     steps.emplace_back([](Shown& s) { return std::exchange(s.buttons, 2) != 2; });
     steps.emplace_back([](Shown& s) { return std::exchange(s.buttons, 1) != 1; });
     steps.emplace_back([&](Shown& s) { return !tile.badge.empty() && shortBadge != tile.badge && std::exchange(s.badge, 1) != 1; });
+    // Tabs share the room before the shown view gives up its controls
+    steps.emplace_back([&](Shown& s) { return tabs && !tile.quick_controls.empty() && std::exchange(s.title, 1) != 1; });
     for (std::size_t i = tile.quick_controls.size(); i > 0; --i) {
         steps.emplace_back([i](Shown& s) { return std::exchange(s.quick, i - 1) != i - 1; });
     }

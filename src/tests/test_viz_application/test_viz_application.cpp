@@ -43,6 +43,7 @@
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
@@ -1011,6 +1012,96 @@ void test_frame(const std::filesystem::path& dir)
     frame.trigger("dialog.confirm.close");
     CHECK(application.quit_requested());
     CHECK(frame.request_close());
+}
+
+//=============================================================================================================
+
+/** A view the tools work on: the measure tool reads a value, the zoom tool does not work in it. */
+class ToolView : public ToolTarget
+{
+public:
+    std::string tool;
+    std::vector<JSONObject> applied;
+
+    std::string tool_unavailable(const std::string& id) const override
+    {
+        return id == "zoom" ? std::string("Zoom needs a recording") : std::string();
+    }
+    void set_tool(const std::string& id, const SettingsForm*) override
+    {
+        tool = id;
+    }
+    std::vector<ToolReadout> tool_readout() const override
+    {
+        return {ToolReadout{"dt", tool == "measure" ? "120.0 ms" : "-", "Time between the cursors"}};
+    }
+    std::expected<JSONValue, std::string> apply_tool(const std::string& id, const JSONObject& params) override
+    {
+        if (!params.contains("t0")) {
+            return std::unexpected("needs t0");
+        }
+        applied.push_back(params);
+        return JSONValue(JSONObject{{"tool", id}, {"t0", params["t0"]}});
+    }
+};
+
+void test_window_tools(const std::filesystem::path& dir)
+{
+    // The tools of the palette as commands: a command per tool in View › Tools and the palette, ui.tool.* for agents
+    CounterApplication counter(dir / "tool_settings");
+    Application& application = counter.application;
+    ApplicationFrame frame(application, ApplicationFrame::Options{});
+    counter.setup(frame);
+    ToolView view;
+    WorkbenchTile a = *frame.workspace().tile("a");
+    a.tools = &view;
+    frame.workspace().update_tile(a);
+    frame.workspace().focus_tile("a");
+    CHECK(application.run("ui.tool.list").has_value() && application.run("ui.tool.select", JSONObject{{"tool", "measure"}}).error().code == "no_tools");
+    ToolRegistry& tools = frame.shell().tools();
+    tools.set_tools({ToolDescription{"navigate", "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Scroll and zoom the view."},
+                     ToolDescription{"zoom", "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Zoom into a box."},
+                     ToolDescription{"measure", "Measure", Icon::Ruler, U'M', CursorShape::Crosshair, {}, "Two cursors."}});
+    tools.options("measure")->add_bool("snap", "Snap to peaks", true);
+    frame.start();
+    frame.update(steady_now_ms());
+    CHECK(application.registry().find("tool.measure").has_value());
+    const std::vector<MenuItemDescription> menus = frame.menus();
+    const MenuItemDescription* item = find_item(menus, "tool.measure");
+    CHECK(item != nullptr && item->label == "Measure");
+    CHECK(std::ranges::any_of(frame.palette_entries(), [](const PaletteEntry& e) { return e.id == "tool.zoom"; }));
+
+    // Which tools there are and which works in the focused view
+    const JSONObject listed = application.run("ui.tool.list")->to_object();
+    const JSONArray list = listed["tools"].to_array();
+    CHECK(listed["active"].to_string() == "navigate" && listed["tile"].to_string() == "a" && list.size() == 3);
+    CHECK(list[1]["available"].to_bool() == false && list[1]["reason"].to_string() == "Zoom needs a recording" && list[2]["key"].to_string() == "M");
+    CHECK(list[2]["options"].to_array().size() == 1 && list[2]["options"][0]["key"].to_string() == "snap");
+    // Chosen by command, as by the person; every view takes it
+    CHECK(application.run("tool.measure").has_value() && tools.active() == "measure");
+    frame.update(steady_now_ms());
+    CHECK(view.tool == "measure");
+    const JSONObject zoomed = application.run("ui.tool.select", JSONObject{{"tool", "zoom"}})->to_object();
+    CHECK(zoomed["active"].to_string() == "zoom" && !zoomed["available"].to_bool() && zoomed["reason"].to_string() == "Zoom needs a recording");
+    CHECK(application.run("ui.tool.select", JSONObject{{"tool", "lasso"}}).error().code == "unknown_tool");
+    CHECK(application.run("ui.tool.readout")->to_object()["reason"].to_string() == "Zoom needs a recording");
+    CHECK(application.run("ui.tool.select", JSONObject{{"tool", "measure"}}).has_value());
+    frame.update(steady_now_ms());
+    const JSONArray readout = application.run("ui.tool.readout")->to_object()["readout"].to_array();
+    CHECK(readout.size() == 1 && readout[0]["value"].to_string() == "120.0 ms");
+    // Options, checked against their fields
+    CHECK(application.run("ui.tool.options", JSONObject{{"values", JSONObject{{"snap", false}}}}).has_value() && !tools.options("measure")->get<bool>("snap"));
+    CHECK(application.run("ui.tool.options", JSONObject{{"values", JSONObject{{"snap", "yes"}}}}).error().code == "invalid_params");
+    CHECK(application.run("ui.tool.options", JSONObject{{"tool", "lasso"}, {"values", JSONObject()}}).error().code == "unknown_tool");
+    // What a person does with a tool, with its parameters
+    const CommandOutcome applied = application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"params", JSONObject{{"t0", 1.5}}}});
+    CHECK(applied.has_value() && (*applied)["t0"].to_double() == 1.5 && view.applied.size() == 1);
+    CHECK(application.run("ui.tool.apply", JSONObject{{"params", JSONObject()}}).error().code == "tool_failed");
+    CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "zoom"}, {"params", JSONObject{{"t0", 1.0}}}}).error().code == "tool_unavailable");
+    CHECK(application.run("ui.tool.apply", JSONObject{{"tool", "measure"}, {"tile", "b"}, {"params", JSONObject{{"t0", 1.0}}}}).error().code == "tool_unavailable");
+    // Other tools: the commands follow
+    tools.set_tools({ToolDescription{"navigate", "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Scroll."}});
+    CHECK(!application.registry().find("tool.measure").has_value() && application.registry().find("tool.navigate").has_value());
 }
 
 //=============================================================================================================
@@ -2564,6 +2655,7 @@ int main()
     test_application(dir.path());
     test_frame(dir.path());
     test_window_layout(dir.path());
+    test_window_tools(dir.path());
     test_update_check(dir.path());
     test_brand_mark(dir.path());
     test_root();

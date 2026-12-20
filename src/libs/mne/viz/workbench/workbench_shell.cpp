@@ -46,6 +46,8 @@ constexpr double kSideWidth = 308.0;
 constexpr double kInspectorWidth = 328.0;
 constexpr double kStripHeight = 48.0;
 constexpr double kStatusHeight = 28.0;
+constexpr std::int64_t kToolHoldMs = 450; // A press on a tool slot held this long opens its flyout
+constexpr double kToolButton = 44.0;      // A tool slot of the palette
 constexpr double kPanelHeader = 48.0;
 constexpr double kSectionHeader = 40.0;
 constexpr double kRowHeight = 30.0;
@@ -55,7 +57,63 @@ constexpr int kTooltipDelayMs = 550;
 constexpr double kArrangeRoom = 40.0; // The layout button of the top bar with its gap
 constexpr double kTogglesRoom = 76.0; // The toggles of the side panel and the inspector with their gaps
 
-constexpr std::array<std::string_view, 7> kLayers = {"top", "rail", "side", "inspector", "strip", "status", "welcome"};
+constexpr std::array<std::string_view, 8> kLayers = {"top", "context", "rail", "side", "inspector", "strip", "status", "welcome"};
+
+/** @return @p c in UTF-8. */
+std::string utf8_of(char32_t c)
+{
+    std::string out;
+    if (c < 0x80) {
+        out += static_cast<char>(c);
+    } else if (c < 0x800) {
+        out += static_cast<char>(0xC0 | (c >> 6));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    } else if (c < 0x10000) {
+        out += static_cast<char>(0xE0 | (c >> 12));
+        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    } else {
+        out += static_cast<char>(0xF0 | (c >> 18));
+        out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+        out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (c & 0x3F));
+    }
+    return out;
+}
+
+/** @return @p text without its last UTF-8 character. */
+std::string without_last_character(std::string text)
+{
+    while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
+        text.pop_back();
+    }
+    if (!text.empty()) {
+        text.pop_back();
+    }
+    return text;
+}
+
+/** The colours a colour option of a tool offers: the event and annotation colours of the theme's palette. */
+constexpr std::array<std::string_view, 8> kToolColors = {"#e5484d", "#f76b15", "#ffc53d", "#46a758", "#12a594", "#0090ff", "#8e4ec6", "#8b8d98"};
+
+/** @return The colour of "#rrggbb", grey for anything else. */
+Color color_of_hex(std::string_view hex)
+{
+    if (hex.size() < 7 || hex[0] != '#') {
+        return Color{139, 141, 152};
+    }
+    const auto byte = [&hex](std::size_t at) {
+        return static_cast<std::uint8_t>(std::strtol(std::string(hex.substr(at, 2)).c_str(), nullptr, 16));
+    };
+    return Color{byte(1), byte(3), byte(5)};
+}
+
+/** @return The text of a number option, as its decimals and unit say. */
+std::string option_number_text(const SettingField& field, double value)
+{
+    const int decimals = field.kind == SettingField::Kind::Int ? 0 : std::max(0, field.decimals);
+    return std::format("{}{:.{}f}{}", field.prefix, value, decimals, field.unit.empty() ? std::string() : (field.unit.front() == ' ' ? field.unit : " " + field.unit));
+}
 
 bool starts_with(std::string_view text, std::string_view prefix)
 {
@@ -299,6 +357,12 @@ WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
 {
     m_workspace.set_theme(m_theme);
     set_child("workspace", &m_workspace);
+    // The palette, the context bar and the views follow the active tool and its options
+    m_tools.subscribe([this]() {
+        ++m_toolsRevision;
+        invalidate("rail");
+        invalidate("context");
+    });
 }
 
 //=============================================================================================================
@@ -833,10 +897,11 @@ WorkbenchShell::Areas WorkbenchShell::areas() const
     Areas a;
     const double stripHeight = m_strip ? kStripHeight : 0.0;
     a.top = Rect{0.0, 0.0, m_width, kTopHeight};
+    a.context = Rect{0.0, kTopHeight, m_width, m_tools.empty() ? 0.0 : context_bar_height};
     a.status = Rect{0.0, m_height - kStatusHeight, m_width, kStatusHeight};
-    const double bodyTop = kTopHeight;
+    const double bodyTop = a.context.bottom();
     const double bodyBottom = a.status.y;
-    a.rail = Rect{0.0, bodyTop, m_rail.empty() ? 0.0 : kRailWidth, bodyBottom - bodyTop};
+    a.rail = Rect{0.0, bodyTop, m_rail.empty() && m_tools.empty() ? 0.0 : kRailWidth, bodyBottom - bodyTop};
     const double side = std::round(kSideWidth * ease_out(m_sideOpen));
     a.side = Rect{a.rail.right(), bodyTop, m_sideClient ? side : 0.0, bodyBottom - bodyTop};
     const double inspector = std::round(kInspectorWidth * ease_out(m_inspectorOpen));
@@ -886,7 +951,7 @@ const HitRegion* WorkbenchShell::region_at(Point p) const
     }
     const Areas a = areas();
     for (const auto& [layer, rect] :
-         {std::pair{"top", a.top}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"strip", a.strip},
+         {std::pair{"top", a.top}, std::pair{"context", a.context}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"strip", a.strip},
           std::pair{"status", a.status}, std::pair{"welcome", a.center}}) {
         if (!rect.contains(p)) {
             continue;
@@ -925,6 +990,9 @@ DisplayList WorkbenchShell::draw_layer(const std::string& layer, const Areas& a)
     }
     if (layer == "rail") {
         return draw_rail(a.rail);
+    }
+    if (layer == "context") {
+        return draw_context(a.context);
     }
     if (layer == "side") {
         return draw_side(a.side);
@@ -1101,6 +1169,32 @@ WorkbenchShell::Child* WorkbenchShell::child_at(Point p)
 
 void WorkbenchShell::trigger(const std::string& command)
 {
+    if (starts_with(command, "tool.")) {
+        // A tool of the palette, its flyout or its key: the views get it at the next frame
+        m_tools.activate(command.substr(5));
+        report_command(command);
+        return;
+    }
+    if (starts_with(command, "toolflyout.")) {
+        open_tool_flyout(command.substr(11));
+        return;
+    }
+    if (starts_with(command, "toolopt.")) {
+        use_tool_option(command.substr(8));
+        return;
+    }
+    if (starts_with(command, "step.") && m_sideRequested) {
+        // The current step again collapses its panel at the left and opens it again, as the active rail entry does
+        const auto step = std::ranges::find(m_steps, command.substr(5), &WorkflowStep::id);
+        if (step != m_steps.end() && step->state == WorkflowStep::State::Current) {
+            set_side_collapsed(!m_sideCollapsed);
+            report_command("arrange.side_panel");
+            return;
+        }
+        if (m_sideCollapsed) {
+            set_side_collapsed(false);
+        }
+    }
     if (starts_with(command, "rail.") && command.substr(5) == m_railActive && m_sideRequested) {
         // The active rail entry collapses its panel and opens it again, as in VS Code
         set_side_collapsed(!m_sideCollapsed);
@@ -1280,6 +1374,31 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
         return true;
     }
 
+    // The flyout of a tool slot or the choices of a tool option
+    if (m_menu.is_open()) {
+        const std::uint64_t before = m_menu.revision();
+        const std::string chosen = m_menu.handle_pointer(event);
+        if (m_menu.revision() != before || !m_menu.is_open()) {
+            ++m_overlayRevision;
+            request_update();
+        }
+        if (!chosen.empty()) {
+            const std::string owner = std::exchange(m_menuOwner, std::string());
+            m_menu.close();
+            if (owner == "flyout") {
+                trigger(chosen);
+            } else if (const std::size_t slash = owner.find('/'); slash != std::string::npos) {
+                if (SettingsForm* options = m_tools.options(owner.substr(0, slash))) {
+                    options->set_value(owner.substr(slash + 1), chosen);
+                }
+            }
+            return true;
+        }
+        if (m_menu.is_open() || event.type != PointerEvent::Type::Move) {
+            return true;
+        }
+    }
+
     // The palette and dialogs are modal
     if (m_palette.is_open() && !m_dialog) {
         const std::uint64_t before = m_palette.revision();
@@ -1342,8 +1461,24 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
             if (m_arrangeOpen && !(region && (starts_with(region->id, "arrange.") || starts_with(region->id, "panel.")))) {
                 set_layout_popover_open(false);
             }
+            // A click elsewhere ends typing into a tool's option, which keeps what was typed
+            if (!m_toolText.empty() && !(region && region->id == "toolopt." + m_toolText + ":text")) {
+                const std::string editing = std::exchange(m_toolText, std::string());
+                if (SettingsForm* options = m_tools.options(editing.substr(0, editing.find('/')))) {
+                    options->set_value(editing.substr(editing.find('/') + 1), m_toolTextValue);
+                }
+                if (surface() != nullptr) {
+                    surface()->set_text_input(false, {});
+                }
+                invalidate("context");
+            }
+            if (region && starts_with(region->id, "tool.") && event.button == MouseButton::Right) {
+                open_tool_flyout(region->id.substr(5));
+                return true;
+            }
             if (region) {
                 m_pressed = region->id;
+                m_pressedSince = starts_with(region->id, "tool.") ? m_now : -1;
                 const std::string layer = layer_of(region->id);
                 if (!layer.empty()) {
                     invalidate(layer);
@@ -1464,6 +1599,26 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
         }
         return true;
     }
+    if (m_menu.is_open()) {
+        const std::string chosen = m_menu.handle_key(event);
+        ++m_overlayRevision;
+        request_update();
+        if (!chosen.empty()) {
+            const std::string owner = std::exchange(m_menuOwner, std::string());
+            m_menu.close();
+            if (owner == "flyout") {
+                trigger(chosen);
+            } else if (const std::size_t slash = owner.find('/'); slash != std::string::npos) {
+                if (SettingsForm* options = m_tools.options(owner.substr(0, slash))) {
+                    options->set_value(owner.substr(slash + 1), chosen);
+                }
+            }
+        }
+        return true;
+    }
+    if (!m_toolText.empty() && handle_tool_text_key(event)) {
+        return true;
+    }
     if (m_palette.is_open()) {
         std::string chosen;
         if (command && event.is_character(U'V') && surface() != nullptr) {
@@ -1565,6 +1720,13 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
             }
         }
     }
+    // A tool's key chooses it, as in an image editor; pressed again it goes on to the next tool with the key
+    if (event.key == Key::Character && !command && !has_flag(event.modifiers, Modifier::Alt) && !has_flag(event.modifiers, Modifier::Shift)) {
+        if (const std::string tool = m_tools.tool_for_key(event.character); !tool.empty()) {
+            trigger("tool." + tool);
+            return true;
+        }
+    }
     // Otherwise the focused tile
     return m_workspace.handle_key(event);
 }
@@ -1576,6 +1738,8 @@ bool WorkbenchShell::tick(std::int64_t now_ms)
     const std::int64_t dt = m_lastTick < 0 ? 0 : now_ms - m_lastTick;
     m_lastTick = now_ms;
     m_now = now_ms;
+    // Also without frames, e.g. headless: the views take the active tool
+    sync_tools();
     bool running = false;
     const double step = static_cast<double>(dt) / std::max(1, m_theme.motion_normal_ms);
 
@@ -1619,9 +1783,21 @@ bool WorkbenchShell::tick(std::int64_t now_ms)
         running = true;
     }
 
+    // A tool slot held down opens the flyout of its tools
+    if (starts_with(m_pressed, "tool.") && m_pressedSince >= 0) {
+        if (now_ms - m_pressedSince >= kToolHoldMs) {
+            const std::string tool = m_pressed.substr(5);
+            m_pressed.clear();
+            m_pressedSince = -1;
+            open_tool_flyout(tool);
+        } else {
+            running = true;
+        }
+    }
+
     // Tooltips of chrome controls after a short rest of the pointer
     if (const HitRegion* r = region_at(m_pointer); r && r->id == m_hovered && !r->tooltip.empty() && m_tooltip.empty() && !m_palette.is_open() &&
-        !m_dialog && now_ms - m_hoverSince > kTooltipDelayMs) {
+        !m_menu.is_open() && !m_dialog && now_ms - m_hoverSince > kTooltipDelayMs) {
         m_tooltip = r->tooltip;
         ++m_overlayRevision;
         running = true;
@@ -1660,6 +1836,7 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
         set_view_size(target.pixel_width / ratio, target.pixel_height / ratio);
     }
     layout_children(ratio);
+    sync_tools();
     const Areas a = areas();
     const bool welcome = showing_welcome();
 
@@ -1671,6 +1848,9 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
     };
     layer("top", a.top, [&]() {
         return draw_layer("top", a);
+    });
+    layer("context", a.context, [&]() {
+        return draw_layer("context", a);
     });
     layer("rail", a.rail, [&]() {
         return draw_layer("rail", a);
@@ -1782,6 +1962,13 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
         for (const HitRegion& region : m_dialogRegions.regions()) {
             m_overlayRegions.add(region);
         }
+    }
+    if (m_menu.is_open()) {
+        m_compositor.add_layer("toolmenu", m_menu.layer_rect(), m_menu.revision() + m_overlayRevision * 1000, [this]() {
+            return m_menu.draw(m_theme, *m_metrics);
+        });
+    } else {
+        m_compositor.forget_layer("toolmenu");
     }
     if (!m_tooltip.empty()) {
         const Font font = m_theme.font(m_theme.caption_font_size + 0.5);
@@ -2224,7 +2411,7 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
             if (s.focused) {
                 painter.focus_ring(cell, 16.0);
             }
-            regions.add(HitRegion{cell, id, step.label, true});
+            regions.add(HitRegion{cell, id, current && m_sideRequested ? step.label + " \xC2\xB7 click to hide or show its panel" : step.label, true});
             x += w + after;
             if (i + 1 < m_steps.size()) {
                 const bool done = step.state == WorkflowStep::State::Done;
@@ -2234,6 +2421,518 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
             }
         }
     }
+    return canvas.take();
+}
+
+//=============================================================================================================
+// Tools: the palette in the rail, the context bar and the views
+//=============================================================================================================
+
+ToolRegistry& WorkbenchShell::tools()
+{
+    return m_tools;
+}
+
+//=============================================================================================================
+
+const ToolRegistry& WorkbenchShell::tools() const
+{
+    return m_tools;
+}
+
+//=============================================================================================================
+
+ToolTarget* WorkbenchShell::tool_target(const std::string& tile) const
+{
+    const WorkbenchTile* shown = m_workspace.tile(tile);
+    return shown != nullptr ? shown->tools : nullptr;
+}
+
+//=============================================================================================================
+
+std::string WorkbenchShell::tool_unavailable(const std::string& tile) const
+{
+    const ToolDescription* tool = m_tools.find(m_tools.active());
+    if (tool == nullptr) {
+        return {};
+    }
+    const std::string id = tile.empty() ? m_workspace.layout().focused_tile() : tile;
+    const WorkbenchTile* shown = m_workspace.tile(id);
+    if (shown == nullptr) {
+        return "No view: open one to use " + tool->label;
+    }
+    if (shown->tools == nullptr) {
+        return std::format("{} does not work in {}", tool->label, shown->title);
+    }
+    return shown->tools->tool_unavailable(tool->id);
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::sync_tools()
+{
+    if (m_tools.empty()) {
+        return;
+    }
+    // Every view has the active tool and its options, also one that came or changed since
+    const std::string& active = m_tools.active();
+    const SettingsForm* options = m_tools.options(active);
+    for (const std::string& id : m_workspace.tile_ids()) {
+        ToolTarget* target = tool_target(id);
+        std::pair<ToolTarget*, std::uint64_t>& given = m_toolsGiven[id];
+        if (target != nullptr && (given.first != target || given.second != m_toolsRevision)) {
+            target->set_tool(active, options);
+        }
+        given = {target, m_toolsRevision};
+    }
+    std::erase_if(m_toolsGiven, [this](const auto& entry) { return m_workspace.tile(entry.first) == nullptr; });
+
+    // What the context bar shows of the focused view
+    const std::string focused = m_workspace.layout().focused_tile();
+    std::string reason = tool_unavailable(focused);
+    std::vector<ToolReadout> readout;
+    if (reason.empty()) {
+        if (const ToolTarget* target = tool_target(focused)) {
+            readout = target->tool_readout();
+        }
+    }
+    if (readout != m_readout || focused != m_readoutTile || reason != m_toolReason) {
+        // The palette dims a tool that does not work in the focused view
+        if (focused != m_readoutTile || reason != m_toolReason) {
+            invalidate("rail");
+        }
+        m_readout = std::move(readout);
+        m_readoutTile = focused;
+        m_toolReason = std::move(reason);
+        invalidate("context");
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::open_tool_flyout(const std::string& tool)
+{
+    std::vector<const ToolDescription*> slot;
+    for (const std::vector<const ToolDescription*>& tools : m_tools.slots()) {
+        if (std::ranges::find(tools, tool, &ToolDescription::id) != tools.end()) {
+            slot = tools;
+        }
+    }
+    if (slot.size() < 2) {
+        return;
+    }
+    std::vector<MenuItemDescription> items;
+    for (const ToolDescription* entry : slot) {
+        MenuItemDescription item;
+        item.id = "tool." + entry->id;
+        item.label = entry->label;
+        item.icon = entry->icon;
+        item.shortcut = entry->key != 0 ? utf8_of(entry->key) : std::string();
+        item.checkable = true;
+        item.checked = entry->id == m_tools.active();
+        items.push_back(std::move(item));
+    }
+    refresh_regions();
+    const HitRegion* button = m_layerRegions["rail"].find("tool." + m_tools.shown_in_slot(tool));
+    const Rect cell = button != nullptr ? button->rect : Rect{0.0, areas().rail.y, kRailWidth, kToolButton};
+    // Right of the palette, level with the slot
+    m_menu.open(items, Rect{areas().rail.right() + 4.0, cell.y - 1.0, 1.0, 0.0}, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, 200.0);
+    m_menuOwner = "flyout";
+    m_tooltip.clear();
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::use_tool_option(const std::string& region)
+{
+    // "<tool>/<key>[:part]"
+    const std::size_t slash = region.find('/');
+    if (slash == std::string::npos) {
+        return;
+    }
+    const std::string tool = region.substr(0, slash);
+    const std::size_t colon = region.find(':', slash);
+    const std::string key = region.substr(slash + 1, colon == std::string::npos ? std::string::npos : colon - slash - 1);
+    const std::string part = colon == std::string::npos ? std::string() : region.substr(colon + 1);
+    SettingsForm* options = m_tools.options(tool);
+    const SettingField* field = options != nullptr ? options->field(key) : nullptr;
+    if (field == nullptr || !options->is_enabled(key)) {
+        return;
+    }
+    const Rect anchor = region_rect("toolopt." + region).value_or(Rect{});
+    switch (field->kind) {
+        case SettingField::Kind::Bool:
+            options->set_value(key, !options->get<bool>(key));
+            break;
+        case SettingField::Kind::Action:
+            options->trigger(key);
+            break;
+        case SettingField::Kind::Int:
+        case SettingField::Kind::Double: {
+            const double value = options->get<double>(key);
+            if (part == "dec" || part == "inc") {
+                options->set_value(key, value + (part == "inc" ? field->step : -field->step));
+            }
+            break;
+        }
+        case SettingField::Kind::Choice:
+            if (starts_with(part, "opt:")) {
+                const std::size_t index = static_cast<std::size_t>(std::stoul(part.substr(4)));
+                if (index < field->choices.size()) {
+                    options->set_value(key, field->choices[index].value);
+                }
+            } else if (part == "select") {
+                std::vector<MenuItemDescription> items;
+                const std::string current = options->get<std::string>(key);
+                for (const SettingChoice& choice : field->choices) {
+                    MenuItemDescription item;
+                    item.id = choice.value;
+                    item.label = choice.label;
+                    item.checkable = true;
+                    item.checked = choice.value == current;
+                    items.push_back(std::move(item));
+                }
+                m_menu.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, anchor.width);
+                m_menuOwner = tool + "/" + key;
+                ++m_overlayRevision;
+                request_update();
+            }
+            break;
+        case SettingField::Kind::Color: {
+            std::vector<MenuItemDescription> items;
+            const std::string current = options->get<std::string>(key);
+            for (const std::string_view hex : kToolColors) {
+                MenuItemDescription item;
+                item.id = std::string(hex);
+                item.label = std::string(hex);
+                item.swatch = {color_of_hex(hex)};
+                item.checkable = true;
+                item.checked = hex == current;
+                items.push_back(std::move(item));
+            }
+            m_menu.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, 140.0);
+            m_menuOwner = tool + "/" + key;
+            ++m_overlayRevision;
+            request_update();
+            break;
+        }
+        case SettingField::Kind::Text:
+            // Typed into the box until Return, Escape or a click elsewhere
+            m_toolText = tool + "/" + key;
+            m_toolTextValue = options->get<std::string>(key);
+            if (surface() != nullptr) {
+                surface()->set_text_input(true, anchor);
+            }
+            invalidate("context");
+            break;
+        default:
+            break;
+    }
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::handle_tool_text_key(const KeyEvent& event)
+{
+    const auto finish = [this](bool keep) {
+        const std::string editing = std::exchange(m_toolText, std::string());
+        if (keep) {
+            if (SettingsForm* options = m_tools.options(editing.substr(0, editing.find('/')))) {
+                options->set_value(editing.substr(editing.find('/') + 1), m_toolTextValue);
+            }
+        }
+        if (surface() != nullptr) {
+            surface()->set_text_input(false, {});
+        }
+        invalidate("context");
+    };
+    const bool command = has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta);
+    if (event.key == Key::Return) {
+        finish(true);
+        return true;
+    }
+    if (event.key == Key::Escape) {
+        finish(false);
+        return true;
+    }
+    if (event.key == Key::Backspace) {
+        m_toolTextValue = without_last_character(m_toolTextValue);
+        invalidate("context");
+        return true;
+    }
+    if (event.key == Key::Character && !command && event.character >= 0x20) {
+        m_toolTextValue += utf8_of(event.character);
+        invalidate("context");
+        return true;
+    }
+    if (event.key == Key::Tab) {
+        finish(true);
+        return false;
+    }
+    // Other keys (arrows, shortcuts) stay with the box while it is typed into
+    return !command;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled)
+{
+    const Theme& t = m_theme;
+    Canvas& canvas = painter.canvas();
+    const SettingsForm* options = m_tools.options(tool.id);
+    if (options == nullptr) {
+        return;
+    }
+    const Font labelFont = t.font(t.caption_font_size + 0.5);
+    const Font valueFont = t.font(t.caption_font_size + 1.0, true);
+    const double h = 26.0;
+    const double top = cy - h / 2.0;
+    for (const SettingField& field : options->fields()) {
+        if (field.hidden || field.kind == SettingField::Kind::Info || field.kind == SettingField::Kind::Custom || !options->is_visible(field.key)) {
+            continue;
+        }
+        const std::string id = "toolopt." + tool.id + "/" + field.key;
+        const bool usable = enabled && options->is_enabled(field.key);
+        const std::string tip = !usable && !options->disabled_reason(field.key).empty() ? options->disabled_reason(field.key) : (field.tooltip.empty() ? field.label : field.tooltip);
+        // The label before the control, except for a toggle and a button, which carry it
+        const bool labelled = field.kind != SettingField::Kind::Bool && field.kind != SettingField::Kind::Action && !field.label.empty();
+        const double labelWidth = labelled ? painter.text_width(labelFont, field.label) + 6.0 : 0.0;
+        double width = 0.0;
+        std::vector<std::string> choiceLabels;
+        switch (field.kind) {
+            case SettingField::Kind::Bool:
+            case SettingField::Kind::Action:
+                width = painter.text_width(valueFont, field.label) + 22.0;
+                break;
+            case SettingField::Kind::Int:
+            case SettingField::Kind::Double:
+                width = 2.0 * 22.0 + std::max(52.0, painter.text_width(t.mono_font(t.caption_font_size + 1.0), option_number_text(field, field.maximum)) + 12.0);
+                break;
+            case SettingField::Kind::Choice:
+                for (const SettingChoice& choice : field.choices) {
+                    choiceLabels.push_back(choice.label);
+                }
+                if (field.style != SettingField::Style::Select && choiceLabels.size() <= 4) {
+                    double cell = 0.0;
+                    for (const std::string& label : choiceLabels) {
+                        cell = std::max(cell, painter.text_width(valueFont, label) + 16.0);
+                    }
+                    width = cell * static_cast<double>(choiceLabels.size()) + 4.0;
+                } else {
+                    double longest = 0.0;
+                    for (const std::string& label : choiceLabels) {
+                        longest = std::max(longest, painter.text_width(valueFont, label));
+                    }
+                    width = longest + 34.0;
+                }
+                break;
+            case SettingField::Kind::Color:
+                width = 34.0;
+                break;
+            case SettingField::Kind::Text:
+            case SettingField::Kind::Path:
+            case SettingField::Kind::Directory:
+                width = 150.0;
+                break;
+            default:
+                break;
+        }
+        if (x + labelWidth + width > right) {
+            // What does not fit is set in the palette's commands (ui.tool.options) or the window's wider
+            break;
+        }
+        canvas.save();
+        if (!usable) {
+            canvas.set_opacity(0.45);
+        }
+        if (labelled) {
+            painter.text(Rect{x, top, labelWidth, h}, field.label, labelFont, t.muted_text);
+            x += labelWidth;
+        }
+        const Rect cell{x, top, width, h};
+        const ControlState cs = control_state(id, usable);
+        switch (field.kind) {
+            case SettingField::Kind::Bool: {
+                const bool on = options->get<bool>(field.key);
+                canvas.set_pen(on ? Pen::none() : Pen{t.border, 1.0});
+                canvas.set_brush(Brush::solid(on ? t.accent_subtle : (cs.hovered ? t.hover : t.surface)));
+                canvas.draw_rounded_rect(cell.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
+                painter.text(cell, field.label, valueFont, on ? t.accent_foreground : t.text, Align::Center);
+                regions.add(HitRegion{cell, id, tip, usable});
+                break;
+            }
+            case SettingField::Kind::Action:
+                canvas.set_pen(Pen{t.border, 1.0});
+                canvas.set_brush(Brush::solid(cs.hovered ? t.hover : t.surface));
+                canvas.draw_rounded_rect(cell.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
+                painter.text(cell, field.label, valueFont, t.text, Align::Center);
+                regions.add(HitRegion{cell, id, tip, usable});
+                break;
+            case SettingField::Kind::Int:
+            case SettingField::Kind::Double: {
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(t.surface_sunken));
+                canvas.draw_rounded_rect(cell, t.radius_small, t.radius_small);
+                const Rect dec{cell.x, cell.y, 22.0, h};
+                const Rect inc{cell.right() - 22.0, cell.y, 22.0, h};
+                for (const auto& [rect, suffix, glyph] : {std::tuple{dec, ":dec", Icon::Minus}, std::tuple{inc, ":inc", Icon::Plus}}) {
+                    const ControlState bs = control_state(id + suffix, usable);
+                    if (bs.hovered) {
+                        canvas.set_brush(Brush::solid(t.hover));
+                        canvas.draw_rounded_rect(rect, t.radius_small, t.radius_small);
+                    }
+                    painter.icon(glyph, Rect{rect.center().x - 6.0, rect.center().y - 6.0, 12.0, 12.0}, bs.hovered ? t.text : t.muted_text);
+                    regions.add(HitRegion{rect, id + suffix, std::string(suffix == std::string_view(":dec") ? "Decrease " : "Increase ") + field.label, usable});
+                }
+                painter.text(Rect{dec.right(), cell.y, inc.x - dec.right(), h}, option_number_text(field, options->get<double>(field.key)), t.mono_font(t.caption_font_size + 1.0),
+                             t.text, Align::Center);
+                regions.add(HitRegion{Rect{dec.right(), cell.y, inc.x - dec.right(), h}, id + ":value", tip, false});
+                break;
+            }
+            case SettingField::Kind::Choice: {
+                const std::string current = options->get<std::string>(field.key);
+                const auto selected = std::ranges::find(field.choices, current, &SettingChoice::value);
+                const int index = selected == field.choices.end() ? -1 : static_cast<int>(selected - field.choices.begin());
+                if (field.style != SettingField::Style::Select && choiceLabels.size() <= 4) {
+                    int hover = -1;
+                    const double w = (width - 4.0) / static_cast<double>(std::max<std::size_t>(1, choiceLabels.size()));
+                    for (std::size_t i = 0; i < choiceLabels.size(); ++i) {
+                        const std::string part = id + ":opt:" + std::to_string(i);
+                        hover = m_hovered == part ? static_cast<int>(i) : hover;
+                        regions.add(HitRegion{Rect{cell.x + 2.0 + w * static_cast<double>(i), cell.y, w, h}, part, field.label + ": " + choiceLabels[i], usable});
+                    }
+                    painter.segmented(cell, choiceLabels, index, hover, ControlState{});
+                } else {
+                    canvas.set_pen(Pen{t.border, 1.0});
+                    canvas.set_brush(Brush::solid(cs.hovered || control_state(id + ":select").hovered ? t.hover : t.surface));
+                    canvas.draw_rounded_rect(cell.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
+                    painter.text(Rect{cell.x + 10.0, cell.y, cell.width - 30.0, h}, index >= 0 ? choiceLabels[static_cast<std::size_t>(index)] : current, valueFont, t.text);
+                    painter.icon(Icon::ChevronDown, Rect{cell.right() - 20.0, cy - 6.0, 12.0, 12.0}, t.muted_text);
+                    regions.add(HitRegion{cell, id + ":select", tip, usable});
+                }
+                break;
+            }
+            case SettingField::Kind::Color: {
+                const Color color = color_of_hex(options->get<std::string>(field.key));
+                canvas.set_pen(Pen{cs.hovered || control_state(id + ":color").hovered ? t.text : t.border, 1.0});
+                canvas.set_brush(Brush::solid(color));
+                canvas.draw_rounded_rect(Rect{cell.x + 5.0, cell.y + 4.0, cell.width - 10.0, h - 8.0}, t.radius_small, t.radius_small);
+                regions.add(HitRegion{cell, id + ":color", tip, usable});
+                break;
+            }
+            case SettingField::Kind::Text:
+            case SettingField::Kind::Path:
+            case SettingField::Kind::Directory: {
+                const bool typing = m_toolText == tool.id + "/" + field.key;
+                canvas.set_pen(Pen{typing ? t.accent_foreground : t.field_border, typing ? 1.5 : 1.0});
+                canvas.set_brush(Brush::solid(t.surface));
+                canvas.draw_rounded_rect(cell.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
+                const std::string text = typing ? m_toolTextValue : options->get<std::string>(field.key);
+                const Font font = t.font(t.caption_font_size + 1.0);
+                const std::string shown = painter.elided(text, font, cell.width - 18.0);
+                painter.text(Rect{cell.x + 8.0, cell.y, cell.width - 16.0, h}, shown, font, t.text);
+                if (typing) {
+                    const double caret = cell.x + 8.0 + painter.text_width(font, shown) + 1.0;
+                    canvas.set_pen(Pen{t.accent_foreground, 1.5});
+                    canvas.draw_line({caret, cell.y + 6.0}, {caret, cell.bottom() - 6.0});
+                }
+                regions.add(HitRegion{cell, id + ":text", tip, usable, CursorShape::Text});
+                break;
+            }
+            default:
+                break;
+        }
+        canvas.restore();
+        x = cell.right() + 16.0;
+    }
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_context(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["context"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.x, r.bottom() - 0.5}, {r.right(), r.bottom() - 0.5});
+    const ToolDescription* tool = m_tools.find(m_tools.active());
+    if (tool == nullptr) {
+        return canvas.take();
+    }
+    const double cy = r.center().y;
+
+    // The active tool: its icon, name and key
+    double x = r.x + 18.0;
+    painter.icon(tool->icon, Rect{x, cy - 9.0, 18.0, 18.0}, t.accent_foreground);
+    x += 26.0;
+    const Font nameFont = t.font(t.label_font_size, true);
+    const double nameWidth = painter.text_width(nameFont, tool->label) + 1.0;
+    painter.text(Rect{x, r.y, nameWidth, r.height}, tool->label, nameFont, t.text);
+    regions.add(HitRegion{Rect{r.x + 12.0, r.y + 4.0, x + nameWidth - r.x - 8.0, r.height - 8.0}, "context.tool", tool->help, false});
+    x += nameWidth + 8.0;
+    if (tool->key != 0) {
+        const std::string key = utf8_of(tool->key);
+        const Font keyFont = t.mono_font(t.caption_font_size);
+        const double w = painter.text_width(keyFont, key) + 10.0;
+        const Rect chip{x, cy - 9.0, w, 18.0};
+        canvas.set_pen(Pen{t.border, 1.0});
+        canvas.set_brush(Brush::solid(t.surface));
+        canvas.draw_rounded_rect(chip.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+        painter.text(chip, key, keyFont, t.muted_text, Align::Center);
+        x = chip.right() + 8.0;
+    }
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({x + 6.5, r.y + 10.0}, {x + 6.5, r.bottom() - 10.0});
+    x += 20.0;
+
+    // At the right: what the tool reads in the focused view, and which view that is
+    double right = r.right() - 16.0;
+    if (const WorkbenchTile* focused = m_workspace.tile(m_readoutTile)) {
+        const Font font = t.font(t.caption_font_size + 0.5);
+        const std::string text = focused->title;
+        const double w = std::min(220.0, painter.text_width(font, text) + 30.0);
+        const Rect chip{right - w, cy - 11.0, w, 22.0};
+        painter.icon(focused->icon, Rect{chip.x + 6.0, cy - 7.0, 14.0, 14.0}, t.muted_text);
+        painter.text(Rect{chip.x + 24.0, chip.y, chip.width - 26.0, chip.height}, painter.elided(text, font, chip.width - 26.0), font, t.muted_text);
+        regions.add(HitRegion{chip, "context.view", "The tool works in the focused view: " + text, false});
+        right = chip.x - 14.0;
+    }
+    if (!m_toolReason.empty()) {
+        // Why the tool does not work here, in place of its readouts
+        const Font font = t.font(t.caption_font_size + 0.5);
+        const double room = std::max(0.0, right - x - 160.0);
+        const std::string text = painter.elided(m_toolReason, font, std::min(room, painter.text_width(font, m_toolReason) + 1.0));
+        const double w = painter.text_width(font, text) + 1.0;
+        painter.icon(Icon::Info, Rect{right - w - 20.0, cy - 7.0, 14.0, 14.0}, t.warning);
+        painter.text(Rect{right - w, r.y, w, r.height}, text, font, t.muted_text);
+        regions.add(HitRegion{Rect{right - w - 22.0, r.y + 4.0, w + 22.0, r.height - 8.0}, "context.reason", m_toolReason, false});
+        right -= w + 36.0;
+    } else {
+        const Font labelFont = t.font(t.caption_font_size + 0.5);
+        const Font valueFont = t.mono_font(t.caption_font_size + 1.0);
+        for (auto it = m_readout.rbegin(); it != m_readout.rend(); ++it) {
+            const double valueWidth = painter.text_width(valueFont, it->value) + 1.0;
+            const double labelWidth = painter.text_width(labelFont, it->label) + 1.0;
+            const double w = labelWidth + 6.0 + valueWidth;
+            if (right - w < x + 120.0) {
+                break;
+            }
+            painter.text(Rect{right - valueWidth, r.y, valueWidth, r.height}, it->value, valueFont, t.text);
+            painter.text(Rect{right - w, r.y, labelWidth, r.height}, it->label, labelFont, t.muted_text);
+            regions.add(HitRegion{Rect{right - w, r.y + 6.0, w, r.height - 12.0}, "context.readout." + it->label, it->tooltip.empty() ? it->label : it->tooltip, false});
+            right -= w + 18.0;
+        }
+    }
+
+    // The tool's options between them
+    draw_tool_options(painter, regions, *tool, x, right - 8.0, cy, m_toolReason.empty());
     return canvas.take();
 }
 
@@ -2253,6 +2952,54 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
     double top = r.y + 10.0;
     double bottom = r.bottom() - 10.0;
     const Font caption = t.font(10.5, true);
+
+    // The tool palette: a button per slot, showing the tool last used in it
+    for (const std::vector<const ToolDescription*>& slot : m_tools.slots()) {
+        const ToolDescription* shown = m_tools.find(m_tools.shown_in_slot(slot.front()->id));
+        const Rect cell{r.center().x - kToolButton / 2.0, top, kToolButton, kToolButton};
+        const std::string id = "tool." + shown->id;
+        const bool active = std::ranges::find(slot, m_tools.active(), &ToolDescription::id) != slot.end();
+        const ControlState s = control_state(id);
+        if (active || s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(active ? t.accent_subtle : t.hover));
+            canvas.draw_rounded_rect(cell, t.radius_medium + 2.0, t.radius_medium + 2.0);
+        }
+        // A tool that does not work in the focused view is dimmed; it can still be chosen
+        const bool works = !active || m_toolReason.empty();
+        const Color ink = active ? (works ? t.accent_foreground : t.muted_text) : (s.hovered ? t.text : t.muted_text);
+        painter.icon(shown->icon, Rect{cell.center().x - 11.0, cell.center().y - 11.0, 22.0, 22.0}, works ? ink : with_alpha(ink, 140));
+        std::string tip = shown->label + (shown->key != 0 ? " (" + utf8_of(shown->key) + ")" : std::string()) + (shown->help.empty() ? std::string() : ": " + shown->help);
+        if (active && !m_toolReason.empty()) {
+            tip += " \xE2\x80\x94 " + m_toolReason;
+        }
+        if (slot.size() > 1) {
+            // The corner of a slot of several tools opens their flyout, as a held press or the right button does
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(active ? t.accent_foreground : t.subtle_text));
+            const std::array<Point, 3> corner{Point{cell.right() - 4.0, cell.bottom() - 10.0}, Point{cell.right() - 4.0, cell.bottom() - 4.0},
+                                              Point{cell.right() - 10.0, cell.bottom() - 4.0}};
+            canvas.draw_polygon(corner);
+            std::string others;
+            for (const ToolDescription* other : slot) {
+                others += (others.empty() ? "" : ", ") + other->label;
+            }
+            tip += " \xC2\xB7 hold or right-click for " + others;
+        }
+        if (s.focused) {
+            painter.focus_ring(cell, t.radius_medium + 2.0);
+        }
+        regions.add(HitRegion{cell, id, tip, true});
+        if (slot.size() > 1) {
+            regions.add(HitRegion{Rect{cell.right() - 14.0, cell.bottom() - 14.0, 14.0, 14.0}, "toolflyout." + shown->id, "The tools of this slot: " + shown->label + " and more", false});
+        }
+        top += kToolButton + 4.0;
+    }
+    if (!m_tools.empty() && std::ranges::any_of(m_rail, [](const RailEntry& entry) { return !entry.bottom; })) {
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({r.x + 14.0, top + 3.5}, {r.right() - 14.0, top + 3.5});
+        top += 10.0;
+    }
     for (const RailEntry& entry : m_rail) {
         const double h = 56.0;
         const Rect cell = entry.bottom ? Rect{r.x + 6.0, bottom - h, r.width - 12.0, h} : Rect{r.x + 6.0, top, r.width - 12.0, h};

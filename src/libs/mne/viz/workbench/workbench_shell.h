@@ -26,6 +26,7 @@
 #include "popup_menu.h"
 #include "surface_compositor.h"
 #include "tile_workspace.h"
+#include "tool_registry.h"
 #include <mne/viz/figures/text_metrics.h>
 #include <mne/viz/figures/theme.h>
 #include <mne/viz/host/render_surface.h>
@@ -638,6 +639,35 @@ public:
 
     //=========================================================================================================
     /**
+     * @return The tools of the palette at the top of the rail, which the owner sets (ToolRegistry::set_tools()). With
+     *         tools the rail is the tool palette (a button per slot; right-click, a held press or its corner opens the
+     *         flyout of the slot's tools; a tool's key chooses it) and a context bar under the top bar shows the
+     *         active tool, its options (ToolRegistry::options()), what it reads from the focused view
+     *         (ToolTarget::tool_readout()) or why it does not work there. Every view with a ToolTarget gets the
+     *         active tool.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] ToolRegistry& tools();
+
+    /** @copydoc tools() */
+    [[nodiscard]] const ToolRegistry& tools() const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] tile  A tile; empty for the focused one.
+     *
+     * @return Empty if the active tool works in the tile's view, else why not.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string tool_unavailable(const std::string& tile = {}) const;
+
+    /** The height of the context bar under the top bar, shown with tools. @since 3.0.0 */
+    static constexpr double context_bar_height = 40.0;
+
+    //=========================================================================================================
+    /**
      * Shows or hides the side panel; while the person keeps it collapsed (set_side_collapsed()) a new panel waits
      * collapsed.
      *
@@ -1001,6 +1031,7 @@ private:
     struct Areas
     {
         Rect top;
+        Rect context;
         Rect rail;
         Rect side;
         Rect center;
@@ -1043,6 +1074,13 @@ private:
 
     DisplayList draw_top(const Rect& r);
     DisplayList draw_rail(const Rect& r);
+    DisplayList draw_context(const Rect& r);
+    void draw_tool_options(const ChromePainter& painter, HitRegions& regions, const ToolDescription& tool, double x, double right, double cy, bool enabled);
+    void use_tool_option(const std::string& region);
+    void open_tool_flyout(const std::string& tool);
+    void sync_tools();
+    ToolTarget* tool_target(const std::string& tile) const;
+    bool handle_tool_text_key(const KeyEvent& event);
     DisplayList draw_side(const Rect& r);
     DisplayList draw_inspector(const Rect& r);
     DisplayList draw_strip(const Rect& r);
@@ -1092,6 +1130,17 @@ private:
     std::string m_recordDetail;
     std::vector<RailEntry> m_rail;
     std::string m_railActive;
+    ToolRegistry m_tools;
+    std::uint64_t m_toolsRevision = 1;                                         /**< Changes with the active tool, the tools and their options. */
+    std::map<std::string, std::pair<ToolTarget*, std::uint64_t>> m_toolsGiven; /**< The view of each tile and the revision of the tools it has. */
+    std::vector<ToolReadout> m_readout;                                        /**< What the context bar shows the active tool read. */
+    std::string m_readoutTile;                                                 /**< The tile it was read from. */
+    std::string m_toolReason;                                                  /**< Why the active tool does not work in the focused view; empty if it does. */
+    PopupMenu m_menu;                                                          /**< The flyout of a tool slot or the choices of a tool option. */
+    std::string m_menuOwner;                                                   /**< "flyout" or the option ("<tool>/<key>") whose choices it lists. */
+    std::string m_toolText;                                                    /**< The text option being typed ("<tool>/<key>"); empty for none. */
+    std::string m_toolTextValue;                                               /**< What is typed. */
+    std::int64_t m_pressedSince = -1;                                          /**< When the held tool slot was pressed, for its flyout. */
     std::string m_sideTitle;
     RenderSurfaceClient* m_sideClient = nullptr;
     bool m_sideRequested = false;

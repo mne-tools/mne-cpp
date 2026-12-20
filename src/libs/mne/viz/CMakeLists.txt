@@ -136,6 +136,7 @@ set(SOURCES
   workbench/window_layout.cpp
   workbench/tray_icon.cpp
   workbench/workbench_host.cpp
+  workbench/tool_registry.cpp
 )
 
 set(HEADERS
@@ -277,6 +278,7 @@ set(HEADERS
   workbench/window_layout.h
   workbench/tray_icon.h
   workbench/workbench_host.h
+  workbench/tool_registry.h
   viz.h
   viz_global.h
 )

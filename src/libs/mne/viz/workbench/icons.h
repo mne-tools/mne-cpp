@@ -115,7 +115,19 @@ enum class Icon
     EyeOff,          /**< Hidden; hide. @since 3.0.0 */
     Panels,          /**< The window's layout: side panel, views and inspector. @since 3.0.0 */
     PanelLeft,       /**< The side panel at the left. @since 3.0.0 */
-    PanelRight       /**< The inspector at the right. @since 3.0.0 */
+    PanelRight,      /**< The inspector at the right. @since 3.0.0 */
+    Pointer,         /**< An arrow pointer: the navigation tool. @since 3.0.0 */
+    ZoomIn,          /**< A magnifier with a plus: the zoom tool. @since 3.0.0 */
+    Span,            /**< A span between two bars: selecting a time span. @since 3.0.0 */
+    Ruler,           /**< A ruler: measuring. @since 3.0.0 */
+    Tag,             /**< A label tag: annotating. @since 3.0.0 */
+    ChannelBad,      /**< A trace crossed out: marking channels or spans bad. @since 3.0.0 */
+    Crosshair,       /**< A crosshair: probing or picking a point. @since 3.0.0 */
+    Move,            /**< Four arrows: panning. @since 3.0.0 */
+    Orbit,           /**< An orbit around a point: rotating a 3D view. @since 3.0.0 */
+    Lasso,           /**< A lasso: drawing a region. @since 3.0.0 */
+    Pin,             /**< A map pin: placing a fiducial or an electrode. @since 3.0.0 */
+    Slice            /**< A plane through a volume: clipping. @since 3.0.0 */
 };
 
 //=============================================================================================================

@@ -33,6 +33,7 @@
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/views/input_event.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
@@ -76,7 +77,8 @@ namespace
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
                                 "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel", "ui.layout.tabs", "ui.layout.columns", "ui.layout.rows",
-                                "ui.layout.grid", "ui.layout.float", "ui.layout.dock", "ui.layout.move", "ui.layout.next", "ui.layout.previous"};
+                                "ui.layout.grid", "ui.layout.float", "ui.layout.dock", "ui.layout.move", "ui.layout.next", "ui.layout.previous", "ui.tool.list",
+                                "ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply"};
 
 /** The cycle through the views: Control-Tab on macOS, where Command-Tab switches applications, Ctrl+Tab elsewhere. */
 #if defined(__APPLE__)
@@ -394,6 +396,8 @@ WindowEndpoint::WindowEndpoint(ApplicationWindow& window, std::string applicatio
 , m_instance(std::make_unique<ApplicationInstance>())
 {
     register_commands();
+    m_toolsListener = m_window.window_layout().shell().tools().subscribe([this]() { register_tool_commands(); });
+    register_tool_commands();
 }
 
 //=============================================================================================================
@@ -406,6 +410,8 @@ WindowEndpoint::WindowEndpoint(ApplicationWindow& window, CommandRegistry& regis
 , m_instance(std::make_unique<ApplicationInstance>())
 {
     register_commands();
+    m_toolsListener = m_window.window_layout().shell().tools().subscribe([this]() { register_tool_commands(); });
+    register_tool_commands();
 }
 
 //=============================================================================================================
@@ -413,10 +419,63 @@ WindowEndpoint::WindowEndpoint(ApplicationWindow& window, CommandRegistry& regis
 WindowEndpoint::~WindowEndpoint()
 {
     close();
+    m_window.window_layout().shell().tools().unsubscribe(m_toolsListener);
     if (!m_ownRegistry) {
         for (const char* id : kIds) {
             m_registry.remove(id);
         }
+        for (const std::string& id : m_toolCommands) {
+            m_registry.remove(id);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::register_tool_commands()
+{
+    // The listener hears every option too: the commands change only with the tools
+    const ToolRegistry& tools = m_window.window_layout().shell().tools();
+    std::string signature;
+    for (const ToolDescription& tool : tools.tools()) {
+        signature += tool.id + "|" + tool.label + "|" + tool.help + "|" + std::to_string(static_cast<std::uint32_t>(tool.key)) + ";";
+    }
+    if (signature == m_toolSignature) {
+        return;
+    }
+    m_toolSignature = signature;
+    for (const std::string& id : m_toolCommands) {
+        m_registry.remove(id);
+    }
+    m_toolCommands.clear();
+    std::vector<CommandEntry> entries;
+    for (const ToolDescription& tool : tools.tools()) {
+        const std::string key = tool.key != 0 ? std::string(1, static_cast<char>(tool.key)) : std::string();
+        entries.push_back(CommandEntry{
+            .id = "tool." + tool.id,
+            .label = tool.label,
+            .group = "Tools",
+            .menu_path = "View/Tools/" + tool.label,
+            .description = tool.help + (key.empty() ? std::string() : std::format(" Chosen with the key {}.", key)) + " The same as ui.tool.select.",
+            .kind = CommandKind::Instant,
+            .params = object_schema(JSONObject()),
+            .result = result_schema("{\"active\"}"),
+            .ui_hints = JSONObject{{"palette", true}},
+            .effects = EffectConfigure,
+            .source = "application",
+            .handler = [this, id = tool.id](const JSONObject&) -> CommandOutcome {
+                return on_window([this, id]() -> CommandOutcome {
+                    // Not through the shell's trigger, which reports the tool's command to the window and so back here
+                    ToolRegistry& tools = m_window.window_layout().shell().tools();
+                    tools.activate(id);
+                    return JSONValue(JSONObject{{"active", tools.active()}});
+                });
+            },
+        });
+        m_toolCommands.push_back("tool." + tool.id);
+    }
+    if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
+        std::fputs(std::format("{}: the tools' commands clash with the registry: {}\n", m_application, added.error().message).c_str(), stderr);
     }
 }
 
@@ -1357,6 +1416,209 @@ void WindowEndpoint::register_commands()
                     result.insert("rect_after", rect_json(*after));
                 }
                 return JSONValue(result);
+            });
+        },
+    });
+    // The tools of the palette: which there are and which works in the focused view, choosing one, its options, what
+    // it reads, and what a person does with it
+    const auto tool_json = [this](const std::string& focused) {
+        const WorkbenchShell& shell = m_window.window_layout().shell();
+        const ToolRegistry& tools = shell.tools();
+        const WorkbenchTile* tile = shell.workspace().tile(focused);
+        JSONArray list;
+        for (const ToolDescription& tool : tools.tools()) {
+            std::string reason;
+            if (tile == nullptr) {
+                reason = "No view: open one to use " + tool.label;
+            } else if (tile->tools == nullptr) {
+                reason = std::format("{} does not work in {}", tool.label, tile->title);
+            } else {
+                reason = tile->tools->tool_unavailable(tool.id);
+            }
+            JSONObject entry{{"id", tool.id},
+                             {"label", tool.label},
+                             {"key", tool.key != 0 ? std::string(1, static_cast<char>(tool.key)) : std::string()},
+                             {"slot", tool.slot},
+                             {"help", tool.help},
+                             {"active", tool.id == tools.active()},
+                             {"available", reason.empty()}};
+            if (!reason.empty()) {
+                entry.insert("reason", reason);
+            }
+            if (const SettingsForm* options = tools.options(tool.id)) {
+                entry.insert("options", form_controls(*options));
+            }
+            list.append(entry);
+        }
+        return list;
+    };
+    const auto no_tools = [this]() -> std::optional<CommandError> {
+        if (m_window.window_layout().shell().tools().empty()) {
+            return CommandError{"no_tools", std::format("{} has no tools", m_window.title()), "its views take the pointer as they are"};
+        }
+        return std::nullopt;
+    };
+    entries.push_back(CommandEntry{
+        .id = "ui.tool.list",
+        .label = "List the tools",
+        .group = "Tools",
+        .description = "The tools of the palette in its order: id, label, key, slot, what each does, whether it is active and works in the given (else "
+                       "the focused) view, else why not, and its options as ui.controls.list reports controls.",
+        .kind = CommandKind::Status,
+        .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "A tile; empty for the focused one."}}}}),
+        .result = result_schema("{\"active\", \"tile\", \"tools\": [{\"id\", \"label\", \"key\", \"available\", \"reason\", \"options\"}]}"),
+        .effects = EffectObserve,
+        .examples = {JSONObject{}},
+        .handler = [this, tool_json](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            return on_window([this, tile, tool_json]() -> CommandOutcome {
+                const WorkbenchShell& shell = m_window.window_layout().shell();
+                const std::string focused = tile.empty() ? shell.workspace().layout().focused_tile() : tile;
+                return JSONValue(JSONObject{{"active", shell.tools().active()}, {"tile", focused}, {"tools", tool_json(focused)}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tool.select",
+        .label = "Choose a tool",
+        .group = "Tools",
+        .description = "Makes a tool of the palette active, as its button or key does; every view takes it, the context bar shows its options. A tool "
+                       "that does not work in the focused view is chosen all the same; the result says why it does not work there.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject{{"tool", JSONObject{{"type", "string"}, {"description", "A tool id (ui.tool.list)."}}}}, {"tool"}),
+        .result = result_schema("{\"active\", \"available\", \"reason\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tool", "measure"}}},
+        .handler = [this, no_tools](const JSONObject& params) -> CommandOutcome {
+            const std::string tool = params["tool"].to_std_string();
+            return on_window([this, tool, no_tools]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = no_tools()) {
+                    return std::unexpected(*error);
+                }
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                if (shell.tools().find(tool) == nullptr) {
+                    return std::unexpected(CommandError{"unknown_tool", std::format("there is no tool '{}'", tool), "ui.tool.list lists the tools"});
+                }
+                shell.tools().activate(tool);
+                const std::string reason = shell.tool_unavailable();
+                JSONObject result{{"active", shell.tools().active()}, {"available", reason.empty()}};
+                if (!reason.empty()) {
+                    result.insert("reason", reason);
+                }
+                return JSONValue(result);
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tool.options",
+        .label = "Set options of a tool",
+        .group = "Tools",
+        .description = "Sets options of a tool as its context bar does, e.g. the label and colour of new annotations; values outside a field's range are "
+                       "clamped, choices must be one of the field's.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"tool", JSONObject{{"type", "string"}, {"description", "A tool id; empty for the active tool."}}},
+                                           {"values", JSONObject{{"type", "object"}, {"description", "Option keys (ui.tool.list) and their values."}}}},
+                                {"values"}),
+        .result = result_schema("{\"tool\", \"options\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tool", "annotate"}, {"values", JSONObject{{"label", "BAD_blink"}}}}},
+        .handler = [this, no_tools](const JSONObject& params) -> CommandOutcome {
+            const std::string tool = params["tool"].to_std_string();
+            const JSONObject values = params["values"].to_object(JSONObject());
+            return on_window([this, tool, values, no_tools]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = no_tools()) {
+                    return std::unexpected(*error);
+                }
+                ToolRegistry& tools = m_window.window_layout().shell().tools();
+                const std::string id = tool.empty() ? tools.active() : tool;
+                SettingsForm* options = tools.options(id);
+                if (options == nullptr) {
+                    return std::unexpected(CommandError{"unknown_tool", std::format("there is no tool '{}'", id), "ui.tool.list lists the tools"});
+                }
+                for (const auto& member : values) {
+                    const SettingField* field = options->field(member.key());
+                    const std::optional<SettingValue> value = field != nullptr ? setting_of_json(*field, member.value()) : std::nullopt;
+                    if (!value || !options->set_value(field->key, *value)) {
+                        return std::unexpected(CommandError{"invalid_params", std::format("'{}' is no option of '{}' or takes no such value", member.key(), id),
+                                                            "ui.tool.list lists the options with their kinds and choices"});
+                    }
+                }
+                return JSONValue(JSONObject{{"tool", id}, {"options", form_controls(*options)}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tool.readout",
+        .label = "Read the active tool",
+        .group = "Tools",
+        .description = "What the active tool reads in a view now, as the context bar shows it (e.g. the measure tool's time and amplitude differences "
+                       "between its cursors), or why it does not work there.",
+        .kind = CommandKind::Status,
+        .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "A tile; empty for the focused one."}}}}),
+        .result = result_schema("{\"tool\", \"tile\", \"readout\": [{\"label\", \"value\", \"tooltip\"}], \"reason\"}"),
+        .effects = EffectObserve,
+        .handler = [this, no_tools](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            return on_window([this, tile, no_tools]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = no_tools()) {
+                    return std::unexpected(*error);
+                }
+                const WorkbenchShell& shell = m_window.window_layout().shell();
+                const std::string focused = tile.empty() ? shell.workspace().layout().focused_tile() : tile;
+                JSONObject result{{"tool", shell.tools().active()}, {"tile", focused}};
+                JSONArray readout;
+                if (const std::string reason = shell.tool_unavailable(focused); !reason.empty()) {
+                    result.insert("reason", reason);
+                } else if (const WorkbenchTile* shown = shell.workspace().tile(focused); shown != nullptr && shown->tools != nullptr) {
+                    for (const ToolReadout& value : shown->tools->tool_readout()) {
+                        readout.append(JSONObject{{"label", value.label}, {"value", value.value}, {"tooltip", value.tooltip}});
+                    }
+                }
+                result.insert("readout", readout);
+                return JSONValue(result);
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tool.apply",
+        .label = "Use a tool",
+        .group = "Tools",
+        .description = "Does what a person does with a tool in a view, with the parameters the tool documents (ui.tool.list: help), e.g. measure between "
+                       "two times, annotate a span or mark a channel bad. What changes data is one undoable step, as with the pointer.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"tool", JSONObject{{"type", "string"}, {"description", "A tool id; empty for the active tool."}}},
+                                           {"tile", JSONObject{{"type", "string"}, {"description", "A tile; empty for the focused one."}}},
+                                           {"params", JSONObject{{"type", "object"}, {"description", "What to do; each tool documents its parameters."}}}}),
+        .result = result_schema("what the tool did or read"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tool", "measure"}, {"params", JSONObject{{"t0", 40.1}, {"t1", 40.2}, {"channel", "MEG 0113"}}}}},
+        .handler = [this, no_tools](const JSONObject& params) -> CommandOutcome {
+            const std::string tool = params["tool"].to_std_string();
+            const std::string tile = params["tile"].to_std_string();
+            const JSONObject arguments = params["params"].to_object(JSONObject());
+            return on_window([this, tool, tile, arguments, no_tools]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = no_tools()) {
+                    return std::unexpected(*error);
+                }
+                const WorkbenchShell& shell = m_window.window_layout().shell();
+                const std::string id = tool.empty() ? shell.tools().active() : tool;
+                if (shell.tools().find(id) == nullptr) {
+                    return std::unexpected(CommandError{"unknown_tool", std::format("there is no tool '{}'", id), "ui.tool.list lists the tools"});
+                }
+                const std::string focused = tile.empty() ? shell.workspace().layout().focused_tile() : tile;
+                const WorkbenchTile* shown = shell.workspace().tile(focused);
+                if (shown == nullptr) {
+                    return std::unexpected(CommandError{"unknown_tile", std::format("the window has no tile '{}'", focused), "ui.tiles.list lists the tiles of the window"});
+                }
+                if (shown->tools == nullptr || !shown->tools->tool_unavailable(id).empty()) {
+                    const std::string reason = shown->tools == nullptr ? std::format("no tool works in {}", shown->title) : shown->tools->tool_unavailable(id);
+                    return std::unexpected(CommandError{"tool_unavailable", reason, "ui.tool.list says which tools work in which view"});
+                }
+                std::expected<JSONValue, std::string> done = shown->tools->apply_tool(id, arguments);
+                if (!done) {
+                    return std::unexpected(CommandError{"tool_failed", done.error(), "ui.tool.list: the tool's help names its parameters"});
+                }
+                return *done;
             });
         },
     });

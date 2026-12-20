@@ -36,6 +36,7 @@
 #include <mne/viz/workbench/surface_compositor.h>
 #include <mne/viz/workbench/tile_layout.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/tool_registry.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
@@ -1262,7 +1263,7 @@ void test_theme_contrast()
 
 void test_icons_and_painter()
 {
-    for (int i = 0; i <= static_cast<int>(Icon::PanelRight); ++i) {
+    for (int i = 0; i <= static_cast<int>(Icon::Slice); ++i) {
         const auto icon = static_cast<Icon>(i);
         CHECK(!icon_name(icon).empty());
         CHECK(icon_from_name(icon_name(icon)) == icon);
@@ -1588,6 +1589,183 @@ void test_shell()
     }
     CHECK(shell.region_rect("step.s10") && shell.region_rect("step.s0") && shell.region_rect("step.s10")->width > shell.region_rect("step.s0")->width + 40.0);
     shell.attach(nullptr);
+}
+
+//=============================================================================================================
+
+/** A view the tools work on: it records the tool it has, reads a value for the context bar and says why it does not take one tool. */
+class FakeToolView : public ToolTarget
+{
+public:
+    std::string tool;
+    int given = 0;
+    std::vector<mne::JSONObject> applied;
+
+    std::string tool_unavailable(const std::string& id) const override
+    {
+        return id == "zoom" ? std::string("Zoom needs a recording: open one") : std::string();
+    }
+    void set_tool(const std::string& id, const SettingsForm*) override
+    {
+        tool = id;
+        ++given;
+    }
+    std::vector<ToolReadout> tool_readout() const override
+    {
+        return tool == "measure" ? std::vector<ToolReadout>{ToolReadout{"\xCE\x94t", "120.0 ms", "Time between the cursors"}} : std::vector<ToolReadout>{};
+    }
+    std::expected<mne::JSONValue, std::string> apply_tool(const std::string& id, const mne::JSONObject& params) override
+    {
+        applied.push_back(params);
+        return mne::JSONValue(mne::JSONObject{{"tool", id}});
+    }
+};
+
+std::vector<ToolDescription> trace_tools()
+{
+    return {ToolDescription{"navigate", "Navigate", Icon::Pointer, U'V', CursorShape::Default, {}, "Scroll and zoom"},
+            ToolDescription{"zoom", "Zoom", Icon::ZoomIn, U'Z', CursorShape::Crosshair, {}, "Box zoom"},
+            ToolDescription{"measure", "Measure", Icon::Ruler, U'M', CursorShape::Crosshair, "inspect", "Two cursors"},
+            ToolDescription{"probe", "Probe", Icon::Crosshair, U'I', CursorShape::Crosshair, "inspect", "Values under the pointer"}};
+}
+
+void test_tool_registry()
+{
+    ToolRegistry tools;
+    int heard = 0;
+    const int handle = tools.subscribe([&heard]() { ++heard; });
+    tools.set_tools(trace_tools());
+    CHECK(tools.active() == "navigate" && heard == 1);
+    // Tools of a slot share a button; the slot shows the one last used
+    const std::vector<std::vector<const ToolDescription*>> slots = tools.slots();
+    CHECK(slots.size() == 3 && slots[2].size() == 2 && slots[2][1]->id == "probe");
+    CHECK(tools.shown_in_slot("probe") == "measure");
+    CHECK(tools.activate("probe") && tools.shown_in_slot("measure") == "probe" && !tools.activate("lasso"));
+    // A key chooses its tool, lower or upper case; the options of a tool tell their listeners
+    CHECK(tools.tool_for_key(U'z') == "zoom" && tools.tool_for_key(U'M') == "measure" && tools.tool_for_key(U'Q').empty());
+    tools.options("measure")->add_bool("snap", "Snap to peaks", true);
+    const int before = heard;
+    tools.options("measure")->set_value("snap", false);
+    CHECK(heard == before + 1);
+    // The tools set again keep the options of those that stay
+    tools.set_tools(trace_tools());
+    CHECK(tools.options("measure")->field("snap") != nullptr && !tools.options("measure")->get<bool>("snap"));
+    tools.unsubscribe(handle);
+}
+
+//=============================================================================================================
+
+void test_tool_palette()
+{
+    SolidView view(Color{255, 255, 255});
+    SolidView other(Color{200, 200, 200});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    shell.set_view_size(1280.0, 800.0);
+    std::vector<std::string> commands;
+    WorkbenchShell::Callbacks callbacks;
+    callbacks.command = [&commands](const std::string& command) {
+        commands.push_back(command);
+    };
+    shell.set_callbacks(callbacks);
+    build_shell(shell, workspace, view);
+    FakeToolView traces;
+    WorkbenchTile raw = *workspace.tile("raw");
+    raw.tools = &traces;
+    workspace.update_tile(raw);
+    WorkbenchTile plain = tile("plain", other);
+    plain.title = "Notes";
+    workspace.add_tile(plain, "raw", DockSide::Right);
+    workspace.focus_tile("raw");
+
+    // Without tools there is no context bar and the rail has its entries only
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(!shell.region_rect("context.tool").has_value() && shell.workspace_rect().y == 56.0);
+    ToolRegistry& tools = shell.tools();
+    tools.set_tools(trace_tools());
+    SettingsForm& options = *tools.options("measure");
+    options.add_bool("snap", "Snap", true);
+    options.add_choice("snap_to", "Snap to", {SettingChoice{"peak", "Peak"}, SettingChoice{"zero", "Zero crossing"}}, "peak");
+    options.add_int("cursors", "Cursors", 2, 1, 4);
+    options.add_text("label", "Label", "BAD_");
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    // With tools: a context bar under the top bar, the tools at the top of the rail, every view with the active tool
+    CHECK(shell.workspace_rect().y == 56.0 + WorkbenchShell::context_bar_height);
+    CHECK(shell.region_rect("context.tool").has_value() && shell.region_rect("tool.navigate").has_value() && shell.region_rect("rail.sources").has_value());
+    CHECK(shell.region_rect("tool.navigate")->bottom() < shell.region_rect("rail.sources")->y);
+    CHECK(traces.tool == "navigate" && !shell.region_rect("tool.probe").has_value() && shell.region_rect("toolflyout.measure").has_value());
+
+    // A click on a tool, its key, a held press and the right button on its slot
+    click(shell, shell.region_rect("tool.measure")->center());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(tools.active() == "measure" && traces.tool == "measure" && commands.back() == "tool.measure");
+    // The context bar shows the options and what the tool reads in the focused view
+    CHECK(shell.region_rect("toolopt.measure/snap").has_value() && shell.region_rect("toolopt.measure/snap_to:opt:1").has_value());
+    CHECK(shell.region_rect("context.readout.\xCE\x94t").has_value() && shell.region_rect("context.view").has_value());
+    shell.handle_key(character(U'z'));
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(tools.active() == "zoom" && traces.tool == "zoom");
+    // A tool that does not work in the focused view says why, in the context bar and its button
+    CHECK(shell.tool_unavailable() == "Zoom needs a recording: open one" && shell.region_rect("context.reason").has_value());
+    const Rect zoom = *shell.region_rect("tool.zoom");
+    CHECK(shell.tooltip(zoom.center().x, zoom.center().y).find("Zoom needs a recording") != std::string::npos);
+    const Rect slot = *shell.region_rect("tool.measure");
+    shell.handle_pointer(pointer(PointerEvent::Type::Move, slot.center()));
+    shell.handle_pointer(pointer(PointerEvent::Type::Press, slot.center(), MouseButtons::Left));
+    shell.tick(0);
+    shell.tick(600);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    shell.handle_pointer(pointer(PointerEvent::Type::Release, slot.center()));
+    // The flyout lists the slot's tools; the slot shows the one chosen
+    shell.handle_key(key(Key::End));
+    shell.handle_key(key(Key::Return));
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(tools.active() == "probe" && shell.region_rect("tool.probe").has_value() && !shell.region_rect("tool.measure").has_value());
+    PointerEvent right = pointer(PointerEvent::Type::Press, shell.region_rect("tool.probe")->center(), MouseButtons::Right);
+    right.button = MouseButton::Right;
+    shell.handle_pointer(right);
+    shell.handle_key(key(Key::Home));
+    shell.handle_key(key(Key::Return));
+    CHECK(tools.active() == "measure");
+    // Another view without tools: the context bar says so
+    workspace.focus_tile("plain");
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.tool_unavailable() == "Measure does not work in Notes");
+    workspace.focus_tile("raw");
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+
+    // The options as the person sets them
+    shell.trigger("toolopt.measure/snap");
+    shell.trigger("toolopt.measure/snap_to:opt:1");
+    shell.trigger("toolopt.measure/cursors:inc");
+    CHECK(!options.get<bool>("snap") && options.get<std::string>("snap_to") == "zero" && options.get<int>("cursors") == 3);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("toolopt.measure/label:text")->center());
+    for (const char32_t c : std::u32string(U"blink")) {
+        shell.handle_key(character(c));
+    }
+    shell.handle_key(key(Key::Backspace));
+    // Typing does not choose tools
+    CHECK(tools.active() == "measure");
+    shell.handle_key(key(Key::Return));
+    CHECK(options.get<std::string>("label") == "BAD_blin");
+    // Every change of an option reaches the views
+    const int given = traces.given;
+    options.set_value("cursors", 2);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(traces.given == given + 1);
+
+    // The current step again hides its panel at the left and shows it again
+    SolidView panel(Color{240, 240, 240});
+    shell.set_side_panel("Devices", &panel, false);
+    commands.clear();
+    shell.trigger("step.devices");
+    CHECK(shell.side_collapsed() && commands == std::vector<std::string>{"arrange.side_panel"});
+    shell.trigger("step.devices");
+    CHECK(!shell.side_collapsed());
+    shell.trigger("step.record");
+    CHECK(commands.back() == "step.record");
+    shell.set_side_panel({}, nullptr, false);
 }
 
 //=============================================================================================================
@@ -2769,6 +2947,8 @@ int main()
     test_compositor_damage();
     test_embedded_services();
     test_shell();
+    test_tool_registry();
+    test_tool_palette();
     test_shell_damage();
     test_shell_text_input();
     test_event_strip_ticks();

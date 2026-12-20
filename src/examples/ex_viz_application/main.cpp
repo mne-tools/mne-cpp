@@ -324,6 +324,18 @@ int main(int argc, char* argv[])
                     shown ? "yes" : "no", mode.c_str(), std::string(viz::inspector_mode_name(frame.shell().inspector_mode())).c_str());
         //! [window_layout_usage]
 
+        //! [tool_registry_usage]
+        // The tool palette in the rail and the context bar under the top bar: the tools, their keys and options; a
+        // view that implements viz::ToolTarget gets the active one, and tool.<id> and ui.tool.* choose and use them
+        viz::ToolRegistry& tools = frame.shell().tools();
+        tools.set_tools({viz::ToolDescription{"navigate", "Navigate", viz::Icon::Pointer, U'V', viz::CursorShape::Default, {}, "Scroll and zoom."},
+                         viz::ToolDescription{"measure", "Measure", viz::Icon::Ruler, U'M', viz::CursorShape::Crosshair, {}, "Two cursors."}});
+        tools.options("measure")->add_bool("snap", "Snap to peaks", true);
+        const bool chosen = application.run("tool.measure").has_value() && tools.active() == "measure";
+        std::printf("tools: %zu, measure chosen by its command %s\n", tools.tools().size(), chosen ? "yes" : "no");
+        tools.set_tools({});
+        //! [tool_registry_usage]
+
         // The sweep as a job: its result arrives with the updates of the application's thread
         const CommandOutcome sweeping = application.run("example.sweep", JSONObject{{"to", 8}});
         const std::string job = sweeping ? (*sweeping)["job"].to_std_string() : std::string();

@@ -157,6 +157,22 @@ constexpr std::array kIcons = {
     IconData{Icon::Panels, "panels", "M5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4zM9.5 4v16M14.5 4v16", ""},
     IconData{Icon::PanelLeft, "panel_left", "M5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4zM9.5 4v16", ""},
     IconData{Icon::PanelRight, "panel_right", "M5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4zM14.5 4v16", ""},
+    IconData{Icon::Pointer, "pointer", "M6.5 3.5v14.5l3.9-3.6 2.7 6.1 2.6-1.2-2.7-6h5.3z", ""},
+    IconData{Icon::ZoomIn, "zoom_in", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM16 16l4.5 4.5M11 8v6M8 11h6", ""},
+    IconData{Icon::Span, "span", "M4.5 4v16M19.5 4v16M8 12h8M10.5 9l-3 3 3 3M13.5 9l3 3-3 3", ""},
+    IconData{Icon::Ruler, "ruler", "M3.5 15.8L15.8 3.5l4.7 4.7L8.2 20.5zM7.2 12.1l2 2M10 9.3l1.4 1.4M12.6 6.7l2 2", ""},
+    IconData{Icon::Tag, "tag", "M4 4.5h7l9 9-6.5 6.5-9-9zM8.25 8.25v.01", ""},
+    IconData{Icon::ChannelBad, "channel_bad", "M2 12c1.5-4 3-4 4.5 0s3 4 4.5 0M15 9l6 6M21 9l-6 6", ""},
+    IconData{Icon::Crosshair, "crosshair", "M19 12a7 7 0 1 1-14 0a7 7 0 1 1 14 0zM12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5", ""},
+    IconData{Icon::Move, "move", "M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5", ""},
+    IconData{Icon::Orbit, "orbit", "M20.5 12c0 2.5-3.8 4.5-8.5 4.5S3.5 14.5 3.5 12 7.3 7.5 12 7.5c1.9 0 3.6.3 5 .9M15.4 5.8l2.2 2.6-2.8 1.6",
+             "M12 10.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z"},
+    IconData{Icon::Lasso, "lasso",
+             "M7.4 15.6C5 14.6 3.5 12.9 3.5 11c0-3.3 3.8-6 8.5-6s8.5 2.7 8.5 6-3.8 6-8.5 6c-1 0-1.9-.1-2.8-.3M7.4 15.6a1.6 1.6 0 1 0 2.3 1.1M8.6 17.4c-.6 1.3-.2 2.4 1 "
+             "3.1",
+             ""},
+    IconData{Icon::Pin, "pin", "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM14.5 10a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z", ""},
+    IconData{Icon::Slice, "slice", "M3.5 15l6-5.5h11l-6 5.5zM12 2.5v7M12 15v6.5", ""},
 };
 
 /** A subpath as cubic segments: the start, then two control points and the end of each segment. */

@@ -168,6 +168,7 @@
 #include "workbench/surface_compositor.h"
 #include "workbench/tile_layout.h"
 #include "workbench/tile_workspace.h"
+#include "workbench/tool_registry.h"
 #include "workbench/tray_icon.h"
 #include "workbench/window_layout.h"
 #include "workbench/workbench_host.h"

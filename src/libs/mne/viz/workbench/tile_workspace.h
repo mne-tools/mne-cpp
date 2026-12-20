@@ -50,6 +50,7 @@ namespace mne::viz
 
 class Canvas;
 class DetachedTileView;
+class ToolTarget;
 
 //=============================================================================================================
 /**
@@ -116,13 +117,14 @@ struct WorkbenchTile
     std::vector<std::string> view_kinds;             /**< Kinds of view the tile can switch between, e.g. "Traces", "Spectrum". */
     int view_kind = 0;                               /**< The shown kind. */
     RenderSurfaceClient* client = nullptr;           /**< The content; it outlives the tile. nullptr shows an empty state. */
-    std::vector<QuickControl> quick_controls;        /**< Controls floating over the content. */
+    std::vector<QuickControl> quick_controls;        /**< Controls of the view in its header, right of the title; those without room are in its overflow menu. */
     std::vector<MenuItemDescription> menu;           /**< Entries of the overflow menu before the standard ones. */
     StatusSeverity status = StatusSeverity::Neutral; /**< Severity of the status chip. */
     std::string status_text;                         /**< Status chip in the header, e.g. "Live"; empty for none. */
     bool closable = true;                            /**< Whether the tile can be closed. */
     std::string short_title;                         /**< Title of a narrow tile, e.g. "Topo"; empty to shorten the title. @since 3.0.0 */
     std::string short_badge;                         /**< Badge of a narrow tile, e.g. "48 avg", kept before the title; empty to shorten the badge to its first part, dropped before the title. @since 3.0.0 */
+    ToolTarget* tools = nullptr;                     /**< What the tools of the palette do in the view; it outlives the tile. nullptr for a view no tool works on. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -130,13 +132,15 @@ struct WorkbenchTile
  * @brief Shows child render-surface clients as tiles of a TileLayout: splits with draggable dividers, tab stacks
  * whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
  *
- * Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, undock, hide, maximise and
- * overflow menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and
+ * Every tile has a header (icon, title, stream badge, status chip, its quick controls, view-kind switcher, undock,
+ * hide, maximise and overflow menu); nothing is drawn over its content. A hidden tile stays in the workspace and
  * returns where it was (show_tile()). A narrow header keeps the icon and gives up the rest in order of importance: the
- * undock button, the hide button, the maximise button (the overflow menu undocks, hides and maximises too), the title (to its first part, its
- * short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it
- * before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that
- * lists the others. The workspace composes the frames of its children
+ * undock button, the hide button (the overflow menu undocks and hides too), the short badge, the quick controls from the
+ * last (the overflow menu lists them), the badge, the status, the title (to its first part, its short title, the maximise
+ * button, a few letters, then the tooltip) and last the view-kind switcher, whose kinds the overflow menu then lists. A
+ * stack of more than one tile shows a tab for each, which share the room down to a shortest width; the tabs that do not
+ * fit then go into the list of a chevron, the shown one always in view. Dragging a tab shows a compass of drop targets
+ * over the view under the pointer; out of the workspace it undocks. The workspace composes the frames of its children
  * with a SurfaceCompositor, routes input to the tile under the pointer (or the focused tile for keys) and gives each
  * child an EmbeddedSurface. Undocking (detaching) asks the host (Callbacks::detach_requested) to show detached_view()
  * in a window of its own; docking asks it (Callbacks::redock_requested) to close that window. An owner of the layout,
