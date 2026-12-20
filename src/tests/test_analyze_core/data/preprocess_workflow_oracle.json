@@ -1,0 +1,42 @@
+{
+ "mne_version": "1.13.2",
+ "raw": "mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+ "recording": {
+  "samples": 6007,
+  "first_sample": 12900,
+  "sfreq": 300.307495117
+ },
+ "filter": {
+  "taps": 993
+ },
+ "resample": {
+  "samples": 2000,
+  "first_sample": 4296,
+  "sfreq": 100.0
+ },
+ "maxwell": {
+  "noisy": [
+   "MEG 2443"
+  ],
+  "flat": [],
+  "origin_mm": [
+   -4.15195907127,
+   16.3582613083,
+   51.8314853601
+  ]
+ },
+ "ecg": {
+  "events": 19,
+  "projectors": [
+   "ECG-planar--0.200-0.400-PCA-01",
+   "ECG-axial--0.200-0.400-PCA-01"
+  ]
+ },
+ "eog": {
+  "events": 4,
+  "projectors": [
+   "EOG-planar--0.200-0.200-PCA-01",
+   "EOG-axial--0.200-0.200-PCA-01"
+  ]
+ }
+}

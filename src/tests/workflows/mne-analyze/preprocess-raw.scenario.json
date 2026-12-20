@@ -1,0 +1,120 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/preprocess-raw",
+  "title": "Preprocess a raw recording as MNE-Python does: filter, resample, Maxwell filter, ECG and EOG projectors",
+  "description": "MNE Analyze on a copy of the truncated sample recording of the test data (as MNE-Python's testing data): a 1-40 Hz band-pass of MNE-Python's default FIR design, resampled to 100 Hz, the noisy and flat MEG channels found and the recording Maxwell filtered with the MGH calibration and cross-talk files about the origin fitted to the head shape, and the ECG and EOG projectors computed from the heartbeats and blinks it finds. Every value is MNE-Python's on the same file (preprocess_workflow_oracle.json): the filter's length, the resampled samples, the noisy channels found after the file's bads are cleared (as MNE-Python's Maxwell filtering tutorial does) and the origin, the number of heartbeats and blinks and the projectors. Each result opens and is undone and redone; invalid input is refused with a hint and changes nothing.",
+  "application": {"name": "mne_analyze", "theme": "light", "size": [1440, 900]},
+  "data": {
+    "requires": ["mne-cpp-test-data", "MNE-sample-data"],
+    "files": {
+      "raw": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+      "calibration": "resources/data/MNE-sample-data/SSS/sss_cal_mgh.dat",
+      "cross_talk": "resources/data/MNE-sample-data/SSS/ct_sparse_mgh.fif"
+    },
+    "prepare": [{"script": "scripts/workflows/copy_files.py", "args": ["${data:raw}", "${out}"]}]
+  },
+  "oracles": {
+    "preprocess": {
+      "file": "src/tests/test_analyze_core/data/preprocess_workflow_oracle.json",
+      "generator": "src/tests/test_analyze_core/data/make_preprocess_workflow_oracle.py",
+      "mne_python": "1.13.2"
+    }
+  },
+  "agent": {
+    "goal": "Preprocess my copy of the short sample recording as in MNE-Python: band-pass it from 1 to 40 Hz with the default FIR filter, resample it to 100 Hz, find the noisy and flat MEG channels and Maxwell filter it with the MGH calibration and cross-talk files, and compute ECG and EOG projectors from it; write each result next to my copy."
+  },
+  "steps": [
+    {
+      "id": "open-raw",
+      "goal": "Open my copy of the recording",
+      "command": "analyze.file.open",
+      "params": {"file": "${out}/sample_audvis_trunc_raw.fif"},
+      "budget_s": 60,
+      "expect": [{"kind": "value", "pointer": "/kind", "equals": "raw"}]
+    },
+    {
+      "id": "filter",
+      "goal": "Band-pass it from 1 to 40 Hz with MNE-Python's default FIR filter",
+      "command": "analyze.preprocess.filter",
+      "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "l_freq": 1.0, "h_freq": 40.0, "file": "${out}/sample_audvis_trunc_filt_raw.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/length", "equals": {"oracle": "preprocess:/filter/taps"}},
+        {"kind": "value", "pointer": "/method", "equals": "fir"},
+        {"kind": "value", "pointer": "/l_freq", "equals": 1.0},
+        {"kind": "value", "pointer": "/h_freq", "equals": 40.0},
+        {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
+        {"kind": "error", "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "l_freq": 0.0, "h_freq": 0.0}, "code": "invalid_params", "hint_contains": "l_freq"},
+        {"kind": "error", "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "method": "fft"}, "code": "invalid_params", "hint_contains": "'iir'"},
+        {"kind": "ui", "step": "data"},
+        {
+          "kind": "screenshot",
+          "name": "filtered",
+          "expected_anatomy": "No anatomy: MNE Analyze in the Data step with the filtered copy selected, its inspector saying 20.0 s (6007 samples) at 300.307 Hz, Filter 1 - 40 Hz, bad MEG 2443 and EEG 053, 4 projectors; the first 10 s of MEG 0113 to MEG 0141 without slow drifts, the heartbeats as regular peaks in the magnetometers"
+        }
+      ]
+    },
+    {
+      "id": "resample",
+      "goal": "Resample the recording to 100 Hz",
+      "command": "analyze.preprocess.resample",
+      "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "sfreq": 100.0, "file": "${out}/sample_audvis_trunc_100hz_raw.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/n_times", "equals": {"oracle": "preprocess:/resample/samples"}},
+        {"kind": "value", "pointer": "/first_samp", "equals": {"oracle": "preprocess:/resample/first_sample"}},
+        {"kind": "value", "pointer": "/sfreq", "equals": {"oracle": "preprocess:/resample/sfreq"}, "rel_tol": 1e-9},
+        {"kind": "error", "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "sfreq": -5.0}, "code": "invalid_params", "hint_contains": "sfreq"}
+      ]
+    },
+    {
+      "id": "maxwell",
+      "goal": "Find the noisy and flat MEG channels and Maxwell filter the recording with the MGH calibration and cross-talk files",
+      "command": "analyze.preprocess.maxwell",
+      "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "calibration": "${data:calibration}", "cross_talk": "${data:cross_talk}", "find_bads": true, "file": "${out}/sample_audvis_trunc_sss_raw.fif"},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/noisy", "equals": {"oracle": "preprocess:/maxwell/noisy"}},
+        {"kind": "value", "pointer": "/flat", "equals": {"oracle": "preprocess:/maxwell/flat"}},
+        {"kind": "value", "pointer": "/origin/0", "equals": {"oracle": "preprocess:/maxwell/origin_mm/0"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/origin/1", "equals": {"oracle": "preprocess:/maxwell/origin_mm/1"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/origin/2", "equals": {"oracle": "preprocess:/maxwell/origin_mm/2"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/tsss", "equals": false},
+        {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
+        {"kind": "error", "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "calibration": "${out}/no-such-calibration.dat", "file": "${out}/never_sss_raw.fif"}, "code": "not_found", "hint_contains": "calibration"}
+      ]
+    },
+    {
+      "id": "ecg-projectors",
+      "goal": "Compute ECG projectors from the heartbeats in the recording",
+      "command": "analyze.preprocess.ssp",
+      "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "kind": "ecg", "file": "${out}/sample_audvis_trunc_ecg-proj.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/events", "equals": {"oracle": "preprocess:/ecg/events"}},
+        {"kind": "value", "pointer": "/projectors", "length": 2},
+        {"kind": "value", "pointer": "/projectors/0/desc", "equals": {"oracle": "preprocess:/ecg/projectors/0"}},
+        {"kind": "value", "pointer": "/projectors/1/desc", "equals": {"oracle": "preprocess:/ecg/projectors/1"}},
+        {"kind": "error", "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "kind": "emg"}, "code": "invalid_params", "hint_contains": "ecg"}
+      ]
+    },
+    {
+      "id": "eog-projectors",
+      "goal": "Compute EOG projectors from the blinks in the recording",
+      "command": "analyze.preprocess.ssp",
+      "params": {"measurement": "${out}/sample_audvis_trunc_raw.fif", "kind": "eog", "file": "${out}/sample_audvis_trunc_eog-proj.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/events", "equals": {"oracle": "preprocess:/eog/events"}},
+        {"kind": "value", "pointer": "/projectors/0/desc", "equals": {"oracle": "preprocess:/eog/projectors/0"}},
+        {"kind": "value", "pointer": "/projectors/1/desc", "equals": {"oracle": "preprocess:/eog/projectors/1"}}
+      ]
+    }
+  ]
+}
