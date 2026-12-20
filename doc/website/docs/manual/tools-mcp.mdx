@@ -319,6 +319,15 @@ and `tasks/update` is acknowledged. Every other client waits for the result; a r
 `_meta` receives `notifications/progress` meanwhile (also with `initialize`), and `notifications/cancelled` stops the
 tool.
 
+## Tests
+
+Every application's agent interface is tested twice. The MCP contract (`test_mcp_contract_<app>`, per push) runs every
+command through `mne_mcp` with its examples, invalid parameters, undo and redo, jobs and the consent rules. The live
+MCP journeys (`src/tests/workflows/<app>/live-journey.scenario.json`) start each application with its window as a user
+does, check that agents observe until the operator grants, then work through the application's main task step by
+step with every step's effect checked on screen and its values against MNE-Python, and check the remembered grant;
+see [Writing Tests](../development/writingtest.mdx#live-mcp-journeys).
+
 ## Example sessions
 
 An agent analyses a recording with the command-line tools and the example application of the frame:

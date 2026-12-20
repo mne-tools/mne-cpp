@@ -221,6 +221,40 @@ the window is drawn without being shown for `ui.inspect` and `ui.screenshot`; ev
 python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows --scenario mne-analyze/dipole-fitting
 ```
 
+### Live MCP Journeys
+
+A scenario with `"session": "user-window"` (`src/tests/workflows/<application>/live-journey.scenario.json`, one per
+application) tests the agent interface as a user meets it: the application runs with its window, an agent works in it
+through `mne_mcp`, and the user decides what the agent may do. The replay runner
+
+1. starts the application as a user does, with its window and `--control`, without a grant
+   (`application.options` may name the file the user opens, e.g. `${out}/sample_audvis_raw.fif`; MNE Scan: its
+   service with `--headless --control --window`);
+2. runs the **consent phase** (`consent`): `mne_instances` lists the instance with access `observe`; the
+   `consent.observe` commands work and their values are checked; `consent.refused`, a command that changes something,
+   is refused with `forbidden`, a message that says what it does (`says`, e.g. "changes the session") and a hint, and
+   changes nothing; the agent's attempts to grant itself (`app.grant_agents`, `app.agents`, the grant dialog through
+   `ui.invoke`; MNE Scan `control.grant`) are refused;
+3. grants as the **operator**, over an operator client of the control channel, never through the agent: through the
+   window's grant dialog (`ui.invoke` of `app.grant_agents`, then `dialog.confirm.grant`) or `control.grant`
+   (`consent.grant`), and checks the access `act` and the badge *Agents may act*;
+4. runs the steps; every step that changes something (by the effects in its registry) is photographed before and
+   after it, and fails when the window still looks the same after three seconds. A step that changes nothing on
+   screen by design (it writes a file) says why in `unchanged_view`. Every step of a journey has a `ui` expectation
+   (step, panel, visible, hidden and focused tiles, `badge`, `dialog`);
+5. with `consent.remembered`, lets the operator always allow agents (`dialog.alternative.grant`), checks
+   `agents.act.<program>` in `settings.json` and that the agent cannot forget it, quits and starts a second instance
+   that runs the `consent.remembered` command without a new grant, revokes always (`dialog.alternative.revoke`) and
+   checks that the setting is gone and the command refused again.
+
+The photographs of every step are in the report for the figure review. The journeys run with the other scenarios in
+the `Docs` build job (`QT_QPA_PLATFORM=offscreen`, `SDL_VIDEODRIVER=dummy`); locally without them the windows appear
+on the screen:
+
+```bash
+python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/journeys --scenario mne-browse/live-journey
+```
+
 ### Agent Runner
 
 `scripts/workflows/run_agent.py` tests the same workflows for agents (T23.3, D50, D56): an agent gets only what a
