@@ -34,7 +34,10 @@
 
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/projection.h>
 #include <mne/core/raw.h>
 #include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/ica/ica.h>
@@ -53,12 +56,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <numbers>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -275,6 +281,50 @@ public:
         MNE_COMPARE(ICA::CTPS_AUTO_THRESHOLD, m_oracle["fits"][0]["ecg_ctps"]["threshold"].to_double());
     }
 
+    void fit_choosesComponentsByVariance()
+    {
+        // Four EEG channels of uncorrelated sinusoids of variances 8, 4, 2 and 1 (whole periods, so their PCA explained
+        // variances are in exactly these ratios): MNE-Python's rule for a fraction n_components takes the components whose
+        // cumulative ratio is at most the fraction, and one more (8/15, 12/15, 14/15, 1)
+        std::vector<int> eeg;
+        for (int k = 0; k < m_info.nchan && eeg.size() < 4; ++k) {
+            if (m_info.channel_type(k) == "eeg" && std::ranges::find(m_info.bads, m_info.ch_names[static_cast<std::size_t>(k)]) == m_info.bads.end()) {
+                eeg.push_back(k);
+            }
+        }
+        MNE_COMPARE(eeg.size(), std::size_t{4});
+        Info info = m_info.pick_info(Eigen::Map<const Eigen::RowVectorXi>(eeg.data(), 4));
+        info.projs.clear();
+        constexpr Index kSamples = 600;
+        MatrixXd data(4, kSamples);
+        const std::array<double, 4> variances{8.0, 4.0, 2.0, 1.0};
+        for (Index k = 0; k < 4; ++k) {
+            for (Index n = 0; n < kSamples; ++n) {
+                data(k, n) = 1e-6 * std::sqrt(2.0 * variances[static_cast<std::size_t>(k)]) *
+                    std::sin(2.0 * std::numbers::pi * static_cast<double>((k + 1) * n) / static_cast<double>(kSamples));
+            }
+        }
+        ICAParameters parameters;
+        parameters.random_state = 0;
+        for (const auto& [fraction, components] : {std::pair{0.85, 3}, std::pair{0.95, 4}, std::pair{0.0, 4}}) {
+            parameters.variance = fraction;
+            Expected<ICA> fit = ICA::fit(info, data, parameters);
+            MNE_VERIFY(fit.has_value());
+            MNE_COMPARE(fit->n_components, components);
+            MNE_VERIFY((fit->pca_explained_variance / fit->pca_explained_variance(3) - Eigen::Vector4d(8.0, 4.0, 2.0, 1.0)).cwiseAbs().maxCoeff() < 1e-9);
+        }
+        parameters.variance = 0.5;
+        Expected<ICA> one = ICA::fit(info, data, parameters);
+        MNE_VERIFY(!one.has_value() && std::string(one.error().what()).find("one PCA component") != std::string::npos);
+        // The active average reference projects one dimension away: three components remain (the fourth explains none)
+        NamedMatrix average(1, 4, StringList(), info.ch_names, MatrixXd::Constant(1, 4, 0.5));
+        info.projs.push_back(Projection(FIFFV_PROJ_ITEM_EEG_AVREF, true, "Average EEG reference", average));
+        parameters.variance = 0.0;
+        Expected<ICA> projected = ICA::fit(info, data, parameters);
+        MNE_VERIFY(projected.has_value());
+        MNE_COMPARE(projected->n_components, 3);
+    }
+
 private:
     void check_fit(const JSONValue& expected)
     {
@@ -406,4 +456,5 @@ MNE_TEST_MAIN(TestDspIcaPython,
               MNE_TEST(infomax_matchesMnePython),
               MNE_TEST(extendedInfomax_matchesMnePython),
               MNE_TEST(infomax_onWhitenedData),
-              MNE_TEST(fit_rejectsBadInput))
+              MNE_TEST(fit_rejectsBadInput),
+              MNE_TEST(fit_choosesComponentsByVariance))

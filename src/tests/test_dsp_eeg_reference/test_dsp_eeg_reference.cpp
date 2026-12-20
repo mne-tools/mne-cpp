@@ -546,10 +546,51 @@ public:
         set_bipolar_reference(data, info, StringList{}, StringList{});
         MNE_COMPARE(data.rows(), static_cast<Eigen::Index>(0));
     }
+    //=========================================================================================================
+    /**
+     * @brief A reference that cannot be set leaves the data and the measurement info as they were, as
+     *        mne.set_eeg_reference and mne.set_bipolar_reference refuse it: rows that are not the channels, no EEG,
+     *        only bad EEG, an unknown reference, an anode without a cathode, an unknown anode or cathode, and an
+     *        average projector without a good EEG channel.
+     */
+    void testRefusedReferencesChangeNothing()
+    {
+        const MatrixXd original = makeTestData();
+        const auto unchanged = [&](const MatrixXd& data, const Info& info) {
+            return data == original && info.ch_names == makeTestInfo().ch_names && info.projs.empty();
+        };
+        Info info = makeTestInfo();
+        MatrixXd data = original;
+        MatrixXd fewer = original.topRows(4);
+        set_eeg_reference(fewer, info);
+        MNE_VERIFY(fewer == original.topRows(4));
+        set_eeg_reference(data, info, StringList{"EEG9"});
+        MNE_VERIFY(unchanged(data, info));
+        Info allBad = makeTestInfo();
+        allBad.bads = {"EEG1", "EEG2", "EEG3"};
+        set_eeg_reference(data, allBad);
+        MNE_VERIFY(data == original);
+        set_eeg_reference(data, allBad, StringList(), true);
+        MNE_VERIFY(data == original && allBad.projs.empty());
+        Info meg = makeTestInfo();
+        for (ChannelInfo& ch : meg.chs) {
+            ch.kind = FIFFV_MEG_CH;
+        }
+        set_eeg_reference(data, meg);
+        MNE_VERIFY(data == original);
+        set_bipolar_reference(data, info, StringList{"EEG1", "EEG2"}, StringList{"EEG3"});
+        MNE_VERIFY(unchanged(data, info));
+        set_bipolar_reference(fewer, info, StringList{"EEG1"}, StringList{"EEG2"});
+        MNE_VERIFY(fewer == original.topRows(4));
+        set_bipolar_reference(data, info, StringList{"EEG9"}, StringList{"EEG2"});
+        MNE_VERIFY(unchanged(data, info));
+        set_bipolar_reference(data, info, StringList{"EEG1"}, StringList{"EEG9"});
+        MNE_VERIFY(unchanged(data, info));
+    }
 };
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testAverageProjectorNeeded), MNE_TEST(testCustomReference), MNE_TEST(testEmptyData))
+MNE_TEST_MAIN(TestDspEegReference, MNE_TEST(testAverageReference), MNE_TEST(testAverageReferencePreservesNonEeg), MNE_TEST(testSpecificChannelReference), MNE_TEST(testMultipleChannelReference), MNE_TEST(testAddReferenceChannels), MNE_TEST(testBipolarReference), MNE_TEST(testBipolarReferenceDropOriginals), MNE_TEST(testBipolarReferencekeepOriginals), MNE_TEST(testBadChannelsExcluded), MNE_TEST_DATA(testMatchesMnePython), MNE_TEST(testAverageProjector), MNE_TEST(testAverageProjectorNeeded), MNE_TEST(testCustomReference), MNE_TEST(testEmptyData), MNE_TEST(testRefusedReferencesChangeNothing))
 
 //=============================================================================================================
