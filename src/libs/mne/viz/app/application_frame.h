@@ -310,6 +310,8 @@ public:
     [[nodiscard]] JSONArray wait_for_jobs(const std::vector<std::string>& jobs, std::chrono::milliseconds timeout) override;
 
 private:
+    /** @return The text of the badge of agents for the grant now: "Agents may act", ...; empty while they observe. */
+    [[nodiscard]] std::string agent_badge() const;
     /** Shows "Agents may act" in the status bar while agents may act, with the way to make them observe. */
     void update_agent_badge();
     void on_command(const std::string& command);

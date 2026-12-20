@@ -1544,8 +1544,9 @@ void test_remembered_grant(Application& application, ApplicationFrame& frame)
     CHECK(application.open_control().has_value());
     const AgentGrant remembered = application.control_server()->agent_grant();
     CHECK(remembered.level() == AgentGrantLevel::Remembered && remembered.allows(EffectConfigure) && !remembered.allows(EffectStimulate));
-    frame.update(steady_now_ms());
+    // ui.inspect tells it at once, before the status bar's next update
     CHECK(frame.inspect()["control"]["badge"].to_std_string() == "Agents may act (always, no stimulation)");
+    frame.update(steady_now_ms());
     frame.trigger("app.agents");
     CHECK(frame.command_form() != nullptr && frame.inspect()["form"].to_std_string() == "app.agents");
 

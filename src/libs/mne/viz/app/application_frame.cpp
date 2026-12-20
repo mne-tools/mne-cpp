@@ -525,17 +525,25 @@ void ApplicationFrame::start()
 
 //=============================================================================================================
 
+std::string ApplicationFrame::agent_badge() const
+{
+    const ControlServer* server = m_endpoint->server();
+    const AgentGrant grant = server != nullptr ? server->agent_grant() : AgentGrant{};
+    if (grant.level() == AgentGrantLevel::Session) {
+        return grant.remembered ? "Agents may act (always)" : "Agents may act";
+    }
+    if (grant.level() == AgentGrantLevel::Remembered) {
+        return "Agents may act (always, no stimulation)";
+    }
+    return {};
+}
+
+//=============================================================================================================
+
 void ApplicationFrame::update_agent_badge()
 {
     // "Agents may act" in the status bar while they may, with the way to make them observe; nothing while they observe
-    const ControlServer* server = m_endpoint->server();
-    const AgentGrant grant = server != nullptr ? server->agent_grant() : AgentGrant{};
-    std::string badge;
-    if (grant.level() == AgentGrantLevel::Session) {
-        badge = grant.remembered ? "Agents may act (always)" : "Agents may act";
-    } else if (grant.level() == AgentGrantLevel::Remembered) {
-        badge = "Agents may act (always, no stimulation)";
-    }
+    std::string badge = agent_badge();
     if (badge == m_agentBadge) {
         return;
     }
@@ -991,7 +999,7 @@ JSONObject ApplicationFrame::inspect()
                          {"toast_titles", toastTitles},
                          {"session", JSONObject{{"file", utf8_from_path(session.file())}, {"dirty", session.dirty()}}},
                          {"history", m_application.history().to_json()},
-                         {"control", JSONObject{{"open", server != nullptr}, {"agents_may_act", server != nullptr && server->agents_may_act()}, {"grant", server != nullptr ? JSONValue(server->agent_grant().to_json()) : JSONValue(nullptr)}, {"badge", m_agentBadge}}}};
+                         {"control", JSONObject{{"open", server != nullptr}, {"agents_may_act", server != nullptr && server->agents_may_act()}, {"grant", server != nullptr ? JSONValue(server->agent_grant().to_json()) : JSONValue(nullptr)}, {"badge", agent_badge()}}}};
     if (m_inspectHandler) {
         inspected.insert("state", m_inspectHandler());
     }
