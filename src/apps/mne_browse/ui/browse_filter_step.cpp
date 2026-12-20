@@ -80,10 +80,10 @@ std::string family_meaning(FilterFamily family)
         case FilterFamily::Elliptic:
             return "IIR equiripple in both bands (scipy.signal.ellip): the narrowest transition for an order; the edge ends the pass band.";
         case FilterFamily::Bessel:
-            return "IIR with maximally flat group delay (scipy.signal.bessel, norm \"phase\"): the least waveform distortion of the causal "
-                   "IIRs, the slowest roll-off; the edge matches the phase of a Butterworth.";
+            break;
     }
-    return {};
+    return "IIR with maximally flat group delay (scipy.signal.bessel, norm \"phase\"): the least waveform distortion of the causal IIRs, "
+           "the slowest roll-off; the edge matches the phase of a Butterworth.";
 }
 
 const std::vector<std::pair<FilterPhase, const char*>>& fir_phases()
@@ -122,7 +122,7 @@ std::string phase_meaning(FilterPhase phase, bool iir)
         case FilterPhase::MinimumHalf:
             return "phase=\"minimum-half\": minimum phase from 2 N - 1 taps with half the attenuation in dB, causal.";
         case FilterPhase::Forward:
-            return {};
+            break;
     }
     return {};
 }

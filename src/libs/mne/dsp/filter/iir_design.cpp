@@ -684,9 +684,9 @@ std::string_view mne::filter_band_name(FilterBand band)
         case FilterBand::BandPass:
             return "bandpass";
         case FilterBand::BandStop:
-            return "bandstop";
+            break;
     }
-    return "lowpass";
+    return "bandstop";
 }
 
 //=============================================================================================================
@@ -703,9 +703,9 @@ std::string_view mne::iir_family_name(IirFamily family)
         case IirFamily::Elliptic:
             return "ellip";
         case IirFamily::Bessel:
-            return "bessel";
+            break;
     }
-    return "butter";
+    return "bessel";
 }
 
 //=============================================================================================================
@@ -733,12 +733,12 @@ Expected<ZeroPoleGain> mne::iir_prototype(IirFamily family, int order, double rp
         case IirFamily::Elliptic:
             return ellipap(order, rp, rs);
         case IirFamily::Bessel:
-            if (order > 25) {
-                return fail(ErrorCode::InvalidArgument, "Bessel filters of order above 25 are not supported, got {}", order);
-            }
-            return besselap(order);
+            break;
     }
-    return buttap(order);
+    if (order > 25) {
+        return fail(ErrorCode::InvalidArgument, "Bessel filters of order above 25 are not supported, got {}", order);
+    }
+    return besselap(order);
 }
 
 //=============================================================================================================

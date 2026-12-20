@@ -496,9 +496,9 @@ std::string_view mne::filter_window_name(FilterWindow window)
         case FilterWindow::Blackman:
             return "blackman";
         case FilterWindow::Kaiser:
-            return "kaiser";
+            break;
     }
-    return "hamming";
+    return "kaiser";
 }
 
 //=============================================================================================================
@@ -518,18 +518,17 @@ RowVectorXd mne::fir_window(FilterWindow window, Index length, double beta)
             return general_cosine(length, {0.5, 0.5});
         case FilterWindow::Blackman:
             return general_cosine(length, {0.42, 0.50, 0.08});
-        case FilterWindow::Kaiser: {
-            RowVectorXd w(length);
-            const double alpha = static_cast<double>(length - 1) / 2.0;
-            const double norm = bessel_i0(beta);
-            for (Index n = 0; n < length; ++n) {
-                const double r = (static_cast<double>(n) - alpha) / alpha;
-                w(n) = bessel_i0(beta * std::sqrt(std::max(1.0 - r * r, 0.0))) / norm;
-            }
-            return w;
-        }
+        case FilterWindow::Kaiser:
+            break;
     }
-    return RowVectorXd::Ones(length);
+    RowVectorXd w(length);
+    const double alpha = static_cast<double>(length - 1) / 2.0;
+    const double norm = bessel_i0(beta);
+    for (Index n = 0; n < length; ++n) {
+        const double r = (static_cast<double>(n) - alpha) / alpha;
+        w(n) = bessel_i0(beta * std::sqrt(std::max(1.0 - r * r, 0.0))) / norm;
+    }
+    return w;
 }
 
 //=============================================================================================================
@@ -578,9 +577,9 @@ double mne::window_length_factor(FilterWindow window, double beta)
         case FilterWindow::Blackman:
             return 5.0;
         case FilterWindow::Kaiser:
-            return (kaiser_attenuation(beta) - 7.95) / 14.36;
+            break;
     }
-    return 3.3;
+    return (kaiser_attenuation(beta) - 7.95) / 14.36;
 }
 
 //=============================================================================================================
@@ -595,9 +594,9 @@ double mne::window_attenuation(FilterWindow window, double beta)
         case FilterWindow::Blackman:
             return 74.0;
         case FilterWindow::Kaiser:
-            return kaiser_attenuation(beta);
+            break;
     }
-    return 53.0;
+    return kaiser_attenuation(beta);
 }
 
 //=============================================================================================================

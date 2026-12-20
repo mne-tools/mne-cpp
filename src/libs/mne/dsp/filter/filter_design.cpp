@@ -126,9 +126,9 @@ std::string phase_text(const DesignedFilter& f)
         case FilterPhase::MinimumHalf:
             return "minimum phase from 2N-1 taps, half the attenuation in dB (causal)";
         case FilterPhase::Forward:
-            return "forward only (causal)";
+            break;
     }
-    return {};
+    return "forward only (causal)";
 }
 
 std::string_view family_label(FilterFamily family)
@@ -147,9 +147,9 @@ std::string_view family_label(FilterFamily family)
         case FilterFamily::Elliptic:
             return "IIR elliptic";
         case FilterFamily::Bessel:
-            return "IIR Bessel";
+            break;
     }
-    return {};
+    return "IIR Bessel";
 }
 
 IirFamily iir_family_of(FilterFamily family)
@@ -169,8 +169,8 @@ IirFamily iir_family_of(FilterFamily family)
 }
 
 /** The FIR length of MNE-Python's _triage_filter_params and _construct_fir_filter for a design. */
-Expected<Index> fir_length(double sfreq, double minTransition, int requested, FirDesign firDesign, FilterWindow window, double beta, FilterPhase phase,
-                           double gainAtNyquist)
+Index fir_length(double sfreq, double minTransition, int requested, FirDesign firDesign, FilterWindow window, double beta, FilterPhase phase,
+                 double gainAtNyquist)
 {
     Index n = requested;
     if (requested <= 0) {
@@ -357,9 +357,9 @@ std::string_view mne::filter_family_name(FilterFamily family)
         case FilterFamily::Elliptic:
             return "ellip";
         case FilterFamily::Bessel:
-            return "bessel";
+            break;
     }
-    return "fir_window";
+    return "bessel";
 }
 
 //=============================================================================================================
@@ -398,9 +398,9 @@ std::string_view mne::filter_phase_name(FilterPhase phase)
         case FilterPhase::MinimumHalf:
             return "minimum-half";
         case FilterPhase::Forward:
-            return "forward";
+            break;
     }
-    return "zero";
+    return "forward";
 }
 
 //=============================================================================================================
@@ -639,14 +639,8 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
                 }
                 break;
         }
-        Expected<Index> n = fir_length(sfreq, minTransition, design.length, design.fir_design, design.window, design.kaiser_beta, design.phase, gain.back());
-        if (!n) {
-            return std::unexpected(n.error());
-        }
-        if (design.phase == FilterPhase::Zero && *n % 2 == 0) {
-            return fail(ErrorCode::InvalidArgument, "the filter length must be odd for phase \"zero\", got {}", *n);
-        }
-        Expected<RowVectorXd> h = construct_fir(f, freq, gain, *n, design.fir_design, design.window, design.kaiser_beta);
+        const Index n = fir_length(sfreq, minTransition, design.length, design.fir_design, design.window, design.kaiser_beta, design.phase, gain.back());
+        Expected<RowVectorXd> h = construct_fir(f, freq, gain, n, design.fir_design, design.window, design.kaiser_beta);
         if (!h) {
             return std::unexpected(h.error());
         }
@@ -860,11 +854,8 @@ Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vecto
         f.passbands = complement(passGaps, nyquist);
         f.l_trans_bandwidth = tb2;
         f.h_trans_bandwidth = tb2;
-        Expected<Index> n = fir_length(sfreq, tb2, design.length, FirDesign::Firwin, FilterWindow::Hamming, 0.0, design.phase, gain.back());
-        if (!n) {
-            return std::unexpected(n.error());
-        }
-        Expected<RowVectorXd> h = construct_fir(f, freq, gain, *n, FirDesign::Firwin, FilterWindow::Hamming, 0.0);
+        const Index n = fir_length(sfreq, tb2, design.length, FirDesign::Firwin, FilterWindow::Hamming, 0.0, design.phase, gain.back());
+        Expected<RowVectorXd> h = construct_fir(f, freq, gain, n, FirDesign::Firwin, FilterWindow::Hamming, 0.0);
         if (!h) {
             return std::unexpected(h.error());
         }
