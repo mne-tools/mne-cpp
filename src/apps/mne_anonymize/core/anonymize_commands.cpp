@@ -96,7 +96,7 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     CommandEntry open = entry("anonymize.open", "Open FIFF Files", "File", CommandKind::Command, EffectConfigure,
                               "Opens FIFF files and shows what anonymizing them changes: the personal information before and after.");
     open.menu_path = "File/Open FIFF Files";
-    open.default_shortcut = "Ctrl+Shift+O";
+    open.default_shortcut = "Ctrl+O";
     open.params = object_schema(JSONObject{{"file", string_property("A FIFF file.")},
                                            {"files", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"default", JSONArray()}, {"description", "More FIFF files."}}}});
     open.result = JSONObject{{"type", "object"}, {"description", "{\"opened\": [ids], \"files\": [{id, file, name, bytes, state, changed, mri, output, sha256}]}"}};

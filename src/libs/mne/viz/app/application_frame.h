@@ -87,7 +87,7 @@ public:
     struct Options
     {
         bool dark = false;            /**< The dark theme. */
-        bool drawn_menus = true;      /**< Draw the menu bar (hosts without native menus). */
+        bool drawn_menus = false;     /**< Draw the menu bar above the window (hosts without native menus: SDL on Windows, Linux and in the browser). */
         bool control = false;         /**< Open the control channel when the frame starts. */
         bool agents_may_act = false;  /**< Agents may act from the start (headless instances of the gateway). */
         std::string project{};        /**< A session file opened when the frame starts; empty for none. */
@@ -256,6 +256,23 @@ public:
     /** @return The commands as the window shows them. @since 3.0.0 */
     [[nodiscard]] const CommandModel& commands() const noexcept;
 
+    //=========================================================================================================
+    /**
+     * Orders the application's entries of a menu (CommandModel::set_menu_layout()): they come where the frame's
+     * layout of the menu has its "*", before the frame's own entries, e.g. File: the application's entries, then
+     * Open Session…, Save Session, then Quit; Edit: Undo and Redo, then the application's; Help: the application's,
+     * then Check for Updates, Agents and About. Entries listed nowhere come after the listed ones.
+     *
+     * @param[in] menu      The menu's path, e.g. "File" or "View".
+     * @param[in] entries   Command ids and submenu labels in their order; "-" is a separator.
+     *
+     * @since 3.0.0
+     */
+    void set_menu_layout(const std::string& menu, std::vector<std::string> entries);
+
+    /** @param[in] order The top-level menus in their order (CommandModel::set_menu_order()), e.g. the steps of a workflow. @since 3.0.0 */
+    void set_menu_order(std::vector<std::string> order);
+
     /** @return The control endpoint (ui.*). @since 3.0.0 */
     [[nodiscard]] WindowEndpoint& endpoint() noexcept;
 
@@ -288,6 +305,9 @@ public:
 
     // ApplicationWindow
     [[nodiscard]] RenderSurfaceClient& root() override;
+
+    /** @return Where the shell lies in root(): below the drawn menu bar. @since 3.0.0 */
+    [[nodiscard]] Point shell_origin() const override;
     [[nodiscard]] TileWorkspace& workspace() override;
     [[nodiscard]] WindowLayout& window_layout() override;
     [[nodiscard]] std::string title() const override;

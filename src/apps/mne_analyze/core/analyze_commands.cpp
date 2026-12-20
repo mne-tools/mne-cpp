@@ -228,6 +228,7 @@ viz::ApplicationDescription mne::analyze_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_analyze";
     description.title = "MNE Analyze";
+    description.manual = "https://mne-cpp.github.io/docs/manual/analyze";
     description.version = "3.0.0";
     description.summary = "  Source analysis of MEG and EEG along the MNE cookbook: subjects, measurements, source estimates, dipoles and the MRI,\n"
                           "  and an inspector of every file MNE reads.\n";
@@ -348,7 +349,7 @@ void AnalyzeCommands::register_file_commands()
         .label = "Open file",
         .group = "File",
         .menu_path = "File/Open File\xE2\x80\xA6",
-        .default_shortcut = "Ctrl+Shift+O",
+        .default_shortcut = "Ctrl+O",
         .description = "Opens a file of any kind MNE Analyze reads - FIFF (raw, evoked, covariance, forward, inverse, source spaces, BEM, transforms, digitizer), "
                        "raw data of EDF, BDF, BrainVision, EEGLAB and SNIRF, MNA projects with every file they hold or name, FreeSurfer surfaces, "
                        "parcellations, labels and volumes, source estimates (.stc, -stc.h5), MNE-Python's time-frequency power, spectra, cross-spectral "

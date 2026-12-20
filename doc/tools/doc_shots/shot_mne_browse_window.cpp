@@ -83,7 +83,8 @@ bool renderMneBrowseWindow(const ShotSpec& spec, const QString& outPath, bool& s
         mne::BrowseCommands commands(application, session);
         // The window outlives its frame, as in mne_browse: the frame detaches the window's views when it goes
         std::unique_ptr<mne::BrowseWindow> window;
-        mne::viz::ApplicationFrame frame(application, mne::viz::ApplicationFrame::Options{});
+        // The menu bar drawn above the window, as the SDL host shows it on Windows and Linux
+        mne::viz::ApplicationFrame frame(application, mne::viz::ApplicationFrame::Options{.drawn_menus = spec.setup.value(QStringLiteral("drawn_menus")).toBool(false)});
         window = std::make_unique<mne::BrowseWindow>(frame, application, session, commands);
         frame.start();
         frame.update(now_ms());
@@ -115,6 +116,15 @@ bool renderMneBrowseWindow(const ShotSpec& spec, const QString& outPath, bool& s
             } else if (action.contains(QStringLiteral("trigger"))) {
                 // A control of the window's chrome as a click on it, e.g. "arrange.open" for the layout popover
                 frame.trigger(action.value(QStringLiteral("trigger")).toString().toStdString());
+                pump(frame, std::chrono::milliseconds(50));
+            } else if (action.contains(QStringLiteral("menu"))) {
+                // A menu of the drawn menu bar, opened as a click on its title does
+                auto* root = dynamic_cast<mne::viz::WorkbenchRoot*>(&frame.root());
+                if (root == nullptr || !root->open_menu(action.value(QStringLiteral("menu")).toString().toStdString())) {
+                    err = QStringLiteral("no menu %1 in the drawn menu bar").arg(action.value(QStringLiteral("menu")).toString());
+                    ok = false;
+                    break;
+                }
                 pump(frame, std::chrono::milliseconds(50));
             } else if (action.contains(QStringLiteral("wait_s"))) {
                 pump(frame, std::chrono::milliseconds(static_cast<std::int64_t>(action.value(QStringLiteral("wait_s")).toDouble() * 1000.0)));

@@ -42,6 +42,13 @@ ApplicationWindow::~ApplicationWindow() = default;
 
 //=============================================================================================================
 
+Point ApplicationWindow::shell_origin() const
+{
+    return Point{};
+}
+
+//=============================================================================================================
+
 bool ApplicationWindow::last_frame_unchanged() const
 {
     return false;

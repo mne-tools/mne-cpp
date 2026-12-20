@@ -28,6 +28,7 @@
 #include <mne/engine/update_commands.h>
 
 #include <mne/base/log.h>
+#include <mne/base/process.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/workbench/tile_layout.h>
 #include <mne/viz/workbench/tile_workspace.h>
@@ -38,8 +39,10 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <csignal>
 #include <cstdio>
+#include <filesystem>
 #include <format>
 #include <future>
 #include <memory>
@@ -1130,6 +1133,35 @@ void Application::register_common_commands()
             return JSONValue(JSONObject{{"application", m_description.program}, {"title", m_description.title}, {"version", m_description.version}});
         },
     });
+    if (!m_description.manual.empty()) {
+        entries.push_back(CommandEntry{
+            .id = "app.help",
+            .label = std::format("{} Help", title),
+            .group = "Help",
+            .menu_path = std::format("Help/{} Help", title),
+            .default_shortcut = "F1",
+            .description = std::format("Opens the manual of {} in the web browser: {}.", title, m_description.manual),
+            .kind = CommandKind::Instant,
+            .params = object_schema(),
+            .result = result_schema("{\"url\"}"),
+            .effects = EffectConfigure,
+            .handler = [this](const JSONObject&) -> CommandOutcome {
+                const std::string& url = m_description.manual;
+#if defined(__APPLE__)
+                const std::filesystem::path opener = "open";
+#elif defined(_WIN32)
+                const std::filesystem::path opener = "explorer";
+#else
+                const std::filesystem::path opener = "xdg-open";
+#endif
+                const std::array<std::string, 1> arguments{url};
+                if (const Expected<std::int64_t> started = start_detached_process(opener, arguments); !started) {
+                    return std::unexpected(CommandError{"failed", std::format("no web browser opened {}", url), "open the address in a web browser"});
+                }
+                return JSONValue(JSONObject{{"url", url}});
+            },
+        });
+    }
     // What agents may do: only a person changes it (EffectConsent), never an agent, whatever it may do otherwise
     const auto refused_here = []() {
         return CommandError{"refused", "the administrator's policy or the consent switch refuses agents in MNE-CPP, so nothing grants them",

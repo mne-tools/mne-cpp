@@ -822,7 +822,7 @@ void WindowEndpoint::register_commands()
         .id = "ui.layout.reset",
         .label = "Reset layout",
         .group = "Layout",
-        .menu_path = "View/Reset Layout",
+        .menu_path = "Window/Reset Layout",
         .description = "Shows the tiles of the current step as the application first arranges them and opens its side panel: forgets what the person hid, showed, "
                        "moved and resized in this step. Undoable.",
         .kind = CommandKind::Instant,
@@ -1105,10 +1105,9 @@ void WindowEndpoint::register_commands()
             const double givenY = params["y"].to_double(0.0);
             return on_window([this, target, notches, givenX, givenY]() -> CommandOutcome {
                 WorkbenchShell& shell = m_window.window_layout().shell();
-                const auto area_of = [this, &shell, &target, givenX, givenY]() -> std::optional<Rect> {
-                    if (target.empty()) {
-                        return Rect{givenX, givenY, 0.0, 0.0};
-                    }
+                // The parts in the window's coordinates: the shell lies below a drawn menu bar
+                const Point origin = m_window.shell_origin();
+                const auto in_shell = [this, &shell, &target]() -> std::optional<Rect> {
                     if (target == "side" || target == "inspector") {
                         return shell.child_rect(target);
                     }
@@ -1124,6 +1123,13 @@ void WindowEndpoint::register_commands()
                     }
                     return std::nullopt;
                 };
+                const auto area_of = [&in_shell, &target, &origin, givenX, givenY]() -> std::optional<Rect> {
+                    if (target.empty()) {
+                        return Rect{givenX, givenY, 0.0, 0.0};
+                    }
+                    const std::optional<Rect> part = in_shell();
+                    return part ? std::optional<Rect>(Rect{part->x + origin.x, part->y + origin.y, part->width, part->height}) : std::nullopt;
+                };
                 const std::optional<Rect> area = area_of();
                 if (!area) {
                     return std::unexpected(CommandError{"not_shown", std::format("'{}' is not shown in the window", target), "ui.controls.list and ui.tiles.list say what is shown"});
@@ -1136,7 +1142,7 @@ void WindowEndpoint::register_commands()
                     std::vector<Rect> clients;
                     for (const InspectorSection& section : shell.inspector_sections()) {
                         if (const std::optional<Rect> client = shell.child_rect("section:" + section.id)) {
-                            clients.push_back(*client);
+                            clients.push_back(Rect{client->x + origin.x, client->y + origin.y, client->width, client->height});
                         }
                     }
                     for (double y = area->y + 4.0; y < area->bottom(); y += 4.0) {

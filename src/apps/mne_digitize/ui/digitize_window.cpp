@@ -136,6 +136,7 @@ viz::ApplicationDescription mne::digitize_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_digitize";
     description.title = "MNE Digitize";
+    description.manual = "https://mne-cpp.github.io/docs/manual/digitize";
     description.summary = "  Digitizes a head before a measurement with a Polhemus Fastrak or a simulated digitizer: fiducials, HPI\n"
                           "  coils, EEG electrodes of a montage and head shape points, saved as -dig.fif and BIDS (digitize.*).\n";
     description.icon = resource_path("mne_digitize/images/mne_digitize_logo_128.png");
@@ -218,6 +219,10 @@ DigitizeWindow::DigitizeWindow(ApplicationFrame& frame, Application& application
     });
     m_listener = session.add_listener([this](DigitizeSession::Change change) { on_change(change); });
 
+    frame.set_menu_order({"File", "Edit", "View", "Digitizer", "Digitization", "*", "Window", "Help"});
+    frame.set_menu_layout("File", {"digitize.load", "-", "digitize.save", "digitize.save_bids"});
+    frame.set_menu_layout("Digitizer", {"digitize.connect", "digitize.disconnect"});
+    frame.set_menu_layout("Digitization", {"digitize.take", "-", "digitize.clear"});
     frame.shell().set_rail(rail_entries(), {});
     std::vector<StepLayout> steps;
     for (const auto& [id, label] : kSteps) {

@@ -22,12 +22,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <optional>
+#include <map>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <iterator>
 #include <set>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 //=============================================================================================================
@@ -86,6 +89,60 @@ void add_to_menus(std::vector<MenuItemDescription>& menus, std::string_view path
     level->push_back(std::move(item));
 }
 
+/** Orders the entries of the menu at @p path by its layout, and its submenus by theirs. */
+void lay_out_menu(std::vector<MenuItemDescription>& entries, const std::string& path, const std::map<std::string, std::vector<std::string>>& layouts)
+{
+    for (MenuItemDescription& entry : entries) {
+        if (!entry.children.empty()) {
+            lay_out_menu(entry.children, path + "/" + entry.label, layouts);
+        }
+    }
+    const auto layout = layouts.find(path);
+    if (layout == layouts.end()) {
+        return;
+    }
+    std::vector<MenuItemDescription> pool = std::exchange(entries, {});
+    std::erase_if(pool, [](const MenuItemDescription& entry) { return entry.separator; });
+    std::vector<MenuItemDescription> ordered;
+    std::optional<std::size_t> rest;
+    for (const std::string& name : layout->second) {
+        if (name == "-") {
+            MenuItemDescription separator;
+            separator.separator = true;
+            ordered.push_back(std::move(separator));
+        } else if (name == "*") {
+            rest = ordered.size();
+        } else {
+            const auto it = std::ranges::find_if(pool, [&name](const MenuItemDescription& entry) {
+                return entry.id.empty() ? entry.label == name : entry.id == name;
+            });
+            if (it != pool.end()) {
+                ordered.push_back(std::move(*it));
+                pool.erase(it);
+            }
+        }
+    }
+    if (!pool.empty()) {
+        if (!rest) {
+            MenuItemDescription separator;
+            separator.separator = true;
+            ordered.push_back(std::move(separator));
+            rest = ordered.size();
+        }
+        ordered.insert(ordered.begin() + static_cast<std::ptrdiff_t>(*rest), std::make_move_iterator(pool.begin()), std::make_move_iterator(pool.end()));
+    }
+    // No separator first, last or after another
+    for (MenuItemDescription& entry : ordered) {
+        if (entry.separator && (entries.empty() || entries.back().separator)) {
+            continue;
+        }
+        entries.push_back(std::move(entry));
+    }
+    while (!entries.empty() && entries.back().separator) {
+        entries.pop_back();
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -121,7 +178,8 @@ JSONObject RegistryCommand::value_schema() const
 //=============================================================================================================
 
 CommandModel::CommandModel()
-: m_menuOrder{"File", "Edit", "*", "View", "Window", "Help"}
+: m_menuOrder{"File", "Edit", "View", "*", "Window", "Help"}
+, m_yielding{"app.", "edit.", "view.", "ui."}
 {
 }
 
@@ -158,6 +216,56 @@ void CommandModel::set_registry(const JSONObject& registry)
         }
     }
     std::ranges::sort(m_commands, {}, &RegistryCommand::id);
+    resolve_shortcuts();
+}
+
+//=============================================================================================================
+
+void CommandModel::resolve_shortcuts()
+{
+    const auto yields = [this](std::string_view id) {
+        return std::ranges::any_of(m_yielding, [id](const std::string& prefix) { return id.starts_with(prefix); });
+    };
+    // The shortcuts of the window's commands and of the application's own commands
+    std::vector<std::string> taken;
+    for (const WindowCommand& command : m_windowCommands) {
+        if (!command.entry.shortcut.empty() && !yields(command.entry.id)) {
+            taken.push_back(command.entry.shortcut);
+        }
+    }
+    for (const RegistryCommand& command : m_commands) {
+        if (!command.shortcut.empty() && !yields(command.id)) {
+            taken.push_back(command.shortcut);
+        }
+    }
+    for (RegistryCommand& command : m_commands) {
+        if (!command.shortcut.empty() && yields(command.id) && std::ranges::find(taken, command.shortcut) != taken.end()) {
+            command.shortcut.clear();
+        }
+    }
+}
+
+//=============================================================================================================
+
+void CommandModel::set_menu_layout(const std::string& menu, std::vector<std::string> entries)
+{
+    m_menuLayouts[menu] = std::move(entries);
+}
+
+//=============================================================================================================
+
+std::vector<std::string> CommandModel::menu_layout(const std::string& menu) const
+{
+    const auto it = m_menuLayouts.find(menu);
+    return it == m_menuLayouts.end() ? std::vector<std::string>() : it->second;
+}
+
+//=============================================================================================================
+
+void CommandModel::set_yielding_shortcuts(std::vector<std::string> prefixes)
+{
+    m_yielding = std::move(prefixes);
+    resolve_shortcuts();
 }
 
 //=============================================================================================================
@@ -165,6 +273,7 @@ void CommandModel::set_registry(const JSONObject& registry)
 void CommandModel::set_window_commands(std::vector<WindowCommand> commands)
 {
     m_windowCommands = std::move(commands);
+    resolve_shortcuts();
 }
 
 //=============================================================================================================
@@ -291,6 +400,9 @@ std::vector<MenuItemDescription> CommandModel::menus() const
         const auto it = std::ranges::find(m_menuOrder, menu.label);
         return it == m_menuOrder.end() ? otherRank : std::distance(m_menuOrder.begin(), it);
     });
+    for (MenuItemDescription& menu : menus) {
+        lay_out_menu(menu.children, menu.label, m_menuLayouts);
+    }
     return menus;
 }
 

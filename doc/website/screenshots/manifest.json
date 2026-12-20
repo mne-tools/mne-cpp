@@ -1307,6 +1307,16 @@
             }
         },
         {
+            "id": "mne-browse/menu-bar",
+            "kind": "mne_browse_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "drawn_menus": true,
+                "actions": [{"run": "browse.sample.open"}, {"run": "browse.view", "params": {"start": 40.0, "duration": 10.0}}, {"wait_s": 1}, {"menu": "File"}]
+            }
+        },
+        {
             "id": "mne-browse/channels",
             "kind": "mne_browse_window",
             "size": [1440, 900],

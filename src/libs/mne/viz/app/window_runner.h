@@ -85,6 +85,7 @@ struct ApplicationDescription
     std::string without_window{};               /**< What to run in an executable built without a window backend; empty for nothing. */
     bool control_by_default = false;            /**< Whether the control endpoint opens unless --no-control (else with --control). */
     ThemeAccent accent = ThemeAccent::Blue;     /**< The accent of the window's Clinical Calm themes, the hue of the icon. @since 3.0.0 */
+    std::string manual{};                       /**< The page of the application's manual, e.g. "https://mne-cpp.github.io/docs/manual/browse-raw", which Help › Help of the application (e.g. "MNE Browse Help") opens; empty for none. @since 3.0.0 */
 };
 
 //=============================================================================================================

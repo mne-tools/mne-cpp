@@ -284,6 +284,13 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
     session.set_saved_listener([this]() { m_application.post([this]() { refresh_side_panel(); }); });
     commands.set_step_listener([this](const std::string& step) { on_step(step); });
 
+    // The menus in the order of the work: open, save, the files of each kind; the steps' menus after View
+    frame.set_menu_order({"File", "Edit", "View", "Process", "Adjust", "*", "Window", "Help"});
+    frame.set_menu_layout("File", {"browse.open", "browse.sample.open", "browse.close", "-", "browse.raw.save", "browse.bads.apply", "browse.bads.copy", "-", "browse.annotations.load", "browse.annotations.save", "browse.events.load", "browse.events.save", "browse.bads.load", "browse.bads.save", "browse.proj.load", "browse.proj.save", "-", "browse.average.load", "browse.average.save", "browse.covariance.save", "-", "browse.info"});
+    frame.set_menu_layout("Edit", {"browse.annotations.add", "browse.events.add", "browse.bads.replace"});
+    frame.set_menu_layout("View", {"browse.page.previous", "browse.page.next", "browse.events.jump", "browse.view", "-", "browse.display", "browse.average.show"});
+    frame.set_menu_layout("Process", {"browse.events.find", "-", "browse.proj.compute", "browse.proj.eeg_reference", "-", "browse.average", "browse.covariance.raw", "browse.covariance.epochs"});
+    frame.set_menu_layout("Adjust", {"browse.filter", "browse.filter.toggle", "-", "browse.proj.all", "-", "browse.selection", "browse.scales", "browse.average.parameters"});
     frame.shell().set_rail(rail_entries(), {});
     frame.workspace().set_empty_text("No recording open", "Open a raw data file or the MNE sample data (File menu or Ctrl+K).");
     frame.window_layout().set_steps(step_layouts());

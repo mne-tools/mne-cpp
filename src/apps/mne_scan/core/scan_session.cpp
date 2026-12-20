@@ -608,11 +608,10 @@ void ScanSession::register_commands()
              }
              return JSONValue(JSONObject{{"file", file}, {"loaded", loaded}, {"setups", list}});
          }});
+    // The window's File › Open Project… (Ctrl+O) loads a setup; the window has no second entry for it
     add({.id = "setup.load",
          .label = "Load setup",
          .group = "Setup",
-         .menu_path = "File/Open Setup",
-         .default_shortcut = "Ctrl+O",
          .description = "Reads a project and compiles one of its setups; opens the devices its sources name.",
          .kind = CommandKind::Dialog,
          .params = object_schema(JSONObject{{"file", string_schema("The project (.mna or .mnx).")},
@@ -630,7 +629,7 @@ void ScanSession::register_commands()
     add({.id = "setup.save",
          .label = "Save setup",
          .group = "Setup",
-         .menu_path = "File/Save Setup",
+         .menu_path = "File/Save Project",
          .default_shortcut = "Ctrl+S",
          .description = "Saves the project with the parameter values in effect now; .mnx writes CBOR.",
          .kind = CommandKind::Command,
@@ -759,11 +758,10 @@ void ScanSession::register_commands()
              return JSONValue(JSONObject{{"closed", name}});
          }});
 
+    // The window's Recording › Record (Ctrl+R) starts, pauses and resumes it
     add({.id = "recording.start",
          .label = "Start recording",
          .group = "Recording",
-         .menu_path = "Acquisition/Record",
-         .default_shortcut = "Ctrl+R",
          .description = "Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation.",
          .kind = CommandKind::Instant,
          .params = object_schema(JSONObject{{"file", string_schema("FIFF file, relative to the output folder; empty for <setup>_<time>_raw.fif.")}}),

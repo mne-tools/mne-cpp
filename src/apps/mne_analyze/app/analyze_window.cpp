@@ -317,6 +317,18 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
         run("analyze.view.crosshair", JSONObject{{"x", point.x() * 1000.0}, {"y", point.y() * 1000.0}, {"z", point.z() * 1000.0}});
     });
     // The File contents tile's tree selects nothing; a double click on nothing. The evoked tile switches channel types.
+    // The menus in the order of the cookbook's steps; MNE Inspect's library and hand-overs in File
+    frame.set_menu_order({"File", "Edit", "View", "Preprocessing", "Anatomy", "Alignment", "Forward", "Covariance", "Inverse", "Results", "Labels", "Morph", "Movie",
+                          "Dipoles", "*", "Window", "Help"});
+    frame.set_menu_layout("File", {"analyze.file.open", "analyze.subject.open", "analyze.sample.open", "inspect.library.open", "inspect.library.close", "-", "inspect.handover.browse", "inspect.handover.analyze", "-", "analyze.project.write"});
+    frame.set_menu_layout("View", {"analyze.view.surface", "analyze.view.hemisphere", "analyze.view.shading", "analyze.view.colormap", "-", "analyze.view.views", "analyze.view.preset", "-", "analyze.view.playback", "-", "inspect.library.list"});
+    frame.set_menu_layout("Preprocessing", {"analyze.preprocess.filter", "analyze.preprocess.resample", "-", "analyze.preprocess.interpolate_bads", "analyze.preprocess.maxwell", "-", "analyze.preprocess.ssp", "analyze.preprocess.ica"});
+    frame.set_menu_layout("Anatomy", {"analyze.anatomy.recon_all", "analyze.anatomy.watershed", "analyze.anatomy.head", "-", "analyze.anatomy.bem_model", "analyze.anatomy.bem_solution", "-", "analyze.anatomy.source_space"});
+    frame.set_menu_layout("Alignment", {"analyze.coreg.digitization", "-", "analyze.coreg.fit_fiducials", "analyze.coreg.fit_icp", "analyze.coreg.omit", "-", "analyze.coreg.save"});
+    frame.set_menu_layout("Covariance", {"analyze.evoked.average", "analyze.covariance.compute"});
+    frame.set_menu_layout("Inverse", {"analyze.evoked.eeg_reference", "analyze.inverse.make"});
+    frame.set_menu_layout("Labels", {"analyze.labels.time_courses", "analyze.connectivity.compute"});
+    frame.set_menu_layout("Dipoles", {"analyze.dipoles.load", "-", "analyze.dipoles.fit", "analyze.dipoles.music", "analyze.dipoles.refit", "-", "analyze.dipoles.save"});
     TileWorkspace::Callbacks callbacks = frame.workspace().callbacks();
     callbacks.view_kind_changed = [this](const std::string& tile, int kind) {
         if (tile == "evoked") {
@@ -356,7 +368,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     frame.set_example_tile("brain");
 
     frame.shell().set_rail(rail_entries(), {});
-    frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+Shift+O) or drop them on the window.");
+    frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+O) or drop them on the window.");
     std::vector<std::string> extensionTiles;
     if (m_profile.extension != nullptr) {
         m_profile.extension->attach(*this);
@@ -2171,7 +2183,7 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
             form->set_enabled("file." + file.id, file.id != m_session.selected_file(), "Shown in the File contents tile");
         }
         if (m_session.files().empty()) {
-            form->add_info("none", "No files", "Open a file with File \xE2\x80\xBA Open File (Ctrl+Shift+O)");
+            form->add_info("none", "No files", "Open a file with File \xE2\x80\xBA Open File (Ctrl+O)");
         }
         // What the profile offers to do with the opened files, e.g. hand them over to another application
         for (const std::string& action : m_profile.file_actions) {

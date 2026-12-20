@@ -15,6 +15,29 @@ same controls and the same commands, in the colours of each application's icon.
 | **Inspector** (right) | Details of what is picked or of the step, named by what it shows. |
 | **Status bar** | What the application works on, its jobs, the theme (**Light** or **Dark**) and the alerts. |
 
+## Menus
+
+Every application has the menus of a desktop application, in the order every desktop has them: **File**, **Edit**,
+**View**, the application's own menus (in MNE Analyze in the order of the cookbook's steps), **Window** and **Help**.
+Every entry is a command of the application: the palette (`Ctrl+K`) finds it, scripts and agents run it, and its
+shortcut is shown beside it. In every application `Ctrl+O` opens what the application works on (a raw file, a file of
+MNE Analyze, FIFF files to anonymize), **Help › *Application* Help** (`F1`) opens its manual and **Edit › Undo**
+(`Ctrl+Z`) takes back the last change, also of the layout.
+
+- **macOS**: the menus are in the menu bar at the top of the screen, as Apple's guidelines arrange them: the
+  application menu with **About**, **Check for Updates…**, **Services**, **Hide** (`⌘H`), **Hide Others** (`⌥⌘H`),
+  **Show All** and **Quit** (`⌘Q`, which asks first when something is not saved); **Edit** with **Undo**, **Redo**,
+  **Cut**, **Copy**, **Paste** and **Select All** for the text fields; **Window** with **Minimize** (`⌘M`), **Zoom**,
+  **Bring All to Front** and the list of windows, also of undocked tiles; **Help** with the search field of macOS.
+  Shortcuts use `⌘` where Linux and Windows use `Ctrl`.
+- **Windows and Linux**: with the Qt window (the default) the menu bar is Qt's. With `--backend sdl` the window draws
+  a compact menu bar above its top bar. As in every Windows and Linux application, **Alt** pressed and released alone
+  or `F10` selects **File** and underlines the access keys, **Alt** with an access key opens that menu (`Alt+F` File,
+  `Alt+E` Edit, `Alt+V` View, `Alt+W` Window, `Alt+H` Help), the arrow keys move between the menus and their entries,
+  `Return` chooses and `Escape` steps back. With a menu open, moving the pointer over another title opens that one.
+
+![MNE Browse with the SDL window on Linux and Windows: the drawn menu bar with File open](/img/manual/auto/mne-browse/menu-bar.png)
+
 ## Steps show what they need
 
 Each step of the workflow opens only the tiles it works with and what it produces; the others are hidden, not closed,
@@ -34,7 +57,7 @@ the applications list their steps.
 What you change - tiles hidden or shown, moved, resized or maximised, the side panel collapsed - is remembered for the
 step and the application, also after the application is closed (in `layout.json` of the application's settings folder,
 e.g. `~/Library/Application Support/MNE-CPP/mne_analyze/` on macOS, `%APPDATA%\MNE-CPP\mne_analyze\` on Windows,
-`~/.config/mne-cpp/mne_analyze/` on Linux). **Reset layout** in the popover (also in the **View** menu and the palette)
+`~/.config/mne-cpp/mne_analyze/` on Linux). **Reset layout** in the popover (also in the **Window** menu and the palette)
 shows the step as the application arranges it. Every change can be undone with `Ctrl+Z`.
 
 ## Undock a tile into a window of its own

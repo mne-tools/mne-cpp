@@ -138,8 +138,18 @@ bool matches(const KeyEvent& event, std::string_view shortcut)
     if (key == "Esc" || key == "Escape") {
         return event.key == Key::Escape;
     }
-    if (key == "Delete") {
+    if (key == "Delete" || key == "Del") {
         return event.key == Key::Delete;
+    }
+    for (const auto& [name, named] : {std::pair{"Left", Key::Left}, std::pair{"Right", Key::Right}, std::pair{"Up", Key::Up}, std::pair{"Down", Key::Down},
+                                      std::pair{"Home", Key::Home}, std::pair{"End", Key::End}, std::pair{"PgUp", Key::PageUp}, std::pair{"PgDown", Key::PageDown}}) {
+        if (key == name) {
+            return event.key == named;
+        }
+    }
+    if (key.size() >= 2 && key[0] == 'F' && key.find_first_not_of("0123456789", 1) == std::string::npos) {
+        const int number = std::stoi(key.substr(1));
+        return number >= 1 && number <= 12 && event.key == static_cast<Key>(static_cast<int>(Key::F1) + number - 1);
     }
     return key.size() == 1 && event.is_character(static_cast<char32_t>(static_cast<unsigned char>(key[0])));
 }

@@ -158,6 +158,7 @@ viz::ApplicationDescription mne::anonymize_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_anonymize_gui";
     description.title = "MNE Anonymize";
+    description.manual = "https://mne-cpp.github.io/docs/manual/anonymize";
     description.summary = "  Removes personal information from FIFF files - subject, dates, experimenter, site and device - with the\n"
                           "  anonymize.* commands of the command-line tool mne_anonymize. FIFF files given are opened.\n";
     description.icon = resource_path("mne_anonymize/images/mne_anonymize_logo_128.png");
@@ -256,6 +257,7 @@ AnonymizeWindow::AnonymizeWindow(ApplicationFrame& frame, Application& applicati
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
     m_listener = session.add_listener([this](AnonymizeSession::Change change) { on_change(change); });
 
+    frame.set_menu_layout("File", {"anonymize.open", "anonymize.close"});
     frame.shell().set_rail(rail_entries(), {});
     // Review shows the personal information first, Write the log of what was written (D57)
     StepLayout review;
@@ -268,7 +270,7 @@ AnonymizeWindow::AnonymizeWindow(ApplicationFrame& frame, Application& applicati
     if (std::optional<TileLayout> layout = TileLayout::from_json(kLayout)) {
         frame.window_layout().set_base(std::move(*layout));
     }
-    frame.workspace().set_empty_text("No file open", "Open FIFF files with File \xE2\x80\xBA Open FIFF Files (Ctrl+Shift+O) or the palette (Ctrl+K).");
+    frame.workspace().set_empty_text("No file open", "Open FIFF files with File \xE2\x80\xBA Open FIFF Files (Ctrl+O) or the palette (Ctrl+K).");
     build_forms();
     apply_theme(m_theme);
     show_tiles(!session.files().empty());

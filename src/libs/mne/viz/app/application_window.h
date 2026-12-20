@@ -92,6 +92,10 @@ public:
     [[nodiscard]] virtual RenderSurfaceClient& root() = 0;
 
     //=========================================================================================================
+    /** @return Where the shell lies in root(): below a drawn menu bar, else at the origin. @since 3.0.0 */
+    [[nodiscard]] virtual Point shell_origin() const;
+
+    //=========================================================================================================
     /** @return The workspace of tiles; the host shows detached tiles in windows of their own. @since 3.0.0 */
     [[nodiscard]] virtual TileWorkspace& workspace() = 0;
 

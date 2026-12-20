@@ -114,6 +114,7 @@ viz::ApplicationDescription mne::inspect_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_inspect";
     description.title = "MNE Inspect";
+    description.manual = "https://mne-cpp.github.io/docs/manual/inspect";
     description.version = "3.0.0";
     description.summary = "  The quick viewer of every file MNE reads, beside MNE Analyze: opens raw data, evoked responses, estimates, MRI, surfaces,\n"
                           "  BEM, transforms, forward and inverse solutions at once, and hands them over to MNE Analyze or MNE Browse. It writes nothing\n"

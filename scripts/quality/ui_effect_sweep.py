@@ -41,6 +41,11 @@ A control is **flagged** when the person would see nothing happen and the window
 * ``tile_lost``: a tile hidden (``ui.tiles.hide``) cannot be brought back with its entry of View › Tiles;
 * ``duplicate_name``: two different elements of the window (tiles, panels, rail entries, steps, menu entries,
   commands) carry the same name.
+* ``menu_missing``: a standard menu is missing (File, View, Window, Help; Edit where the window undoes);
+* ``menu_not_a_command``: a menu entry runs nothing the window knows as a command (``ui.commands``, the registry or the
+  window's own vocabularies: ``arrange.*``, ``step.*``, ``rail.*``, ``panel.*``), so neither the palette nor an agent
+  reaches it;
+* ``shortcut_clash``: two menu entries show the same shortcut.
 
 Over every inspector section, the side panel and every tile the sweep also turns the wheel one notch down and back up
 and reports who took it: what holds it (``wheel_scrolls_container``), the view itself (``wheel_used``: a tile zooms
@@ -118,9 +123,9 @@ MIN_CHANGED_PIXELS = 24
 
 # Outcomes of one trial; the flagged ones are listed first in the reports
 FLAGGED = ("no_effect", "state_not_shown", "view_unchanged", "disabled_without_reason", "wheel_moves_fixed_content", "scroll_gap", "scroll_does_not_return",
-           "tile_lost", "duplicate_name")
+           "tile_lost", "duplicate_name", "menu_missing", "menu_not_a_command", "shortcut_clash")
 EXPLAINED = ("visible", "feedback", "dialog", "disabled_with_reason", "parameter", "hidden", "skipped", "refused", "failed", "wheel_scrolls_container",
-             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits", "tile_comes_back", "names_unique", "same_as_shown")
+             "wheel_used", "wheel_steps_value", "wheel_ignored", "scroll_ends", "scroll_fits", "tile_comes_back", "names_unique", "same_as_shown", "menus_complete")
 
 # Labels of buttons and commands the sweep does not press: file dialogs, writing, quitting, recording, network
 UNSAFE_WORDS = re.compile(r"(\u2026|\.\.\.|\b(open|save|export|import|browse|choose|load|write|delete|remove|quit|exit|close|record|"
@@ -504,6 +509,39 @@ def menu_leaves(items: Sequence[Dict[str, Any]], path: str = "") -> List[Tuple[s
         elif item.get("id"):
             leaves.append((path, item))
     return leaves
+
+
+# The window's own vocabularies of commands besides the registry and the palette (WorkbenchShell, WindowLayout)
+WINDOW_COMMAND_PREFIXES = ("arrange.", "step.", "rail.", "panel.")
+
+
+def judge_menus(menus: Sequence[Dict[str, Any]], commands: Iterable[str]) -> List[Tuple[str, str, str]]:
+    """@return What is wrong with a window's menu bar, as (outcome, key, detail): a standard menu missing, an entry that
+    runs no command of @p commands (the ids of ``ui.commands`` and the registry), two entries with one shortcut."""
+    known = set(commands)
+    found: List[Tuple[str, str, str]] = []
+    titles = [menu.get("label", "") for menu in menus]
+    leaves = menu_leaves(menus)
+    standard = ["File", "View", "Window", "Help"]
+    # Undo and Redo belong in Edit
+    if any(entry.get("id") in ("edit.undo", "edit.redo") for _, entry in leaves) or "Edit" in titles:
+        standard.insert(1, "Edit")
+    for title in standard:
+        if title not in titles:
+            found.append(("menu_missing", f"menu:{title}", f"no {title} menu; the menu bar has {', '.join(titles) or 'none'}"))
+    shortcuts: Dict[str, str] = {}
+    for path, entry in leaves:
+        name = f"{path} › {entry.get('label', '')}"
+        command = entry.get("id", "")
+        if command not in known and not command.startswith(WINDOW_COMMAND_PREFIXES):
+            found.append(("menu_not_a_command", f"menu:{command}", f"{name} runs '{command}', which is neither in ui.commands nor in the registry"))
+        shortcut = entry.get("shortcut", "")
+        if shortcut:
+            if shortcut in shortcuts:
+                found.append(("shortcut_clash", f"shortcut:{shortcut}", f"{shortcuts[shortcut]} and {name} both show {shortcut}"))
+            else:
+                shortcuts[shortcut] = name
+    return found
 
 
 def target_of(element: str) -> str:
@@ -993,6 +1031,7 @@ class Sweep:
             self.notes.append(f"{state.name}: the window stopped answering before its names were compared ({str(error)[:120]}); compared after a new start")
             self.start(state)
             self.sweep_names()
+        self.sweep_menus()
         if self.commands:
             self.state = state
             self.start(state)
@@ -1304,6 +1343,22 @@ class Sweep:
             self.record(Trial(**{**asdict(base), "outcome": "names_unique", "detail": "every name stands for one thing"}))
         for name, carriers in duplicates.items():
             self.record(Trial(**{**asdict(base), "key": f"names:{name}", "label": name, "outcome": "duplicate_name", "detail": "; ".join(carriers)[:400]}))
+
+    def sweep_menus(self) -> None:
+        """The menu bar has the standard menus, its entries are commands and no two show one shortcut."""
+        assert self.application is not None
+        base = Trial(self.app, self.state.name if self.state else "", "window", "menus", "Menu bar", "menus", change="compared")
+        menus = self.application.call("ui.menus", {})
+        commands = self.application.call("ui.commands", {})
+        known = {entry.get("id", "") for entry in commands.get("commands", [])} if isinstance(commands, dict) else set()
+        registry, _ = self.application.try_call("control.registry", {})
+        if isinstance(registry, dict):
+            known |= {entry.get("id", "") for entry in registry.get("commands", [])}
+        found = judge_menus(menus.get("menus", []) if isinstance(menus, dict) else [], known)
+        if not found:
+            self.record(Trial(**{**asdict(base), "outcome": "menus_complete", "detail": "File, Edit, View, Window and Help; every entry a command, every shortcut once"}))
+        for outcome, key, detail in found:
+            self.record(Trial(**{**asdict(base), "key": key, "outcome": outcome, "detail": detail[:400]}))
 
     def sweep_tiles(self) -> None:
         """Hides each tile shown and brings it back with its entry of View › Tiles."""

@@ -224,7 +224,7 @@ void AnonymizeFieldsFigure::draw(Canvas& canvas, const TextMetrics& metrics, con
         canvas.draw_text(Rect{kPad, cy + 8.0, width, 28.0}, Align::Center, "No file open");
         canvas.set_font(t.font(t.font_size));
         canvas.set_pen(t.muted_text);
-        canvas.draw_text(Rect{kPad, cy + 40.0, width, 22.0}, Align::Center, "Open FIFF files (Ctrl+Shift+O) to see the personal information they hold");
+        canvas.draw_text(Rect{kPad, cy + 40.0, width, 22.0}, Align::Center, "Open FIFF files (Ctrl+O) to see the personal information they hold");
         canvas.draw_text(Rect{kPad, cy + 62.0, width, 22.0}, Align::Center, "and what MNE Anonymize writes in its place.");
         set_content_height(0.0);
         return;
@@ -476,7 +476,7 @@ void AnonymizeFilesFigure::draw(Canvas& canvas, const TextMetrics& metrics, cons
     }
     canvas.set_font(t.font(t.caption_font_size));
     canvas.set_pen(t.subtle_text);
-    canvas.draw_text(Rect{kSide, y + 6.0, width, 18.0}, Align::Center, "Ctrl+Shift+O opens FIFF files");
+    canvas.draw_text(Rect{kSide, y + 6.0, width, 18.0}, Align::Center, "Ctrl+O opens FIFF files");
     set_content_height(y + 36.0);
 }
 

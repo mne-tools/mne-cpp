@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Parts of ScanWindow shared by its source files: the root view with the drawn application menu, the
+ * @brief    Parts of ScanWindow shared by its source files: the root view with the drawn menu bar, the
  *           description of a tile, the generated form of a node, and formatting helpers.
  */
 

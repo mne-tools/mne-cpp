@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -45,6 +46,14 @@
 
 using namespace mne;
 using namespace mne::viz;
+
+namespace
+{
+
+/** The manual of MNE Scan, which Help › MNE Scan Help opens. */
+constexpr std::string_view kManual = "https://mne-cpp.github.io/docs/manual/scan";
+
+} // namespace
 
 //=============================================================================================================
 // ScanWindow: construction and the frame loop
@@ -248,6 +257,13 @@ void ScanWindow::set_host(ApplicationHostHooks hooks)
 RenderSurfaceClient& ScanWindow::root()
 {
     return *m_root;
+}
+
+//=============================================================================================================
+
+Point ScanWindow::shell_origin() const
+{
+    return m_root->shell_origin();
 }
 
 //=============================================================================================================
@@ -878,6 +894,8 @@ void ScanWindow::on_command(const std::string& command)
         go_to_step("devices");
     } else if (command == "help.about") {
         show_rail_panel("help");
+    } else if (command == "app.help") {
+        open_manual();
     } else if (command == "review.open") {
         open_review();
     } else if (command == "scan.stop") {
@@ -1420,6 +1438,28 @@ std::vector<RailEntry> ScanWindow::rail_entries() const
 
 //=============================================================================================================
 
+void ScanWindow::open_manual()
+{
+#if defined(__APPLE__)
+    const std::filesystem::path opener = "open";
+#elif defined(_WIN32)
+    const std::filesystem::path opener = "explorer";
+#else
+    const std::filesystem::path opener = "xdg-open";
+#endif
+    const std::array<std::string, 1> arguments{std::string(kManual)};
+    if (!start_detached_process(opener, arguments)) {
+        ToastMessage toast;
+        toast.id = "manual";
+        toast.title = "No web browser opened the manual";
+        toast.message = std::string(kManual);
+        toast.severity = StatusSeverity::Warning;
+        m_shell.show_toast(toast);
+    }
+}
+
+//=============================================================================================================
+
 void ScanWindow::build_window_commands()
 {
     const auto command = [](std::string id, std::string label, std::string group, std::string shortcut, std::string description, Icon icon, std::string menu) {
@@ -1440,12 +1480,12 @@ void ScanWindow::build_window_commands()
                 "File/Save Project As\xE2\x80\xA6"),
         command("window.close", "Close window", "Session", "Ctrl+W", "The acquisition service keeps running", Icon::Close, "File/Close Window"),
         command("service.quit", "Quit acquisition service\xE2\x80\xA6", "Session", "", "Stops the acquisition and ends the service", Icon::Stop, "File/Quit Acquisition Service\xE2\x80\xA6"),
-        command("step.session", "Go to Session", "Workflow", "", "Presets, recent setups, projects", Icon::Home, "Window/Session"),
-        command("step.devices", "Go to Devices", "Workflow", "", "Choose and connect devices", Icon::Plug, "Window/Devices"),
-        command("step.digitize", "Go to Digitize", "Workflow", "", "Fiducials, HPI coils, electrodes and head shape (optional)", Icon::Head, "Window/Digitize"),
-        command("step.check", "Go to Check", "Workflow", "", "Signal quality before recording", Icon::CheckCircle, "Window/Check"),
-        command("step.record", "Go to Record", "Workflow", "", "Live views of the modality", Icon::Record, "Window/Record"),
-        command("step.review", "Go to Review", "Workflow", "", "The recorded file and the results", Icon::Eye, "Window/Review"),
+        command("step.session", "Go to Session", "Workflow", "", "Presets, recent setups, projects", Icon::Home, "Go/Session"),
+        command("step.devices", "Go to Devices", "Workflow", "", "Choose and connect devices", Icon::Plug, "Go/Devices"),
+        command("step.digitize", "Go to Digitize", "Workflow", "", "Fiducials, HPI coils, electrodes and head shape (optional)", Icon::Head, "Go/Digitize"),
+        command("step.check", "Go to Check", "Workflow", "", "Signal quality before recording", Icon::CheckCircle, "Go/Check"),
+        command("step.record", "Go to Record", "Workflow", "", "Live views of the modality", Icon::Record, "Go/Record"),
+        command("step.review", "Go to Review", "Workflow", "", "The recorded file and the results", Icon::Eye, "Go/Review"),
         command("record.toggle", "Start, pause or resume recording", "Recording", "Ctrl+R", "Writes the setup's recording output to FIFF", Icon::Record, "Recording/Record"),
         command("record.stop", "Stop recording\xE2\x80\xA6", "Recording", "Ctrl+Shift+R", "Asks for confirmation", Icon::Stop, "Recording/Stop Recording\xE2\x80\xA6"),
         command("marker.add.M", "Add event marker", "Events", "", "A note at the current time, also in the recording", Icon::Flag, "Recording/Add Marker"),
@@ -1466,14 +1506,14 @@ void ScanWindow::build_window_commands()
         command("view.add.haemoglobin", "Add view: Haemoglobin", "Views", "", "HbO and HbR", Icon::Droplet, "View/Add View/Haemoglobin"),
         command("view.add.block_average", "Add view: Block average", "Views", "", "", Icon::Activity, "View/Add View/Block Average"),
         command("view.add.doppler", "Add view: Power Doppler", "Views", "", "Functional ultrasound", Icon::Ultrasound, "View/Add View/Power Doppler"),
-        command("layout.reset", "Reset layout", "Layouts", "", "The layout of the modality", Icon::Grid, "View/Layout/Reset"),
-        command("layout.meg", "Layout: MEG/EEG evoked", "Layouts", "", "", Icon::Grid, "View/Layout/MEG and EEG Evoked"),
-        command("layout.eeg", "Layout: EEG clinical", "Layouts", "", "", Icon::Grid, "View/Layout/EEG Clinical"),
-        command("layout.hpi", "Layout: Head position", "Layouts", "", "", Icon::Grid, "View/Layout/Head Position"),
-        command("layout.mri", "Layout: MRI closed loop", "Layouts", "", "", Icon::Grid, "View/Layout/MRI Closed Loop"),
-        command("layout.rtfmri", "Layout: Real-time fMRI", "Layouts", "", "", Icon::Grid, "View/Layout/Real-time fMRI"),
-        command("layout.fnirs", "Layout: fNIRS", "Layouts", "", "", Icon::Grid, "View/Layout/fNIRS"),
-        command("layout.fus", "Layout: Functional ultrasound", "Layouts", "", "", Icon::Grid, "View/Layout/Functional Ultrasound"),
+        command("layout.reset", "Reset layout", "Layouts", "", "The layout of the modality", Icon::Grid, "Window/Layout/Reset"),
+        command("layout.meg", "Layout: MEG/EEG evoked", "Layouts", "", "", Icon::Grid, "Window/Layout/MEG and EEG Evoked"),
+        command("layout.eeg", "Layout: EEG clinical", "Layouts", "", "", Icon::Grid, "Window/Layout/EEG Clinical"),
+        command("layout.hpi", "Layout: Head position", "Layouts", "", "", Icon::Grid, "Window/Layout/Head Position"),
+        command("layout.mri", "Layout: MRI closed loop", "Layouts", "", "", Icon::Grid, "Window/Layout/MRI Closed Loop"),
+        command("layout.rtfmri", "Layout: Real-time fMRI", "Layouts", "", "", Icon::Grid, "Window/Layout/Real-time fMRI"),
+        command("layout.fnirs", "Layout: fNIRS", "Layouts", "", "", Icon::Grid, "Window/Layout/fNIRS"),
+        command("layout.fus", "Layout: Functional ultrasound", "Layouts", "", "", Icon::Grid, "Window/Layout/Functional Ultrasound"),
         command("panel.side_panel", "Toggle side panel", "Layouts", std::string(WorkbenchShell::side_panel_shortcut), "The panel at the left", Icon::PanelLeft,
                 "View/Side Panel"),
         command("panel.inspector", "Toggle inspector", "Layouts", std::string(WorkbenchShell::inspector_shortcut), "The panel at the right", Icon::PanelRight,
@@ -1483,6 +1523,7 @@ void ScanWindow::build_window_commands()
         command("device.impedances", "Measure impedances", "Devices", "", "Not while acquiring", Icon::Target, ""),
         command(m_agentsMayAct ? "agent.revoke" : "agent.grant", m_agentsMayAct ? "Make agents observe only" : "Allow agents to act in this session\xE2\x80\xA6", "Automation", "",
                 m_agentsMayAct ? m_grantText : "Observe-only by default", Icon::Sparkle, "Help/Agents"),
+        command("app.help", "MNE Scan Help", "Help", "F1", "The manual in the web browser", Icon::Help, "Help/MNE Scan Help"),
         command("help.about", "About MNE Scan", "Help", "", "Version and contributors", Icon::Info, "Help/About MNE Scan"),
     };
     // The bundled example setups, one command each
@@ -1518,6 +1559,7 @@ void ScanWindow::update_palette_and_menus()
         }
     }
     m_shell.palette().set_entries(std::move(entries));
+    m_root->refresh_menus();
     if (m_host.menus_changed) {
         m_host.menus_changed();
     }

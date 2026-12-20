@@ -57,6 +57,19 @@ using namespace mne::viz;
 namespace
 {
 
+/** The frame's entries of the standard menus; "*" is where the application's go. */
+const std::vector<std::pair<std::string, std::vector<std::string>>>& frame_menu_layouts()
+{
+    static const std::vector<std::pair<std::string, std::vector<std::string>>> kLayouts{
+        {"File", {"*", "-", "app.open", "app.save", "-", "app.quit"}},
+        {"Edit", {"edit.undo", "edit.redo", "-", "*"}},
+        {"View", {"*", "-", "ui.sidebar.toggle", "ui.inspector.toggle", "Tiles", "-", "view.palette", "view.theme"}},
+        {"Window", {"*", "-", "ui.layout.reset"}},
+        {"Help", {"*", "-", "app.update.check", "Agents", "-", "app.about"}},
+    };
+    return kLayouts;
+}
+
 /** The id of the button that runs the command of a generated form. */
 constexpr const char* kRunControl = "__run";
 
@@ -204,6 +217,10 @@ ApplicationFrame::ApplicationFrame(Application& application, Options options)
     m_shell.set_callbacks(shell);
     m_workspace.set_empty_text("No views open", "Every command of " + description.title + " is in the palette (Ctrl+K).");
 
+    // The menus as on every desktop: the frame's entries around the application's ("*")
+    for (const auto& [menu, layout] : frame_menu_layouts()) {
+        m_commands.set_menu_layout(menu, layout);
+    }
     m_commands.set_palette_filter([](const RegistryCommand& command) {
         // The ui.* entries are the window's control endpoint, for scripts and agents; the layout's are for people too
         return command.kind != "status" && command.kind != "parameter" && (!command.id.starts_with("ui.") || command.ui_hints["palette"].to_bool(false));
@@ -349,6 +366,7 @@ void ApplicationFrame::refresh_commands()
     m_commandsChanged->store(false);
     m_commands.set_registry(m_application.registry().to_json());
     m_shell.palette().set_entries(m_commands.palette_entries());
+    m_root->refresh_menus();
     if (m_host.menus_changed) {
         m_host.menus_changed();
     }
@@ -366,6 +384,36 @@ Application& ApplicationFrame::application() noexcept
 WorkbenchShell& ApplicationFrame::shell() noexcept
 {
     return m_shell;
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_menu_layout(const std::string& menu, std::vector<std::string> entries)
+{
+    std::vector<std::string> layout;
+    for (const auto& [name, frame] : frame_menu_layouts()) {
+        if (name == menu) {
+            layout = frame;
+        }
+    }
+    entries.emplace_back("*");
+    const auto rest = std::ranges::find(layout, "*");
+    if (rest == layout.end()) {
+        layout.insert(layout.begin(), entries.begin(), entries.end());
+    } else {
+        const auto at = layout.erase(rest);
+        layout.insert(at, entries.begin(), entries.end());
+    }
+    m_commands.set_menu_layout(menu, std::move(layout));
+    m_commandsChanged->store(true);
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_menu_order(std::vector<std::string> order)
+{
+    m_commands.set_menu_order(std::move(order));
+    m_commandsChanged->store(true);
 }
 
 //=============================================================================================================
@@ -433,6 +481,13 @@ void ApplicationFrame::reset_layout()
 RenderSurfaceClient& ApplicationFrame::root()
 {
     return *m_root;
+}
+
+//=============================================================================================================
+
+Point ApplicationFrame::shell_origin() const
+{
+    return m_root->shell_origin();
 }
 
 //=============================================================================================================
@@ -657,6 +712,13 @@ void ApplicationFrame::on_command(const std::string& command)
     }
     if (!entry->enabled) {
         notify(entry->label + " is not available now", entry->description);
+        return;
+    }
+    if (command == "app.about" && std::ranges::any_of(m_shell.rail_entries(), [](const RailEntry& rail) { return rail.id == "help"; })) {
+        // The application's Help panel says what it is, its version and licence; shown, it stays
+        if (m_shell.rail_active() != "help" || !m_shell.side_panel_shown()) {
+            m_shell.trigger("rail.help");
+        }
         return;
     }
     if (command == "app.grant_agents") {

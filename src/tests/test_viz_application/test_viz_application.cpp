@@ -546,9 +546,9 @@ void test_command_model()
     CHECK(std::ranges::count_if(palette, [](const PaletteEntry& e) { return e.id == "app.run"; }) == 1);
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "file.open" && e.label.ends_with("\xE2\x80\xA6") && !e.enabled; }));
     std::vector<MenuItemDescription> menus = model.menus();
-    // File, then the others (Run), then View and Help
+    // File and View, then the others (Run), then Help, as on every desktop
     CHECK(menus.size() == 4);
-    CHECK(menus.size() == 4 && menus[0].label == "File" && menus[1].label == "Run" && menus[2].label == "View" && menus[3].label == "Help");
+    CHECK(menus.size() == 4 && menus[0].label == "File" && menus[1].label == "View" && menus[2].label == "Run" && menus[3].label == "Help");
     const MenuItemDescription* checked = find_item(menus, "theme.dark");
     CHECK(checked != nullptr && checked->checkable && checked->checked);
     CHECK(find_item(menus, "app.run") != nullptr && find_item(menus, "app.run")->label == "Now");
@@ -557,6 +557,41 @@ void test_command_model()
     // The window's command keeps its key; the registry entry of the same key gives it up (it never ran by it)
     CHECK(find_item(menus, "theme.dark")->shortcut == "Ctrl+D" && find_item(menus, "file.open") != nullptr && find_item(menus, "file.open")->shortcut.empty());
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "file.open" && e.shortcut.empty(); }));
+
+    // The entries of a menu in the order of its layout, "-" separators, "*" the others; never a doubled separator
+    const auto labels_of = [](const std::vector<MenuItemDescription>& items) {
+        std::vector<std::string> labels;
+        for (const MenuItemDescription& item : items) {
+            labels.push_back(item.separator ? std::string("-") : item.label);
+        }
+        return labels;
+    };
+    CHECK((labels_of(model.menus()[2].children) == std::vector<std::string>{"Now", "Stop"}));
+    model.set_menu_layout("Run", {"app.stop", "-", "-", "*"});
+    CHECK((labels_of(model.menus()[2].children) == std::vector<std::string>{"Stop", "-", "Now"}));
+    model.set_menu_layout("Run", {"-", "app.stop", "app.missing", "-"});
+    CHECK((labels_of(model.menus()[2].children) == std::vector<std::string>{"Stop", "-", "Now"}));
+    model.set_menu_layout("View", {"Theme"});
+    model.set_menu_layout("View/Theme", {"theme.dark"});
+    CHECK(model.menus()[1].children.size() == 1 && model.menus()[1].children[0].label == "Theme");
+    CHECK((model.menu_layout("Run") == std::vector<std::string>{"-", "app.stop", "app.missing", "-"}) && model.menu_layout("Edit").empty());
+
+    // A shortcut of the application wins over one of the frame's commands ("app.", "edit.", "view.", "ui.")
+    JSONArray clashing{JSONObject{{"id", "app.open"}, {"label", "Open session"}, {"kind", "dialog"}, {"default_shortcut", "Ctrl+O"}, {"menu_path", "File/Open Session"}},
+                       JSONObject{{"id", "app.save"}, {"label", "Save session"}, {"kind", "command"}, {"default_shortcut", "Ctrl+S"}, {"menu_path", "File/Save Session"}},
+                       JSONObject{{"id", "browse.open"}, {"label", "Open raw"}, {"kind", "dialog"}, {"default_shortcut", "Ctrl+O"}, {"menu_path", "File/Open Raw"}},
+                       JSONObject{{"id", "digitize.save"}, {"label", "Save points"}, {"kind", "command"}, {"default_shortcut", "Ctrl+S"}, {"menu_path", "File/Save Points"}}};
+    CommandModel shortcuts;
+    shortcuts.set_registry(JSONObject{{"version", 1}, {"commands", clashing}});
+    CHECK(shortcuts.find("app.open")->shortcut.empty() && shortcuts.find("browse.open")->shortcut == "Ctrl+O");
+    CHECK(shortcuts.find("app.save")->shortcut.empty() && shortcuts.find("digitize.save")->shortcut == "Ctrl+S");
+    // A window's own command takes a shortcut as well; another application may let its commands yield
+    WindowCommand save;
+    save.entry.id = "setup.save";
+    save.entry.shortcut = "Ctrl+S";
+    shortcuts.set_yielding_shortcuts({"digitize."});
+    shortcuts.set_window_commands({save});
+    CHECK(shortcuts.find("digitize.save")->shortcut.empty());
 
     // A menu order, a palette filter and icons of the application
     model.set_menu_order({"Help", "*", "File"});
@@ -1316,37 +1351,89 @@ void test_root()
     WorkbenchRoot root(shell, callbacks);
     FakeSurface surface;
     root.attach(&surface);
+    // Hosts with native menus draw none: the shell fills the window
+    CHECK(!root.drawn_menus());
+    CHECK(root.shell_origin().y == 0.0);
+    CHECK(!root.open_menu());
+    root.set_drawn_menus(true);
+    CHECK(root.shell_origin().y == WorkbenchRoot::menu_bar_height);
     // The first frame sizes the shell when no size was given yet
     static_cast<void>(root.frame(GPUFrameTarget{800, 500, 1.0}));
     root.resize(RenderSurfaceSize{800, 500, 800, 500, 1.0});
     CHECK(resized.width == 800);
     static_cast<void>(root.frame(GPUFrameTarget{800, 500, 1.0}));
     static_cast<void>(root.resources());
+    // The shell lies below the menu bar
+    CHECK(shell.workspace_rect().bottom() <= 500.0 - WorkbenchRoot::menu_bar_height + 1e-9);
 
-    // A click on the brand opens the menu bar; Escape closes it, a chosen entry runs
-    const PointerEvent press{.type = PointerEvent::Type::Press, .x = 40.0, .y = 30.0, .button = MouseButton::Left};
+    // The titles of the menu bar, each with its access key
+    const std::optional<Rect> fileTitle = root.menu_title_rect("File");
+    const std::optional<Rect> helpTitle = root.menu_title_rect("Help");
+    CHECK(fileTitle && helpTitle && fileTitle->right() <= helpTitle->x + 1e-9 && fileTitle->bottom() <= WorkbenchRoot::menu_bar_height);
+    CHECK(root.access_key("File") == U'F' && root.access_key("Help") == U'H');
+    CHECK(!root.menu_title_rect("Edit"));
+
+    // A click on a title opens its menu; the pointer over another title opens that one; Escape closes it
+    const PointerEvent press{.type = PointerEvent::Type::Press, .x = fileTitle->center().x, .y = fileTitle->center().y, .button = MouseButton::Left};
     CHECK(root.handle_pointer(press));
-    CHECK(root.menu_open());
-    CHECK(root.tooltip(40.0, 30.0).empty());
+    CHECK(root.menu_open() && root.active_menu() == "File");
+    CHECK(root.tooltip(40.0, 300.0).empty());
     CHECK(!root.handle_wheel(WheelEvent{}));
     static_cast<void>(root.frame(GPUFrameTarget{800, 500, 1.0}));
     CHECK(!root.unchanged());
+    root.handle_pointer(PointerEvent{.type = PointerEvent::Type::Move, .x = helpTitle->center().x, .y = helpTitle->center().y});
+    CHECK(root.menu_open() && root.active_menu() == "Help");
     const KeyEvent escape{.key = Key::Escape};
     CHECK(root.handle_key(escape));
+    CHECK(!root.menu_open() && root.active_menu().empty());
+    // A press on the open title closes its menu
+    root.handle_pointer(press);
+    root.handle_pointer(press);
     CHECK(!root.menu_open());
-    root.open_menu();
+
+    // With the keyboard: Alt alone (Key::Menu) or F10 selects the first title, Right the next, Down opens it,
+    // Return chooses; Escape steps back to the title, then out of the bar
+    CHECK(root.handle_key(KeyEvent{.key = Key::Menu}));
+    CHECK(!root.menu_open() && root.active_menu() == "File");
+    CHECK(root.handle_key(KeyEvent{.key = Key::Right}));
+    CHECK(root.active_menu() == "Help");
+    CHECK(root.handle_key(KeyEvent{.key = Key::Right}));
+    CHECK(root.active_menu() == "File");
+    CHECK(root.handle_key(KeyEvent{.key = Key::Down}));
+    CHECK(root.menu_open() && root.active_menu() == "File");
+    CHECK(root.handle_key(KeyEvent{.key = Key::Left}));
+    CHECK(root.menu_open() && root.active_menu() == "Help");
+    CHECK(root.handle_key(escape));
+    CHECK(!root.menu_open() && root.active_menu() == "Help");
+    CHECK(root.handle_key(escape));
+    CHECK(root.active_menu().empty());
+    CHECK(root.handle_key(KeyEvent{.key = Key::F10}));
+    CHECK(root.active_menu() == "File");
+    CHECK(root.handle_key(KeyEvent{.key = Key::Menu}));
+    CHECK(root.active_menu().empty());
+    // Alt and an access key opens that menu; Down and Return choose its first entry
+    CHECK(root.handle_key(KeyEvent{.key = Key::Character, .character = U'h', .modifiers = Modifier::Alt}));
+    CHECK(root.menu_open() && root.active_menu() == "Help");
     CHECK(root.handle_key(KeyEvent{.key = Key::Down}));
     CHECK(root.handle_key(KeyEvent{.key = Key::Return}));
-    CHECK(!chosen.empty());
-    root.open_menu();
-    root.handle_pointer(PointerEvent{.type = PointerEvent::Type::Move, .x = 60.0, .y = 70.0});
+    CHECK(!chosen.empty() && chosen.back() == "app.about");
+    CHECK(!root.menu_open());
+    // A submenu is a heading with its entries in the drawn menu
+    CHECK(root.open_menu("File"));
     root.handle_pointer(PointerEvent{.type = PointerEvent::Type::Press, .x = 700.0, .y = 450.0, .button = MouseButton::Left});
-    // Without drawn menus the brand is the shell's; an unused Escape stays with the window
+    CHECK(!root.menu_open());
+    // Below the bar the pointer reaches the shell in its own coordinates
+    root.handle_pointer(PointerEvent{.type = PointerEvent::Type::Move, .x = 400.0, .y = 300.0});
+
+    // Without drawn menus the window is the shell's; an unused Escape stays with the window
     root.open_menu();
     root.set_drawn_menus(false);
     CHECK(!root.menu_open());
+    CHECK(root.shell_origin().y == 0.0);
     root.handle_pointer(press);
     CHECK(!root.menu_open());
+    root.handle_key(KeyEvent{.key = Key::Menu});
+    CHECK(root.active_menu().empty());
     CHECK(root.handle_key(escape));
     root.handle_text_editing(TextEditingEvent{});
     root.tick(1000);

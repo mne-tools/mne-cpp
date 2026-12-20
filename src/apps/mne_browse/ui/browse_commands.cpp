@@ -343,6 +343,7 @@ viz::ApplicationDescription mne::browse_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_browse";
     description.title = "MNE Browse";
+    description.manual = "https://mne-cpp.github.io/docs/manual/browse-raw";
     description.summary = "  Browses raw MEG and EEG data as MNE-C's mne_browse_raw: bad channels, filtering, events and annotations, SSP,\n"
                           "  averaging and the noise covariance, each computed as MNE-Python computes it.\n";
     description.icon_png = browse_icon_png();
@@ -532,9 +533,9 @@ void BrowseCommands::add_recording_commands()
                      }});
 
     add(CommandEntry{.id = "browse.info",
-                     .label = "About This File",
+                     .label = "File Information",
                      .group = "File",
-                     .menu_path = "Help/About This File",
+                     .menu_path = "File/File Information",
                      .description = "The open recording: file, channels by type, sampling rate, samples, duration, bad channels, filter, projectors, "
                                     "events by id, annotations, averages and the noise covariance.",
                      .kind = CommandKind::Status,

@@ -78,7 +78,14 @@ Icon icon_of(const RegistryCommand& command)
 
 ScanCommandModel::ScanCommandModel()
 {
-    set_menu_order({"File", "Acquisition", "Recording", "Devices", "Pipeline", "*", "Observe", "View", "Window", "Help"});
+    set_menu_order({"File", "Edit", "View", "Go", "Acquisition", "Recording", "Devices", "Digitizer", "Digitization", "Pipeline", "*", "Observe", "Window", "Help"});
+    set_menu_layout("File", {"session.replay", "Examples", "-", "file.open", "setup.save", "file.save_as", "-", "digitize.load", "digitize.save", "digitize.save_bids", "-", "window.close", "service.quit"});
+    set_menu_layout("Recording", {"record.toggle", "record.stop", "-", "marker.add.M"});
+    set_menu_layout("Digitization", {"digitize.take", "-", "digitize.clear"});
+    set_menu_layout("Help", {"app.help", "-", "agent.grant", "agent.revoke", "-", "help.about"});
+    set_menu_layout("View", {"Add View", "-", "panel.side_panel", "panel.inspector", "-", "digitize.view", "-", "theme.toggle"});
+    // The digitization's own save gives Ctrl+S to the setup's here, as the frame's commands give theirs to the application's
+    set_yielding_shortcuts({"app.", "edit.", "view.", "ui.", "digitize."});
     set_palette_filter([](const RegistryCommand& command) { return !is_live(command) && command.kind != "status"; });
     set_icon_resolver(icon_of);
 }

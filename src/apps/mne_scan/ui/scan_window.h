@@ -83,7 +83,7 @@ public:
     {
         ScanServiceLink::Options service{};  /**< Where the service is and how it is started. */
         bool dark = false;                   /**< Dark instead of Light. */
-        bool drawn_menus = true;             /**< Draw the application menu (SDL); hosts with native menus turn it off. */
+        bool drawn_menus = false;            /**< Draw the menu bar above the window (hosts without native menus: SDL on Windows, Linux and in the browser). */
         bool control = false;                /**< Open the window's control endpoint (ui.*) with its instance file. */
         std::filesystem::path resources{};   /**< resources/mne_scan; empty for the one next to the executable. */
         std::filesystem::path sample_data{}; /**< MNE-sample-data; empty for resources/data/MNE-sample-data. */
@@ -120,12 +120,15 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The client the host shows: the shell, with the drawn application menu over it when
-     *         Options::drawn_menus is set.
+     * @return The client the host shows: the shell, with the drawn menu bar above it when Options::drawn_menus
+     *         is set.
      *
      * @since 3.0.0
      */
     [[nodiscard]] viz::RenderSurfaceClient& root() override;
+
+    /** @return Where the shell lies in root(): below the drawn menu bar. @since 3.0.0 */
+    [[nodiscard]] viz::Point shell_origin() const override;
 
     /** @return The shell. @since 3.0.0 */
     [[nodiscard]] viz::WorkbenchShell& shell();
@@ -323,6 +326,7 @@ private:
 
     // Chrome
     void build_window_commands();
+    void open_manual();
     void update_palette_and_menus();
     void update_steps();
     void update_chrome();

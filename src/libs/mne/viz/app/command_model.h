@@ -142,11 +142,39 @@ public:
     //=========================================================================================================
     /**
      * @param[in] order     The top-level menus in their order; "*" marks the place of every other menu (in the order
-     *                      the entries name them). By default File, Edit, *, View, Window, Help.
+     *                      the entries name them). By default File, Edit, View, *, Window, Help, as on every desktop.
      *
      * @since 3.0.0
      */
     void set_menu_order(std::vector<std::string> order);
+
+    //=========================================================================================================
+    /**
+     * Orders the entries of a menu: by default they come in the order of their ids.
+     *
+     * @param[in] menu      The menu's path, e.g. "File" or "View/Tiles".
+     * @param[in] entries   Command ids and labels of submenus in their order; "-" is a separator, "*" the place of
+     *                      every entry not listed (in the order of their ids, at the end without a "*"). A separator
+     *                      is never doubled, first or last.
+     *
+     * @since 3.0.0
+     */
+    void set_menu_layout(const std::string& menu, std::vector<std::string> entries);
+
+    /** @param[in] menu A menu's path. @return Its layout (set_menu_layout()); empty for none. @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> menu_layout(const std::string& menu) const;
+
+    //=========================================================================================================
+    /**
+     * Gives the shortcut of a command whose id starts with one of @p prefixes to another command with the same
+     * shortcut: a shortcut of the application wins over one of the shared frame, e.g. Ctrl+O opens the application's
+     * file rather than the session. By default "app.", "edit.", "view." and "ui." yield.
+     *
+     * @param[in] prefixes  The id prefixes of the commands that yield.
+     *
+     * @since 3.0.0
+     */
+    void set_yielding_shortcuts(std::vector<std::string> prefixes);
 
     //=========================================================================================================
     /**
@@ -301,7 +329,11 @@ public:
 private:
     std::vector<RegistryCommand> m_commands;
     std::vector<WindowCommand> m_windowCommands;
+    void resolve_shortcuts();
+
     std::vector<std::string> m_menuOrder;
+    std::map<std::string, std::vector<std::string>> m_menuLayouts;
+    std::vector<std::string> m_yielding;
     PaletteFilter m_paletteFilter;
     IconResolver m_icons;
     std::uint64_t m_version = 0;

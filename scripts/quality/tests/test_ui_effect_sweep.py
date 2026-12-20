@@ -279,6 +279,39 @@ class ShownAsTests(unittest.TestCase):
         self.assertNotIn("same_as_shown", sweep.FLAGGED)
 
 
+class MenuTests(unittest.TestCase):
+    MENUS = [{"label": "File", "children": [{"id": "browse.open", "label": "Open Raw Data", "shortcut": "Ctrl+O"}, {"separator": True},
+                                            {"id": "app.quit", "label": "Quit", "shortcut": "Ctrl+Q"}]},
+             {"label": "Edit", "children": [{"id": "edit.undo", "label": "Undo", "shortcut": "Ctrl+Z"}]},
+             {"label": "View", "children": [{"label": "Tiles", "children": [{"id": "arrange.tile.raw", "label": "Raw data"}]}]},
+             {"label": "Window", "children": [{"id": "ui.layout.reset", "label": "Reset Layout"}]},
+             {"label": "Help", "children": [{"id": "app.about", "label": "About"}]}]
+    COMMANDS = {"browse.open", "app.quit", "edit.undo", "ui.layout.reset", "app.about"}
+
+    def test_a_complete_menu_bar(self):
+        self.assertEqual(sweep.judge_menus(self.MENUS, self.COMMANDS), [])
+        self.assertIn("menu_missing", sweep.FLAGGED)
+        self.assertIn("menus_complete", sweep.EXPLAINED)
+
+    def test_a_missing_menu(self):
+        menus = [menu for menu in self.MENUS if menu["label"] != "Window"]
+        self.assertEqual([(outcome, key) for outcome, key, _ in sweep.judge_menus(menus, self.COMMANDS)], [("menu_missing", "menu:Window")])
+        # Without undo the Edit menu may be left out
+        menus = [menu for menu in self.MENUS if menu["label"] != "Edit"]
+        self.assertEqual(sweep.judge_menus(menus, self.COMMANDS), [])
+
+    def test_an_entry_that_is_no_command(self):
+        found = sweep.judge_menus(self.MENUS, self.COMMANDS - {"browse.open"})
+        self.assertEqual([(outcome, key) for outcome, key, _ in found], [("menu_not_a_command", "menu:browse.open")])
+        self.assertIn("File \u203a Open Raw Data", found[0][2])
+
+    def test_two_entries_with_one_shortcut(self):
+        menus = [dict(menu) for menu in self.MENUS]
+        menus[3] = {"label": "Window", "children": [{"id": "ui.layout.reset", "label": "Reset Layout", "shortcut": "Ctrl+O"}]}
+        found = sweep.judge_menus(menus, self.COMMANDS)
+        self.assertEqual([(outcome, key) for outcome, key, _ in found], [("shortcut_clash", "shortcut:Ctrl+O")])
+
+
 class NameTests(unittest.TestCase):
     def test_menu_leaves(self):
         menus = [{"label": "View", "children": [{"label": "Tiles", "children": [{"id": "arrange.tile.brain", "label": "Brain"}]}, {"separator": True},
