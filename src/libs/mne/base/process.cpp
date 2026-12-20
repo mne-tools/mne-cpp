@@ -690,6 +690,14 @@ Expected<std::int64_t> mne::start_detached_process(const std::filesystem::path& 
 
 //=============================================================================================================
 
+bool mne::may_open_externally()
+{
+    const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); // NOLINT(concurrency-mt-unsafe): read-only
+    return allowed == nullptr || std::string_view(allowed) != "0";
+}
+
+//=============================================================================================================
+
 Expected<void> mne::open_with_default_application(const std::filesystem::path& path)
 {
     std::error_code error;

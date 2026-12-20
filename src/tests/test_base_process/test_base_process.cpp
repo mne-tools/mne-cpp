@@ -573,8 +573,12 @@ void TestBaseProcess::opensOnlyAPathThatExists()
     MNE_VERIFY(opened.error().code == ErrorCode::NotFound);
     // Tests run with MNE_CPP_OPEN_URLS=0 (mne_add_test): an existing folder opens no file manager either
     set_environment("MNE_CPP_OPEN_URLS", "0");
+    MNE_VERIFY(!may_open_externally());
     const Expected<void> folder = open_with_default_application(dir.path());
     MNE_VERIFY(!folder && folder.error().code == ErrorCode::Unsupported);
+    set_environment("MNE_CPP_OPEN_URLS", "1");
+    MNE_VERIFY(may_open_externally());
+    set_environment("MNE_CPP_OPEN_URLS", "0");
 }
 
 //=============================================================================================================

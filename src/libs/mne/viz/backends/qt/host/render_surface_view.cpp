@@ -16,6 +16,7 @@
 
 #include "render_surface_view.h"
 
+#include <mne/base/process.h>
 #include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
 #include "sceneinput.h"
 #include <mne/viz/backends/qt/renderer/scenepainter.h>
@@ -123,6 +124,10 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
 
     bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
     {
+        // No dialog of the system for a test or a workflow run: the application asks in its own form instead
+        if (!may_open_externally()) {
+            return false;
+        }
         // Window-modal, so the views keep drawing; native where the platform has a native dialog
         auto* parent = &widget;
         auto* dialog = new QFileDialog(parent, QString::fromStdString(request.title), QString::fromStdString(request.location));

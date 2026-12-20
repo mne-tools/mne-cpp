@@ -23,6 +23,7 @@
 #endif
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/base/log.h>
+#include <mne/base/process.h>
 #include <mne/base/string_utils.h>
 
 #include <SDL3/SDL.h>
@@ -726,7 +727,8 @@ std::int64_t SDLHost::now_ms() const
 
 bool SDLHost::show_file_dialog(const FileDialogRequest& request, FileDialogCallback done)
 {
-    if (!is_open() || !done) {
+    // No dialog of the system for a test or a workflow run: the application asks in its own form instead
+    if (!is_open() || !done || !may_open_externally()) {
         return false;
     }
     auto dialog = std::make_unique<PendingDialog>();

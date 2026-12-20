@@ -151,6 +151,18 @@ BASESHARED_EXPORT Expected<void> open_with_default_application(const std::filesy
 
 //=============================================================================================================
 /**
+ * Whether this process may open something outside itself on the person's desktop: a web browser, the file manager,
+ * a dialog of the operating system or another application's window. False while MNE_CPP_OPEN_URLS is "0", which every
+ * test (mne_add_test), the workflow runs and the UI sweep set, so that nothing they run opens a window of its own.
+ *
+ * @return Whether external openers may run.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] BASESHARED_EXPORT bool may_open_externally();
+
+//=============================================================================================================
+/**
  * @return The id of this process.
  *
  * @since 3.0.0

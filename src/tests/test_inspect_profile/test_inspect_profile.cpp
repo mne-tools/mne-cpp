@@ -361,6 +361,10 @@ void TestInspectProfile::handover()
     MNE_VERIFY((*described)["pid"].is_null());
     MNE_COMPARE((*described)["arguments"].to_array().size(), std::size_t(1));
     MNE_VERIFY(path_from_utf8((*described)["arguments"][0].to_std_string()) == raw); // Windows may join with either separator
+    // A test starts no other application's window, also when it asks to (MNE_CPP_OPEN_URLS=0, as mne_add_test sets)
+    MNE_VERIFY(mne::test::set_environment("MNE_CPP_OPEN_URLS", "0"));
+    const CommandOutcome kept = application.run("inspect.handover.browse", JSONObject{{"launch", true}});
+    MNE_VERIFY(kept && !(*kept)["launched"].to_bool(true) && (*kept)["pid"].is_null());
 
     // A program that is not installed beside MNE Inspect is said so
     MNE_COMPARE(inspect_handover("mne_analyze", session, m_dir.path() / "nowhere").error().code, std::string("not_installed"));

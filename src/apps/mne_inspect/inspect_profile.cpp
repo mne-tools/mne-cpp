@@ -257,7 +257,7 @@ void InspectCommands::add_handover(std::string id, std::string application, std:
     entry.kind = CommandKind::Instant;
     entry.params = JSONObject{
         {"type", "object"},
-        {"properties", JSONObject{{"launch", JSONObject{{"type", "boolean"}, {"default", true}, {"description", "Whether to start the program; false only says how it would be started."}}}}},
+        {"properties", JSONObject{{"launch", JSONObject{{"type", "boolean"}, {"default", true}, {"description", "Whether to start the program; false only says how it would be started. Nothing starts while MNE_CPP_OPEN_URLS is 0 (tests, workflow runs)."}}}}},
         {"additionalProperties", false}};
     entry.result = JSONObject{{"type", "object"}, {"description", "{\"application\", \"program\", \"arguments\", \"launched\", \"pid\"}"}};
     // Starting another program changes nothing here and writes nothing, but acts beyond observing (D40)
@@ -275,7 +275,8 @@ void InspectCommands::add_handover(std::string id, std::string application, std:
         }
         const std::vector<std::string> arguments = handover->arguments();
         JSONValue pid(nullptr);
-        if (params["launch"].to_bool(true)) {
+        // Never another application's window for a test or a workflow run (MNE_CPP_OPEN_URLS=0)
+        if (params["launch"].to_bool(true) && may_open_externally()) {
             const Expected<std::int64_t> started = start_detached_process(handover->program, arguments);
             if (!started) {
                 return std::unexpected(CommandError{"not_started", std::format("{} did not start: {}", handover->application, started.error().what()), {}});
