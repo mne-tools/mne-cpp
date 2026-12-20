@@ -514,6 +514,19 @@ public:
      */
     Expected<void> set_file_subject(const std::string& id, const std::string& subject);
 
+    /**
+     * Opens a file closed by an undo again under the id it had, which agents and later steps name it by; a new id
+     * when that one is open.
+     *
+     * @param[in] path  The file.
+     * @param[in] id    The id it had.
+     *
+     * @return The ids of the opened files, the file itself first; or why it does not open.
+     *
+     * @since 3.0.0
+     */
+    Expected<std::vector<std::string>> reopen_file(const std::filesystem::path& path, const std::string& id);
+
     /** @param[in] id   A file. @return Whether it was open. */
     bool close_file(const std::string& id);
 
@@ -933,6 +946,7 @@ private:
     std::string m_step{"data"};
     std::string m_selected;
     int m_nextFile = 1;
+    std::string m_reopenedId; /**< The id the next added file takes (reopen_file()); empty for a new one. */
     std::map<int, std::function<void(Change)>> m_listeners;
     int m_nextListener = 1;
     std::vector<std::string> m_subjectNotes; // what the last change of subject or file did not show, and why

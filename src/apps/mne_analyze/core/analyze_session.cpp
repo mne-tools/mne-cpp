@@ -564,7 +564,7 @@ Expected<void> AnalyzeSession::open_subject(const std::filesystem::path& subject
 std::string AnalyzeSession::add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project, const std::string& subject)
 {
     File file;
-    file.id = std::format("f{}", m_nextFile++);
+    file.id = m_reopenedId.empty() ? std::format("f{}", m_nextFile++) : std::exchange(m_reopenedId, {});
     file.subject = subject_of(*content, subject);
     std::error_code error;
     file.modified = std::filesystem::last_write_time(content->path, error);
@@ -707,6 +707,16 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
         notify(Change::Files);
     }
     return ids;
+}
+
+//=============================================================================================================
+
+Expected<std::vector<std::string>> AnalyzeSession::reopen_file(const std::filesystem::path& path, const std::string& id)
+{
+    m_reopenedId = file(id) == nullptr ? id : std::string();
+    Expected<std::vector<std::string>> opened = open_file(path);
+    m_reopenedId.clear();
+    return opened;
 }
 
 //=============================================================================================================

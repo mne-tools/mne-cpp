@@ -525,6 +525,12 @@ void test_projects(const std::filesystem::path& dir)
     const Expected<std::vector<std::string>> changed = reread.open_file(copied);
     CHECK(changed && first && *changed == *first && reread.files().size() == 2 && reread.files().back().id == first->front());
     CHECK(first && reread.file(first->front())->content.get() != content && reread.latest(AnalyzeFileKind::Evoked) != nullptr);
+    // Closed by an undo and opened again by its redo, a file keeps its id (agents and later steps name it by it)
+    CHECK(first && reread.close_file(first->front()) && reread.file(first->front()) == nullptr);
+    const Expected<std::vector<std::string>> reopened = first ? reread.reopen_file(copied, first->front()) : Expected<std::vector<std::string>>{};
+    CHECK(reopened && first && reopened->front() == first->front() && reread.file(first->front()) != nullptr);
+    const Expected<std::vector<std::string>> fresh = reread.open_file(data("mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif"));
+    CHECK(fresh && first && fresh->front() != first->front());
     CHECK(analyze_kind_of_role(ProjectFileRole::Evoked) == AnalyzeFileKind::Evoked && analyze_role_of_kind(AnalyzeFileKind::Bem) == ProjectFileRole::Bem);
     CHECK(analyze_role_of_kind(AnalyzeFileKind::Image) == ProjectFileRole::Custom);
     // An opened project keeps its metadata and the files of roles MNE Analyze does not show

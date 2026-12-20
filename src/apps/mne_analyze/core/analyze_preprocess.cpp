@@ -39,6 +39,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -205,7 +206,8 @@ void AnalyzeCommands::register_preprocess_commands()
                                                                  },
                                                              .redo =
                                                                  [this, current, file]() {
-                                                                     if (Expected<std::vector<std::string>> again = m_session.open_file(file); again) {
+                                                                     // Under the id the result named: agents hold it
+                                                                     if (Expected<std::vector<std::string>> again = m_session.reopen_file(file, *current); again) {
                                                                          *current = again->front();
                                                                          m_session.select_file(*current);
                                                                      }
@@ -453,6 +455,14 @@ void AnalyzeCommands::register_preprocess_commands()
         MaxwellFilterParams settings;
         settings.calibration = path_from_utf8(params["calibration"].to_std_string());
         settings.cross_talk = path_from_utf8(params["cross_talk"].to_std_string());
+        // Checked before the job: one that is not there failed only in the job, after the command had answered
+        for (const auto& [given, what] : {std::pair{settings.calibration, "fine calibration"}, std::pair{settings.cross_talk, "cross-talk compensation"}}) {
+            if (std::error_code error; !given.empty() && !std::filesystem::is_regular_file(given, error)) {
+                return std::unexpected(CommandError{"not_found", std::format("the {} {} is not there", what, utf8_from_path(given)),
+                                                    "give MaxFilter's calibration (.dat) and cross-talk (.fif) files of the recording's system, e.g. "
+                                                    "SSS/sss_cal_mgh.dat and SSS/ct_sparse_mgh.fif of the sample data, or leave them empty"});
+            }
+        }
         settings.int_order = static_cast<int>(params["int_order"].to_integer(8));
         settings.ext_order = static_cast<int>(params["ext_order"].to_integer(3));
         if (const double duration = params["st_duration"].to_double(0.0); duration > 0.0) {
