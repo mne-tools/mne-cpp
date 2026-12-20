@@ -33,7 +33,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <string>
@@ -449,25 +448,13 @@ void TestMneLauncher::installsTheBuildsToolsFromAGeneratedManifest()
                               environment);
     MNE_VERIFY2(installed.exit_code == 0, installed.err.c_str());
     MNE_COMPARE(installed.json()["installed"].to_array().size(), published.size());
-    // The installed copies are the build's programs, executable where the launcher put them
-    const std::filesystem::path gatewayCopy = dir.path() / "prefix" / "tools" / "3.0.0-test" / "bin" / program("mne_mcp").filename();
+    const Run gateway = run(dir.path() / "prefix" / "tools" / "3.0.0-test" / "bin" / program("mne_mcp").filename(), {"--version"}, {});
+    MNE_VERIFY2(gateway.exit_code == 0 && gateway.out.starts_with("mne_mcp "), gateway.err.c_str());
     const std::filesystem::path copy = dir.path() / "prefix" / "launcher" / "3.0.0-test" / "bin" / program("mne_launcher").filename();
-    for (const auto& [installedCopy, built] : {std::pair{gatewayCopy, program("mne_mcp")}, std::pair{copy, program("mne_launcher")}}) {
-        MNE_VERIFY(read_file_bytes(installedCopy).value_or(std::vector<std::byte>{}) == read_file_bytes(built).value_or(std::vector<std::byte>{1}));
-#if !defined(_WIN32)
-        MNE_VERIFY((std::filesystem::status(installedCopy).permissions() & std::filesystem::perms::owner_exec) != std::filesystem::perms::none);
-#endif
-    }
-    // They run from there only on CI: a copy of an executable launched from a temporary folder is scanned in full by
-    // endpoint security (Microsoft Defender on macOS), which stalls a developer's computer when it happens often
-    if (std::getenv("CI") != nullptr) { // NOLINT(concurrency-mt-unsafe): read only
-        const Run gateway = run(gatewayCopy, {"--version"}, {});
-        MNE_VERIFY2(gateway.exit_code == 0 && gateway.out.starts_with("mne_mcp "), gateway.err.c_str());
-        const Run version = run(copy, {"--version"}, {});
-        MNE_VERIFY2(version.exit_code == 0, version.err.c_str());
-        MNE_VERIFY(version.out.starts_with("mne_launcher "));
-    }
-    const Run status = run(program("mne_launcher"), {"status", "--offline", "--json", "--root", utf8_from_path(dir.path() / "prefix"), "--channel", "nightly"}, environment);
+    const Run version = run(copy, {"--version"}, {});
+    MNE_VERIFY2(version.exit_code == 0, version.err.c_str());
+    MNE_VERIFY(version.out.starts_with("mne_launcher "));
+    const Run status = run(copy, {"status", "--offline", "--json", "--root", utf8_from_path(dir.path() / "prefix"), "--channel", "nightly"}, environment);
     MNE_COMPARE(status.json()["manifest"]["serial"].to_integer(), std::int64_t{1});
 }
 

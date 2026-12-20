@@ -130,8 +130,8 @@ FakeComponent app_component(const std::string& id, const std::string& version, c
 
 /**
  * @return The program of an application component: on Windows this test (kChildVariable ends it at once), elsewhere
- *         a script that ends at once, so that no copy of an executable is launched from a temporary folder (endpoint
- *         security scanners scan each such launch in full).
+ *         a script that ends at once: what is opened does not matter, and a script spares copying and launching an
+ *         executable of the build from a temporary folder.
  */
 std::string program_bytes()
 {

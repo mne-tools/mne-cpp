@@ -549,15 +549,33 @@ void TestEngineLauncher::waitsForRunningApplicationsAndAcquisition()
     second.set_lockout({});
     MNE_VERIFY(second.rollback({"fake_app"}).has_value());
 
-    // A program that runs from the component's folder is found by its executable too (running_processes); it is not
-    // started here: that needs a copy of an executable launched from a temporary folder, which endpoint security
-    // scanners (Microsoft Defender on macOS) scan in full on every launch. Nothing of the component runs, so it goes.
-    FakeComponent sleeper{.id = "sleeper", .version = "1.0.0", .kind = "tool", .files = {{"bin/mne_sleeper", "sleeper"}}, .executables = {"mne_sleeper"}};
+    // A program that runs from the component's folder, found by its executable (no instance file)
+    // (Linux: a copy of the system's sleep is the component's program; macOS: a copy of this test, which sleeps with
+    // kSleepChild, as macOS kills a copy of its own sleep for its signature and writes a crash report)
+#if !defined(_WIN32)
+#if defined(__APPLE__)
+    const std::filesystem::path sleepProgram = self();
+    const std::vector<std::string> sleepArguments{kSleepChild};
+#else
+    std::filesystem::path sleepProgram = "/bin/sleep";
+    if (!std::filesystem::exists(sleepProgram)) {
+        sleepProgram = "/usr/bin/sleep";
+    }
+    const std::vector<std::string> sleepArguments{"60"};
+#endif
+    FakeComponent sleeper{.id = "sleeper", .version = "1.0.0", .kind = "tool", .files = {}, .executables = {"mne_sleeper"}};
+    sleeper.files.emplace_back("bin/mne_sleeper", text_of(sleepProgram));
     publish(repo, {sleeper}, 3, seed);
     Launcher third(options_for(dir.path(), utf8_from_path(manifest), seed));
     MNE_VERIFY(third.install({"sleeper"}, std::nullopt).has_value());
-    MNE_VERIFY(third.running_programs(*third.find_installed("sleeper")).empty());
+    const std::filesystem::path program = third.layout(InstallScope::User).version_dir("sleeper", "1.0.0") / "bin" / "mne_sleeper";
+    const auto running = start_detached_process(program, sleepArguments);
+    MNE_VERIFY2(running, running ? "" : running.error().what());
+    MNE_TRY_VERIFY(!third.running_programs(*third.find_installed("sleeper")).empty());
+    MNE_COMPARE(error_code(third.remove({"sleeper"})), std::string("application_running"));
+    end(running.value_or(0));
     MNE_VERIFY(third.remove({"sleeper"}).has_value());
+#endif
 }
 
 //=============================================================================================================
@@ -1161,8 +1179,8 @@ void TestEngineLauncher::prefetchesAndOpensComponents()
                                                        })
                                     .value_or(std::string());
 #else
-    // An application whose program is a script that ends at once: no copy of an executable is launched from a
-    // temporary folder (endpoint security scanners scan each such launch in full)
+    // An application whose program is a script that ends at once: what is opened does not matter, and a script
+    // spares copying and launching an executable of the build from a temporary folder
     const std::string program = "#!/bin/sh\nexit 0\n";
 #endif
     MNE_VERIFY(!program.empty());
