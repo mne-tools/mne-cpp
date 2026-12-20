@@ -78,8 +78,8 @@ constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.
                                 "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel"};
 
 /** The window's own commands by which the person grants, revokes or remembers what agents may do (EffectConsent). */
-constexpr std::array<std::string_view, 5> kConsentTriggers = {"dialog.confirm.grant", "dialog.alternative.grant", "dialog.confirm.revoke", "dialog.alternative.revoke",
-                                                              "status.agent_grant"};
+constexpr std::array<std::string_view, 8> kConsentTriggers = {"dialog.confirm.grant", "dialog.alternative.grant", "dialog.acknowledge.grant", "dialog.confirm.revoke",
+                                                              "dialog.alternative.revoke", "status.agent_grant", "agent.grant", "agent.revoke"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
