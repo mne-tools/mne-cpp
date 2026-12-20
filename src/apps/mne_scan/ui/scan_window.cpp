@@ -518,6 +518,7 @@ void ScanWindow::on_notification(const ScanServiceLink::Notification& notificati
         m_registryDirty = true;
     } else if (notification.method == "control.access") {
         m_agentsMayAct = notification.params["agents_may_act"].to_bool(m_agentsMayAct);
+        m_agentsRemembered = notification.params["remembered"].to_bool(m_agentsRemembered);
         update_health();
     }
 }
@@ -534,6 +535,13 @@ void ScanWindow::apply_status(const JSONObject& status)
     m_serviceState = std::string(status["state"].to_string("idle"));
     m_setupName = std::string(status["setup"].to_string());
     m_agentsMayAct = status["agents_may_act"].to_bool(false);
+    m_agentsRemembered = status["agent_grant"]["remembered"].to_bool(false);
+    if (m_agentsMayAct && m_grantText.empty()) {
+        // Allowed when the service started: the grant the operator remembered for MNE Scan
+        m_grantText = m_agentsRemembered ? "Agents may act (always allowed in MNE Scan, no stimulation)" : "Agents may act";
+    } else if (!m_agentsMayAct) {
+        m_grantText.clear();
+    }
     const std::string project(status["project"].to_string());
     if (!project.empty()) {
         m_setupFile = project;
@@ -770,8 +778,10 @@ void ScanWindow::on_command(const std::string& command)
         call("recording.stop", {});
     } else if (command == "dialog.confirm.scan_stop") {
         call("scan.stop", {});
-    } else if (command == "dialog.confirm.grant") {
-        grant_agents(true);
+    } else if (command == "dialog.confirm.grant" || command == "dialog.alternative.grant") {
+        grant_agents(true, command == "dialog.alternative.grant");
+    } else if (command == "dialog.confirm.revoke" || command == "dialog.alternative.revoke") {
+        grant_agents(false, command == "dialog.alternative.revoke");
     } else if (command == "dialog.confirm.quit_service") {
         call("scan.quit", {}, {}, true);
     } else if (command.starts_with("marker.add.")) {
@@ -797,11 +807,23 @@ void ScanWindow::on_command(const std::string& command)
         dialog.message = "Agents connected through mne mcp may then change settings, start and stop the acquisition and record. Every change is shown here and "
                          "written into the recording. You can revoke it at any time.";
         dialog.severity = StatusSeverity::Warning;
-        dialog.confirm_label = "Allow agents to act";
+        dialog.confirm_label = "Allow for this session";
+        dialog.alternative_label = "Always allow agents to act in MNE Scan";
         dialog.acknowledgement = "I stay with the session while an agent acts";
         m_shell.show_dialog(dialog);
     } else if (command == "agent.revoke") {
-        grant_agents(false);
+        if (m_agentsRemembered) {
+            ConfirmationDialog dialog;
+            dialog.id = "revoke";
+            dialog.title = "Make agents observe only?";
+            dialog.message = "Agents may act in every new session of MNE Scan (remembered). Make them observe in this session only, or always.";
+            dialog.severity = StatusSeverity::Info;
+            dialog.confirm_label = "For this session";
+            dialog.alternative_label = "Always";
+            m_shell.show_dialog(dialog);
+        } else {
+            grant_agents(false, false);
+        }
     } else if (command == "service.quit") {
         ConfirmationDialog dialog;
         dialog.id = "quit_service";
@@ -1215,10 +1237,13 @@ void ScanWindow::add_marker(const std::string& key)
 
 //=============================================================================================================
 
-void ScanWindow::grant_agents(bool act)
+void ScanWindow::grant_agents(bool act, bool always)
 {
-    call(act ? "control.grant" : "control.revoke", {}, [this, act](const JSONValue&) {
+    call(act ? "control.grant" : "control.revoke", JSONObject{{"always", always}}, [this, act, always](const JSONValue&) {
         m_agentsMayAct = act;
+        if (always) {
+            m_agentsRemembered = act;
+        }
         if (m_endpoint && m_endpoint->server()) {
             m_endpoint->server()->grant_agents(act);
         }

@@ -308,7 +308,7 @@ private:
     void toggle_record();
     void confirm_stop_recording();
     void add_marker(const std::string& key);
-    void grant_agents(bool act);
+    void grant_agents(bool act, bool always);
     void show_error(const std::string& title, const CommandError& error);
     void show_rail_panel(const std::string& id);
     void show_command_form(const viz::RegistryCommand& command);
@@ -491,6 +491,7 @@ private:
     std::mutex m_postMutex;
     std::deque<std::function<void()>> m_posted;
     bool m_agentsMayAct = false;
+    bool m_agentsRemembered = false; /**< Whether the operator remembered the grant for MNE Scan (D67). */
     std::string m_grantText;
 };
 

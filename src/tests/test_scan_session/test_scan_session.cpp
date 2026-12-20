@@ -32,9 +32,11 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/annotations.h>
 #include <mne/core/evoked_set.h>
+#include <mne/engine/agent_grant.h>
 #include <mne/engine/application_instance.h>
 #include <mne/engine/control_channel.h>
 #include <mne/engine/nodes/display_output.h>
+#include <mne/engine/user_settings.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -766,6 +768,22 @@ void TestScanSession::letsAgentsActOnSimulationsOnly()
     const auto hardware = observed.open_device("amp", "brainamp://");
     MNE_VERIFY(!hardware);
     MNE_VERIFY2(hardware.error().message.find("simulated devices only") == std::string::npos, hardware.error().message.c_str());
+
+    // The grant the operator remembered for the application (D67): a new session starts with agents acting, but never
+    // stimulating (measuring impedances drives a test current) and never changing their own rights
+    MNE_VERIFY(write_remembered_grant(user_settings_file(), "test_scan_remembered", true).has_value());
+    ScanSession remembered(ScanSession::Options{.application = "test_scan_remembered", .version = "3.0.0", .output_dir = m_dir.path() / "remembered", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
+    const auto third = remembered.open_control_channel();
+    MNE_VERIFY(third);
+    auto actor = ScanClient::connect(*third, ScanClient::Options{.name = "agent", .kind = ControlClientKind::Agent, .timeout = 5s});
+    MNE_VERIFY(actor);
+    MNE_COMPARE((*actor)->call("scan.status")->to_object()["agent_grant"]["level"].to_std_string(), std::string("remembered"));
+    MNE_VERIFY((*actor)->call("device.open", JSONObject{{"name", "eeg"}, {"uri", "synthetic://?eeg=4"}}));
+    const CommandOutcome stimulation = (*actor)->call("device.impedances", JSONObject{{"name", "eeg"}});
+    MNE_VERIFY2(!stimulation && stimulation.error().code == "forbidden" && stimulation.error().message.contains("remembered grant never covers"),
+                stimulation ? "measured" : stimulation.error().message.c_str());
+    MNE_COMPARE((*actor)->call("control.grant", JSONObject{{"always", false}}).error().code, std::string("forbidden"));
+    MNE_VERIFY(write_remembered_grant(user_settings_file(), "test_scan_remembered", false).has_value());
 }
 
 //=============================================================================================================

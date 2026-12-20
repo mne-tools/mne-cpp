@@ -1860,6 +1860,7 @@ JSONObject ScanSession::status_locked() const
     }
     json["clients"] = clients;
     json["agents_may_act"] = channel ? channel->agents_may_act() : false;
+    json["agent_grant"] = channel ? JSONValue(channel->agent_grant().to_json()) : JSONValue(nullptr);
     const std::vector<ScanEvent> alerts = m_events.since(0, 0, "alert");
     json["alerts"] = static_cast<std::int64_t>(alerts.size());
     json["last_alert"] = alerts.empty() ? JSONObject() : alerts.back().to_json();
@@ -2599,11 +2600,21 @@ EngineExpected<ApplicationInstance> ScanSession::open_control_channel(std::uint1
     options.version = m_options.version;
     options.port = port;
     options.agents_may_act = m_options.agents_act_on_simulation;
+    // The policy and the consent switch, and the grant the operator remembered for MNE Scan (D67): it covers what the
+    // grant of a session does, but stimulation; hardware stays the operator's (simulation_only) until its own package
+    const AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), m_options.application);
+    options.refused = grant.refused;
+    options.remembered = grant.remembered;
     auto started = ControlServer::start(m_registry, std::move(options));
     if (!started) {
         return std::unexpected(started.error());
     }
     std::shared_ptr<ControlServer> channel(std::move(*started));
+    channel->set_remember_listener([this](bool always) {
+        if (Expected<void> written = write_remembered_grant(user_settings_file(), m_options.application, always); !written) {
+            log("client", "warning", std::format("the grant of agents cannot be remembered: {}", written.error().what()), JSONObject{});
+        }
+    });
     channel->set_change_listener([this](const ControlChange& change) {
         const std::string params = JSONDocument(change.params).to_json(JSONDocument::Compact);
         log("change", "info", std::format("{} '{}': {} {}", to_string(change.client.kind), change.client.name, change.method, params),
