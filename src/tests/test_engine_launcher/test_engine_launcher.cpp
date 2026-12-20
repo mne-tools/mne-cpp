@@ -550,19 +550,26 @@ void TestEngineLauncher::waitsForRunningApplicationsAndAcquisition()
     MNE_VERIFY(second.rollback({"fake_app"}).has_value());
 
     // A program that runs from the component's folder, found by its executable (no instance file)
-    // (macOS and Linux: a copy of the system's sleep is the component's program)
+    // (Linux: a copy of the system's sleep is the component's program; macOS: a copy of this test, which sleeps with
+    // kSleepChild, as macOS kills a copy of its own sleep for its signature and writes a crash report)
 #if !defined(_WIN32)
+#if defined(__APPLE__)
+    const std::filesystem::path sleepProgram = self();
+    const std::vector<std::string> sleepArguments{kSleepChild};
+#else
     std::filesystem::path sleepProgram = "/bin/sleep";
     if (!std::filesystem::exists(sleepProgram)) {
         sleepProgram = "/usr/bin/sleep";
     }
+    const std::vector<std::string> sleepArguments{"60"};
+#endif
     FakeComponent sleeper{.id = "sleeper", .version = "1.0.0", .kind = "tool", .files = {}, .executables = {"mne_sleeper"}};
     sleeper.files.emplace_back("bin/mne_sleeper", text_of(sleepProgram));
     publish(repo, {sleeper}, 3, seed);
     Launcher third(options_for(dir.path(), utf8_from_path(manifest), seed));
     MNE_VERIFY(third.install({"sleeper"}, std::nullopt).has_value());
     const std::filesystem::path program = third.layout(InstallScope::User).version_dir("sleeper", "1.0.0") / "bin" / "mne_sleeper";
-    const auto running = start_detached_process(program, std::vector<std::string>{"60"});
+    const auto running = start_detached_process(program, sleepArguments);
     MNE_VERIFY2(running, running ? "" : running.error().what());
     MNE_TRY_VERIFY(!third.running_programs(*third.find_installed("sleeper")).empty());
     MNE_COMPARE(error_code(third.remove({"sleeper"})), std::string("application_running"));
