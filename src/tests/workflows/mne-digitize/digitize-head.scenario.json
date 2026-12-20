@@ -337,6 +337,48 @@
       ]
     },
     {
+      "id": "status",
+      "goal": "See how far the digitization is",
+      "command": "digitize.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/complete",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_frame",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/hpi_coils",
+          "equals": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/counts/fiducials",
+          "equals": 3
+        },
+        {
+          "kind": "value",
+          "pointer": "/counts/hpi",
+          "equals": 4
+        },
+        {
+          "kind": "value",
+          "pointer": "/counts/eeg",
+          "equals": 61
+        },
+        {
+          "kind": "value",
+          "pointer": "/counts/head_shape",
+          "equals": 78
+        }
+      ]
+    },
+    {
       "id": "scalp",
       "goal": "Show the points on the subject's own scalp",
       "command": "digitize.surface",
@@ -483,6 +525,27 @@
           "kind": "screenshot",
           "name": "reference-moved",
           "expected_anatomy": "The window warns that the nasion taken again lies 8.0 mm from where it was taken: the head reference sensor moved; the nasion is ringed in the head view."
+        }
+      ]
+    },
+    {
+      "id": "thresholds",
+      "goal": "Accept head-shape points only 30 mm apart from each other",
+      "command": "digitize.thresholds",
+      "params": {
+        "head_shape_mm": 30
+      },
+      "expect": [
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "head_shape_mm": -1
+          },
+          "code": "invalid_params",
+          "hint_contains": "head_shape_mm"
         }
       ]
     }

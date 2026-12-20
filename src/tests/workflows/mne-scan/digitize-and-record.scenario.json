@@ -214,6 +214,86 @@
       ]
     },
     {
+      "id": "marker",
+      "goal": "Mark the moment the subject closes the eyes in the recording",
+      "command": "marker.add",
+      "params": {
+        "code": 1,
+        "label": "eyes closed"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "marker"
+        },
+        {
+          "kind": "value",
+          "pointer": "/data/code",
+          "equals": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/text",
+          "equals": "eyes closed"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "code": "one",
+            "label": "eyes closed"
+          },
+          "code": "invalid_params",
+          "hint_contains": "code",
+          "ignore": [
+            "/last_event",
+            "/buffers",
+            "/latency",
+            "/run",
+            "/recording/elapsed",
+            "/recording/annotations",
+            "/recording/bytes",
+            "/recording/samples",
+            "/recording/free_bytes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "streams",
+      "goal": "See the live streams of the setup",
+      "command": "stream.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/streams",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/streams/0/channels",
+          "equals": 306
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "goal": "See the devices the setup opened",
+      "command": "device.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/devices",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/devices/0/name",
+          "equals": "meg"
+        }
+      ]
+    },
+    {
       "id": "stop",
       "goal": "Stop the recording and keep its file",
       "command": "recording.stop",

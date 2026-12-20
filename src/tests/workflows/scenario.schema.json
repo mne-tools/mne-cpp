@@ -251,7 +251,12 @@
         "withheld": {"description": "The command is not in the registry: the application's profile withholds it and answers with the error, e.g. a command that writes in MNE Inspect.", "type": "boolean"},
         "params": {"type": "object"},
         "code": {"type": "string"},
-        "hint_contains": {"type": "string", "minLength": 1}
+        "hint_contains": {"type": "string", "minLength": 1},
+        "ignore": {
+          "description": "JSON pointers of the state that change on their own meanwhile, e.g. the elapsed time of a running recording.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/pointer"}
+        }
       }
     }
   }

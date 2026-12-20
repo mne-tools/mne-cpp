@@ -552,7 +552,8 @@ class ScenarioRun:
                 failures.append(f"{command} {shown} gave the error {error.get('code')}, expected {expectation['code']}")
             if expectation["hint_contains"] not in (error.get("hint") or ""):
                 failures.append(f"the hint of {command} {shown} is '{error.get('hint')}', expected it to mention '{expectation['hint_contains']}'")
-        differs = differences(comparable(state_before), comparable(self.state(self.state_command)))
+        ignore = tuple(expectation.get("ignore", []))
+        differs = differences(comparable(state_before, ignore), comparable(self.state(self.state_command), ignore))
         if differs:
             failures.append(f"the refused {command} changed the state ({'; '.join(differs[:3])})")
         return failures

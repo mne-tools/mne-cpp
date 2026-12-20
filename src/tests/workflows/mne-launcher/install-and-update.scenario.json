@@ -84,6 +84,69 @@
       ]
     },
     {
+      "id": "repair-analyze",
+      "goal": "Check that the files of MNE Analyze are intact",
+      "command": "launcher.repair",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/intact",
+          "contains": "mne_analyze"
+        },
+        {
+          "kind": "value",
+          "pointer": "/repaired",
+          "length": 0
+        },
+        {
+          "kind": "error",
+          "params": {
+            "components": [
+              "mne_browse"
+            ]
+          },
+          "code": "not_installed",
+          "hint_contains": "install"
+        }
+      ]
+    },
+    {
+      "id": "installed-only",
+      "goal": "List what is installed",
+      "command": "launcher.list",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/components",
+          "length": 2
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "goal": "See whether MNE Launcher runs in the background and starts at login",
+      "command": "launcher.background.status",
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/running",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/autostart/location",
+          "contains": "MNE-CPP"
+        }
+      ]
+    },
+    {
       "id": "installed-list",
       "goal": "Show the components as a list to see what is installed",
       "command": "launcher.view",
