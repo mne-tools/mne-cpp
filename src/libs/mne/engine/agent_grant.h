@@ -16,9 +16,8 @@
  *
  * Precedence, first that decides: the administrator's policy (agents.allowed of policy.json), then the person's
  * consent switch (agents.allowed of settings.json) - either refuses agents altogether, also observing, and nothing
- * grants them - then
- * the operator's revocation for this session, then the session grant, then the remembered grant. A remembered grant
- * never covers stimulation (EffectStimulate): that needs the operator's grant for this session.
+ * grants them - then the operator's revocation for this session, then the session grant, then the remembered grant.
+ * A remembered grant never covers stimulation (EffectStimulate): that needs the operator's grant for this session.
  */
 
 #ifndef ENGINE_AGENT_GRANT_H

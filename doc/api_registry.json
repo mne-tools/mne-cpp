@@ -15616,6 +15616,25 @@
       ]
     },
     {
+      "name": "ShellBanner",
+      "module": "viz",
+      "header": "viz/workbench/workbench_shell.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_scan_window",
+      "status": "documented",
+      "notes": "A banner below the top bar with one button, e.g. Recording by agent with Stop",
+      "documented": true,
+      "sidebar_position": 302,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Shown by MNE Scan's window while an agent records or a stimulation runs (D67); the mne-scan/agent-journey scenario photographs it and test_scan_window inspects it."
+    },
+    {
       "name": "WelcomeContent",
       "module": "viz",
       "header": "viz/workbench/workbench_shell.h",

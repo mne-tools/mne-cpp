@@ -73,12 +73,19 @@ std::filesystem::path resolved(const std::filesystem::path& path)
 
 JSONObject ScanDiskBudget::to_json() const
 {
-    return JSONObject{{"free_bytes", free_bytes ? JSONValue(static_cast<std::int64_t>(*free_bytes)) : JSONValue(nullptr)},
-                      {"rate_bytes_per_s", rate_bytes_per_s},
-                      {"reserve_bytes", static_cast<std::int64_t>(reserve_bytes)},
-                      {"seconds_left", seconds_left ? JSONValue(*seconds_left) : JSONValue(nullptr)},
-                      {"state", state},
-                      {"warn_seconds", kScanDiskWarnSeconds}};
+    JSONObject json{{"rate_bytes_per_s", rate_bytes_per_s}, {"reserve_bytes", static_cast<std::int64_t>(reserve_bytes)}, {"state", state}, {"warn_seconds", kScanDiskWarnSeconds}};
+    // Inserted one by one: GCC 14 with --coverage -O1 takes a JSONValue chosen by ?: for uninitialised
+    if (free_bytes) {
+        json.insert("free_bytes", static_cast<std::int64_t>(*free_bytes));
+    } else {
+        json.insert("free_bytes", nullptr);
+    }
+    if (seconds_left) {
+        json.insert("seconds_left", *seconds_left);
+    } else {
+        json.insert("seconds_left", nullptr);
+    }
+    return json;
 }
 
 //=============================================================================================================

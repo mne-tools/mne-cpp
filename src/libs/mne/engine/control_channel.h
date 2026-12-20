@@ -42,14 +42,13 @@
  * -32001 unauthorized (no or a wrong control.hello), -32003 forbidden (an agent without act access).
  *
  * Agent safety (D40, D67). Agents are observe-only by default: they may call only entries whose effects are observe,
- * and nothing at all while the administrator's policy or the consent switch refuses agents;
- * an operator client grants act for the session (control.grant), or the application does (grant_agents()), or the
- * grant is remembered for the application (AgentGrant: never stimulation; the policy and the consent switch first).
- * Entries with EffectConsent (what agents may do) are an operator's only, whatever the grant. Every
- * successful call that changes something, from any client, is reported to the application
- * (set_change_listener()), which writes it into its event log and, while recording, into the recording. This is a
- * safety mode against mistakes of agents, not a security boundary: any program of the same user can read the token
- * from the instance file and claim to be an operator.
+ * and nothing while the policy or the consent switch refuses agents; an operator client grants act for the session
+ * (control.grant), or the application does (grant_agents()), or the grant is remembered for the application
+ * (AgentGrant: never stimulation; the policy and the consent switch first). Entries with EffectConsent (what agents may
+ * do) are an operator's only, whatever the grant. Every successful call that changes something, from any client, is
+ * reported to the application (set_change_listener()), which writes it into its event log and, while recording, into
+ * the recording. This is a safety mode against mistakes of agents, not a security boundary: any program of the same
+ * user can read the token from the instance file and claim to be an operator.
  */
 
 #ifndef ENGINE_CONTROL_CHANNEL_H
