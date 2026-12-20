@@ -190,10 +190,20 @@ every command of its registry, what agents rely on:
   acquisition); a service started with `--grant-agents` refuses hardware (`simulation_only`) whatever agents may do;
 - a command that shows something (`ui_hints` `{"reveals": "<tile>"}`, e.g. `browse.average.show`) makes it visible:
   the contract hides the tile first and checks through `ui.inspect` that it is shown and focused afterwards;
-- what people reach, agents reach: every menu entry is a registry command or a window command of the palette that
-  `ui.invoke` runs, every command id the application's sources run from buttons, menus and keys (`run("...")`,
-  `call("...")`, `trigger("...")`) is one of them or an internal id the contract names with its reason, no two menu
-  entries share a key, and `ui.invoke` refuses a command the window does not know.
+- what people reach, agents reach: every menu entry is a registry command or a window command (`ui.commands`: the
+  palette and the menu entries that are no registry command, e.g. View › Tiles) that `ui.invoke` runs, every command
+  id the application's sources run from buttons, menus and keys (`run("...")`, `call("...")`, `trigger("...")`) is
+  one of them or an internal id the contract names with its reason, no two menu entries share a key, and `ui.invoke`
+  refuses a command the window does not know;
+- the workbench: every tool of the palette is a command `tool.<id>` and a control of `ui.controls.list` ("tools"),
+  choosing it makes it active and the context bar ("context") shows its options; every View › Tiles entry run through
+  `ui.invoke` hides its tile and shows it again; with the views as tabs in one stack (`ui.layout.tabs`)
+  `ui.layout.next` brings the next one to the front.
+
+The examples of the window's commands (`ui.*`) name this window's tile, rail entry, step and tools
+(`WindowEndpoint::set_example_tile()`); an application gives its own where they would not work
+(`ApplicationFrame::set_command_examples()`, e.g. MNE Analyze's inspector view). A window without tools has no
+`ui.tool.select`, `.options`, `.readout` and `.apply`.
 
 The contract of an application (`<app>_contract()` in the test) names the order of the commands, the setup and the
 commands whose examples may fail here with the reason; a slow command is reported (`slow: ... took N s`).

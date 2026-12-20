@@ -291,8 +291,12 @@ Four decisions say whether agents may act in an application, in this order (D67)
   `app.grant_agents`, `app.revoke_agents`, `app.agents`, `control.grant`, `control.revoke` or `control.remember` is refused with
   `forbidden`, also after a grant.
 - **MNE Scan.** The remembered grant covers MNE Scan as every application, except stimulation: that needs the
-  operator's grant of the session (D67). A service started without an operator (`--grant-agents`) still opens
-  simulations and file replays only.
+  operator's grant of the session (D67). The window's own endpoint (`mne_scan_window`, its `ui.*` commands) follows
+  the service's grant, and `ui.invoke` counts a service command by the service's effects, so stimulation stays out
+  there too. A service started without an operator (`--grant-agents`) still opens simulations and file replays only.
+- **Nothing outside the program.** With `MNE_CPP_OPEN_URLS=0` (every test, the workflow runs, the UI sweep) no command
+  opens a web browser (`app.help`, MNE Scan's Help), the file manager, a file dialog of the system or another
+  application (MNE Inspect's handover); `app.help {"open": false}` only returns the address.
 - **For developers.** `mne/engine/agent_grant.h` has the levels (`AgentGrantLevel`), the query
   `AgentGrant::allows(effects)` and `read_agent_grant` / `write_remembered_grant`; `AgentGrant::kRememberedEffects`
   excludes `EffectStimulate`. The control channel (`ControlServer::agent_grant()`) applies them to every agent call.
