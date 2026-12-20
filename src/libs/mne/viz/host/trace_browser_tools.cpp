@@ -992,7 +992,7 @@ std::expected<JSONValue, std::string> TraceBrowserClient::apply_tool(const std::
         }
         for (const char* action : {"fit", "in", "out"}) {
             if (params[action].to_bool(false)) {
-                (void)tool_action(tool, action);
+                static_cast<void>(tool_action(tool, action));
                 return zoomed();
             }
         }

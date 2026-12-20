@@ -760,16 +760,16 @@ public:
     /** @return The panels the dock has now (the step's only with a panel, the inspector only while shown), in group and tab order. @since 3.0.0 */
     [[nodiscard]] std::vector<std::string> dock_panels() const;
 
-    /** @return The label of a panel's tab; empty for none. @since 3.0.0 */
+    /** @param[in] id A panel. @return The label of its tab; empty for none. @since 3.0.0 */
     [[nodiscard]] std::string panel_title(const std::string& id) const;
 
-    /** @return The icon of a panel. @since 3.0.0 */
+    /** @param[in] id A panel. @return Its icon. @since 3.0.0 */
     [[nodiscard]] Icon panel_icon(const std::string& id) const;
 
-    /** @return The content of a panel of set_panel(); nullptr for none. @since 3.0.0 */
+    /** @param[in] id A panel. @return Its content, given with set_panel() (the step's with set_side_panel()); nullptr for none. @since 3.0.0 */
     [[nodiscard]] RenderSurfaceClient* panel_client(const std::string& id) const;
 
-    /** @return Whether the person sees a panel now: the shown tab of an open group of the open dock. @since 3.0.0 */
+    /** @param[in] id A panel. @return Whether the person sees it now: the shown tab of an open group of the open dock. @since 3.0.0 */
     [[nodiscard]] bool panel_shown(const std::string& id) const;
 
     //=========================================================================================================
@@ -860,7 +860,7 @@ public:
     /** The shortcut of the dock's toggle in the title bar: the dock open or collapsed to its strip. @since 3.0.0 */
     static constexpr std::string_view dock_shortcut = "Ctrl+Alt+P";
 
-    /** @return A shortcut in portable form ("Ctrl+Alt+I") as people read it here, with the symbols of the keys on macOS. @since 3.0.0 */
+    /** @param[in] shortcut A shortcut in portable form ("Ctrl+Alt+I"). @return It as people read it here, with the symbols of the keys on macOS. @since 3.0.0 */
     [[nodiscard]] static std::string shortcut_label(std::string_view shortcut);
 
     //=========================================================================================================

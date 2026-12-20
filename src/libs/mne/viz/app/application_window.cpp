@@ -149,7 +149,7 @@ std::optional<Image> mne::viz::render_window_image(RenderSurfaceClient& root, Ti
     // The window twice: its first frame gives the tiles their sizes, which what the window shows of them (the readouts
     // of the context bar) follows in the second
     if (client == &root) {
-        (void)client->frame(target);
+        static_cast<void>(client->frame(target));
     }
     const GPUFrame frame = client->frame(target);
     Image image = renderer.render(frame, client->resources());

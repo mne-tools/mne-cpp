@@ -112,7 +112,7 @@ public:
         return m_groups;
     }
 
-    /** @return The group of a panel; -1 if the dock does not have it. @since 3.0.0 */
+    /** @param[in] panel A panel. @return Its group; -1 if the dock does not have it. @since 3.0.0 */
     [[nodiscard]] int group_of(const std::string& panel) const;
 
     //=========================================================================================================

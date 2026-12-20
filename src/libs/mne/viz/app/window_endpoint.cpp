@@ -1388,7 +1388,7 @@ void WindowEndpoint::register_commands()
                 if (const std::optional<CommandError> error = unknown_panel(panel)) {
                     return std::unexpected(*error);
                 }
-                (void)m_window.trigger("dock.close." + panel);
+                static_cast<void>(m_window.trigger("dock.close." + panel));
                 return dock_json();
             });
         },
@@ -1517,7 +1517,7 @@ void WindowEndpoint::register_commands()
         .examples = {JSONObject()},
         .handler = [this, dock_json](const JSONObject&) -> CommandOutcome {
             return on_window([this, dock_json]() -> CommandOutcome {
-                (void)m_window.trigger("dock.reset");
+                static_cast<void>(m_window.trigger("dock.reset"));
                 return dock_json();
             });
         },

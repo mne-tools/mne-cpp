@@ -388,7 +388,7 @@ WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
         if (value) {
             target->tool_option_changed(tool, key, *options);
         } else {
-            (void)target->tool_action(tool, key);
+            static_cast<void>(target->tool_action(tool, key));
         }
         m_routingToolOption = false;
     });
