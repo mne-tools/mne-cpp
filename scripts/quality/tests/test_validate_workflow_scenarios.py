@@ -238,10 +238,18 @@ class TestScenarios(unittest.TestCase):
         code, output = self.run_validator(scenario, registry=True)
         self.assertEqual(code, 1)
         self.assertIn("'analyze.state' is no command of the registry", output)
+        # A value to reach or a least value of a number that grows, one of them
         del scenario["steps"][0]["until"]["equals"]
         code, output = self.run_validator(scenario)
         self.assertEqual(code, 1)
-        self.assertIn("'equals' is a required property", output)
+        self.assertIn("is not valid under any of the given schemas", output)
+        scenario["steps"][0]["until"]["command"] = "analyze.status"
+        scenario["steps"][0]["until"]["min"] = 3
+        code, output = self.run_validator(scenario, registry=True)
+        self.assertEqual(code, 0, output)
+        scenario["steps"][0]["until"]["equals"] = "ready"
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 1)
 
     def test_id_follows_the_file(self) -> None:
         code, output = self.run_validator(SCENARIO, name="other")
