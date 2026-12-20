@@ -84,6 +84,10 @@ bool AgentGrant::may_act() const noexcept
 
 bool AgentGrant::allows(std::uint32_t effects) const noexcept
 {
+    // Refused by the policy or the consent switch, agents are not allowed at all: not even to observe (D67)
+    if (refused) {
+        return false;
+    }
     const std::uint32_t changes = effects & ~static_cast<std::uint32_t>(EffectObserve);
     if (changes == 0U) {
         return true;

@@ -609,7 +609,7 @@ void TestEngineControlChannel::ordersAndRemembersTheGrant()
     grant.session = SessionGrant::Granted;
     grant.refused = true;
     MNE_COMPARE(grant.level(), AgentGrantLevel::Refused);
-    MNE_VERIFY(!grant.may_act() && !grant.allows(configure) && grant.allows(EffectObserve));
+    MNE_VERIFY(!grant.may_act() && !grant.allows(configure) && !grant.allows(EffectObserve)); // not even observing (D67)
     MNE_COMPARE(grant.to_json()["level"].to_std_string(), std::string("refused"));
 
     // Remembered per application in settings.json, beside the other settings; the policy and the switch win over it
@@ -717,6 +717,7 @@ void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
     // The refusal by itself: consent never, the rest as the grant allows, observing always
     const AgentGrant only = AgentGrant{.refused = false, .remembered = true, .session = SessionGrant::None};
     MNE_VERIFY(!agent_refusal("x", EffectObserve, AgentGrant{}));
+    MNE_VERIFY(agent_refusal("x", EffectObserve, AgentGrant{.refused = true, .remembered = true, .session = SessionGrant::Granted})->message.contains("not allowed here at all"));
     MNE_VERIFY(agent_refusal("x", EffectConfigure, AgentGrant{})->message.contains("may only observe"));
     MNE_VERIFY(!agent_refusal("x", EffectConfigure, only));
     MNE_VERIFY(agent_refusal("x", EffectStimulate, only)->message.contains("remembered grant never covers"));
@@ -736,7 +737,9 @@ void TestEngineControlChannel::keepsTheRememberedGrantWithinItsLimits()
     MNE_VERIFY(!refusedSet && refusedSet.error().message.contains("policy or the consent switch"));
     MNE_COMPARE((*operator2)->call("control.grant").error().code, std::string("refused"));
     MNE_COMPARE((*operator2)->call("control.remember", JSONObject{{"always", true}}).error().code, std::string("refused"));
-    MNE_VERIFY((*agent2)->call("test.echo", JSONObject{{"text", "look"}})); // observing stays
+    const CommandOutcome refusedLook = (*agent2)->call("test.echo", JSONObject{{"text", "look"}}); // not even observing (D67)
+    MNE_VERIFY(!refusedLook && refusedLook.error().code == "forbidden" && refusedLook.error().message.contains("not allowed here at all"));
+    MNE_VERIFY((*operator2)->call("test.echo", JSONObject{{"text", "look"}}));
 }
 
 //=============================================================================================================

@@ -41,7 +41,8 @@
  * parse error, -32600 invalid request, -32601 unknown method, -32602 invalid parameters, -32000 the command failed,
  * -32001 unauthorized (no or a wrong control.hello), -32003 forbidden (an agent without act access).
  *
- * Agent safety (D40, D67). Agents are observe-only by default: they may call only entries whose effects are observe;
+ * Agent safety (D40, D67). Agents are observe-only by default: they may call only entries whose effects are observe,
+ * and nothing at all while the administrator's policy or the consent switch refuses agents;
  * an operator client grants act for the session (control.grant), or the application does (grant_agents()), or the
  * grant is remembered for the application (AgentGrant: never stimulation; the policy and the consent switch first).
  * Entries with EffectConsent (what agents may do) are an operator's only, whatever the grant. Every

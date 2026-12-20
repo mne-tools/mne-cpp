@@ -15,7 +15,8 @@
  * Only an operator grants, revokes and remembers; an agent can never (EffectConsent).
  *
  * Precedence, first that decides: the administrator's policy (agents.allowed of policy.json), then the person's
- * consent switch (agents.allowed of settings.json) - either refuses agents altogether and nothing grants them - then
+ * consent switch (agents.allowed of settings.json) - either refuses agents altogether, also observing, and nothing
+ * grants them - then
  * the operator's revocation for this session, then the session grant, then the remembered grant. A remembered grant
  * never covers stimulation (EffectStimulate): that needs the operator's grant for this session.
  */
@@ -57,7 +58,7 @@ namespace mne
  */
 enum class AgentGrantLevel : std::uint8_t
 {
-    Refused,    /**< The administrator's policy or the person's consent switch refuses agents: nothing grants them. */
+    Refused,    /**< The administrator's policy or the person's consent switch refuses agents: they do not even observe, and nothing grants them. */
     Observe,    /**< No grant (or revoked for this session): agents observe. */
     Remembered, /**< The remembered grant of the application: every effect but stimulation. */
     Session     /**< The operator's grant for this session: every effect. */
@@ -112,8 +113,8 @@ struct ENGINESHARED_EXPORT AgentGrant
     /**
      * @param[in] effects   The effects of a command (CommandEffect bits).
      *
-     * @return Whether an agent may run it: observing always unless refused; consent never; stimulation only with
-     *         the session grant; everything else with either grant.
+     * @return Whether an agent may run it: nothing while refused (not even observing, D67); observing always
+     *         otherwise; consent never; stimulation only with the session grant; everything else with either grant.
      *
      * @since 3.0.0
      */

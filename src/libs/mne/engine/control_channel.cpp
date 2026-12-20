@@ -239,11 +239,12 @@ std::optional<CommandError> mne::agent_refusal(std::string_view method, std::uin
     if ((effects & EffectConsent) != 0U) {
         return CommandError{"forbidden", std::format("'{}' changes what agents may do, which only the person at the application may", method), "ask the person at the application; an agent can never grant, revoke or remember its own rights"};
     }
+    if (grant.level() == AgentGrantLevel::Refused) {
+        return CommandError{"forbidden", std::format("'{}' {}, and agents are not allowed here at all: the administrator's policy or the consent switch refuses them", method, what_it_does(effects)),
+                            "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"};
+    }
     if ((effects & ~std::uint32_t{EffectObserve}) == 0U || grant.allows(effects)) {
         return std::nullopt;
-    }
-    if (grant.level() == AgentGrantLevel::Refused) {
-        return CommandError{"forbidden", std::format("'{}' {}, and agents may not act here: the administrator's policy or the consent switch refuses them", method, what_it_does(effects)), "agents.allowed of policy.json or settings.json decides it (MNE Launcher, Settings)"};
     }
     if (grant.may_act()) {
         return CommandError{"forbidden", std::format("'{}' {}, which the remembered grant never covers", method, what_it_does(effects)), "the person at the application grants agents to act in this session (control.grant, or Allow Agents to Act in its window)"};
@@ -527,7 +528,8 @@ std::optional<JSONObject> ControlServer::Impl::invoke(Connection& /*connection*/
     const std::uint32_t effects = reads ? std::uint32_t{EffectObserve} : entry->effects;
     const bool changes = (effects & ~std::uint32_t{EffectObserve}) != 0;
     const ControlCaller caller{.client = client, .grant = current_grant()};
-    if (changes && client.kind == ControlClientKind::Agent) {
+    // Refused by the policy or the consent switch, an agent does not even observe (D67)
+    if ((changes || caller.grant.refused) && client.kind == ControlClientKind::Agent) {
         if (std::optional<CommandError> refused = agent_refusal(method, effects, caller.grant)) {
             return error_message(id, *refused);
         }
