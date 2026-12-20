@@ -40,9 +40,10 @@
         {"kind": "value", "pointer": "/sources", "length": 1},
         {
           "kind": "error",
-          "params": {"file": "${data:setup}", "uri": "brainamp://"},
-          "code": "simulation_only",
-          "hint_contains": "--grant-agents"
+          "params": {"file": "${data:setup}", "uri": "fiff:///no/such/recording_raw.fif"},
+          "code": "source",
+          "hint_contains": "file",
+          "ignore": ["/last_event"]
         }
       ]
     },

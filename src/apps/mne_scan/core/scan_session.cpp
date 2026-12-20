@@ -90,15 +90,8 @@ JSONObject integer_schema(std::string_view description, std::int64_t minimum)
     return JSONObject{{"type", "integer"}, {"minimum", minimum}, {"description", description}};
 }
 
-/** The schemes a session that lets agents act from the start opens: simulations and file replays, never hardware. */
-constexpr std::array<std::string_view, 4> kSimulatedSchemes{"fiff", "synthetic", "blochsim", "simulated-audio"};
-
-/** How the message of a refused hardware device begins; outcome_of() turns it into the error "simulation_only". */
-constexpr std::string_view kSimulationOnly = "simulated devices only: ";
-
-constexpr std::string_view kSimulationHint = "This service was started with --grant-agents, which lets agents act on simulated devices and file replays "
-                                             "only (synthetic://, fiff://, blochsim://, simulated-audio://, the simulated digitizer). For hardware start "
-                                             "mne_scan without --grant-agents; the operator grants agents in the window.";
+/** What to do about a device that does not open. */
+constexpr std::string_view kOpenHint = "Check that the device is connected and switched on, or that the file of a replay exists; preset.list names the presets.";
 
 /** What to do about an unknown device, for the errors of the commands that name one. */
 constexpr std::string_view kDeviceHint = "device.list names the open devices; device.open opens one.";
@@ -121,12 +114,15 @@ CommandError error_of(const EngineError& error, std::string_view hint = {})
 CommandOutcome outcome_of(const EngineExpected<JSONObject>& result, std::string_view hint = {})
 {
     if (!result) {
-        if (result.error().code == EngineErrorCode::Source && result.error().message.starts_with(kSimulationOnly)) {
-            return std::unexpected(CommandError{"simulation_only", result.error().message, std::string(kSimulationHint)});
-        }
         return std::unexpected(error_of(result.error(), hint));
     }
     return JSONValue(*result);
+}
+
+/** @return The outcome of device.open: a device that does not open is told what to check. */
+CommandOutcome open_outcome(const EngineExpected<JSONObject>& result)
+{
+    return outcome_of(result, !result && result.error().code == EngineErrorCode::Source ? kOpenHint : std::string_view());
 }
 
 /** @return The outcome of recording.pause, resume or stop: a recording in another state is told what to do instead. */
@@ -268,11 +264,7 @@ ScanSession::ScanSession(Options options)
     // The Digitize step (D59): the commands of MNE Digitize, each run under the lock of the digitization
     for (CommandEntry entry : digitize_commands(*m_digitize)) {
         if (entry.handler) {
-            const bool connects = entry.id == "digitize.connect";
-            entry.handler = [this, connects, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
-                if (const std::string device(params["device"].to_string("simulated")); connects && m_options.agents_act_on_simulation && device != "simulated") {
-                    return std::unexpected(CommandError{"simulation_only", std::format("{}the digitizer {} is hardware", kSimulationOnly, device), std::string(kSimulationHint)});
-                }
+            entry.handler = [this, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {
                 const std::lock_guard lock(m_digitizeMutex);
                 return handler(params);
             };
@@ -713,12 +705,12 @@ void ScanSession::register_commands()
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              const std::string name = params["name"].to_std_string();
              if (params.contains("preset")) {
-                 return outcome_of(open_preset(params["preset"].to_string(), params["values"].to_object(JSONObject()), name));
+                 return open_outcome(open_preset(params["preset"].to_string(), params["values"].to_object(JSONObject()), name));
              }
              if (!params.contains("uri")) {
                  return std::unexpected(CommandError{"invalid_params", "device.open needs a uri or a preset", "preset.list lists the presets."});
              }
-             return outcome_of(open_device(name.empty() ? std::string("device") : name, params["uri"].to_std_string()));
+             return open_outcome(open_device(name.empty() ? std::string("device") : name, params["uri"].to_std_string()));
          }});
     add({.id = "device.impedances",
          .label = "Measure impedances",
@@ -1002,9 +994,6 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     if (m_runThread.joinable()) {
         m_runThread.join();
     }
-    if (auto refused = refuse_hardware(setup); !refused) {
-        return std::unexpected(refused.error());
-    }
     // Open the devices the sources name, so their controls belong to the session
     for (const SetupSource& source : setup.sources) {
         if (source.type != "stream_source" || source.attributes.contains("device")) {
@@ -1226,9 +1215,6 @@ EngineExpected<JSONObject> ScanSession::open_device_locked(const std::string& na
     }
     if (m_state.load() == kRunning) {
         return engine_error(EngineErrorCode::Busy, "stop the acquisition before opening a device");
-    }
-    if (auto refused = refuse_hardware(uri, std::format("the device '{}'", name)); !refused) {
-        return std::unexpected(refused.error());
     }
     auto opened = DeviceRegistry::instance().open(uri);
     if (!opened) {
@@ -2516,42 +2502,6 @@ std::string ScanSession::resolve_uri(const std::string& uri) const
 
 //=============================================================================================================
 
-EngineExpected<void> ScanSession::refuse_hardware(std::string_view uri, std::string_view what) const
-{
-    if (!m_options.agents_act_on_simulation) {
-        return {};
-    }
-    const auto parsed = DeviceURI::parse(std::string(uri));
-    if (parsed && std::ranges::find(kSimulatedSchemes, parsed->scheme) != kSimulatedSchemes.end()) {
-        return {};
-    }
-    return engine_error(EngineErrorCode::Source, std::format("{}{} would open {}, which is no simulation", kSimulationOnly, what, uri));
-}
-
-//=============================================================================================================
-
-EngineExpected<void> ScanSession::refuse_hardware(const EngineSetup& setup) const
-{
-    for (const SetupSource& source : setup.sources) {
-        if (const std::string uri = source.attributes["uri"].to_std_string(); !uri.empty()) {
-            if (auto refused = refuse_hardware(uri, std::format("the source '{}'", source.id)); !refused) {
-                return refused;
-            }
-        }
-    }
-    // Outputs open devices by URI too (signal_output, trigger_output)
-    for (const PipelineNode& node : setup.graph.nodes()) {
-        if (const std::string uri = node.attributes["uri"].to_std_string(); !uri.empty()) {
-            if (auto refused = refuse_hardware(uri, std::format("the node '{}'", node.id)); !refused) {
-                return refused;
-            }
-        }
-    }
-    return {};
-}
-
-//=============================================================================================================
-
 JSONObject ScanSession::estimate_peak(std::string_view node, const Eigen::VectorXd& values) const
 {
     std::string file;
@@ -2597,7 +2547,7 @@ EngineExpected<ApplicationInstance> ScanSession::open_control_channel(std::uint1
     options.application = m_options.application;
     options.version = m_options.version;
     options.port = port;
-    options.agents_may_act = m_options.agents_act_on_simulation;
+    options.agents_may_act = m_options.agents_act;
     // The policy and the consent switch, and the grant the operator remembered for MNE Scan (D67): it covers what the
     // grant of a session does, but stimulation
     const AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), m_options.application);
@@ -2675,6 +2625,18 @@ std::shared_ptr<ControlServer> ScanSession::control_server() const
 {
     const std::lock_guard lock(m_listenerMutex);
     return m_server;
+}
+
+//=============================================================================================================
+
+AgentGrant ScanSession::agent_grant() const
+{
+    if (const std::shared_ptr<ControlServer> channel = control_server()) {
+        return channel->agent_grant();
+    }
+    AgentGrant grant = read_agent_grant(user_settings_file(), policy_files(), m_options.application);
+    grant.session = m_options.agents_act ? SessionGrant::Granted : SessionGrant::None;
+    return grant;
 }
 
 //=============================================================================================================

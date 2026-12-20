@@ -214,7 +214,7 @@ std::string refusal_of(const std::filesystem::path& setup, const std::filesystem
                                              .presets_file = {},
                                              .shared_displays = false,
                                              .timing = false,
-                                             .agents_act_on_simulation = true});
+                                             .agents_act = true});
     if (const auto loaded = session.load(setup); !loaded) {
         return loaded.error().message;
     }
@@ -377,7 +377,7 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
                                              .presets_file = {},
                                              .shared_displays = false,
                                              .timing = false,
-                                             .agents_act_on_simulation = true});
+                                             .agents_act = true});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
     run_to_end(session);
@@ -463,7 +463,7 @@ void TestScanReplay::localizesTheAuditoryExampleAfterTheTone()
                                              .presets_file = {},
                                              .shared_displays = false,
                                              .timing = false,
-                                             .agents_act_on_simulation = true});
+                                             .agents_act = true});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_dspm.mna", "", "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=0");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
     run_to_end(session);
@@ -581,7 +581,7 @@ void TestScanReplay::localizesEegOnlyWithTheAverageReference()
                                              .presets_file = {},
                                              .shared_displays = false,
                                              .timing = false,
-                                             .agents_act_on_simulation = true});
+                                             .agents_act = true});
     const auto loaded = session.load(withReference);
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
     run_to_end(session);
@@ -641,7 +641,7 @@ void TestScanReplay::localizesInTheVolumeWithFreeOrientations()
                                              .presets_file = {},
                                              .shared_displays = false,
                                              .timing = false,
-                                             .agents_act_on_simulation = true});
+                                             .agents_act = true});
     const auto loaded = session.load(free);
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
     run_to_end(session);

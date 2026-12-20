@@ -178,7 +178,7 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"duration"}, "Stop after <seconds> of acquisition; 0 runs until the sources end or a stop.", "seconds", "0"});
     parser.add_option({{"record"}, "Record the setup's recording_output to <file> from the start.", "file", ""});
     parser.add_option({{"control"}, "Open the control channel and write the instance file; without a setup, serve until scan.quit.", "", ""});
-    parser.add_option({{"grant-agents"}, "With --control: agents may act from the start, and the service opens simulated devices and file replays only, never hardware (replays and tests without an operator).", "", ""});
+    parser.add_option({{"grant-agents"}, "With --control: the operator's grant for this session: agents may act from the start (the policy and the consent switch still refuse them; stimulation needs a protocol the operator confirms).", "", ""});
     parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
     parser.add_option({{"port"}, "Port of the control channel; 0 lets the system choose.", "port", "0"});
     parser.add_option({{"output"}, "Folder of recordings and results (<node>-ave.fif, <node>-cov.fif).", "dir", ""});
@@ -232,7 +232,7 @@ int mne::run_headless(int argc, char* argv[])
     options.version = kVersion;
     options.output_dir = parser.value("output");
     options.presets_file = parser.value("presets");
-    options.agents_act_on_simulation = grantAgents;
+    options.agents_act = grantAgents;
     ScanSession session(options);
     std::unique_ptr<HeadlessWindow> headlessWindow;
     std::uint64_t cursor = 0;
@@ -267,9 +267,13 @@ int mne::run_headless(int argc, char* argv[])
         if (!instance) {
             return reporter.error("control", instance.error().message, ScanExitControl);
         }
-        reporter.line("control", JSONObject{{"port", static_cast<std::int64_t>(instance->port)}, {"instance_file", instance->file.string()}, {"agents", grantAgents ? "act on simulations" : "observe"}},
+        reporter.line("control", JSONObject{{"port", static_cast<std::int64_t>(instance->port)}, {"instance_file", instance->file.string()}, {"agents", std::string(agent_grant_level_name(session.agent_grant().level()))}},
                       std::format("mne_scan: control channel on {}:{} ({}){}", instance->host, instance->port, instance->file.string(),
-                                  grantAgents ? "; agents may act, on simulated devices only" : ""));
+                                  grantAgents ? "; agents may act (--grant-agents)" : ""));
+        if (grantAgents && session.agent_grant().level() == AgentGrantLevel::Refused) {
+            reporter.line("warning", JSONObject{{"message", "--grant-agents grants nothing: the administrator's policy or the consent switch refuses agents"}},
+                          "mne_scan: --grant-agents grants nothing: the administrator's policy or the consent switch refuses agents");
+        }
         if (window) {
             headlessWindow = std::make_unique<HeadlessWindow>(headless_window_options(*instance), session.registry());
             headlessWindow->start();

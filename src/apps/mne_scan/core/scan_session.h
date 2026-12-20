@@ -37,12 +37,11 @@
  * States: "idle" (no setup), "ready" (a setup is compiled), "running", "stopped" (the run ended; start() runs the
  * setup again from its beginning).
  *
- * Agents (D23, D40): agents on the control channel observe until the operator grants them to act. A session made with
- * Options::agents_act_on_simulation (mne_scan --headless --control --grant-agents, for replays and tests without an
- * operator) lets them act from the start, and for its whole life opens simulated devices and file replays only
- * (synthetic://, fiff://, blochsim://, simulated-audio://, the simulated digitizer): a setup, device or digitizer of
- * any other scheme is refused with the error "simulation_only", for every client, so a grant given at the start never
- * reaches hardware.
+ * Agents (D23, D40, D67): agents on the control channel observe until the operator grants them to act, for the session
+ * (control.grant, or Options::agents_act: mne_scan --headless --control --grant-agents, given by the operator who
+ * starts the service) or remembered for MNE Scan. With the grant they configure the pipeline, start and stop the
+ * acquisition, add markers and open devices, real ones too. The administrator's policy or the consent switch refuses
+ * agents altogether, whatever was granted.
  *
  * Triggers: a stream with a stimulus channel carries its triggers in its samples, where the graph's nodes find them.
  * A stream without one (fNIRS, functional ultrasound frames) describes them as events (StreamEvent, e.g. the task
@@ -135,13 +134,13 @@ public:
     /** @brief How the session is set up. */
     struct Options
     {
-        std::string application{"mne_scan"};   /**< Name in instance files and control.hello. */
-        std::string version{};                 /**< Version in instance files and control.hello. */
-        std::filesystem::path output_dir{};    /**< Folder of recordings and results; empty for the working directory. */
-        std::filesystem::path presets_file{};  /**< Presets; empty for resources/mne_scan/presets.json. */
-        bool shared_displays = true;           /**< Display rings in named shared memory, for views in other processes. */
-        bool timing = true;                    /**< Time every block, for observe.latency. */
-        bool agents_act_on_simulation = false; /**< Agents on the control channel may act from the start, and the session opens simulated devices and file replays only, never hardware (mne_scan --grant-agents, for replays and tests). @since 3.0.0 */
+        std::string application{"mne_scan"};  /**< Name in instance files and control.hello. */
+        std::string version{};                /**< Version in instance files and control.hello. */
+        std::filesystem::path output_dir{};   /**< Folder of recordings and results; empty for the working directory. */
+        std::filesystem::path presets_file{}; /**< Presets; empty for resources/mne_scan/presets.json. */
+        bool shared_displays = true;          /**< Display rings in named shared memory, for views in other processes. */
+        bool timing = true;                   /**< Time every block, for observe.latency. */
+        bool agents_act = false;              /**< The operator lets agents on the control channel act from the start of this session (mne_scan --grant-agents); the policy and the consent switch still refuse them. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -417,6 +416,14 @@ public:
     /** @return The control channel; nullptr if it is closed. */
     [[nodiscard]] std::shared_ptr<ControlServer> control_server() const;
 
+    /**
+     * @return What agents may do now: the grant of the control channel, or without one the administrator's policy,
+     *         the consent switch and the grant remembered for the application (read_agent_grant()).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] AgentGrant agent_grant() const;
+
     /** @return Whether a scan.stop or the end of the sources ended the run since the last start. */
     [[nodiscard]] bool finished() const noexcept;
 
@@ -444,8 +451,6 @@ private:
     void log(std::string kind, std::string severity, std::string text, JSONObject data = {}, std::int64_t sample = -1);
     void annotate(const ScanEvent& event);
     [[nodiscard]] std::string resolve_uri(const std::string& uri) const;
-    [[nodiscard]] EngineExpected<void> refuse_hardware(std::string_view uri, std::string_view what) const;
-    [[nodiscard]] EngineExpected<void> refuse_hardware(const EngineSetup& setup) const;
     [[nodiscard]] JSONObject estimate_peak(std::string_view node, const Eigen::VectorXd& values) const;
     [[nodiscard]] std::string resolve_file(const std::string& path) const;
     [[nodiscard]] std::string device_of_uri(std::string_view uri) const;

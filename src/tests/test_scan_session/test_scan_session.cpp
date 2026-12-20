@@ -141,7 +141,7 @@ public:
     void exportsASimulatedFMRIRun();
     void runsRealTimeFMRIFromTheSimulatedExport();
     void refusesAnUnreadableForwardSolution();
-    void letsAgentsActOnSimulationsOnly();
+    void letsGrantedAgentsOpenRealDevices();
     void loadsTheHeadPositionExample();
     void measuresTheImpedancesOfADevice();
 
@@ -313,7 +313,7 @@ void TestScanSession::runsTheAuditorySetup()
         MNE_SKIP("mne-cpp-test-data is missing");
     }
     const std::filesystem::path output = m_dir.path() / "auditory";
-    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = true, .timing = true, .agents_act_on_simulation = false});
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = true, .timing = true, .agents_act = false});
     Poller poller(session);
     const std::filesystem::path project = resources() / "mne_scan" / "setups" / "mna_scan_auditory.mna";
     MNE_COMPARE(session.load(project, "no such setup").error().code, EngineErrorCode::UnknownData);
@@ -439,7 +439,7 @@ void TestScanSession::savesSetupsWithTheirWorkspace()
 void TestScanSession::recordsMarkersAndClientChanges()
 {
     const std::filesystem::path output = m_dir.path() / "recording";
-    ScanSession session(ScanSession::Options{.application = "mne_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = true, .timing = true, .agents_act_on_simulation = false});
+    ScanSession session(ScanSession::Options{.application = "mne_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = true, .timing = true, .agents_act = false});
     Poller poller(session);
     MNE_VERIFY(session.load(resources() / "mne_scan" / "setups" / "scan_default.mna"));
     const auto instance = session.open_control_channel();
@@ -551,7 +551,7 @@ void TestScanSession::logsTheTaskBlocksOfStreamsWithoutAStimulusChannel()
         MNE_VERIFY(mne::test::write_file(mne::utf8_from_path(setup), text));
 
         const std::filesystem::path output = m_dir.path() / ("blocks_" + c.setup.substr(0, c.setup.size() - 4));
-        ScanSession session(ScanSession::Options{.application = "mne_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
+        ScanSession session(ScanSession::Options{.application = "mne_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false, .agents_act = false});
         Poller poller(session);
         const auto loaded = session.load(setup);
         MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
@@ -693,7 +693,7 @@ void TestScanSession::exportsASimulatedFMRIRun()
 void TestScanSession::refusesAnUnreadableForwardSolution()
 {
     // A forward solution that cannot be read fails setup.load with its file named; the session goes on
-    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "forward", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act_on_simulation = false});
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "forward", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act = false});
     auto project = Project::read(resources() / "mne_scan" / "setups" / "scan_dspm.mna");
     MNE_VERIFY(project.has_value());
     EngineSetup setup = project->setups.front();
@@ -717,62 +717,49 @@ void TestScanSession::refusesAnUnreadableForwardSolution()
 
 //=============================================================================================================
 
-void TestScanSession::letsAgentsActOnSimulationsOnly()
+void TestScanSession::letsGrantedAgentsOpenRealDevices()
 {
-    // mne_scan --grant-agents: agents act from the start, and no client opens hardware for the session's whole life
-    ScanSession session(ScanSession::Options{.application = "test_scan_simulation", .version = "3.0.0", .output_dir = m_dir.path() / "simulation", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = true});
+    // mne_scan --grant-agents: the operator's grant from the start (D67); agents open simulations and real devices alike
+    ScanSession session(ScanSession::Options{.application = "test_scan_granted", .version = "3.0.0", .output_dir = m_dir.path() / "granted", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act = true});
     const auto instance = session.open_control_channel();
     MNE_VERIFY2(instance, instance ? "" : instance.error().message.c_str());
     auto agent = ScanClient::connect(*instance, ScanClient::Options{.name = "replay", .kind = ControlClientKind::Agent, .timeout = 5s});
-    auto window = ScanClient::connect(*instance, ScanClient::Options{.name = "window", .kind = ControlClientKind::Operator, .timeout = 5s});
-    MNE_VERIFY(agent && window);
-    const auto refused = [](const CommandOutcome& outcome) {
-        return !outcome && outcome.error().code == "simulation_only" && outcome.error().hint.find("--grant-agents") != std::string::npos;
-    };
-
-    // Simulations and file replays open, for the agent too
+    MNE_VERIFY(agent);
     const CommandOutcome synthetic = (*agent)->call("device.open", JSONObject{{"name", "eeg"}, {"uri", "synthetic://?eeg=4&sfreq=250"}});
     MNE_VERIFY2(synthetic, synthetic ? "" : synthetic.error().message.c_str());
     MNE_VERIFY((*agent)->call("device.close", JSONObject{{"name", "eeg"}}));
     const CommandOutcome simulated = (*agent)->call("digitize.connect", JSONObject{{"device", "simulated"}});
     MNE_VERIFY2(simulated, simulated ? "" : simulated.error().message.c_str());
 
-    // Hardware is refused for every client, also by preset; nothing is opened
-    MNE_VERIFY(refused((*agent)->call("device.open", JSONObject{{"name", "amp"}, {"uri", "brainamp://"}})));
-    MNE_VERIFY(refused((*window)->call("device.open", JSONObject{{"name", "lsl"}, {"uri", "lsl://?name=EEG"}})));
-    MNE_VERIFY(refused((*agent)->call("device.open", JSONObject{{"preset", "brainamp"}})));
-    MNE_VERIFY(refused((*agent)->call("digitize.connect", JSONObject{{"device", "polhemus://"}})));
-    MNE_VERIFY(refused((*agent)->call("setup.load", JSONObject{{"file", (resources() / "mne_scan" / "setups" / "scan_default.mna").string()}, {"uri", "brainamp://"}})));
+    // A real device is opened as the operator would open it: without an amplifier the device itself answers, not the grant
+    const auto reached = [](const CommandOutcome& outcome) {
+        return !outcome && outcome.error().code != "forbidden" && outcome.error().code != "simulation_only";
+    };
+    const CommandOutcome amplifier = (*agent)->call("device.open", JSONObject{{"name", "amp"}, {"uri", "brainflow://cyton?serial_port=/no/such/port"}});
+    MNE_VERIFY2(reached(amplifier), amplifier ? "opened" : (amplifier.error().code + ": " + amplifier.error().message).c_str());
+    const CommandOutcome digitizer = (*agent)->call("digitize.connect", JSONObject{{"device", "polhemus:///no/such/port"}});
+    MNE_VERIFY2(reached(digitizer), digitizer ? "connected" : (digitizer.error().code + ": " + digitizer.error().message).c_str());
     MNE_VERIFY(session.devices().empty());
-    MNE_COMPARE(session.state(), std::string("idle"));
 
-    // An output to a device of the setup is hardware too; a simulated setup loads
+    // A setup loads as before
     auto project = Project::read(resources() / "mne_scan" / "setups" / "scan_default.mna");
     MNE_VERIFY(project.has_value());
     EngineSetup setup = project->setups.front();
-    EngineSetup output = setup;
-    output.graph.nodes().front().attributes["uri"] = "natus://";
-    const auto withOutput = session.load_setup(output);
-    MNE_VERIFY(!withOutput);
-    MNE_VERIFY2(withOutput.error().message.find("natus://") != std::string::npos, withOutput.error().message.c_str());
     MNE_VERIFY2(session.load_setup(setup), dump(session).c_str());
     MNE_COMPARE(session.state(), std::string("ready"));
 
-    // Without the grant at the start agents observe, and hardware is left to the operator
-    ScanSession observed(ScanSession::Options{.application = "test_scan_observed", .version = "3.0.0", .output_dir = m_dir.path() / "observed", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
+    // Without the grant at the start agents observe
+    ScanSession observed(ScanSession::Options{.application = "test_scan_observed", .version = "3.0.0", .output_dir = m_dir.path() / "observed", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act = false});
     const auto other = observed.open_control_channel();
     MNE_VERIFY(other);
     auto observer = ScanClient::connect(*other, ScanClient::Options{.name = "agent", .kind = ControlClientKind::Agent, .timeout = 5s});
     MNE_VERIFY(observer);
     MNE_COMPARE((*observer)->call("device.open", JSONObject{{"name", "eeg"}, {"uri", "synthetic://?eeg=4"}}).error().code, std::string("forbidden"));
-    const auto hardware = observed.open_device("amp", "brainamp://");
-    MNE_VERIFY(!hardware);
-    MNE_VERIFY2(hardware.error().message.find("simulated devices only") == std::string::npos, hardware.error().message.c_str());
 
     // The grant the operator remembered for the application (D67): a new session starts with agents acting, but never
     // stimulating (measuring impedances drives a test current) and never changing their own rights
     MNE_VERIFY(write_remembered_grant(user_settings_file(), "test_scan_remembered", true).has_value());
-    ScanSession remembered(ScanSession::Options{.application = "test_scan_remembered", .version = "3.0.0", .output_dir = m_dir.path() / "remembered", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
+    ScanSession remembered(ScanSession::Options{.application = "test_scan_remembered", .version = "3.0.0", .output_dir = m_dir.path() / "remembered", .presets_file = {}, .shared_displays = false, .timing = false, .agents_act = false});
     const auto third = remembered.open_control_channel();
     MNE_VERIFY(third);
     auto actor = ScanClient::connect(*third, ScanClient::Options{.name = "agent", .kind = ControlClientKind::Agent, .timeout = 5s});
@@ -794,7 +781,7 @@ void TestScanSession::loadsTheHeadPositionExample()
     if (!std::filesystem::exists(resources() / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "test_hpiFit_raw.fif")) {
         MNE_SKIP("mne-cpp-test-data is missing");
     }
-    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "hpi", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act_on_simulation = false});
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "hpi", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act = false});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_hpi.mna");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
     MNE_COMPARE(session.state(), std::string("ready"));
@@ -808,7 +795,7 @@ void TestScanSession::loadsTheHeadPositionExample()
 void TestScanSession::runsRealTimeFMRIFromTheSimulatedExport()
 {
     // The rt-fMRI setup out of the box: its folder watch reads the export the session starts for it
-    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "rtfmri", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act_on_simulation = false});
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = m_dir.path() / "rtfmri", .presets_file = {}, .shared_displays = true, .timing = false, .agents_act = false});
     const std::filesystem::path project = resources() / "mne_scan" / "setups" / "scan_rtfmri.mna";
     auto setup = Project::read(project);
     MNE_VERIFY(setup.has_value());
@@ -869,4 +856,4 @@ void TestScanSession::measuresTheImpedancesOfADevice()
     MNE_VERIFY2(refused.error().message.find("cannot measure impedances") != std::string::npos, refused.error().message.c_str());
 }
 
-MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsAgentsActOnSimulationsOnly), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
+MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))

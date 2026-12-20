@@ -145,7 +145,7 @@ class TestScanHeadless
 public:
     void initTestCase();
     void reportsUsageErrors();
-    void servesItsWindowToAgentsOnSimulations();
+    void servesItsWindowToGrantedAgents();
     void averagesTheSampleRecordingLikeTheFile();
 
 private:
@@ -187,7 +187,7 @@ void TestScanHeadless::reportsUsageErrors()
 
 //=============================================================================================================
 
-void TestScanHeadless::servesItsWindowToAgentsOnSimulations()
+void TestScanHeadless::servesItsWindowToGrantedAgents()
 {
     const auto run = [](std::vector<std::string> args) {
         ProcessOptions options;
@@ -206,7 +206,7 @@ void TestScanHeadless::servesItsWindowToAgentsOnSimulations()
     };
     MNE_VERIFY(has("ui.inspect") && has("ui.screenshot") && has("scan.start"));
 
-    // The service a replay starts: agents act on simulations, its window is drawn without being shown
+    // The service a replay starts: agents act with the operator's grant, its window is drawn without being shown
     const std::filesystem::path output = m_dir.file_path("window");
     auto agent = ScanClient::connect_or_start(ScanClient::Options{.name = "replay", .kind = ControlClientKind::Agent, .timeout = 5s}, mne_scan(),
                                               {"--grant-agents", "--window", "--output", output.string()}, 60s);
@@ -215,9 +215,10 @@ void TestScanHeadless::servesItsWindowToAgentsOnSimulations()
     const std::filesystem::path setup = mne::executable_dir() / ".." / "resources" / "mne_scan" / "setups" / "scan_default.mna";
     const CommandOutcome loaded = (*agent)->call("setup.load", JSONObject{{"file", setup.string()}});
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    const CommandOutcome hardware = (*agent)->call("device.open", JSONObject{{"name", "amp"}, {"uri", "brainamp://"}});
+    // The operator's grant covers real devices (D67): without an amplifier the device answers, not the grant
+    const CommandOutcome hardware = (*agent)->call("device.open", JSONObject{{"name", "amp"}, {"uri", "brainflow://cyton?serial_port=/no/such/port"}});
     MNE_VERIFY(!hardware);
-    MNE_COMPARE(hardware.error().code, std::string("simulation_only"));
+    MNE_VERIFY2(hardware.error().code != "forbidden" && hardware.error().code != "simulation_only", hardware.error().code.c_str());
     const auto inspected = [&]() {
         const CommandOutcome window = (*agent)->call("ui.inspect");
         return window ? window->to_object() : JSONObject();
@@ -325,4 +326,4 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     MNE_VERIFY(covariance->nfree > 166000);
 }
 
-MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(servesItsWindowToAgentsOnSimulations), MNE_TEST(averagesTheSampleRecordingLikeTheFile))
+MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(servesItsWindowToGrantedAgents), MNE_TEST(averagesTheSampleRecordingLikeTheFile))

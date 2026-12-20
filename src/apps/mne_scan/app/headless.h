@@ -41,10 +41,11 @@ namespace mne
  * scan.quit or a signal. --registry-json alone writes the command registry and exits (the MCP gateway lists the
  * service's commands before it runs). --json writes progress, events and errors as JSON lines on standard output.
  *
- * Agents on the control channel observe until the operator grants them to act (D23, D40). --grant-agents, for replays
- * and tests without an operator (scripts/workflows/run_scenarios.py starts the service so), lets them act from the
- * start, and the service then opens simulated devices and file replays only, never hardware (ScanSession::Options::
- * agents_act_on_simulation); the MCP gateway never starts it so. --window runs the window without showing it,
+ * Agents on the control channel observe until the operator grants them to act (D23, D40, D67). --grant-agents is the
+ * grant of the operator who starts the service, for this session (ScanSession::Options::agents_act; replays and tests,
+ * e.g. scripts/workflows/run_scenarios.py); the administrator's policy and the consent switch still refuse agents, and
+ * stimulation still needs a protocol the operator confirms. The MCP gateway never starts it so. --window runs the
+ * window without showing it,
  * attached to this service as the operator's window, and the service serves its ui.* commands (ui.inspect,
  * ui.screenshot, ui.invoke, ...) beside its own; with --registry-json they are listed.
  *

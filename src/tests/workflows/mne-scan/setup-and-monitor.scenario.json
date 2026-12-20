@@ -82,10 +82,13 @@
           "kind": "error",
           "params": {
             "name": "amp",
-            "uri": "brainflow://cyton?serial_port=/dev/ttyUSB0"
+            "uri": "fiff:///no/such/recording_raw.fif"
           },
-          "code": "simulation_only",
-          "hint_contains": "--grant-agents"
+          "code": "source",
+          "hint_contains": "device",
+          "ignore": [
+            "/last_event"
+          ]
         }
       ]
     },

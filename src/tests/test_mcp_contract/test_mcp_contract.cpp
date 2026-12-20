@@ -323,7 +323,7 @@ struct Contract
     std::vector<std::string> user{"--headless", "--control"};                      /**< How the user's instance of the consent check starts. */
     std::string grant = "app.grant_agents";                                        /**< The command with which the user grants agents to act, which agents may not run; empty if there is none. */
     std::vector<std::string> service;                                              /**< How the instance of the checks starts (the operator's acquisition service); empty: mne_mcp starts it. */
-    std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (hardware in MNE Scan). */
+    std::vector<std::tuple<std::string, JSONObject, std::string>> refused;         /**< Commands refused with this error code whatever the consent (the operator's decisions in MNE Scan). */
     std::map<std::string, std::vector<std::pair<std::string, JSONObject>>> before; /**< Commands with parameters run before the checks of a command: what its examples need then. */
     std::map<std::string, std::string> window_only;                                /**< Menu entries that are no registry command (agents reach them with ui.invoke only), with the reason. */
     std::vector<std::string> sources;                                              /**< Its source folders under src/apps, whose buttons, menus and keys run commands by id. */
@@ -999,7 +999,7 @@ private:
         }
     }
 
-    /** What is refused whatever the consent (hardware in MNE Scan): the stated error with a hint, and nothing changes. */
+    /** What is refused whatever the consent (the operator's decisions in MNE Scan): the stated error with a hint, and nothing changes. */
     void check_refused(Gateway& gateway)
     {
         for (const auto& [id, params, code] : m_contract.refused) {
@@ -1504,8 +1504,8 @@ Contract digitize_contract()
 }
 
 /**
- * @return The contract of MNE Scan: its acquisition service started as its operator would, agents acting on simulated
- *         devices and file replays only (--grant-agents); every command through mne_command of mne_mcp.
+ * @return The contract of MNE Scan: its acquisition service started as its operator would, with the operator's grant
+ *         for the session (--grant-agents); every command through mne_command of mne_mcp.
  */
 Contract scan_contract()
 {
@@ -1530,9 +1530,8 @@ Contract scan_contract()
                {"sample_audvis_raw-trans.fif", sample + "MEG/sample/sample_audvis_raw-trans.fif"},
                {"sample-head.fif", sample + "subjects/sample/bem/sample-head.fif"},
                {"resources/mne_scan/setups/mna_scan_auditory.mna", "../mne_scan/setups/mna_scan_auditory.mna"}};
-    // Hardware is refused for the service's whole life, whatever an agent may do
-    c.refused = {{"device.open", JSONObject{{"name", "amplifier"}, {"uri", "brainflow://cyton?serial_port=/dev/ttyUSB0"}}, "simulation_only"},
-                 {"digitize.connect", JSONObject{{"device", "polhemus:///dev/cu.usbserial-1"}}, "simulation_only"}};
+    // What agents may do is the operator's decision, whatever the grant (D67)
+    c.refused = {{"control.grant", JSONObject{{"always", true}}, "forbidden"}};
     // The simulated digitizer with points taken and saved; the auditory setup loaded and started, recorded and stopped
     // What changes on its own while the setup runs
     c.ignored = {"buffers", "latency", "run", "last_event", "/recording/elapsed", "/recording/bytes", "/recording/free_bytes", "/recording/samples",
@@ -1545,7 +1544,7 @@ Contract scan_contract()
     c.before = {{"ui.commands", {{"ui.invoke", JSONObject{{"command", "step.record"}}}}}};
     c.last = {"digitize.remove", "digitize.clear", "digitize.disconnect", "recording.stop", "scan.stop"};
     c.skipped = {{"scan.quit", "ends the service; the contract ends it itself"}};
-    c.failing = {{"digitize.connect", "its second example is a Polhemus Fastrak on a serial port: hardware, which the service refuses (simulation_only)"},
+    c.failing = {{"digitize.connect", "its second example is a Polhemus Fastrak on a serial port, which the test machine has not; the first, the simulated digitizer, connects"},
                  {"ui.tiles.undock", "a headless window opens no windows of its own; test_viz_application undocks with a window host"},
                  {"ui.layout.float", "a headless window opens no windows of its own: floating the views needs the Qt or SDL host (no_window_support with its hint)"},
                  {"ui.tiles.dock", "docks only an undocked tile, which a headless window has none of"},

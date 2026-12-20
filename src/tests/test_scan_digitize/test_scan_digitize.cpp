@@ -145,7 +145,7 @@ public:
     void recordsTheDigitizationAndTheHeadPosition()
     {
         const std::filesystem::path output = m_dir.path() / "recordings";
-        ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false, .agents_act_on_simulation = false});
+        ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false, .agents_act = false});
         Poller poller(session);
         CommandRegistry& registry = session.registry();
         MNE_VERIFY(registry.find("digitize.take"));
