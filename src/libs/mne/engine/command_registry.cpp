@@ -881,6 +881,7 @@ CommandOutcome CommandRegistry::invoke(std::string_view id, const JSONObject& pa
     CommandEntry::Handler handler;
     std::function<bool()> enabled;
     JSONObject schema;
+    std::string when;
     {
         std::lock_guard lock(m_mutex);
         const auto it = m_entries.find(id);
@@ -893,12 +894,17 @@ CommandOutcome CommandRegistry::invoke(std::string_view id, const JSONObject& pa
         handler = it->second.handler;
         enabled = it->second.enabled;
         schema = it->second.params;
+        when = it->second.when;
     }
     if (!handler) {
         return std::unexpected(make_error("not_invocable", std::format("'{}' only describes; it cannot be invoked", id)));
     }
     if (enabled && !enabled()) {
-        return std::unexpected(make_error("disabled", std::format("'{}' does not apply now", id), "Check its 'when' and the application's state."));
+        // What to do about it: the states it applies in, else where the description and the registry say it
+        std::string hint = when.empty() ? std::string("It needs the application in another state first: its description says which, and 'enabled' in the registry "
+                                                      "tells which commands apply now.")
+                                        : std::format("It applies when the state is {}; the application's status tells the state now.", when);
+        return std::unexpected(make_error("disabled", std::format("'{}' does not apply now", id), std::move(hint)));
     }
     const std::vector<std::string> problems = check_json_schema(params, schema);
     if (!problems.empty()) {

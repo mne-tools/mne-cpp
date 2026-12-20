@@ -304,7 +304,10 @@ void TestEngineCommandRegistry::invocation()
     MNE_COMPARE(failed.error().code, std::string("failed"));
     MNE_COMPARE(failed.error().to_json()["hint"].to_string(), std::string_view("fewer"));
     on = false;
-    MNE_COMPARE(registry.invoke("app.echo", JSONObject{{"mode", "a"}}).error().code, std::string("disabled"));
+    const CommandOutcome disabled = registry.invoke("app.echo", JSONObject{{"mode", "a"}});
+    MNE_COMPARE(disabled.error().code, std::string("disabled"));
+    // The hint says what to do: the states it applies in, else where to look
+    MNE_VERIFY(disabled.error().hint.find(registry.find("app.echo")->when.empty() ? "enabled" : "state is") != std::string::npos);
     MNE_COMPARE(registry.find("app.echo")->to_json()["enabled"].to_bool(), false);
 
     // Engine errors become codes in snake case with a hint
