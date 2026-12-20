@@ -436,8 +436,8 @@ int main()
         shoot(application, frame, "mne_browse_tool_spectrum");
 
         // The span as a file of its own: raw.crop(42, 47) keeps 3004 samples from 51026 on
-        const TemporaryDirectory dir;
-        const std::filesystem::path cropped = dir.path() / "span_raw.fif";
+        const TemporaryDirectory spanDir;
+        const std::filesystem::path cropped = spanDir.path() / "span_raw.fif";
         CHECK(application.run("browse.raw.save", JSONObject{{"file", utf8_from_path(cropped)}, {"tmin", 42.0}, {"tmax", 47.0}}).has_value());
         {
             BrowseSession reread;

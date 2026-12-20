@@ -25,7 +25,7 @@
 
 #include "../views/trace_browser.h"
 #include "../viz_global.h"
-#include "../workbench/tool_registry.h"
+#include <mne/viz/workbench/tool_registry.h>
 #include "render_surface.h"
 #include "trace_tools.h"
 #include "trace_view_client.h"

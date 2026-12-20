@@ -186,15 +186,15 @@ Expected<std::filesystem::path> Label::write(const std::filesystem::path& path) 
         return fail(ErrorCode::InvalidArgument, "the label has {} vertices, {} positions and {} values", vertices.size(), pos.rows(), values.size());
     }
     // As mne.write_label: <name>-<hemi>.label unless the name starts or ends with the hemisphere
-    std::string name = utf8_from_path(path.filename());
-    if (name.ends_with(".label")) {
-        name.resize(name.size() - 6);
+    std::string fileName = utf8_from_path(path.filename());
+    if (fileName.ends_with(".label")) {
+        fileName.resize(fileName.size() - 6);
     }
     const std::string side = hemi == 0 ? "lh" : "rh";
-    if (!name.starts_with(side) && !name.ends_with(side)) {
-        name += "-" + side;
+    if (!fileName.starts_with(side) && !fileName.ends_with(side)) {
+        fileName += "-" + side;
     }
-    const std::filesystem::path file = path.parent_path() / path_from_utf8(name + ".label");
+    const std::filesystem::path file = path.parent_path() / path_from_utf8(fileName + ".label");
     std::ofstream out(file, std::ios::binary);
     if (!out) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(file));

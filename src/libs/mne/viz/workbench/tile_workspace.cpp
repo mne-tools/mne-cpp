@@ -29,6 +29,7 @@
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <tuple>
 #include <utility>
 

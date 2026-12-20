@@ -832,8 +832,8 @@ void ScanWindow::on_view_kind(const std::string& tile, int kind)
         replacement->set_text_metrics(m_metrics.get());
         WorkbenchTile updated = *m_workspace.tile(tile);
         updated.client = replacement.get();
-        auto* traces = dynamic_cast<ScanTraceView*>(replacement.get());
-        updated.tools = traces != nullptr ? &traces->traces() : nullptr;
+        auto* traceView = dynamic_cast<ScanTraceView*>(replacement.get());
+        updated.tools = traceView != nullptr ? &traceView->traces() : nullptr;
         updated.view_kind = kind;
         if (kind == 1) {
             updated.quick_controls.clear();

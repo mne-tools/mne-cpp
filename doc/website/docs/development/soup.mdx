@@ -127,7 +127,7 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 ### Operating system, C++ standard library and threads
 
 - **Used by:** everything
-- **Purpose:** Files, sockets, threads, real-time scheduling (avrt on Windows), the Objective-C runtime (objc on macOS: the menu-bar icon of MNE-CPP), the C++ standard library.
+- **Purpose:** Files, sockets, threads, real-time scheduling (avrt on Windows), the Objective-C runtime (objc on macOS: the menu-bar icon of MNE-CPP) and AppKit (macOS: the menus of the SDL window in the menu bar), the C++ standard library.
 - **If it fails:** Missed real-time deadlines; socket or file errors.
 - **Mitigation:** Ring overruns and device errors are counted and reported per stream; every supported platform is tested in CI.
 

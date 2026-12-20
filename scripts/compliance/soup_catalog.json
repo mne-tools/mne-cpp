@@ -300,6 +300,7 @@
       "linkage": "system",
       "shipped": false,
       "cmake_targets": [
+        "Apple::AppKit",
         "Threads::Threads",
         "avrt",
         "iphlpapi",
@@ -307,7 +308,7 @@
         "ws2_32"
       ],
       "used_by": "everything",
-      "purpose": "Files, sockets, threads, real-time scheduling (avrt on Windows), the Objective-C runtime (objc on macOS: the menu-bar icon of MNE-CPP), the C++ standard library.",
+      "purpose": "Files, sockets, threads, real-time scheduling (avrt on Windows), the Objective-C runtime (objc on macOS: the menu-bar icon of MNE-CPP) and AppKit (macOS: the menus of the SDL window in the menu bar), the C++ standard library.",
       "risk": "Missed real-time deadlines; socket or file errors.",
       "mitigation": "Ring overruns and device errors are counted and reported per stream; every supported platform is tested in CI.",
       "safety_relevant": true

@@ -9,7 +9,7 @@ project(test_browse_window LANGUAGES CXX)
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
+    LABELS integration parity
     TIMEOUT 900
     REQUIRES_TARGETS mne_browse_ui
     REQUIRES_DATA

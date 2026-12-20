@@ -19,8 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_global.h"
-#include "../workbench/tool_registry.h"
+#include <mne/viz/viz_global.h>
+#include <mne/viz/workbench/tool_registry.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,7 +42,7 @@ class TraceSource;
 
 //=============================================================================================================
 /**
- * @brief The ids of the tools of a trace view, as ToolRegistry, TraceBrowserClient and the commands tool.<id> name them.
+ * @brief The ids of the tools of a trace view, as ToolRegistry, TraceBrowserClient and the commands tool.\<id\> name them.
  *
  * @since 3.0.0
  */

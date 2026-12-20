@@ -190,7 +190,7 @@ private:
     std::unique_ptr<ControlServer> m_server;
     std::unique_ptr<ApplicationInstance> m_instance;
     int m_toolsListener = 0;                 /**< On the window's tools, which tool.* commands follow. */
-    std::vector<std::string> m_toolCommands; /**< The tool.<id> commands registered. */
+    std::vector<std::string> m_toolCommands; /**< The tool.\<id\> commands registered. */
     std::string m_toolSignature;             /**< The tools they were registered for. */
 };
 

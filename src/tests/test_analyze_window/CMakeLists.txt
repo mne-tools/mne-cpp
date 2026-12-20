@@ -9,7 +9,7 @@ project(test_analyze_window LANGUAGES CXX)
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
+    LABELS integration parity
     TIMEOUT 1320
     REQUIRES_TARGETS mne_analyze_app
     REQUIRES_DATA
@@ -20,6 +20,7 @@ mne_add_test(${PROJECT_NAME}
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif
         MNE-sample-data/subjects/sample/surf/lh.seghead
         MNE-sample-data/subjects/sample/surf/lh.inflated
+        MNE-sample-data/subjects/sample/surf/lh.pial
         MNE-sample-data/subjects/sample/mri/T1.mgz
         MNE-sample-data/subjects/sample/mri/orig.mgz
         MNE-sample-data/subjects/sample/mri/transforms/talairach.xfm)

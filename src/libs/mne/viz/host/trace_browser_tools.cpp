@@ -16,8 +16,8 @@
 //=============================================================================================================
 
 #include "trace_browser_client.h"
-#include "../figures/canvas.h"
-#include "../views/trace_source.h"
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/views/trace_source.h>
 
 //=============================================================================================================
 // STL INCLUDES
