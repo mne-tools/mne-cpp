@@ -852,6 +852,9 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(call(client, "analyze.files")["files"].to_array(JSONArray()).size() >= 2);
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"h_freq", 0.0}}, 60s).error().code == "invalid_params");
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "fft"}}, 60s).error().code == "invalid_params");
+    // A band above the Nyquist frequency of the recording (sampled at 300 Hz) is refused before a job reads it
+    const CommandOutcome aboveNyquist = client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"h_freq", 200.0}}, 60s);
+    CHECK(!aboveNyquist && aboveNyquist.error().code == "invalid_params" && aboveNyquist.error().hint.contains("Hz"));
     // A calibration that is not there is refused before the job (it failed only in the job, after the answer)
     const CommandOutcome noCalibration =
         client.call("analyze.preprocess.maxwell", JSONObject{{"measurement", utf8_from_path(raw)}, {"calibration", utf8_from_path(dir / "none.dat")}, {"file", utf8_from_path(dir / "none_sss_raw.fif")}}, 60s);
