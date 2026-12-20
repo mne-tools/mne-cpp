@@ -46,6 +46,7 @@ constexpr double kTopHeight = 56.0;
 constexpr double kRailWidth = 44.0;
 constexpr double kStripHeight = 48.0;
 constexpr double kStatusHeight = 28.0;
+constexpr double kBannerHeight = 40.0;
 constexpr std::int64_t kToolHoldMs = 450; // A press on a tool slot held this long opens its flyout
 constexpr double kToolButton = 34.0;      // A tool slot of the palette, and a panel of the rail
 constexpr double kPanelHeader = 48.0;
@@ -57,7 +58,7 @@ constexpr int kTooltipDelayMs = 550;
 constexpr double kArrangeRoom = 40.0; // The layout button of the top bar with its gap
 constexpr double kTogglesRoom = 40.0; // The toggle of the dock with its gap
 
-constexpr std::array<std::string_view, 9> kLayers = {"top", "context", "rail", "dock", "side", "inspector", "strip", "status", "welcome"};
+constexpr std::array<std::string_view, 10> kLayers = {"top", "context", "banner", "rail", "dock", "side", "inspector", "strip", "status", "welcome"};
 
 /** @return @p c in UTF-8. */
 std::string utf8_of(char32_t c)
@@ -817,6 +818,27 @@ void WorkbenchShell::set_frame_status(std::vector<StatusItem> items)
 
 //=============================================================================================================
 
+void WorkbenchShell::set_banners(std::vector<ShellBanner> banners)
+{
+    const bool resized = banners.size() != m_banners.size();
+    m_banners = std::move(banners);
+    if (resized) {
+        // The views move by the banners' height
+        invalidate_all();
+    } else {
+        invalidate("banner");
+    }
+}
+
+//=============================================================================================================
+
+const std::vector<ShellBanner>& WorkbenchShell::banners() const
+{
+    return m_banners;
+}
+
+//=============================================================================================================
+
 std::vector<StatusItem> WorkbenchShell::status_items() const
 {
     std::vector<StatusItem> items = m_status;
@@ -1002,7 +1024,9 @@ WorkbenchShell::Areas WorkbenchShell::areas() const
         }
     }
     a.strip = Rect{a.rail.right(), bodyBottom - stripHeight, a.dock.x - a.rail.right(), stripHeight};
-    a.center = Rect{a.rail.right(), bodyTop, a.dock.x - a.rail.right(), a.strip.y - bodyTop};
+    // The banners stand above the workspace, between the rail and the dock; the views move down by their height
+    a.banner = Rect{a.rail.right(), bodyTop, a.dock.x - a.rail.right(), kBannerHeight * static_cast<double>(m_banners.size())};
+    a.center = Rect{a.rail.right(), a.banner.bottom(), a.dock.x - a.rail.right(), a.strip.y - a.banner.bottom()};
     return a;
 }
 
@@ -1046,7 +1070,7 @@ const HitRegion* WorkbenchShell::region_at(Point p) const
     }
     const Areas a = areas();
     for (const auto& [layer, rect] :
-         {std::pair{"top", a.top}, std::pair{"context", a.context}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"dock", a.dock},
+         {std::pair{"top", a.top}, std::pair{"context", a.context}, std::pair{"banner", a.banner}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"dock", a.dock},
           std::pair{"strip", a.strip}, std::pair{"status", a.status}, std::pair{"welcome", a.center}}) {
         if (!rect.contains(p)) {
             continue;
@@ -1091,6 +1115,9 @@ DisplayList WorkbenchShell::draw_layer(const std::string& layer, const Areas& a)
     }
     if (layer == "dock") {
         return draw_dock(a.dock);
+    }
+    if (layer == "banner") {
+        return draw_banner(a.banner);
     }
     if (layer == "side") {
         return draw_side(a.side);
@@ -2022,6 +2049,9 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
     });
     layer("context", a.context, [&]() {
         return draw_layer("context", a);
+    });
+    layer("banner", a.banner, [&]() {
+        return draw_layer("banner", a);
     });
     layer("rail", a.rail, [&]() {
         return draw_layer("rail", a);
@@ -3446,6 +3476,52 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
     if (showSummary) {
         painter.text(Rect{r.right() - summaryWidth - 4.0, r.y, summaryWidth - 12.0, r.height}, strip.summary, summaryFont, t.muted_text,
                      Align::Right | Align::VCenter);
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_banner(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["banner"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    double y = r.y;
+    for (const ShellBanner& banner : m_banners) {
+        const Rect row{r.x, y, r.width, kBannerHeight};
+        const Color tone = severity_color(t, banner.severity);
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(with_alpha(tone, t.is_dark ? 60 : 36)));
+        canvas.draw_rect(row);
+        canvas.set_brush(Brush::solid(tone));
+        canvas.draw_rect(Rect{row.x, row.y, 4.0, row.height});
+        canvas.set_pen(Pen{t.border, 1.0});
+        canvas.draw_line({row.x, row.bottom() - 0.5}, {row.right(), row.bottom() - 0.5});
+        const double cy = row.center().y;
+        painter.icon(severity_icon(banner.severity), Rect{row.x + 16.0, cy - 8.0, 16.0, 16.0}, banner.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : tone);
+        double right = row.right() - 12.0;
+        if (!banner.action_label.empty()) {
+            const std::string id = "banner.action." + banner.id;
+            const double bw = std::max(88.0, painter.button_width(banner.action_label, banner.destructive));
+            const Rect button{right - bw, row.y + 6.0, bw, row.height - 12.0};
+            painter.button(button, banner.action_label, banner.destructive ? ButtonKind::Danger : ButtonKind::Primary, control_state(id),
+                           banner.destructive ? std::optional<Icon>(Icon::Stop) : std::nullopt);
+            regions.add(HitRegion{button, id, banner.action_label, true});
+            right = button.x - 12.0;
+        }
+        const Font bold = t.font(t.label_font_size, true);
+        const double tw = std::min(painter.text_width(bold, banner.title) + 2.0, std::max(0.0, right - row.x - 44.0));
+        painter.text(Rect{row.x + 42.0, row.y, tw, row.height}, banner.title, bold, t.text);
+        const double dx = row.x + 42.0 + tw + 12.0;
+        if (!banner.detail.empty() && right - dx > 24.0) {
+            painter.text(Rect{dx, row.y, right - dx, row.height}, banner.detail, t.font(t.font_size), t.muted_text);
+        }
+        y += kBannerHeight;
     }
     return canvas.take();
 }

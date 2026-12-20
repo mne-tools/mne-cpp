@@ -340,6 +340,23 @@ struct AlertEntry
 
 //=============================================================================================================
 /**
+ * @brief A banner above the workspace, for what the person must see while it lasts, e.g. that an
+ * agent records or that a stimulation runs, with one button, e.g. to stop it.
+ *
+ * @since 3.0.0
+ */
+struct ShellBanner
+{
+    std::string id;                                    /**< Identifies it; its button reports "banner.action.<id>". */
+    std::string title;                                 /**< Headline, e.g. "Recording by agent". */
+    std::string detail;                                /**< One line after it, e.g. the agent and the file. */
+    StatusSeverity severity = StatusSeverity::Warning; /**< Its colour and icon. */
+    std::string action_label;                          /**< Text of its button, e.g. "Stop"; empty for none. */
+    bool destructive = true;                           /**< Whether the button stops or destroys something (a red button). */
+};
+
+//=============================================================================================================
+/**
  * @brief A modal confirmation, e.g. before stopping a recording or turning off a stimulator.
  *
  * @snippet ex_viz_workbench/main.cpp workbench_usage
@@ -954,6 +971,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the banners above the workspace, between the rail and the dock, one above the other; the views move down
+     * by their height.
+     *
+     * @param[in] banners   The banners; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_banners(std::vector<ShellBanner> banners);
+
+    /** @return The banners shown. @since 3.0.0 */
+    [[nodiscard]] const std::vector<ShellBanner>& banners() const;
+
+    //=========================================================================================================
+    /**
      * Shows a toast; one with the id of a shown toast replaces it.
      *
      * @param[in] toast     The toast.
@@ -1150,6 +1181,7 @@ private:
     {
         Rect top;
         Rect context;
+        Rect banner;
         Rect rail;
         Rect side;
         Rect center;
@@ -1245,6 +1277,7 @@ private:
     DisplayList draw_inspector(const Rect& r);
     DisplayList draw_strip(const Rect& r);
     DisplayList draw_status(const Rect& r);
+    DisplayList draw_banner(const Rect& r);
     DisplayList draw_welcome(const Rect& r);
     DisplayList draw_toast(const ShownToast& toast, const Rect& layer, const Rect& card);
     DisplayList draw_alerts(const Rect& layer, const Rect& card);
@@ -1331,6 +1364,7 @@ private:
     std::optional<EventStripContent> m_strip;
     std::vector<StatusItem> m_status;
     std::vector<StatusItem> m_frameStatus;
+    std::vector<ShellBanner> m_banners;
     std::vector<ShownToast> m_toasts;
     std::vector<AlertEntry> m_alerts;
     bool m_alertsOpen = false;

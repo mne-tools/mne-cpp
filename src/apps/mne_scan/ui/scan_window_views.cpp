@@ -1207,6 +1207,12 @@ JSONObject ScanWindow::inspect()
     json.insert("forms", forms);
     const ConfirmationDialog* dialog = m_shell.dialog();
     json.insert("dialog", dialog ? JSONValue(JSONObject{{"id", dialog->id}, {"title", dialog->title}}) : JSONValue(nullptr));
+    JSONArray banners;
+    for (const ShellBanner& banner : m_shell.banners()) {
+        banners.append(JSONObject{{"id", banner.id}, {"title", banner.title}, {"detail", banner.detail}, {"action", banner.action_label}});
+    }
+    json.insert("banners", banners);
+    json.insert("agents", m_status["agents"].to_object(JSONObject()));
     json.insert("toasts", JSONArray::from_string_list(m_shell.toasts()));
     json.insert("toast_titles", JSONArray::from_string_list(m_shell.toast_titles()));
     json.insert("palette_open", m_shell.palette().is_open());

@@ -35,13 +35,12 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
-#include <cstdlib>
 #include <ctime>
 #include <format>
 #include <fstream>
 #include <map>
-#include <string_view>
 #include <ranges>
+#include <string_view>
 #include <utility>
 
 //=============================================================================================================
@@ -168,6 +167,41 @@ ScanWindow::ScanWindow(Options options)
         agents.value = false;
         const std::array<ControlDescription, 4> settings = {theme, line, limit, agents};
         add_controls(*m_settingsForm, settings);
+        // What agents may do is the operator's decision: the window's control endpoint refuses these fields to agents
+        // (D67); the recording folder and the limits a stimulation protocol is confirmed with
+        SettingField folder;
+        folder.key = "recording_folder";
+        folder.kind = SettingField::Kind::Directory;
+        folder.label = "Recording folder";
+        folder.group = "Recording by agents";
+        folder.tooltip = "Agents record only below this folder, never over an existing file";
+        folder.default_value = std::string();
+        folder.commit = SettingField::Commit::WhenFinished;
+        m_settingsForm->add(folder);
+        const auto add_limit = [this](const char* key, const char* label, double value, double minimum, double maximum, const char* unit, const char* tooltip) {
+            SettingField field;
+            field.key = key;
+            field.kind = SettingField::Kind::Double;
+            field.label = label;
+            field.group = "Stimulation limits";
+            field.tooltip = tooltip;
+            field.default_value = value;
+            field.minimum = minimum;
+            field.maximum = maximum;
+            field.step = minimum;
+            field.decimals = 1;
+            field.unit = unit;
+            field.commit = SettingField::Commit::WhenFinished;
+            m_settingsForm->add(field);
+        };
+        add_limit("stim_max_rate", "Maximum rate", 10.0, 0.1, 1000.0, " Hz", "The most stimuli per second a confirmed protocol may run at");
+        add_limit("stim_max_duration", "Total duration", 60.0, 1.0, 3600.0, " s", "The maximum total duration: the most seconds of stimulation of a confirmed protocol, over all its runs");
+        add_limit("stim_max_intensity", "Maximum intensity", 2.0, 0.1, 1000.0, "", "The highest intensity of a stimulus, in the unit of the protocol (e.g. mA)");
+        for (const char* key : {"agents_always", "recording_folder", "stim_max_rate", "stim_max_duration", "stim_max_intensity"}) {
+            SettingField field = *m_settingsForm->field(key);
+            field.consent = true;
+            m_settingsForm->add(field);
+        }
     }
     m_settingsForm->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
         if (!value) {
@@ -185,6 +219,12 @@ ScanWindow::ScanWindow(Options options)
             // The operator's remembered grant: a person's decision through the window, never a command of agents
             if (const bool always = std::get<bool>(*value); always != m_agentsRemembered) {
                 call("control.remember", JSONObject{{"always", always}}, [this, always](const JSONValue&) { m_agentsRemembered = always; });
+            }
+        } else if (key == "recording_folder") {
+            // The operator's recording folder, below which agents record
+            const std::string folder = std::get<std::string>(*value);
+            if (!folder.empty() && folder != m_recordingFolder) {
+                call("recording.folder.set", JSONObject{{"folder", folder}}, [this, folder](const JSONValue&) { m_recordingFolder = folder; });
             }
         } else if (key == "hpi_limit") {
             for (auto& [id, view] : m_views) {
@@ -676,6 +716,7 @@ void ScanWindow::apply_status(const JSONObject& status)
             }
         }
     }
+    update_agent_banners();
     update_chrome();
 }
 
@@ -895,6 +936,21 @@ void ScanWindow::on_command(const std::string& command)
         grant_agents(true, command == "dialog.alternative.grant");
     } else if (command == "dialog.confirm.revoke" || command == "dialog.alternative.revoke") {
         grant_agents(false, command == "dialog.alternative.revoke");
+    } else if (command == "banner.action.agent_recording") {
+        // The operator stops a recording an agent started, at once: the file stays whole
+        call("recording.stop", {});
+    } else if (command == "banner.action.stimulation" || command == "stimulation.stop") {
+        // The emergency stop of a stimulation, always at hand while it runs
+        call("stimulation.stop", {});
+    } else if (command == "dialog.confirm.stimulation") {
+        confirm_stimulation(true);
+    } else if (command == "dialog.cancel.stimulation") {
+        confirm_stimulation(false);
+    } else if (command == "dialog.alternative.stimulation") {
+        // The limits are set in the settings; the protocol waits under its banner, whose Review shows the dialog again
+        show_rail_panel("settings");
+    } else if (command == "banner.action.stimulation_proposed") {
+        ask_stimulation();
     } else if (command == "dialog.confirm.quit_service") {
         call("scan.quit", {}, {}, true);
     } else if (command.starts_with("marker.add.")) {
@@ -1383,6 +1439,136 @@ void ScanWindow::grant_agents(bool act, bool always)
 
 //=============================================================================================================
 
+void ScanWindow::update_agent_banners()
+{
+    // What an agent does that the operator must see while it lasts (D67), each with the button that stops it
+    const JSONObject& agents = m_status["agents"].to_object();
+    std::vector<ShellBanner> banners;
+    const JSONObject& stimulation = agents["stimulation"].to_object();
+    const std::string stimulationState(stimulation["state"].to_string("none"));
+    const JSONObject& protocol = stimulation["protocol"].to_object();
+    if (stimulationState == "running") {
+        const JSONObject& run = stimulation["run"].to_object();
+        ShellBanner banner;
+        banner.id = "stimulation";
+        banner.title = "Stimulation running";
+        banner.detail = std::format("{} by '{}'  \xC2\xB7  {:g} Hz, {:g} {}  \xC2\xB7  {} stimuli, {:.0f} s of {:g} s", protocol["name"].to_string(),
+                                    run["by"]["name"].to_string("operator"), run["rate_hz"].to_double(0.0), run["intensity"].to_double(0.0), protocol["unit"].to_string(),
+                                    run["stimuli"].to_integer(0), run["elapsed_s"].to_double(0.0), run["duration_s"].to_double(0.0));
+        banner.severity = StatusSeverity::AlarmHigh;
+        banner.action_label = "Stop stimulation";
+        banners.push_back(std::move(banner));
+    } else if (stimulationState == "proposed") {
+        ShellBanner banner;
+        banner.id = "stimulation_proposed";
+        banner.title = "Stimulation protocol waiting for you";
+        banner.detail = std::format("'{}' asks to run {} ({:g} Hz, {:g} {}, {:g} s); nothing stimulates before you confirm it with your limits", stimulation["proposed_by"]["name"].to_string("An agent"),
+                                    protocol["name"].to_string(), protocol["rate_hz"].to_double(0.0), protocol["intensity"].to_double(0.0), protocol["unit"].to_string(),
+                                    protocol["duration_s"].to_double(0.0));
+        banner.severity = StatusSeverity::Warning;
+        banner.action_label = "Review\xE2\x80\xA6";
+        banner.destructive = false;
+        banners.push_back(std::move(banner));
+    }
+    const JSONObject& recording = agents["recording"].to_object();
+    const std::string recordingState(m_status["recording"]["state"].to_string("idle"));
+    if (!recording.empty() && (recordingState == "recording" || recordingState == "paused")) {
+        const JSONObject& disk = agents["disk"].to_object();
+        std::string left;
+        if (disk["seconds_left"].is_number()) {
+            const double seconds = disk["seconds_left"].to_double(0.0);
+            left = seconds >= 3600.0 ? std::format("  \xC2\xB7  disk for {:.1f} h", seconds / 3600.0) : std::format("  \xC2\xB7  disk for {:.0f} min", seconds / 60.0);
+        }
+        ShellBanner banner;
+        banner.id = "agent_recording";
+        banner.title = "Recording by agent";
+        banner.detail = std::format("'{}' records {}  \xC2\xB7  {:.0f} s{}", recording["by"]["name"].to_string("agent"),
+                                    std::filesystem::path(std::string(recording["file"].to_string())).filename().string(), m_status["recording"]["elapsed"].to_double(0.0), left);
+        banner.severity = disk["state"].to_string() == "low" ? StatusSeverity::AlarmMedium : StatusSeverity::Warning;
+        banner.action_label = "Stop recording";
+        banners.push_back(std::move(banner));
+    }
+    m_shell.set_banners(std::move(banners));
+    // A protocol an agent proposes is put before the operator once; the banner's Review shows it again
+    const std::string key = stimulationState == "proposed" ? JSONDocument(JSONObject{{"protocol", protocol}, {"by", stimulation["proposed_by"]}}).to_json(JSONDocument::Compact) : std::string();
+    if (key.empty()) {
+        m_stimulationAsked.clear();
+        if (const ConfirmationDialog* shown = m_shell.dialog(); shown != nullptr && shown->id == "stimulation") {
+            m_shell.close_dialog();
+        }
+    } else if (key != m_stimulationAsked && m_shell.dialog() == nullptr) {
+        m_stimulationAsked = key;
+        ask_stimulation();
+    }
+    // The operator's recording folder as the service has it
+    const std::string folder(agents["recording_folder"].to_string());
+    if (folder != m_recordingFolder) {
+        m_recordingFolder = folder;
+        m_settingsForm->set_value("recording_folder", folder);
+    }
+}
+
+//=============================================================================================================
+
+void ScanWindow::ask_stimulation()
+{
+    const JSONObject& stimulation = m_status["agents"]["stimulation"].to_object();
+    if (stimulation["state"].to_string() != "proposed") {
+        return;
+    }
+    const JSONObject& protocol = stimulation["protocol"].to_object();
+    const std::string unit(protocol["unit"].to_string());
+    const double maxRate = m_settingsForm->get<double>("stim_max_rate");
+    const double maxDuration = m_settingsForm->get<double>("stim_max_duration");
+    const double maxIntensity = m_settingsForm->get<double>("stim_max_intensity");
+    const bool above = protocol["rate_hz"].to_double(0.0) > maxRate || protocol["duration_s"].to_double(0.0) > maxDuration || protocol["intensity"].to_double(0.0) > maxIntensity;
+    ConfirmationDialog dialog;
+    dialog.id = "stimulation";
+    dialog.title = std::format("Run the stimulation protocol of '{}'?", stimulation["proposed_by"]["name"].to_string("an agent"));
+    dialog.message = std::format("{}{}The agent may then stimulate within your limits only, and only in this session; everything above them is refused, "
+                                 "every stimulus is logged and you stop it at any time.",
+                                 protocol["description"].to_string(), protocol["description"].to_string().empty() ? "" : " ");
+    dialog.severity = StatusSeverity::AlarmMedium;
+    dialog.confirm_label = "Confirm with these limits";
+    dialog.cancel_label = "Decline";
+    dialog.alternative_label = "Set limits\xE2\x80\xA6";
+    dialog.acknowledgement = "I stay with the person while it stimulates";
+    dialog.details = {InspectorRow{"Protocol", std::string(protocol["name"].to_string()), StatusSeverity::Neutral, false, -1.0},
+                      InspectorRow{"Target", std::string(protocol["target"].to_string()), StatusSeverity::Neutral, false, -1.0},
+                      InspectorRow{"Rate", std::format("{:g} Hz", protocol["rate_hz"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{"Duration", std::format("{:g} s ({} stimuli)", protocol["duration_s"].to_double(0.0), protocol["stimuli"].to_integer(0)), StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{"Intensity", std::format("{:g} {}, pulses of {:g} ms", protocol["intensity"].to_double(0.0), unit, protocol["pulse_ms"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{"Your limits", std::format("{:g} Hz, {:g} s in total, {:g} {}", maxRate, maxDuration, maxIntensity, unit), above ? StatusSeverity::Warning : StatusSeverity::Positive, true, -1.0}};
+    if (above) {
+        dialog.details.push_back(InspectorRow{"Note", "The protocol is above your limits: runs above them are refused", StatusSeverity::Warning, false, -1.0});
+    }
+    m_shell.show_dialog(dialog);
+}
+
+//=============================================================================================================
+
+void ScanWindow::confirm_stimulation(bool confirm)
+{
+    if (!confirm) {
+        call("stimulation.reject", {});
+        return;
+    }
+    call("stimulation.confirm",
+         JSONObject{{"max_rate_hz", m_settingsForm->get<double>("stim_max_rate")},
+                    {"max_duration_s", m_settingsForm->get<double>("stim_max_duration")},
+                    {"max_intensity", m_settingsForm->get<double>("stim_max_intensity")}},
+         [this](const JSONValue&) {
+             ToastMessage toast;
+             toast.id = "stimulation";
+             toast.title = "Stimulation protocol confirmed";
+             toast.message = "The agent may stimulate within your limits; Stop stimulation in the banner ends it at any time.";
+             toast.severity = StatusSeverity::Warning;
+             m_shell.show_toast(toast);
+         });
+}
+
+//=============================================================================================================
+
 bool ScanWindow::request_close()
 {
     if (m_closing) {
@@ -1514,8 +1700,9 @@ std::vector<RailEntry> ScanWindow::rail_entries() const
 
 void ScanWindow::open_manual()
 {
-    // As app.help: never a browser for a test, a workflow run or the UI sweep (MNE_CPP_OPEN_URLS=0)
-    if (const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); allowed != nullptr && std::string_view(allowed) == "0") { // NOLINT(concurrency-mt-unsafe): read-only
+    // The web browser only for a person at a shown window: never headless (--window), in tests, workflow runs and
+    // sweeps (may_open_externally()), as app.help of the frame
+    if (m_options.host == "headless" || !may_open_externally()) {
         ToastMessage toast;
         toast.id = "manual";
         toast.title = "The manual of MNE Scan";

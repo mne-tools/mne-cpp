@@ -318,6 +318,9 @@ private:
     void confirm_stop_recording();
     void add_marker(const std::string& key);
     void grant_agents(bool act, bool always);
+    void update_agent_banners();
+    void ask_stimulation();
+    void confirm_stimulation(bool confirm);
     void show_error(const std::string& title, const CommandError& error);
     void show_rail_panel(const std::string& id);
     void show_command_form(const viz::RegistryCommand& command);
@@ -506,6 +509,8 @@ private:
     bool m_agentsMayAct = false;
     bool m_agentsRemembered = false; /**< Whether the operator remembered the grant for MNE Scan (D67). */
     std::string m_grantText;
+    std::string m_recordingFolder;  /**< The operator's recording folder, as the service has it (D67). */
+    std::string m_stimulationAsked; /**< The stimulation protocol the operator was asked about, so its dialog shows once. */
 };
 
 } // namespace mne

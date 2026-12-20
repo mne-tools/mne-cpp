@@ -887,6 +887,7 @@ void ScanSession::register_commands()
                  }
              }
              const EngineExpected<JSONObject> started = start_recording(file, duration);
+             m_publishSoon.store(true);
              if (started && agent) {
                  const JSONObject by = caller_json();
                  const JSONObject& result = *started;
@@ -1866,6 +1867,7 @@ EngineExpected<JSONObject> ScanSession::stop_recording()
     }
     log("recording", "info", std::format("Recording stopped: {} ({} samples)", finished->file, finished->samples), finished->to_json());
     note_recording_closed(*finished);
+    m_publishSoon.store(true);
     return finished->to_json();
 }
 

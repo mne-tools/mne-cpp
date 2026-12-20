@@ -777,6 +777,16 @@ void ScanWindow::show_command_form(const RegistryCommand& command)
     run.label = command.label;
     controls.push_back(run);
     add_controls(*m_commandForm, controls);
+    if (std::ranges::find(command.effects, "consent") != command.effects.end()) {
+        // A command about what agents may do: its form is the operator's alone, never an agent's through the window
+        for (const ControlDescription& control : controls) {
+            if (const SettingField* found = m_commandForm->field(control.id)) {
+                SettingField field = *found;
+                field.consent = true;
+                m_commandForm->add(field);
+            }
+        }
+    }
     m_commandForm->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
         if (key != "__run") {
             return;

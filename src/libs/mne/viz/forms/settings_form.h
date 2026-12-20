@@ -134,6 +134,7 @@ struct SettingField
     bool enabled = true;                                /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
     std::string reason;                                 /**< Why the field takes no input while it is disabled and how to make it available, e.g. "Needs a MEG measurement: open a raw or evoked file"; shown under it (since 3.0.0). */
     bool secondary = false;                             /**< Action: an outlined button, not one filled with the accent (since 3.0.0). */
+    bool consent = false;                               /**< The person's decision about what agents may do, e.g. whether they may always act or the limits of a stimulation: the window's control endpoint refuses it to agents (since 3.0.0). */
 };
 
 /**

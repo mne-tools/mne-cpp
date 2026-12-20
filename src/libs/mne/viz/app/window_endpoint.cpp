@@ -118,8 +118,25 @@ std::optional<DockSide> dock_side_of(std::string_view name)
 }
 
 /** The window's own commands by which the person grants, revokes or remembers what agents may do (EffectConsent). */
-constexpr std::array<std::string_view, 8> kConsentTriggers = {"dialog.confirm.grant", "dialog.alternative.grant", "dialog.acknowledge.grant", "dialog.confirm.revoke",
-                                                              "dialog.alternative.revoke", "status.agent_grant", "agent.grant", "agent.revoke"};
+constexpr std::array<std::string_view, 3> kConsentTriggers = {"status.agent_grant", "agent.grant", "agent.revoke"};
+
+/** The dialogs in which the person decides what agents may do: granting, revoking, confirming a stimulation protocol (D67). */
+constexpr std::array<std::string_view, 3> kConsentDialogs = {"grant", "revoke", "stimulation"};
+
+/** @return Whether a window command is the person's decision about what agents may do: one of kConsentTriggers or a button of a dialog of kConsentDialogs. */
+bool consent_trigger(std::string_view command)
+{
+    if (std::ranges::any_of(kConsentTriggers, [command](std::string_view consent) { return command == consent; })) {
+        return true;
+    }
+    for (const std::string_view verb : {"dialog.confirm.", "dialog.alternative.", "dialog.acknowledge.", "dialog.cancel."}) {
+        if (command.starts_with(verb)) {
+            const std::string_view dialog = command.substr(verb.size());
+            return std::ranges::any_of(kConsentDialogs, [dialog](std::string_view consent) { return dialog == consent; });
+        }
+    }
+    return false;
+}
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -914,12 +931,20 @@ void WindowEndpoint::register_commands()
             // the dialogs and the badge by which the person grants or revokes are theirs alone
             if (const std::optional<ControlCaller> caller = ControlServer::calling_client(); caller && caller->client.kind == ControlClientKind::Agent) {
                 std::uint32_t effects = EffectConfigure;
-                if (std::ranges::any_of(kConsentTriggers, [&command](std::string_view consent) { return command == consent; })) {
+                if (consent_trigger(command)) {
                     effects = EffectConsent;
                 } else if (const std::optional<CommandEntry> entry = m_registry.find(command)) {
                     effects = entry->effects;
-                } else if (const std::optional<std::uint32_t> own = m_window.command_effects(command)) {
-                    effects = *own;
+                } else if (const CommandOutcome known = on_window([this, command]() -> CommandOutcome {
+                               // Asked on the window's thread, which owns what the window knows of the service
+                               const std::optional<std::uint32_t> own = m_window.command_effects(command);
+                               if (!own) {
+                                   return JSONValue(nullptr);
+                               }
+                               return JSONValue(static_cast<std::int64_t>(*own));
+                           });
+                           known && known->is_number()) {
+                    effects = static_cast<std::uint32_t>(known->to_integer(EffectConfigure));
                 }
                 if (std::optional<CommandError> refused = agent_refusal(command, effects, caller->grant)) {
                     return std::unexpected(*refused);
@@ -1785,7 +1810,11 @@ void WindowEndpoint::register_commands()
             const std::string surface(params["surface"].to_string());
             const std::string key(params["control"].to_string());
             const JSONValue value = params["value"];
-            return on_window([this, surface, key, value]() -> CommandOutcome {
+            // The person's decisions about what agents may do are never an agent's, also not through a form
+            const std::optional<ControlCaller> caller = ControlServer::calling_client();
+            const bool agent = caller && caller->client.kind == ControlClientKind::Agent;
+            const AgentGrant grant = caller ? caller->grant : AgentGrant{};
+            return on_window([this, surface, key, value, agent, grant]() -> CommandOutcome {
                 if (surface == "steps" || surface == "rail" || surface == "tools" || surface == "dock") {
                     if (!key.starts_with(surface == "steps" ? "step." : surface == "rail" ? "rail."
                                              : surface == "dock"                          ? "dock.tab."
@@ -1822,6 +1851,11 @@ void WindowEndpoint::register_commands()
                 const SettingField* field = form.field(key);
                 if (field == nullptr || field->hidden) {
                     return std::unexpected(CommandError{"unknown_control", std::format("'{}' has no control '{}'", surface, key), "ui.controls.list lists its controls"});
+                }
+                if (agent && field->consent) {
+                    if (std::optional<CommandError> refused = agent_refusal(std::format("{} {}", surface, key), EffectConsent, grant)) {
+                        return std::unexpected(*refused);
+                    }
                 }
                 if (!form.is_visible(key) || !form.is_enabled(key)) {
                     const std::string reason = form.disabled_reason(key);

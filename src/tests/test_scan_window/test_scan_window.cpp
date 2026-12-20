@@ -1270,6 +1270,24 @@ void TestScanWindow::answersOnItsControlEndpoint()
         MNE_VERIFY2(!own && own.error().code == "forbidden", consent);
     }
     MNE_VERIFY(m_window->inspect()["agents_may_act"].to_bool() && !m_window->inspect()["agents_remembered"].to_bool());
+    // So are the recording folder and the stimulation protocols with their limits (D67): neither the service's commands
+    // nor the dialog through the window, nor the fields of the Settings
+    for (const char* consent : {"recording.folder.set", "stimulation.confirm", "stimulation.reject", "dialog.confirm.stimulation", "dialog.cancel.stimulation",
+                                "dialog.alternative.stimulation"}) {
+        const CommandOutcome own = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", consent}}); });
+        MNE_VERIFY2(!own && own.error().code == "forbidden", consent);
+    }
+    m_window->trigger("rail.settings");
+    for (const auto& [key, value] : std::vector<std::pair<std::string, JSONValue>>{{"stim_max_rate", JSONValue(500.0)}, {"stim_max_intensity", JSONValue(50.0)}, {"recording_folder", JSONValue("/")}, {"agents_always", JSONValue(true)}}) {
+        const CommandOutcome set = call_while_pumping(*m_window, [&]() {
+            return (*agent)->call("ui.controls.set", JSONObject{{"surface", "panel:settings"}, {"control", key}, {"value", value}});
+        });
+        MNE_VERIFY2(!set && set.error().code == "forbidden", key.c_str());
+    }
+    MNE_COMPARE(m_window->settings_form().get<double>("stim_max_rate"), 10.0);
+    MNE_VERIFY(call_while_pumping(*m_window, [&]() {
+        return (*agent)->call("ui.controls.set", JSONObject{{"surface", "panel:settings"}, {"control", "theme"}, {"value", "dark"}});
+    })); // the window's own settings stay the agent's to change
     // The operator's Settings remember the grant for every new service, and forget it, without changing this session
     m_window->settings_form().set_value("agents_always", true);
     MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["agents_remembered"].to_bool() && read_remembered_grant(user_settings_file(), "mne_scan"); }, 20s));
