@@ -78,7 +78,8 @@ constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.
                                 "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.inspector.toggle", "ui.sidebar.toggle",
                                 "ui.drop", "ui.controls.list", "ui.controls.set", "ui.wheel", "ui.layout.tabs", "ui.layout.columns", "ui.layout.rows",
                                 "ui.layout.grid", "ui.layout.float", "ui.layout.dock", "ui.layout.move", "ui.layout.next", "ui.layout.previous", "ui.tool.list",
-                                "ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply", "view.zoom_in", "view.zoom_out", "view.zoom_fit"};
+                                "ui.tool.select", "ui.tool.options", "ui.tool.readout", "ui.tool.apply", "view.zoom_in", "view.zoom_out", "view.zoom_fit",
+                                "ui.dock.list", "ui.dock.show", "ui.dock.close", "ui.dock.move", "ui.dock.collapse", "ui.dock.toggle", "ui.dock.resize", "ui.dock.reset"};
 
 /** The cycle through the views: Control-Tab on macOS, where Command-Tab switches applications, Ctrl+Tab elsewhere. */
 #if defined(__APPLE__)
@@ -354,6 +355,17 @@ std::vector<FormSurface> form_surfaces(WorkbenchShell& shell)
             surfaces.push_back(FormSurface{"inspector:" + section.id, section.title, shell.inspector_shown() && section.expanded, section.client->settings_form()});
         }
     }
+    // The application's panels in the dock: files, sources, events, Help, a command's form
+    for (const DockGroup& group : shell.dock().groups()) {
+        for (const std::string& panel : group.panels) {
+            if (panel == "step" || panel == "inspector") {
+                continue;
+            }
+            if (RenderSurfaceClient* client = shell.panel_client(panel)) {
+                surfaces.push_back(FormSurface{"panel:" + panel, shell.panel_title(panel), shell.panel_shown(panel), client->settings_form()});
+            }
+        }
+    }
     // The options of the active tool in the context bar
     if (const ToolDescription* tool = shell.tools().find(shell.tools().active())) {
         if (SettingsForm* options = shell.tools().options(tool->id); options != nullptr && !options->fields().empty()) {
@@ -404,6 +416,8 @@ WindowEndpoint::WindowEndpoint(ApplicationWindow& window, std::string applicatio
     register_commands();
     m_toolsListener = m_window.window_layout().shell().tools().subscribe([this]() { register_tool_commands(); });
     register_tool_commands();
+    m_panelsListener = m_window.window_layout().shell().subscribe_panels([this]() { register_panel_commands(); });
+    register_panel_commands();
 }
 
 //=============================================================================================================
@@ -418,6 +432,8 @@ WindowEndpoint::WindowEndpoint(ApplicationWindow& window, CommandRegistry& regis
     register_commands();
     m_toolsListener = m_window.window_layout().shell().tools().subscribe([this]() { register_tool_commands(); });
     register_tool_commands();
+    m_panelsListener = m_window.window_layout().shell().subscribe_panels([this]() { register_panel_commands(); });
+    register_panel_commands();
 }
 
 //=============================================================================================================
@@ -426,6 +442,7 @@ WindowEndpoint::~WindowEndpoint()
 {
     close();
     m_window.window_layout().shell().tools().unsubscribe(m_toolsListener);
+    m_window.window_layout().shell().unsubscribe_panels(m_panelsListener);
     if (!m_ownRegistry) {
         for (const char* id : kIds) {
             m_registry.remove(id);
@@ -433,6 +450,74 @@ WindowEndpoint::~WindowEndpoint()
         for (const std::string& id : m_toolCommands) {
             m_registry.remove(id);
         }
+        for (const std::string& id : m_panelCommands) {
+            m_registry.remove(id);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void WindowEndpoint::register_panel_commands()
+{
+    // A command per panel of the dock, in View › Panels with Ctrl+1 to Ctrl+9 in the dock's order
+    const WorkbenchShell& shell = m_window.window_layout().shell();
+    std::vector<std::pair<std::string, std::string>> panels;
+    for (const DockGroup& group : shell.dock().groups()) {
+        for (const std::string& panel : group.panels) {
+            const std::string label = panel == "step" ? std::string("Step Panel") : panel == "command" ? std::string()
+                                                                                                       : shell.panel_title(panel);
+            if (!label.empty() && std::ranges::find(panels, panel, &std::pair<std::string, std::string>::first) == panels.end()) {
+                panels.emplace_back(panel, label);
+            }
+        }
+    }
+    std::string signature;
+    for (const auto& [panel, label] : panels) {
+        signature += panel + "|" + label + ";";
+    }
+    if (signature == m_panelSignature) {
+        return;
+    }
+    m_panelSignature = signature;
+    for (const std::string& id : m_panelCommands) {
+        m_registry.remove(id);
+    }
+    m_panelCommands.clear();
+    std::vector<CommandEntry> entries;
+    int number = 1;
+    for (const auto& [panel, label] : panels) {
+        CommandEntry entry{
+            .id = "dock.show." + panel,
+            .label = label,
+            .group = "Panels",
+            .menu_path = "View/Panels/" + label,
+            .description = std::format("Shows the panel {} in the dock at the right, in front of its group; the same as ui.dock.show.", label),
+            .kind = CommandKind::Instant,
+            .params = object_schema(JSONObject()),
+            .result = result_schema("{\"panel\", \"shown\"}"),
+            .ui_hints = JSONObject{{"palette", true}},
+            .effects = EffectConfigure,
+            .examples = {JSONObject()},
+            .source = "application",
+            .handler = [this, id = panel](const JSONObject&) -> CommandOutcome {
+                return on_window([this, id]() -> CommandOutcome {
+                    WorkbenchShell& dock = m_window.window_layout().shell();
+                    if (!dock.show_panel(id)) {
+                        return std::unexpected(CommandError{"no_panel", std::format("'{}' has nothing to show now", id), "ui.dock.list lists the panels there now"});
+                    }
+                    return JSONValue(JSONObject{{"panel", id}, {"shown", dock.panel_shown(id)}});
+                });
+            },
+        };
+        if (number <= 9) {
+            entry.default_shortcut = std::format("Ctrl+{}", number++);
+        }
+        entries.push_back(std::move(entry));
+        m_panelCommands.push_back("dock.show." + panel);
+    }
+    if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
+        std::fputs(std::format("{}: the panels' commands clash with the registry: {}\n", m_application, added.error().message).c_str(), stderr);
     }
 }
 
@@ -468,6 +553,7 @@ void WindowEndpoint::register_tool_commands()
             .result = result_schema("{\"active\"}"),
             .ui_hints = JSONObject{{"palette", true}},
             .effects = EffectConfigure,
+            .examples = {JSONObject()},
             .source = "application",
             .handler = [this, id = tool.id](const JSONObject&) -> CommandOutcome {
                 return on_window([this, id]() -> CommandOutcome {
@@ -1162,7 +1248,7 @@ void WindowEndpoint::register_commands()
         .group = "Layout",
         .menu_path = "View/Inspector",
         .default_shortcut = std::string(WorkbenchShell::inspector_shortcut),
-        .description = "Closes the inspector at the right or opens it again, as its toggle in the title bar does; with \"shown\" sets it. Closed, it stays "
+        .description = "Closes the inspector in the dock at the right or opens it again, as its shortcut does; with \"shown\" sets it. Closed, it stays "
                        "closed in every step and mode until opened again, also when something is picked; kept in the person's settings. Undoable.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"shown", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown; left out to toggle."}}}}),
@@ -1186,12 +1272,12 @@ void WindowEndpoint::register_commands()
     });
     entries.push_back(CommandEntry{
         .id = "ui.sidebar.toggle",
-        .label = "Toggle side panel",
+        .label = "Toggle step panel",
         .group = "Layout",
-        .menu_path = "View/Side Panel",
+        .menu_path = "View/Step Panel",
         .default_shortcut = std::string(WorkbenchShell::side_panel_shortcut),
-        .description = "Collapses the side panel at the left or opens it again, as its toggle in the title bar or a click on its active rail entry does; with "
-                       "\"shown\" sets it. The step keeps it so. Undoable.",
+        .description = "Hides the panel of the step in the dock at the right or shows it again, as a click on the current step does; with \"shown\" sets "
+                       "it. The step keeps it so. Undoable.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"shown", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown; left out to toggle."}}}}),
         .result = result_schema("{\"shown\", \"title\"}"),
@@ -1206,10 +1292,232 @@ void WindowEndpoint::register_commands()
                 WindowLayout& layout = m_window.window_layout();
                 WorkbenchShell& shell = layout.shell();
                 if (!layout.set_side_panel_shown(toggle ? shell.side_collapsed() : wanted)) {
-                    return std::unexpected(CommandError{"no_side_panel", "the step shows no side panel",
-                                                        "a rail entry opens one (ui.invoke \"rail.<id>\"); ui.tiles.list reports the side panel"});
+                    return std::unexpected(CommandError{"no_side_panel", "the step has no panel",
+                                                        "the steps with settings have one (ui.controls.list: steps); ui.dock.list lists the panels"});
                 }
                 return JSONValue(JSONObject{{"shown", shell.side_panel_shown()}, {"title", shell.side_panel_title()}});
+            });
+        },
+    });
+    // The dock at the right: every panel as a tab of a group, the groups stacked; arranged as the person drags them
+    const auto dock_json = [this]() {
+        const WorkbenchShell& shell = m_window.window_layout().shell();
+        JSONArray groups;
+        int index = 0;
+        const std::vector<std::string> there = shell.dock_panels();
+        for (const DockGroup& group : shell.dock().groups()) {
+            JSONArray panels;
+            for (const std::string& panel : group.panels) {
+                const std::string title = shell.panel_title(panel);
+                if (title.empty()) {
+                    continue;
+                }
+                panels.append(JSONObject{{"id", panel}, {"title", title}, {"available", std::ranges::find(there, panel) != there.end()}, {"shown", shell.panel_shown(panel)}});
+            }
+            groups.append(JSONObject{{"index", index++}, {"panels", panels}, {"active", group.active}, {"collapsed", group.collapsed}, {"weight", group.weight}});
+        }
+        JSONArray shown;
+        for (const std::string& panel : shell.dock_panels()) {
+            if (shell.panel_shown(panel)) {
+                shown.append(panel);
+            }
+        }
+        return JSONValue(JSONObject{{"groups", groups}, {"width", shell.dock().width()}, {"collapsed", shell.dock().strip()}, {"shown", shown}});
+    };
+    const auto panel_param = JSONObject{{"type", "string"}, {"description", "A panel: \"step\", \"inspector\" or one of the application's (ui.dock.list)."}};
+    const auto group_param = JSONObject{{"type", "integer"}, {"minimum", 0}, {"description", "A group, from the top (ui.dock.list)."}};
+    const auto unknown_panel = [this](const std::string& panel) -> std::optional<CommandError> {
+        if (m_window.window_layout().shell().panel_title(panel).empty()) {
+            return CommandError{"unknown_panel", std::format("the window has no panel '{}'", panel), "ui.dock.list lists the panels"};
+        }
+        return std::nullopt;
+    };
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.list",
+        .label = "List the panels",
+        .group = "Layout",
+        .description = "The dock at the right: its groups from the top, each with its panels in tab order (whether each is there now, e.g. the step's only "
+                       "with a panel, and shown), the panel in front, whether it is collapsed and its share of the height; the dock's width and whether it is "
+                       "collapsed to the strip of the panels' icons.",
+        .kind = CommandKind::Status,
+        .params = object_schema(JSONObject()),
+        .result = result_schema("{\"groups\", \"width\", \"collapsed\", \"shown\"}"),
+        .effects = EffectObserve,
+        .examples = {JSONObject()},
+        .handler = [this, dock_json](const JSONObject&) -> CommandOutcome { return on_window([dock_json]() -> CommandOutcome { return dock_json(); }); },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.show",
+        .label = "Show a panel",
+        .group = "Layout",
+        .description = "Shows a panel as a click on its tab does: in front of its group, the group open, the dock open; the step's panel and the inspector "
+                       "open if they were closed.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject{{"panel", panel_param}}, {"panel"}),
+        .result = result_schema("ui.dock.list"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"panel", "inspector"}}},
+        .handler = [this, dock_json, unknown_panel](const JSONObject& params) -> CommandOutcome {
+            const std::string panel = params["panel"].to_std_string();
+            return on_window([this, panel, dock_json, unknown_panel]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = unknown_panel(panel)) {
+                    return std::unexpected(*error);
+                }
+                if (!m_window.window_layout().shell().show_panel(panel)) {
+                    return std::unexpected(CommandError{"no_panel", std::format("'{}' has nothing to show now", panel), "the step's panel comes with a step that has settings"});
+                }
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.close",
+        .label = "Close a panel",
+        .group = "Layout",
+        .description = "Closes a panel as its tab's close button does; the step's panel and the inspector hide until shown again (ui.dock.show), the "
+                       "panels of the rail stay in the dock.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject{{"panel", panel_param}}, {"panel"}),
+        .result = result_schema("ui.dock.list"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"panel", "inspector"}}},
+        .handler = [this, dock_json, unknown_panel](const JSONObject& params) -> CommandOutcome {
+            const std::string panel = params["panel"].to_std_string();
+            return on_window([this, panel, dock_json, unknown_panel]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = unknown_panel(panel)) {
+                    return std::unexpected(*error);
+                }
+                (void)m_window.trigger("dock.close." + panel);
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.move",
+        .label = "Move a panel",
+        .group = "Layout",
+        .description = "Moves a panel as dragging its tab does: into a group at a tab position (\"index\", -1 for the last), or into a group of its own "
+                       "above the group (\"own_group\"; the number of groups for the bottom). Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"panel", panel_param},
+                                           {"group", group_param},
+                                           {"index", JSONObject{{"type", "integer"}, {"minimum", -1}, {"default", -1}}},
+                                           {"own_group", JSONObject{{"type", "boolean"}, {"default", false}}}},
+                                {"panel", "group"}),
+        .result = result_schema("ui.dock.list"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"panel", "inspector"}, {"group", 0}}, JSONObject{{"panel", "step"}, {"group", 2}, {"own_group", true}}},
+        .handler = [this, dock_json, unknown_panel](const JSONObject& params) -> CommandOutcome {
+            const std::string panel = params["panel"].to_std_string();
+            const int group = params["group"].to_int(0);
+            const int index = params["index"].to_int(-1);
+            const bool own = params["own_group"].to_bool(false);
+            return on_window([this, panel, group, index, own, dock_json, unknown_panel]() -> CommandOutcome {
+                if (const std::optional<CommandError> error = unknown_panel(panel)) {
+                    return std::unexpected(*error);
+                }
+                m_window.window_layout().shell().arrange_dock([&](PanelDock& dock) { return dock.move(panel, group, index, own); });
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.collapse",
+        .label = "Collapse a group of panels",
+        .group = "Layout",
+        .description = "Collapses a group of the dock to its tabs or opens it, as its button does; left out, \"collapsed\" toggles it. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"group", group_param}, {"collapsed", JSONObject{{"type", "boolean"}, {"description", "Left out to toggle."}}}}, {"group"}),
+        .result = result_schema("ui.dock.list"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"group", 1}, {"collapsed", true}}},
+        .handler = [this, dock_json](const JSONObject& params) -> CommandOutcome {
+            const int group = params["group"].to_int(-1);
+            const bool toggle = !params["collapsed"].is_bool();
+            const bool wanted = params["collapsed"].to_bool(false);
+            return on_window([this, group, toggle, wanted, dock_json]() -> CommandOutcome {
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                if (group < 0 || group >= static_cast<int>(shell.dock().groups().size())) {
+                    return std::unexpected(CommandError{"unknown_group", std::format("the dock has no group {}", group), "ui.dock.list lists its groups"});
+                }
+                const bool collapsed = toggle ? !shell.dock().groups()[static_cast<std::size_t>(group)].collapsed : wanted;
+                shell.arrange_dock([group, collapsed](PanelDock& dock) { return dock.set_collapsed(group, collapsed); });
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.toggle",
+        .label = "Collapse Panels",
+        .group = "Layout",
+        .menu_path = "View/Collapse Panels",
+        .default_shortcut = std::string(WorkbenchShell::dock_shortcut),
+        .description = "Collapses the dock to the strip of its panels' icons, which leaves the views the room, or opens it again, as the toggle in the "
+                       "title bar does; with \"collapsed\" sets it. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"collapsed", JSONObject{{"type", "boolean"}, {"description", "Left out to toggle."}}}}),
+        .result = result_schema("ui.dock.list"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .examples = {JSONObject(), JSONObject{{"collapsed", false}}},
+        .handler = [this, dock_json](const JSONObject& params) -> CommandOutcome {
+            const bool toggle = !params["collapsed"].is_bool();
+            const bool wanted = params["collapsed"].to_bool(false);
+            return on_window([this, toggle, wanted, dock_json]() -> CommandOutcome {
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                const bool strip = toggle ? !shell.dock().strip() : wanted;
+                shell.arrange_dock([strip](PanelDock& dock) { return dock.set_strip(strip); });
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.resize",
+        .label = "Resize the panels",
+        .group = "Layout",
+        .description = "Sets the width of the open dock (240 to 640) and the share of the height of a group, as dragging their edges does. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"width", JSONObject{{"type", "number"}, {"minimum", PanelDock::minimum_width}, {"maximum", PanelDock::maximum_width}}},
+                                           {"group", group_param},
+                                           {"weight", JSONObject{{"type", "number"}, {"minimum", 0.1}, {"maximum", 10.0}, {"description", "The group's share against the others' (1 each at first)."}}}}),
+        .result = result_schema("ui.dock.list"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"width", 360.0}}, JSONObject{{"group", 0}, {"weight", 2.0}}},
+        .handler = [this, dock_json](const JSONObject& params) -> CommandOutcome {
+            const double width = params["width"].to_double(0.0);
+            const int group = params["group"].to_int(-1);
+            const double weight = params["weight"].to_double(0.0);
+            return on_window([this, width, group, weight, dock_json]() -> CommandOutcome {
+                WorkbenchShell& shell = m_window.window_layout().shell();
+                if (weight > 0.0 && (group < 0 || group >= static_cast<int>(shell.dock().groups().size()))) {
+                    return std::unexpected(CommandError{"unknown_group", std::format("the dock has no group {}", group), "ui.dock.list lists its groups"});
+                }
+                shell.arrange_dock([&](PanelDock& dock) {
+                    bool changed = width > 0.0 && dock.set_width(width);
+                    changed = (weight > 0.0 && dock.set_weight(group, weight)) || changed;
+                    return changed;
+                });
+                return dock_json();
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.dock.reset",
+        .label = "Reset Panels",
+        .group = "Layout",
+        .menu_path = "Window/Arrange/Reset Panels",
+        .description = "Arranges the dock as the window first does: the step's panel with the application's panels above the inspector, open at its "
+                       "first width. Undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject()),
+        .result = result_schema("ui.dock.list"),
+        .ui_hints = JSONObject{{"palette", true}},
+        .effects = EffectConfigure,
+        .examples = {JSONObject()},
+        .handler = [this, dock_json](const JSONObject&) -> CommandOutcome {
+            return on_window([this, dock_json]() -> CommandOutcome {
+                (void)m_window.trigger("dock.reset");
+                return dock_json();
             });
         },
     });
@@ -1268,9 +1576,12 @@ void WindowEndpoint::register_commands()
                 for (const WorkflowStep& step : shell.steps()) {
                     steps.append(JSONObject{{"key", "step." + step.id}, {"kind", "navigation"}, {"label", step.label}, {"enabled", step.state != WorkflowStep::State::Blocked}, {"visible", true}, {"value", step.state == WorkflowStep::State::Current}});
                 }
+                // The rail shows the tools and at its foot Help and the like; the panels of its other entries are tabs of the dock
                 JSONArray rail;
                 for (const RailEntry& entry : shell.rail_entries()) {
-                    rail.append(JSONObject{{"key", "rail." + entry.id}, {"kind", "navigation"}, {"label", entry.label}, {"enabled", true}, {"visible", true}, {"value", entry.id == shell.rail_active()}});
+                    if (entry.bottom) {
+                        rail.append(JSONObject{{"key", "rail." + entry.id}, {"kind", "navigation"}, {"label", entry.label}, {"enabled", true}, {"visible", true}, {"value", shell.panel_shown(entry.id)}});
+                    }
                 }
                 // The tool palette: each tool, active or not; one that does not work in the focused view says why
                 JSONArray tools;
@@ -1283,9 +1594,15 @@ void WindowEndpoint::register_commands()
                     }
                     tools.append(control);
                 }
+                // The tabs of the dock: every panel there now, shown or behind another tab
+                JSONArray dock;
+                for (const std::string& panel : shell.dock_panels()) {
+                    dock.append(JSONObject{{"key", "dock.tab." + panel}, {"kind", "navigation"}, {"label", shell.panel_title(panel)}, {"enabled", true}, {"visible", true}, {"value", shell.panel_shown(panel)}});
+                }
                 for (const auto& [surfaceId, heading, listed] : {std::tuple<const char*, const char*, const JSONArray&>{"steps", "Workflow steps", steps},
                                                                  std::tuple<const char*, const char*, const JSONArray&>{"rail", "Rail", rail},
-                                                                 std::tuple<const char*, const char*, const JSONArray&>{"tools", "Tools", tools}}) {
+                                                                 std::tuple<const char*, const char*, const JSONArray&>{"tools", "Tools", tools},
+                                                                 std::tuple<const char*, const char*, const JSONArray&>{"dock", "Panels", dock}}) {
                     if (!listed.empty() && (only.empty() || only == surfaceId)) {
                         surfaces.append(JSONObject{{"id", surfaceId}, {"kind", "navigation"}, {"title", heading}, {"shown", true}, {"controls", listed}});
                     }
@@ -1335,8 +1652,9 @@ void WindowEndpoint::register_commands()
             const std::string key(params["control"].to_string());
             const JSONValue value = params["value"];
             return on_window([this, surface, key, value]() -> CommandOutcome {
-                if (surface == "steps" || surface == "rail" || surface == "tools") {
+                if (surface == "steps" || surface == "rail" || surface == "tools" || surface == "dock") {
                     if (!key.starts_with(surface == "steps" ? "step." : surface == "rail" ? "rail."
+                                             : surface == "dock"                          ? "dock.tab."
                                                                                           : "tool.")) {
                         return std::unexpected(CommandError{"unknown_control", std::format("'{}' has no control '{}'", surface, key), "ui.controls.list lists its controls"});
                     }

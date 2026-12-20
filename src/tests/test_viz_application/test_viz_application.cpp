@@ -847,7 +847,9 @@ void test_frame(const std::filesystem::path& dir)
     const std::vector<PaletteEntry> palette = frame.palette_entries();
     CHECK(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "example.add"; }));
     CHECK(std::ranges::none_of(palette, [](const PaletteEntry& e) {
-        return (e.id.starts_with("ui.") && !e.id.starts_with("ui.layout.") && e.id != "ui.sidebar.toggle" && e.id != "ui.inspector.toggle") || e.id == "example.count";
+        return (e.id.starts_with("ui.") && !e.id.starts_with("ui.layout.") && e.id != "ui.sidebar.toggle" && e.id != "ui.inspector.toggle" && e.id != "ui.dock.toggle" &&
+                e.id != "ui.dock.reset") ||
+            e.id == "example.count";
     }));
     // The panel toggles carry their shortcuts into the palette and the View menu
     const auto toggle = std::ranges::find(palette, std::string("ui.inspector.toggle"), &PaletteEntry::id);
@@ -910,7 +912,7 @@ void test_frame(const std::filesystem::path& dir)
     frame.update(steady_now_ms());
     CHECK(counter.count == 42 && frame.command_form() == nullptr);
     frame.trigger("example.set");
-    frame.trigger("side.close");
+    frame.trigger("dock.close.command");
     CHECK(frame.command_form() == nullptr);
     // app.save without a file asks for one: by the host's file dialog, else in the form
     frame.trigger("app.save");
@@ -1268,24 +1270,23 @@ void test_window_layout(const std::filesystem::path& dir)
         frame.shell().set_inspector("Pick", {section}, true);
         CHECK(!frame.shell().inspector_shown() && application.history().undo_label() == "Inspector hidden");
 
-        // The side panel collapses by its rail entry and ui.sidebar.toggle, per step
+        // The step's panel collapses by the close button of its tab and ui.sidebar.toggle, per step
         TileWorkspace panel;
-        frame.shell().set_rail({RailEntry{"step", Icon::Sliders, "Step", 0, false}}, "step");
         frame.shell().set_side_panel("Step one", &panel, false);
-        frame.trigger("rail.step");
-        CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the side panel");
+        frame.trigger("dock.close.step");
+        CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the step panel");
         const CommandOutcome toggled = application.run("ui.sidebar.toggle");
         CHECK(toggled && (*toggled)["shown"].to_bool() && (*toggled)["title"].to_string() == "Step one");
-        // its toggle in the title bar, undoably
+        // its toggle, undoably
         frame.trigger("panel.side_panel");
-        CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the side panel");
+        CHECK(frame.shell().side_collapsed() && application.history().undo_label() == "Collapse the step panel");
         CHECK(application.run("edit.undo").has_value() && !frame.shell().side_collapsed());
         CHECK(application.run("ui.sidebar.toggle", JSONObject{{"shown", false}}).has_value() && frame.shell().side_collapsed());
         // Collapsed, it comes back by its toggle, its shortcut and its View menu entry, which is checked while it is open
         const auto side_checked = [&frame]() {
             const std::vector<MenuItemDescription> menus = frame.menus();
             const MenuItemDescription* item = find_item(menus, "ui.sidebar.toggle");
-            CHECK(item != nullptr && item->checkable && item->enabled && item->label == "Side Panel" && item->shortcut == "Ctrl+Alt+S");
+            CHECK(item != nullptr && item->checkable && item->enabled && item->label == "Step Panel" && item->shortcut == "Ctrl+Alt+S");
             return item != nullptr && item->checked;
         };
         for (int way = 0; way < 3; ++way) {
@@ -2052,6 +2053,9 @@ void test_ui_controls(const std::filesystem::path& dir)
     // Steps and the rail are commands of the window; tiles are used as a click does
     CHECK(set("steps", "rail.settings").error().code == "unknown_control");
     CHECK(set("steps", "step.first").has_value() && set("rail", "rail.settings").has_value());
+    // The rail's panel came in front of the step's in the dock; the step panel's toggle brings it back
+    frame.trigger("panel.side_panel");
+    CHECK(!frame.shell().side_collapsed() && frame.shell().panel_shown("step"));
     CHECK(set("tile:a", "tile:a:kind", 1).has_value() && frame.workspace().tile("a")->view_kind == 1);
     CHECK(set("tile:a", "qc:a:grid").has_value() && set("tile:a", "qc:a:scale", "dec").has_value() && set("tile:a", "qc:a:order", 0).has_value());
     CHECK(used.size() == 3 && used[0].starts_with("a:grid:") && used[1].starts_with("a:scale:") && used[2] == std::format("a:order:{}:0", static_cast<int>(QuickControlAction::Select)));
@@ -2512,7 +2516,7 @@ void test_compute_started(const std::filesystem::path& dir)
         frame.command_form()->trigger("__run");
     }
     CHECK(pump_until([&]() { return computing.load(); }));
-    frame.trigger("side.close");
+    frame.trigger("dock.close.command");
     CHECK(frame.command_form() == nullptr);
     release.store(true);
     CHECK(pump_until([&]() { return counter.count == 7; }));

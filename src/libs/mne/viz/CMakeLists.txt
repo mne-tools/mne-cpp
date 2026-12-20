@@ -135,9 +135,11 @@ set(SOURCES
   workbench/tile_workspace.cpp
   workbench/command_palette.cpp
   workbench/workbench_shell.cpp
+  workbench/workbench_shell_dock.cpp
   workbench/window_layout.cpp
   workbench/tray_icon.cpp
   workbench/workbench_host.cpp
+  workbench/panel_dock.cpp
   workbench/tool_registry.cpp
 )
 
@@ -281,6 +283,7 @@ set(HEADERS
   workbench/window_layout.h
   workbench/tray_icon.h
   workbench/workbench_host.h
+  workbench/panel_dock.h
   workbench/tool_registry.h
   viz.h
   viz_global.h

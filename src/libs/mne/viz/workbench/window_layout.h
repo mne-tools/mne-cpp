@@ -388,6 +388,7 @@ private:
     void note(const std::string& label, const std::string& step, const Memory& before);
     void note_layout(const std::string& label, const TileLayout& before);
     void note_inspector(InspectorMode before, bool closedBefore);
+    std::string m_dockState; // The dock as last remembered, compact JSON
     void take_inspector();
 
     WorkbenchShell& m_shell;

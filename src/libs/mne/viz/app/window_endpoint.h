@@ -181,6 +181,7 @@ public:
 private:
     void register_commands();
     void register_tool_commands();
+    void register_panel_commands();
 
     ApplicationWindow& m_window;
     std::unique_ptr<CommandRegistry> m_ownRegistry;
@@ -189,9 +190,12 @@ private:
     std::thread::id m_windowThread;
     std::unique_ptr<ControlServer> m_server;
     std::unique_ptr<ApplicationInstance> m_instance;
-    int m_toolsListener = 0;                 /**< On the window's tools, which tool.* commands follow. */
-    std::vector<std::string> m_toolCommands; /**< The tool.\<id\> commands registered. */
-    std::string m_toolSignature;             /**< The tools they were registered for. */
+    int m_toolsListener = 0;                  /**< On the window's tools, which tool.* commands follow. */
+    std::vector<std::string> m_toolCommands;  /**< The tool.\<id\> commands registered. */
+    std::string m_toolSignature;              /**< The tools they were registered for. */
+    int m_panelsListener = 0;                 /**< On the window's dock, which dock.show.* commands follow. */
+    std::vector<std::string> m_panelCommands; /**< The dock.show.\<id\> commands registered. */
+    std::string m_panelSignature;             /**< The panels they were registered for. */
 };
 
 } // namespace mne::viz

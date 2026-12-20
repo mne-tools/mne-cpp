@@ -102,6 +102,7 @@ WindowLayout::WindowLayout(WorkbenchShell& shell, std::filesystem::path file)
 , m_alive(std::make_shared<bool>(true))
 {
     load();
+    m_dockState = JSONDocument(m_shell.dock().to_json()).to_json(JSONDocument::Compact);
     if (m_inspectorClosed) {
         m_shell.set_inspector_shown(false);
     }
@@ -693,7 +694,7 @@ bool WindowLayout::set_side_panel_shown(bool shown)
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
     m_shell.set_side_collapsed(!shown);
     remember_side_panel();
-    note(shown ? "Open the side panel" : "Collapse the side panel", m_step, before);
+    note(shown ? "Open the step panel" : "Collapse the step panel", m_step, before);
     return true;
 }
 
@@ -916,9 +917,29 @@ bool WindowLayout::handle_command(const std::string& command)
     if (command == "arrange.side_panel" || command == "side.close" || command.starts_with("rail.")) {
         remember_side_panel();
         if (!command.starts_with("rail.")) {
-            note(m_shell.side_collapsed() ? "Collapse the side panel" : "Open the side panel", m_step, before);
+            note(m_shell.side_collapsed() ? "Collapse the step panel" : "Open the step panel", m_step, before);
         }
         return command.starts_with("arrange.");
+    }
+    if (command == "dock.arranged" || command == "dock.shown") {
+        // The dock is the application's, in every step: remembered, and an arrangement undone as the person made it
+        const JSONObject after = m_shell.dock().to_json();
+        const std::string text = JSONDocument(after).to_json(JSONDocument::Compact);
+        if (command == "dock.arranged" && m_undo && !m_dockState.empty() && text != m_dockState) {
+            const std::weak_ptr<bool> alive = m_alive;
+            const auto restore = [this, alive](const std::string& state) {
+                if (alive.expired()) {
+                    return;
+                }
+                m_shell.set_dock_arrangement(JSONDocument::from_json(state).object());
+                m_dockState = state;
+                save();
+            };
+            m_undo("Arrange the panels", [restore, before = m_dockState]() { restore(before); }, [restore, text]() { restore(text); });
+        }
+        m_dockState = text;
+        save();
+        return true;
     }
     if (command == "arrange.inspector" || command.starts_with("arrange.inspector_mode.") || command == "inspector.close") {
         take_inspector();
@@ -945,6 +966,9 @@ void WindowLayout::load()
     }
     m_mode = inspector_mode_from_name(document["inspector"].to_string()).value_or(InspectorMode::Automatic);
     m_inspectorClosed = document["inspector_closed"].to_bool(false);
+    if (document["dock"].is_object()) {
+        m_shell.set_dock_arrangement(document["dock"].to_object());
+    }
     for (const auto& member : document["steps"].to_object(JSONObject())) {
         Memory memory;
         if (member.value()["layout"].is_object()) {
@@ -990,7 +1014,7 @@ void WindowLayout::save() const
         }
         steps.insert(step, std::move(entry));
     }
-    JSONObject document{{"schema", std::string(kSchema)}, {"inspector", std::string(inspector_mode_name(m_mode))}, {"steps", std::move(steps)}};
+    JSONObject document{{"schema", std::string(kSchema)}, {"inspector", std::string(inspector_mode_name(m_mode))}, {"steps", std::move(steps)}, {"dock", m_shell.dock().to_json()}};
     if (m_inspectorClosed) {
         document.insert("inspector_closed", true);
     }

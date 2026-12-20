@@ -63,9 +63,9 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& frame_menu_
     static const std::vector<std::pair<std::string, std::vector<std::string>>> kLayouts{
         {"File", {"*", "-", "app.open", "app.save", "-", "app.quit"}},
         {"Edit", {"edit.undo", "edit.redo", "-", "*"}},
-        {"View", {"*", "-", "view.zoom_in", "view.zoom_out", "view.zoom_fit", "-", "Tools", "-", "ui.sidebar.toggle", "ui.inspector.toggle", "Tiles", "-", "view.palette", "view.theme"}},
+        {"View", {"*", "-", "view.zoom_in", "view.zoom_out", "view.zoom_fit", "-", "Tools", "-", "Panels", "ui.sidebar.toggle", "ui.inspector.toggle", "ui.dock.toggle", "Tiles", "-", "view.palette", "view.theme"}},
         {"Window", {"ui.layout.next", "ui.layout.previous", "-", "Arrange", "-", "*", "-", "ui.layout.reset"}},
-        {"Window/Arrange", {"ui.layout.tabs", "-", "ui.layout.columns", "ui.layout.rows", "ui.layout.grid", "-", "ui.layout.float", "ui.layout.dock"}},
+        {"Window/Arrange", {"ui.layout.tabs", "-", "ui.layout.columns", "ui.layout.rows", "ui.layout.grid", "-", "ui.layout.float", "ui.layout.dock", "-", "ui.dock.reset"}},
         {"Help", {"*", "-", "app.update.check", "Agents", "-", "app.about"}},
     };
     return kLayouts;
@@ -248,6 +248,8 @@ ApplicationFrame::~ApplicationFrame()
     m_application.registry().unsubscribe(m_registryListener);
     m_endpoint.reset();
     m_shell.set_side_panel({}, nullptr, false);
+    // The dock lets go of its panels before their views go, also of the command's form
+    m_shell.clear_panels();
     m_formView.reset();
     m_form.reset();
     m_root.reset();
@@ -632,6 +634,8 @@ void ApplicationFrame::update(std::int64_t now_ms)
         m_host.menus_changed();
     }
     update_agent_badge();
+    // The panels of the dock in front without content yet, also before the first frame
+    m_shell.request_panels();
     // Without a window no host ticks the chrome: panels slide in all the same, so ui.screenshot shows them at rest
     if (m_options.host == "headless") {
         m_root->tick(now_ms);
@@ -693,13 +697,12 @@ void ApplicationFrame::on_command(const std::string& command)
         on_command("app.revoke_agents");
         return;
     }
-    if (command == "side.close" && m_form) {
-        // The form of a command goes; the next panel opens as usual
+    if (command == "dock.close.command") {
+        // The form of a command closed with its tab
         close_form();
-        m_shell.set_side_collapsed(false);
         return;
     }
-    if (m_windowLayout.handle_command(command) || command == "side.close" || command == "inspector.close") {
+    if (m_windowLayout.handle_command(command) || command.starts_with("dock.") || command == "inspector.close") {
         return;
     }
     if (m_commandsChanged->load()) {
@@ -717,7 +720,7 @@ void ApplicationFrame::on_command(const std::string& command)
     }
     if (command == "app.about" && std::ranges::any_of(m_shell.rail_entries(), [](const RailEntry& rail) { return rail.id == "help"; })) {
         // The application's Help panel says what it is, its version and licence; shown, it stays
-        if (m_shell.rail_active() != "help" || !m_shell.side_panel_shown()) {
+        if (!m_shell.panel_shown("help")) {
             m_shell.trigger("rail.help");
         }
         return;
@@ -925,7 +928,9 @@ void ApplicationFrame::ask_arguments(const RegistryCommand& command)
     });
     m_formView = std::make_unique<FormView>(*m_form, form_theme(m_theme));
     m_formView->set_text_metrics(m_metrics.get());
-    m_shell.set_side_panel(run.label, m_formView.get());
+    // A panel of its own in the dock, beside the step's: closed with its tab, its Cancel or when it ran
+    m_shell.set_panel("command", run.label, m_formView.get(), Icon::Command);
+    m_shell.show_panel("command");
 }
 
 //=============================================================================================================
@@ -935,7 +940,7 @@ void ApplicationFrame::close_form()
     if (!m_form) {
         return;
     }
-    m_shell.set_side_panel({}, nullptr, false);
+    m_shell.remove_panel("command");
     m_formView.reset();
     m_form.reset();
     m_formCommand.clear();

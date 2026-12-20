@@ -23,6 +23,7 @@
 #include "command_palette.h"
 #include "hit_regions.h"
 #include "icons.h"
+#include "panel_dock.h"
 #include "popup_menu.h"
 #include "surface_compositor.h"
 #include "tile_workspace.h"
@@ -418,21 +419,29 @@ struct WelcomeContent
  * @brief The application chrome of the workbench around a TileWorkspace, drawn entirely by mne_viz.
  *
  * Top bar (brand, session identity, workflow stepper, the layout button, command search, health chips, the Record
- * control), icon rail with a side panel, the workspace or a welcome screen, an inspector with collapsible sections,
- * an event strip with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command
- * palette. Every user action is reported as a command id through Callbacks::command (also those of palette entries
- * and shortcuts), so the same actions are available to menus, scripts and agents. Side panel, inspector sections and
- * tiles are child render-surface clients composed into one frame.
+ * control), a context bar with the options of the active tool, the tool palette at the left (the rail: tools, and at
+ * its foot Help and the like), the workspace or a welcome screen, the dock of panels at the right, an event strip
+ * with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user
+ * action is reported as a command id through Callbacks::command (also those of palette entries and shortcuts), so
+ * the same actions are available to menus, scripts and agents. The panels, inspector sections and tiles are child
+ * render-surface clients composed into one frame.
  *
- * Window management: both side panels stay anchored, the side panel of the step at the left and the inspector at the
- * right; only tiles can be undocked. Closing a panel (its close button) collapses it, and a toggle of the top bar
- * brings it back in one click: "panel.side_panel" (PanelLeft, side_panel_shortcut) and "panel.inspector"
- * (PanelRight, inspector_shortcut), highlighted while their panel is shown. The toggles and their shortcuts are
- * reported as "arrange.side_panel" and "arrange.inspector", as the rows of the layout popover, so the owner of the
- * layout (WindowLayout) keeps one vocabulary. A click on the active rail entry collapses the side panel and another
- * click opens it again (reported as "arrange.side_panel"); the close button of the side panel ("side.close")
- * collapses it too. The layout button ("arrange.open") opens a popover with every tile of the workspace and both
- * side panels, each with a show/hide toggle ("arrange.tile.<id>", "arrange.side_panel", "arrange.inspector"), the
+ * The dock (PanelDock) holds every panel of the window, as in Photoshop: the panel of the current step ("step"), the
+ * inspector ("inspector"), the panels of the rail's entries above its foot and those the application adds with
+ * set_panel(). Panels are tabs of groups stacked one above the other; by default the step's group lies above the
+ * inspector's, so the inspector stays in sight while a step's form is edited. A tab shows its panel ("dock.tab.<id>")
+ * and closes it ("dock.close.<id>": the step's panel collapses until its step is chosen again, the inspector closes,
+ * a panel of the application goes; the rail's panels stay); dragged, it goes behind another tab, into another group
+ * or into a group of its own above or below one. A group collapses to its header ("dock.group.<n>"), the edge
+ * between two groups shares their height, the dock's left edge its width, and the whole dock collapses to a strip of
+ * the panels' icons ("panel.dock", dock_shortcut). Choosing a step shows its panel; choosing the current step again
+ * collapses it. Moves of the dock are reported as "dock.arranged", tabs shown as "dock.shown", so that the owner of
+ * the layout (WindowLayout) remembers the dock and undoes its moves; "dock.reset" arranges it as at first.
+ *
+ * The step's panel and the inspector are also toggled by "panel.side_panel" (side_panel_shortcut) and
+ * "panel.inspector" (inspector_shortcut), reported as "arrange.side_panel" and "arrange.inspector", as the rows of
+ * the layout popover. The layout button ("arrange.open") opens a popover with every tile of the workspace and both
+ * panels, each with a show/hide toggle ("arrange.tile.<id>", "arrange.side_panel", "arrange.inspector"), the
  * inspector mode ("arrange.inspector_mode.<name>", InspectorMode) and "arrange.reset", which the shell reports for
  * the owner of the step layouts (WindowLayout) to reset. The shell carries out the others itself and reports them
  * afterwards.
@@ -440,14 +449,15 @@ struct WelcomeContent
  * When the inspector is shown: never while the person keeps it closed (inspector_closed()); else in
  * InspectorMode::Automatic while the application asks for it (set_inspector() with open) or the person opened it,
  * in InspectorMode::Always while it has sections or is asked for, in InspectorMode::Hidden never. The person closes it
- * with its close button ("inspector.close"), its toggle, inspector_shortcut, the Inspector row of the layout popover
- * or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until the person
- * opens it again (the toggle, the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the
+ * with its tab ("dock.close.inspector", or "inspector.close"), inspector_shortcut, the Inspector row of the layout
+ * popover or set_inspector_shown(false); it then stays closed in every mode, whatever the application asks, until
+ * the person opens it again (the shortcut, the Inspector row, set_inspector_shown(true)) or picks a mode in the
  * layout popover. Opening shows it at once; opened from InspectorMode::Hidden it changes to InspectorMode::Automatic.
- * While it is closed, the application putting new content into it (a title or sections other than before) marks its
- * toggle with a dot (inspector_has_unseen_content()) until it is opened.
+ * While it is closed, the application putting new content into it (a title or sections other than before) marks the
+ * dock's toggle with a dot (inspector_has_unseen_content()) until it is opened.
  *
- * Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels;
+ * Keys: Ctrl+K (or Cmd+K) opens the palette; side_panel_shortcut and inspector_shortcut toggle the panels and
+ * dock_shortcut the dock;
  * Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives
  * that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their
  * commands; marker keys add events while the chrome has the keys.
@@ -683,6 +693,108 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets a panel of the dock at the right with its content, e.g. the opened files or the events of an application. A
+     * panel the dock does not have yet goes into its top group and shows: an entry of the rail at its foot (Help,
+     * Settings) opens its panel so. The entries of the rail that are not at its foot are panels of the dock, which asks
+     * for their content with the command "rail.<id>" when it first shows them.
+     *
+     * @param[in] id        The panel, e.g. "files"; "step" (the step's panel, set_side_panel()) and "inspector" are the
+     *                      shell's own.
+     * @param[in] title     The label of its tab.
+     * @param[in] client    Its content; it outlives the shell or is replaced first; nullptr until it is there.
+     * @param[in] icon      Its icon in its tab and in the dock's strip; the rail entry's icon for a panel of the rail.
+     *
+     * @since 3.0.0
+     */
+    void set_panel(const std::string& id, std::string title, RenderSurfaceClient* client, std::optional<Icon> icon = std::nullopt);
+
+    /** @param[in] id A panel set with set_panel(); it leaves the dock. @since 3.0.0 */
+    void remove_panel(const std::string& id);
+
+    /** Lets go of the content of every panel of set_panel(), e.g. before the views go with their window; nobody hears of it. @since 3.0.0 */
+    void clear_panels();
+
+    //=========================================================================================================
+    /**
+     * Shows a panel as a click on its tab does: its tab becomes the shown one, its group opens, the dock leaves its
+     * strip; the step's panel and the inspector open if the person had closed them.
+     *
+     * @param[in] id    A panel: "step", "inspector" or one of set_panel() or the rail.
+     *
+     * @return Whether the dock has it.
+     *
+     * @since 3.0.0
+     */
+    bool show_panel(const std::string& id);
+
+    /** @return The dock: its groups, their tabs and its width. @since 3.0.0 */
+    [[nodiscard]] const PanelDock& dock() const noexcept
+    {
+        return m_dock;
+    }
+
+    //=========================================================================================================
+    /**
+     * Changes the dock as the person does, e.g. a panel moved into another group; the owner of the layout hears
+     * "dock.arranged" (WindowLayout remembers it and can undo it).
+     *
+     * @param[in] change    The change; it returns whether it changed anything.
+     *
+     * @return Whether it changed anything.
+     *
+     * @since 3.0.0
+     */
+    bool arrange_dock(const std::function<bool(PanelDock&)>& change);
+
+    //=========================================================================================================
+    /**
+     * Arranges the dock as to_json() of PanelDock described it, e.g. as the window remembered it or to undo a change;
+     * nobody hears of it.
+     *
+     * @param[in] json  The arrangement.
+     *
+     * @since 3.0.0
+     */
+    void set_dock_arrangement(const JSONObject& json);
+
+    /** @return The panels the dock has now (the step's only with a panel, the inspector only while shown), in group and tab order. @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> dock_panels() const;
+
+    /** @return The label of a panel's tab; empty for none. @since 3.0.0 */
+    [[nodiscard]] std::string panel_title(const std::string& id) const;
+
+    /** @return The icon of a panel. @since 3.0.0 */
+    [[nodiscard]] Icon panel_icon(const std::string& id) const;
+
+    /** @return The content of a panel of set_panel(); nullptr for none. @since 3.0.0 */
+    [[nodiscard]] RenderSurfaceClient* panel_client(const std::string& id) const;
+
+    /** @return Whether the person sees a panel now: the shown tab of an open group of the open dock. @since 3.0.0 */
+    [[nodiscard]] bool panel_shown(const std::string& id) const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] listener  Called when the panels of the dock come or go, e.g. to name them in the View menu.
+     *
+     * @return A handle for unsubscribe_panels().
+     *
+     * @since 3.0.0
+     */
+    int subscribe_panels(std::function<void()> listener);
+
+    /**
+     * Asks the application for the content of the panels of the rail that are in front in the dock and have none yet,
+     * by reporting "rail.\<id\>" as a click on its entry did; tick() does, and the owner of the shell in its update.
+     *
+     * @since 3.0.0
+     */
+    void request_panels();
+
+    /** @param[in] handle What subscribe_panels() returned. @since 3.0.0 */
+    void unsubscribe_panels(int handle);
+
+    //=========================================================================================================
+    /**
      * Sets the inspector.
      *
      * @param[in] title     Its heading: what it shows, e.g. the name of the selected node.
@@ -744,6 +856,12 @@ public:
 
     /** The shortcut of the inspector's toggle in portable form ("Ctrl" is Cmd on macOS). @since 3.0.0 */
     static constexpr std::string_view inspector_shortcut = "Ctrl+Alt+I";
+
+    /** The shortcut of the dock's toggle in the title bar: the dock open or collapsed to its strip. @since 3.0.0 */
+    static constexpr std::string_view dock_shortcut = "Ctrl+Alt+P";
+
+    /** @return A shortcut in portable form ("Ctrl+Alt+I") as people read it here, with the symbols of the keys on macOS. @since 3.0.0 */
+    [[nodiscard]] static std::string shortcut_label(std::string_view shortcut);
 
     //=========================================================================================================
     /**
@@ -1040,6 +1158,31 @@ private:
         Rect inspector;
         Rect strip;
         Rect status;
+        Rect dock;
+    };
+
+    /** A panel of the dock that is not the shell's own. */
+    struct Panel
+    {
+        std::string title;
+        Icon icon = Icon::Layers;
+        int badge = 0;
+        RenderSurfaceClient* client = nullptr;
+        bool rail = false;      // An entry of the rail above its foot: always in the dock
+        bool requested = false; // Its content was asked for with "rail.<id>"
+    };
+
+    /** A drag in the dock: a tab, the edge between two groups or the dock's left edge. */
+    struct DockDrag
+    {
+        std::string kind; // "tab", "split" or "edge"; empty for none
+        std::string panel;
+        int group = -1;
+        Point start;
+        Point at;
+        bool active = false;
+        double first = 0.0;  // the dock's width, or the upper group's height, at the press
+        double second = 0.0; // the lower group's height at the press
     };
 
     struct ShownToast
@@ -1084,6 +1227,23 @@ private:
     ToolTarget* tool_target(const std::string& tile) const;
     bool handle_tool_text_key(const KeyEvent& event);
     DisplayList draw_side(const Rect& r);
+    DisplayList draw_dock(const Rect& r);
+    [[nodiscard]] bool panel_available(const std::string& id) const;
+    [[nodiscard]] bool panel_closable(const std::string& id) const;
+    [[nodiscard]] double dock_width() const;
+    [[nodiscard]] std::vector<DockGroupSlot> dock_slots(const Rect& dock) const;
+    void dock_changed(bool arranged);
+    bool drag_dock(const PointerEvent& event);
+    void finish_dock_drag(Point p);
+    struct DockDrop
+    {
+        int group = -1;
+        int index = -1;
+        bool own_group = false;
+        Rect mark;
+    };
+    [[nodiscard]] std::optional<DockDrop> dock_drop_at(Point p) const;
+    void notify_panels();
     DisplayList draw_inspector(const Rect& r);
     DisplayList draw_strip(const Rect& r);
     DisplayList draw_status(const Rect& r);
@@ -1163,6 +1323,13 @@ private:
     HitRegions m_arrangeRegions;
     Rect m_arrangeButton;
     double m_inspectorScroll = 0.0;
+    PanelDock m_dock;
+    std::map<std::string, Panel> m_panels;
+    DockDrag m_dockDrag;
+    std::map<std::string, Rect> m_dockTabs; // Where each tab was drawn
+    bool m_focusStep = false;               // The next panel of the step shows: a step was chosen
+    std::map<int, std::function<void()>> m_panelListeners;
+    int m_nextPanelListener = 1;
     std::optional<EventStripContent> m_strip;
     std::vector<StatusItem> m_status;
     std::vector<StatusItem> m_frameStatus;

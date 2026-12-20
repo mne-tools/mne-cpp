@@ -32,6 +32,7 @@
 #include <mne/viz/workbench/command_palette.h>
 #include <mne/viz/workbench/hit_regions.h>
 #include <mne/viz/workbench/icons.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/popup_menu.h>
 #include <mne/viz/workbench/surface_compositor.h>
 #include <mne/viz/workbench/tile_layout.h>
@@ -1498,9 +1499,9 @@ void test_shell()
     // Clicks on the chrome are commands
     click(shell, shell.region_rect("record.stop")->center());
     click(shell, shell.region_rect("step.devices")->center());
-    click(shell, shell.region_rect("rail.sources")->center());
+    click(shell, shell.region_rect("rail.help")->center());
     click(shell, shell.region_rect("marker.add.1")->center());
-    CHECK((commands == std::vector<std::string>{"record.stop", "step.devices", "rail.sources", "marker.add.1"}));
+    CHECK((commands == std::vector<std::string>{"record.stop", "step.devices", "rail.help", "marker.add.1"}));
     // The inspector's sections collapse
     click(shell, shell.region_rect("inspector.toggle.device")->center());
     CHECK(!shell.inspector_sections().front().expanded);
@@ -1691,8 +1692,9 @@ void test_tool_palette()
     static_cast<void>(shell.frame(target_of(1280, 800)));
     // With tools: a context bar under the top bar, the tools at the top of the rail, every view with the active tool
     CHECK(shell.workspace_rect().y == 56.0 + WorkbenchShell::context_bar_height);
-    CHECK(shell.region_rect("context.tool").has_value() && shell.region_rect("tool.navigate").has_value() && shell.region_rect("rail.sources").has_value());
-    CHECK(shell.region_rect("tool.navigate")->bottom() < shell.region_rect("rail.sources")->y);
+    CHECK(shell.region_rect("context.tool").has_value() && shell.region_rect("tool.navigate").has_value() && shell.region_rect("rail.help").has_value());
+    // The rail holds the tools and at its foot Help; the panels are in the dock
+    CHECK(shell.region_rect("tool.navigate")->bottom() < shell.region_rect("rail.help")->y && !shell.region_rect("rail.sources") && shell.region_rect("dock.tab.sources"));
     CHECK(traces.tool == "navigate" && !shell.region_rect("tool.probe").has_value() && shell.region_rect("toolflyout.measure").has_value());
 
     // A click on a tool, its key, a held press and the right button on its slot
@@ -1863,6 +1865,8 @@ void test_inspector_tall_section()
     section.client_height = 2000.0;
     shell.set_inspector("Inspector", {section}, true);
     shell.set_view_size(900.0, 560.0);
+    // The group of the rail's panel above collapsed: the inspector has the dock's height
+    CHECK(shell.arrange_dock([](PanelDock& dock) { return dock.set_collapsed(0, true); }));
     for (const double ratio : {1.0, 2.0}) {
         SoftwareRenderer renderer;
         renderer.set_fonts(FontLibrary::shared());
@@ -1970,6 +1974,7 @@ void test_inspector_form_fits_its_section()
     tall.client_height = 1500.0;
     shell.set_inspector("Inspector", {section, tall}, true);
     shell.set_view_size(900.0, 560.0);
+    CHECK(shell.arrange_dock([](PanelDock& dock) { return dock.set_collapsed(0, true); }));
     static_cast<void>(shell.frame(target_of(900, 560, 1.0)));
     const std::optional<Rect> shown = shell.child_rect("section:projectors");
     CHECK(shown && shown->height > 80.0 && std::abs(shown->height - std::ceil(panel.content_height())) < 0.5);
@@ -2343,9 +2348,13 @@ void test_shell_window_management()
     static_cast<void>(shell.frame(target_of(1280, 800)));
     click(shell, shell.region_rect("arrange.inspector")->center());
     CHECK(shell.inspector_mode() == InspectorMode::Automatic && shell.inspector_shown() && !shell.inspector_closed());
-    // Its close button closes it: it stays closed when something new is picked and in every mode, until reopened
-    click(shell, shell.region_rect("inspector.close")->center());
-    CHECK(!shell.inspector_shown() && shell.inspector_closed() && commands.back() == "inspector.close");
+    // The close button of its tab closes it: it stays closed when something new is picked and in every mode, until
+    // reopened
+    shell.set_layout_popover_open(false);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.region_rect("dock.close.inspector").has_value());
+    click(shell, shell.region_rect("dock.close.inspector").value_or(Rect{}).center());
+    CHECK(!shell.inspector_shown() && shell.inspector_closed() && commands.back() == "dock.close.inspector");
     shell.set_inspector("Pick", {section}, true);
     CHECK(!shell.inspector_shown() && !shell.inspector_has_unseen_content());
     InspectorSection vertex = section;
@@ -2362,16 +2371,14 @@ void test_shell_window_management()
     click(shell, shell.region_rect("arrange.open")->center());
     static_cast<void>(shell.frame(target_of(1280, 800)));
     CHECK(shell.region_rect("arrange.inspector").has_value());
-    // The toggles of the top bar: the side panel's highlighted while it is shown, the inspector's with a dot
-    CHECK(shell.region_rect("panel.side_panel").has_value() && shell.region_rect("panel.inspector").has_value());
-    CHECK(shell.region_rect("panel.inspector")->x > shell.region_rect("panel.side_panel")->x);
-    // One click on the inspector's toggle opens it with the new content; the dot goes. The popover stays open and
-    // follows
+    // The top bar has one toggle, the dock's; the inspector's command opens it with the new content and the dot
+    // goes. The popover stays open and follows
+    CHECK(shell.region_rect("panel.dock").has_value() && !shell.region_rect("panel.side_panel") && !shell.region_rect("panel.inspector"));
     commands.clear();
-    click(shell, shell.region_rect("panel.inspector")->center());
+    shell.trigger("panel.inspector");
     CHECK(shell.inspector_shown() && !shell.inspector_closed() && !shell.inspector_has_unseen_content());
     CHECK(commands == std::vector<std::string>{"arrange.inspector"} && shell.layout_popover_open());
-    click(shell, shell.region_rect("panel.inspector")->center());
+    shell.trigger("panel.inspector");
     CHECK(!shell.inspector_shown() && shell.inspector_closed() && commands.back() == "arrange.inspector");
     // and its shortcut (Ctrl+Alt+I, Cmd+Option+I on macOS), also while a view has the keys
     shell.handle_key(character(U'I', Modifier::Ctrl | Modifier::Alt));
@@ -2398,28 +2405,35 @@ void test_shell_window_management()
     click(shell, Point{640.0, 500.0});
     CHECK(!shell.layout_popover_open());
 
-    // The active rail entry collapses its side panel and opens it again, as in VS Code
-    commands.clear();
-    click(shell, shell.region_rect("rail.files")->center());
-    CHECK(shell.side_collapsed() && !shell.side_panel_shown() && shell.has_side_panel());
-    CHECK(commands == std::vector<std::string>{"arrange.side_panel"});
-    click(shell, shell.region_rect("rail.files")->center());
-    CHECK(!shell.side_collapsed() && shell.side_panel_shown());
-    // Its close button collapses it too; another rail entry opens its own panel
-    for (std::int64_t t = 0; t < 600; t += 50) {
-        shell.tick(t);
-    }
-    click(shell, shell.region_rect("side.close")->center());
-    CHECK(shell.side_collapsed() && shell.side_panel_title() == "Files");
-    click(shell, shell.region_rect("rail.notes")->center());
-    CHECK(!shell.side_collapsed() && commands.back() == "rail.notes");
-    // The toggle of the top bar collapses and opens it, as its shortcut does (Ctrl+Alt+S, Cmd+Option+S on macOS)
+    // The rail holds the tools: the panels of its entries are tabs of the dock, with the step's panel
     static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(!shell.region_rect("rail.files") && !shell.region_rect("rail.notes"));
+    CHECK(shell.region_rect("dock.tab.files") && shell.region_rect("dock.tab.notes") && shell.region_rect("dock.tab.step"));
+    CHECK(shell.panel_shown("step") && !shell.panel_shown("files") && shell.dock().group_of("files") == shell.dock().group_of("step"));
+    // A tab shows its panel; the application is asked for its content at the next tick
     commands.clear();
-    click(shell, shell.region_rect("panel.side_panel")->center());
-    CHECK(shell.side_collapsed() && commands == std::vector<std::string>{"arrange.side_panel"});
-    click(shell, shell.region_rect("panel.side_panel")->center());
-    CHECK(!shell.side_collapsed() && shell.side_panel_shown());
+    click(shell, shell.region_rect("dock.tab.notes").value_or(Rect{}).center());
+    CHECK(shell.panel_shown("notes") && !shell.panel_shown("files") && commands == std::vector<std::string>{"dock.shown"});
+    shell.tick(0);
+    CHECK(commands.back() == "rail.notes");
+    // Too many tabs for the width: the ones behind show their icons alone, with their names in the tooltips
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.region_rect("dock.tab.step").value_or(Rect{}).width < 40.0 && !shell.region_rect("dock.close.step"));
+    // The step's tab closes its panel, which its step or its toggle brings back
+    click(shell, shell.region_rect("dock.tab.step").value_or(Rect{}).center());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.region_rect("dock.tab.step").value_or(Rect{}).width > 60.0);
+    commands.clear();
+    click(shell, shell.region_rect("dock.close.step").value_or(Rect{}).center());
+    CHECK(shell.side_collapsed() && !shell.side_panel_shown() && shell.has_side_panel() && !shell.region_rect("dock.tab.step"));
+    CHECK((commands == std::vector<std::string>{"arrange.side_panel", "dock.close.step"}));
+    // The panels of the rail stay: their tabs have no close button
+    CHECK(!shell.region_rect("dock.close.files"));
+    // The toggle of the step's panel collapses and opens it, as its shortcut does (Ctrl+Alt+S, Cmd+Option+S on macOS)
+    commands.clear();
+    shell.trigger("panel.side_panel");
+    CHECK(!shell.side_collapsed() && shell.side_panel_shown() && shell.panel_shown("step"));
+    CHECK(commands == std::vector<std::string>{"arrange.side_panel"});
     shell.handle_key(character(U'S', Modifier::Ctrl | Modifier::Alt));
     CHECK(shell.side_collapsed());
     shell.handle_key(character(U'S', Modifier::Ctrl | Modifier::Alt));
@@ -2431,12 +2445,156 @@ void test_shell_window_management()
     shell.set_side_collapsed(true);
     shell.set_side_panel("Notes", &panel, false);
     CHECK(shell.has_side_panel() && !shell.side_panel_shown());
-    // Without a side panel its toggle does nothing and says why
+    // Without a side panel its toggle does nothing
     shell.set_side_panel({}, nullptr, false);
     commands.clear();
-    static_cast<void>(shell.frame(target_of(1280, 800)));
-    click(shell, shell.region_rect("panel.side_panel")->center());
+    shell.trigger("panel.side_panel");
     CHECK(commands.empty() && !shell.has_side_panel());
+    shell.attach(nullptr);
+}
+
+//=============================================================================================================
+
+void test_panel_dock()
+{
+    // The model: tabs of groups, moved, shown, collapsed and resized as plain data
+    PanelDock dock;
+    dock.set_default({DockGroup{{"step"}}, DockGroup{{"inspector"}}});
+    CHECK(dock.groups().size() == 2 && dock.group_of("step") == 0 && dock.group_of("inspector") == 1 && dock.group_of("files") < 0);
+    CHECK(dock.add("files", 0) && !dock.add("files", 1) && dock.groups()[0].panels == std::vector<std::string>({"step", "files"}));
+    CHECK(dock.show("files") && dock.groups()[0].active == "files" && !dock.show("files"));
+    // Behind another tab, into another group, into a group of its own; an emptied group goes
+    CHECK(dock.move("files", 1, 0) && dock.groups()[1].panels == std::vector<std::string>({"files", "inspector"}));
+    CHECK(dock.move("files", 2, -1, true) && dock.groups().size() == 3 && dock.group_of("files") == 2);
+    CHECK(dock.move("step", 1) && dock.groups().size() == 2 && dock.group_of("inspector") == 0 && dock.group_of("files") == 1);
+    CHECK(dock.set_collapsed(0, true) && dock.groups()[0].collapsed && dock.show("inspector") && !dock.groups()[0].collapsed);
+    CHECK(dock.set_width(5000.0) && dock.width() == PanelDock::maximum_width && dock.set_width(10.0) && dock.width() == PanelDock::minimum_width);
+    CHECK(dock.set_strip(true) && dock.strip() && dock.show("step") && !dock.strip());
+    // It lays the groups out: shown panels only, an empty group takes no room, a collapsed one its header
+    const Rect rect{0.0, 0.0, 300.0, 600.0};
+    std::vector<DockGroupSlot> slots = dock.arrange(rect, [](const std::string& panel) { return panel != "files"; });
+    CHECK(slots.size() == 1 && slots[0].panels == std::vector<std::string>({"inspector", "step"}) && slots[0].active == "step");
+    CHECK(slots.size() == 1 && std::abs(slots[0].content.height + PanelDock::header_height - 600.0) < 1.0);
+    slots = dock.arrange(rect, [](const std::string&) { return true; });
+    CHECK(slots.size() == 2 && std::abs(slots[0].content.height + slots[1].content.height + 2.0 * PanelDock::header_height - 600.0) < 1.0);
+    CHECK(dock.set_weight(0, 3.0));
+    slots = dock.arrange(rect, [](const std::string&) { return true; });
+    CHECK(slots.size() == 2 && slots[0].content.height > 2.0 * slots[1].content.height);
+    CHECK(dock.set_collapsed(1, true));
+    slots = dock.arrange(rect, [](const std::string&) { return true; });
+    CHECK(slots[1].collapsed && slots[1].content.height < 1.0 && std::abs(slots[0].content.bottom() + PanelDock::header_height - 600.0) < 1.0);
+    // As JSON and back; a panel of the default it does not name stays where the default has it
+    const mne::JSONObject json = dock.to_json();
+    PanelDock again;
+    again.set_default({DockGroup{{"step"}}, DockGroup{{"inspector"}}});
+    CHECK(again.from_json(json) && again.groups() == dock.groups() && again.width() == dock.width());
+    PanelDock partial;
+    partial.set_default({DockGroup{{"step"}}, DockGroup{{"inspector"}}});
+    CHECK(partial.from_json(mne::JSONDocument::from_json(R"({"groups":[{"panels":["inspector"]}]})").object()));
+    CHECK(partial.group_of("inspector") == 0 && partial.group_of("step") >= 0);
+    CHECK(!partial.from_json(mne::JSONObject{{"groups", 3}}));
+    dock.reset();
+    CHECK(dock.groups().size() == 2 && dock.group_of("step") == 0 && dock.group_of("inspector") == 1 && dock.width() == PanelDock::default_width && !dock.strip());
+}
+
+//=============================================================================================================
+
+void test_shell_dock()
+{
+    // The shell's dock: tabs dragged between groups, a group collapsed, the dock resized and collapsed to its icons
+    SolidView view(Color{255, 255, 255});
+    SolidView panel(Color{240, 240, 240});
+    SolidView notes(Color{230, 230, 230});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    CountingSurface surface;
+    shell.attach(&surface);
+    shell.set_view_size(1280.0, 800.0);
+    std::vector<std::string> commands;
+    WorkbenchShell::Callbacks callbacks;
+    callbacks.command = [&commands](const std::string& command) {
+        commands.push_back(command);
+    };
+    shell.set_callbacks(callbacks);
+    workspace.add_tile(tile("raw", view));
+    shell.set_rail({RailEntry{"notes", Icon::Notes, "Notes", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true}});
+    shell.set_side_panel("Filter", &panel, false);
+    InspectorSection device;
+    device.id = "device";
+    device.title = "Device";
+    shell.set_inspector("Pick", {device}, true);
+    shell.set_panel("notes", "Notes", &notes);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    // Default: the step's group above the inspector's, both open; the dock at the right of the workspace
+    CHECK(shell.panel_shown("step") && shell.panel_shown("inspector") && !shell.panel_shown("notes"));
+    const std::optional<Rect> side = shell.child_rect("side");
+    CHECK(side && side->right() > 1279.0 && std::abs(side->width - (PanelDock::default_width - 1.0)) < 1.0);
+    CHECK(shell.workspace_rect().right() <= 1280.0 - PanelDock::default_width + 0.5);
+    CHECK(shell.child_rect("panel:notes") == std::nullopt || shell.child_rect("panel:notes")->height < 1.0);
+
+    // Notes dragged onto the inspector's content joins its group and shows there; the move can be undone
+    commands.clear();
+    const Rect inspectorContent = shell.child_rect("inspector").value_or(Rect{});
+    drag(shell, shell.region_rect("dock.tab.notes").value_or(Rect{}).center(), inspectorContent.center());
+    CHECK(shell.dock().group_of("notes") == shell.dock().group_of("inspector"));
+    CHECK(std::ranges::find(commands, "dock.arranged") != commands.end());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.panel_shown("notes") && shell.panel_shown("step") && !shell.panel_shown("inspector"));
+    // Dragged to the top edge of the step's content: a group of its own between
+    const Rect stepContent = shell.child_rect("side").value_or(Rect{});
+    drag(shell, shell.region_rect("dock.tab.notes").value_or(Rect{}).center(), Point{stepContent.center().x, stepContent.bottom() - 8.0});
+    CHECK(shell.dock().groups().size() == 3 && shell.dock().group_of("notes") == 1);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.panel_shown("notes") && shell.panel_shown("step") && shell.panel_shown("inspector"));
+    // A group collapses to its header and opens again
+    click(shell, shell.region_rect("dock.group.1").value_or(Rect{}).center());
+    CHECK(shell.dock().groups()[1].collapsed && !shell.panel_shown("notes"));
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    click(shell, shell.region_rect("dock.group.1").value_or(Rect{}).center());
+    CHECK(!shell.dock().groups()[1].collapsed);
+    // The edge between two groups shares their height
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    const double before = shell.child_rect("side").value_or(Rect{}).height;
+    const Rect split = shell.region_rect("dock.split.0").value_or(Rect{});
+    drag(shell, split.center(), Point{split.center().x, split.center().y + 60.0});
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(std::abs(shell.child_rect("side").value_or(Rect{}).height - (before + 60.0)) < 2.0);
+    // The left edge widens the dock, and the workspace gives way
+    const Rect edge = shell.region_rect("dock.edge").value_or(Rect{});
+    drag(shell, edge.center(), Point{edge.center().x - 80.0, edge.center().y});
+    CHECK(std::abs(shell.dock().width() - (PanelDock::default_width + 80.0)) < 1.0);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.workspace_rect().right() <= 1280.0 - PanelDock::default_width - 79.5);
+    // Collapsed to its icons with the top bar's toggle; an icon opens the dock with its panel
+    commands.clear();
+    click(shell, shell.region_rect("panel.dock").value_or(Rect{}).center());
+    CHECK(shell.dock().strip() && !shell.panel_shown("step") && commands == std::vector<std::string>{"dock.arranged"});
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.region_rect("dock.strip.notes") && shell.region_rect("dock.strip.inspector") && shell.workspace_rect().right() >= 1280.0 - PanelDock::strip_width - 0.5);
+    click(shell, shell.region_rect("dock.strip.inspector").value_or(Rect{}).center());
+    CHECK(!shell.dock().strip() && shell.panel_shown("inspector"));
+    // and with its shortcut
+    shell.handle_key(character(U'P', Modifier::Ctrl | Modifier::Alt));
+    CHECK(shell.dock().strip());
+    shell.handle_key(character(U'P', Modifier::Ctrl | Modifier::Alt));
+    CHECK(!shell.dock().strip());
+    // A panel of the application has a close button; it goes from the dock
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    shell.set_panel("command", "Run", &notes);
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.panel_shown("command") && shell.region_rect("dock.close.command").has_value());
+    click(shell, shell.region_rect("dock.close.command").value_or(Rect{}).center());
+    CHECK(shell.dock().group_of("command") < 0 && commands.back() == "dock.close.command");
+    // Reset: as at first
+    shell.trigger("dock.reset");
+    CHECK(shell.dock().groups().size() == 2 && shell.dock().group_of("step") == 0 && shell.dock().group_of("inspector") == 1 && shell.dock().width() == PanelDock::default_width);
+    // The dock goes with its last panel
+    shell.set_side_panel({}, nullptr, false);
+    shell.set_inspector_shown(false);
+    shell.set_rail({});
+    shell.clear_panels();
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(shell.workspace_rect().right() > 1279.0);
     shell.attach(nullptr);
 }
 
@@ -2540,21 +2698,20 @@ void test_window_layout()
             CHECK(layout.handle_command("arrange.tile.b") && workspace.is_hidden("b"));
         }
 
-        // The side panel is kept collapsed per step
-        shell.set_rail({RailEntry{"step", Icon::Sliders, "Step", 0, false}}, "step");
+        // The step's panel is kept collapsed per step
         shell.set_side_panel("Step one", &panel, false);
         CHECK(layout.set_side_panel_shown(false) && shell.side_collapsed());
         layout.enter("two");
         CHECK(!shell.side_collapsed());
         layout.enter("one");
         CHECK(shell.side_collapsed());
-        // as a click on the active rail entry collapses and opens it
-        shell.trigger("rail.step");
+        // as its toggle and the close button of its tab collapse and open it
+        shell.trigger("panel.side_panel");
         CHECK(!shell.side_collapsed());
-        CHECK(!layout.handle_command("rail.step") && layout.handle_command("arrange.side_panel"));
-        shell.trigger("rail.step");
+        CHECK(layout.handle_command("arrange.side_panel"));
+        shell.trigger("dock.close.step");
         layout.handle_command("arrange.side_panel");
-        CHECK(shell.side_collapsed() && labels.back() == "Collapse the side panel");
+        CHECK(shell.side_collapsed() && labels.back() == "Collapse the step panel");
 
         // The inspector mode is kept for every step
         layout.set_inspector_mode(InspectorMode::Always);
@@ -2580,6 +2737,22 @@ void test_window_layout()
         CHECK(shell.inspector_closed());
         layout.enter("one");
 
+        // The dock: a move of a panel is undone and redone, and remembered in every step
+        shell.set_panel("notes", "Notes", &panel);
+        CHECK(layout.handle_command("dock.shown"));
+        CHECK(shell.arrange_dock([](PanelDock& dock) { return dock.move("notes", 1); }));
+        CHECK(layout.handle_command("dock.arranged") && labels.back() == "Arrange the panels" && shell.dock().group_of("notes") == 1);
+        undos.back()();
+        CHECK(shell.dock().group_of("notes") == 0);
+        redos.back()();
+        CHECK(shell.dock().group_of("notes") == 1);
+        CHECK(shell.arrange_dock([](PanelDock& dock) { return dock.set_width(400.0); }));
+        layout.handle_command("dock.arranged");
+        layout.enter("two");
+        layout.enter("one");
+        CHECK(shell.dock().group_of("notes") == 1 && shell.dock().width() == 400.0);
+        shell.remove_panel("notes");
+
         // What ui.tiles.list reports
         const mne::JSONObject listed = layout.to_json();
         CHECK(listed["step"].to_string() == "one" && listed["changed"].to_bool());
@@ -2599,6 +2772,8 @@ void test_window_layout()
         layout.set_base(workspace.layout());
         layout.set_steps(steps());
         CHECK(shell.inspector_mode() == InspectorMode::Always && shell.inspector_closed());
+        // and the dock as the person arranged it
+        CHECK(shell.dock().width() == 400.0);
         shell.set_side_panel("Step one", &panel, false);
         layout.enter("one");
         CHECK(workspace.is_hidden("b") && workspace.is_hidden("c") && shell.side_collapsed());
@@ -2959,6 +3134,8 @@ int main()
     test_layout_hide_show();
     test_workspace_hide();
     test_shell_window_management();
+    test_panel_dock();
+    test_shell_dock();
     test_window_layout();
     test_popup_lists();
     test_undock_controls();

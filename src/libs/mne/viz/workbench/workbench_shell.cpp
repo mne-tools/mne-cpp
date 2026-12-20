@@ -28,6 +28,7 @@
 #include <cstdio>
 #include <format>
 #include <functional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -42,8 +43,6 @@ namespace
 
 constexpr double kTopHeight = 56.0;
 constexpr double kRailWidth = 44.0;
-constexpr double kSideWidth = 308.0;
-constexpr double kInspectorWidth = 328.0;
 constexpr double kStripHeight = 48.0;
 constexpr double kStatusHeight = 28.0;
 constexpr std::int64_t kToolHoldMs = 450; // A press on a tool slot held this long opens its flyout
@@ -55,9 +54,9 @@ constexpr double kToastWidth = 384.0;
 constexpr double kOverlayMargin = 40.0;
 constexpr int kTooltipDelayMs = 550;
 constexpr double kArrangeRoom = 40.0; // The layout button of the top bar with its gap
-constexpr double kTogglesRoom = 76.0; // The toggles of the side panel and the inspector with their gaps
+constexpr double kTogglesRoom = 40.0; // The toggle of the dock with its gap
 
-constexpr std::array<std::string_view, 8> kLayers = {"top", "context", "rail", "side", "inspector", "strip", "status", "welcome"};
+constexpr std::array<std::string_view, 9> kLayers = {"top", "context", "rail", "dock", "side", "inspector", "strip", "status", "welcome"};
 
 /** @return @p c in UTF-8. */
 std::string utf8_of(char32_t c)
@@ -373,6 +372,8 @@ WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
         invalidate("rail");
         invalidate("context");
     });
+    // The panels in one dock at the right: the step's panel with the application's above the inspector
+    m_dock.set_default({DockGroup{{"step"}, "step", false, 1.0}, DockGroup{{"inspector"}, "inspector", false, 1.0}});
     // An option set or a button pressed acts on the focused view, which shows what it did in the options again
     m_tools.set_option_handler([this](const std::string& tool, const std::string& key, const std::optional<SettingValue>& value) {
         if (m_routingToolOption) {
@@ -402,6 +403,13 @@ WorkbenchShell::~WorkbenchShell()
             c.client->attach(nullptr);
         }
     }
+}
+
+//=============================================================================================================
+
+std::string WorkbenchShell::shortcut_label(std::string_view shortcut)
+{
+    return shortcut_text(shortcut);
 }
 
 //=============================================================================================================
@@ -557,8 +565,44 @@ void WorkbenchShell::set_record_shown(bool shown)
 void WorkbenchShell::set_rail(std::vector<RailEntry> entries, std::string active)
 {
     m_rail = std::move(entries);
+    // The entries above the rail's foot are panels of the dock: the rail holds the tools
+    bool changed = false;
+    std::set<std::string> ids;
+    for (const RailEntry& entry : m_rail) {
+        if (entry.bottom || entry.id == "step" || entry.id == "inspector") {
+            continue;
+        }
+        ids.insert(entry.id);
+        Panel& panel = m_panels[entry.id];
+        changed = changed || !panel.rail || panel.title != entry.label;
+        panel.rail = true;
+        panel.title = entry.label;
+        panel.icon = entry.icon;
+        panel.badge = entry.badge;
+        if (m_dock.group_of(entry.id) < 0) {
+            m_dock.add(entry.id, 0);
+            changed = true;
+        }
+    }
+    for (auto it = m_panels.begin(); it != m_panels.end();) {
+        if (it->second.rail && !ids.contains(it->first)) {
+            set_child("panel:" + it->first, nullptr);
+            it = m_panels.erase(it);
+            changed = true;
+        } else {
+            ++it;
+        }
+    }
+    // The entry the application names active shows its panel when that changes, as a click on it did before
+    if (active != m_railActive && ids.contains(active)) {
+        m_dock.show(active);
+    }
     m_railActive = std::move(active);
     invalidate("rail");
+    invalidate("dock");
+    if (changed) {
+        notify_panels();
+    }
 }
 
 //=============================================================================================================
@@ -579,6 +623,13 @@ const std::string& WorkbenchShell::rail_active() const
 
 void WorkbenchShell::set_side_panel(std::string title, RenderSurfaceClient* client, bool animate)
 {
+    // A step chosen shows its panel in the dock, also behind another tab of its group
+    if (client != nullptr && (m_focusStep || title != m_sideTitle) && m_dock.show("step")) {
+        dock_changed(false);
+    }
+    if (client != nullptr) {
+        m_focusStep = false;
+    }
     m_sideTitle = std::move(title);
     m_sideRequested = client != nullptr;
     if (client) {
@@ -595,6 +646,7 @@ void WorkbenchShell::set_side_panel(std::string title, RenderSurfaceClient* clie
     }
     invalidate("side");
     invalidate("rail");
+    invalidate("dock");
 }
 
 //=============================================================================================================
@@ -654,10 +706,10 @@ void WorkbenchShell::update_inspector_target()
         shown = false;
     }
     m_inspectorTarget = shown ? 1.0 : 0.0;
-    if (m_lastTick < 0) {
-        m_inspectorOpen = m_inspectorTarget;
-    }
+    // In the dock it is there or not, at once
+    m_inspectorOpen = m_inspectorTarget;
     invalidate("inspector");
+    invalidate("dock");
     invalidate("top");
 }
 
@@ -691,6 +743,8 @@ void WorkbenchShell::set_inspector_mode(InspectorMode mode)
 void WorkbenchShell::update_side_target()
 {
     m_sideTarget = m_sideRequested && !m_sideCollapsed ? 1.0 : 0.0;
+    m_sideOpen = m_sideTarget;
+    invalidate("dock");
     invalidate("side");
     invalidate("rail");
     invalidate("top");
@@ -930,12 +984,23 @@ WorkbenchShell::Areas WorkbenchShell::areas() const
     const double bodyTop = a.context.bottom();
     const double bodyBottom = a.status.y;
     a.rail = Rect{0.0, bodyTop, m_rail.empty() && m_tools.empty() ? 0.0 : kRailWidth, bodyBottom - bodyTop};
-    const double side = std::round(kSideWidth * ease_out(m_sideOpen));
-    a.side = Rect{a.rail.right(), bodyTop, m_sideClient ? side : 0.0, bodyBottom - bodyTop};
-    const double inspector = std::round(kInspectorWidth * ease_out(m_inspectorOpen));
-    a.inspector = Rect{m_width - inspector, bodyTop, inspector, bodyBottom - bodyTop};
-    a.strip = Rect{a.side.right(), bodyBottom - stripHeight, a.inspector.x - a.side.right(), stripHeight};
-    a.center = Rect{a.side.right(), bodyTop, a.inspector.x - a.side.right(), a.strip.y - bodyTop};
+    // Every panel in the dock at the right: the step's panel and the inspector are the content of the groups showing them
+    const double dock = dock_width();
+    a.dock = Rect{m_width - dock, bodyTop, dock, bodyBottom - bodyTop};
+    if (!m_dock.strip()) {
+        for (const DockGroupSlot& slot : dock_slots(a.dock)) {
+            if (slot.collapsed || slot.content.height < 1.0) {
+                continue;
+            }
+            if (slot.active == "step") {
+                a.side = slot.content;
+            } else if (slot.active == "inspector") {
+                a.inspector = slot.content;
+            }
+        }
+    }
+    a.strip = Rect{a.rail.right(), bodyBottom - stripHeight, a.dock.x - a.rail.right(), stripHeight};
+    a.center = Rect{a.rail.right(), bodyTop, a.dock.x - a.rail.right(), a.strip.y - bodyTop};
     return a;
 }
 
@@ -979,8 +1044,8 @@ const HitRegion* WorkbenchShell::region_at(Point p) const
     }
     const Areas a = areas();
     for (const auto& [layer, rect] :
-         {std::pair{"top", a.top}, std::pair{"context", a.context}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"strip", a.strip},
-          std::pair{"status", a.status}, std::pair{"welcome", a.center}}) {
+         {std::pair{"top", a.top}, std::pair{"context", a.context}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"dock", a.dock},
+          std::pair{"strip", a.strip}, std::pair{"status", a.status}, std::pair{"welcome", a.center}}) {
         if (!rect.contains(p)) {
             continue;
         }
@@ -1021,6 +1086,9 @@ DisplayList WorkbenchShell::draw_layer(const std::string& layer, const Areas& a)
     }
     if (layer == "context") {
         return draw_context(a.context);
+    }
+    if (layer == "dock") {
+        return draw_dock(a.dock);
     }
     if (layer == "side") {
         return draw_side(a.side);
@@ -1089,9 +1157,18 @@ void WorkbenchShell::layout_children(double ratio)
         if (key == "workspace") {
             c.rect = welcome ? Rect{} : a.center;
         } else if (key == "side") {
-            if (a.side.width > 1.0) {
-                // The panel slides in at its full width
-                c.rect = Rect{a.side.right() - kSideWidth, a.side.y + kPanelHeader, kSideWidth - 1.0, a.side.height - kPanelHeader};
+            if (a.side.width > 1.0 && a.side.height > 1.0) {
+                c.rect = a.side;
+            }
+        }
+    }
+    // The application's panels shown in the dock
+    if (!m_dock.strip()) {
+        for (const DockGroupSlot& slot : dock_slots(a.dock)) {
+            if (!slot.collapsed && slot.content.height >= 1.0) {
+                if (const auto it = m_children.find("panel:" + slot.active); it != m_children.end()) {
+                    it->second.rect = slot.content;
+                }
             }
         }
     }
@@ -1099,7 +1176,7 @@ void WorkbenchShell::layout_children(double ratio)
     // itself (only the inspector scrolls) and leaves no gap
     bool resized = false;
     for (InspectorSection& section : m_sections) {
-        if (const double preferred = section.client != nullptr ? section.client->preferred_height(kInspectorWidth - 1.0) : 0.0;
+        if (const double preferred = section.client != nullptr ? section.client->preferred_height(std::max(a.inspector.width, m_dock.width()) - 1.0) : 0.0;
             preferred > 0.0 && std::abs(preferred - section.client_height) > 0.25) {
             section.client_height = preferred;
             resized = true;
@@ -1126,7 +1203,7 @@ void WorkbenchShell::layout_children(double ratio)
             if (section.client) {
                 const auto it = m_children.find("section:" + section.id);
                 if (it != m_children.end()) {
-                    it->second.rect = Rect{a.inspector.x + 1.0, y, kInspectorWidth - 1.0, section.client_height};
+                    it->second.rect = Rect{a.inspector.x, y, a.inspector.width, section.client_height};
                 }
                 y += section.client_height;
             }
@@ -1211,39 +1288,95 @@ void WorkbenchShell::trigger(const std::string& command)
         use_tool_option(command.substr(8));
         return;
     }
-    if (starts_with(command, "step.") && m_sideRequested) {
-        // The current step again collapses its panel at the left and opens it again, as the active rail entry does
+    if (starts_with(command, "step.")) {
         const auto step = std::ranges::find(m_steps, command.substr(5), &WorkflowStep::id);
-        if (step != m_steps.end() && step->state == WorkflowStep::State::Current) {
-            set_side_collapsed(!m_sideCollapsed);
+        if (step != m_steps.end() && step->state == WorkflowStep::State::Current && m_sideRequested) {
+            // The current step again: its panel shown in the dock hides, else it shows
+            if (panel_shown("step")) {
+                set_side_collapsed(true);
+            } else {
+                show_panel("step");
+            }
             report_command("arrange.side_panel");
             return;
         }
+        // Another step: its panel shows in the dock, in front of the tabs of its group
+        m_focusStep = true;
         if (m_sideCollapsed) {
             set_side_collapsed(false);
         }
     }
-    if (starts_with(command, "rail.") && command.substr(5) == m_railActive && m_sideRequested) {
-        // The active rail entry collapses its panel and opens it again, as in VS Code
-        set_side_collapsed(!m_sideCollapsed);
-        report_command("arrange.side_panel");
-        return;
-    }
-    if (starts_with(command, "rail.") && m_sideCollapsed) {
-        // Another rail entry opens its panel
-        set_side_collapsed(false);
-    }
-    if (command == "panel.side_panel") {
-        // The toggle of the top bar and its shortcut, reported as the popover's row for the owner of the layout
-        if (m_sideRequested) {
-            set_side_collapsed(!m_sideCollapsed);
-            report_command("arrange.side_panel");
+    if (starts_with(command, "rail.")) {
+        const std::string id = command.substr(5);
+        const auto entry = std::ranges::find(m_rail, id, &RailEntry::id);
+        if (entry != m_rail.end() && !entry->bottom) {
+            // A panel of the dock: it shows; the application gives it its content
+            show_panel(id);
+        } else if (entry != m_rail.end() && m_panels.contains(id) && panel_shown(id)) {
+            // An entry at the rail's foot whose panel shows: a second click takes it out of the dock again
+            remove_panel(id);
+            return;
         }
+    }
+    if (starts_with(command, "dock.tab.")) {
+        show_panel(command.substr(9));
         return;
     }
-    if (command == "panel.inspector") {
-        set_inspector_shown(!inspector_shown());
-        report_command("arrange.inspector");
+    if (starts_with(command, "dock.strip.")) {
+        show_panel(command.substr(11));
+        return;
+    }
+    if (starts_with(command, "dock.close.")) {
+        // Its owner hears of it, e.g. to let go of the panel's content
+        remove_panel(command.substr(11));
+        report_command(command);
+        return;
+    }
+    if (starts_with(command, "dock.group.")) {
+        const int group = std::atoi(command.substr(11).c_str());
+        arrange_dock([group](PanelDock& dock) { return group >= 0 && group < static_cast<int>(dock.groups().size()) && dock.set_collapsed(group, !dock.groups()[static_cast<std::size_t>(group)].collapsed); });
+        return;
+    }
+    if (command == "panel.dock" || command == "dock.toggle") {
+        arrange_dock([](PanelDock& dock) { return dock.set_strip(!dock.strip()); });
+        return;
+    }
+    if (command == "dock.reset") {
+        arrange_dock([this](PanelDock& dock) {
+            const JSONObject before = dock.to_json();
+            dock.reset();
+            // The panels of the rail where they first were
+            for (const auto& [id, panel] : m_panels) {
+                if (panel.rail) {
+                    dock.add(id, 0);
+                }
+            }
+            return JSONDocument(before).to_json() != JSONDocument(dock.to_json()).to_json();
+        });
+        return;
+    }
+    if (command == "panel.side_panel" || command == "panel.inspector") {
+        // The panel's toggle and its shortcut, reported as the popover's row for the owner of the layout: a panel
+        // behind another tab comes to the front, a shown one hides, a hidden one shows in front
+        const bool step = command == "panel.side_panel";
+        const std::string panel = step ? "step" : "inspector";
+        if (step && !m_sideRequested) {
+            return;
+        }
+        if (panel_available(panel) && !panel_shown(panel)) {
+            show_panel(panel);
+            return;
+        }
+        const bool open = !panel_available(panel);
+        if (step) {
+            set_side_collapsed(!open);
+        } else {
+            set_inspector_shown(open);
+        }
+        report_command(step ? "arrange.side_panel" : "arrange.inspector");
+        if (open && m_dock.show(panel)) {
+            dock_changed(false);
+        }
         return;
     }
     if (command == "palette.open") {
@@ -1294,8 +1427,6 @@ void WorkbenchShell::trigger(const std::string& command)
     } else if (command == "inspector.close") {
         // Closed until the person opens it again, whatever the application asks for
         set_inspector_shown(false);
-    } else if (command == "side.close") {
-        set_side_collapsed(true);
     } else if (starts_with(command, "toast.close.")) {
         dismiss_toast(command.substr(12));
     } else if (starts_with(command, "toast.action.")) {
@@ -1327,11 +1458,12 @@ void WorkbenchShell::trigger(const std::string& command)
 
 bool WorkbenchShell::handles(std::string_view command) const
 {
-    static constexpr std::array<std::string_view, 10> kCommands{"palette.open", "panel.side_panel", "panel.inspector", "arrange.open", "arrange.close",
-                                                                "arrange.side_panel", "arrange.inspector", "alerts.toggle", "inspector.close", "side.close"};
-    static constexpr std::array<std::string_view, 11> kPrefixes{"arrange.dock.", "arrange.tile.", "arrange.inspector_mode.", "inspector.toggle.",
+    static constexpr std::array<std::string_view, 12> kCommands{"palette.open", "panel.side_panel", "panel.inspector", "panel.dock", "arrange.open", "arrange.close",
+                                                                "arrange.side_panel", "arrange.inspector", "alerts.toggle", "inspector.close", "dock.toggle", "dock.reset"};
+    static constexpr std::array<std::string_view, 15> kPrefixes{"arrange.dock.", "arrange.tile.", "arrange.inspector_mode.", "inspector.toggle.",
                                                                 "toast.close.", "toast.action.", "dialog.acknowledge.", "dialog.confirm.",
-                                                                "dialog.cancel.", "dialog.alternative.", "alert.acknowledge."};
+                                                                "dialog.cancel.", "dialog.alternative.", "alert.acknowledge.", "dock.tab.",
+                                                                "dock.strip.", "dock.close.", "dock.group."};
     if (std::ranges::find(kCommands, command) != kCommands.end()) {
         return true;
     }
@@ -1444,6 +1576,10 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
         return true;
     }
 
+    // A tab, the edge between two groups or the dock's edge dragged
+    if (!m_dialog && drag_dock(event)) {
+        return true;
+    }
     const HitRegion* region = region_at(p);
     if (m_dialog && (!region || !starts_with(region->id, "dialog."))) {
         region = nullptr;
@@ -1468,7 +1604,7 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
         }
     }
     if (RenderSurface* s = surface(); s && event.type == PointerEvent::Type::Move && (region || m_dialog)) {
-        s->set_cursor(CursorShape::Default);
+        s->set_cursor(region != nullptr ? region->cursor : CursorShape::Default);
     }
 
     switch (event.type) {
@@ -1679,6 +1815,10 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
         trigger("panel.inspector");
         return true;
     }
+    if (matches(event, WorkbenchShell::dock_shortcut)) {
+        trigger("panel.dock");
+        return true;
+    }
     if (m_alertsOpen && event.key == Key::Escape) {
         set_alert_centre_open(false);
         return true;
@@ -1766,8 +1906,9 @@ bool WorkbenchShell::tick(std::int64_t now_ms)
     const std::int64_t dt = m_lastTick < 0 ? 0 : now_ms - m_lastTick;
     m_lastTick = now_ms;
     m_now = now_ms;
-    // Also without frames, e.g. headless: the views take the active tool
+    // Also without frames, e.g. headless: the views take the active tool, the panels shown their content
     sync_tools();
+    request_panels();
     bool running = false;
     const double step = static_cast<double>(dt) / std::max(1, m_theme.motion_normal_ms);
 
@@ -1883,6 +2024,9 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
     layer("rail", a.rail, [&]() {
         return draw_layer("rail", a);
     });
+    layer("dock", a.dock, [&]() {
+        return draw_layer("dock", a);
+    });
     layer("side", a.side, [&]() {
         return draw_layer("side", a);
     });
@@ -1904,18 +2048,10 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
         if (!c.client || c.rect.empty()) {
             continue;
         }
-        if (key == "side") {
-            // Clipped to the sliding panel
-            const Rect visible{a.side.x, c.rect.y, std::max(0.0, a.side.width - 1.0), c.rect.height};
-            if (visible.width >= 1.0 && m_sideOpen >= 1.0) {
-                m_compositor.add_client(*c.client, c.rect);
-            }
-            continue;
-        }
         if (starts_with(key, "section:")) {
             // Clipped to the inspector below its header: a section taller than what is left of it shows its top
-            const Rect visible = a.inspector.adjusted(1.0, kPanelHeader, 0.0, 0.0);
-            if (m_inspectorOpen >= 1.0 && c.rect.bottom() > visible.y && c.rect.y < visible.bottom()) {
+            const Rect visible = a.inspector.adjusted(0.0, kPanelHeader, 0.0, 0.0);
+            if (visible.width >= 1.0 && c.rect.bottom() > visible.y && c.rect.y < visible.bottom()) {
                 m_compositor.add_client(*c.client, c.rect, visible);
             }
             continue;
@@ -2236,32 +2372,24 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
         }
     }
 
-    // The toggles of the inspector and the side panel, highlighted while their panel is shown; a dot on the
-    // inspector's tells that it got new content while the person keeps it closed
+    // The toggle of the dock at the right: open with its panels, or collapsed to the strip of their icons; a dot tells
+    // that the inspector got new content while the person keeps it closed
     if (togglesRoom > 0.0) {
-        const Rect inspectorButton{right - 32.0, cy - 16.0, 32.0, 32.0};
-        ControlState s = control_state("panel.inspector");
-        s.active = m_inspectorTarget > 0.0;
-        painter.icon_button(inspectorButton, Icon::PanelRight, s);
+        const Rect dockButton{right - 32.0, cy - 16.0, 32.0, 32.0};
+        ControlState s = control_state("panel.dock", !dock_panels().empty());
+        s.active = !m_dock.strip() && !dock_panels().empty();
+        painter.icon_button(dockButton, Icon::PanelRight, s);
         if (m_inspectorUnseen && m_inspectorTarget <= 0.0) {
             canvas.set_pen(Pen{t.chrome, 2.0});
             canvas.set_brush(Brush::solid(t.accent));
-            canvas.draw_ellipse({inspectorButton.right() - 7.0, inspectorButton.y + 7.0}, 4.0, 4.0);
+            canvas.draw_ellipse({dockButton.right() - 7.0, dockButton.y + 7.0}, 4.0, 4.0);
         }
-        const std::string inspectorKeys = shortcut_text(inspector_shortcut);
-        std::string inspectorTip = std::format("{} the inspector ({})", s.active ? "Hide" : "Show", inspectorKeys);
-        if (m_inspectorUnseen && !s.active) {
-            inspectorTip = std::format("Show the inspector: it has new content ({})", inspectorKeys);
+        std::string dockTip = std::format("{} the panels ({})", s.active ? "Collapse" : "Open", shortcut_text(dock_shortcut));
+        if (m_inspectorUnseen && m_inspectorTarget <= 0.0) {
+            dockTip += std::format(" \xC2\xB7 the inspector has new content ({})", shortcut_text(inspector_shortcut));
         }
-        regions.add(HitRegion{inspectorButton, "panel.inspector", inspectorTip, true});
-        const Rect sideButton{inspectorButton.x - 4.0 - 32.0, cy - 16.0, 32.0, 32.0};
-        ControlState side = control_state("panel.side_panel", m_sideRequested);
-        side.active = m_sideRequested && !m_sideCollapsed;
-        painter.icon_button(sideButton, Icon::PanelLeft, side);
-        const std::string sideTip = m_sideRequested ? std::format("{} the side panel ({})", side.active ? "Hide" : "Show", shortcut_text(side_panel_shortcut))
-                                                    : std::string("No side panel in this step");
-        regions.add(HitRegion{sideButton, "panel.side_panel", sideTip, m_sideRequested});
-        right = sideButton.x - 8.0;
+        regions.add(HitRegion{dockButton, "panel.dock", dockTip, !dock_panels().empty()});
+        right = dockButton.x - 8.0;
     }
 
     // The layout button keeps its room before the stepper: hidden views and panels can always be shown again
@@ -3053,18 +3181,16 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
         }
         top += kToolButton + 3.0;
     }
-    if (!m_tools.empty() && std::ranges::any_of(m_rail, [](const RailEntry& entry) { return !entry.bottom; })) {
-        canvas.set_pen(Pen{t.separator, 1.0});
-        canvas.draw_line({r.x + 10.0, top + 3.5}, {r.right() - 10.0, top + 3.5});
-        top += 10.0;
-    }
-    // The panels as icons alone, their names in the tooltips
+    // At the foot: Help and the like, as icons alone with their names in the tooltips; the panels above it are in the dock
     for (const RailEntry& entry : m_rail) {
+        if (!entry.bottom) {
+            continue;
+        }
         const double h = kToolButton;
         const double x = r.center().x - kToolButton / 2.0;
-        const Rect cell = entry.bottom ? Rect{x, bottom - h, kToolButton, h} : Rect{x, top, kToolButton, h};
+        const Rect cell{x, bottom - h, kToolButton, h};
         const std::string id = "rail." + entry.id;
-        const bool active = entry.id == m_railActive && m_sideTarget > 0.0;
+        const bool active = m_panels.contains(entry.id) && panel_shown(entry.id);
         const ControlState s = control_state(id);
         if (active || s.hovered) {
             canvas.set_pen(Pen::none());
@@ -3090,11 +3216,7 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
             painter.focus_ring(cell, t.radius_medium + 2.0);
         }
         regions.add(HitRegion{cell, id, entry.label, true});
-        if (entry.bottom) {
-            bottom -= h + 4.0;
-        } else {
-            top += h + 4.0;
-        }
+        bottom -= h + 4.0;
     }
     return canvas.take();
 }
@@ -3103,24 +3225,9 @@ DisplayList WorkbenchShell::draw_rail(const Rect& r)
 
 DisplayList WorkbenchShell::draw_side(const Rect& r)
 {
-    HitRegions& regions = m_layerRegions["side"];
-    regions.clear();
-    const Theme& t = m_theme;
-    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.surface);
-    canvas.set_antialiasing(true);
-    canvas.translate(-r.x, -r.y);
-    const ChromePainter painter(canvas, t, *m_metrics);
-    canvas.set_pen(Pen{t.border, 1.0});
-    canvas.draw_line({r.right() - 0.5, r.y}, {r.right() - 0.5, r.bottom()});
-    // The panel slides in at its full width
-    const double x0 = r.right() - kSideWidth;
-    const Rect header{x0, r.y, kSideWidth - 1.0, kPanelHeader};
-    painter.text(Rect{header.x + 18.0, header.y, header.width - 70.0, header.height}, m_sideTitle, t.font(t.title_font_size - 1.0, true), t.text);
-    const Rect close{header.right() - 40.0, header.center().y - 14.0, 28.0, 28.0};
-    painter.icon_button(close, Icon::Close, control_state("side.close"));
-    regions.add(HitRegion{close, "side.close", "Close panel", true});
-    canvas.set_pen(Pen{t.separator, 1.0});
-    canvas.draw_line({header.x, header.bottom() - 0.5}, {header.right(), header.bottom() - 0.5});
+    // The step's panel in the dock: its tab names it, its content fills it
+    m_layerRegions["side"].clear();
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), m_theme.surface);
     return canvas.take();
 }
 
@@ -3135,15 +3242,12 @@ DisplayList WorkbenchShell::draw_inspector(const Rect& r)
     canvas.set_antialiasing(true);
     canvas.translate(-r.x, -r.y);
     const ChromePainter painter(canvas, t, *m_metrics);
-    canvas.set_pen(Pen{t.border, 1.0});
-    canvas.draw_line({r.x + 0.5, r.y}, {r.x + 0.5, r.bottom()});
     const double x0 = r.x;
-    const double w = kInspectorWidth;
+    const double w = r.width;
     const Rect header{x0, r.y, w, kPanelHeader};
-    painter.text(Rect{header.x + 18.0, header.y, w - 70.0, header.height}, m_inspectorTitle, t.font(t.title_font_size - 1.0, true), t.text);
-    const Rect close{header.right() - 40.0, header.center().y - 14.0, 28.0, 28.0};
-    painter.icon_button(close, Icon::Close, control_state("inspector.close"));
-    regions.add(HitRegion{close, "inspector.close", "Close inspector", true});
+    // What it shows; its tab in the dock closes it
+    painter.text(Rect{header.x + 18.0, header.y, w - 36.0, header.height}, painter.elided(m_inspectorTitle, t.font(t.title_font_size - 1.0, true), w - 36.0),
+                 t.font(t.title_font_size - 1.0, true), t.text);
 
     canvas.save();
     canvas.clip_rect(Rect{x0, header.bottom(), w, r.height - kPanelHeader});

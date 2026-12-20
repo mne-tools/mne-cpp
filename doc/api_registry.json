@@ -13446,6 +13446,66 @@
       "python_url": null
     },
     {
+      "name": "PanelDock",
+      "module": "viz",
+      "header": "viz/workbench/panel_dock.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "implemented",
+      "documented": false,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ]
+    },
+    {
+      "name": "DockGroup",
+      "module": "viz",
+      "header": "viz/workbench/panel_dock.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "implemented",
+      "documented": false,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ]
+    },
+    {
+      "name": "DockGroupSlot",
+      "module": "viz",
+      "header": "viz/workbench/panel_dock.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "implemented",
+      "documented": false,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/main.cpp#panel_dock_usage"
+      ]
+    },
+    {
       "name": "ToolReadout",
       "header": "viz/workbench/tool_registry.h",
       "test": "test_viz_trace_browser",

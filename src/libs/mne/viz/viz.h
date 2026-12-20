@@ -165,6 +165,7 @@
 #include "workbench/command_palette.h"
 #include "workbench/hit_regions.h"
 #include "workbench/icons.h"
+#include "workbench/panel_dock.h"
 #include "workbench/popup_menu.h"
 #include "workbench/surface_compositor.h"
 #include "workbench/tile_layout.h"
