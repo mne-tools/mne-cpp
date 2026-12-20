@@ -677,7 +677,8 @@ void BrowseCommands::add_recording_commands()
                              const int from = m_session.first_sample() + static_cast<int>(std::lround(params["tmin"].to_double(0.0) * m_session.sfreq()));
                              const int to = params.contains("tmax") ? m_session.first_sample() + static_cast<int>(std::lround(params["tmax"].to_double() * m_session.sfreq())) : last;
                              if (to < from || to > last) {
-                                 return std::unexpected(invalid(std::format("the span {:g}..{:g} s is not within the recording", params["tmin"].to_double(0.0), params["tmax"].to_double())));
+                                 return std::unexpected(invalid(std::format("the span {:g}..{:g} s is not within the recording", params["tmin"].to_double(0.0), params["tmax"].to_double()),
+                                                                "browse.info gives the duration of the recording in seconds; tmin and tmax lie within it."));
                              }
                              range = std::pair{from, to};
                          }
