@@ -59,16 +59,28 @@ the outline. The launcher itself has no card: it is managed from its icon in the
   with **×** to stop. A stopped download resumes where it stopped. A notification says when something is done or why
   it failed (an application that runs is not replaced: close it and try again).
 - **The "..." menu** of a card has **Details** (the inspector on the right: versions, scope, the download, what happens
-  now), **Release notes**, **Repair**, **Roll back** to the version before, **Remove**, and for a component not yet
-  installed **Install for me** or **Install for everyone**.
-- **The channel** (Stable, Beta, Nightly) is chosen in the toolbar; the arrows check for updates now.
+  now), its pages on the web (**Manual ↗**, **Release notes ↗**, **Source ↗**, also in the details), **Repair**,
+  **Roll back** to the version before (**Switch back to** after a rollback, when the version kept is the newer one),
+  **Remove**, and for a component not yet installed **Install for me** or **Install for everyone**. The menu
+  **Components** of the menu bar has the same actions.
+- **The channel** (Stable, Beta, Nightly) is chosen in the toolbar or the settings; Beta and Nightly are followed only
+  after you confirm what they bring. The toolbar takes a second row when the window is too narrow for it.
+- The arrows check for updates now. Only what was checked is claimed: the status bar says *Not checked*, *No
+  catalog* (the channel is not published) or *Catalog unreachable* until the channel's catalog was read, and a failure
+  stays in the alert centre until you read it.
 - **Search** with **Ctrl+K** (**⌘K** on a Mac): the palette finds components and every action (*Update MNE Analyze to 3.0.1*,
   *Open MNE Browse*, *Show MNE Scan*, the theme).
 - **Light and Dark** like every MNE-CPP application, in the colours of the MNE-CPP logo (the blue-teal of its wordmark
   for buttons and links, the brain's sky blue for focus and selection); the status bar shows the channel, the number
   installed and updatable, the theme, what applies to AI agents (*Agents: on*, *off*, or *allowed* while the switch is
-  unset: agents of an MCP client set up by hand may use the apps), the background process and the version.
-- **About** shows the version of MNE-CPP and, when the channel has a newer one, **Update MNE-CPP to x.y and restart**.
+  unset: agents of an MCP client set up by hand may use the apps) and the background process as it is (on, at login,
+  when the window closes, off).
+- **The version** after the name in the top bar opens the version popover of every application (see [The
+  application window](app-window.mdx#version-about-and-the-links-of-mne-cpp)); here it also says what the channel's
+  catalog offers, with **Update and restart** when there is a newer MNE-CPP.
+- **About** shows the update of MNE-CPP itself (**Update MNE-CPP to x.y and restart** when the channel has a newer
+  one), the catalog, and as in every application the build, the installation, the licences, the links and **Copy
+  diagnostic info**.
 
 ![The list in Light](/img/manual/auto/mne-launcher/list-light.png)
 
@@ -112,9 +124,10 @@ colours. A dot on it says that updates are there. Its menu:
 | **MNE-CPP 3.0.0** | The version that runs. |
 | **Open MNE-CPP** | Opens the window, or brings it to the front. |
 | *MNE Analyze*, *MNE Browse*, ... | Opens an installed application. |
-| **Updates available (n)** / **Update all** | Shows the updates in the window, or installs them all (what runs stays for later); *MNE-CPP is up to date* otherwise. |
+| **Updates available (n)** / **Update all** | Shows the updates in the window, or installs them all (what runs stays for later); *MNE-CPP is up to date* after a check that found none, *Updates not checked yet* before. |
 | **Check for updates** | Reads the channel's catalog now. |
 | **Update MNE-CPP to x.y and restart** | Only when there is a newer launcher: installs it and reopens MNE-CPP. |
+| **Website ↗**, **Documentation ↗**, **Release notes ↗**, **GitHub ↗**, **Report an issue…**, **Forum ↗** | Open the pages of MNE-CPP in the web browser, the issue prefilled with the version. |
 | **Settings…** | Opens the window on its settings. |
 | **Quit** | Ends it (with the background process, until the next login). |
 

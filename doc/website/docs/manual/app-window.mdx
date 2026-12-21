@@ -41,6 +41,33 @@ Windows `Ctrl+Tab` and `Ctrl+Shift+Tab`), arranges the views (**Window › Arran
 
 ![MNE Browse with the SDL window on Linux and Windows: the drawn menu bar with File open](/img/manual/auto/mne-browse/menu-bar.png)
 
+## Version, About and the links of MNE-CPP
+
+After the application's name the top bar shows the version of MNE-CPP and, as a badge, the channel MNE Launcher
+follows (**Stable**, **Beta** or **Nightly**). A click opens a popover with the version and the build (commit, build
+time, platform and window backend), the channel and when updates were last checked, **What's new in 3.0.0 ↗** (the
+release notes) and **Check for updates** and **Copy diagnostic info**. Every application checks the same channel and
+catalog as MNE Launcher (`launcher.channel` of the settings or the administrator's policy, `app.update.settings`).
+
+**Help › About *Application*** (in the applications with a Help panel, that panel) shows the version and build, the
+channel, how and where it is installed with **Show in Finder** (Explorer, the file manager), the licence and the
+third-party licences, the links of MNE-CPP as **… ↗** buttons and **Copy diagnostic info**, which puts the version,
+commit, operating system, backend, channel and installation on the clipboard. The same links are in the **Help** menu
+of every application (Documentation, Release Notes, Report an Issue…, Forum, and under **MNE-CPP on the Web** the
+website, GitHub, the releases, How to Cite and the licences) and in the menu of MNE Launcher's icon. **Report an
+Issue…** opens a new issue on GitHub with the version, commit, operating system and backend filled in (not the folder).
+
+| Command | Does |
+|---|---|
+| `app.about` | The application, version, commit, build time, platform, backend, channel, last check, installation, folder and the links |
+| `app.link.<id>` | Opens a page in the web browser: `website`, `documentation`, `release_notes`, `report_issue`, `forum`, `github`, `releases`, `cite`, `licence`, `third_party`; `{"open": false}` only returns the address |
+| `app.diagnostics` | The diagnostic facts as text, also on the clipboard (`{"copy": false}`: only the text) |
+| `app.reveal_installation` | Opens the installation folder in the file manager; `{"open": false}` only returns it |
+
+A page opens only for a person: without a window, with `"open": false` and when `MNE_CPP_OPEN_URLS=0` (tests, workflow
+runs) the commands return the address and open nothing. The links are kept in one place, `project_links()` of
+`mne_engine`, with each component's manual and source (`find_component_links()`).
+
 ## Steps show what they need
 
 Each step of the workflow opens only the tiles it works with and what it produces; the others are hidden, not closed,
