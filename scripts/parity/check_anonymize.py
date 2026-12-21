@@ -23,7 +23,8 @@ MNE sample data, MNE-CPP's test data and MNE-testing-data, with several options 
 * raw data, annotations and digitizer points are unchanged (annotations as ``Raw.anonymize()`` moves them);
 * a forward solution keeps the FreeSurfer subject of its source spaces (``compute_source_morph`` works);
 * a split recording written by ``Raw.save(split_size=...)`` is anonymized as a whole: the anonymized parts, alone in
-  another folder, are read as the recording;
+  another folder, are read as the recording; no part, also one anonymized alone, keeps the folder MNE-Python's
+  ``Raw.save`` writes into the reference to the previous part;
 * a file with MRI data is refused without ``--allow_mri``, invalid dates with exit code 2.
 
 Known differences (MNE Anonymize is right, MNE-Python is not, or MNE-Python adds what the file does not hold):
@@ -291,8 +292,19 @@ def check_split(c: Checker, tool: Path, work: Path) -> None:
     run = run_tool(tool, ["--in", str(folder / "s_raw-1.fif")], ZONES[0])
     where = f"split recording ({len(parts)} parts)"
     c.check(run.returncode == 0, f"{where}: exit {run.returncode} {run.stderr[:300]}")
+    # MNE-Python's Raw.save names the previous part with its folder (FIFF_REF_FILE_NAME), which may name the person
+    folder_text = str(folder.resolve()).encode()
+    c.check(any(folder_text in (folder / p).read_bytes() for p in parts), f"{where}: MNE-Python wrote the folder into the parts")
     for written in folder.glob("*anonymized*"):
+        c.check(folder_text not in written.read_bytes(), f"{where}: {written.name} names no folder")
         shutil.copyfile(written, alone / written.name)
+    # A later part anonymized without the others keeps only the file name of the part before it
+    lonely = work / "split_lonely"
+    shutil.rmtree(lonely, ignore_errors=True)
+    lonely.mkdir()
+    shutil.copyfile(folder / "s_raw-2.fif", lonely / "s_raw-2.fif")
+    run = run_tool(tool, ["--in", str(lonely / "s_raw-2.fif"), "--out", str(lonely / "out_raw-2.fif")], ZONES[0])
+    c.check(run.returncode == 0 and folder_text not in (lonely / "out_raw-2.fif").read_bytes(), f"{where}: a part alone names no folder")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         out = mne.io.read_raw_fif(alone / "s_raw_anonymized.fif", preload=True, verbose="error")
@@ -322,6 +334,8 @@ def main() -> int:
     parser.add_argument("--quick", action="store_true", help="only the small files")
     parser.add_argument("--json", type=Path, help="write the results here")
     args = parser.parse_args()
+    # Absolute, as MNE-Python names the files of a split recording it reads
+    args.work = args.work.resolve()
     tool = args.tool if args.tool.exists() else args.tool.with_suffix(".exe")
     if not tool.exists():
         print(f"error: {args.tool} is not built", file=sys.stderr)

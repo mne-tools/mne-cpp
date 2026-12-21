@@ -183,7 +183,8 @@ the personal fields MNE-Python does not read (the project's aim, persons and com
 no field (MNE-Python writes a description and experimenter also where a file has none).
 Where MNE-Python leaves information that identifies, MNE Anonymize does not: the dates and MAC addresses of the HPI
 measurement IDs and of MaxFilter's cross-talk compensation are shifted and cleared like every other ID, the file ID
-keeps no MAC address (MNE-Python writes the MAC address of the computer that saves the file), and an ID that would
+keeps no MAC address (MNE-Python writes the MAC address of the computer that saves the file), a later part of a
+split recording names the part before it without the folder MNE-Python's `Raw.save` writes with it, and an ID that would
 leave the FIFF dates when shifted becomes MNE's placeholder (MNE-Python refuses such a file).
 `scripts/parity/check_anonymize.py` anonymizes 15 FIFF files of the MNE sample data, MNE-CPP's test data and
 MNE-testing-data with four option sets in two time zones and compares every `Info` field with `anonymize_info`, a

@@ -453,6 +453,16 @@ void test_synthetic_files()
     report = anonymize_bytes(part.bytes(), AnonymizeOptions{});
     CHECK(field_is(report.fields, "file.references", "jdoe_raw-1.fif", "jdoe_raw-1.fif"));
     CHECK(std::ranges::any_of(report.log, [](const AnonymizeLogEntry& entry) { return entry.severity == "warning" && entry.text.find("jdoe_raw-1.fif") != std::string::npos; }));
+    // MNE-Python's Raw.save names the previous part with its folder: alone, the part keeps only the file name
+    FiffBytes laterPart;
+    laterPart.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    laterPart.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_PREV_FILE).text(FIFF_REF_FILE_NAME, "/home/jdoe/study/s_raw.fif").integer(FIFF_REF_FILE_NUM, 0).end(FIFFB_REF);
+    std::vector<std::byte> writtenPart;
+    report = anonymize_bytes(laterPart.bytes(), AnonymizeOptions{}, &writtenPart);
+    CHECK(report.ok);
+    CHECK(field_is(report.fields, "file.references", "/home/jdoe/study/s_raw.fif", "s_raw.fif"));
+    const std::string partText(reinterpret_cast<const char*>(writtenPart.data()), writtenPart.size());
+    CHECK(partText.find("jdoe") == std::string::npos && partText.find("s_raw.fif") != std::string::npos);
 
     // A tag list that loops is no FIFF file MNE Anonymize reads, nor one that ends within a tag
     // The directory pointer (at byte 36, after the file ID) names itself as the next tag

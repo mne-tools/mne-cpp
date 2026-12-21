@@ -81,7 +81,7 @@ date that would leave them becomes the placeholder.
 |`FIFF_PROJ_NAME`, `FIFF_PROJ_AIM`, `FIFF_PROJ_PERSONS`, `FIFF_PROJ_COMMENT`| The project's name, aim, persons and comment. | 'mne_anonymize' |
 |`FIFF_MNE_ENV_WORKING_DIR`, `FIFF_MNE_ENV_COMMAND_LINE` | Working directory and command line of the MNE tool that wrote the file. | 'mne_anonymize', unless `--keep_mne_environment` |
 |`FIFF_MNE_FILE_NAME` of the parent measurement and MRI files | The files a forward or inverse solution was computed from. | 'mne_anonymize', unless `--keep_mne_environment` |
-|`FIFF_REF_FILE_NAME` | The previous or next part of a split recording. | the name of that part's anonymized file |
+|`FIFF_REF_FILE_NAME` | The previous or next part of a split recording; MNE-Python writes the previous one with its folder. | the name of that part's anonymized file; of a part not anonymized with it, its file name without the folder |
 |`FIFF_DEVICE_SERIAL`, `FIFF_DEVICE_SITE` | Serial number and site of the acquisition device. | 'mne_anonymize' |
 |`FIFF_ORIG_FILE_GUID` | GUID of the original file in the helium info. | 'mne_anonymize' |
 |`FIFF_UTC_OFFSET` | The UTC offset of the measurement date (`+HH:MM`). | removed |

@@ -810,11 +810,15 @@ bool FiffAnonymizer::censorTag()
             return true;
         case FIFF_REF_FILE_NAME: {
             // The other parts of a split recording, by the names they are written with
-            const auto found = m_referencedFileNames.find(referencedName(tagText()));
+            // MNE-Python's Raw.save writes the previous part with its folder, which may name the person or the study:
+            // only the file name is kept, which is all MNE-Python reads (in the folder of the part that refers to it)
+            const std::string name = referencedName(tagText());
+            const auto found = m_referencedFileNames.find(name);
             if (found != m_referencedFileNames.end()) {
                 replaceText("Referenced file", found->second);
             } else {
-                mne::Log::warning("The file refers to {}, which is not anonymized with it; the reference is copied unchanged.", tagText());
+                mne::Log::warning("The file refers to {}, which is not anonymized with it; the reference keeps only its file name.", name);
+                replaceText("Referenced file", name);
             }
             return true;
         }
