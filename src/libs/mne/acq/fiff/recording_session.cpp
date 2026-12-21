@@ -152,6 +152,10 @@ StreamExpected<RecordingSession> RecordingSession::start(std::span<const SampleS
         recorder.thread = options.thread;
         recorder.datasetName = options.datasetName;
         recorder.stimChannel = extension == ".fif"; // MNE's convention for FIFF
+        if (extension == ".fif") {
+            recorder.dig = options.dig;
+            recorder.devHeadT = options.devHeadT;
+        }
         recorder.streamEvents = i == options.eventStream;
         recorder.closeAtEndOfStream = false; // the events of the event stream come at stop()
         if (i < options.devices.size()) {

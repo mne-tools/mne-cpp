@@ -24,7 +24,7 @@
  * | setup.list, setup.load, setup.save, setup.get | Setups of an MNA project (.mna, .mnx) |
  * | workspace.get, workspace.set | The window's workspace, stored in the project next to the setup (D42) |
  * | device.list, device.open, device.close, device.impedances, preset.list | Devices by URI or preset (D41); electrode impedances |
- * | recording.start, recording.pause, recording.resume, recording.stop, recording.status | Recording to FIFF |
+ * | recording.start, recording.pause, recording.resume, recording.stop, recording.status | Recording to FIFF or a device-level BIDS session |
  * | recording.disk, recording.folder.set | The disk space of a recording and the operator's recording folder (D67) |
  * | stimulation.status, stimulation.propose, stimulation.confirm, stimulation.reject, stimulation.start, stimulation.stop | Stimulation protocols the operator confirms with limits (D67) |
  * | marker.add | A marker in the event log and the recording |
@@ -307,7 +307,8 @@ public:
      * measurement info holds its points and the device to head transform of the newest HPI fit made with its coils,
      * and the digitization is saved beside it as "<file without _raw.fif>-dig.fif".
      *
-     * @param[in] file         FIFF file; relative to the recording folder (recording_folder(), else the output folder);
+     * @param[in] options      Recording format (fiff, bids, bids-brainvision) and BIDS subject, session and task labels.
+     * @param[in] file         FIFF file or new dataset folder; relative to the recording folder (recording_folder(), else the output folder);
      *                         empty for a new "<setup>_<date>_raw.fif" there that replaces no file.
      * @param[in] duration_s   How long it will record: the disk is checked for it (ScanDiskBudget) and the event log
      *                         warns when it does not fit; 0 for kScanDefaultRecordingSeconds.
@@ -317,7 +318,7 @@ public:
      *         "chosen" (the session chose the name), or NotReady (no recording_output in the setup
      *         or not running) or its error.
      */
-    EngineExpected<JSONObject> start_recording(const std::string& file = {}, double duration_s = 0.0);
+    EngineExpected<JSONObject> start_recording(const std::string& file = {}, double duration_s = 0.0, const JSONObject& options = {});
 
     /** @return The recording status, or the error of RecordingOutput::pause(). */
     EngineExpected<JSONObject> pause_recording();

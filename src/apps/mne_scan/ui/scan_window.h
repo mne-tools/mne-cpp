@@ -509,8 +509,9 @@ private:
     bool m_agentsMayAct = false;
     bool m_agentsRemembered = false; /**< Whether the operator remembered the grant for MNE Scan (D67). */
     std::string m_grantText;
-    std::string m_recordingFolder;  /**< The operator's recording folder, as the service has it (D67). */
-    std::string m_stimulationAsked; /**< The stimulation protocol the operator was asked about, so its dialog shows once. */
+    std::string m_recordingFormat = "fiff"; /**< Format of the next recording. */
+    std::string m_recordingFolder;          /**< The operator's recording folder, as the service has it (D67). */
+    std::string m_stimulationAsked;         /**< The stimulation protocol the operator was asked about, so its dialog shows once. */
 };
 
 } // namespace mne

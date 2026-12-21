@@ -20,6 +20,7 @@
 #include <digitize_session.h>
 #include <mne/acq/acq.h>
 #include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/fiff/recording_session.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
@@ -884,9 +885,13 @@ void ScanSession::register_commands()
     add({.id = "recording.start",
          .label = "Start recording",
          .group = "Recording",
-         .description = "Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation.",
+         .description = "Records the graph output to FIFF or the source device inputs as a continuous BIDS session with shared events.",
          .kind = CommandKind::Instant,
-         .params = object_schema(JSONObject{{"file", string_schema("FIFF file, relative to the recording folder; empty for a new <setup>_<time>_raw.fif. An agent writes "
+         .params = object_schema(JSONObject{{"format", string_schema("fiff (graph output, default), bids (MEG/EEG FIFF, fNIRS SNIRF) or bids-brainvision (EEG BrainVision). Sessions are operator-only and cannot pause.")},
+                                            {"subject", string_schema("BIDS subject label (default 01).")},
+                                            {"session", string_schema("BIDS session label (default 01).")},
+                                            {"task", string_schema("BIDS task label (default recording).")},
+                                            {"file", string_schema("FIFF file or new dataset directory, relative to the recording folder; empty for a new <setup>_<time>_raw.fif. An agent writes "
                                                                    "only below the operator's recording folder and never over an existing file.")},
                                             {"duration_s", number_schema("How long it will record, s: the disk must hold it at the recording's data rate with a margin; "
                                                                          "600 if not stated.")}}),
@@ -901,6 +906,9 @@ void ScanSession::register_commands()
              std::string file = params["file"].to_std_string();
              const bool agent = called_by_agent();
              if (agent) {
+                 if (params["format"].to_string("fiff") != "fiff") {
+                     return std::unexpected(CommandError{"operator_only", "a BIDS session records additional device streams and sidecars", "ask the operator to start the session"});
+                 }
                  // An agent writes below the operator's recording folder only, never over a file, and only what the disk holds
                  if (!file.empty()) {
                      auto checked = agent_path(path_from_utf8(file), false);
@@ -923,7 +931,7 @@ void ScanSession::register_commands()
                      return std::unexpected(*full);
                  }
              }
-             const EngineExpected<JSONObject> started = start_recording(file, duration);
+             const EngineExpected<JSONObject> started = start_recording(file, duration, params);
              m_publishSoon.store(true);
              if (started && agent) {
                  const JSONObject by = caller_json();
@@ -1684,7 +1692,7 @@ std::shared_ptr<RecordingOutput> ScanSession::recorder() const
 
 //=============================================================================================================
 
-EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file, double duration_s)
+EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file, double duration_s, const JSONObject& options)
 {
     const std::lock_guard lock(m_mutex);
     const std::shared_ptr<RecordingOutput> active = recorder();
@@ -1694,10 +1702,18 @@ EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file,
     if (m_state.load() != kRunning) {
         return engine_error(EngineErrorCode::NotReady, "start the acquisition first (scan.start)");
     }
+    const std::string format(options["format"].to_string("fiff"));
+    const bool bids = format == "bids" || format == "bids-brainvision";
+    if (!bids && format != "fiff") {
+        return engine_error(EngineErrorCode::InvalidParameter, "recording format must be fiff, bids or bids-brainvision");
+    }
     std::filesystem::path path = path_from_utf8(file);
     const bool chosen = path.empty();
     if (chosen) {
         path = default_recording_file_locked();
+        if (bids) {
+            path.replace_extension(".bids");
+        }
     }
     if (path.is_relative()) {
         const std::filesystem::path folder = recording_folder();
@@ -1707,9 +1723,47 @@ EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file,
         // A name the session chooses never replaces a file
         path = scan_unused_file(path);
     }
+    std::vector<SampleStream> inputs;
+    RecordingSessionOptions sessionOptions;
+    double rate = recording_rate_locked();
+    if (bids) {
+        std::error_code error;
+        if (std::filesystem::exists(path, error) || error) {
+            return engine_error(EngineErrorCode::InvalidParameter, "choose a new BIDS dataset folder");
+        }
+        sessionOptions.eeg = format == "bids-brainvision" ? SessionEegFormat::BrainVision : SessionEegFormat::FIFF;
+        sessionOptions.datasetName = m_setup.name;
+        double deviceRate = 0.0;
+        std::vector<std::string> used;
+        for (const auto& source : m_setup.sources) {
+            if (source.type != "stream_source") {
+                continue;
+            }
+            const auto& attributes = source.attributes;
+            const auto name = attributes.contains("device") ? attributes["device"].to_std_string() : device_of_uri(attributes["uri"].to_std_string());
+            const auto found = m_devices.find(name);
+            if (found == m_devices.end() || std::ranges::find(used, name) != used.end()) {
+                continue;
+            }
+            used.push_back(name);
+            const auto& device = found->second.device;
+            for (const auto& stream : device->streams()) {
+                const auto info = stream.info();
+                if (stream.direction() == StreamDirection::Input && info) {
+                    inputs.push_back(stream);
+                    sessionOptions.devices.push_back(device->description());
+                    deviceRate += info->sfreq * static_cast<double>(info->channelCount()) * sizeof(double);
+                }
+            }
+        }
+        if (inputs.empty()) {
+            return engine_error(EngineErrorCode::NotReady, "a BIDS session needs a setup with a live device source");
+        }
+        rate = std::max(rate, deviceRate);
+    }
     // The disk holds the stated duration with a margin, or the operator is warned (agents are refused before, D67)
     const double duration = duration_s > 0.0 ? duration_s : kScanDefaultRecordingSeconds;
-    const ScanDiskBudget budget = scan_disk_budget(free_space(path.parent_path()), recording_rate_locked());
+    const ScanDiskBudget budget = scan_disk_budget(free_space(path.parent_path()), rate);
     const std::optional<CommandError> tight = scan_check_disk(budget, duration);
     if (tight) {
         log("alert", "medium", std::format("Too little disk for the recording: {}", tight->message), budget.to_json());
@@ -1721,7 +1775,11 @@ EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file,
     apply_digitization_locked();
     RecordingHeadInfo head;
     const JSONObject digitization = recording_head_locked(path, active, head);
-    if (auto started = active->start(path.string(), head); !started) {
+    sessionOptions.dig = head.dig;
+    sessionOptions.devHeadT = head.dev_head_t;
+    const auto started = bids ? active->start_session(inputs, BIDSPath(path, std::string(options["subject"].to_string("01")), std::string(options["session"].to_string("01")), std::string(options["task"].to_string("recording"))), sessionOptions)
+                              : active->start(utf8_from_path(path), head);
+    if (!started) {
         return std::unexpected(started.error());
     }
     JSONObject status = active->status().to_json();
@@ -1962,6 +2020,9 @@ void ScanSession::annotate(const ScanEvent& event)
     }
     const std::shared_ptr<RecordingOutput> active = recorder();
     if (active && active->status().state != RecordingOutputState::Idle && event.kind == "trigger") {
+        if (active->status().session) {
+            return; // RecordingSession already takes triggers from the device and aligns them across modalities.
+        }
         // A trigger of a stream without a stimulus channel at its sample, a task block with its length
         if (event.sample >= 0) {
             std::ignore = active->annotate(std::string(event.data["label"].to_string()), static_cast<std::uint64_t>(event.sample),

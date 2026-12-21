@@ -46,6 +46,8 @@
 #include <mne/acq/sample_stream.h>
 #include <mne/acq/stream_error.h>
 #include <mne/acq/thread_policy.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/transform.h>
 #include <mne/io/bids/bids_path.h>
 
 //=============================================================================================================
@@ -56,6 +58,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -97,6 +100,8 @@ struct RecordingSessionOptions
     bool directIo = true;                          /**< Bypass the page cache where the format allows it. */
     ThreadPolicy thread;                           /**< Placement and priority of the recorders' reader threads. */
     std::string datasetName;                       /**< Name in a newly created dataset_description.json. */
+    std::optional<DigPointSet> dig;                /**< Head digitization to use in FIFF. */
+    std::optional<Transform> devHeadT;             /**< Device-to-head transform to use in FIFF. */
     std::vector<DeviceDescription> devices;        /**< The device of each stream, in stream order; empty for none. */
 };
 

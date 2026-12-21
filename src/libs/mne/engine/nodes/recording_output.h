@@ -57,6 +57,10 @@
 namespace mne
 {
 
+class BIDSPath;
+class SampleStream;
+struct RecordingSessionOptions;
+
 //=============================================================================================================
 /**
  * What a RecordingOutput does now.
@@ -98,6 +102,7 @@ struct ENGINESHARED_EXPORT RecordingStatus
     std::uint64_t lost = 0;                                  /**< Samples the recorder lost (zeros under BAD_ACQ_SKIP). */
     std::uint64_t bytes = 0;                                 /**< Bytes written. */
     std::uint64_t annotations = 0;                           /**< Text annotations added. */
+    bool session = false;                                    /**< True for a continuous device-level BIDS recording. @since 3.0.0 */
     double elapsed = 0.0;                                    /**< Seconds recorded, without pauses. */
     std::uint64_t free_bytes = 0;                            /**< Free space on the disk of the file; 0 if unknown. */
     std::string error{};                                     /**< The recorder's first error; empty if none. */
@@ -203,7 +208,20 @@ public:
      */
     EngineExpected<void> start(std::string file = {}, RecordingHeadInfo head = {});
 
-    /** @return Nothing, or InvalidParameter (it does not record). Stops writing; the recording stays open. */
+    /**
+     * Records the device inputs directly as one BIDS session rather than the graph's single-rate signal.
+     * Pausing would break their clock relationship and is refused. The event stream supplies the sample count;
+     * bytes and lost samples are summed over all modalities.
+     *
+     * @param[in] streams  The source device's input streams, in recording order.
+     * @param[in] bids     The dataset and recording entities.
+     * @param[in] options  Modality formats, devices and event stream.
+     * @return Nothing, or Busy (already recording) or Failed (the recorder's error).
+     * @since 3.0.0
+     */
+    EngineExpected<void> start_session(std::span<const SampleStream> streams, const BIDSPath& bids, const RecordingSessionOptions& options);
+
+    /** @return Nothing, or InvalidParameter (not recording or a continuous BIDS session). Stops writing; the recording stays open. */
     EngineExpected<void> pause();
 
     /** @return Nothing, or InvalidParameter (it is not paused). Writes again from the next block. */

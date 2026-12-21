@@ -136,6 +136,7 @@ public:
     void runsTheAuditorySetup();
     void savesSetupsWithTheirWorkspace();
     void recordsMarkersAndClientChanges();
+    void recordsDeviceSession();
     void logsTheTaskBlocksOfStreamsWithoutAStimulusChannel();
     void servesAWindowFromAnotherProcess();
     void exportsASimulatedFMRIRun();
@@ -445,6 +446,36 @@ void TestScanSession::savesSetupsWithTheirWorkspace()
     }
     // Without a file name the project is saved where it was read from
     MNE_VERIFY(session.save());
+}
+
+//=============================================================================================================
+
+void TestScanSession::recordsDeviceSession()
+{
+    ScanSession::Options options;
+    options.output_dir = m_dir.path() / "session";
+    ScanSession session(options);
+    Poller poller(session);
+    MNE_VERIFY(session.load(resources() / "mne_scan" / "setups" / "scan_default.mna", {}, "synthetic://?eeg=4&fnirs=2&realtime=1&speed=2"));
+    MNE_VERIFY(session.start());
+    auto& registry = session.registry();
+    const JSONObject params{{"format", "bids-brainvision"}, {"file", "run"}, {"subject", "12"}, {"task", "rest"}};
+    const auto started = registry.invoke("recording.start", params);
+    MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
+    MNE_VERIFY(!session.pause_recording());
+    MNE_VERIFY(session.add_marker("baseline"));
+    MNE_TRY_VERIFY_WITH_TIMEOUT(session.recording_status()["samples"].to_integer() > 0, 20000);
+    const auto stopped = session.stop_recording();
+    MNE_VERIFY2(stopped, stopped ? "" : stopped.error().message.c_str());
+    const auto folder = options.output_dir / "run/sub-12/ses-01";
+    MNE_VERIFY(std::filesystem::exists(folder / "eeg/sub-12_ses-01_task-rest_eeg.vhdr"));
+    MNE_VERIFY(std::filesystem::exists(folder / "nirs/sub-12_ses-01_task-rest_nirs.snirf"));
+    for (const char* modality : {"eeg", "nirs"}) {
+        const auto events = mne::test::read_file(utf8_from_path(folder / modality / "sub-12_ses-01_task-rest_events.tsv"));
+        MNE_VERIFY(events && events->contains("baseline"));
+    }
+    MNE_VERIFY(!registry.invoke("recording.start", params));
+    MNE_VERIFY(session.stop());
 }
 
 //=============================================================================================================
@@ -869,4 +900,4 @@ void TestScanSession::measuresTheImpedancesOfADevice()
     MNE_VERIFY2(refused.error().message.find("cannot measure impedances") != std::string::npos, refused.error().message.c_str());
 }
 
-MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
+MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(recordsDeviceSession), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))

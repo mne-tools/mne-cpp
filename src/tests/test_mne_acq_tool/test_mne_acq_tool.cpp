@@ -251,6 +251,7 @@ public:
     void infoShowsStreamsAndChannels();
     void infoFailsOnBadUri();
     void recordWritesTheSource();
+    void recordFormats();
     void recordStopsOnTerminate();
     void recordFailsOnUnwritablePath();
     void streamPublishesLsl();
@@ -356,6 +357,25 @@ void TestMneAcqTool::recordWritesTheSource()
 
     const std::string mismatch = compareRecording(path, uri, 2000, 4);
     MNE_VERIFY2(mismatch.empty(), mismatch);
+}
+
+//=============================================================================================================
+
+void TestMneAcqTool::recordFormats()
+{
+    TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string uri = "synthetic://?eeg=4&fnirs=2&sfreq=1000&duration=2&realtime=0&seed=11";
+    const std::string base = utf8_from_path(dir.file_path("signals"));
+    MNE_COMPARE(runTool({"record", uri, base + ".edf", "--format", "fiff"}).exitCode, 1);
+    const auto single = runTool({"record", uri, base, "--format", "brainvision"});
+    MNE_VERIFY2(single.exitCode == 0, single.err);
+    MNE_VERIFY(std::filesystem::exists(dir.file_path("signals.vhdr")));
+    const auto dataset = runTool({"record", uri, base, "--format", "bids", "--subject", "42", "--task", "rest"});
+    MNE_VERIFY2(dataset.exitCode == 0, dataset.err);
+    MNE_VERIFY(dataset.out.contains("Recorded 2000 samples (0 lost)"));
+    MNE_VERIFY(dataset.out.contains("Recorded 20 samples (0 lost)"));
+    MNE_VERIFY(std::filesystem::exists(dir.file_path("signals/sub-42/ses-01/nirs/sub-42_ses-01_task-rest_nirs.snirf")));
 }
 
 //=============================================================================================================
@@ -617,4 +637,4 @@ void TestMneAcqTool::viewReportsUnwritableScreenshot()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMneAcqTool, MNE_TEST(usageErrors), MNE_TEST(listShowsSchemesAndSources), MNE_TEST(infoShowsStreamsAndChannels), MNE_TEST(infoFailsOnBadUri), MNE_TEST(recordWritesTheSource), MNE_TEST(recordStopsOnTerminate), MNE_TEST(recordFailsOnUnwritablePath), MNE_TEST(streamPublishesLsl), MNE_TEST(streamEndsWithTheSource), MNE_TEST(streamPublishesBrainFlow), MNE_TEST(viewShowsLiveTraces), MNE_TEST(viewReportsUnwritableScreenshot))
+MNE_TEST_MAIN(TestMneAcqTool, MNE_TEST(usageErrors), MNE_TEST(listShowsSchemesAndSources), MNE_TEST(infoShowsStreamsAndChannels), MNE_TEST(infoFailsOnBadUri), MNE_TEST(recordWritesTheSource), MNE_TEST(recordFormats), MNE_TEST(recordStopsOnTerminate), MNE_TEST(recordFailsOnUnwritablePath), MNE_TEST(streamPublishesLsl), MNE_TEST(streamEndsWithTheSource), MNE_TEST(streamPublishesBrainFlow), MNE_TEST(viewShowsLiveTraces), MNE_TEST(viewReportsUnwritableScreenshot))

@@ -1044,7 +1044,7 @@ void ScanWindow::open_review()
         m_workspace.set_empty_text("Nothing to review yet", "Record a run; its file opens here with the results of the session.");
         return;
     }
-    Expected<Raw> raw = read_raw_fif(m_reviewFile);
+    Expected<Raw> raw = read_raw(path_from_utf8(m_reviewFile));
     if (!raw) {
         ToastMessage toast;
         toast.id = "review";

@@ -97,6 +97,8 @@ def check_bids(spec, raw):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         back = mne_bids.read_raw_bids(path, verbose="error")
+    if back.info["meas_date"] != raw.info["meas_date"]:
+        fail("BIDS scans.tsv and data file disagree about the first sample time")
     if not np.array_equal(back.get_data(), raw.get_data()):
         fail("mne_bids.read_raw_bids returns other data")
     if "bids_ch_types" in spec and back.get_channel_types() != spec["bids_ch_types"]:

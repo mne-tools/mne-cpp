@@ -8,7 +8,7 @@ project(mne_acq_tool LANGUAGES CXX)
 # The target is not called mne_acq: that name is the library.
 add_executable(${PROJECT_NAME} main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_network mne_acq_fiff mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_network mne_acq_fiff mne_io mne_base Eigen3::Eigen)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     OUTPUT_NAME mne_acq
@@ -21,13 +21,13 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 # either the other commands stay and view reports that it is unavailable.
 if(TARGET mne_viz_sdl)
     target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h acq_view_sdl.cpp)
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl mne_viz mne_io Eigen3::Eigen)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl mne_viz)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_VIEW)
 elseif(TARGET mne_viz_qt)
     find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
     target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h acq_view_qt.cpp)
-    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Widgets mne_viz_qt mne_viz mne_io Eigen3::Eigen)
+    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Widgets mne_viz_qt mne_viz)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_VIEW)
 endif()
 

@@ -645,14 +645,15 @@ void TestStreamRecorder::recordsBidsEeg()
     const StreamInfo info = makeInfo(SampleFormat::Float32, 4);
     auto writer = StreamWriter::create(info);
     MNE_VERIFY(writer);
+    MNE_VERIFY(produce(*writer, info.format, 0, 250)); // Scan starts recording an already running source.
     auto reference = writer->stream().reader(StreamReader::ReadMode::Lossless);
     StreamRecorderOptions options;
     options.datasetName = "Stream recorder test";
     options.device = {"test", "", "Test amplifier", "test://42"};
     auto recorder = StreamRecorder::start(writer->stream(), bids, options);
     MNE_VERIFY(recorder);
-    std::vector<StreamEvent> events = {{100, 0, 1}, {1100, 0, 2}, {2100, 0, 1}};
-    MNE_VERIFY(produce(*writer, info.format, 0, 3000, events));
+    std::vector<StreamEvent> events = {{350, 0, 1}, {1350, 0, 2}, {2350, 0, 1}};
+    MNE_VERIFY(produce(*writer, info.format, 250, 3000, events));
     writer->finish();
     Recorded r;
     r.channels = 4;

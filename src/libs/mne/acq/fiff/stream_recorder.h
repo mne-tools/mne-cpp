@@ -219,6 +219,9 @@ public:
     /** @return true from start() until stop(), or until the stream ended and everything is on disk. */
     [[nodiscard]] bool isRecording() const noexcept;
 
+    /** @return Whether the reader has drained the stream, even when the file awaits stop(). @since 3.0.0 */
+    [[nodiscard]] bool inputEnded() const;
+
     //=========================================================================================================
     /**
      * Records every sample committed until now, writes the annotations and closes the files (and writes the

@@ -11,7 +11,7 @@
  *
  *   mne_acq list [--timeout s]                         schemes and reachable sources with ready-to-use URIs
  *   mne_acq info <uri>                                 device, streams and channels of a source
- *   mne_acq record <uri> <file.fif> [--duration s]     record the first stream to FIFF
+ *   mne_acq record <uri> <output> [--format type] [--duration s]     record one stream or a BIDS session
  *   mne_acq stream <uri> --lsl [--name n] [--duration s]   publish the first stream as an LSL outlet
  *   mne_acq stream <uri> --brainflow-multicast a:p [--master-board id]   publish it for BrainFlow's STREAMING_BOARD
  *   mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]   live traces in a sweep display
@@ -29,6 +29,8 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/devices/brainflow/brainflow_streamer.h>
 #include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/fiff/recording_session.h>
+#include <mne/acq/fiff/stream_recorder.h>
 #include <mne/base/base.h>
 #if defined(MNE_ACQ_VIEW)
 #include "acq_view.h"
@@ -45,11 +47,14 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <optional>
 #include <print>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -190,31 +195,104 @@ int info(const std::string& uri)
 
 //=============================================================================================================
 
-int record(const std::string& uri, const std::string& path, double duration)
+int record(const std::string& uri, std::filesystem::path path, double duration, const CommandLineParser& parser)
 {
+    const std::string format = to_lower(parser.value("format"));
+    const bool bids = format == "bids" || format == "bids-brainvision";
+    if (bids) {
+        std::error_code error;
+        if (std::filesystem::exists(path, error) || error) {
+            std::print(stderr, "mne_acq: choose a new BIDS dataset folder\n");
+            return kUsageError;
+        }
+    } else if (!format.empty()) {
+        const std::string extension = format == "fiff" ? ".fif" : format == "brainvision" ? ".vhdr"
+                                                                                          : "." + format;
+        if ((extension != ".fif" && extension != ".vhdr" && extension != ".edf" && extension != ".bdf" && extension != ".xdf" && extension != ".snirf") ||
+            (path.has_extension() && to_lower(utf8_from_path(path.extension())) != extension)) {
+            std::print(stderr, "mne_acq: unknown format or conflicting file extension: {} ({})\n", format, utf8_from_path(path));
+            return kUsageError;
+        }
+        if (!path.has_extension()) {
+            path.replace_extension(extension);
+        }
+    }
+    if (!bids && !path.has_extension()) {
+        path.replace_extension(".fif");
+    }
     auto device = openSource(uri);
     if (!device) {
         return kRunError;
     }
-    FIFFRecorderOptions options;
-    options.device = device->description();
-    auto recorder = FIFFRecorder::start(device->stream(), path, options);
-    if (!recorder) {
-        std::print(stderr, "mne_acq: {}: {}\n", path, recorder.error().text());
+    std::vector<SampleStream> streams;
+    const std::string extension = to_lower(utf8_from_path(path.extension()));
+    for (const auto& stream : device->streams()) {
+        const auto info = stream.info();
+        if (!info || stream.direction() != StreamDirection::Input) {
+            continue;
+        }
+        if (!bids && extension == ".snirf" && std::ranges::none_of(info->channels, [](const auto& ch) { return ch.kind == StreamChannelKind::Fnirs; })) {
+            continue;
+        }
+        streams.push_back(stream);
+        if (!bids) {
+            break;
+        }
+    }
+    if (streams.empty()) {
+        std::print(stderr, "mne_acq: no matching input stream\n");
         return kRunError;
+    }
+    RecordingSession session;
+    StreamRecorder single;
+    if (bids) {
+        RecordingSessionOptions options;
+        options.eeg = format == "bids-brainvision" ? SessionEegFormat::BrainVision : SessionEegFormat::FIFF;
+        options.devices.assign(streams.size(), device->description());
+        auto started = RecordingSession::start(streams, BIDSPath(path, parser.value("subject"), parser.value("session"), parser.value("task")), options);
+        if (!started) {
+            std::print(stderr, "mne_acq: {}\n", started.error().text());
+            return kRunError;
+        }
+        session = std::move(*started);
+    } else {
+        StreamRecorderOptions options;
+        options.device = device->description();
+        options.stimChannel = extension == ".fif";
+        auto started = StreamRecorder::start(streams.front(), path, options);
+        if (!started) {
+            std::print(stderr, "mne_acq: {}: {}\n", utf8_from_path(path), started.error().text());
+            return kRunError;
+        }
+        single = std::move(*started);
     }
     if (const StreamError started = device->start(); !started.ok()) {
         std::print(stderr, "mne_acq: {}\n", started.text());
         return kRunError;
     }
-    waitUntil(duration, [&] { return !recorder->isRecording(); });
+    const std::size_t count = bids ? streams.size() : 1;
+    const auto recorder = [&](std::size_t i) -> const StreamRecorder& {
+        return bids ? session.recorder(i) : single;
+    };
+    waitUntil(duration, [&] {
+        bool ended = true;
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!recorder(i).isRecording()) {
+                return true;
+            }
+            ended = ended && recorder(i).inputEnded();
+        }
+        return ended;
+    });
     device->close();
-    const StreamError stopped = recorder->stop();
-    const FIFFRecorderStats stats = recorder->stats();
-    std::print("Recorded {} samples ({} lost) and {} events to {} file(s):\n", stats.samples, stats.lost, stats.events,
-               recorder->files().size());
-    for (const std::string& file : recorder->files()) {
-        std::print("  {}\n", file);
+    const StreamError stopped = bids ? session.stop() : single.stop();
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto stats = recorder(i).stats();
+        const auto files = recorder(i).files();
+        std::print("Recorded {} samples ({} lost) and {} events to {} file(s):\n", stats.samples, stats.lost, stats.events, files.size());
+        for (const auto& file : files) {
+            std::print("  {}\n", utf8_from_path(file));
+        }
     }
     if (!stopped.ok()) {
         std::print(stderr, "mne_acq: {}\n", stopped.text());
@@ -359,7 +437,7 @@ int main(int argc, char* argv[])
         "List, inspect, record and re-publish acquisition sources.\n\n"
         "  mne_acq list [--timeout s]\n"
         "  mne_acq info <uri>\n"
-        "  mne_acq record <uri> <file.fif> [--duration s]\n"
+        "  mne_acq record <uri> <output> [--format type] [--duration s]\n"
         "  mne_acq stream <uri> --lsl [--name n] [--duration s]\n"
         "  mne_acq stream <uri> --brainflow-multicast 225.1.1.1:6677 [--master-board id] [--duration s]\n"
         "  mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]\n\n"
@@ -369,6 +447,10 @@ int main(int argc, char* argv[])
     parser.add_positional_argument("command", "list, info, record, stream or view.");
     parser.add_positional_argument("[uri]", "Source URI.");
     parser.add_positional_argument("[file]", "Output file of record.");
+    parser.add_option({{"format"}, "Record fiff, brainvision, edf, bdf, xdf or snirf (default: extension or FIFF); bids or bids-brainvision records all inputs to a dataset.", "type", ""});
+    parser.add_option({{"subject"}, "BIDS subject label.", "label", "01"});
+    parser.add_option({{"session"}, "BIDS session label.", "label", "01"});
+    parser.add_option({{"task"}, "BIDS task label.", "label", "recording"});
     parser.add_option({{"timeout"}, "Seconds to search for sources (list, default 1).", "s", "1"});
     parser.add_option({{"duration"}, "Seconds to run (record, stream); 0 until the source ends or Ctrl+C.", "s", "0"});
     parser.add_option({{"lsl"}, "Publish as a Lab Streaming Layer outlet (stream).", "", ""});
@@ -403,7 +485,7 @@ int main(int argc, char* argv[])
         return info(args[1]);
     }
     if (command == "record" && args.size() == 3) {
-        return record(args[1], args[2], *duration);
+        return record(args[1], path_from_utf8(args[2]), *duration, parser);
     }
     if (command == "stream" && args.size() == 2) {
         if (parser.is_set("lsl") == parser.is_set("brainflow-multicast")) {

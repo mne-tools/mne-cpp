@@ -16,7 +16,9 @@
 
 #include "recording_output.h"
 #include <mne/acq/fiff/fiff_recorder.h>
+#include <mne/acq/fiff/recording_session.h>
 #include <mne/acq/fiff/stream_info_conversion.h>
+#include <mne/base/string_utils.h>
 #include <mne/acq/sample_convert.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/acq/stream_info.h>
@@ -95,6 +97,10 @@ struct RecordingOutput::Impl
     Eigen::Index channels = 0;
     double sfreq = 0.0;
 
+    RecordingSession session;
+    bool deviceSession = false;
+    std::optional<SampleStream> eventStream;
+    std::size_t eventIndex = 0;
     FIFFRecorder recorder;                           /**< The open recording, or an empty recorder. */
     std::string file;                                /**< File of the current or last recording. */
     std::vector<std::string> files;                  /**< Parts of the last finished recording. */
@@ -106,6 +112,39 @@ struct RecordingOutput::Impl
 
     std::atomic<RecordingOutputState> state{RecordingOutputState::Idle}; /**< Read by process(). */
     std::atomic<std::int64_t> offset{0};                                 /**< Input sample index minus ring sample index, of the last block written. */
+
+    /** Progress of a session on the event stream's sample axis. */
+    void session_progress(FIFFRecorderStats& stats, std::vector<std::string>& paths) const
+    {
+        stats = {};
+        paths.clear();
+        const auto modalities = session.modalities();
+        for (std::size_t i = 0; i < modalities.size(); ++i) {
+            const auto& modality = modalities[i];
+            if (i == eventIndex) {
+                stats.firstSample = modality.stats.firstSample;
+                stats.samples = modality.stats.samples;
+            }
+            stats.lost += modality.stats.lost;
+            stats.bytes += modality.stats.bytes;
+            for (const auto& part : session.recorder(i).files()) {
+                paths.push_back(utf8_from_path(part));
+            }
+        }
+    }
+
+    void begin_recording(std::string path)
+    {
+        deviceSession = eventStream.has_value();
+        file = std::move(path);
+        files.clear();
+        finished = {};
+        error.clear();
+        annotations = 0;
+        elapsedBefore = 0.0;
+        stretch = std::chrono::steady_clock::now();
+        state.store(RecordingOutputState::Recording, std::memory_order_release);
+    }
 
     /** @return Seconds recorded so far; with the mutex held. */
     [[nodiscard]] double elapsed() const
@@ -147,6 +186,9 @@ JSONObject RecordingStatus::to_json() const
     JSONObject json;
     json["state"] = to_string(state);
     json["file"] = file;
+    if (session) {
+        json["session"] = true;
+    }
     json["files"] = JSONArray::from_string_list(files);
     json["first_sample"] = static_cast<std::int64_t>(first_sample);
     json["samples"] = static_cast<std::int64_t>(samples);
@@ -288,14 +330,28 @@ EngineExpected<void> RecordingOutput::start(std::string file, RecordingHeadInfo 
         return engine_error(EngineErrorCode::Failed, std::format("cannot record to {}: {}", path, recorder.error().text()));
     }
     d.recorder = std::move(*recorder);
-    d.file = std::move(path);
-    d.files.clear();
-    d.finished = {};
-    d.error.clear();
-    d.annotations = 0;
-    d.elapsedBefore = 0.0;
-    d.stretch = std::chrono::steady_clock::now();
-    d.state.store(RecordingOutputState::Recording, std::memory_order_release);
+    d.eventStream.reset();
+    d.begin_recording(std::move(path));
+    return {};
+}
+
+//=============================================================================================================
+
+EngineExpected<void> RecordingOutput::start_session(std::span<const SampleStream> streams, const BIDSPath& bids, const RecordingSessionOptions& options)
+{
+    const std::lock_guard lock(m_impl->mutex);
+    Impl& d = *m_impl;
+    if (d.state.load() != RecordingOutputState::Idle) {
+        return engine_error(EngineErrorCode::Busy, std::format("a recording to {} runs already", d.file));
+    }
+    auto session = RecordingSession::start(streams, bids, options);
+    if (!session) {
+        return engine_error(EngineErrorCode::Failed, session.error().text());
+    }
+    d.eventIndex = options.eventStream;
+    d.eventStream = streams[d.eventIndex];
+    d.session = std::move(*session);
+    d.begin_recording(utf8_from_path(d.session.modalities()[d.eventIndex].file));
     return {};
 }
 
@@ -307,6 +363,9 @@ EngineExpected<void> RecordingOutput::pause()
     Impl& d = *m_impl;
     if (d.state.load() != RecordingOutputState::Recording) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
+    }
+    if (d.eventStream) {
+        return engine_error(EngineErrorCode::InvalidParameter, "a BIDS session records continuous device clocks; stop it to start another run");
     }
     d.elapsedBefore = d.elapsed();
     d.state.store(RecordingOutputState::Paused, std::memory_order_release);
@@ -341,10 +400,16 @@ EngineExpected<RecordingStatus> RecordingOutput::stop()
         }
         d.elapsedBefore = d.elapsed();
         d.state.store(RecordingOutputState::Idle, std::memory_order_release);
-        const StreamError stopped = d.recorder.stop();
-        d.finished = d.recorder.stats();
-        d.files = d.recorder.files();
-        d.recorder = FIFFRecorder();
+        const StreamError stopped = d.eventStream ? d.session.stop() : d.recorder.stop();
+        if (d.eventStream) {
+            d.session_progress(d.finished, d.files);
+            d.session = RecordingSession();
+            d.eventStream.reset();
+        } else {
+            d.finished = d.recorder.stats();
+            d.files = d.recorder.files();
+            d.recorder = FIFFRecorder();
+        }
         if (!stopped.ok()) {
             d.error = stopped.text();
             return engine_error(EngineErrorCode::Failed, std::format("the recording to {} failed: {}", d.file, d.error));
@@ -362,12 +427,14 @@ EngineExpected<void> RecordingOutput::annotate(std::string text, std::uint64_t s
     if (d.state.load() == RecordingOutputState::Idle) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
     }
-    std::uint64_t at = d.writer->writePosition();
-    if (sample != kLatest) {
+    std::uint64_t at = d.eventStream ? d.eventStream->stats().committed : d.writer->writePosition();
+    if (sample != kLatest && d.eventStream) {
+        at = sample;
+    } else if (sample != kLatest) {
         const std::int64_t mapped = static_cast<std::int64_t>(sample) - d.offset.load(std::memory_order_acquire);
         at = std::min(at, static_cast<std::uint64_t>(std::max<std::int64_t>(mapped, 0)));
     }
-    const StreamError added = d.recorder.annotate(at, duration, std::move(text));
+    const StreamError added = d.eventStream ? d.session.annotate(at, duration, std::move(text)) : d.recorder.annotate(at, duration, std::move(text));
     if (!added.ok()) {
         return engine_error(EngineErrorCode::Failed, std::format("cannot annotate the recording: {}", added.text()));
     }
@@ -385,8 +452,14 @@ RecordingStatus RecordingOutput::status() const
     status.state = d.state.load();
     status.file = d.file;
     const bool open = status.state != RecordingOutputState::Idle;
-    const FIFFRecorderStats stats = open ? d.recorder.stats() : d.finished;
-    status.files = open ? d.recorder.files() : d.files;
+    FIFFRecorderStats stats;
+    status.session = d.deviceSession;
+    if (open && status.session) {
+        d.session_progress(stats, status.files);
+    } else {
+        stats = open ? d.recorder.stats() : d.finished;
+        status.files = open ? d.recorder.files() : d.files;
+    }
     status.first_sample = stats.firstSample;
     status.samples = stats.samples;
     status.lost = stats.lost;
@@ -396,7 +469,7 @@ RecordingStatus RecordingOutput::status() const
     status.error = d.error;
     if (!d.file.empty()) {
         std::error_code error;
-        std::filesystem::path dir = std::filesystem::absolute(std::filesystem::path(d.file), error).parent_path();
+        std::filesystem::path dir = std::filesystem::absolute(path_from_utf8(d.file), error).parent_path();
         const std::filesystem::space_info space = std::filesystem::space(dir, error);
         status.free_bytes = error ? 0 : static_cast<std::uint64_t>(space.available);
     }

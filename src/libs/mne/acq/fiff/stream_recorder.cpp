@@ -678,6 +678,13 @@ struct StreamRecorder::Impl
         data.raw.info = fileInfo;
         data.raw.first_samp = static_cast<std::int32_t>(firstSample - origin);
         data.raw.last_samp = static_cast<std::int32_t>(firstSample - origin + statSamples.load() - 1);
+        if (bids->extension() != ".fif" && data.raw.first_samp != 0) {
+            // These files start at sample zero. scans.tsv must date them as their headers do, not at device start.
+            const std::chrono::sys_time<std::chrono::microseconds> zero{std::chrono::seconds(fileInfo.meas_date[0]) + std::chrono::microseconds(fileInfo.meas_date[1])};
+            data.raw.info.set_meas_date(zero + std::chrono::microseconds(std::llround(data.raw.first_samp * 1e6 / fileInfo.sfreq)));
+            data.raw.last_samp -= data.raw.first_samp;
+            data.raw.first_samp = 0;
+        }
         data.recordingType = "continuous";
         data.manufacturerModelName = options.device.device;
         std::lock_guard<std::mutex> lock(notesMutex);
@@ -1029,6 +1036,17 @@ StreamRecorder& StreamRecorder::operator=(StreamRecorder&& other) noexcept
 bool StreamRecorder::isRecording() const noexcept
 {
     return m_pImpl && m_pImpl->recording.load(std::memory_order_acquire);
+}
+
+//=============================================================================================================
+
+bool StreamRecorder::inputEnded() const
+{
+    if (!m_pImpl) {
+        return true;
+    }
+    const std::lock_guard lock(m_pImpl->mutex);
+    return m_pImpl->readerDone;
 }
 
 //=============================================================================================================

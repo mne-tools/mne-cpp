@@ -165,7 +165,15 @@ ScanWindow::ScanWindow(Options options)
         agents.description = "Every new acquisition service lets agents act without asking, except for stimulation, which needs the grant of the session; "
                              "off asks again (D67)";
         agents.value = false;
-        const std::array<ControlDescription, 4> settings = {theme, line, limit, agents};
+        ControlDescription recording;
+        recording.id = "recording_format";
+        recording.kind = ControlDescription::Kind::Choice;
+        recording.label = "Recording format";
+        recording.group = "Recording";
+        recording.description = "FIFF writes the graph output. BIDS records all source inputs continuously at native rates, MEG as FIFF and fNIRS as SNIRF.";
+        recording.choices = {SettingChoice{"fiff", "FIFF (graph)"}, SettingChoice{"bids", "BIDS (EEG: FIFF)"}, SettingChoice{"bids-brainvision", "BIDS (EEG: BrainVision)"}};
+        recording.value = std::string("fiff");
+        const std::array<ControlDescription, 5> settings = {theme, line, limit, recording, agents};
         add_controls(*m_settingsForm, settings);
         // What agents may do is the operator's decision: the window's control endpoint refuses these fields to agents
         // (D67); the recording folder and the limits a stimulation protocol is confirmed with
@@ -220,6 +228,8 @@ ScanWindow::ScanWindow(Options options)
             if (const bool always = std::get<bool>(*value); always != m_agentsRemembered) {
                 call("control.remember", JSONObject{{"always", always}}, [this, always](const JSONValue&) { m_agentsRemembered = always; });
             }
+        } else if (key == "recording_format") {
+            m_recordingFormat = std::get<std::string>(*value);
         } else if (key == "recording_folder") {
             // The operator's recording folder, below which agents record
             const std::string folder = std::get<std::string>(*value);
@@ -1339,7 +1349,7 @@ void ScanWindow::toggle_record()
         m_shell.show_toast(toast);
     } else {
         const auto start_recording = [this]() {
-            call("recording.start", {}, [this](const JSONValue& status) {
+            call("recording.start", JSONObject{{"format", m_recordingFormat}}, [this](const JSONValue& status) {
                 // A recording without a digitization or a head position is allowed and said clearly (D36, D59)
                 const JSONArray& warnings = status["digitization"]["warnings"].to_array();
                 if (!warnings.empty()) {
@@ -1759,7 +1769,7 @@ void ScanWindow::build_window_commands()
         command("step.check", "Go to Check", "Workflow", "", "Signal quality before recording", Icon::CheckCircle, "Go/Check"),
         command("step.record", "Go to Record", "Workflow", "", "Live views of the modality", Icon::Record, "Go/Record"),
         command("step.review", "Go to Review", "Workflow", "", "The recorded file and the results", Icon::Eye, "Go/Review"),
-        command("record.toggle", "Start, pause or resume recording", "Recording", "Ctrl+R", "Writes the setup's recording output to FIFF", Icon::Record, "Recording/Record"),
+        command("record.toggle", "Start, pause or resume recording", "Recording", "Ctrl+R", "Record graph FIFF or a BIDS session as selected in Settings", Icon::Record, "Recording/Record"),
         command("record.stop", "Stop recording\xE2\x80\xA6", "Recording", "Ctrl+Shift+R", "Asks for confirmation", Icon::Stop, "Recording/Stop Recording\xE2\x80\xA6"),
         command("marker.add.M", "Add event marker", "Events", "", "A note at the current time, also in the recording", Icon::Flag, "Recording/Add Marker"),
         command("view.add.traces", "Add view: Raw traces", "Views", "", "", Icon::Wave, "View/Add View/Raw Traces"),
