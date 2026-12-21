@@ -151,6 +151,22 @@ Start/Stop are F5/Shift+F5, Record/Stop Recording Ctrl+R/Ctrl+Shift+R, not one t
 [manual](../../website/docs/manual/scan.mdx) groups recording controls under Ctrl+R. File distinguishes **Close
 Window** from **Quit Acquisition Service…**. The latter is not a substitute for `app.quit`.
 
+### 2.5 MNE Anonymize
+
+| 1000 × 700 | 1600 × 1000 |
+|---|---|
+| ![Anonymize narrow, both themes](ux-consistency/anonymize-narrow.jpg) | ![Anonymize wide, both themes](ux-consistency/anonymize-wide.jpg) |
+
+Open → Review → Write, light left and dark right. Refreshed from the rebuilt Qt binary, **not** the earlier
+five-field captures: `anonymize.open` on a fresh copy of `sample_audvis_raw.fif` reports seven changed fields;
+`ui.invoke(step.write)` actually wrote a separate 128,461,336-byte FIFF. The Log, Written chip and output agreed.
+This verifies the interaction, not de-identification of the output. No overwrite or error dialog was exercised.
+
+Files is a selectable **tile**, not a second dock; Fields and Inspector stack at right. No drawing tools are
+needed. File › Open FIFF Files (Ctrl+O), file drop handler, Save Session (Ctrl+S) and Write Anonymized Files
+(Ctrl+Return) have distinct purposes. The Options form explains why Days back is disabled. At 1000 px the footer
+starts mid-word, *Recent setups* conflicts with *Open a session* and Ctrl+K appears beside ⌘K (UX-010/011/019).
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -197,6 +213,9 @@ Window** from **Quit Acquisition Service…**. The latter is not a substitute fo
 | UX-041 | High | Scan, service-driven recording | REC and Stop recording appear above Welcome instead of a monitor in the live journey. |
 | UX-042 | Medium | Scan | No Edit or View › Command Palette; the common palette and quit commands fail. Help and grant commands use different ids. |
 | UX-043 | Medium | Scan | Agent permission moves to the top; marker labels disappear at narrow widths and the manual does not distinguish the stop chord. |
+| UX-044 | High | Anonymize | Review says “7 fields replaced” and “WRITTEN” while the file is still “1 to write”. The Write step itself executes the batch. |
+| UX-045 | Medium | Anonymize | Narrow preview elides both sides of the comparison and the inspector destination while Log reserves space. |
+| UX-046 | Medium | Anonymize, Digitize, Scan | Enabled Zoom commands reject the focused Log, Head or Evoked view; the shared hint sends users of text tables to traces. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -388,6 +407,22 @@ images, not evidence that every interactive open behaves this way.
 - **043 (both plates):** Give observe/session/remembered permission a stable text badge beside Alerts; retain the
   separate recording banner. At narrow width keep short marker names beside 1/2/M (not colour alone). Show the
   two distinct recording shortcuts in the manual and in the current action's tooltip.
+
+### UX-044 to UX-046 · Preview, commit and view capabilities
+
+- **044:** Compare §2.5 middle and bottom rows. The [manual](../../website/docs/manual/anonymize.mdx) documents
+  that Write runs the batch; other steppers generally navigate. In `AnonymizeWindow` derive column, status and
+  inspector tense from each file's actual result: **Will write / 7 changes pending** → **Written / 7 changed**.
+  Label the action **Write files** with its count and destination, separate from navigating to the Log. Retain
+  the overwrite confirmation; do not count failures or stale previews as success.
+- **045:** Dates, replacements and output suffixes must be comparable before committing. At narrow widths fold Log
+  into a tab until writing, stack original/replacement on two lines and expose full values and path on keyboard
+  focus as well as hover. Keep the distinction between the generic Fields reference and this file's preview.
+- **046:** In the saved `logs-{anonymize,digitize,scan}.txt`, `view.zoom_out` after layout reset returns
+  `not_zoomable` on Log, Head and Evoked · Visual right respectively. See the tile types in §§2.4–2.6; the RPC
+  error is not a screenshot. Anonymize and Digitize advertise View zoom; Scan does not list it there. Share a
+  focused-view capability check for menu, palette and registry: route Head to camera zoom, support time zoom on
+  evoked plots (UX-009), and omit or explain zoom on text-only tiles.
 
 ## 4. Proposed fix packages
 
