@@ -62,7 +62,9 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <memory>
 #include <vector>
 
@@ -327,18 +329,20 @@ public:
     /**
      * @brief Assemble the full linear-collocation potential coefficient matrix.
      *
-     * @param[in] surfs  Vector of BEM surfaces.
-     * @return Coefficient matrix (rows = nodes, columns = nodes).
+     * @param[in] surfs      Vector of BEM surfaces.
+     * @param[in] progress   Told the fraction of the rows done between blocks of rows; false stops (since 3.0.0).
+     * @return Coefficient matrix (rows = nodes, columns = nodes); empty if @p progress stopped it.
      */
-    static Eigen::MatrixXf fwd_bem_lin_pot_coeff(const std::vector<mne::MeshSurface*>& surfs);
+    static Eigen::MatrixXf fwd_bem_lin_pot_coeff(const std::vector<mne::MeshSurface*>& surfs, const std::function<bool(double, std::string_view)>& progress = {});
 
     //=========================================================================================================
     /**
      * @brief Compute the linear-collocation BEM solution for this model.
      *
-     * @return OK on success, FAIL on error.
+     * @param[in] progress   Told the fraction done and what is done; false stops the computation (since 3.0.0).
+     * @return OK on success, FAIL on error or when @p progress stopped it.
      */
-    int fwd_bem_linear_collocation_solution();
+    int fwd_bem_linear_collocation_solution(const std::function<bool(double, std::string_view)>& progress = {});
 
     //============================= fwd_bem_solution.c =============================
 
@@ -427,9 +431,11 @@ public:
      * @brief Compute the BEM solution matrix using the specified method.
      *
      * @param[in] bemMethod  BEM method (FWD_BEM_CONSTANT_COLL or FWD_BEM_LINEAR_COLL).
-     * @return OK on success, FAIL on error.
+     * @param[in] progress   Linear collocation: told the fraction done and what is done; false stops the computation, e.g.
+     *                       when a job is cancelled (since 3.0.0).
+     * @return OK on success, FAIL on error or when @p progress stopped it.
      */
-    int fwd_bem_compute_solution(int bemMethod);
+    int fwd_bem_compute_solution(int bemMethod, const std::function<bool(double, std::string_view)>& progress = {});
 
     //=========================================================================================================
     /**

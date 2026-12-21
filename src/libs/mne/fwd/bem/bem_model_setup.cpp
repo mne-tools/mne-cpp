@@ -40,6 +40,7 @@
 #include <format>
 #include <limits>
 #include <numbers>
+#include <string_view>
 #include <utility>
 
 //=============================================================================================================
@@ -297,7 +298,16 @@ Expected<std::unique_ptr<ConductorModel>> mne::make_bem_solution(const std::file
     if (progress && !progress(0.1, std::format("Computing the linear collocation solution ({} unknowns)", model->np.sum()))) {
         return fail(ErrorCode::Cancelled, "the BEM solution was cancelled");
     }
-    if (model->fwd_bem_compute_solution(FWD_BEM_LINEAR_COLL) != 0) {
+    // Told how far it is while it computes, it stops as soon as the job is cancelled
+    bool cancelled = false;
+    const auto solving = [&progress, &cancelled](double fraction, std::string_view message) {
+        cancelled = progress && !progress(0.1 + 0.9 * fraction, message);
+        return !cancelled;
+    };
+    if (model->fwd_bem_compute_solution(FWD_BEM_LINEAR_COLL, solving) != 0) {
+        if (cancelled) {
+            return fail(ErrorCode::Cancelled, "the BEM solution was cancelled");
+        }
         return fail(ErrorCode::Format, "cannot compute the BEM solution of {}", utf8_from_path(model_file));
     }
     if (progress) {

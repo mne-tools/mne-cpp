@@ -46,6 +46,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <functional>
 #include <memory>
 #include <string_view>
 #include <thread>
@@ -987,11 +989,13 @@ void ConductorModel::correct_auto_elements(MeshSurface& surf, Eigen::MatrixXf& m
 
 //=============================================================================================================
 
-Eigen::MatrixXf ConductorModel::fwd_bem_lin_pot_coeff(const std::vector<MeshSurface*>& surfs)
+Eigen::MatrixXf ConductorModel::fwd_bem_lin_pot_coeff(const std::vector<MeshSurface*>& surfs, const std::function<bool(double, std::string_view)>& progress)
 /*
  * Calculate the coefficients for linear collocation approach
  */
 {
+    // Rows in blocks, between which progress is told and may stop the computation (a cancelled job)
+    constexpr int kRowsPerBlock = 256;
     int np1, np2, ntri, np_tot;
     int p, q;
     int joff, koff;
@@ -1002,6 +1006,8 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_pot_coeff(const std::vector<MeshSurf
         np_tot += surfs[p]->np;
 
     Eigen::MatrixXf mat = Eigen::MatrixXf::Zero(np_tot, np_tot);
+    double rowsDone = 0.0;
+    const double rowsTotal = static_cast<double>(np_tot) * static_cast<double>(surfs.size());
     for (p = 0, joff = 0; p < static_cast<int>(surfs.size()); p++, joff = joff + np1) {
         surf1 = surfs[p];
         np1 = surf1->np;
@@ -1013,22 +1019,29 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_pot_coeff(const std::vector<MeshSurf
             mne::Log::info("\t\t{} ({}) -> {} ({}) ... ", fwd_bem_explain_surface(surf1->id), np1, fwd_bem_explain_surface(surf2->id), np2);
 
             // The rows are independent: each vertex of the first surface against every triangle of the second
-            ThreadPool::global().parallel_for(0, static_cast<std::size_t>(np1), [&](std::size_t vertex) {
-                const int jv = static_cast<int>(vertex);
-                Eigen::VectorXd values = Eigen::VectorXd::Zero(np2);
-                Eigen::Vector3d coeffs;
-                for (int t = 0; t < ntri; t++) {
-                    MeshTriangle& triangle = surf2->tris[static_cast<std::size_t>(t)];
-                    // No contribution from a triangle that this vertex belongs to
-                    if (p == q && (triangle.vert[0] == jv || triangle.vert[1] == jv || triangle.vert[2] == jv))
-                        continue;
-                    lin_pot_coeff(surf1->point(jv), triangle, coeffs);
-                    for (int corner = 0; corner < 3; corner++)
-                        values[triangle.vert[corner]] -= coeffs[corner];
+            for (int first = 0; first < np1; first += kRowsPerBlock) {
+                const int last = std::min(np1, first + kRowsPerBlock);
+                ThreadPool::global().parallel_for(static_cast<std::size_t>(first), static_cast<std::size_t>(last), [&](std::size_t vertex) {
+                    const int jv = static_cast<int>(vertex);
+                    Eigen::VectorXd values = Eigen::VectorXd::Zero(np2);
+                    Eigen::Vector3d coeffs;
+                    for (int t = 0; t < ntri; t++) {
+                        MeshTriangle& triangle = surf2->tris[static_cast<std::size_t>(t)];
+                        // No contribution from a triangle that this vertex belongs to
+                        if (p == q && (triangle.vert[0] == jv || triangle.vert[1] == jv || triangle.vert[2] == jv))
+                            continue;
+                        lin_pot_coeff(surf1->point(jv), triangle, coeffs);
+                        for (int corner = 0; corner < 3; corner++)
+                            values[triangle.vert[corner]] -= coeffs[corner];
+                    }
+                    for (int v = 0; v < np2; v++)
+                        mat(jv + joff, v + koff) = static_cast<float>(values[v]);
+                });
+                rowsDone += static_cast<double>(last - first);
+                if (progress && !progress(rowsDone / rowsTotal, "Computing the coefficients")) {
+                    return {};
                 }
-                for (int v = 0; v < np2; v++)
-                    mat(jv + joff, v + koff) = static_cast<float>(values[v]);
-            });
+            }
             if (p == q) {
                 Eigen::MatrixXf sub_mat = mat.block(joff, koff, np1, np1);
                 correct_auto_elements(*surf1, sub_mat);
@@ -1042,11 +1055,20 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_pot_coeff(const std::vector<MeshSurf
 
 //=============================================================================================================
 
-int ConductorModel::fwd_bem_linear_collocation_solution()
+int ConductorModel::fwd_bem_linear_collocation_solution(const std::function<bool(double, std::string_view)>& progress)
 /*
      * Compute the linear collocation potential solution
      */
 {
+    // The coefficients take most of the time, the inversion the rest; the IP approach repeats both for one surface
+    const auto step = [&progress](double from, double to) -> std::function<bool(double, std::string_view)> {
+        if (!progress) {
+            return {};
+        }
+        return [&progress, from, to](double fraction, std::string_view message) {
+            return progress(from + (to - from) * fraction, message);
+        };
+    };
     Eigen::MatrixXf coeff;
     float ip_mult;
     int k;
@@ -1061,8 +1083,8 @@ int ConductorModel::fwd_bem_linear_collocation_solution()
 
     mne::Log::info("\nComputing the linear collocation solution...");
     mne::Log::info("\tMatrix coefficients...");
-    coeff = fwd_bem_lin_pot_coeff(rawSurfs);
-    if (coeff.size() == 0) {
+    coeff = fwd_bem_lin_pot_coeff(rawSurfs, step(0.0, 0.7));
+    if (coeff.size() == 0 || (progress && !progress(0.7, "Inverting the coefficient matrix"))) {
         fwd_bem_free_solution();
         return FAIL;
     }
@@ -1072,7 +1094,7 @@ int ConductorModel::fwd_bem_linear_collocation_solution()
 
     mne::Log::info("\tInverting the coefficient matrix...");
     solution = fwd_bem_multi_solution(coeff, &gamma, nsurf, np);
-    if (solution.size() == 0) {
+    if (solution.size() == 0 || (progress && !progress(0.85, "The coefficient matrix is inverted"))) {
         fwd_bem_free_solution();
         return FAIL;
     }
@@ -1088,8 +1110,8 @@ int ConductorModel::fwd_bem_linear_collocation_solution()
 
         mne::Log::info("\tMatrix coefficients (homog)...");
         std::vector<MeshSurface*> last_surfs = {surfs.back().get()};
-        coeff = fwd_bem_lin_pot_coeff(last_surfs);
-        if (coeff.size() == 0) {
+        coeff = fwd_bem_lin_pot_coeff(last_surfs, step(0.85, 0.95));
+        if (coeff.size() == 0 || (progress && !progress(0.95, "Inverting the coefficient matrix of the inner surface"))) {
             fwd_bem_free_solution();
             return FAIL;
         }
@@ -1359,7 +1381,7 @@ int ConductorModel::fwd_bem_constant_collocation_solution()
 
 //=============================================================================================================
 
-int ConductorModel::fwd_bem_compute_solution(int bemMethod)
+int ConductorModel::fwd_bem_compute_solution(int bemMethod, const std::function<bool(double, std::string_view)>& progress)
 /*
  * Compute the solution
  */
@@ -1368,7 +1390,7 @@ int ConductorModel::fwd_bem_compute_solution(int bemMethod)
         * Compute the solution
         */
     if (bemMethod == FWD_BEM_LINEAR_COLL)
-        return fwd_bem_linear_collocation_solution();
+        return fwd_bem_linear_collocation_solution(progress);
     else if (bemMethod == FWD_BEM_CONSTANT_COLL)
         return fwd_bem_constant_collocation_solution();
 

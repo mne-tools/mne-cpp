@@ -36,6 +36,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -44,6 +45,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -312,13 +314,27 @@ void test_bem(const JSONObject& oracle)
         const std::filesystem::path file = dir.path() / bem_model_file_name("sample", model->surfaces);
         CHECK(file.filename().string() == (surfaces.size() == 3 ? "sample-5120-5120-5120-bem.fif" : "sample-5120-bem.fif"));
         CHECK(model->surfaces.write(file).has_value());
+        // Told how far it is while it computes the coefficients and inverts their matrix, in order
+        std::vector<double> told;
         const auto start = std::chrono::steady_clock::now();
-        const Expected<std::unique_ptr<ConductorModel>> solved = make_bem_solution(file);
-        std::printf("make_bem_solution(%zu layers): %.1f s\n", surfaces.size(), seconds_since(start));
+        const Expected<std::unique_ptr<ConductorModel>> solved = make_bem_solution(file, [&told](double fraction, std::string_view) {
+            told.push_back(fraction);
+            return true;
+        });
+        std::printf("make_bem_solution(%zu layers): %.1f s, %zu progress reports\n", surfaces.size(), seconds_since(start), told.size());
         CHECK(solved.has_value() && *solved);
         if (!solved || !*solved) {
             continue;
         }
+        CHECK(told.size() > 10 && std::ranges::is_sorted(told) && told.back() == 1.0);
+        CHECK(std::ranges::count_if(told, [](double fraction) { return fraction > 0.1 && fraction < 0.7; }) > 5);
+        // Cancelled while it computes the coefficients, it stops there (a cancelled job of MNE Analyze)
+        double stoppedAt = 0.0;
+        const Expected<std::unique_ptr<ConductorModel>> stopped = make_bem_solution(file, [&stoppedAt](double fraction, std::string_view) {
+            stoppedAt = fraction;
+            return fraction < 0.2;
+        });
+        CHECK(!stopped && stopped.error().code == ErrorCode::Cancelled && stoppedAt >= 0.2 && stoppedAt < 0.3);
         const Eigen::MatrixXd sol = (*solved)->solution.cast<double>();
         const JSONObject expect = want["solution"].to_object(JSONObject());
         CHECK(sol.rows() == expect["nsol"].to_integer() && sol.cols() == expect["nsol"].to_integer());
