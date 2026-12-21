@@ -329,18 +329,11 @@ JSONArray event_ids_json(const BrowseSession& session)
 JSONArray ids_json(const std::vector<int>& ids)
 {
     JSONArray list;
-    for (const int id : ids) {
-        list.append(id);
-    }
-    return list;
-}
-
-/** @return The conditions as JSON: name and event ids. */
-JSONArray conditions_json(const std::vector<BrowseCondition>& conditions)
-{
-    JSONArray list;
-    for (const BrowseCondition& condition : conditions) {
-        list.append(JSONObject{{"name", condition.name}, {"ids", ids_json(condition.event_ids)}});
+    list.reserve(ids.size());
+    // Assign in place: GCC 14 diagnoses a variant moved by append(id) as uninitialised.
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        list.append({});
+        list[i] = ids[i];
     }
     return list;
 }
@@ -411,6 +404,17 @@ Eigen::MatrixXi events_of(const JSONValue& json)
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+JSONArray mne::browse_conditions_json(const std::vector<BrowseCondition>& conditions)
+{
+    JSONArray list;
+    for (const BrowseCondition& condition : conditions) {
+        list.append(JSONObject{{"name", condition.name}, {"ids", ids_json(condition.event_ids)}});
+    }
+    return list;
+}
+
 //=============================================================================================================
 
 const std::vector<BrowseStep>& mne::browse_steps()
@@ -1929,7 +1933,7 @@ void BrowseCommands::add_average_commands()
                          if (before != chosen) {
                              remember("browse.average.conditions", "Conditions", [this, before]() { std::ignore = m_session.set_conditions(before); }, [this, chosen]() { std::ignore = m_session.set_conditions(chosen); });
                          }
-                         return JSONValue(JSONObject{{"conditions", conditions_json(m_session.conditions())},
+                         return JSONValue(JSONObject{{"conditions", browse_conditions_json(m_session.conditions())},
                                                      {"chosen", m_session.chosen_conditions().has_value()},
                                                      {"ids", event_ids_json(m_session)}});
                      }});
@@ -1967,9 +1971,9 @@ void BrowseCommands::add_average_commands()
                          const std::optional<std::vector<BrowseCondition>> chosenAfter = m_session.chosen_conditions();
                          remember(
                              "browse.average", std::format("Average {} conditions", conditions.size()),
-                             [this, before = std::move(before), chosenBefore]() {
+                             [this, previous = std::move(before), chosenBefore]() {
                                  std::ignore = m_session.set_conditions(chosenBefore);
-                                 m_session.set_averages(before);
+                                 m_session.set_averages(previous);
                              },
                              [this, after = m_session.averages(), chosenAfter]() {
                                  std::ignore = m_session.set_conditions(chosenAfter);
@@ -2017,7 +2021,7 @@ void BrowseCommands::add_average_commands()
                                                     {"samples", static_cast<int>(average.evoked.data.cols())}});
                          }
                          return JSONValue(JSONObject{{"parameters", parameters_json(m_session.epoch_parameters())},
-                                                     {"conditions", conditions_json(m_session.conditions())},
+                                                     {"conditions", browse_conditions_json(m_session.conditions())},
                                                      {"averages", list}});
                      }});
 

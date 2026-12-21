@@ -19,7 +19,7 @@
  * | Events | browse.events.find, browse.events.list, browse.events.add, browse.events.remove, browse.events.edit, browse.events.jump, browse.events.load, browse.events.save |
  * | Annotations | browse.annotations.add, browse.annotations.remove, browse.annotations.list, browse.annotations.load, browse.annotations.save |
  * | Projectors | browse.proj.list, browse.proj.toggle, browse.proj.all, browse.proj.remove, browse.proj.compute, browse.proj.eeg_reference, browse.proj.load, browse.proj.save |
- * | Averaging | browse.average.parameters, browse.average, browse.average.list, browse.average.show, browse.average.load, browse.average.save |
+ * | Averaging | browse.average.parameters, browse.average.conditions, browse.average, browse.average.list, browse.average.show, browse.average.load, browse.average.save |
  * | Covariance | browse.covariance.raw, browse.covariance.epochs, browse.covariance.info, browse.covariance.save |
  *
  * The edits (bad channels, filter, events, annotations, projectors, epoch parameters) are undoable; the
@@ -79,6 +79,9 @@ struct BrowseStep
  * @since 3.0.0
  */
 [[nodiscard]] const std::vector<BrowseStep>& browse_steps();
+
+/** @return The name and event IDs of each condition in the format of browse.average.conditions. @since 3.0.0 */
+[[nodiscard]] JSONArray browse_conditions_json(const std::vector<BrowseCondition>& conditions);
 
 //=============================================================================================================
 /**

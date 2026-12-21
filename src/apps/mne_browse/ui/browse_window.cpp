@@ -1324,7 +1324,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         }
         const std::vector<BrowseCondition> conditions = m_session.conditions();
         for (const auto& [eventId, count] : counts) {
-            const auto condition = std::ranges::find_if(conditions, [id = eventId](const BrowseCondition& c) { return std::ranges::find(c.event_ids, id) != c.event_ids.end(); });
+            const auto condition = std::ranges::find_if(conditions, [eventId](const BrowseCondition& c) { return std::ranges::find(c.event_ids, eventId) != c.event_ids.end(); });
             form->add_bool(std::format("condition.{}.on", eventId), std::format("Id {} \xC2\xB7 {} events", eventId, count), condition != conditions.end(), "Conditions");
             SettingField name;
             name.key = std::format("condition.{}.name", eventId);
@@ -1472,7 +1472,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
 JSONArray BrowseWindow::conditions_of_form() const
 {
     // The ids averaged, grouped by the names of their rows in the order of the ids
-    std::vector<std::pair<std::string, JSONArray>> named;
+    std::vector<BrowseCondition> named;
     if (m_sideForm) {
         const std::map<std::string, SettingValue> values = m_sideForm->values();
         std::set<int> ids;
@@ -1489,19 +1489,15 @@ JSONArray BrowseWindow::conditions_of_form() const
             if (name.empty()) {
                 name = m_session.event_name(id);
             }
-            const auto found = std::ranges::find(named, name, &std::pair<std::string, JSONArray>::first);
+            const auto found = std::ranges::find(named, name, &BrowseCondition::name);
             if (found != named.end()) {
-                found->second.append(id);
+                found->event_ids.push_back(id);
             } else {
-                named.emplace_back(name, JSONArray{id});
+                named.push_back(BrowseCondition{name, {id}});
             }
         }
     }
-    JSONArray conditions;
-    for (const auto& [name, ids] : named) {
-        conditions.append(JSONObject{{"name", name}, {"ids", ids}});
-    }
-    return conditions;
+    return browse_conditions_json(named);
 }
 
 //=============================================================================================================
