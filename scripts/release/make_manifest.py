@@ -132,6 +132,12 @@ def _program_name(name: str, platform: str) -> str:
     return name[:-4] if platform == "windows" and name.lower().endswith(".exe") else name
 
 
+def _ignored(name: str) -> bool:
+    """Whether an entry is metadata of the macOS Finder, not part of the installation: AppleDouble files (``._name``, which
+    bsdtar writes for extended attributes) and ``.DS_Store``."""
+    return name.startswith("._") or name == ".DS_Store"
+
+
 def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
     """The files (relative POSIX paths, folders as their top entry) of each component of a staged installation."""
     plan: dict[str, list[str]] = {}
@@ -139,10 +145,10 @@ def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
     def put(component: str, relative: str) -> None:
         plan.setdefault(component, []).append(relative)
 
-    for top in sorted(p.name for p in stage.iterdir()):
+    for top in sorted(p.name for p in stage.iterdir() if not _ignored(p.name)):
         path = stage / top
         if top == "bin" and path.is_dir():
-            for entry in sorted(path.iterdir(), key=lambda p: p.name):
+            for entry in sorted((p for p in path.iterdir() if not _ignored(p.name)), key=lambda p: p.name):
                 relative = f"bin/{entry.name}"
                 if entry.is_dir() and not entry.is_symlink():
                     if entry.name.endswith(".app") and entry.name[:-4] in APPLICATION_PROGRAMS:
@@ -164,7 +170,7 @@ def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
                 else:
                     put("tools", relative)
         elif top == "lib" and path.is_dir():
-            for entry in sorted(path.iterdir(), key=lambda p: p.name):
+            for entry in sorted((p for p in path.iterdir() if not _ignored(p.name)), key=lambda p: p.name):
                 relative = f"lib/{entry.name}"
                 if entry.name == "cmake" or entry.name.endswith((".a", ".lib")):
                     put("sdk", relative)
@@ -224,7 +230,7 @@ def _entries(stage: Path, relative: str):
             return
     yield relative, path, False
     if path.is_dir():
-        for child in sorted(os.listdir(path)):
+        for child in sorted(name for name in os.listdir(path) if not _ignored(name)):
             yield from _entries(stage, f"{relative}/{child}")
 
 
@@ -437,9 +443,14 @@ def check_manifest(manifest: dict) -> list[str]:
     versions = {component.get("id"): component.get("version") for component in manifest.get("components", [])}
     if len(ids) != len(set(ids)):
         problems.append("component ids are not unique")
+    # Program names as the launcher accepts them (is_safe_name in component_manifest.cpp)
+    program = re.compile(r"^[A-Za-z0-9_+][A-Za-z0-9._+-]{0,63}$")
     for component in manifest.get("components", []):
         if component.get("id") in reserved:
             problems.append(f"'{component.get('id')}' is a reserved id")
+        for executable in component.get("executables", []):
+            if not program.match(executable):
+                problems.append(f"{component.get('id')}: '{executable}' is no program name")
         for dependency in component.get("dependencies", []):
             if dependency.get("id") not in versions:
                 problems.append(f"{component.get('id')} depends on {dependency.get('id')}, which is not in the manifest")

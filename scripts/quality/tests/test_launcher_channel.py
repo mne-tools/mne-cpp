@@ -38,11 +38,14 @@ signing = _load("launcher_signing")
 channel = _load("launcher_channel")
 
 
-def _archive(root: Path, platform: str) -> Path:
-    """A dynamic release archive as deploy.sh packs it: macOS without a top folder, Linux in mne-cpp/, Windows a zip."""
+def _archive(root: Path, platform: str, apple_double: bool = False) -> Path:
+    """A dynamic release archive as deploy.sh packs it: macOS without a top folder, Linux in mne-cpp/, Windows a zip.
+    With *apple_double* as bsdtar packs files with extended attributes without COPYFILE_DISABLE: a ._name beside each."""
     exe = ".exe" if platform == "windows" else ""
     files = {f"bin/mne_show_fiff{exe}": "tool", f"bin/mne_launcher_gui{exe}": "launcher", "resources/settings.json": "{}",
              "include/mne/base/base.h": "header"}
+    if apple_double:
+        files.update({"bin/._mne_show_fiff": "xattr", "lib/._libmne_base.dylib": "xattr", "._bin": "xattr", "bin/.DS_Store": "finder"})
     files[{"linux": "lib/libmne_base.so", "macos": "lib/libmne_base.dylib", "windows": "bin/mne_base.dll"}[platform]] = "library"
     files[{"linux": "bin/mne_inspect", "macos": "bin/mne_inspect.app/Contents/MacOS/mne_inspect", "windows": "bin/mne_inspect.exe"}[platform]] = "inspect"
     top = "mne-cpp/" if platform == "linux" else ""
@@ -123,6 +126,23 @@ class CutAndVerifyTest(unittest.TestCase):
             code, _, stderr = _quiet("verify", str(out / "stable" / "manifest.json"), "--public-key", public, "--check-archives")
             self.assertEqual(code, 1)
             self.assertIn("component-tools-3.0.1-macos-arm64.tar.gz of tools is not there", stderr)
+
+    def test_finder_metadata_is_no_part_of_a_component(self) -> None:
+        # AppleDouble files would be listed as programs the launcher refuses ("'._mne_show_fiff' is no program name")
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            out = root / "channels"
+            code, _, stderr = _quiet("cut", "--out", str(out), "--version", "3.0.1", "--channel", "stable", "--serial", "1",
+                                     "--archive", str(_archive(root, "macos", apple_double=True)))
+            self.assertEqual(code, 0, stderr)
+            manifest = json.loads((out / "stable" / "manifest.json").read_text())
+            self.assertEqual(next(c for c in manifest["components"] if c["id"] == "tools")["executables"], ["mne_show_fiff"])
+            for archive in (out / "archives").iterdir():
+                with tarfile.open(archive) as tar:
+                    self.assertFalse([name for name in tar.getnames() if Path(name).name.startswith("._") or name.endswith(".DS_Store")], archive.name)
+            # And a manifest that names one anyway is refused as the launcher refuses it
+            manifest["components"][0]["executables"] = ["._mne_show_fiff"]
+            self.assertTrue(any("is no program name" in problem for problem in channel.make_manifest.check_manifest(manifest)))
 
     def test_a_channel_not_published_is_named_so(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:

@@ -425,7 +425,8 @@ if [[ ${LinkOption} == "dynamic" ]]; then
         # (MNE-CPP shared libraries + Qt frameworks for CLI tools),
         # include/ (public headers for SDK users), share/ (Eigen cmake config),
         # and resources/ (config files needed by CLI tools like mne_rt_server).
-        ${MockText}tar cfvz mne-cpp-macos-dynamic-${MACOS_ARCH}.tar.gz -C ${BasePath}/out/${BuildName} bin lib include share resources
+        # COPYFILE_DISABLE: no AppleDouble files (._name) for extended attributes in the archive
+        ${MockText}env COPYFILE_DISABLE=1 tar cfvz mne-cpp-macos-dynamic-${MACOS_ARCH}.tar.gz -C ${BasePath}/out/${BuildName} bin lib include share resources
 
         # Build a drag-install .dmg alongside the tarball when create-dmg is
         # available. Development builds skip it without the helper; a signing run
@@ -507,7 +508,7 @@ elif [[ ${LinkOption} == "static" ]]; then
         fi
 
         # Creating archive of all macos deployed applications
-        ${MockText}tar cfvz mne-cpp-macos-static-${MACOS_ARCH}.tar.gz mne-cpp
+        ${MockText}env COPYFILE_DISABLE=1 tar cfvz mne-cpp-macos-static-${MACOS_ARCH}.tar.gz mne-cpp
     fi
 
 else 
