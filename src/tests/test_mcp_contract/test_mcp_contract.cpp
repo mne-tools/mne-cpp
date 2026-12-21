@@ -203,13 +203,15 @@ public:
         return initialized.contains("result");
     }
 
-    /** @return The response to a request, waiting up to @p timeout; an empty object if none came. */
-    JSONObject request(std::string_view method, const JSONObject& params, std::chrono::milliseconds timeout = 240s)
+    /** @return The response to a request, waiting at most until the deadline of the test's time limit; an empty object if none came. */
+    JSONObject request(std::string_view method, const JSONObject& params)
     {
         const std::int64_t id = m_nextId++;
         send_line(text_of(JSONObject{{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", params}}));
-        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        const auto deadline = mne::test::deadline();
         for (;;) {
+            // The output seen before it is taken: what arrives meanwhile ends the wait below at once
+            const std::size_t seen = m_process->output_size();
             take_lines();
             for (auto it = m_messages.begin(); it != m_messages.end(); ++it) {
                 if ((*it)["id"].to_integer(-1) == id && !it->contains("method")) {
@@ -223,7 +225,7 @@ public:
             if (std::chrono::steady_clock::now() >= deadline || !m_process->running()) {
                 return {};
             }
-            m_process->wait_for_more_output(m_process->output().size(), 50ms);
+            m_process->wait_for_more_output(seen, 50ms);
         }
     }
 
@@ -273,9 +275,10 @@ private:
 
     void take_lines()
     {
-        const std::string out = m_process->std_out();
-        m_buffer += out.substr(std::min(m_read, out.size()));
-        m_read = out.size();
+        // Only what is new: the output of a contract grows to tens of megabytes
+        const std::string out = m_process->std_out_after(m_read);
+        m_buffer += out;
+        m_read += out.size();
         for (std::size_t end = m_buffer.find('\n'); end != std::string::npos; end = m_buffer.find('\n')) {
             const JSONDocument document = JSONDocument::from_json(std::string_view(m_buffer).substr(0, end));
             m_buffer.erase(0, end + 1);
@@ -489,11 +492,20 @@ public:
         for (const auto& [name, value] : m_contract.environment) {
             set_environment(name, expanded(value));
         }
+        // Where a long contract is, with the time since the test started, so one ended at its TIMEOUT shows how far it got
+        const auto phase = [this](const char* name) {
+            std::fprintf(stdout, "%s: %s at %lld s\n", m_contract.application.c_str(), name,
+                         static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - mne::test::started()).count()));
+        };
+        phase("the registry");
         if (!read_registry()) {
             return;
         }
+        phase("the consent");
         check_consent();
+        phase("the commands");
         check_commands();
+        phase("the end");
         end_the_rest();
         std::fprintf(stdout,
                      "%s: %zu commands, %zu run with %zu examples (%zu gave a result, %zu the stated error), %zu undone and redone, %zu jobs cancelled, %zu "
@@ -556,11 +568,22 @@ private:
         }
     }
 
-    /** @return The arguments of mne_mcp: no command-line tools, the applications of its manifest next to it. */
+    /**
+     * @return The arguments of mne_mcp: no command-line tools, the applications of its manifest next to it; it waits
+     *         for an application's reply (a job that app.job waits for) and keeps an idle application as long as the
+     *         test may take.
+     */
     StringList gateway_arguments() const
     {
+        const std::string limit = std::to_string(mne::test::time_limit().count());
         return {"--no-tools", "--apps-dir", utf8_from_path(bin_dir()), "--read-root", utf8_from_path(m_work.path()), "--write-root", utf8_from_path(m_work.path()),
-                "--timeout", "180", "--idle", "900"};
+                "--timeout", limit, "--idle", limit};
+    }
+
+    /** @return The wait_s of app.job: until the deadline of the test's time limit. */
+    static std::int64_t job_wait()
+    {
+        return std::max<std::int64_t>(1, mne::test::time_left().count());
     }
 
     /** @return How mne_mcp and the applications run: in the working folder, offscreen. */
@@ -786,7 +809,7 @@ private:
             if (const Outcome prepared = call(gateway, id, params); !prepared.ok) {
                 fail(std::format("the setup {} {} gives {} '{}'", id, text_of(params), prepared.code, prepared.message));
             } else if (prepared.result["job"].is_string()) {
-                static_cast<void>(call(gateway, "app.job", JSONObject{{"job", prepared.result["job"]}, {"wait_s", 600}}));
+                static_cast<void>(call(gateway, "app.job", JSONObject{{"job", prepared.result["job"]}, {"wait_s", job_wait()}}));
             }
         }
         for (const std::string& id : order()) {
@@ -1206,7 +1229,7 @@ private:
             fail(std::format("{}: app.job does not report the state and progress of its job: {}", id, running.ok ? shortened(text_of(running.result)) : running.message));
         }
         const Outcome cancelled = call(gateway, "app.cancel", JSONObject{{"job", job}});
-        const Outcome ended = call(gateway, "app.job", JSONObject{{"job", job}, {"wait_s", 120}});
+        const Outcome ended = call(gateway, "app.job", JSONObject{{"job", job}, {"wait_s", job_wait()}});
         const std::string finished = ended.result["state"].to_std_string();
         if (!cancelled.ok && finished != "done" && finished != "failed") {
             fail(std::format("{}: app.cancel of its job gives {} '{}'", id, cancelled.code, cancelled.message));
@@ -1230,7 +1253,7 @@ private:
             return;
         }
         const std::string job = ran.result["job"].is_string() ? ran.result["job"].to_std_string() : std::to_string(ran.result["job"].to_integer(-1));
-        const Outcome ended = call(gateway, "app.job", JSONObject{{"job", job}, {"wait_s", 600}});
+        const Outcome ended = call(gateway, "app.job", JSONObject{{"job", job}, {"wait_s", job_wait()}});
         if (ended.result["state"].to_string() != "done") {
             fail(std::format("{} {}: its job ends {} ({})", id, text_of(example), ended.result["state"].to_std_string(), shortened(text_of(ended.result))));
         }

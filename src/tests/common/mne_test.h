@@ -44,11 +44,17 @@
  *
  * The executable runs every function, or those named on the command line; -functions lists them, -o <file>,txt
  * writes the output to a file as well. The exit code is the number of failed functions (at most 127). A wait that may
- * take long on a slow runner ends at deadline(), nine tenths of the test's TIMEOUT (time_limit()), not at a fixed time.
+ * take long on a slow runner ends at deadline() of test_deadline.h, nine tenths of the test's TIMEOUT, not at a fixed time.
  */
 
 #ifndef MNE_TESTS_MNE_TEST_H
 #define MNE_TESTS_MNE_TEST_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "test_deadline.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -555,61 +561,6 @@ inline bool unset_environment(const std::string& name)
 #else
     return unsetenv(name.c_str()) == 0; // NOLINT(concurrency-mt-unsafe): tests change it before threads start
 #endif
-}
-
-//=============================================================================================================
-/**
- * The time limit of the test: MNE_TEST_TIMEOUT, which mne_add_test() sets to the test's TIMEOUT.
- *
- * @return The time limit; 3600 s, the longest TIMEOUT, when the test runs without CTest.
- *
- * @since 3.0.0
- */
-inline std::chrono::seconds time_limit()
-{
-    const std::string value = environment_variable("MNE_TEST_TIMEOUT");
-    char* end = nullptr;
-    const long seconds = std::strtol(value.c_str(), &end, 10);
-    return std::chrono::seconds(!value.empty() && end != nullptr && *end == '\0' && seconds > 0 ? seconds : 3600);
-}
-
-//=============================================================================================================
-/**
- * @return When the test started: the first call, which run() makes before the first function.
- *
- * @since 3.0.0
- */
-inline std::chrono::steady_clock::time_point started()
-{
-    static const std::chrono::steady_clock::time_point at = std::chrono::steady_clock::now();
-    return at;
-}
-
-//=============================================================================================================
-/**
- * The deadline of a wait that may take long on a slow runner (a replay, a job): nine tenths of the test's time limit
- * after it started. A wait derived from it gets more time where the TIMEOUT gives more, and still ends early enough to
- * report what it waited for before CTest ends the test.
- *
- * @return The deadline.
- *
- * @since 3.0.0
- */
-inline std::chrono::steady_clock::time_point deadline()
-{
-    return started() + time_limit() * 9 / 10;
-}
-
-//=============================================================================================================
-/**
- * @return The time until deadline(); zero once it has passed.
- *
- * @since 3.0.0
- */
-inline std::chrono::seconds time_left()
-{
-    const auto left = std::chrono::duration_cast<std::chrono::seconds>(deadline() - std::chrono::steady_clock::now());
-    return std::max(left, std::chrono::seconds(0));
 }
 
 //=============================================================================================================

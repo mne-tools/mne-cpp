@@ -39,7 +39,7 @@ long it may run, and what it needs.
   folder of its own (``MNE_CPP_SETTINGS_DIR``) and no update check at startup
   (``MNE_CPP_UPDATE_CHECK=0``) unless ``ENVIRONMENT`` sets them. ``MNE_TEST_TIMEOUT``
   tells the test its ``TIMEOUT``, from which its long waits derive their deadline
-  (``mne::test::deadline()`` of ``src/tests/common/mne_test.h``).
+  (``mne::test::deadline()`` of ``src/tests/common/test_deadline.h``).
 
   ``REQUIRES_DATA`` paths are relative to ``MNE_TEST_DATA_DIR`` (default:
   ``resources/data``). They become ``REQUIRED_FILES``, so a missing file makes

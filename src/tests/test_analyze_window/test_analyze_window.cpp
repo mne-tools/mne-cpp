@@ -24,6 +24,7 @@
 #include <analyze_window.h>
 
 #include "../common/fake_window_host.h"
+#include "../common/test_deadline.h"
 
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
@@ -104,10 +105,13 @@ std::int64_t now_ms()
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-/** Updates the frame until @p done or the time is up. */
-bool pump(ApplicationFrame& frame, const std::function<bool()>& done, std::chrono::milliseconds limit = 60s)
+/**
+ * Updates the frame until @p done or the time is up: @p limit, or for a job or an estimate the deadline of the test's
+ * time limit, which a slow runner (the coverage job) may need.
+ */
+bool pump(ApplicationFrame& frame, const std::function<bool()>& done, std::optional<std::chrono::milliseconds> limit = std::nullopt)
 {
-    const auto until = std::chrono::steady_clock::now() + limit;
+    const auto until = limit ? std::chrono::steady_clock::now() + *limit : mne::test::deadline();
     while (std::chrono::steady_clock::now() < until) {
         frame.update(now_ms());
         if (done()) {
@@ -295,6 +299,7 @@ void check_cookbook_scroll()
 
 int main()
 {
+    static_cast<void>(mne::test::started());
     const TemporaryDirectory dir("test_analyze_window");
     check_cookbook_scroll();
     Application application(analyze_application_description(), dir.path() / "settings");
