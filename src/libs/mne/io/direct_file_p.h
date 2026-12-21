@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     direct_file.h
+ * @file     direct_file_p.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    DirectFile: a write-only file for whole aligned blocks that bypasses the page cache.
+ * @brief    Private: DirectFile, a write-only file for whole aligned blocks that bypasses the page cache.
  *
  * O_DIRECT on Linux, FILE_FLAG_NO_BUFFERING on Windows, F_NOCACHE on macOS; where the file system refuses
  * (tmpfs, network shares) or the platform has none (WebAssembly) the file is opened buffered instead and
@@ -15,14 +15,14 @@
  * to kBlockBytes, which every mode accepts.
  */
 
-#ifndef ACQ_DIRECT_FILE_H
-#define ACQ_DIRECT_FILE_H
+#ifndef IO_DIRECT_FILE_P_H
+#define IO_DIRECT_FILE_P_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "../../stream_error.h"
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -93,9 +93,9 @@ public:
      * @param[in] direct   Try to bypass the page cache.
      * @param[in] create   Create or truncate; false opens an existing file for rewriting.
      *
-     * @return DeviceIo with the system's message.
+     * @return Nothing, or Io with the system's message.
      */
-    StreamError open(const std::string& path, bool direct, bool create = true);
+    Expected<void> open(const std::string& path, bool direct, bool create = true);
 
     /** @return true when the page cache is bypassed. */
     [[nodiscard]] bool isDirect() const noexcept
@@ -109,24 +109,24 @@ public:
     /**
      * Writes @p bytes from @p data at @p offset; all three are multiples of kBlockBytes in direct mode.
      *
-     * @return DeviceIo with the system's message.
+     * @return Nothing, or Io with the system's message.
      */
-    StreamError writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes);
+    Expected<void> writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes);
 
     /**
      * Makes everything written so far durable and orders it before later writes (fdatasync, F_BARRIERFSYNC on
      * macOS, FlushFileBuffers on Windows).
      *
-     * @return DeviceIo with the system's message.
+     * @return Nothing, or Io with the system's message.
      */
-    StreamError barrier();
+    Expected<void> barrier();
 
     /**
      * Cuts the file at @p size.
      *
-     * @return DeviceIo with the system's message.
+     * @return Nothing, or Io with the system's message.
      */
-    StreamError truncate(std::uint64_t size);
+    Expected<void> truncate(std::uint64_t size);
 
     /** Closes the file. Idempotent. */
     void close() noexcept;
@@ -143,4 +143,4 @@ private:
 
 } // namespace mne::detail
 
-#endif // ACQ_DIRECT_FILE_H
+#endif // IO_DIRECT_FILE_P_H

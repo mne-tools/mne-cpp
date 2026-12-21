@@ -233,6 +233,25 @@ ACQSHARED_EXPORT StreamError decode_part(const SampleBlockReadPart& part, Sample
                                          std::span<const double> offsets, const StridedMatrixRef<float>& out,
                                          SampleScaling scaling) noexcept MNE_NONBLOCKING;
 
+//=============================================================================================================
+/**
+ * Decodes one raw run whose channels may carry digital bits (StreamInfo channels with digitalBits) in double
+ * precision, e.g. a copy of a ring's run that a recorder decodes on its writer thread.
+ *
+ * @param[in] part          Source run.
+ * @param[in] format        Native format of the run.
+ * @param[in] scales        Per-channel scale (size = out.rows); ignored for SampleScaling::Raw.
+ * @param[in] offsets       Per-channel offset (size = out.rows); ignored for SampleScaling::Raw.
+ * @param[in] digitalBits   Per-channel digital bits on top of the analog value (size = out.rows), or empty for none.
+ * @param[out] out          Destination, out.rows channels x part.samples.
+ * @param[in] scaling       Raw or physical values.
+ *
+ * @return ShapeMismatch, UnsupportedFormat, or success.
+ *
+ * @since 3.0.0
+ */
+ACQSHARED_EXPORT StreamError decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales, std::span<const double> offsets, std::span<const std::uint8_t> digitalBits, const StridedMatrixRef<double>& out, SampleScaling scaling) noexcept MNE_NONBLOCKING;
+
 } // namespace mne
 
 #endif // ACQ_SAMPLE_CONVERT_H

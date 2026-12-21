@@ -27,6 +27,7 @@ set(SOURCES
     fiff/fiff_events_io.cpp
     fiff/fiff_cov_io.cpp
     fiff/fiff_epochs_io.cpp
+    fiff/fiff_raw_writer.cpp
     edf/edf_reader.cpp
     dicom/dicom_file.cpp
     eeglab/eeglab_reader.cpp
@@ -47,6 +48,9 @@ set(SOURCES
     mef/mef_reader.cpp
     snirf/snirf_reader.cpp
     raw_reader.cpp
+    raw_writer.cpp
+    direct_file.cpp
+    direct_file_p.h
     bci2000/bci2000_reader.cpp
     brainvision/brainvision_reader.cpp
     bids/bids_path.cpp
@@ -90,7 +94,9 @@ set(HEADERS
     fiff/fiff_events_io.h
     fiff/fiff_cov_io.h
     fiff/fiff_epochs_io.h
+    fiff/fiff_raw_writer.h
     raw_reader.h
+    raw_writer.h
     edf/edf_reader.h
     dicom/dicom_file.h
     eeglab/eeglab_reader.h

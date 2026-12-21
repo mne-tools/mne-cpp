@@ -203,9 +203,9 @@ Real component(const std::byte* element, int k, int d, bool physical, Real scale
 //=============================================================================================================
 
 template<SampleFormat F, typename T>
-void decodeRun(const SampleBlockReadPart& part, std::size_t firstChannel, std::span<const double> scales,
-               std::span<const double> offsets, std::span<const std::uint8_t> digital, const StridedMatrixRef<T>& out,
-               std::size_t firstColumn, SampleScaling scaling) noexcept MNE_NONBLOCKING
+void decode_run(const SampleBlockReadPart& part, std::size_t firstChannel, std::span<const double> scales,
+                std::span<const double> offsets, std::span<const std::uint8_t> digital, const StridedMatrixRef<T>& out,
+                std::size_t firstColumn, SampleScaling scaling) noexcept MNE_NONBLOCKING
 {
     using Real = std::conditional_t<IsComplex<T>::value, float, T>;
     const bool physical = scaling == SampleScaling::Physical;
@@ -244,23 +244,23 @@ DecodeFn<T> decoderFor(SampleFormat format) noexcept
 {
     switch (format) {
         case SampleFormat::Int16:
-            return &decodeRun<SampleFormat::Int16, T>;
+            return &decode_run<SampleFormat::Int16, T>;
         case SampleFormat::Int24Packed:
-            return &decodeRun<SampleFormat::Int24Packed, T>;
+            return &decode_run<SampleFormat::Int24Packed, T>;
         case SampleFormat::Int32:
-            return &decodeRun<SampleFormat::Int32, T>;
+            return &decode_run<SampleFormat::Int32, T>;
         case SampleFormat::Float32:
-            return &decodeRun<SampleFormat::Float32, T>;
+            return &decode_run<SampleFormat::Float32, T>;
         case SampleFormat::Float64:
-            return &decodeRun<SampleFormat::Float64, T>;
+            return &decode_run<SampleFormat::Float64, T>;
         case SampleFormat::ComplexInt16:
             if constexpr (IsComplex<T>::value) {
-                return &decodeRun<SampleFormat::ComplexInt16, T>;
+                return &decode_run<SampleFormat::ComplexInt16, T>;
             }
             return nullptr;
         case SampleFormat::ComplexFloat32:
             if constexpr (IsComplex<T>::value) {
-                return &decodeRun<SampleFormat::ComplexFloat32, T>;
+                return &decode_run<SampleFormat::ComplexFloat32, T>;
             }
             return nullptr;
     }
@@ -1072,5 +1072,23 @@ StreamError mne::decode_part(const SampleBlockReadPart& part, SampleFormat forma
         return StreamErrorCode::UnsupportedFormat;
     }
     fn(part, 0, scales, offsets, {}, out, 0, scaling);
+    return {};
+}
+
+//=============================================================================================================
+
+StreamError mne::decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
+                             std::span<const double> offsets, std::span<const std::uint8_t> digitalBits,
+                             const StridedMatrixRef<double>& out, SampleScaling scaling) noexcept MNE_NONBLOCKING
+{
+    if (out.data == nullptr || out.cols < part.samples || (!digitalBits.empty() && digitalBits.size() != out.rows) ||
+        (scaling == SampleScaling::Physical && (scales.size() != out.rows || offsets.size() != out.rows))) {
+        return StreamErrorCode::ShapeMismatch;
+    }
+    const DecodeFn<double> fn = decoderFor<double>(format);
+    if (fn == nullptr) {
+        return StreamErrorCode::UnsupportedFormat;
+    }
+    fn(part, 0, scales, offsets, digitalBits, out, 0, scaling);
     return {};
 }

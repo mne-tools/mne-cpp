@@ -9,7 +9,8 @@
  * @date     November 2026
  * @brief    FIFFRecorder: records any stream to FIFF (optionally as BIDS) while it is acquired.
  *
- * The recorder consumes the stream through its own Lossless reader, so it never slows the producer; if the
+ * A FIFFRecorder is a StreamRecorder (stream_recorder.h) with the FIFF writer of mne_io (FIFFRawWriter), durable
+ * blocks and the stim channel STI 101; StreamRecorder records the same streams to the other formats. The recorder consumes the stream through its own Lossless reader, so it never slows the producer; if the
  * disk cannot keep up, the reader loses samples instead and the recorder writes them as zeros under a
  * BAD_ACQ_SKIP annotation, which keeps the file's sample axis that of the stream.
  *

@@ -13,12 +13,8 @@ set(SOURCES
   simulated_digitizer.cpp
   stream_info_conversion.cpp
   fiff_replay_backend.cpp
+  stream_recorder.cpp
   fiff_recorder.cpp
-  detail/direct_file.cpp
-)
-
-set(PRIVATE_HEADERS
-  detail/direct_file.h
 )
 
 set(HEADERS
@@ -28,10 +24,11 @@ set(HEADERS
   simulated_digitizer.h
   stream_info_conversion.h
   fiff_replay_backend.h
+  stream_recorder.h
   fiff_recorder.h
 )
 
-add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..> $<INSTALL_INTERFACE:include>)
 
@@ -40,12 +37,6 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_io mne_base Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_FIFF_LIBRARY)
-# Physical values are raw * scale + offset exactly as decode() computes them: no FMA contraction.
-if(MSVC)
-    set_source_files_properties(fiff_recorder.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise;/fp:contract-")
-else()
-    set_source_files_properties(fiff_recorder.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 
 if(NOT BUILD_SHARED_LIBS)

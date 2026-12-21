@@ -39,6 +39,9 @@
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it.",
       "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
     },
+    "mne_acq_fiff": {
+      "stream_recorder.h": "Opt-in StreamRecorder (T3.16): records a stream into any raw-data writer of mne_io, which only the programs that record to formats other than FIFF include (FIFFRecorder stays in the access header); it keeps the access header within its ceiling."
+    },
     "mne_core": {
       "hed_annotations.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
       "hed_schema.h": "Opt-in HED (mne.HEDAnnotations): annotations with Hierarchical Event Descriptor strings validated against a HED schema, which only the programs that annotate with HED include; it keeps the access header within its ceiling.",
@@ -62,6 +65,7 @@
       "bids/bids_epochs.h": "Opt-in BIDS epochs (mne_bids.read_epochs_bids): epoched recordings of BIDS datasets, which only the programs that read them include; it keeps the access header within its ceiling.",
       "eeglab/eeglab_reader.h": "Opt-in EEGLAB reader (TASK 29, T29.3): EEGLAB .set files (MAT-files of MATLAB v5 to v7.3), which read_raw() opens for every program and only the programs that read EEGLAB epochs include; it keeps the access header within its ceiling.",
       "fiff/fiff_epochs_io.h": "Opt-in FIFF epochs (mne.read_epochs): the epochs of -epo.fif files with their events, metadata and annotations, which only the programs that read them include; it keeps the access header within its ceiling.",
+      "fiff/fiff_raw_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
       "hdf5/h5io.h": "Opt-in h5io (TASK 29, T29.2): the Python objects MNE-Python stores in HDF5 through h5io, which only the programs that read or write them include; it keeps the access header within its ceiling.",
       "hdf5/h5io_info.h": "Opt-in h5io (TASK 29, T29.2): MNE-Python's Info, projectors and covariances in h5io's mapping, which only the readers and writers of MNE-Python's HDF5 objects include; it keeps the access header within its ceiling.",
       "hdf5/hdf5_datatype.h": "Opt-in HDF5 (TASK 29, D66): the datatypes and dataspaces of HDF5 files, which only the programs that read or write HDF5 include; it keeps the access header within its ceiling.",
@@ -70,6 +74,7 @@
       "hdf5/hdf5_writer.h": "Opt-in HDF5 (TASK 29, D66): the writer of HDF5 files, which only the programs that write HDF5 include; it keeps the access header within its ceiling.",
       "matlab/matlab_file.h": "Opt-in MATLAB MAT-files (TASK 29, T29.3): the variables of MAT-files of level 5 and of v7.3 (HDF5), which only the programs that read them include; it keeps the access header within its ceiling.",
       "mef/mef_reader.h": "Opt-in MEF 3 reader (mne.io.read_raw_mef): MEF 3.0 sessions, which read_raw() opens for every program and only the programs that read their records, subject or native samples include; it keeps the access header within its ceiling.",
+      "raw_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
       "snirf/snirf_reader.h": "Opt-in SNIRF (TASK 29, T29.3): fNIRS recordings in SNIRF files, which read_raw() opens for every program and only the programs that write SNIRF include; it keeps the access header within its ceiling."
     },
     "mne_ml": {

@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "direct_file.h"
+#include "direct_file_p.h"
 
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -50,13 +50,13 @@ namespace
 {
 
 #if defined(_WIN32)
-StreamError systemError(const std::string& what)
+std::unexpected<Error> systemError(const std::string& what)
 {
     const DWORD code = GetLastError();
     char text[256] = {};
     FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, text,
                    static_cast<DWORD>(sizeof(text)), nullptr);
-    return StreamError(StreamErrorCode::DeviceIo, what + ": " + text);
+    return std::unexpected(Error(ErrorCode::Io, what + ": " + text));
 }
 
 std::wstring widen(const std::string& utf8)
@@ -70,9 +70,9 @@ std::wstring widen(const std::string& utf8)
     return wide;
 }
 #else
-StreamError systemError(const std::string& what)
+std::unexpected<Error> systemError(const std::string& what)
 {
-    return StreamError(StreamErrorCode::DeviceIo, what + ": " + std::strerror(errno));
+    return std::unexpected(Error(ErrorCode::Io, what + ": " + std::strerror(errno)));
 }
 #endif
 
@@ -107,7 +107,7 @@ bool DirectFile::isOpen() const noexcept
     return m_handle != nullptr;
 }
 
-StreamError DirectFile::open(const std::string& path, bool direct, bool create)
+Expected<void> DirectFile::open(const std::string& path, bool direct, bool create)
 {
     close();
     m_path = path;
@@ -130,7 +130,7 @@ StreamError DirectFile::open(const std::string& path, bool direct, bool create)
     return {};
 }
 
-StreamError DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes)
+Expected<void> DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes)
 {
     while (bytes > 0) {
         OVERLAPPED at = {};
@@ -148,7 +148,7 @@ StreamError DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std
     return {};
 }
 
-StreamError DirectFile::barrier()
+Expected<void> DirectFile::barrier()
 {
     if (!FlushFileBuffers(static_cast<HANDLE>(m_handle))) {
         return systemError("cannot flush " + m_path);
@@ -156,7 +156,7 @@ StreamError DirectFile::barrier()
     return {};
 }
 
-StreamError DirectFile::truncate(std::uint64_t size)
+Expected<void> DirectFile::truncate(std::uint64_t size)
 {
     FILE_END_OF_FILE_INFO end = {};
     end.EndOfFile.QuadPart = static_cast<LONGLONG>(size);
@@ -181,7 +181,7 @@ bool DirectFile::isOpen() const noexcept
     return m_fd >= 0;
 }
 
-StreamError DirectFile::open(const std::string& path, [[maybe_unused]] bool direct, bool create)
+Expected<void> DirectFile::open(const std::string& path, [[maybe_unused]] bool direct, bool create)
 {
     close();
     m_path = path;
@@ -206,7 +206,7 @@ StreamError DirectFile::open(const std::string& path, [[maybe_unused]] bool dire
     return {};
 }
 
-StreamError DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes)
+Expected<void> DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std::size_t bytes)
 {
     while (bytes > 0) {
         const ssize_t written = ::pwrite(m_fd, data, bytes, static_cast<off_t>(offset));
@@ -223,7 +223,7 @@ StreamError DirectFile::writeAt(std::uint64_t offset, const std::byte* data, std
     return {};
 }
 
-StreamError DirectFile::barrier()
+Expected<void> DirectFile::barrier()
 {
 #if defined(__APPLE__)
     // fsync alone does not order writes on the drive; the barrier does, without a full cache flush.
@@ -245,7 +245,7 @@ StreamError DirectFile::barrier()
     return {};
 }
 
-StreamError DirectFile::truncate(std::uint64_t size)
+Expected<void> DirectFile::truncate(std::uint64_t size)
 {
     if (::ftruncate(m_fd, static_cast<off_t>(size)) != 0) {
         return systemError("cannot truncate " + m_path);

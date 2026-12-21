@@ -1,0 +1,221 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_io_raw_writer.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    RawWriter, write_raw() and the writers of mne_io, read back by MNE-CPP's readers.
+ *
+ * A recording made in memory (EEG, EOG, a stim channel, annotations, a measurement date, first_samp 500) is
+ * written in every format and read back; the data must equal the recording within the resolution the writer
+ * states. What MNE-Python reads from the same files is checked by test_io_raw_writer_python.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/mne_test.h"
+#include "raw_writer_fixture.h"
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/core/raw.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_writer.h>
+#include <mne/io/raw_reader.h>
+#include <mne/io/raw_writer.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace Eigen;
+
+//=============================================================================================================
+/**
+ * Tests the raw-data writers.
+ */
+class TestIoRawWriter
+{
+public:
+    void initTestCase();
+    void viewsBlocks();
+    void choosesWriters();
+    void writesFiff();
+    void appendsStoredValues();
+
+private:
+    TemporaryDirectory m_dir{"test_io_raw_writer"};
+};
+
+//=============================================================================================================
+
+void TestIoRawWriter::initTestCase()
+{
+    MNE_VERIFY(m_dir.is_valid());
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::viewsBlocks()
+{
+    MatrixXd columnMajor(3, 5);
+    Matrix<float, Dynamic, Dynamic, RowMajor> rowMajor(3, 5);
+    for (Index c = 0; c < 3; ++c) {
+        for (Index s = 0; s < 5; ++s) {
+            columnMajor(c, s) = static_cast<double>(10 * c + s);
+            rowMajor(c, s) = static_cast<float>(10 * c + s);
+        }
+    }
+    const RawBlockView a = RawBlockView::of(columnMajor, RawBlockUnits::Physical);
+    MNE_COMPARE(a.type(), RawSampleType::Float64);
+    MNE_COMPARE(a.units(), RawBlockUnits::Physical);
+    MNE_COMPARE(a.channel_stride(), Index(1));
+    MNE_COMPARE(a.sample_stride(), Index(3));
+    MNE_VERIFY(std::isnan(a.time()));
+    const RawBlockView b = RawBlockView::of(rowMajor);
+    MNE_COMPARE(b.type(), RawSampleType::Float32);
+    MNE_COMPARE(b.channel_stride(), Index(5));
+    MNE_COMPARE(b.sample_stride(), Index(1));
+    // Both describe the same matrix; columns() moves along the samples.
+    MNE_VERIFY(a.map<double>().cast<float>() == b.map<float>());
+    const RawBlockView tail = b.columns(2, 3).with_time(1.5);
+    MNE_COMPARE(tail.samples(), Index(3));
+    MNE_COMPARE(tail.time(), 1.5);
+    MNE_COMPARE(tail.map<float>()(1, 0), 12.0f);
+    MNE_COMPARE(tail.visit([](const auto& m) { return static_cast<double>(m(2, 2)); }), 24.0);
+    const std::int16_t multiplexed[6] = {1, 2, 3, 4, 5, 6}; // 2 channels x 3 samples, frame after frame
+    const RawBlockView frames(multiplexed, 2, 3, 1, 2);
+    MNE_COMPARE(frames.type(), RawSampleType::Int16);
+    MNE_COMPARE(frames.map<std::int16_t>()(1, 2), std::int16_t(6));
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::choosesWriters()
+{
+    for (const char* name : {"a.fif", "A.FIF"}) {
+        auto writer = make_raw_writer(name);
+        MNE_VERIFY2(writer.has_value(), name);
+        MNE_COMPARE(std::string((*writer)->format_name()), std::string("FIFF"));
+        MNE_VERIFY((*writer)->supports_extension(".fif"));
+    }
+    const auto unknown = make_raw_writer("a.xyz");
+    MNE_VERIFY(!unknown && unknown.error().code == ErrorCode::Unsupported);
+    // One stream per FIFF file.
+    FIFFRawWriter fiff;
+    MNE_VERIFY(!fiff.add_stream(test::make_recording().info));
+    MNE_VERIFY(fiff.capabilities().lossless && fiff.capabilities().crashSafe && !fiff.capabilities().multiRate);
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::writesFiff()
+{
+    const Raw source = test::make_recording();
+    const std::filesystem::path path = m_dir.file_path("written_raw.fif");
+    MNE_VERIFY(write_raw(path, source).has_value());
+    const Raw back = read_raw_fif(path).value();
+    MNE_COMPARE(back.first_samp, source.first_samp);
+    MNE_COMPARE(back.last_samp, source.last_samp);
+    MNE_VERIFY(back.info.ch_names == source.info.ch_names);
+    MNE_COMPARE(back.info.meas_date[0], source.info.meas_date[0]);
+    MNE_COMPARE(back.info.meas_date[1], source.info.meas_date[1]);
+    MatrixXd expected, data, times;
+    MNE_VERIFY(source.read_raw_segment(expected, times));
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    // As raw.save(fmt="single"): float32(value / cal) * cal.
+    for (Index c = 0; c < data.rows(); ++c) {
+        const double cal = static_cast<double>(source.info.chs[static_cast<std::size_t>(c)].cal);
+        for (Index s = 0; s < data.cols(); ++s) {
+            const double stored = static_cast<double>(static_cast<float>(expected(c, s) / cal)) * cal;
+            if (std::abs(data(c, s) - stored) > 1e-12 * std::abs(stored)) {
+                MNE_FAIL(std::format("channel {} sample {}: {} != {}", c, s, data(c, s), stored));
+            }
+        }
+    }
+    MNE_COMPARE(back.annotations.size(), source.annotations.size());
+    for (std::size_t i = 0; i < back.annotations.size(); ++i) {
+        MNE_COMPARE(back.annotations[i].description, source.annotations[i].description);
+        MNE_VERIFY(std::abs(back.annotations[i].onset - source.annotations[i].onset) < 1e-6);
+        MNE_VERIFY(std::abs(back.annotations[i].duration - source.annotations[i].duration) < 1e-6);
+    }
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::appendsStoredValues()
+{
+    // Stored int16 values keep their bits; the file is split into linked parts at splitBytes.
+    Raw source = test::make_recording();
+    for (ChannelInfo& ch : source.info.chs) {
+        ch.cal = 1e-7f;
+    }
+    Matrix<std::int16_t, Dynamic, Dynamic> stored(source.info.nchan, 20000);
+    for (Index c = 0; c < stored.rows(); ++c) {
+        for (Index s = 0; s < stored.cols(); ++s) {
+            stored(c, s) = static_cast<std::int16_t>((s * 37 + c * 1009) % 65536 - 32768);
+        }
+    }
+    FIFFRawWriter writer;
+    RawWriterOptions options;
+    options.sampleType = RawSampleType::Int16;
+    options.bufferSamples = 1000;
+    options.splitBytes = 1048576 + 3 * 4096 + 65536;
+    options.durable = true;
+    options.firstSample = 7;
+    const std::filesystem::path path = m_dir.file_path("stored_raw.fif");
+    MNE_VERIFY(writer.begin(path, source.info, options).has_value());
+    for (Index s = 0; s < stored.cols(); s += 1000) {
+        MNE_VERIFY(writer.append(0, RawBlockView::of(stored.middleCols(s, 1000))).has_value());
+    }
+    MNE_VERIFY(!writer.append(1, RawBlockView::of(stored.middleCols(0, 10))));
+    MNE_VERIFY(writer.finish().has_value());
+    MNE_VERIFY(writer.finish().has_value());
+    MNE_VERIFY(writer.files().size() >= 2);
+    MNE_COMPARE(writer.status().files, writer.files().size());
+    MNE_COMPARE(writer.status().samples, std::uint64_t(20000));
+    MNE_COMPARE(mne::utf8_from_path(writer.files()[1].filename()), std::string("stored_raw-1.fif"));
+    // MNE-CPP reads each part on its own; together they hold every sample, linked by first_samp.
+    Index next = 0;
+    for (const std::filesystem::path& part : writer.files()) {
+        const Raw back = read_raw_fif(part).value();
+        MNE_COMPARE(back.first_samp, static_cast<std::int32_t>(7 + next));
+        MatrixXd data, times;
+        MNE_VERIFY(back.read_raw_segment(data, times));
+        for (Index c = 0; c < data.rows(); ++c) {
+            for (Index s = 0; s < data.cols(); ++s) {
+                if (data(c, s) != static_cast<double>(stored(c, next + s)) * static_cast<double>(1e-7f)) {
+                    MNE_FAIL(std::format("channel {} sample {}", c, next + s));
+                }
+            }
+        }
+        next += data.cols();
+    }
+    MNE_COMPARE(next, stored.cols());
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues))
