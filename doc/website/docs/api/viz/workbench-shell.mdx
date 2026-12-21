@@ -732,6 +732,25 @@ whether agents may act; they stand on the right.
 
 ---
 
+### set_banners(banners)
+
+Sets the banners above the workspace, between the rail and the dock, one above the other; the views move down by their height.
+
+**Parameters:**
+
+- **banners** : *std::vector&lt; [ShellBanner](/docs/api/viz/shell-banner) &gt;*
+  The banners; empty for none.
+
+---
+
+### banners()
+
+**Returns:**
+
+- *const std::vector&lt; [ShellBanner](/docs/api/viz/shell-banner) &gt; &* — The banners shown.
+
+---
+
 ### show_toast(toast)
 
 Shows a toast; one with the id of a shown toast replaces it.

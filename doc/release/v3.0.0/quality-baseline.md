@@ -5,7 +5,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 390 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_ui_effect_sweep; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_ui_effect_sweep; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_ui_effect_sweep | **open** |
+| G1 | Every registered test runs in CI | 391 registered; CI ran 482 on macos-26 (16 declared skips), 482 on ubuntu-24.04 (17 declared skips), 482 on windows-2025-vs2026 (17 declared skips); not run on macos-26: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_scan_agents, test_ui_effect_sweep; not run on ubuntu-24.04: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_scan_agents, test_ui_effect_sweep; not run on windows-2025-vs2026: test_browse_scrolling, test_connectivity_directed, test_dsp_filter_design, test_engine_covariance_stream_python, test_inspect_readers, test_io_annotations_python, test_io_edf_python, test_mcp_contract, test_scan_agents, test_ui_effect_sweep | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 92.41% (0 lines short) | met |
@@ -13,7 +13,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G2 | Applications >= 70.0% line | 89.78% | met |
 | G2 | Tools >= 85.0% line | 92.94% | met |
 | G2 | Libraries >= 70.0% branch | 72.01% | met |
-| G3 | Eligible APIs have an executable example | 100.0% of 659; 715 snippets | met |
+| G3 | Eligible APIs have an executable example | 100.0% of 659; 716 snippets | met |
 | G3 | Exported API is registered | 0 exported classes unregistered | met |
 | G4 | Documentation images generated in CI | 134 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 2 golden comparisons | met |

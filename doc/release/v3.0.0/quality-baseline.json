@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 390,
+      "registered": 391,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -39,6 +39,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ],
         "ubuntu-24.04": [
@@ -50,6 +51,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ],
         "windows-2025-vs2026": [
@@ -61,6 +63,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ]
       },
@@ -85,12 +88,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 924,
+      "public_api_units": 925,
       "exported_not_registered": 0,
       "example_eligible": 659,
       "eligible_backed_percent": 100.0,
-      "snippets": 715,
-      "registered_test_percent": 90.48
+      "snippets": 716,
+      "registered_test_percent": 90.49
     },
     "G4_screenshots": {
       "referenced_images": 134,

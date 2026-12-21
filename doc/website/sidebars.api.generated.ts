@@ -1016,7 +1016,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/application-icon',
         'api/viz/trace-overview',
         'api/viz/trace-overview-envelope',
-        'api/viz/source-color-limits'
+        'api/viz/source-color-limits',
+        'api/viz/shell-banner'
       ],
     },
     {

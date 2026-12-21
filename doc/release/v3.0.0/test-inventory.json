@@ -6,9 +6,9 @@
     "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
   },
   "summary": {
-    "directories": 391,
+    "directories": 392,
     "registration": {
-      "unconditional": 386,
+      "unconditional": 387,
       "conditional": 4,
       "unregistered": 1
     },
@@ -45,6 +45,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -164,6 +165,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -283,6 +285,7 @@
           "test_io_annotations_python",
           "test_io_edf_python",
           "test_mcp_contract",
+          "test_scan_agents",
           "test_ui_effect_sweep"
         ],
         "executed_not_in_inventory": [
@@ -11025,6 +11028,35 @@
       "registry_classes": []
     },
     {
+      "name": "test_scan_agents",
+      "cmake": "src/tests/test_scan_agents/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_scan_agents"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_scan_digitize",
       "cmake": "src/tests/test_scan_digitize/CMakeLists.txt",
       "registration": {
@@ -11183,7 +11215,9 @@
         "ubuntu-24.04": "run",
         "windows-2025-vs2026": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "ShellBanner"
+      ]
     },
     {
       "name": "test_sensor_field_mapper",

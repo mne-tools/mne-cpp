@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 149
+      "files": 151
     },
     "units": {
       "mne_analyze": {
@@ -1249,7 +1249,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 40,
+        "files": 42,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 391,
+      "units": 392,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -4838,6 +4838,14 @@
         "modules": []
       },
       "test_scan2x_references": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_scan_agents": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
