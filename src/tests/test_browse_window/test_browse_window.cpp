@@ -550,6 +550,22 @@ int main()
     CHECK(window.chrome_command("step.filter") && !frame.workspace().is_hidden("raw"));
     CHECK(window.chrome_command("step.average") && frame.workspace().is_hidden("raw") && !frame.workspace().is_hidden("averages"));
     CHECK(application.run("ui.layout.reset").has_value() && !frame.workspace().is_hidden("raw"));
+    // Refused parameters change nothing, not the tiles either
+    {
+        const JSONValue before = frame.inspect();
+        const std::vector<std::string> shownBefore = frame.workspace().layout().tiles();
+        CHECK(!application.run("browse.average.parameters", JSONObject{{"tmin", 0.5}, {"tmax", -0.2}}).has_value());
+        frame.update(now_ms());
+        const JSONValue after = frame.inspect();
+        CHECK(after["tiles"] == before["tiles"] && after["focused"] == before["focused"] && after["state"]["tiles"] == before["state"]["tiles"]);
+        CHECK(frame.workspace().layout().tiles() == shownBefore && commands.step() == "average");
+    }
+    // Averaging shows the averages, also after the person hid their tile (mne-browse/live-journey)
+    CHECK(application.run("ui.tiles.hide", JSONObject{{"tile", "averages"}}).has_value() && frame.workspace().is_hidden("averages"));
+    CHECK(application.run("browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}, JSONObject{{"name", "visual/left"}, {"id", 3}}, JSONObject{{"name", "visual/right"}, {"id", 4}}}}})
+              .has_value());
+    frame.update(now_ms());
+    CHECK(!frame.workspace().is_hidden("averages") && tile_shown(frame.inspect(), "averages") && frame.workspace().layout().focused_tile() == "averages");
     // The averages undock into a window of their own and dock back when it closes (T18.12)
     {
         mne::test::FakeWindowHost host;
@@ -586,9 +602,11 @@ int main()
     section("covariance");
     // The noise covariance
     CHECK(window.chrome_command("step.covariance") && commands.step() == "covariance");
+    // Computing it shows the covariance, also after the person hid its tile
+    CHECK(application.run("ui.tiles.hide", JSONObject{{"tile", "covariance"}}).has_value() && frame.workspace().is_hidden("covariance"));
     CHECK(application.run("browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}).has_value());
     frame.update(now_ms());
-    CHECK(tile_shown(frame.inspect(), "covariance"));
+    CHECK(tile_shown(frame.inspect(), "covariance") && !frame.workspace().is_hidden("covariance"));
     shoot(application, frame, "mne_browse_covariance");
     shoot(application, frame, "mne_browse_covariance_tile", "covariance", 900, 600);
 

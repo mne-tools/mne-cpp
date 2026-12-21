@@ -308,6 +308,27 @@ class TestUserWindow(unittest.TestCase):
             session.replies["browse.average.show"] = lambda params: setattr(session, "look", b"averages") or {"result": {}}
             self.assertEqual(run.run_step(step).failures, [])
 
+    def test_a_refused_command_changes_nothing_on_screen(self) -> None:
+        """A refused command that leaves the state but moves the window's tiles (mne-browse/live-journey) fails."""
+        with tempfile.TemporaryDirectory() as folder:
+            shown = {"tiles": [{"id": "raw"}, {"id": "averages"}], "focused": "averages", "dialog": None, "form": "", "state": {"step": "average", "side_panel": "step"}}
+            refusal = {"error": {"code": "invalid_params", "message": "the epoch must end after it starts", "hint": "Give tmax greater than tmin"}}
+            session = WindowSession(Path(folder), {"browse.info": {"result": {"samples": 166800}}, "ui.inspect": {"result": shown}, "browse.average.parameters": refusal})
+            run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))
+            expectation = {"kind": "error", "params": {"tmin": 0.5, "tmax": -0.2}, "code": "invalid_params", "hint_contains": "tmax"}
+            step = {"id": "parameters", "command": "browse.average.parameters"}
+            self.assertEqual(run.refused(expectation, step), [])
+
+            def refuse_and_hide(params: dict) -> dict:
+                session.replies["ui.inspect"] = {"result": {**shown, "tiles": [{"id": "raw"}], "focused": "raw"}}
+                return refusal
+
+            session.replies["browse.average.parameters"] = refuse_and_hide
+            failures = run.refused(expectation, step)
+            self.assertEqual(len(failures), 1)
+            self.assertIn("changed what the window shows", failures[0])
+            self.assertIn("/focused", failures[0])
+
     def test_consent_phase(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             replies = {"browse.info": {"result": {"samples": 166800}}, "browse.bads.set": FORBIDDEN, "app.grant_agents": FORBIDDEN, "app.agents": FORBIDDEN,

@@ -426,7 +426,7 @@
   },
   {
    "id": "average",
-   "goal": "Average the auditory and visual conditions",
+   "goal": "Average the auditory and visual conditions; the averages come back into view",
    "command": "browse.average",
    "budget_s": 90,
    "params": {
@@ -480,7 +480,11 @@
     },
     {
      "kind": "ui",
-     "step": "average"
+     "step": "average",
+     "tiles_visible": [
+      "averages"
+     ],
+     "focused": "averages"
     }
    ]
   },

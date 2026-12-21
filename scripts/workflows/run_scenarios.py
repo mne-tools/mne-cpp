@@ -20,7 +20,8 @@ command exactly. The runner checks every expectation of the step:
 - ``ui``: what ``ui.inspect`` reports (step, panel, visible and hidden tiles, the tile with the focus);
 - ``screenshot``: ``ui.screenshot`` written next to the report with its expected anatomy, for the figure review;
 - ``undo_redo``: ``edit.undo`` returns the state before the step, ``edit.redo`` the state after it;
-- ``error``: invalid input gives the structured error with a hint and changes nothing;
+- ``error``: invalid input gives the structured error with a hint and changes nothing: neither the state nor what the
+  window shows (its step, side panel, tiles shown and hidden, the tile with the focus, a dialog or form);
 - ``budget_s``: the step, its job included, ends in time.
 
 A step with ``until`` polls a state command after its command until a value is reached (the end of a replay) or a
@@ -467,6 +468,20 @@ def comparable(state: Any, ignore: Tuple[str, ...] = ()) -> Any:
     return strip(state, "")
 
 
+def window_layout(inspected: Any) -> Optional[Dict[str, Any]]:
+    """What a window shows of its layout (ui.inspect): its step and side panel, the tiles shown and hidden, the tile
+    with the focus, a dialog or form; none without a window."""
+    if not isinstance(inspected, dict) or "tiles" not in inspected:
+        return None
+    state = inspected.get("state", {})
+    state = state if isinstance(state, dict) else {}
+    dialog = inspected.get("dialog")
+    return {"step": state.get("step"), "side_panel": state.get("side_panel"),
+            "tiles": [tile.get("id") for tile in inspected.get("tiles", []) if isinstance(tile, dict) and not tile.get("hidden", False)],
+            "hidden": sorted(tile.get("id") for tile in inspected.get("tiles", []) if isinstance(tile, dict) and tile.get("hidden", False)),
+            "focused": inspected.get("focused"), "dialog": dialog.get("id") if isinstance(dialog, dict) else dialog, "form": inspected.get("form")}
+
+
 def differences(want: Any, got: Any, pointer: str = "") -> List[str]:
     """Where two states differ, as JSON pointers with both values."""
     if isinstance(want, dict) and isinstance(got, dict):
@@ -710,6 +725,7 @@ class ScenarioRun:
         command = expectation.get("command", step["command"])
         shown = describe(expectation["params"])
         state_before = self.state(self.state_command)
+        layout_before = window_layout(self.state("ui.inspect"))
         error = self.call(command, substitute(expectation["params"], self.data, self.out)).get("error")
         if not error:
             failures.append(f"{command} {shown} succeeded, expected the error {expectation['code']}")
@@ -722,6 +738,10 @@ class ScenarioRun:
         differs = differences(comparable(state_before, ignore), comparable(self.state(self.state_command), ignore))
         if differs:
             failures.append(f"the refused {command} changed the state ({'; '.join(differs[:3])})")
+        if layout_before is not None:
+            moved = differences(layout_before, window_layout(self.state("ui.inspect")))
+            if moved:
+                failures.append(f"the refused {command} changed what the window shows ({'; '.join(moved[:3])})")
         return failures
 
 

@@ -182,6 +182,13 @@ JSONObject file_filters(const std::vector<std::pair<std::string, std::string>>& 
     return JSONObject{{"file_filters", list}};
 }
 
+/** @return @p hints with "reveals": the tile a command shows, made visible again if the person hid it. */
+JSONObject with_reveals(JSONObject hints, const std::string& tile)
+{
+    hints.insert("reveals", tile);
+    return hints;
+}
+
 /** @return The command error of a library error. */
 CommandError failed(const Error& error, std::string hint)
 {
@@ -1811,6 +1818,7 @@ void BrowseCommands::add_average_commands()
                                                               {"properties", JSONObject{{"name", JSONObject{{"type", "string"}}}, {"id", JSONObject{{"type", "integer"}}}}},
                                                               {"required", JSONArray{"id"}}})}}),
                      .result = result_of("browse.average.list"),
+                     .ui_hints = JSONObject{{"reveals", "averages"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}}}}},
@@ -1905,7 +1913,7 @@ void BrowseCommands::add_average_commands()
                      .kind = CommandKind::Dialog,
                      .params = params_of({{"file", file("The evoked file.")}}, {"file"}),
                      .result = result_of("browse.average.list"),
-                     .ui_hints = file_filters({{"Evoked files", "fif"}}),
+                     .ui_hints = with_reveals(file_filters({{"Evoked files", "fif"}}), "averages"),
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"file", "sample_audvis-ave.fif"}}},
@@ -1973,6 +1981,7 @@ void BrowseCommands::add_covariance_commands()
                      .kind = CommandKind::Command,
                      .params = params_of(raw),
                      .result = result_of("browse.covariance.info"),
+                     .ui_hints = JSONObject{{"reveals", "covariance"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"tmin", 0.0}, {"tmax", 0.0}, {"tstep", 0.2}}},
@@ -1999,6 +2008,7 @@ void BrowseCommands::add_covariance_commands()
                                           {"tmin", number("Start", "Start of the window in the epoch; its start if not given.", "s")},
                                           {"tmax", number("End", "End of the window in the epoch.", "s", {}, {}, 0.0)}}),
                      .result = result_of("browse.covariance.info"),
+                     .ui_hints = JSONObject{{"reveals", "covariance"}},
                      .enabled = open,
                      .effects = EffectConfigure,
                      .examples = {JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}},
