@@ -513,11 +513,16 @@ void AnonymizeWindow::build_forms()
                 if (!m_optionErrors.empty()) {
                     m_application.post([this]() {
                         read_forms();
-                        update_identity();
+                        update_inspector();
                     });
                     return;
                 }
-                m_application.post([this, params]() { run("anonymize.options", params); });
+                // Options equal to the session's change nothing there: what was typed wrong is cleared here
+                m_application.post([this, params]() {
+                    run("anonymize.options", params);
+                    read_forms();
+                    update_inspector();
+                });
             }
         });
     }
@@ -794,13 +799,13 @@ void AnonymizeWindow::show_side_panel(const std::string& id)
             } else if (field.id == "measurement.utc_offset") {
                 how = "removed";
             } else if (field.id.starts_with("mne.")) {
-                how = "replaced unless the MNE environment is kept";
+                how = "replaced unless kept";
             } else if (field.id == "measurement.date" || field.id == "measurement.other_dates" || field.id == "subject.birthday" || field.id == "file.id_time") {
-                how = "shifted by one time span: the age is kept";
+                how = "shifted, age kept";
             } else if (field.id == "source_space.subject") {
-                how = "kept unless a FreeSurfer subject is given";
+                how = "kept unless renamed";
             } else if (field.id == "file.references") {
-                how = "renamed to the anonymized parts";
+                how = "renamed";
             }
             form->add_info(field.id, field.label, how, field.group);
         }

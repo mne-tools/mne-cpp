@@ -298,6 +298,7 @@ int main()
     settle(frame);
     CHECK(session.options().measurement_date == "2000-01-01" && !window.write_form().is_enabled("write"));
     CHECK(window.write_form().disabled_reason("write").find("2000-13-45") != std::string::npos);
+    screenshot(frame, dir.path(), "mne_anonymize_invalid_date");
     window.options_form().set_value("measurement_date", "2010-05-06");
     settle(frame);
     CHECK(session.options().measurement_date == "2010-05-06" && window.write_form().is_enabled("write"));

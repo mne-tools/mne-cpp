@@ -202,11 +202,11 @@ const std::vector<AnonymizeField>& mne::anonymize_field_catalogue()
                                                        field("device.serial", "Device", "Serial number"),
                                                        field("device.site", "Device", "Site"),
                                                        field("device.helium_guid", "Device", "Original file GUID (helium)"),
-                                                       field("file.references", "File", "Other parts (split recording)"),
+                                                       field("file.references", "File", "Split parts"),
                                                        field("source_space.subject", "Source space", "FreeSurfer subject"),
                                                        field("mne.working_dir", "MNE environment", "Working directory"),
                                                        field("mne.command_line", "MNE environment", "Command line"),
-                                                       field("mne.parent_files", "MNE environment", "Files the solution was computed from")};
+                                                       field("mne.parent_files", "MNE environment", "Parent files")};
     return catalogue;
 }
 
