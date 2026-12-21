@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+name: Release Launcher Channels
+
+# The channels of MNE Launcher (T28.5, D63): https://mne-cpp.github.io/launcher/<channel>/manifest.json, signed.
+# scripts/release/launcher_channel.py plans the channels of the ref (a version tag: stable and beta; a pre-release
+# tag: beta; staging: nightly as <version>-nightly.<stamp>), cuts the dynamic archives of the three platforms into the
+# launcher's components, signs the manifests with MNE_LAUNCHER_SIGNING_KEY (public key pinned in mne_engine,
+# kPinnedKeys), uploads the archives to the build's GitHub release (component-*.tar.gz; Pages takes no file over
+# 100 MB) and publishes manifest.json, manifest.json.sig and SHA256SUMS in mne-cpp/launcher (GitHub Pages). Then it
+# reads the published channel as a launcher does. Called by main.yml (tags) and staging.yml (dev_build) after the
+# platform builds uploaded their dynamic archives.
+
+on:
+  workflow_call:
+
+concurrency:
+  group: release-launcher-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  Channels:
+    runs-on: ubuntu-24.04
+    env:
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+
+    - name: Install jsonschema
+      run: python3 -m pip install --quiet jsonschema==4.26.0
+
+    - name: Plan the channels of this ref
+      id: plan
+      run: |
+        python3 scripts/release/launcher_channel.py plan --ref "$GITHUB_REF" > plan.json
+        cat plan.json
+        {
+          echo "channels=$(jq -r '.channels | join(" ")' plan.json)"
+          echo "version=$(jq -r .version plan.json)"
+          echo "tag=$(jq -r .tag plan.json)"
+          echo "notes=$(jq -r .release_notes_url plan.json)"
+        } >> "$GITHUB_OUTPUT"
+
+    # A release without its catalog installs nothing (LA-001): tags need the key, staging warns
+    - name: Check the signing key
+      id: key
+      if: steps.plan.outputs.channels != ''
+      env:
+        MNE_LAUNCHER_SIGNING_KEY: ${{ secrets.MNE_LAUNCHER_SIGNING_KEY }}
+      run: |
+        if [ -n "$MNE_LAUNCHER_SIGNING_KEY" ]; then
+          python3 scripts/release/make_manifest.py public-key --key-env MNE_LAUNCHER_SIGNING_KEY
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+        elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          echo "::error::The secret MNE_LAUNCHER_SIGNING_KEY is not set: the release has no catalog for MNE Launcher."
+          exit 1
+        else
+          echo "::warning::The secret MNE_LAUNCHER_SIGNING_KEY is not set: the nightly channel is cut but not published."
+          echo "signed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Download the dynamic archives
+      if: steps.plan.outputs.channels != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ steps.plan.outputs.tag }}
+      run: |
+        if [ "$TAG" = dev_build ]; then PREFIX=mne-cpp-dev; else PREFIX="mne-cpp-${TAG#v}"; fi
+        gh release download "$TAG" -D assets -p "${PREFIX}-*-dynamic-*.tar.gz" -p "${PREFIX}-*-dynamic-*.zip"
+        ls -l assets
+
+    - name: Cut the components and sign the manifests
+      if: steps.plan.outputs.channels != ''
+      env:
+        MNE_LAUNCHER_SIGNING_KEY: ${{ secrets.MNE_LAUNCHER_SIGNING_KEY }}
+        CHANNELS: ${{ steps.plan.outputs.channels }}
+        VERSION: ${{ steps.plan.outputs.version }}
+        TAG: ${{ steps.plan.outputs.tag }}
+        NOTES: ${{ steps.plan.outputs.notes }}
+        SIGNED: ${{ steps.key.outputs.signed }}
+      run: |
+        args=(--out channels --version "$VERSION" --release-notes-url "$NOTES"
+              --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}")
+        for channel in $CHANNELS; do args+=(--channel "$channel"); done
+        for archive in assets/*; do args+=(--archive "$archive"); done
+        if [ "$SIGNED" = true ]; then args+=(--key-env MNE_LAUNCHER_SIGNING_KEY); fi
+        python3 scripts/release/launcher_channel.py cut "${args[@]}"
+        ls -l channels/archives
+        if [ "$SIGNED" = true ]; then
+          for channel in $CHANNELS; do
+            python3 scripts/release/launcher_channel.py verify "channels/$channel/manifest.json" --channel "$channel"
+          done
+        fi
+
+    - name: Upload the manifests
+      if: steps.plan.outputs.channels != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: launcher-channels
+        path: |
+          channels/*/manifest.json
+          channels/*/manifest.json.sig
+          channels/*/SHA256SUMS
+        retention-days: 30
+
+    - name: Upload the components to the release
+      if: steps.plan.outputs.channels != '' && steps.key.outputs.signed == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        TAG: ${{ steps.plan.outputs.tag }}
+        CHANNELS: ${{ steps.plan.outputs.channels }}
+      run: |
+        gh release upload "$TAG" channels/archives/* --clobber
+        for channel in $CHANNELS; do
+          python3 scripts/release/launcher_channel.py verify "channels/$channel/manifest.json" --channel "$channel" --check-archives
+        done
+
+    # One commit without history in mne-cpp/launcher, so nothing accumulates; the other channels' folders stay
+    - name: Publish the channels to mne-cpp/launcher
+      id: publish
+      if: steps.plan.outputs.channels != '' && steps.key.outputs.signed == 'true' && github.repository == 'mne-tools/mne-cpp'
+      env:
+        GH_TOKEN: ${{ secrets.GH_PAT }}
+        CHANNELS: ${{ steps.plan.outputs.channels }}
+      run: |
+        if [ -z "$GH_TOKEN" ]; then
+          echo "::error::GH_PAT is not set: the channels cannot be published to mne-cpp/launcher."
+          exit 1
+        fi
+        git config --global user.email christoph.dinh@mne-cpp.org
+        git config --global user.name chdinh
+        git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/mne-cpp/launcher.git" pages
+        for channel in $CHANNELS; do
+          rm -rf "pages/$channel"
+          cp -R "channels/$channel" "pages/$channel"
+          echo "Published $channel: $(jq -r '.serial' "pages/$channel/manifest.json")"
+        done
+        touch pages/.nojekyll
+        cd pages
+        git checkout --orphan published
+        git add -A
+        git commit -q -m "Channels ${CHANNELS} (${GITHUB_REF_NAME} ${GITHUB_SHA::7})"
+        git push -f origin published:main
+
+    # GitHub Pages deploys within minutes: wait for the new serial, then read the channel as a launcher does
+    - name: Read the published channels
+      if: steps.publish.outcome == 'success'
+      env:
+        CHANNELS: ${{ steps.plan.outputs.channels }}
+      run: |
+        for channel in $CHANNELS; do
+          url="https://mne-cpp.github.io/launcher/$channel/manifest.json"
+          want=$(jq -r '.serial' "channels/$channel/manifest.json")
+          for attempt in $(seq 1 40); do
+            got=$(curl -fsSL "$url" | jq -r '.serial' 2>/dev/null || true)
+            [ "$got" = "$want" ] && break
+            echo "Waiting for $url to publish serial $want (attempt $attempt, now ${got:-none})"
+            sleep 15
+          done
+          if [ "$got" != "$want" ]; then
+            echo "::error::$url still has the serial ${got:-none}, not $want, after 10 minutes"
+            exit 1
+          fi
+          python3 scripts/release/launcher_channel.py verify "$url" --channel "$channel" --check-archives
+        done

@@ -8,8 +8,8 @@ sidebar_label: MNE Launcher
 :::info Status
 Decision D63, TASK 28 of the 3.0 plan. In place: the core (T28.1, `mne_engine`, `<mne/engine/launcher/...>`),
 `mne_launcher` without a window (T28.2), the window on the shared frame (T28.3) and the background process with the
-MCP gateway (T28.4), see the [manual](../manual/launcher.mdx). To come: the native packages and the publishing of the
-manifests (T28.5) and the catalog on the website (T28.6).
+MCP gateway (T28.4), see the [manual](../manual/launcher.mdx), and the publishing of the channels by the release and
+staging pipelines (T28.5, below). To come: the native packages (T28.5) and the catalog on the website (T28.6).
 :::
 
 MNE Launcher replaces the Qt Installer Framework: one small, Qt-free program installs, updates and opens every part
@@ -351,3 +351,30 @@ cuts `runtime`, `tools`, each application, `launcher` and `sdk` from the staged 
 archives (sorted, fixed times and owners; links inside the stage stay links, links out of it are followed), adds them
 to the manifest (with `--merge` to the one another platform's runner built) and writes `manifest.json.sig` and
 `SHA256SUMS`. `test_mne_launcher` installs the build's own `mne_launcher` and `mne_mcp` this way, with a throwaway key.
+MNE Anonymize's component `mne_anonymize` holds its window `mne_anonymize_gui`; the command-line `mne_anonymize` is one
+of the tools.
+
+### Publishing the channels
+
+`_reusable-release-launcher.yml` publishes the channels after the platform builds of `main.yml` (tags) and
+`staging.yml` (`dev_build`), with `scripts/release/launcher_channel.py`:
+
+| Ref | Channels | Version of the components | Archives on |
+|---|---|---|---|
+| `vX.Y.Z` | stable and beta (beta never lags behind stable) | `X.Y.Z` | the release `vX.Y.Z` |
+| `vX.Y.Z-rc.N` (a pre-release) | beta | `X.Y.Z-rc.N` | the release `vX.Y.Z-rc.N` |
+| `staging` (nightly) | nightly | `X.Y.Z-nightly.<UTC stamp>`: newer every night, older than its release | the release `dev_build` |
+
+1. `plan` names the channels and the version of the ref.
+2. `cut` unpacks the dynamic archives of Linux, macOS and Windows (`mne-cpp-<x>-<platform>-dynamic-<arch>`), cuts each
+   with `make_manifest.py build --merge` into one manifest whose archives (`component-<id>-<version>-<platform>-<arch>.tar.gz`)
+   lie on the release (`--base-url`: GitHub Pages takes no file over 100 MB, the runtime is larger), and signs one
+   manifest per channel with `MNE_LAUNCHER_SIGNING_KEY`.
+3. The archives are uploaded to the release, the folders `<channel>/` (`manifest.json`, `manifest.json.sig`,
+   `SHA256SUMS`) committed to `mne-cpp/launcher`, served by GitHub Pages at `https://mne-cpp.github.io/launcher/`.
+4. `verify` reads each published channel as a launcher does: the signature by a pinned key, the schema and the
+   launcher's rules, the channel's name, and (`--check-archives`) every archive. A 404 is reported as "the channel is
+   not published". `VerifyRelease` runs it for the tag's channel.
+
+The release key is the secret `MNE_LAUNCHER_SIGNING_KEY` of `mne-tools/mne-cpp`; a tag without it fails, staging cuts
+the nightly channel without publishing it and warns. `GH_PAT` writes to `mne-cpp/launcher`.

@@ -19,7 +19,8 @@
 #     (bit for bit with the pinned tools), Onboarding (G8: a clean runner
 #     follows the documented setup), WorkflowAgent (T23.3)
 #   • the rolling "dev_build" pre-release: Linux, macOS, Windows, SDK archives,
-#     installers, the Doxygen qch and the WebAssembly pages, deployed to
+#     installers, MNE Launcher's channel nightly (mne-cpp.github.io/launcher),
+#     the Doxygen qch and the WebAssembly pages, deployed to
 #     mne-cpp.github.io/doxygen-api/dev/ and mne-cpp/wasm, then checksums and
 #     signing evidence. They start only once every UI build (Qt backend)
 #     configuration compiled, so a broken build never replaces the last good
@@ -547,6 +548,12 @@ jobs:
     uses: ./.github/workflows/_reusable-release-installer.yml
     secrets: inherit
 
+  # ── MNE Launcher's channel nightly (after all platform builds) ──────────
+  Launcher:
+    needs: [Linux, MacOS, Windows]
+    uses: ./.github/workflows/_reusable-release-launcher.yml
+    secrets: inherit
+
   # ── Doxygen API documentation (dev) ──────────────────────────────────────
   Doxygen:
     runs-on: ubuntu-24.04
@@ -660,7 +667,7 @@ jobs:
 
   # ── Checksums and signing evidence (after every asset upload) ─────────
   ReleaseEvidence:
-    needs: [Installer, Doxygen, WebAssembly]
+    needs: [Installer, Launcher, Doxygen, WebAssembly]
     uses: ./.github/workflows/_reusable-release-evidence.yml
     with:
       tag: dev_build
@@ -671,7 +678,7 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Nightly, CI, AcqSoak, SDLShaders, UISweep, Onboarding, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, WebAssembly, ReleaseEvidence]
+    needs: [Nightly, CI, AcqSoak, SDLShaders, UISweep, Onboarding, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Launcher, Doxygen, WebAssembly, ReleaseEvidence]
     if: always() && github.event_name == 'schedule' && needs.Nightly.outputs.run == 'true'
     permissions:
       issues: write

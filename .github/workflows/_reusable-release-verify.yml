@@ -6,9 +6,10 @@ name: Release Verification
 
 # Download a published release on clean runners and check it:
 # every required asset present and matching SHA256SUMS, signing status as
-# required, and the platform's dynamic build unpacks and starts. Called by the
-# tag release of main.yml and by its dispatch (task verify), which verifies a
-# published release again with the current checks.
+# required, the platform's dynamic build unpacks and starts, and MNE
+# Launcher's channel of the release is published, signed and complete.
+# Called by the tag release of main.yml and by its dispatch (task verify),
+# which verifies a published release again with the current checks.
 
 on:
   workflow_call:
@@ -90,3 +91,16 @@ jobs:
         # shellcheck disable=SC2086
         python scripts/release/verify_release.py "$RUNNER_TEMP/assets" --prefix "$PREFIX" \
           --platform "$PLATFORM" $REQUIRE_SIGNED $UNSIGNED_MACOS $UNSIGNED_WINDOWS
+
+    # LA-001: a launcher installs from the channel of the release; it must be published, signed by the pinned key and
+    # name archives that are there
+    - name: Read MNE Launcher's channel
+      if: matrix.platform == 'linux'
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: |
+        channel=stable
+        if [[ "${TAG#v}" == *-* ]]; then channel=beta; fi
+        python3 -m pip install --quiet jsonschema==4.26.0
+        python scripts/release/launcher_channel.py verify --channel "$channel" --check-archives

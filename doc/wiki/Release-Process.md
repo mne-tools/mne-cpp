@@ -59,6 +59,7 @@ the release notes in place, and the website deploy replaces the site.
 | Situation | Action |
 |-----------|--------|
 | A platform/installer job failed | *Re-run failed jobs* on the tag's `main.yml` run, then re-run `ReleaseEvidence` and `VerifyRelease`. |
+| MNE Launcher's channel is missing or old | Re-run the `Launcher` job of the tag's `main.yml` run (it uploads the components with `--clobber` and publishes a manifest with a new serial), then `ReleaseEvidence` and `VerifyRelease`. |
 | An asset is missing or corrupt on the release page | Re-run the job that uploads it; `VerifyRelease` fails until `SHA256SUMS` and the asset agree. |
 | Website deploy failed | Re-run the `Website` job; nothing else depends on it. |
 | `dev_build` is broken or deleted | Run `staging.yml` manually; it recreates the pre-release once every Build & Test configuration compiled. |
@@ -79,6 +80,23 @@ and uploads run only in CI from repository secrets.
 | [`_reusable-release-windows.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-windows.yml) | Windows dynamic + static `.zip` |
 | [`_reusable-release-installer.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-installer.yml) | QtIFW cross-platform installers |
 | [`_reusable-release-sdk.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-sdk.yml) | `mnecpp-X.Y.Z-sdk-<plat>.tar.gz` (CMake `find_package`) |
+| [`_reusable-release-launcher.yml`](https://github.com/mne-tools/mne-cpp/blob/main/.github/workflows/_reusable-release-launcher.yml) | MNE Launcher's channels `stable` and `beta` (a pre-release tag: `beta` only; staging publishes `nightly`): the components `component-*.tar.gz` on the release, the signed `manifest.json` on https://mne-cpp.github.io/launcher/<channel>/ |
+
+### MNE Launcher's channels
+
+A launcher installs from `https://mne-cpp.github.io/launcher/<channel>/manifest.json`, signed by the release key whose
+public key is pinned in `mne_engine` (`kPinnedKeys`). `scripts/release/launcher_channel.py` cuts the dynamic archives
+of the three platforms into the components, signs the manifests and checks a published channel the way a launcher
+reads it. It needs, once:
+
+1. The repository **`mne-cpp/launcher`** with a `main` branch and GitHub Pages serving `main` from `/` (it then
+   answers at https://mne-cpp.github.io/launcher/). The workflow replaces its content with one commit per publication.
+2. The secret **`MNE_LAUNCHER_SIGNING_KEY`** of `mne-tools/mne-cpp`: the 64 hex digits of the release key (key id
+   `322b33761c474266`). A tag without it fails the `Launcher` job; staging cuts the nightly channel and warns.
+3. **`GH_PAT`** with write access to `mne-cpp/launcher` (as for `mne-cpp/wasm`).
+
+Check a channel at any time with `python3 scripts/release/launcher_channel.py verify --channel stable --check-archives`;
+`VerifyRelease` runs it for the tag's channel.
 
 ## Code signing
 
@@ -139,6 +157,7 @@ that. Delete the variable once the `release-signing` policy is valid.
 ## Post-release
 
 1. Verify all artifacts are attached to the release page.
+1. Verify that a launcher finds the release: `python3 scripts/release/launcher_channel.py verify --channel stable --check-archives`.
 2. Verify the website's "Latest version" banner updated
    (auto via Docusaurus `version` field).
 3. Check Zenodo minted a new versioned DOI (concept DOI is `10.5281/zenodo.593102`).

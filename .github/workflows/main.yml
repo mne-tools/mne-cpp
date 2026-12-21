@@ -16,7 +16,8 @@
 # │ Tag v*               │ GitHub Release (only for a commit that passed    │
 # │                      │ the Release Candidate), platform binaries        │
 # │                      │ (Linux/macOS/Windows, dynamic+static), SDK       │
-# │                      │ archives, installers, WebAssembly, Doxygen qch,  │
+# │                      │ archives, installers, MNE Launcher's channels    │
+# │                      │ (stable, beta), WebAssembly, Doxygen qch,        │
 # │                      │ the stable website and API docs, the wiki,       │
 # │                      │ checksums and signing evidence, verification of  │
 # │                      │ the published release on clean runners.          │
@@ -222,6 +223,12 @@ jobs:
   Installer:
     needs: [Linux, MacOS, Windows]
     uses: ./.github/workflows/_reusable-release-installer.yml
+    secrets: inherit
+
+  # ── MNE Launcher's channels stable and beta (after all platform builds) ──
+  Launcher:
+    needs: [Linux, MacOS, Windows]
+    uses: ./.github/workflows/_reusable-release-launcher.yml
     secrets: inherit
 
   # ── WebAssembly pages and the stable website ─────────────────────────────
@@ -444,7 +451,7 @@ jobs:
 
   # ── Checksums and signing evidence (after every asset upload) ─────────
   ReleaseEvidence:
-    needs: [Installer, ReleaseDocs, WebAssembly]
+    needs: [Installer, Launcher, ReleaseDocs, WebAssembly]
     uses: ./.github/workflows/_reusable-release-evidence.yml
     with:
       tag: ${{ github.ref_name }}

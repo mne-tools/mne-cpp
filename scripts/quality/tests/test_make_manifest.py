@@ -123,6 +123,23 @@ class MakeManifestTest(unittest.TestCase):
             self.assertEqual(macos["mne_scan"], ["bin/mne_scan.app"])
             self.assertIn("lib/libmne_static.a", macos["sdk"])
 
+    def test_anonymize_window_is_the_application(self) -> None:
+        # mne_anonymize is the command-line tool; the component MNE Anonymize holds its window mne_anonymize_gui
+        with tempfile.TemporaryDirectory() as scratch:
+            for platform, window, tool in (("linux", "bin/mne_anonymize_gui", "bin/mne_anonymize"),
+                                           ("macos", "bin/mne_anonymize_gui.app", "bin/mne_anonymize"),
+                                           ("windows", "bin/mne_anonymize_gui.exe", "bin/mne_anonymize.exe")):
+                stage = _stage(Path(scratch) / platform, platform)
+                program = stage / (window + "/Contents/MacOS/mne_anonymize_gui" if window.endswith(".app") else window)
+                program.parent.mkdir(parents=True, exist_ok=True)
+                program.write_text("window")
+                program.chmod(0o755)
+                (stage / tool).write_text("tool")
+                (stage / tool).chmod(0o755)
+                plan = make.plan_components(stage, platform)
+                self.assertEqual(plan["mne_anonymize"], [window], platform)
+                self.assertIn(tool, plan["tools"], platform)
+
     def test_the_runtime_bundles_sdl3_with_the_sdl_backend(self) -> None:
         # D65: wherever mne_viz_sdl ships, the pinned SDL3 ships next to it in the runtime
         for libraries, missing in ((["lib/libmne_viz_sdl.so", "lib/libSDL3.so.0"], []), (["lib/libmne_viz_sdl.dylib", "lib/libSDL3.0.dylib"], []),

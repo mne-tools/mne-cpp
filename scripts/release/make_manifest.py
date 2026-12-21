@@ -38,7 +38,7 @@ Usage
 -----
     python3 scripts/release/make_manifest.py build --stage out/Release --out repo --version 3.0.0 --channel nightly \\
         [--serial N] [--components tools,runtime] [--tools mne_show_fiff] [--key key.hex | --key-env VAR] \\
-        [--base-url URL] [--merge repo/manifest.json] [--min-launcher-version V] [--platform P --arch A]
+        [--base-url URL] [--archive-prefix component-] [--merge repo/manifest.json] [--min-launcher-version V] [--platform P --arch A]
     python3 scripts/release/make_manifest.py demo --out channels [--version 3.0.0 --next-version 3.0.1] [--installable all|id,...]
     python3 scripts/release/make_manifest.py keygen --out key.hex      # prints the public key (hex)
     python3 scripts/release/make_manifest.py public-key --key key.hex
@@ -83,7 +83,11 @@ APPLICATIONS = {
     "mne_digitize": ("MNE Digitize", "Head digitization with a Polhemus Fastrak, live."),
     "mne_inspect": ("MNE Inspect", "A light look at a folder of recordings."),
 }
+# The program of each application whose component is named otherwise: mne_anonymize is the command-line tool of MNE
+# Anonymize (in the component tools), its window is mne_anonymize_gui
+APPLICATION_PROGRAMS = {**{cid: cid for cid in APPLICATIONS if cid != "mne_anonymize"}, "mne_anonymize_gui": "mne_anonymize"}
 LAUNCHER_PROGRAMS = ("mne_launcher", "mne_launcher_gui")
+RELEASE_NOTES_URL = "https://github.com/mne-tools/mne-cpp/releases"
 DESCRIPTIONS = {
     "runtime": ("MNE-CPP runtime", "The shared libraries, plugins and resources of the applications and tools."),
     "tools": ("Command-line tools", "The command-line tools of MNE-CPP."),
@@ -103,7 +107,8 @@ DEMO_SIZES = {
     "mne_analyze": 6_100_000, "mne_browse": 2_600_000, "mne_anonymize": 1_400_000, "mne_digitize": 2_200_000,
     "mne_inspect": 1_900_000, "sample-data": 1_650_000_000, "models": 212_000_000, "python-env": 486_000_000,
 }
-DEMO_EXECUTABLES = {"launcher": ["mne_launcher", "mne_launcher_gui"], "tools": ["mne_process_raw", "mne_show_fiff"], "sdk": [], "runtime": []}
+DEMO_EXECUTABLES = {"launcher": ["mne_launcher", "mne_launcher_gui"], "tools": ["mne_process_raw", "mne_show_fiff"], "sdk": [], "runtime": [],
+                    "mne_anonymize": ["mne_anonymize_gui"]}
 
 
 def host_platform_name() -> str:
@@ -140,8 +145,8 @@ def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
             for entry in sorted(path.iterdir(), key=lambda p: p.name):
                 relative = f"bin/{entry.name}"
                 if entry.is_dir() and not entry.is_symlink():
-                    if entry.name.endswith(".app") and entry.name[:-4] in APPLICATIONS:
-                        put(entry.name[:-4], relative)
+                    if entry.name.endswith(".app") and entry.name[:-4] in APPLICATION_PROGRAMS:
+                        put(APPLICATION_PROGRAMS[entry.name[:-4]], relative)
                     elif entry.name.endswith(".app") and entry.name[:-4] in LAUNCHER_PROGRAMS:
                         put("launcher", relative)
                     elif not entry.name.endswith(".app"):
@@ -150,8 +155,8 @@ def plan_components(stage: Path, platform: str) -> dict[str, list[str]]:
                 program = _program_name(entry.name, platform)
                 if platform == "windows" and entry.name.lower().endswith(".dll"):
                     put("runtime", relative)
-                elif program in APPLICATIONS:
-                    put(program, relative)
+                elif program in APPLICATION_PROGRAMS:
+                    put(APPLICATION_PROGRAMS[program], relative)
                 elif program in LAUNCHER_PROGRAMS:
                     put("launcher", relative)
                 elif platform == "windows" and entry.name.lower().endswith((".pdb", ".ilk")):
@@ -297,7 +302,7 @@ def build(args: argparse.Namespace) -> int:
     runtime_exports = sorted({Path(f).parts[0] for f in plan.get("runtime", [])})
 
     for cid, files in sorted(plan.items()):
-        name = f"{cid}-{args.version}-{platform}-{arch}.tar.gz"
+        name = f"{args.archive_prefix}{cid}-{args.version}-{platform}-{arch}.tar.gz"
         archive = out / "archives" / name
         write_archive(stage, files, archive, mtime)
         url = (args.base_url.rstrip("/") + "/" if args.base_url else "archives/") + name
@@ -395,7 +400,7 @@ def demo(args: argparse.Namespace) -> int:
                                "dependencies": [{"id": "runtime", "version": version}] if depends else [],
                                "exports": ["lib", "resources"] if cid == "runtime" else [], "executables": executables, "suite": cid not in CATALOG_EXTRAS})
         manifest = {"schema": SCHEMA, "channel": channel, "serial": serial, "published": f"2026-12-{10 + serial:02d}T06:00:00Z",
-                    "min_launcher_version": "", "release_notes_url": "https://github.com/mne-cpp/mne-cpp/releases", "components": components}
+                    "min_launcher_version": "", "release_notes_url": RELEASE_NOTES_URL, "components": components}
         problems = check_manifest(manifest)
         if problems:
             for problem in problems:
@@ -462,7 +467,8 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--merge", help="a manifest of another platform to add these archives to")
     make.add_argument("--published", help="the publication time, YYYY-MM-DDTHH:MM:SSZ (default: now)")
     make.add_argument("--min-launcher-version", default="", help="the oldest launcher that may install from it")
-    make.add_argument("--release-notes-url", default="https://github.com/mne-cpp/mne-cpp/releases", help="the release notes")
+    make.add_argument("--release-notes-url", default=RELEASE_NOTES_URL, help="the release notes")
+    make.add_argument("--archive-prefix", default="", help="put before the name of every archive, e.g. component- for the assets of a GitHub release")
     keygen = commands.add_parser("keygen", help="make a private key and print its public key")
     keygen.add_argument("--out", required=True, help="the file for the private key; keep it out of the repository")
     sample = commands.add_parser("demo", help="a local catalog of every component in three channels, signed with a throwaway key (tests, doc shots, workflow scenarios)")
