@@ -1330,7 +1330,7 @@ std::string BrowseSession::event_name(int id) const
 {
     if (m_conditions) {
         for (const BrowseCondition& condition : *m_conditions) {
-            if (condition.event_ids == std::vector<int>{id}) {
+            if (condition.event_ids.size() == 1 && condition.event_ids.front() == id) {
                 return condition.name;
             }
         }
@@ -1364,9 +1364,7 @@ std::vector<BrowseCondition> BrowseSession::default_conditions() const
                 conditions.push_back(BrowseCondition{name, {id}});
             }
         }
-        if (!conditions.empty()) {
-            return conditions;
-        }
+        return conditions;
     }
     for (const int id : present) {
         conditions.push_back(BrowseCondition{event_name(id), {id}});

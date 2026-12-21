@@ -929,6 +929,11 @@ void test_sample_data(const std::filesystem::path& dir)
     run(application, "browse.average.parameters", JSONObject{{"reject_eeg", 0.0}, {"flat_eog", 0.0}});
     const Eigen::MatrixXi savedEvents = session.events();
     const Eigen::MatrixXi edges = matrix_of(epochs["edges"]["events"]).cast<int>();
+    run(application, "browse.average.conditions", JSONObject{{"defaults", true}});
+    Eigen::MatrixXi responses = edges;
+    responses.col(2).setConstant(32);
+    session.set_events(responses);
+    CHECK(session.conditions().empty() && fails(application, "browse.covariance.epochs"));
     session.set_events(edges);
     const JSONValue edge = run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"id", 9}}}}});
     check_drops(edge["averages"][0], epochs["edges"]);
