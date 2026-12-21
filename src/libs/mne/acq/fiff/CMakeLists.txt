@@ -14,6 +14,7 @@ set(SOURCES
   stream_info_conversion.cpp
   fiff_replay_backend.cpp
   stream_recorder.cpp
+  recording_session.cpp
   fiff_recorder.cpp
 )
 
@@ -25,6 +26,7 @@ set(HEADERS
   stream_info_conversion.h
   fiff_replay_backend.h
   stream_recorder.h
+  recording_session.h
   fiff_recorder.h
 )
 

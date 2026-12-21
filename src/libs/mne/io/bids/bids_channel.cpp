@@ -18,6 +18,12 @@
 #include "bids_tsv_file.h"
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
@@ -60,6 +66,9 @@ std::vector<BIDSChannel> BIDSChannel::read_tsv(const std::filesystem::path& path
         ch.notch = naToEmpty(BIDSTSVFile::value(row, "notch"));
         ch.status = naToEmpty(BIDSTSVFile::value(row, "status"));
         ch.description = naToEmpty(BIDSTSVFile::value(row, "description"));
+        ch.source = naToEmpty(BIDSTSVFile::value(row, "source"));
+        ch.detector = naToEmpty(BIDSTSVFile::value(row, "detector"));
+        ch.wavelengthNominal = naToEmpty(BIDSTSVFile::value(row, "wavelength_nominal"));
         channels.push_back(std::move(ch));
     }
 
@@ -71,8 +80,13 @@ std::vector<BIDSChannel> BIDSChannel::read_tsv(const std::filesystem::path& path
 bool BIDSChannel::write_tsv(const std::filesystem::path& path,
                             std::span<const BIDSChannel> channels)
 {
-    const std::vector<std::string> headers{"name", "type", "units", "sampling_frequency", "low_cutoff",
-                                           "high_cutoff", "notch", "status", "description"};
+    const bool nirs = std::ranges::any_of(channels, [](const BIDSChannel& ch) { return !ch.source.empty(); });
+    std::vector<std::string> headers{"name", "type", "units", "sampling_frequency", "low_cutoff",
+                                     "high_cutoff", "notch", "status", "description"};
+    if (nirs) {
+        std::erase(headers, "notch"); // Not a standard NIRS column.
+        headers.insert(headers.begin() + 2, {"source", "detector", "wavelength_nominal"});
+    }
 
     std::vector<BIDSTSVRow> rows;
     rows.reserve(channels.size());
@@ -87,6 +101,11 @@ bool BIDSChannel::write_tsv(const std::filesystem::path& path,
                         {"notch", ch.notch},
                         {"status", ch.status},
                         {"description", ch.description}});
+        if (nirs) {
+            rows.back()["source"] = ch.source.empty() ? std::string("n/a") : ch.source;
+            rows.back()["detector"] = ch.detector.empty() ? std::string("n/a") : ch.detector;
+            rows.back()["wavelength_nominal"] = ch.wavelengthNominal.empty() ? std::string("n/a") : ch.wavelengthNominal;
+        }
     }
 
     return BIDSTSVFile::write_tsv(path, headers, rows);

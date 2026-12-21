@@ -36,9 +36,13 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
+#include <set>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -299,7 +303,44 @@ std::string_view bidsChannelType(const ChannelInfo& ch)
         }
         return gradiometer ? "MEGGRADPLANAR" : "MEGMAG";
     }
+    if (ch.kind == FIFFV_FNIRS_CH) {
+        switch (ch.chpos.coil_type) {
+            case FIFFV_COIL_FNIRS_HBO:
+                return "NIRSCWHBO";
+            case FIFFV_COIL_FNIRS_HBR:
+                return "NIRSCWHBR";
+            case FIFFV_COIL_FNIRS_OD:
+                return "NIRSCWOPTICALDENSITY";
+            default:
+                return "NIRSCWAMPLITUDE";
+        }
+    }
     return bids_lookup(FIFF_KIND_TO_BIDS_TYPE, ch.kind).value_or("MISC");
+}
+
+//=========================================================================================================
+/** @return The description of a BIDS channel type of NIRS, as mne-bids writes it; empty for another type. */
+std::string_view nirs_type_description(std::string_view type)
+{
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 4> descriptions{
+        {{"NIRSCWAMPLITUDE", "Near Infrared Spectroscopy (continuous wave)"},
+         {"NIRSCWOPTICALDENSITY", "Near Infrared Spectroscopy (continuous wave optical density)"},
+         {"NIRSCWHBO", "Near Infrared Spectroscopy (continuous wave oxyhemoglobin)"},
+         {"NIRSCWHBR", "Near Infrared Spectroscopy (continuous wave deoxyhemoglobin)"}}};
+    return bids_lookup(descriptions, type).value_or(std::string_view());
+}
+
+//=========================================================================================================
+/** @return The source and detector of an fNIRS channel named "S<source>_D<detector> ...", or none. */
+std::optional<std::pair<int, int>> nirs_optodes(const std::string& name)
+{
+    int source = 0;
+    int detector = 0;
+    char rest = 0;
+    if (std::sscanf(name.c_str(), "S%d_D%d%c", &source, &detector, &rest) < 2) {
+        return std::nullopt;
+    }
+    return std::pair{source, detector};
 }
 
 //=========================================================================================================
@@ -333,7 +374,15 @@ std::vector<BIDSChannel> buildChannelRecords(const Info& info)
         rec.notch = "n/a";
         rec.status = info.isBad(ch.ch_name) ? "bad" : "good";
         const std::string_view meg = megTypeDescription(rec.type);
-        rec.description = meg.empty() ? channelTypeDescription(ch.kind) : meg;
+        const std::string_view nirs = nirs_type_description(rec.type);
+        rec.description = !meg.empty() ? meg : (!nirs.empty() ? nirs : channelTypeDescription(ch.kind));
+        if (const auto optodes = ch.kind == FIFFV_FNIRS_CH ? nirs_optodes(ch.ch_name) : std::nullopt) {
+            // NIRS: the optodes of the channel, and the wavelength of amplitudes and optical densities
+            rec.source = std::format("S{}", optodes->first);
+            rec.detector = std::format("D{}", optodes->second);
+            const bool hb = ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBO || ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBR;
+            rec.wavelengthNominal = !hb && ch.chpos.ez[0] > 0.0f ? std::format("{:.10g}", static_cast<double>(ch.chpos.ez[0])) : std::string("n/a");
+        }
 
         records.push_back(std::move(rec));
     }
@@ -425,6 +474,21 @@ mne::JSONObject buildSidecarJson(const BIDSRawData& data,
         json.insert("DigitizedHeadPoints", !info.dig.empty());
     } else if (datatype == "eeg") {
         json.insert("EEGReference", reference);
+    } else if (datatype == "nirs") {
+        // The channels and the distinct sources and detectors, as mne-bids counts them
+        std::set<int> sources;
+        std::set<int> detectors;
+        int channels = 0;
+        for (const ChannelInfo& ch : info.chs) {
+            if (const auto optodes = ch.kind == FIFFV_FNIRS_CH ? nirs_optodes(ch.ch_name) : std::nullopt) {
+                ++channels;
+                sources.insert(optodes->first);
+                detectors.insert(optodes->second);
+            }
+        }
+        json.insert("NIRSChannelCount", channels);
+        json.insert("NIRSSourceOptodeCount", static_cast<int>(sources.size()));
+        json.insert("NIRSDetectorOptodeCount", static_cast<int>(detectors.size()));
     } else {
         json.insert("iEEGReference", reference);
     }
@@ -976,6 +1040,45 @@ BIDSPath BIDSRawData::write(const BIDSPath& bidsPath,
             if (options.overwrite || !fileExists(electrodesPath)) {
                 if (!BIDSElectrode::write_tsv(electrodesPath, electrodeRecords))
                     mne::Log::warning("[BIDSRawData::write] Failed to write electrodes.tsv");
+            }
+        }
+
+        // NIRS: the optodes with their positions, as mne-bids writes optodes.tsv, and their coordinate system.
+        if (bidsPath.datatype() == "nirs") {
+            std::map<std::string, std::array<float, 3>> sources;
+            std::map<std::string, std::array<float, 3>> detectors;
+            for (const ChannelInfo& ch : raw.info.chs) {
+                if (const auto optodes = ch.kind == FIFFV_FNIRS_CH ? nirs_optodes(ch.ch_name) : std::nullopt) {
+                    sources.try_emplace(std::format("S{}", optodes->first), std::array<float, 3>{ch.chpos.ex[0], ch.chpos.ex[1], ch.chpos.ex[2]});
+                    detectors.try_emplace(std::format("D{}", optodes->second), std::array<float, 3>{ch.chpos.ey[0], ch.chpos.ey[1], ch.chpos.ey[2]});
+                }
+            }
+            const auto placed = [](const auto& optodes) {
+                return !optodes.empty() && std::ranges::all_of(optodes, [](const auto& o) { return std::ranges::all_of(o.second, [](float v) { return std::isfinite(v); }); });
+            };
+            if (placed(sources) && placed(detectors)) {
+                BIDSPath optodesPath = bidsPath.electrodes_tsv_path();
+                optodesPath.set_suffix("optodes");
+                std::vector<BIDSTSVRow> rows;
+                for (const auto& [kind, optodes] : {std::pair<std::string, const std::map<std::string, std::array<float, 3>>*>{"source", &sources}, {"detector", &detectors}}) {
+                    for (const auto& [name, r] : *optodes) {
+                        rows.push_back(BIDSTSVRow{{"name", name}, {"type", kind}, {"x", std::format("{:.8g}", r[0])}, {"y", std::format("{:.8g}", r[1])}, {"z", std::format("{:.8g}", r[2])}});
+                    }
+                }
+                const std::vector<std::string> headers{"name", "type", "x", "y", "z"};
+                if ((options.overwrite || !fileExists(optodesPath.file_path())) && !BIDSTSVFile::write_tsv(optodesPath.file_path(), headers, rows)) {
+                    mne::Log::warning("[BIDSRawData::write] Failed to write optodes.tsv");
+                }
+                BIDSCoordinateSystem cs = coordinateSystem;
+                if (cs.system.empty()) {
+                    cs.system = "Other";
+                    cs.units = "m";
+                    cs.description = "Head coordinates of the optodes, as the device reports them";
+                }
+                const std::filesystem::path coordsysPath = bidsPath.coordsystem_json_path().file_path();
+                if ((options.overwrite || !fileExists(coordsysPath)) && !BIDSCoordinateSystem::write_json(coordsysPath, cs, "NIRS")) {
+                    mne::Log::warning("[BIDSRawData::write] Failed to write coordsystem.json");
+                }
             }
         }
 

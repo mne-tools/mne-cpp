@@ -40,6 +40,7 @@
       "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
     },
     "mne_acq_fiff": {
+      "recording_session.h": "Opt-in RecordingSession (T3.16, D69): a multimodal recording as one BIDS session on StreamRecorder, which only the programs that record sessions include (MNE Scan, mne_acq); it keeps the access header within its ceiling.",
       "stream_recorder.h": "Opt-in StreamRecorder (T3.16): records a stream into any raw-data writer of mne_io, which only the programs that record to formats other than FIFF include (FIFFRecorder stays in the access header); it keeps the access header within its ceiling."
     },
     "mne_core": {

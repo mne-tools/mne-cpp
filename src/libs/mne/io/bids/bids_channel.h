@@ -57,15 +57,18 @@ namespace mne
  */
 struct IOSHARED_EXPORT BIDSChannel
 {
-    std::string name;         /**< Channel name (REQUIRED). */
-    std::string type;         /**< BIDS channel type: EEG, ECOG, SEEG, DBS, TRIG, etc. (REQUIRED). */
-    std::string units;        /**< Unit of measurement: V, uV, mV (REQUIRED). */
-    std::string samplingFreq; /**< Sampling frequency in Hz (OPTIONAL). */
-    std::string lowCutoff;    /**< High-pass cutoff frequency in Hz (OPTIONAL). */
-    std::string highCutoff;   /**< Low-pass cutoff frequency in Hz (OPTIONAL). */
-    std::string notch;        /**< Notch filter frequency in Hz (OPTIONAL). */
-    std::string status;       /**< "good" or "bad" (OPTIONAL). */
-    std::string description;  /**< Free-text description (OPTIONAL). */
+    std::string name;              /**< Channel name (REQUIRED). */
+    std::string type;              /**< BIDS channel type: EEG, ECOG, SEEG, DBS, TRIG, etc. (REQUIRED). */
+    std::string units;             /**< Unit of measurement: V, uV, mV (REQUIRED). */
+    std::string samplingFreq;      /**< Sampling frequency in Hz (OPTIONAL). */
+    std::string lowCutoff;         /**< High-pass cutoff frequency in Hz (OPTIONAL). */
+    std::string highCutoff;        /**< Low-pass cutoff frequency in Hz (OPTIONAL). */
+    std::string notch;             /**< Notch filter frequency in Hz (OPTIONAL). */
+    std::string status;            /**< "good" or "bad" (OPTIONAL). */
+    std::string description;       /**< Free-text description (OPTIONAL). */
+    std::string source;            /**< NIRS: the source optode, e.g. "S1" (REQUIRED for nirs; empty otherwise). @since 3.0.0 */
+    std::string detector;          /**< NIRS: the detector optode, e.g. "D2" (REQUIRED for nirs). @since 3.0.0 */
+    std::string wavelengthNominal; /**< NIRS: the nominal wavelength in nm, "n/a" for haemoglobin (REQUIRED for nirs). @since 3.0.0 */
 
     /**
      * @brief Read a BIDS *_channels.tsv file.
@@ -75,7 +78,8 @@ struct IOSHARED_EXPORT BIDSChannel
     static std::vector<BIDSChannel> read_tsv(const std::filesystem::path& path);
 
     /**
-     * @brief Write a BIDS *_channels.tsv file.
+     * @brief Write a BIDS *_channels.tsv file; with the NIRS columns source, detector and wavelength_nominal after
+     *        type when a channel has a source, as mne-bids writes them.
      * @param[in] path       Output path.
      * @param[in] channels   List of channel records.
      * @return true on success.

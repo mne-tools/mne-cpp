@@ -653,6 +653,11 @@ struct StreamRecorder::Impl
             pool.push_back(std::move(chunk));
             returned.notify_one();
         }
+        if (!options.closeAtEndOfStream) {
+            // The stream has ended; the file stays open for annotations until stop().
+            std::unique_lock<std::mutex> lock(mutex);
+            queued.wait(lock, [&] { return stopRequested.load(std::memory_order_acquire) || failed.load(std::memory_order_acquire); });
+        }
         if (!failed.load(std::memory_order_acquire)) {
             if (StreamError e = finishFile(); !e.ok()) {
                 fail(e);
@@ -874,6 +879,7 @@ struct StreamRecorder::Impl
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 readerDone = true;
+                stopRequested.store(true, std::memory_order_release);
                 queued.notify_one();
             }
             writerThread.join();
@@ -892,7 +898,11 @@ struct StreamRecorder::Impl
         }
         stopped = true;
         stopAt.store(stream.stats().committed, std::memory_order_release);
-        stopRequested.store(true, std::memory_order_release);
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            stopRequested.store(true, std::memory_order_release);
+            queued.notify_all();
+        }
         readerThread.join();
         writerThread.join();
         recording.store(false, std::memory_order_release);
