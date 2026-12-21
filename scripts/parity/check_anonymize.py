@@ -274,6 +274,28 @@ def check_solutions(c: Checker, tool: Path, work: Path) -> None:
         c.check(mne.read_forward_solution(renamed, verbose="error")["src"][0]["subject_his_id"] == "sub-01", f"{where}: --source_space_subject renames it")
     print(f"  {'ok  ' if not any(f.startswith(fwd_file.name) for f in c.failures) else 'FAIL'} {where}")
 
+    # An inverse operator: MNE-Python's anonymize_info cannot anonymize the Info of a solution (it has no meas_date
+    # key), so the files it was computed from are checked directly
+    inv_file = SAMPLE / "MEG" / "sample" / "sample_audvis-meg-oct-6-meg-inv.fif"
+    if not inv_file.exists():
+        return
+    copy = work / "in" / inv_file.name
+    shutil.copyfile(inv_file, copy)
+    out = work / "sample_audvis_anonymized-meg-oct-6-meg-inv.fif"
+    run = run_tool(tool, ["--in", str(copy), "--out", str(out)], ZONES[0])
+    where = f"{inv_file.name} [default]"
+    if not c.check(run.returncode == 0, f"{where}: exit {run.returncode} {run.stderr[:300]}"):
+        return
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        inv_in = mne.minimum_norm.read_inverse_operator(copy, verbose="error")
+        inv_out = mne.minimum_norm.read_inverse_operator(out, verbose="error")
+    c.check(inv_out["src"][0]["subject_his_id"] == inv_in["src"][0]["subject_his_id"] == "sample", f"{where}: the FreeSurfer subject stays")
+    c.check(inv_in["info"]["meas_file"] == "sample_audvis_raw.fif" and inv_out["info"]["meas_file"] == DEFAULT_TEXT, f"{where}: the measurement file is replaced")
+    c.check(inv_out["info"]["mri_file"] == DEFAULT_TEXT, f"{where}: the MRI-head transformation file is replaced")
+    c.check(np.array_equal(inv_in["eigen_fields"]["data"], inv_out["eigen_fields"]["data"]), f"{where}: the operator is unchanged")
+    print(f"  {'ok  ' if not any(f.startswith(inv_file.name) for f in c.failures) else 'FAIL'} {where}")
+
 
 def check_split(c: Checker, tool: Path, work: Path) -> None:
     source = ROOT / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
