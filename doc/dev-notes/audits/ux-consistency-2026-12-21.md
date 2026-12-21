@@ -167,6 +167,19 @@ needed. File › Open FIFF Files (Ctrl+O), file drop handler, Save Session (Ctrl
 (Ctrl+Return) have distinct purposes. The Options form explains why Days back is disabled. At 1000 px the footer
 starts mid-word, *Recent setups* conflicts with *Open a session* and Ctrl+K appears beside ⌘K (UX-010/011/019).
 
+### 2.6 MNE Digitize
+
+| 1000 × 700 | 1600 × 1000 |
+|---|---|
+| ![Digitize narrow, both themes](ux-consistency/digitize-narrow.jpg) | ![Digitize wide, both themes](ux-consistency/digitize-wide.jpg) |
+
+Rows: Connect, simulated `colin27_1020` (seed 7) awaiting LPA, then 40 points (3 fiducials + 4 HPI + 33 EEG,
+FC6 next). Light left, dark right. The head, Next point and Points are tiles; Order and Inspector share the right
+dock. Space takes the named point. The disabled reference check explains its prerequisite. Six steps, a bottom
+frame indicator and Undo/Redo history suit the task. Ctrl+S saves a session; the final Save step invokes **Save
+Digitization** (Ctrl+E), not that session command. Use **Export Digitization…** consistently here and in Scan
+(UX-004). Simulator only; live hardware and the unsaved-points close path were not tested.
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -215,7 +228,10 @@ starts mid-word, *Recent setups* conflicts with *Open a session* and Ctrl+K appe
 | UX-043 | Medium | Scan | Agent permission moves to the top; marker labels disappear at narrow widths and the manual does not distinguish the stop chord. |
 | UX-044 | High | Anonymize | Review says “7 fields replaced” and “WRITTEN” while the file is still “1 to write”. The Write step itself executes the batch. |
 | UX-045 | Medium | Anonymize | Narrow preview elides both sides of the comparison and the inspector destination while Log reserves space. |
-| UX-046 | Medium | Anonymize, Digitize, Scan | Enabled Zoom commands reject the focused Log, Head or Evoked view; the shared hint sends users of text tables to traces. |
+| UX-046 | Medium | Anonymize, Digitize, Scan | Zoom requests reject the focused Log, Head or Evoked view; the shared hint sends users of text tables to traces. |
+| UX-047 | High | Digitize | After a montage change, Order still says 94 electrodes while the sample task says 61/61. |
+| UX-048 | Medium | Digitize | Narrow mode loses point instructions, progress, coordinates, visible distance units and the head legend. |
+| UX-049 | Medium | Digitize | Point type and threshold exceptions rely on colour in the scene or table; the scope of a clear check is ambiguous. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -423,6 +439,25 @@ images, not evidence that every interactive open behaves this way.
   error is not a screenshot. Anonymize and Digitize advertise View zoom; Scan does not list it there. Share a
   focused-view capability check for menu, palette and registry: route Head to camera zoom, support time zoom on
   evoked plots (UX-009), and omit or explain zoom on text-only tiles.
+
+### UX-047 to UX-049 · Trusting the next point
+
+![Digitize sample: 61/61 versus 94 in Order; a grey point clear of the cheek](ux-consistency/digitize-sample.png)
+
+- **047:** This separate [sample scenario](../../../src/tests/workflows/mne-digitize/digitize-head.scenario.json)
+  replaces the default montage. The inspector names `sample_audvis_raw.fif`, and 3 + 4 + 61 + 78 accounts for
+  all 146 points. Order still describes `colin27_10…`. Refresh its generated instructions on montage, session and
+  coil changes from the same snapshot as Next point. Verify both switching to 61 and returning to 94.
+- **048:** Compare §2.6 LPA and FC6 rows. The cue “in front of the left ear” disappears, only the first two
+  progress chips fit and the narrow list drops **Head X,Y,Z (mm)**. Wrap instructions before decorative whitespace,
+  prioritize the active counter and retain **Shape (mm)** and **Montage (mm)** headers plus selected coordinates.
+  Make the legend available in compact mode and let Order show the complete reference-check threshold (5 mm).
+- **049:** The sample has the green nasion near the nose bridge, teal points around the scalp and a detached grey
+  point on the viewer's left. The scenario records a known right-cheek outlier (Extra 64, 33 mm from MRI scalp);
+  that distance was **not** remeasured here. “No check found anything” is not an MRI alignment guarantee. Name
+  the checks actually run, distinguish surface distance from digitization checks and flag outliers by symbol/text,
+  not just red numbers. Differentiate landmarks by shape or short labels. Require a frame-aware placement check
+  before treating this illustration as alignment evidence; do not move the recorded point to tidy the figure.
 
 ## 4. Proposed fix packages
 
