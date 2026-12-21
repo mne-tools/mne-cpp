@@ -175,6 +175,7 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 | UX-036 | Medium | Inspect (shared tiles) | The narrow window keeps four tile columns: MRI thumbnails, a 110-pixel evoked tile ("Ev…"), the file tree cut to "Le…", "Ri…". |
 | UX-037 | Medium | Inspect | File has *Open Session* but no *Save Session* (the welcome lists recent sessions); Help has no *Check for Updates*. |
 | UX-038 | Low | Inspect (shared inspector) | Matrices in the inspector show negative zeros and explicit plus signs; a single volume reads "256 × 256 × 256 × 1". |
+| UX-039 | Medium | Analyze and Inspect manuals | Empty tiles dominate the MRI illustrations. The Analyze BEM and electrode shots explain missing layers, but cannot demonstrate placement. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -315,6 +316,25 @@ object's card under it then needs no chip with its kind.
   Updates…* comes from the frame in every application (see UX-002).
 - UX-038: one matrix formatter in the shared inspector (no "−0.000", no "+"), and volume dimensions without a time axis
   of one.
+
+### UX-039 · Which “inspect” figures hide the data?
+
+![Cached manual shots: Analyze T1 and Inspect T1 above, Analyze BEM and contacts below](ux-consistency/file-inspection.jpg)
+
+The [shot manifest](../../website/screenshots/manifest.json) assigns all three `inspect-*` shots below to
+**MNE Analyze**, not MNE Inspect. Each opens just one file and selects Files. These are cached 1440 × 900 manual
+images, not evidence that every interactive open behaves this way.
+
+- `mne-analyze/inspect-mri` and, separately, `mne-inspect/mri-dark`: the three oriented T1 planes and crosshairs
+  **are present** but tiny; the surface RAS label is cut. *No subject* or *No library open* gets the main area.
+  Focus the MRI tile, fold empty siblings into tabs (UX-036), and keep the coordinates legible at manual width.
+- `mne-analyze/inspect-bem-dark`: the inspector lists three MRI-frame surfaces; Brain explicitly says *BEM surfaces
+  hidden*. The [manual](../../website/docs/manual/analyze-files.mdx) describes this state intentionally. Keep it as
+  a troubleshooting inset and show the next action, **View › Layers › BEM surfaces**, with the nested layers visible.
+- `mne-analyze/inspect-electrodes-dark`: ten contacts in six leads, ACPC metadata, *Nothing in the MRI yet* and a
+  request for the subject's T1. This is a useful guard, not a reason to plot unregistered points. Caption as metadata
+  only; demonstrate placement separately only with a matching T1 and verified coordinate mapping, never the unrelated
+  sample MRI. Neither surface nesting nor contact placement can be verified from these two images.
 
 ## 4. Proposed fix packages
 
