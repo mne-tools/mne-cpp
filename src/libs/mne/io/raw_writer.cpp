@@ -19,6 +19,7 @@
 #include "brainvision/brainvision_writer.h"
 #include "edf/edf_writer.h"
 #include "fiff/fiff_raw_writer.h"
+#include "xdf/xdf_writer.h"
 #include <mne/core/constants.h>
 #include <mne/base/string_utils.h>
 
@@ -179,9 +180,11 @@ Expected<std::unique_ptr<RawWriter>> mne::make_raw_writer(const std::filesystem:
         writer = std::make_unique<EDFWriter>(EDFWriter::Variant::EDF);
     } else if (iequals(extension, ".bdf")) {
         writer = std::make_unique<EDFWriter>(EDFWriter::Variant::BDF);
+    } else if (iequals(extension, ".xdf")) {
+        writer = std::make_unique<XDFWriter>();
     }
     if (!writer) {
-        return fail(ErrorCode::Unsupported, "no writer for the format of {} (.fif, .vhdr, .edf, .bdf)", utf8_from_path(path));
+        return fail(ErrorCode::Unsupported, "no writer for the format of {} (.fif, .vhdr, .edf, .bdf, .xdf)", utf8_from_path(path));
     }
     return writer;
 }

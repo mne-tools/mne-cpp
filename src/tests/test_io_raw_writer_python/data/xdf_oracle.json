@@ -1,0 +1,321 @@
+{
+ "pyxdf_version": "1.18.0",
+ "mne_version": "1.13.2",
+ "files": {
+  "mnecpp.xdf": {
+   "warnings": [],
+   "datetime": "2026-12-21T12:00:00.623456+0000",
+   "streams": [
+    {
+     "name": "EEG 1",
+     "type": "EEG",
+     "channel_count": 6,
+     "nominal_srate": 1000.0,
+     "channel_format": "float32",
+     "labels": [
+      "Fp1",
+      "Fp2",
+      "Cz",
+      "Oz",
+      "EOG",
+      "STI 014"
+     ],
+     "units": [
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "n/a"
+     ],
+     "types": [
+      "EEG",
+      "EEG",
+      "EEG",
+      "EEG",
+      "EOG",
+      "Stim"
+     ],
+     "n_samples": 3500,
+     "first_time_stamp": 0.5,
+     "last_time_stamp": 3.99899999999967,
+     "first_time_stamp_synced": 0.5,
+     "clock_offsets": 0,
+     "footer_sample_count": 3500,
+     "max_abs_error": [
+      3.814697265625e-06,
+      3.808754172496265e-06,
+      3.810016238503522e-06,
+      3.810015883232154e-06,
+      1.5163222258252063e-05,
+      0.0
+     ]
+    },
+    {
+     "name": "Annotations",
+     "type": "Markers",
+     "channel_count": 2,
+     "nominal_srate": 0.0,
+     "channel_format": "string",
+     "labels": [
+      "description",
+      "duration"
+     ],
+     "units": [
+      "",
+      "seconds"
+     ],
+     "types": [
+      "Markers",
+      "Markers"
+     ],
+     "n_samples": 3,
+     "first_time_stamp": 0.75,
+     "last_time_stamp": 2.5,
+     "first_time_stamp_synced": 0.75,
+     "clock_offsets": 0,
+     "footer_sample_count": 3,
+     "markers": [
+      [
+       "standard",
+       "0"
+      ],
+      [
+       "target",
+       "0.25"
+      ],
+      [
+       "BAD_motion",
+       "0.5"
+      ]
+     ],
+     "marker_time_stamps": [
+      0.75,
+      1.75,
+      2.5
+     ]
+    }
+   ]
+  },
+  "mnecpp_streams.xdf": {
+   "warnings": [],
+   "datetime": "2026-12-21T12:00:00.623456+0000",
+   "streams": [
+    {
+     "name": "EEG 1",
+     "type": "EEG",
+     "channel_count": 6,
+     "nominal_srate": 1000.0,
+     "channel_format": "float32",
+     "labels": [
+      "Fp1",
+      "Fp2",
+      "Cz",
+      "Oz",
+      "EOG",
+      "STI 014"
+     ],
+     "units": [
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "n/a"
+     ],
+     "types": [
+      "EEG",
+      "EEG",
+      "EEG",
+      "EEG",
+      "EOG",
+      "Stim"
+     ],
+     "n_samples": 3500,
+     "first_time_stamp": 1000.0,
+     "last_time_stamp": 1003.4989999999882,
+     "first_time_stamp_synced": 1000.0,
+     "clock_offsets": 0,
+     "footer_sample_count": 3500,
+     "max_abs_error": [
+      3.814697265625e-06,
+      3.808754172496265e-06,
+      3.810016238503522e-06,
+      3.810015883232154e-06,
+      1.5163222258252063e-05,
+      0.0
+     ]
+    },
+    {
+     "name": "NIRS 2",
+     "type": "NIRS",
+     "channel_count": 4,
+     "nominal_srate": 10.0,
+     "channel_format": "float32",
+     "labels": [
+      "S1_D1 hbo",
+      "S1_D1 hbr",
+      "S1_D2 hbo",
+      "S1_D2 hbr"
+     ],
+     "units": [
+      "M",
+      "M",
+      "M",
+      "M"
+     ],
+     "types": [
+      "HbO",
+      "HbR",
+      "HbO",
+      "HbR"
+     ],
+     "n_samples": 35,
+     "first_time_stamp": 999.75,
+     "last_time_stamp": 1003.1500000000001,
+     "first_time_stamp_synced": 1000.0,
+     "clock_offsets": 7,
+     "footer_sample_count": 35,
+     "max_abs_error": [
+      5.6125856170090955e-14,
+      1.0707005647150598e-13,
+      1.1213837763777339e-13,
+      2.168918400796368e-13
+     ]
+    },
+    {
+     "name": "Annotations",
+     "type": "Markers",
+     "channel_count": 2,
+     "nominal_srate": 0.0,
+     "channel_format": "string",
+     "labels": [
+      "description",
+      "duration"
+     ],
+     "units": [
+      "",
+      "seconds"
+     ],
+     "types": [
+      "Markers",
+      "Markers"
+     ],
+     "n_samples": 3,
+     "first_time_stamp": 1000.25,
+     "last_time_stamp": 1002.0,
+     "first_time_stamp_synced": 1000.25,
+     "clock_offsets": 0,
+     "footer_sample_count": 3,
+     "markers": [
+      [
+       "standard",
+       "0"
+      ],
+      [
+       "target",
+       "0.25"
+      ],
+      [
+       "BAD_motion",
+       "0.5"
+      ]
+     ],
+     "marker_time_stamps": [
+      1000.25,
+      1001.25,
+      1002.0
+     ]
+    }
+   ]
+  },
+  "mnecpp_streams_cut.xdf": {
+   "warnings": [],
+   "datetime": "2026-12-21T12:00:00.623456+0000",
+   "streams": [
+    {
+     "name": "EEG 1",
+     "type": "EEG",
+     "channel_count": 6,
+     "nominal_srate": 1000.0,
+     "channel_format": "float32",
+     "labels": [
+      "Fp1",
+      "Fp2",
+      "Cz",
+      "Oz",
+      "EOG",
+      "STI 014"
+     ],
+     "units": [
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "microvolts",
+      "n/a"
+     ],
+     "types": [
+      "EEG",
+      "EEG",
+      "EEG",
+      "EEG",
+      "EOG",
+      "Stim"
+     ],
+     "n_samples": 2000,
+     "first_time_stamp": 1000.0,
+     "last_time_stamp": 1001.9989999999882,
+     "first_time_stamp_synced": 1000.0,
+     "clock_offsets": 0,
+     "footer_sample_count": null,
+     "max_abs_error": [
+      3.8146972514141453e-06,
+      3.7991932799741335e-06,
+      3.810016238503522e-06,
+      3.810015883232154e-06,
+      1.5163222201408644e-05,
+      0.0
+     ]
+    },
+    {
+     "name": "NIRS 2",
+     "type": "NIRS",
+     "channel_count": 4,
+     "nominal_srate": 10.0,
+     "channel_format": "float32",
+     "labels": [
+      "S1_D1 hbo",
+      "S1_D1 hbr",
+      "S1_D2 hbo",
+      "S1_D2 hbr"
+     ],
+     "units": [
+      "M",
+      "M",
+      "M",
+      "M"
+     ],
+     "types": [
+      "HbO",
+      "HbR",
+      "HbO",
+      "HbR"
+     ],
+     "n_samples": 20,
+     "first_time_stamp": 999.75,
+     "last_time_stamp": 1001.6500000000001,
+     "first_time_stamp_synced": 1000.0,
+     "clock_offsets": 4,
+     "footer_sample_count": null,
+     "max_abs_error": [
+      5.6125856170090955e-14,
+      1.0707005647150598e-13,
+      1.080042804492518e-13,
+      2.168918400796368e-13
+     ]
+    }
+   ]
+  }
+ }
+}

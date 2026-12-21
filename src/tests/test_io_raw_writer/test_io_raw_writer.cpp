@@ -31,6 +31,8 @@
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_raw_writer.h>
 #include <mne/io/raw_reader.h>
+#include <mne/io/xdf/xdf_reader.h>
+#include <mne/io/xdf/xdf_writer.h>
 #include <mne/io/raw_writer.h>
 
 //=============================================================================================================
@@ -47,6 +49,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -75,6 +78,9 @@ public:
     void writesEdf_data();
     void writesEdf();
     void writesEdfWhileRecording();
+    void writesXdf_data();
+    void writesXdf();
+    void writesXdfStreams();
 
 private:
     TemporaryDirectory m_dir{"test_io_raw_writer"};
@@ -126,7 +132,7 @@ void TestIoRawWriter::viewsBlocks()
 
 void TestIoRawWriter::choosesWriters()
 {
-    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}, {"a.edf", "EDF"}, {"a.BDF", "BDF"}};
+    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}, {"a.edf", "EDF"}, {"a.BDF", "BDF"}, {"a.xdf", "XDF"}};
     for (const auto& [name, format] : formats) {
         auto writer = make_raw_writer(name);
         MNE_VERIFY2(writer.has_value(), name);
@@ -135,7 +141,8 @@ void TestIoRawWriter::choosesWriters()
     }
     const auto unknown = make_raw_writer("a.xyz");
     MNE_VERIFY(!unknown && unknown.error().code == ErrorCode::Unsupported);
-    // One stream per FIFF file.
+    // One stream per FIFF file; XDF holds several.
+    MNE_VERIFY(XDFWriter().capabilities().multiRate && XDFWriter().capabilities().timeStamps);
     FIFFRawWriter fiff;
     MNE_VERIFY(!fiff.add_stream(test::make_recording().info));
     MNE_VERIFY(fiff.capabilities().lossless && fiff.capabilities().crashSafe && !fiff.capabilities().multiRate);
@@ -378,4 +385,136 @@ void TestIoRawWriter::writesEdfWhileRecording()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision), MNE_TEST_DATA(writesEdf), MNE_TEST(writesEdfWhileRecording))
+void TestIoRawWriter::writesXdf_data()
+{
+    mne::test::add_column<int>("type");
+    mne::test::new_row("float32") << static_cast<int>(RawSampleType::Float32);
+    mne::test::new_row("double64") << static_cast<int>(RawSampleType::Float64);
+}
+
+void TestIoRawWriter::writesXdf()
+{
+    MNE_FETCH(int, type);
+    const Raw source = test::make_recording();
+    RawWriterOptions options;
+    options.sampleType = static_cast<RawSampleType>(type);
+    const bool doubles = options.sampleType == RawSampleType::Float64;
+    const std::filesystem::path path = m_dir.file_path(doubles ? "written64.xdf" : "written32.xdf");
+    MNE_VERIFY(write_raw(path, source, options).has_value());
+    const Raw back = read_raw(path).value();
+    MNE_COMPARE(back.last_samp + 1, 3500);
+    MNE_VERIFY(back.info.ch_names == source.info.ch_names);
+    MNE_COMPARE(back.info.sfreq, 1000.0f);
+    // The file header dates the first sample.
+    MNE_COMPARE(back.info.meas_date[0], source.info.meas_date[0]);
+    MNE_COMPARE(back.info.meas_date[1], source.info.meas_date[1] + 500000);
+    for (std::size_t c = 0; c < 6; ++c) {
+        MNE_COMPARE(back.info.chs[c].kind, source.info.chs[c].kind);
+    }
+    MatrixXd expected, data, times;
+    MNE_VERIFY(source.read_raw_segment(expected, times));
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    // Voltages stored in microvolts: float32 keeps 24 bits; double64 every value but the rounding of the scaling.
+    for (Index c = 0; c < data.rows(); ++c) {
+        for (Index s = 0; s < data.cols(); ++s) {
+            const double tolerance = std::abs(expected(c, s)) * (doubles ? 4e-16 : 0x1p-24) * 1.01;
+            if (std::abs(data(c, s) - expected(c, s)) > tolerance) {
+                MNE_FAIL(std::format("channel {} sample {}: {} != {}", c, s, data(c, s), expected(c, s)));
+            }
+        }
+    }
+    MNE_COMPARE(back.annotations.size(), source.annotations.size());
+    for (std::size_t i = 0; i < back.annotations.size(); ++i) {
+        MNE_COMPARE(back.annotations[i].description, source.annotations[i].description);
+        MNE_VERIFY(std::abs(back.annotations[i].onset - (source.annotations[i].onset - 0.5)) < 1e-9);
+        MNE_VERIFY(std::abs(back.annotations[i].duration - source.annotations[i].duration) < 1e-12);
+    }
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::writesXdfStreams()
+{
+    // Two streams at their own rates, as LabRecorder records an EEG amplifier and an fNIRS device: time stamps
+    // of their own clocks, clock offsets, markers; a copy cut off in the middle of a chunk reads up to the chunk before.
+    const Raw eeg = test::make_recording(5000);
+    MatrixXd data, times;
+    MNE_VERIFY(eeg.read_raw_segment(data, times));
+    Info nirs;
+    nirs.sfreq = 10.0f;
+    for (int c = 0; c < 4; ++c) {
+        const std::string name = std::format("S1_D{} {}", c / 2 + 1, c % 2 == 0 ? "hbo" : "hbr");
+        nirs.chs.push_back(mne::detail::make_channel(name, c % 2 == 0 ? "hbo" : "hbr", c));
+        nirs.ch_names.push_back(name);
+    }
+    nirs.nchan = 4;
+    MatrixXd hb(4, 50);
+    for (Index s = 0; s < 50; ++s) {
+        for (Index c = 0; c < 4; ++c) {
+            hb(c, s) = 1e-6 * (static_cast<double>(c) + std::sin(0.1 * static_cast<double>(s)));
+        }
+    }
+    XDFWriter writer;
+    RawWriterOptions options;
+    options.sampleType = RawSampleType::Float64;
+    options.firstSample = eeg.first_samp;
+    const std::filesystem::path path = m_dir.file_path("streams.xdf");
+    MNE_VERIFY(writer.begin(path, eeg.info, options).has_value());
+    const auto second = writer.add_stream(nirs);
+    MNE_VERIFY(second.has_value());
+    MNE_COMPARE(*second, std::size_t(1));
+    // The fNIRS device's clock runs 0.25 s behind the EEG's: its clock offsets say so.
+    for (Index block = 0; block < 5; ++block) {
+        const double t = 100.0 + static_cast<double>(block);
+        MNE_VERIFY(writer.append(0, RawBlockView::of(data.middleCols(block * 1000, 1000), RawBlockUnits::Physical).with_time(t)).has_value());
+        MNE_VERIFY(writer.append(1, RawBlockView::of(hb.middleCols(block * 10, 10), RawBlockUnits::Physical).with_time(t - 0.25)).has_value());
+        MNE_VERIFY(writer.clock_offset(1, t, 0.25).has_value());
+    }
+    Annotation marker;
+    marker.onset = 0.5 + 2.0;
+    marker.duration = 0.1;
+    marker.description = "stimulus";
+    MNE_VERIFY(writer.annotate(std::span(&marker, 1)).has_value());
+    MNE_VERIFY(writer.finish().has_value());
+
+    XDFReader reader;
+    MNE_VERIFY(reader.open(path));
+    MNE_COMPARE(reader.streams().size(), std::size_t(3));
+    MNE_COMPARE(reader.streams()[0].type, std::string("EEG"));
+    MNE_COMPARE(reader.streams()[1].type, std::string("NIRS"));
+    MNE_COMPARE(reader.streams()[2].type, std::string("Markers"));
+    MNE_COMPARE(reader.streams()[1].samples, std::uint64_t(50));
+    MNE_COMPARE(reader.streams()[1].clockOffsets, std::size_t(5));
+    // Time stamps of every sample, the left-out ones from the nominal rate, the fNIRS ones moved onto the EEG clock.
+    const std::vector<double> eegStamps = reader.time_stamps(0);
+    const std::vector<double> nirsStamps = reader.time_stamps(1);
+    MNE_COMPARE(eegStamps.size(), std::size_t(5000));
+    MNE_VERIFY(std::abs(eegStamps[1234] - (100.0 + 1.234)) < 1e-9);
+    MNE_VERIFY(std::abs(nirsStamps[37] - (100.0 + 3.7)) < 1e-9);
+    MNE_VERIFY(reader.select_stream("NIRS"));
+    MNE_COMPARE(reader.sfreq(), 10.0f);
+    MNE_VERIFY(reader.read_raw_segment_double(0, 50) == hb);
+    MNE_COMPARE(reader.info().chs[0].chpos.coil_type, FIFFV_COIL_FNIRS_HBO);
+    // The marker, 2 s after the first EEG sample, from the first fNIRS sample (the same instant).
+    const Annotations annotations = reader.annotations();
+    MNE_COMPARE(annotations.size(), std::size_t(1));
+    MNE_VERIFY(std::abs(annotations[0].onset - 2.0) < 1e-9 && std::abs(annotations[0].duration - 0.1) < 1e-12);
+    MNE_VERIFY(reader.select_stream(std::size_t(0)));
+    // in microvolts and back: the rounding of the two scalings
+    MNE_VERIFY(reader.read_raw_segment_double(0, 5000).isApprox(data, 1e-15));
+    MNE_VERIFY(!reader.select_stream(std::size_t(2))); // markers are no raw data
+
+    // Cut off in the middle of its last chunks: every complete chunk is read.
+    const std::vector<std::byte> bytes = read_file_bytes(path).value();
+    const std::filesystem::path cut = m_dir.file_path("cut.xdf");
+    MNE_VERIFY(write_file_bytes(cut, std::span(bytes).first(bytes.size() * 3 / 5)).has_value());
+    XDFReader partial;
+    MNE_VERIFY(partial.open(cut));
+    MNE_VERIFY(partial.sample_count() >= 2000 && partial.sample_count() < 5000);
+    MNE_COMPARE(partial.sample_count() % 1000, 0L);
+    MNE_VERIFY(partial.read_raw_segment_double(0, partial.sample_count()).isApprox(data.leftCols(partial.sample_count()), 1e-15));
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision), MNE_TEST_DATA(writesEdf), MNE_TEST(writesEdfWhileRecording), MNE_TEST_DATA(writesXdf), MNE_TEST(writesXdfStreams))

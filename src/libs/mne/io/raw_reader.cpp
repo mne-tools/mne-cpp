@@ -22,6 +22,7 @@
 #include "fiff/fiff_raw_io.h"
 #include "mef/mef_reader.h"
 #include "snirf/snirf_reader.h"
+#include "xdf/xdf_reader.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -188,5 +189,8 @@ mne::Expected<mne::Raw> mne::read_raw(const std::filesystem::path& path)
     if (mne::iequals(extension, ".mefd")) {
         return mne::read_raw_mef(path);
     }
-    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set, .snirf, .mefd)", mne::utf8_from_path(path));
+    if (mne::iequals(extension, ".xdf")) {
+        return mne::read_raw_xdf(path);
+    }
+    return mne::fail(mne::ErrorCode::Format, "the format of {} is not supported (.fif, .edf, .bdf, .vhdr, .ahdr, .dat, .set, .snirf, .mefd, .xdf)", mne::utf8_from_path(path));
 }

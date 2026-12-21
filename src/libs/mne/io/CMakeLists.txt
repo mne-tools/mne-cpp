@@ -50,6 +50,9 @@ set(SOURCES
     snirf/snirf_reader.cpp
     raw_reader.cpp
     raw_writer.cpp
+    xdf/xdf_format_p.h
+    xdf/xdf_reader.cpp
+    xdf/xdf_writer.cpp
     direct_file.cpp
     direct_file_p.h
     raw_writer_p.h
@@ -100,6 +103,8 @@ set(HEADERS
     fiff/fiff_raw_writer.h
     raw_reader.h
     raw_writer.h
+    xdf/xdf_reader.h
+    xdf/xdf_writer.h
     edf/edf_reader.h
     edf/edf_writer.h
     dicom/dicom_file.h

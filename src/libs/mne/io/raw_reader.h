@@ -245,6 +245,7 @@ private:
  * | .set              | read_raw_eeglab()        |
  * | .snirf            | read_raw_snirf()         |
  * | .mefd (directory) | read_raw_mef()           |
+ * | .xdf              | read_raw_xdf()           |
  *
  * @param[in] path   The raw data file (for BrainVision its header file).
  *

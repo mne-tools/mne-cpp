@@ -35,6 +35,7 @@
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
 #include <mne/io/raw_reader.h>
+#include <mne/io/xdf/xdf_reader.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -354,6 +355,7 @@ public:
     void recordsBrainVision();
     void recordsEdf_data();
     void recordsEdf();
+    void recordsXdf();
     void recordsLostSamples();
     void recordsBidsEeg();
     void refusesFormats();
@@ -492,6 +494,45 @@ void TestStreamRecorder::recordsEdf()
 
 //=============================================================================================================
 
+void TestStreamRecorder::recordsXdf()
+{
+    // XDF keeps the time stamps of the stream's clock: one per block, the others from the nominal rate.
+    const StreamInfo info = makeInfo(SampleFormat::Int16, 4);
+    StreamRecorderOptions options;
+    options.bufferSamples = 500;
+    const std::filesystem::path path = m_dir.file_path("recorded.xdf");
+    const Recorded r = record(info, path, 3000, options, 250);
+    MNE_COMPARE(r.stats.samples, std::uint64_t(3000));
+    XDFReader reader;
+    MNE_VERIFY(reader.open(path));
+    MNE_COMPARE(reader.streams().size(), std::size_t(2)); // the EEG and its events as markers
+    MNE_COMPARE(reader.sample_count(), 3000L);
+    const std::vector<double> stamps = reader.time_stamps(0);
+    for (std::size_t s = 1; s < stamps.size(); ++s) {
+        MNE_VERIFY(std::abs(stamps[s] - stamps[s - 1] - 1e-3) < 1e-6);
+    }
+    const Eigen::MatrixXd data = reader.read_raw_segment_double(0, 3000);
+    // float32 in microvolts
+    const std::vector<double> tolerance = tolerances(r, 0x1p-24, 1e-15);
+    for (Eigen::Index s = 0; s < data.cols(); ++s) {
+        for (Eigen::Index c = 0; c < 4; ++c) {
+            const double want = r.physical[static_cast<std::size_t>(s) * 4 + static_cast<std::size_t>(c)];
+            if (!(std::abs(data(c, s) - want) <= tolerance[static_cast<std::size_t>(c)])) {
+                MNE_FAIL(std::format("sample {} channel {}: {} != {}", s, c, data(c, s), want));
+            }
+        }
+    }
+    const Annotations annotations = reader.annotations();
+    MNE_COMPARE(annotations.size(), r.events.size());
+    for (std::size_t i = 0; i < annotations.size(); ++i) {
+        MNE_COMPARE(annotations[i].description, std::string(r.events[i].code == 1 ? "standard" : "target"));
+        MNE_VERIFY(std::abs(annotations[i].onset - static_cast<double>(r.events[i].sample - 250) / kSfreq) < 1e-6);
+        MNE_VERIFY(std::abs(annotations[i].duration - static_cast<double>(r.events[i].duration) / kSfreq) < 1e-12);
+    }
+}
+
+//=============================================================================================================
+
 void TestStreamRecorder::recordsLostSamples()
 {
     // A tiny ring and a producer that never waits: the recorder loses samples, which it writes as zeros under
@@ -595,4 +636,4 @@ void TestStreamRecorder::refusesFormats()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST_DATA(recordsEdf), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))
+MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST_DATA(recordsEdf), MNE_TEST(recordsXdf), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))

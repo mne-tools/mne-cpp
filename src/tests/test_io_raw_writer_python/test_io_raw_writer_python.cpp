@@ -14,7 +14,8 @@
  * expected values were generated with MNE-Python: data/make_raw_writer_oracle.py (the pinned reference
  * environment, MNE-Python 1.13) reads each committed file with mne.io.read_raw and writes what it reads into
  * raw_writer_oracle.json, the data as the largest error of each channel against the recording in float64
- * (mnecpp_truth_raw.fif); make_xdf_oracle.py does the same with pyxdf for XDF. This test writes the files again,
+ * (mnecpp_truth_raw.fif); make_xdf_oracle.py does the same with pyxdf for XDF, make_edf_export_oracle.py records what
+ * mne.export.export_raw writes into EDF and BDF (both need edfio or pyxdf, which the reference environment lacks). This test writes the files again,
  * checks that they equal the committed ones (the FIFF files, whose file id holds the time of writing, by their
  * data), and checks the oracle: channel names, types and units, sampling rate, measurement date, annotations,
  * and every channel within the resolution the writer states.
@@ -38,6 +39,8 @@
 #include <mne/core/raw.h>
 #include <mne/io/edf/edf_writer.h>
 #include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/channel_kinds_p.h>
+#include <mne/io/xdf/xdf_writer.h>
 #include <mne/io/raw_reader.h>
 #include <mne/io/raw_writer.h>
 
@@ -210,6 +213,72 @@ EdfSignals edf_signals(const std::filesystem::path& path)
     return out;
 }
 
+/** The fNIRS stream of the XDF file with two streams: HbO and HbR of two channels at 10 Hz. */
+Info nirs_info()
+{
+    Info nirs;
+    nirs.sfreq = 10.0f;
+    for (int c = 0; c < 4; ++c) {
+        const std::string name = std::format("S1_D{} {}", c / 2 + 1, c % 2 == 0 ? "hbo" : "hbr");
+        nirs.chs.push_back(mne::detail::make_channel(name, c % 2 == 0 ? "hbo" : "hbr", c));
+        nirs.ch_names.push_back(name);
+    }
+    nirs.nchan = 4;
+    return nirs;
+}
+
+/** HbO and HbR in mol/l: 1e-6 * (c + sin(0.1 s)), as make_xdf_oracle.py computes them. */
+MatrixXd nirs_data()
+{
+    MatrixXd hb(4, 35);
+    for (Index s = 0; s < hb.cols(); ++s) {
+        for (Index c = 0; c < 4; ++c) {
+            hb(c, s) = 1e-6 * (static_cast<double>(c) + std::sin(0.1 * static_cast<double>(s)));
+        }
+    }
+    return hb;
+}
+
+/**
+ * The recording and an fNIRS stream in one XDF file, as LabRecorder records two devices: blocks of 0.5 s with the
+ * time stamps of their clocks (the fNIRS clock 0.25 s behind), a clock offset per block of the fNIRS stream, and
+ * the annotations as markers.
+ */
+Expected<void> write_streams(const std::filesystem::path& path, const Raw& source)
+{
+    MatrixXd data, times;
+    if (!source.read_raw_segment(data, times)) {
+        return fail(ErrorCode::Io, "cannot read the recording");
+    }
+    const MatrixXd hb = nirs_data();
+    XDFWriter writer;
+    RawWriterOptions options;
+    options.firstSample = source.first_samp;
+    if (auto e = writer.begin(path, source.info, options); !e) {
+        return e;
+    }
+    if (auto e = writer.add_stream(nirs_info()); !e) {
+        return std::unexpected(e.error());
+    }
+    for (Index block = 0; block < 7; ++block) {
+        const double t = 1000.0 + 0.5 * static_cast<double>(block);
+        if (auto e = writer.append(0, RawBlockView::of(data.middleCols(block * 500, 500), RawBlockUnits::Physical).with_time(t)); !e) {
+            return e;
+        }
+        if (auto e = writer.append(1, RawBlockView::of(hb.middleCols(block * 5, 5), RawBlockUnits::Physical).with_time(t - 0.25)); !e) {
+            return e;
+        }
+        if (auto e = writer.clock_offset(1, t, 0.25); !e) {
+            return e;
+        }
+    }
+    const std::vector<Annotation> annotations(source.annotations.begin(), source.annotations.end());
+    if (auto e = writer.annotate(annotations); !e) {
+        return e;
+    }
+    return writer.finish();
+}
+
 /** The files of a written recording: a BrainVision header with its marker and data files. */
 std::vector<std::filesystem::path> parts(const std::filesystem::path& file)
 {
@@ -232,6 +301,7 @@ class TestIoRawWriterPython
 public:
     void writesTheCommittedFiles();
     void mnePythonReadsTheRecording();
+    void pyxdfReadsTheStreams();
 
 private:
     TemporaryDirectory m_dir{"test_io_raw_writer_python"};
@@ -256,6 +326,12 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
                             utf8_from_path(part.filename()) + ": the bytes changed; regenerate the fixtures and the oracle");
             }
         }
+    }
+    // XDF: the recording alone (write_raw), and with an fNIRS stream; both byte for byte as committed.
+    MNE_VERIFY(write_raw(out / "mnecpp.xdf", source).has_value());
+    MNE_VERIFY(write_streams(out / "mnecpp_streams.xdf", source).has_value());
+    for (const char* xdf : {"mnecpp.xdf", "mnecpp_streams.xdf"}) {
+        MNE_VERIFY2(read_file_bytes(out / xdf).value() == read_file_bytes(kData / xdf).value(), std::string(xdf) + ": the bytes changed; regenerate the fixtures and the oracle");
     }
     // A recording cut off by a crash: an EDF file before finish(), -1 data records in its header.
     {
@@ -367,4 +443,82 @@ void TestIoRawWriterPython::mnePythonReadsTheRecording()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoRawWriterPython, MNE_TEST(writesTheCommittedFiles), MNE_TEST(mnePythonReadsTheRecording))
+void TestIoRawWriterPython::pyxdfReadsTheStreams()
+{
+    // What pyxdf.load_xdf reads (make_xdf_oracle.py): the streams with their LSL descriptions, every sample within
+    // float32 of the recording in microvolts, the time stamps of the blocks and the nominal rate, the fNIRS stream
+    // moved onto the EEG clock by its clock offsets, the annotations as markers, and of the file cut off by a crash
+    // every complete chunk.
+    const JSONDocument oracle = load(kData / "xdf_oracle.json");
+    MNE_VERIFY2(oracle.is_object(), "xdf_oracle.json is missing");
+    const Raw source = test::make_recording();
+    MatrixXd data, times;
+    MNE_VERIFY(source.read_raw_segment(data, times));
+    const MatrixXd hb = nirs_data();
+    const std::vector<std::string> types = {"EEG", "EEG", "EEG", "EEG", "EOG", "Stim"};
+    const auto checkEeg = [&](const JSONObject& stream, std::int64_t samples, double first) {
+        MNE_COMPARE(std::string(stream["type"].to_string()), std::string("EEG"));
+        MNE_COMPARE(stream["nominal_srate"].to_double(), 1000.0);
+        MNE_COMPARE(stream["n_samples"].to_integer(), samples);
+        MNE_COMPARE(stream["first_time_stamp"].to_double(), first);
+        MNE_VERIFY(std::abs(stream["last_time_stamp"].to_double() - (first + static_cast<double>(samples - 1) / 1000.0)) < 1e-9);
+        for (std::size_t c = 0; c < 6; ++c) {
+            MNE_COMPARE(std::string(stream["labels"].to_array()[c].to_string()), source.info.ch_names[c]);
+            MNE_COMPARE(std::string(stream["types"].to_array()[c].to_string()), types[c]);
+            MNE_COMPARE(std::string(stream["units"].to_array()[c].to_string()), std::string(c < 5 ? "microvolts" : "n/a"));
+            const double scale = c < 5 ? 1e6 : 1.0;
+            MNE_VERIFY2(stream["max_abs_error"].to_array()[c].to_double() <= data.row(static_cast<Index>(c)).cwiseAbs().maxCoeff() * scale * 0x1p-24,
+                        std::format("channel {}", c));
+        }
+    };
+    const auto checkMarkers = [&](const JSONObject& stream, double first) {
+        MNE_COMPARE(std::string(stream["type"].to_string()), std::string("Markers"));
+        const JSONArray& markers = stream["markers"].to_array();
+        MNE_COMPARE(markers.size(), source.annotations.size());
+        for (std::size_t i = 0; i < markers.size(); ++i) {
+            MNE_COMPARE(std::string(markers[i].to_array()[0].to_string()), source.annotations[i].description);
+            MNE_COMPARE(std::stod(std::string(markers[i].to_array()[1].to_string())), source.annotations[i].duration);
+            MNE_VERIFY(std::abs(stream["marker_time_stamps"].to_array()[i].to_double() - (first + source.annotations[i].onset - 0.5)) < 1e-9);
+        }
+    };
+    const JSONObject& files = oracle.object()["files"].to_object();
+    {
+        // write_raw: time stamps from first_samp / sfreq = 0.5 s, the date of the first sample in the header
+        const JSONObject& file = files["mnecpp.xdf"].to_object();
+        MNE_COMPARE(std::string(file["datetime"].to_string()), std::string("2026-12-21T12:00:00.623456+0000"));
+        MNE_COMPARE(file["streams"].to_array().size(), std::size_t(2));
+        checkEeg(file["streams"].to_array()[0].to_object(), 3500, 0.5);
+        MNE_COMPARE(file["streams"].to_array()[0].to_object()["footer_sample_count"].to_integer(), std::int64_t(3500));
+        checkMarkers(file["streams"].to_array()[1].to_object(), 0.5);
+    }
+    {
+        const JSONObject& file = files["mnecpp_streams.xdf"].to_object();
+        MNE_COMPARE(file["streams"].to_array().size(), std::size_t(3));
+        checkEeg(file["streams"].to_array()[0].to_object(), 3500, 1000.0);
+        const JSONObject& nirs = file["streams"].to_array()[1].to_object();
+        MNE_COMPARE(std::string(nirs["type"].to_string()), std::string("NIRS"));
+        MNE_COMPARE(nirs["n_samples"].to_integer(), std::int64_t(35));
+        MNE_COMPARE(nirs["clock_offsets"].to_integer(), std::int64_t(7));
+        MNE_COMPARE(nirs["first_time_stamp"].to_double(), 999.75);
+        MNE_COMPARE(nirs["first_time_stamp_synced"].to_double(), 1000.0); // on the EEG clock
+        for (std::size_t c = 0; c < 4; ++c) {
+            MNE_COMPARE(std::string(nirs["types"].to_array()[c].to_string()), std::string(c % 2 == 0 ? "HbO" : "HbR"));
+            MNE_COMPARE(std::string(nirs["units"].to_array()[c].to_string()), std::string("M"));
+            MNE_VERIFY(nirs["max_abs_error"].to_array()[c].to_double() <= hb.row(static_cast<Index>(c)).cwiseAbs().maxCoeff() * 0x1p-24);
+        }
+        checkMarkers(file["streams"].to_array()[2].to_object(), 1000.0);
+    }
+    {
+        // Cut off at 60 %: the complete chunks of both streams, no footers.
+        const JSONObject& file = files["mnecpp_streams_cut.xdf"].to_object();
+        const JSONArray& streams = file["streams"].to_array();
+        MNE_COMPARE(streams.size(), std::size_t(2));
+        checkEeg(streams[0].to_object(), 2000, 1000.0);
+        MNE_COMPARE(streams[1].to_object()["n_samples"].to_integer(), std::int64_t(20));
+        MNE_VERIFY(streams[0].to_object()["footer_sample_count"].is_null());
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriterPython, MNE_TEST(writesTheCommittedFiles), MNE_TEST(mnePythonReadsTheRecording), MNE_TEST(pyxdfReadsTheStreams))
