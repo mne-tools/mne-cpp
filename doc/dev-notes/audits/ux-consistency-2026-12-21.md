@@ -134,6 +134,23 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 - The inspector writes negative zeros and explicit plus signs in the vox2ras-tkr rows ("−1.000 +0.000 −0.000 +128.0")
   and "256 × 256 × 256 × 1" for a single volume (UX-038).
 
+### 2.4 MNE Scan
+
+| 1000 × 700 | 1600 × 1000 |
+|---|---|
+| ![Scan narrow, both themes](ux-consistency/scan-narrow.jpg) | ![Scan wide, both themes](ux-consistency/scan-wide.jpg) |
+
+Rows: Session, Replay Sample Data, Measure with Covariance focused. Light left, Dark right. `session.replay`
+reaches Record: 7 then 9 averages, a divergent field map, time in ms and amplitude in fT/cm. The map's scale is
+partly hidden. The rail, context bar (*Measure does not work in Covariance*), six steps, right Sources/Inspector
+stack, Arrange grid/tabs and service status are recognizable. Narrow mode drops step names and reduces marker
+names to keys and coloured ticks. Agent permission is in the **top** bar, not the usual status position.
+
+The saved menu tree is File, View, Go, Acquisition, Recording, Devices, Digitizer, Digitization, Window, Help.
+Start/Stop are F5/Shift+F5, Record/Stop Recording Ctrl+R/Ctrl+Shift+R, not one toggle. The
+[manual](../../website/docs/manual/scan.mdx) groups recording controls under Ctrl+R. File distinguishes **Close
+Window** from **Quit Acquisition Service…**. The latter is not a substitute for `app.quit`.
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -176,6 +193,10 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 | UX-037 | Medium | Inspect | File has *Open Session* but no *Save Session* (the welcome lists recent sessions); Help has no *Check for Updates*. |
 | UX-038 | Low | Inspect (shared inspector) | Matrices in the inspector show negative zeros and explicit plus signs; a single volume reads "256 × 256 × 256 × 1". |
 | UX-039 | Medium | Analyze and Inspect manuals | Empty tiles dominate the MRI illustrations. The Analyze BEM and electrode shots explain missing layers, but cannot demonstrate placement. |
+| UX-040 | High | Scan, shared toasts | Setup and agent notices obscure live measurements, including the spectrum during recording. |
+| UX-041 | High | Scan, service-driven recording | REC and Stop recording appear above Welcome instead of a monitor in the live journey. |
+| UX-042 | Medium | Scan | No Edit or View › Command Palette; the common palette and quit commands fail. Help and grant commands use different ids. |
+| UX-043 | Medium | Scan | Agent permission moves to the top; marker labels disappear at narrow widths and the manual does not distinguish the stop chord. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -335,6 +356,38 @@ images, not evidence that every interactive open behaves this way.
   request for the subject's T1. This is a useful guard, not a reason to plot unregistered points. Caption as metadata
   only; demonstrate placement separately only with a matching T1 and verified coordinate mapping, never the unrelated
   sample MRI. Neither surface nesting nor contact placement can be verified from these two images.
+
+### UX-040 and UX-041 · A recording must stay observable
+
+![Scan replay: live journey after start and record; explicit Record step with agent notices and a standalone evoked tile](ux-consistency/scan-recording.jpg)
+
+- **040:** In §2.4 *Loading setup* masks covariance and the positive end of the topography scale; at 1000 px it
+  reaches the raw channels too. Below left in the journey plate, four *Agent 'mne mcp' acted* notices cover the
+  spectrum, not just whitespace. The lower right is a **tile-only** capture (`replay-averages`, GFP peak 88 ms),
+  not proof that the full window is clear. `ScanWindow::load_setup` specifies 2500 ms but the saved offscreen
+  snapshots still list `loading` after the driver's 25 s wait and again after Measure. Real-window expiry is
+  unverified. Fix UX-034 centrally: reserve space **outside** plots, coalesce routine notices into a counted status
+  item with history and clear progress on completion. Keep alarms, recording identity and Stop continuously visible.
+- **041:** Top row: [live-journey](../../../src/tests/workflows/mne-scan/live-journey.scenario.json) calls
+  `setup.load`, `scan.start`, waits for blocks, then `recording.start`. The start frame alone could be early;
+  the recording frame has a running service, triggers, REC, filename and Stop, yet Session is selected, with
+  *Welcome to MNE Scan* and *No view*. `ScanWindow::update_welcome` keys off the step. In contrast
+  [agent-journey](../../../src/tests/workflows/mne-scan/agent-journey.scenario.json) explicitly invokes
+  `step.record` before recording (lower left), and window-driven replay also shows plots. This is not evidence
+  of lost samples or a universal start failure. On transition to recording from idle Welcome, expose Record with
+  a live tile or an explicit waiting/error state; if deliberately viewing another step offer **Show live views**.
+  Assert visible content in the original journey without adding a navigation command that masks the defect.
+
+### UX-042 and UX-043 · Finding commands while acquiring
+
+- **042 (§2.4):** The search control and palette **exist** (`ScanWindow::update_palette_and_menus`, shell
+  `palette.open`). It is `ui.invoke(view.palette)` and the RPC `app.quit` that returned `unknown_command`;
+  physical ⌘K was not tested. Use shared menu roles for Edit, View › Command Palette and Help, including the
+  normal About/grant ids instead of `help.about`/`agent.grant`. Map application quit to the guarded **window**
+  close path, never silently stop the service. Preserve Scan's graded consent and recording-close warning.
+- **043 (both plates):** Give observe/session/remembered permission a stable text badge beside Alerts; retain the
+  separate recording banner. At narrow width keep short marker names beside 1/2/M (not colour alone). Show the
+  two distinct recording shortcuts in the manual and in the current action's tooltip.
 
 ## 4. Proposed fix packages
 
