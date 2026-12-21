@@ -8,19 +8,46 @@ cmake_minimum_required(VERSION 3.14)
 project(test_scan_replay LANGUAGES CXX)
 
 enable_testing()
-mne_add_test(${PROJECT_NAME}
-    LABELS integration parity
-    TIMEOUT 1920
+# One test per replay of the sample recording, each with the time limit to itself: five times its longest run in the
+# coverage job of CI (a replay took up to 400 s there before the source estimate stopped estimating every sample nobody
+# reads; the auditory example ran into its 800 s deadline, so it has the longest limit there is). The checks without a
+# replay run on their own.
+set(SAMPLE MNE-sample-data/MEG/sample)
+set(SUBJECTS MNE-sample-data/subjects)
+mne_add_test(${PROJECT_NAME}_peaks
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> findsThePeaksOfEvokedResponses placesThePeakOfAnEstimate
+    LABELS integration
+    TIMEOUT 300
     REQUIRES_TARGETS mne_scan_core
-    REQUIRES_DATA
-        MNE-sample-data/MEG/sample/sample_audvis_raw.fif
-        MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif
-        MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif
-        MNE-sample-data/MEG/sample/sample_audvis-meg-vol-7-fwd.fif
-        MNE-sample-data/MEG/sample/sample_audvis-cov.fif
-        MNE-sample-data/subjects/sample/label/lh.aparc.annot
-        MNE-sample-data/subjects/sample/label/rh.aparc.annot
-        MNE-sample-data/subjects/fsaverage/label/rh.aparc.annot)
+    REQUIRES_DATA ${SAMPLE}/sample_audvis-meg-oct-6-fwd.fif ${SUBJECTS}/sample/label/lh.aparc.annot ${SUBJECTS}/sample/label/rh.aparc.annot
+                  ${SUBJECTS}/fsaverage/label/rh.aparc.annot)
+mne_add_test(${PROJECT_NAME}_sample
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> replaysTheSampleRecordingLikeMnePython
+    LABELS integration parity
+    TIMEOUT 2000
+    REQUIRES_TARGETS mne_scan_core
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-meg-oct-6-fwd.fif ${SAMPLE}/sample_audvis-cov.fif
+                  ${SUBJECTS}/sample/label/lh.aparc.annot ${SUBJECTS}/sample/label/rh.aparc.annot)
+mne_add_test(${PROJECT_NAME}_auditory
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> localizesTheAuditoryExampleAfterTheTone
+    LABELS integration parity
+    TIMEOUT 3600
+    REQUIRES_TARGETS mne_scan_core
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-meg-oct-6-fwd.fif ${SUBJECTS}/sample/label/lh.aparc.annot
+                  ${SUBJECTS}/sample/label/rh.aparc.annot)
+mne_add_test(${PROJECT_NAME}_eeg
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> localizesEegOnlyWithTheAverageReference
+    LABELS integration parity
+    TIMEOUT 2000
+    REQUIRES_TARGETS mne_scan_core
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-meg-eeg-oct-6-fwd.fif ${SAMPLE}/sample_audvis-cov.fif
+                  ${SUBJECTS}/sample/label/lh.aparc.annot ${SUBJECTS}/sample/label/rh.aparc.annot)
+mne_add_test(${PROJECT_NAME}_volume
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> localizesInTheVolumeWithFreeOrientations
+    LABELS integration parity
+    TIMEOUT 2000
+    REQUIRES_TARGETS mne_scan_core
+    REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-meg-vol-7-fwd.fif ${SAMPLE}/sample_audvis-cov.fif)
 if(MNE_TEST_SKIPPED)
     return()
 endif()

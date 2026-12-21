@@ -43,7 +43,8 @@
  * @endcode
  *
  * The executable runs every function, or those named on the command line; -functions lists them, -o <file>,txt
- * writes the output to a file as well. The exit code is the number of failed functions (at most 127).
+ * writes the output to a file as well. The exit code is the number of failed functions (at most 127). A wait that may
+ * take long on a slow runner ends at deadline(), nine tenths of the test's TIMEOUT (time_limit()), not at a fixed time.
  */
 
 #ifndef MNE_TESTS_MNE_TEST_H
@@ -558,6 +559,61 @@ inline bool unset_environment(const std::string& name)
 
 //=============================================================================================================
 /**
+ * The time limit of the test: MNE_TEST_TIMEOUT, which mne_add_test() sets to the test's TIMEOUT.
+ *
+ * @return The time limit; 3600 s, the longest TIMEOUT, when the test runs without CTest.
+ *
+ * @since 3.0.0
+ */
+inline std::chrono::seconds time_limit()
+{
+    const std::string value = environment_variable("MNE_TEST_TIMEOUT");
+    char* end = nullptr;
+    const long seconds = std::strtol(value.c_str(), &end, 10);
+    return std::chrono::seconds(!value.empty() && end != nullptr && *end == '\0' && seconds > 0 ? seconds : 3600);
+}
+
+//=============================================================================================================
+/**
+ * @return When the test started: the first call, which run() makes before the first function.
+ *
+ * @since 3.0.0
+ */
+inline std::chrono::steady_clock::time_point started()
+{
+    static const std::chrono::steady_clock::time_point at = std::chrono::steady_clock::now();
+    return at;
+}
+
+//=============================================================================================================
+/**
+ * The deadline of a wait that may take long on a slow runner (a replay, a job): nine tenths of the test's time limit
+ * after it started. A wait derived from it gets more time where the TIMEOUT gives more, and still ends early enough to
+ * report what it waited for before CTest ends the test.
+ *
+ * @return The deadline.
+ *
+ * @since 3.0.0
+ */
+inline std::chrono::steady_clock::time_point deadline()
+{
+    return started() + time_limit() * 9 / 10;
+}
+
+//=============================================================================================================
+/**
+ * @return The time until deadline(); zero once it has passed.
+ *
+ * @since 3.0.0
+ */
+inline std::chrono::seconds time_left()
+{
+    const auto left = std::chrono::duration_cast<std::chrono::seconds>(deadline() - std::chrono::steady_clock::now());
+    return std::max(left, std::chrono::seconds(0));
+}
+
+//=============================================================================================================
+/**
  * Runs the functions of a suite; MNE_TEST_MAIN calls it.
  *
  * @since 3.0.0
@@ -565,6 +621,7 @@ inline bool unset_environment(const std::string& name)
 template<typename Suite>
 int run(const char* suiteName, std::vector<detail::Function<Suite>> functions, int argc, char** argv)
 {
+    static_cast<void>(started());
     detail::State& s = detail::state();
     s.suite = suiteName;
     std::vector<std::string> selected;

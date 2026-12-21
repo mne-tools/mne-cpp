@@ -31,12 +31,15 @@ long it may run, and what it needs.
   a bare ``add_test(NAME <name> COMMAND <name>)`` would; the target's name and
   output location are not touched. The executable gets line-buffered stdout
   (``src/tests/common/line_buffered_output.cpp``, unbuffered on Windows), so the
-  output of a test ended at its timeout shows how far it got.
+  output of a test ended at its timeout shows how far it got; so does a test
+  executable (``test_*``) that ``COMMAND $<TARGET_FILE:...>`` runs with arguments.
 
   Tests labelled ``gui`` run on the ``offscreen`` Qt platform unless
   ``ENVIRONMENT`` sets ``QT_QPA_PLATFORM`` itself. Every test gets a settings
   folder of its own (``MNE_CPP_SETTINGS_DIR``) and no update check at startup
-  (``MNE_CPP_UPDATE_CHECK=0``) unless ``ENVIRONMENT`` sets them.
+  (``MNE_CPP_UPDATE_CHECK=0``) unless ``ENVIRONMENT`` sets them. ``MNE_TEST_TIMEOUT``
+  tells the test its ``TIMEOUT``, from which its long waits derive their deadline
+  (``mne::test::deadline()`` of ``src/tests/common/mne_test.h``).
 
   ``REQUIRES_DATA`` paths are relative to ``MNE_TEST_DATA_DIR`` (default:
   ``resources/data``). They become ``REQUIRED_FILES``, so a missing file makes
@@ -193,6 +196,12 @@ function(mne_add_test name)
     else()
         if(arg_COMMAND)
             set(command ${arg_COMMAND})
+            # A test executable that runs with arguments (one CTest per function or part) prints line by line as well
+            list(GET arg_COMMAND 0 program)
+            if(program MATCHES "^\\$<TARGET_FILE:(test_[A-Za-z0-9_]+)>$")
+                cmake_language(EVAL CODE
+                    "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _mne_testing_line_buffered [[${CMAKE_MATCH_1}]])")
+            endif()
         else()
             set(command ${name})
             # The executable is usually created after registration, so check it once every target exists.
@@ -223,6 +232,10 @@ function(mne_add_test name)
         # Nor does a test open the web browser (app.help)
         if(NOT environment MATCHES "MNE_CPP_OPEN_URLS=")
             list(APPEND environment "MNE_CPP_OPEN_URLS=0")
+        endif()
+        # The test's long waits end before its time limit, so it reports what it waited for (mne::test::deadline())
+        if(NOT environment MATCHES "MNE_TEST_TIMEOUT=")
+            list(APPEND environment "MNE_TEST_TIMEOUT=${arg_TIMEOUT}")
         endif()
         if(environment)
             set_property(TEST ${name} PROPERTY ENVIRONMENT ${environment})
@@ -255,10 +268,22 @@ function(_mne_testing_check_executable name)
     if(NOT target_type STREQUAL "EXECUTABLE")
         message(FATAL_ERROR "mne_add_test(${name}): target '${name}' is a ${target_type}, not an executable.")
     endif()
+    _mne_testing_line_buffered(${name})
+endfunction()
+
+function(_mne_testing_line_buffered name)
     # What the test prints reaches CTest line by line, also when it is killed at its timeout. Compiled into each
-    # executable with its own settings (language, runtime library, precompiled header)
+    # executable with its own settings (language, runtime library, precompiled header), once however many tests run it
+    if(NOT TARGET ${name})
+        return()
+    endif()
+    get_target_property(buffered ${name} MNE_LINE_BUFFERED_OUTPUT)
+    if(buffered)
+        return()
+    endif()
     get_property(source GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT)
     target_sources(${name} PRIVATE "${source}")
+    set_target_properties(${name} PROPERTIES MNE_LINE_BUFFERED_OUTPUT TRUE)
 endfunction()
 
 #[=======================================================================[.rst:

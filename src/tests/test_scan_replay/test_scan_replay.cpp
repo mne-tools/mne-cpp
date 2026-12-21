@@ -221,7 +221,7 @@ std::string refusal_of(const std::filesystem::path& setup, const std::filesystem
     if (const auto started = session.start(); !started) {
         return started.error().message;
     }
-    const auto deadline = std::chrono::steady_clock::now() + 60s;
+    const auto deadline = mne::test::deadline();
     while (session.run_error().empty() && !session.finished() && std::chrono::steady_clock::now() < deadline) {
         session.poll();
         std::this_thread::sleep_for(50ms);
@@ -229,17 +229,26 @@ std::string refusal_of(const std::filesystem::path& setup, const std::filesystem
     return session.run_error();
 }
 
-/** Runs a loaded session to the end of its replay. */
-void run_to_end(ScanSession& session)
+/**
+ * Runs a loaded session to the end of its replay, at most until the deadline of the test's time limit.
+ *
+ * @return Why it did not end; empty if it did.
+ */
+std::string run_to_end(ScanSession& session)
 {
-    MNE_VERIFY(session.start());
-    const auto deadline = std::chrono::steady_clock::now() + 800s;
+    if (const auto started = session.start(); !started) {
+        return started.error().message;
+    }
+    const auto deadline = mne::test::deadline();
     while (!session.finished() && std::chrono::steady_clock::now() < deadline) {
         session.poll();
         std::this_thread::sleep_for(50ms);
     }
-    MNE_VERIFY2(session.finished(), session.state().c_str());
-    MNE_VERIFY2(session.run_error().empty(), session.run_error().c_str());
+    if (!session.finished()) {
+        return std::format("the replay has not ended ({}) {} s after the test started, nine tenths of its TIMEOUT", session.state(),
+                           std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - mne::test::started()).count());
+    }
+    return session.run_error();
 }
 
 /** @return A channel of a kind and unit. */
@@ -380,7 +389,8 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
                                              .agents_act = true});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    run_to_end(session);
+    const std::string ran = run_to_end(session);
+    MNE_VERIFY2(ran.empty(), ran.c_str());
 
     // The averages of the left auditory tones
     const auto evoked = session.result("average", "evoked", "json");
@@ -406,7 +416,7 @@ void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
     const JSONObject& want = oracleEstimate["at_column"].to_object();
     MNE_COMPARE(oracleEstimate["column"].to_integer(), oracleEstimate["peak_sample"].to_integer());
     JSONObject estimate;
-    const auto settled = std::chrono::steady_clock::now() + 120s;
+    const auto settled = mne::test::deadline();
     do {
         const auto published = session.result("inverse", "evoked_estimate", "json");
         MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
@@ -466,7 +476,8 @@ void TestScanReplay::localizesTheAuditoryExampleAfterTheTone()
                                              .agents_act = true});
     const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_dspm.mna", "", "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=0");
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    run_to_end(session);
+    const std::string ran = run_to_end(session);
+    MNE_VERIFY2(ran.empty(), ran.c_str());
 
     // The average of the left auditory tones and the covariance the example ends with
     const CBORValue evokedSet = binary_result(session, "average", "evoked");
@@ -519,7 +530,7 @@ void TestScanReplay::localizesTheAuditoryExampleAfterTheTone()
     double error = 1.0;
     JSONObject estimate;
     CBORValue binary;
-    const auto settled = std::chrono::steady_clock::now() + 120s;
+    const auto settled = mne::test::deadline();
     do {
         binary = binary_result(session, "inverse", "evoked_estimate");
         error = relative_error(matrix_of(binary["data"], binary["rows"].to_integer(), 1), expected);
@@ -584,9 +595,10 @@ void TestScanReplay::localizesEegOnlyWithTheAverageReference()
                                              .agents_act = true});
     const auto loaded = session.load(withReference);
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    run_to_end(session);
+    const std::string ran = run_to_end(session);
+    MNE_VERIFY2(ran.empty(), ran.c_str());
     JSONObject estimate;
-    const auto settled = std::chrono::steady_clock::now() + 120s;
+    const auto settled = mne::test::deadline();
     do {
         const auto published = session.result("inverse", "evoked_estimate", "json");
         MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
@@ -644,9 +656,10 @@ void TestScanReplay::localizesInTheVolumeWithFreeOrientations()
                                              .agents_act = true});
     const auto loaded = session.load(free);
     MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
-    run_to_end(session);
+    const std::string ran = run_to_end(session);
+    MNE_VERIFY2(ran.empty(), ran.c_str());
     JSONObject estimate;
-    const auto settled = std::chrono::steady_clock::now() + 120s;
+    const auto settled = mne::test::deadline();
     do {
         const auto published = session.result("inverse", "evoked_estimate", "json");
         MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
