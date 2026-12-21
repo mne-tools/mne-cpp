@@ -60,6 +60,8 @@ namespace mne
 /**
  * @brief One stream of an XDF file, as its header and footer describe it.
  *
+ * @snippet ex_acq_record/main.cpp xdf_reader_usage
+ *
  * @since 3.0.0
  */
 struct XDFStreamInfo
@@ -78,7 +80,7 @@ struct XDFStreamInfo
 /**
  * @brief Reads the streams of an XDF file; see the file description.
  *
- * @snippet ex_io_write_raw/main.cpp xdf_reader_usage
+ * @snippet ex_acq_record/main.cpp xdf_reader_usage
  *
  * @since 3.0.0
  */
@@ -135,10 +137,16 @@ public:
     /** @return The index into streams() of the stream read. */
     std::size_t selected() const;
 
-    /** @return The time stamps of every sample of stream @p index, corrected by its clock offsets, in seconds. */
+    /**
+     * @param[in] index   Index into streams().
+     * @return Each sample's time in seconds, corrected by the stream's clock offsets.
+     */
     std::vector<double> time_stamps(std::size_t index) const;
 
-    /** @return The values of the string stream @p index, sample after sample, channel after channel. */
+    /**
+     * @param[in] index   Index of a string stream in streams().
+     * @return The values sample after sample, channel after channel.
+     */
     std::vector<std::string> strings(std::size_t index) const;
 
     /** @return The marker streams as annotations of the stream read: onsets from its first sample, in seconds. */

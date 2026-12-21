@@ -116,7 +116,7 @@
     },
     "relative": {
       "mne_acq": 144,
-      "mne_acq_fiff": 17,
+      "mne_acq_fiff": 14,
       "mne_connectivity": 72,
       "mne_inv": 33,
       "mne_viz": 175

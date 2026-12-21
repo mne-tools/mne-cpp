@@ -740,8 +740,8 @@ struct StreamRecorder::Impl
         sampleBytes = bytes_per_sample(info->format);
         physical = std::any_of(info->channels.begin(), info->channels.end(),
                                [](const StreamChannelInfo& c) { return c.offset != 0.0 || c.digitalBits != 0; });
-        // Formats that keep the stream's own type get its raw values (bit-exact) with the calibrations of the Info;
-        // the others get physical values in SI units, raw * scale + offset times the power of ten in double precision.
+        // Formats that keep the stream's own type get its raw values (bit-exact) with the calibrations of the Info.
+        // The others get physical values in SI units, raw * scale + offset times the power of ten in double precision.
         siBlocks = !writer->capabilities().anySampleType;
         doublePrecision = physical || siBlocks || info->format == SampleFormat::Int32 || info->format == SampleFormat::Float64;
         for (const StreamChannelInfo& c : info->channels) {

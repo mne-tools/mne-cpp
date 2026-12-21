@@ -66,8 +66,7 @@ struct IOSHARED_EXPORT BIDSChannel
     std::string notch;             /**< Notch filter frequency in Hz (OPTIONAL). */
     std::string status;            /**< "good" or "bad" (OPTIONAL). */
     std::string description;       /**< Free-text description (OPTIONAL). */
-    std::string source;            /**< NIRS: the source optode, e.g. "S1" (REQUIRED for nirs; empty otherwise). @since 3.0.0 */
-    std::string detector;          /**< NIRS: the detector optode, e.g. "D2" (REQUIRED for nirs). @since 3.0.0 */
+    std::string source, detector;  /**< NIRS source and detector optodes, e.g. "S1" and "D2" (REQUIRED for nirs). @since 3.0.0 */
     std::string wavelengthNominal; /**< NIRS: the nominal wavelength in nm, "n/a" for haemoglobin (REQUIRED for nirs). @since 3.0.0 */
 
     /**
@@ -84,8 +83,7 @@ struct IOSHARED_EXPORT BIDSChannel
      * @param[in] channels   List of channel records.
      * @return true on success.
      */
-    static bool write_tsv(const std::filesystem::path& path,
-                          std::span<const BIDSChannel> channels);
+    static bool write_tsv(const std::filesystem::path& path, std::span<const BIDSChannel> channels);
 };
 
 } // namespace mne

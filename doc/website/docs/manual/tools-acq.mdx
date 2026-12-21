@@ -17,7 +17,7 @@ in code works here.
 ```bash
 mne_acq list [--timeout s]
 mne_acq info <uri>
-mne_acq record <uri> <file.fif> [--duration s]
+mne_acq record <uri> <output> [--format type] [--duration s] [--subject label] [--session label] [--task label]
 mne_acq stream <uri> --lsl [--name n] [--duration s]
 mne_acq stream <uri> --brainflow-multicast <address:port> [--master-board id] [--duration s]
 mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]
@@ -29,7 +29,7 @@ mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]
 |---|---|
 | `list` | Prints the registered URI schemes and the sources that answer within `--timeout` seconds (default 1), each with a URI ready for the other commands |
 | `info <uri>` | Opens the source and prints its backend, device and, per stream, the sample format, sampling rate, clock and every channel with its kind and unit |
-| `record <uri> <file.fif>` | Records the first stream of the source to a raw FIFF file (split into parts like MNE-Python above 2 GB), with trigger events in the stim channel and as annotations |
+| `record <uri> <output>` | Records one input stream to a file or all input modalities to a BIDS dataset |
 | `stream <uri> --lsl` | Publishes the first stream of the source as a Lab Streaming Layer outlet (float32, the stream's name unless `--name` is given) |
 | `view <uri>` | Shows the first stream as live traces in a sweep display: a fixed `--window` that the newest samples overwrite from left to right at the "now" marker, so the traces stand still; trigger events are marked until they are overwritten. Runs until the window is closed, `--duration` has passed or the source ends. The window is an SDL3 window in builds with `mne_viz_sdl` (`BUILD_VIZ_SDL=ON`) and a Qt window otherwise; a build with neither reports `view` as unavailable (exit code 2) |
 | `stream <uri> --brainflow-multicast` | Publishes the first stream in BrainFlow's multicast format, so BrainFlow's `STREAMING_BOARD` in Python, C#, Julia or Java receives it (see below) |
@@ -40,6 +40,8 @@ mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]
 |---|---|
 | `--timeout <s>` | Seconds to search for sources (`list`) |
 | `--duration <s>` | Seconds to run (`record`, `stream`); 0, the default, runs until the source ends or Ctrl+C |
+| `--format <type>` | `fiff`, `brainvision`, `edf`, `bdf`, `xdf`, `snirf`, `bids` or `bids-brainvision`. Otherwise the file extension selects the writer; without an extension the default is FIFF. |
+| `--subject`, `--session`, `--task` | Alphanumeric BIDS labels without prefixes (defaults `01`, `01`, `recording`) |
 | `--lsl` | Publish as an LSL outlet (`stream`) |
 | `--name <n>` | Name of the published LSL stream (`stream`) |
 | `--brainflow-multicast <address:port>` | Publish in BrainFlow's multicast format to this group, e.g. `225.1.1.1:6677` (`stream`) |
@@ -48,6 +50,32 @@ mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]
 | `--screenshot <file>` | PNG of the `view` window when it closes |
 | `-h, --help` | Displays help |
 | `-v, --version` | Displays the version |
+
+## Recording formats
+
+```bash
+mne_acq record "synthetic://?eeg=4&sfreq=1000&duration=12" run.vhdr --format brainvision
+mne_acq record "synthetic://?eeg=4&fnirs=3&duration=12" dataset --format bids-brainvision --subject 02 --session 1 --task oddball
+```
+
+For one file, use the first input (the first fNIRS input for SNIRF). An explicit format adds the extension
+if missing and rejects a conflicting extension. Use a new output name and keep companion files together.
+
+| Format | What is stored |
+|---|---|
+| FIFF (`.fif`) | Native samples, split at 2 GiB, with triggers as annotations and a stimulus channel. |
+| BrainVision (`.vhdr`, `.vmrk`, `.eeg`) | Float32 samples and markers. Open the header. |
+| EDF+ (`.edf`), BDF+ (`.bdf`) | 16 or 24 bits per sample plus annotations. Values outside the physical range saturate. Within it, rounding costs up to half a quantization step. For a floating input with no range, the default step is 0.1 µV for voltage and one unit otherwise. |
+| XDF (`.xdf`) | One timestamped stream plus markers. For several streams in one XDF file use `XDFWriter::add_stream()` and supply each stream's clock offsets. |
+| SNIRF (`.snirf`) | fNIRS via a float64 FIFF spool (limit 2 GiB). Stop cleanly to convert it. If conversion fails, keep the `_snirf-spool_raw.fif` for recovery. |
+
+For either BIDS mode, specify a new directory. `bids` writes MEG and EEG to FIFF under `meg/`, and fNIRS to SNIRF under `nirs/`.
+Use `bids-brainvision` to put a separate EEG input under `eeg/`, including when another input already uses
+`meg/`. Only one stream per output datatype is allowed. The first input supplies the events. Stop to finish
+all files, map events to the other streams, and write the session's `scans.tsv`, modality JSON, channels,
+events and available optodes. A phase-locked stream gets the first sample at or after each event; for example,
+sample 301 at 1 kHz maps to sample 4 at 10 Hz when both start at tick zero. Independent clocks use their
+estimated mapping instead. Check the lost-sample count and any `BAD_ACQ_SKIP` annotations before analysis.
 
 ## Sources
 

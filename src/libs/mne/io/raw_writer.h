@@ -10,7 +10,7 @@
  * @brief    Interface of the raw-data writers of the file formats of mne_io (FIFF, BrainVision, EDF+/BDF+, XDF,
  *           SNIRF), and write_raw().
  *
- * @ref mne::RawWriter mirrors @ref mne::RawReader: @ref mne::RawWriter::begin "begin" writes the header of a
+ * @ref mne::RawWriter mirrors @ref mne::RawReader. @ref mne::RawWriter::begin "begin" writes the header of a
  * file from a populated @c mne::Info, @ref mne::RawWriter::append "append" adds a block of samples, @ref
  * mne::RawWriter::annotate "annotate" adds annotations, and @ref mne::RawWriter::finish "finish" completes the
  * file. A block is a @ref mne::RawBlockView, a non-owning channels x samples view of int16, int32, float32 or
@@ -102,7 +102,7 @@ enum class RawBlockUnits : std::uint8_t
  * are all views without a copy. The view may carry the time of its first sample in the clock of its stream,
  * which the formats with time stamps (XDF) store.
  *
- * @snippet ex_io_write_raw/main.cpp raw_writer_usage
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
  *
  * @since 3.0.0
  */
@@ -293,6 +293,8 @@ private:
 /**
  * @brief What a format keeps of a recording, so a caller (a recorder, a BIDS session) chooses one by capability.
  *
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
+ *
  * @since 3.0.0
  */
 struct RawWriterCapabilities
@@ -310,6 +312,8 @@ struct RawWriterCapabilities
 //=============================================================================================================
 /**
  * @brief How a file is written; fixed at RawWriter::begin().
+ *
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
  *
  * @since 3.0.0
  */
@@ -330,6 +334,8 @@ struct RawWriterOptions
 /**
  * @brief Progress of a writer.
  *
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
+ *
  * @since 3.0.0
  */
 struct RawWriterStatus
@@ -347,7 +353,7 @@ struct RawWriterStatus
  * A writer is used once: begin(), any number of append() and annotate() calls, finish(). It owns no thread;
  * every call runs on the caller's thread, and one thread at a time may call it.
  *
- * @snippet ex_io_write_raw/main.cpp raw_writer_usage
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
  *
  * @since 3.0.0
  */

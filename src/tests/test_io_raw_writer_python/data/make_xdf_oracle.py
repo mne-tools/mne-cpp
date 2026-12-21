@@ -4,7 +4,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 """Write what pyxdf reads from the XDF files of MNE-CPP's XDFWriter (T3.16).
 
-pyxdf is not in the pinned reference environment: run this script in an environment with pyxdf 1.18 and
+pyxdf is not in the pinned reference environment: run this script in the pinned reference environment with pyxdf 1.18 and
 MNE-Python 1.13.2 (the versions xdf_oracle.json records). For mnecpp.xdf (the recording of raw_writer_fixture.h,
 write_raw) and mnecpp_streams.xdf (the recording and an fNIRS stream at 10 Hz whose clock runs 0.25 s behind,
 with clock offsets, LabRecorder's layout) it records per stream what pyxdf.load_xdf gives: name, type, channel
@@ -18,6 +18,7 @@ of a recording cut off by a crash.
 """
 
 import json
+import sys
 import warnings
 from pathlib import Path
 
@@ -25,6 +26,10 @@ import mne
 import numpy as np
 import pyxdf
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
+from reference import require_reference  # noqa: E402
+
+require_reference()
 HERE = Path(__file__).resolve().parent
 
 

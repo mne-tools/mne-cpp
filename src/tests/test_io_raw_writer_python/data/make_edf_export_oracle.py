@@ -5,7 +5,7 @@
 """Write what mne.export.export_raw writes into EDF and BDF files of the recording (T3.16).
 
 MNE-Python exports EDF and BDF through edfio, which the pinned reference environment does not hold; run this
-script in an environment with MNE-Python 1.13.2 and edfio 0.4.18 (the versions edf_export_oracle.json records).
+script in the pinned reference environment with edfio 0.4.18 (the versions edf_export_oracle.json records).
 It exports mnecpp_truth_raw.fif (the recording in float64) with physical_range="channelwise", the ranges
 MNE-CPP's write_raw() gives EDF, and records per file the header fields of every signal but the annotations
 (label, physical dimension, physical and digital minimum and maximum, prefiltering, samples per record), the
@@ -18,12 +18,17 @@ must write byte for byte.
 import hashlib
 import json
 import shutil
+import sys
 import warnings
 from pathlib import Path
 
 import edfio
 import mne
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
+from reference import require_reference  # noqa: E402
+
+require_reference()
 HERE = Path(__file__).resolve().parent
 
 

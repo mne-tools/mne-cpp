@@ -63,6 +63,21 @@ panels of the instrument - **Sources**, **Pipeline**, **Events** and **Notes** -
 [dock](app-window.mdx#the-dock-of-panels) at the right, above the inspector; **View › Panels** lists them with `⌘1` to
 `⌘9` (`Ctrl+1` to `Ctrl+9`).
 
+## Choose what to record
+
+In **Settings → Recording → Recording format**, choose before pressing `Ctrl+R`:
+
+- **FIFF (graph)**, the default, records the setup's recording output. It can pause and resume.
+- **BIDS (EEG: FIFF)** or **BIDS (EEG: BrainVision)** records the source devices' inputs **before graph
+  processing**, each at its original rate. MEG stays in FIFF and fNIRS goes to SNIRF. Use BrainVision for a
+  separate EEG stream alongside MEG. These sessions run continuously: stop rather than pause to keep the clocks aligned.
+
+Scan creates a new dataset in the recording folder. The operator command `recording.start` accepts `format`
+(`fiff`, `bids` or `bids-brainvision`), `file` (a new dataset directory for BIDS), `subject`, `session` and
+`task` (defaults `01`, `01`, `recording`). Agents can start only graph FIFF recordings. Stop to finish the
+SNIRF conversion and write the sidecars. Review opens the first recording; see
+[recording formats](tools-acq.mdx#recording-formats) for event alignment, file locations and recovery.
+
 ## Tools
 
 The tools read the live traces and those of the recording opened in Review; MNE Scan changes nothing in a recording,

@@ -134,6 +134,8 @@ struct StreamRecorderStats
 /**
  * An event or text annotation of a recording, in samples of the recorded stream.
  *
+ * @snippet ex_acq_record/main.cpp acq_record_formats
+ *
  * @since 3.0.0
  */
 struct RecorderEvent

@@ -109,6 +109,8 @@ struct RecordingSessionOptions
 /**
  * One modality of a session: its datatype, file and progress.
  *
+ * @snippet ex_acq_record/main.cpp acq_record_session
+ *
  * @since 3.0.0
  */
 struct SessionModality
@@ -179,7 +181,10 @@ public:
     /** @return The modalities in stream order. */
     [[nodiscard]] std::vector<SessionModality> modalities() const;
 
-    /** @return The recorder of stream @p index, e.g. for its events() and info(). */
+    /**
+     * @param[in] index   Zero-based stream index in the session.
+     * @return Its recorder, e.g. for events() and info().
+     */
     [[nodiscard]] const StreamRecorder& recorder(std::size_t index) const;
 
 private:

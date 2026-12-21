@@ -316,7 +316,8 @@ JSONObject spec(const TemporaryDirectory& dir, const Recorded& r, const std::fil
     spec["sfreq"] = kSfreq;
     JSONArray allowed;
     for (double t : tolerance) {
-        allowed.append(t);
+        const JSONValue limit(t);
+        allowed.append(limit);
     }
     spec["tolerance"] = allowed;
     // Formats that start at their first sample date it.

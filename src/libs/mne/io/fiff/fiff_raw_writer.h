@@ -55,7 +55,7 @@ namespace mne
 /**
  * @brief Writes raw data to FIFF, append-only and crash-safe; see the file description.
  *
- * @snippet ex_io_write_raw/main.cpp raw_writer_usage
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
  *
  * @since 3.0.0
  */

@@ -52,7 +52,7 @@ namespace mne
 /**
  * @brief Writes raw data to BrainVision files, as pybv does; see the file description.
  *
- * @snippet ex_io_write_raw/main.cpp raw_writer_usage
+ * @snippet ex_acq_record/main.cpp raw_writer_usage
  *
  * @since 3.0.0
  */

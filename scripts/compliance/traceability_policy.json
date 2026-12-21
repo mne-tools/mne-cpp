@@ -15,7 +15,7 @@
     "stats"
   ],
   "floors": {
-    "acq": 61,
+    "acq": 85,
     "base": 34,
     "channels": 13,
     "connectivity": 6,
@@ -25,7 +25,7 @@
     "fs": 5,
     "fwd": 15,
     "inv": 31,
-    "io": 10,
+    "io": 51,
     "math": 10,
     "ml": 34,
     "ml_onnx": 1,

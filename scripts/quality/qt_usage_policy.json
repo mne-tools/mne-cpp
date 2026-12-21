@@ -544,10 +544,16 @@
       "test_acq_sample_convert": {
         "qt_free": true
       },
+      "test_acq_recording_session": {
+        "qt_free": true
+      },
       "test_acq_sample_stream": {
         "qt_free": true
       },
       "test_acq_stream_error": {
+        "qt_free": true
+      },
+      "test_acq_stream_recorder": {
         "qt_free": true
       },
       "test_acq_stream_timebase": {
@@ -1254,6 +1260,12 @@
         "qt_free": true
       },
       "test_io_mef_python": {
+        "qt_free": true
+      },
+      "test_io_raw_writer": {
+        "qt_free": true
+      },
+      "test_io_raw_writer_python": {
         "qt_free": true
       },
       "test_io_read_raw": {

@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 78,
-      "tested": 78,
+      "classes": 85,
+      "tested": 85,
       "untested": [],
       "missing_tests": []
     },
@@ -136,8 +136,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 57,
-      "tested": 39,
+      "classes": 69,
+      "tested": 51,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",
