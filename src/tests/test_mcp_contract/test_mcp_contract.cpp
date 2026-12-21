@@ -483,6 +483,9 @@ public:
             return;
         }
         set_environment("MNE_CPP_POLICY", utf8_from_path(policy));
+        // The update settings follow the contract's policy file, not the CI runner that runs the test (CI=true
+        // makes them managed by CI)
+        set_environment("CI", "0");
         for (const auto& [name, value] : m_contract.environment) {
             set_environment(name, expanded(value));
         }
