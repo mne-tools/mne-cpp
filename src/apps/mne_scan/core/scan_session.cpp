@@ -2599,10 +2599,11 @@ EngineExpected<JSONObject> ScanSession::source_space(std::string_view node) cons
     if (file.empty()) {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' observes its forward solution; it has no forward file", node));
     }
-    auto spaces = SourceSpaces::read(path_from_utf8(resolve_file(file)), false);
-    if (!spaces) {
-        return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the source space of {}: {}", file, spaces.error().what()));
+    const auto read = source_spaces_of(path_from_utf8(resolve_file(file)));
+    if (!read) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the source space of {}: {}", file, read.error().what()));
     }
+    const SourceSpaces* spaces = read->get();
     const auto bytes_of = [](const void* data, std::size_t size) {
         CborByteArray bytes(size);
         if (size > 0) {
@@ -2720,8 +2721,37 @@ JSONObject ScanSession::estimate_peak(std::string_view node, const Eigen::Vector
     const char* variable = std::getenv("SUBJECTS_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
     const std::filesystem::path subjects = variable != nullptr && *variable != '\0' ? path_from_utf8(variable) : resource_path("data/MNE-sample-data/subjects");
     // A forward solution from an input port instead of a file leaves the estimate without its place on the cortex
-    const std::optional<Expected<SourceSpaces>> spaces = file.empty() ? std::nullopt : std::optional(SourceSpaces::read(path_from_utf8(resolve_file(file)), false));
-    return spaces && *spaces ? estimate_peak_json(values, **spaces, subjects) : JSONObject();
+    if (file.empty()) {
+        return {};
+    }
+    const auto spaces = source_spaces_of(path_from_utf8(resolve_file(file)));
+    return spaces ? estimate_peak_json(values, **spaces, subjects) : JSONObject();
+}
+
+//=============================================================================================================
+
+Expected<std::shared_ptr<const SourceSpaces>> ScanSession::source_spaces_of(const std::filesystem::path& file) const
+{
+    // Read once per file and modification time: the peak of every estimate an agent reads and the source view of the
+    // window need the source spaces of the same forward solution again and again
+    std::error_code error;
+    const std::filesystem::file_time_type modified = std::filesystem::last_write_time(file, error);
+    if (!error) {
+        const std::lock_guard lock(m_sourceSpacesMutex);
+        if (const auto cached = m_sourceSpaces.find(file); cached != m_sourceSpaces.end() && cached->second.modified == modified) {
+            return cached->second.spaces;
+        }
+    }
+    auto read = SourceSpaces::read(file, false);
+    if (!read) {
+        return std::unexpected(read.error());
+    }
+    auto spaces = std::make_shared<const SourceSpaces>(std::move(*read));
+    if (!error) {
+        const std::lock_guard lock(m_sourceSpacesMutex);
+        m_sourceSpaces.insert_or_assign(file, ReadSourceSpaces{.modified = modified, .spaces = spaces});
+    }
+    return spaces;
 }
 
 //=============================================================================================================

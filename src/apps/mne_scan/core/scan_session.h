@@ -135,6 +135,7 @@ class AcquisitionDevice;
 class DigitizeSession;
 class HeadDigitization;
 class SampleStream;
+class SourceSpaces;
 }
 
 //=============================================================================================================
@@ -554,6 +555,7 @@ private:
     void annotate(const ScanEvent& event);
     [[nodiscard]] std::string resolve_uri(const std::string& uri) const;
     [[nodiscard]] JSONObject estimate_peak(std::string_view node, const Eigen::VectorXd& values) const;
+    [[nodiscard]] Expected<std::shared_ptr<const SourceSpaces>> source_spaces_of(const std::filesystem::path& file) const;
     [[nodiscard]] std::string resolve_file(const std::string& path) const;
     [[nodiscard]] std::string device_of_uri(std::string_view uri) const;
     [[nodiscard]] std::shared_ptr<RecordingOutput> recorder() const;
@@ -629,6 +631,15 @@ private:
 
     mutable std::mutex m_runMutex; /**< m_runError, written by the run thread. */
     std::string m_runError;
+
+    /** The source spaces of the forward solution files read so far, with the modification time they were read at. */
+    struct ReadSourceSpaces
+    {
+        std::filesystem::file_time_type modified{};
+        std::shared_ptr<const SourceSpaces> spaces;
+    };
+    mutable std::mutex m_sourceSpacesMutex; /**< m_sourceSpaces. */
+    mutable std::map<std::filesystem::path, ReadSourceSpaces> m_sourceSpaces;
 
     mutable std::mutex m_listenerMutex; /**< The pointers the event log's listener reads. */
     std::shared_ptr<RecordingOutput> m_recorder;
