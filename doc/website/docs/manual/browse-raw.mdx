@@ -193,14 +193,31 @@ from any file that has them.
 
 ![The four averages of the sample data on the sensor layout](/img/manual/auto/mne-browse/average-topography.png)
 
-`browse.average.parameters` sets the epochs: their window, the baseline, the peak-to-peak rejection and flat limits per
-channel type and whether the projectors are applied. The defaults are MNE-Python's standard epochs of the sample data:
+In **Average** (also **Adjust → Averaging Preferences…**), select the event IDs and edit their names. Give two IDs
+the same name to average their epochs together. The MNE sample recording starts with the four auditory and visual
+stimuli selected, not the smiley (5) or button press (32). Other recordings start with every ID selected.
+The menu and the panel use the same selection. To pool the auditory events from the control channel, run:
+
+```json
+{"command": "browse.average.conditions", "params": {"conditions": [{"name": "auditory", "ids": [1, 2]}]}}
+```
+
+Run `browse.average` to compute the result. Passing conditions directly to `browse.average` also selects them on
+success. Use `browse.average.conditions` with `defaults: true` to reset the selection. Missing IDs and conditions
+with no surviving epochs leave the previous averages intact.
+
+`browse.average.parameters` changes only the fields given: the epoch window, the baseline, the peak-to-peak rejection
+and flat limits per channel type and whether the projectors are applied. Set a limit to zero to disable it. A baseline
+must contain at least one sample within the epoch. A `null` endpoint follows the corresponding epoch boundary.
+The defaults are MNE-Python's standard epochs of the sample data:
 -0.2 to 0.5 s, the baseline from the start to 0 s, rejection at 4000 fT/cm for gradiometers, 4000 fT for
 magnetometers and 150 µV for EOG. `browse.average` averages the events of each condition as
 `mne.Epochs(raw, events, event_id, tmin, tmax, baseline, reject).average()`: the window starts at the rounded first
 sample, the baseline mean is subtracted, the projectors are applied, epochs whose peak-to-peak amplitude on a good
-channel exceeds its limit or that overlap a bad annotation are dropped, and `nave` counts the epochs left. The
-averages are saved as `-ave.fif` with one evoked response per condition.
+channel exceeds its rejection limit, falls below its flat limit or overlaps a bad annotation are dropped, and `nave`
+counts the epochs left. `browse.average.list` reports the dropped event samples, times relative to the recording
+start, and reasons in `drop_log`: channel names with their types, a bad annotation, `NO_DATA` before the recording
+or `TOO_SHORT` at its end. The averages are saved as `-ave.fif` with one evoked response per condition.
 
 ### Noise covariance
 
@@ -208,7 +225,9 @@ averages are saved as `-ave.fif` with one evoked response per condition.
 
 `browse.covariance.raw` estimates the covariance from the raw data as `mne.compute_raw_covariance` (segments of
 `tstep` seconds, the empirical estimate); `browse.covariance.epochs` from the epochs of the averaging as
-`mne.compute_covariance(epochs, tmax=0)`. The covariance is saved as `-cov.fif` with its projectors and bad channels.
+`mne.compute_covariance(epochs, tmax=0)`. **Choose the conditions…** opens the shared selection in **Average**.
+The command uses the selected IDs unless you pass `event_ids` for this computation only. Check the IDs used with
+`browse.covariance.info`. The covariance is saved as `-cov.fif` with its projectors and bad channels.
 
 ![MNE Browse in Dark](/img/manual/auto/mne-browse/average-dark.png)
 
@@ -319,7 +338,7 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 | Events | `browse.events.find`, `browse.events.list`, `browse.events.add`, `browse.events.edit`, `browse.events.remove`, `browse.events.jump`, `browse.events.save`, `browse.events.load` |
 | Annotations | `browse.annotations.add`, `browse.annotations.remove`, `browse.annotations.list`, `browse.annotations.save`, `browse.annotations.load` |
 | SSP | `browse.proj.list`, `browse.proj.toggle`, `browse.proj.all`, `browse.proj.compute`, `browse.proj.eeg_reference`, `browse.proj.remove`, `browse.proj.save`, `browse.proj.load` |
-| Averaging | `browse.average.parameters`, `browse.average`, `browse.average.list`, `browse.average.show`, `browse.average.save`, `browse.average.load` |
+| Averaging | `browse.average.parameters`, `browse.average.conditions`, `browse.average`, `browse.average.list`, `browse.average.show`, `browse.average.save`, `browse.average.load` |
 | Covariance | `browse.covariance.raw`, `browse.covariance.epochs`, `browse.covariance.info`, `browse.covariance.save` |
 
 Started with `--headless --control`, MNE Browse writes an instance file and serves the commands as JSON-RPC over
