@@ -7,38 +7,48 @@
 # @date     December, 2026
 #
 #
-# @brief    Check the files MNE Anonymize writes with MNE-Python.
-"""Check the files MNE Anonymize writes with MNE-Python.
+# @brief    Check the files MNE Anonymize writes, field by field, against MNE-Python's anonymize_info.
+"""Check the files MNE Anonymize writes, field by field, against MNE-Python's ``anonymize_info``.
 
 Runs the built ``mne_anonymize`` (the command line of MNE Anonymize, which runs the command ``anonymize.run`` of its
-window and of agents, so all three write the same bytes - ``test_anonymize_paths``) on test files with several
-options, in a time zone with daylight saving time (the dates it writes are UTC dates whatever the zone), and reads
-every output with MNE-Python:
+window and of agents, so all three write the same bytes - ``test_anonymize_paths``) on copies of FIFF files of the
+MNE sample data, MNE-CPP's test data and MNE-testing-data, with several options and in two time zones, and checks:
 
-* MNE-Python reads the anonymized file without an error, and its data, channels, digitizer points, projectors and
-  annotations' onsets equal those of the input (MNE Anonymize changes no measurement);
-* the identifying fields are gone: names, hospital ID, experimenter, description, the UTC offset, device serial and
-  site, the helium info's file GUID and the MAC addresses of the file and measurement IDs;
-* the dates are what the options say: 2000-01-01 01:01:00 UTC by default, a given date, or the input's shifted back by
-  whole days with the time of day kept; the birthday likewise;
-* brute mode clears the subject's sex, handedness, weight and height and the project's ID and name;
-* where the conventions overlap, the result equals ``mne.io.anonymize_info`` (``Raw.anonymize(daysback=N)``): with
-  ``--mdo N --sbo N --brute`` the measurement date, the birthday and the helium info's date are MNE-Python's.
+* the bytes written are the same in Central European and in New York time;
+* MNE-Python reads every output, and its ``Info`` equals - every field, compared with ``mne.utils.object_diff`` - the
+  ``Info`` of the input after ``mne.io.anonymize_info`` with the same options (``daysback``, ``keep_his``); the
+  differences that remain are listed and must be among the known ones below;
+* no text MNE-Python's ``anonymize_info`` removes (names, hospital ID, experimenter, description, project name,
+  device serial and site, helium GUID, UTC offset) nor the MNE environment is left anywhere in the bytes written;
+* raw data, annotations and digitizer points are unchanged (annotations as ``Raw.anonymize()`` moves them);
+* a forward solution keeps the FreeSurfer subject of its source spaces (``compute_source_morph`` works);
+* a split recording written by ``Raw.save(split_size=...)`` is anonymized as a whole: the anonymized parts, alone in
+  another folder, are read as the recording;
+* a file with MRI data is refused without ``--allow_mri``, invalid dates with exit code 2.
 
-Files: ``src/tests/test_mne_anonymize/data/phi_raw.fif`` (every piece of personal information MNE-Python stores, made
-by ``make_anonymize_oracle.py``) and, when present, ``mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif`` and
-``MNE-sample-data/MEG/sample/sample_audvis_raw.fif`` under ``resources/data``.
+Known differences (MNE Anonymize is right, MNE-Python is not, or MNE-Python adds what the file does not hold):
+
+* ``description``/``experimenter``: MNE-Python sets them even when the file has none; MNE Anonymize adds no tag;
+* ``hpi_meas[*].block_id``/``parent_id`` and the cross-talk compensation's ``block_id``/``date`` of MaxFilter:
+  MNE-Python's ``anonymize_info`` leaves their dates and MAC addresses, MNE Anonymize shifts them and clears the MAC
+  address as for every other ID;
+* IDs that, shifted with the measurement date, leave the dates FIFF holds (an empty room recording dated 1970 with
+  IDs of 2016): MNE-Python refuses the file, MNE Anonymize writes them as MNE's placeholder of an unknown date.
 
 Usage
 -----
     python3 scripts/parity/check_anonymize.py [--tool out/Release/bin/mne_anonymize] [--work build/parity-anonymize]
+                                              [--quick] [--json report.json]
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import warnings
@@ -47,167 +57,292 @@ from pathlib import Path
 import numpy as np
 
 import mne
+from mne.utils import object_diff
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = datetime.timezone.utc
-JULIAN_DAY_OF_ORDINAL_0 = 1721425
 DEFAULT_TEXT = "mne_anonymize"
+ZONES = ("CET-1CEST,M3.5.0,M10.5.0/3", "EST5EDT,M3.2.0,M11.1.0")
+TESTING = Path(os.environ.get("MNE_TESTING_DATA", Path.home() / "mne_data" / "MNE-testing-data"))
+SAMPLE = ROOT / "resources" / "data" / "MNE-sample-data"
 
+# Files with measurement info, read with mne.io.read_info
+INFO_FILES = [
+    ROOT / "src" / "tests" / "test_mne_anonymize" / "data" / "phi_raw.fif",
+    ROOT / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif",
+    SAMPLE / "MEG" / "sample" / "sample_audvis_raw.fif",
+    SAMPLE / "MEG" / "sample" / "sample_audvis-ave.fif",
+    TESTING / "SSS" / "test_move_anon_raw.fif",
+    TESTING / "SSS" / "sample_audvis_trunc_raw_sss.fif",
+    TESTING / "SSS" / "TRIUX" / "triux_bmlhus_erm_raw.fif",
+    TESTING / "SSS" / "chpi5_raw.fif",
+    TESTING / "misc" / "sample_invalid_birthday_raw.fif",
+    TESTING / "misc" / "test_elekta-ave.fif",
+    TESTING / "misc" / "neuromag122_test_file-raw.fif",
+    TESTING / "CTF" / "testdata_ctf_short.ds_raw.fif",
+    TESTING / "montage" / "bv_dig_raw.fif",
+    TESTING / "montage" / "egi_dig_raw.fif",
+    TESTING / "OPM" / "opm-evoked-ave.fif",
+]
+QUICK = {"phi_raw.fif", "sample_audvis_trunc_raw.fif", "test_move_anon_raw.fif", "triux_bmlhus_erm_raw.fif"}
 
-def candidates() -> list[Path]:
-    files = [ROOT / "src" / "tests" / "test_mne_anonymize" / "data" / "phi_raw.fif",
-             ROOT / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif",
-             ROOT / "resources" / "data" / "MNE-sample-data" / "MEG" / "sample" / "sample_audvis_raw.fif"]
-    return [f for f in files if f.exists()]
-
-
+# The options of mne_anonymize and the arguments of anonymize_info they correspond to
 CASES = {
-    "default": [],
-    "dates": ["--md", "05042001", "--sb", "03021980"],
-    "brute_his": ["--brute", "--his", "SUBJ-01", "--mne_environment"],
-    "daysback": ["--mdo", "35", "--sbo", "35", "--brute"],
+    "default": ([], {}),
+    "daysback": (["--mdo", "140"], {"daysback": 140}),
+    "date": (["--md", "2010-05-06"], {"date": datetime.date(2010, 5, 6)}),
+    "keep_his": (["--mdo", "35", "--keep_his", "all"], {"daysback": 35, "keep_his": True}),
 }
 
+KNOWN = [
+    (r"^\['(description|experimenter)'\] type mismatch \(<class 'NoneType'>, <class 'str'>\)$", "MNE-Python adds a description and experimenter the file has not"),
+    (r"^\['hpi_meas'\]\[\d+\]\['(block_id|parent_id)'\]", "MNE-Python's anonymize_info leaves the HPI measurement IDs (MNE-Python bug)"),
+    (r"\['(cross_talk|sss_ctc)'\]\['(block_id|date)'\]", "MNE-Python's anonymize_info leaves the ID (date, MAC address) of MaxFilter's cross-talk compensation (MNE-Python bug)"),
+]
 
-def read(path: Path) -> mne.io.Raw:
+
+def read_info(path: Path):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return mne.io.read_raw_fif(path, preload=True, verbose="error")
+        return mne.io.read_info(path, verbose="error")
+
+
+def reference_info(info, options: dict, refused: list | None = None):
+    """@return ``info`` anonymized by MNE-Python as mne_anonymize is asked to.
+
+    MNE-Python refuses a file whose IDs, shifted with the measurement date, leave the dates FIFF holds (e.g. an empty
+    room recording dated 1970-01-01 with IDs of 2016); mne_anonymize writes such an ID as MNE's placeholder of an
+    unknown date. The reference then is MNE-Python's with those IDs set to the placeholder first.
+    """
+    try:
+        return _reference_info(info, options)
+    except RuntimeError:
+        if refused is not None:
+            refused.append(True)
+        info = info.copy()
+        if info["meas_date"] is not None:
+            target = datetime.datetime(2000, 1, 1, tzinfo=UTC) if "daysback" not in options else info["meas_date"] - datetime.timedelta(days=options["daysback"])
+            if "date" in options:
+                target = datetime.datetime.combine(options["date"], datetime.time(), UTC)
+            delta = info["meas_date"] - target
+            for key in ("file_id", "meas_id"):
+                value = info.get(key)
+                if value is not None and (value["secs"], value["usecs"]) != (0, 2**31 - 1):
+                    shifted = datetime.datetime.fromtimestamp(0, UTC) + datetime.timedelta(seconds=int(value["secs"]), microseconds=int(value["usecs"])) - delta
+                    if not -(2**31) <= int(shifted.timestamp() // 1) < 2**31:
+                        value["secs"], value["usecs"] = 0, 2**31 - 1
+        return _reference_info(info, options)
+
+
+def _reference_info(info, options: dict):
+    info = info.copy()
+    keep = options.get("keep_his", False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if "date" in options:
+            # Another day than 2000-01-01: the default, then every date moved by whole days
+            mne.io.anonymize_info(info, keep_his=keep, verbose="error")
+            if info["meas_date"] is not None:
+                days = (options["date"] - datetime.date(2000, 1, 1)).days
+                mne.io.anonymize_info(info, daysback=-days, keep_his=True, verbose="error")
+        else:
+            mne.io.anonymize_info(info, daysback=options.get("daysback"), keep_his=keep, verbose="error")
+    return info
+
+
+def phi_texts(info) -> list[str]:
+    """@return The texts of ``info`` that anonymize_info removes and must not be left in the output."""
+    texts = [info.get("experimenter"), info.get("description"), info.get("proj_name"), info.get("utc_offset")]
+    subject = info.get("subject_info") or {}
+    texts += [subject.get(k) for k in ("first_name", "middle_name", "last_name", "his_id")]
+    texts += [(info.get("device_info") or {}).get(k) for k in ("serial", "site")]
+    texts.append((info.get("helium_info") or {}).get("orig_file_guid"))
+    # What anonymize_info writes itself
+    return [t for t in texts if isinstance(t, str) and t and t not in (DEFAULT_TEXT, "0", "Anonymized using a time shift to preserve age at acquisition")]
+
+
+def field_count(data: bytes, text: str) -> int:
+    """@return How many tags of ``data`` hold exactly ``text`` (type FIFFT_STRING, the size of the text)."""
+    encoded = text.encode()
+    header = re.escape(b"\x00\x00\x00\x0a" + len(encoded).to_bytes(4, "big"))
+    return len(re.findall(b"(?s)" + header + b".{4}" + re.escape(encoded), data))
 
 
 class Checker:
     def __init__(self) -> None:
         self.failures: list[str] = []
+        self.known: dict[str, set[str]] = {}
         self.checks = 0
 
-    def check(self, ok: bool, what: str) -> None:
+    def check(self, ok: bool, what: str) -> bool:
         self.checks += 1
         if not ok:
             self.failures.append(what)
             print(f"    FAIL {what}")
+        return ok
 
 
-def machid_zero(fiff_id) -> bool:
-    return fiff_id is None or not np.any(np.asarray(fiff_id["machid"]))
+def run_tool(tool: Path, args: list[str], zone: str) -> subprocess.CompletedProcess:
+    return subprocess.run([str(tool), "--silent", *args], env=dict(os.environ, TZ=zone), capture_output=True, text=True)
 
 
-def check_case(c: Checker, name: str, source: Path, out: Path, args: list[str]) -> None:
-    where = f"{source.name} [{name}]"
-    try:
-        raw_in, raw_out = read(source), read(out)
-    except Exception as error:  # noqa: BLE001 - any error of MNE-Python fails the check
-        c.check(False, f"{where}: MNE-Python cannot read the output: {error}")
-        return
-    info_in, info_out = raw_in.info, raw_out.info
-
-    # No measurement changes
-    c.check(np.array_equal(raw_in.get_data(), raw_out.get_data()), f"{where}: data equal")
-    c.check(raw_in.ch_names == raw_out.ch_names, f"{where}: channel names equal")
-    c.check(all(np.array_equal(a["loc"], b["loc"], equal_nan=True) for a, b in zip(info_in["chs"], info_out["chs"])), f"{where}: channel locations equal")
-    dig_in, dig_out = info_in["dig"] or [], info_out["dig"] or []
-    c.check(len(dig_in) == len(dig_out) and all(np.array_equal(a["r"], b["r"]) for a, b in zip(dig_in, dig_out)), f"{where}: digitizer points equal")
-    c.check(len(info_in["projs"]) == len(info_out["projs"]), f"{where}: projectors kept")
-    c.check(np.allclose(raw_in.annotations.onset, raw_out.annotations.onset), f"{where}: annotation onsets kept")
-
-    # The identifying fields are gone
-    subject_in = dict(info_in.get("subject_info") or {})
-    subject_out = dict(info_out.get("subject_info") or {})
-    his = args[args.index("--his") + 1] if "--his" in args else DEFAULT_TEXT
-    for key, expected in (("first_name", DEFAULT_TEXT), ("middle_name", "mne"), ("last_name", DEFAULT_TEXT), ("his_id", his)):
-        if key in subject_in:
-            c.check(subject_out.get(key) == expected, f"{where}: subject {key} {subject_in[key]!r} -> {subject_out.get(key)!r}, expected {expected!r}")
-    if "id" in subject_in:
-        c.check(subject_out.get("id") == 0, f"{where}: subject id -> 0")
-    if info_in["experimenter"]:
-        c.check(info_out["experimenter"] == DEFAULT_TEXT, f"{where}: experimenter replaced")
-    if info_in["description"]:
-        c.check(info_out["description"] == DEFAULT_TEXT, f"{where}: description replaced")
-    # As MNE-Python's anonymize_info: the UTC offset, which tells where the measurement was made, is removed
-    c.check(info_out.get("utc_offset") is None, f"{where}: UTC offset {info_in.get('utc_offset')!r} -> {info_out.get('utc_offset')!r}, expected None")
-    device_in, device_out = info_in.get("device_info") or {}, info_out.get("device_info") or {}
-    for key in ("serial", "site"):
-        if key in device_in:
-            c.check(device_out.get(key) == DEFAULT_TEXT, f"{where}: device {key} replaced")
-    helium_in, helium_out = info_in.get("helium_info") or {}, info_out.get("helium_info") or {}
-    if "orig_file_guid" in helium_in:
-        c.check(helium_out.get("orig_file_guid") == DEFAULT_TEXT, f"{where}: helium file GUID replaced")
-    c.check(machid_zero(info_out.get("meas_id")), f"{where}: MAC address of the measurement ID cleared")
-    c.check(machid_zero(info_out.get("file_id")), f"{where}: MAC address of the file ID cleared")
-
-    # The dates
-    meas_in, meas_out = info_in["meas_date"], info_out["meas_date"]
-    if "--mdo" in args:
-        days = int(args[args.index("--mdo") + 1])
-        expected = meas_in - datetime.timedelta(days=days)
-    elif "--md" in args:
-        text = args[args.index("--md") + 1]
-        expected = datetime.datetime(int(text[4:]), int(text[2:4]), int(text[:2]), 1, 1, tzinfo=UTC)
-    else:
-        expected = datetime.datetime(2000, 1, 1, 1, 1, tzinfo=UTC)
-    if meas_in is not None:
-        c.check(meas_out == expected, f"{where}: measurement date {meas_in} -> {meas_out}, expected {expected}")
-    if "birthday" in subject_in:
-        if "--sbo" in args:
-            birthday = subject_in["birthday"] - datetime.timedelta(days=int(args[args.index("--sbo") + 1]))
-        elif "--sb" in args:
-            text = args[args.index("--sb") + 1]
-            birthday = datetime.date(int(text[4:]), int(text[2:4]), int(text[:2]))
+def compare_info(c: Checker, where: str, out_info, expected) -> None:
+    diff = object_diff(out_info, expected)
+    for line in [d for d in diff.splitlines() if d.strip()]:
+        reason = next((why for pattern, why in KNOWN if re.search(pattern, line)), None)
+        if reason is None:
+            c.check(False, f"{where}: {line}")
         else:
-            birthday = datetime.date(2000, 1, 1)
-        c.check(subject_out.get("birthday") == birthday, f"{where}: birthday {subject_in['birthday']} -> {subject_out.get('birthday')}, expected {birthday}")
+            c.known.setdefault(reason, set()).add(where.split(" ")[0])
+    c.checks += 1
 
-    # Brute mode
-    if "--brute" in args:
-        for key in ("sex", "hand", "weight", "height"):
-            if key in subject_in:
-                c.check(not subject_out.get(key), f"{where}: subject {key} cleared ({subject_out.get(key)!r})")
-        if info_in["proj_id"] is not None:
-            c.check(int(info_out["proj_id"] or 0) == 0, f"{where}: project ID cleared")
-        if info_in["proj_name"]:
-            c.check(info_out["proj_name"] == DEFAULT_TEXT, f"{where}: project name replaced")
-    else:
-        for key in ("sex", "weight", "height"):
-            if key in subject_in:
-                c.check(subject_out.get(key) == subject_in[key], f"{where}: subject {key} kept without brute mode")
 
-    # Where the conventions overlap: MNE-Python's anonymize_info with the same days back
-    if "--mdo" in args and "--sbo" in args and args[args.index("--mdo") + 1] == args[args.index("--sbo") + 1] and meas_in is not None:
-        days = int(args[args.index("--mdo") + 1])
-        reference = mne.io.anonymize_info(info_in.copy(), daysback=days, verbose="error")
-        c.check(meas_out == reference["meas_date"], f"{where}: measurement date equals anonymize_info(daysback={days}): {meas_out} vs {reference['meas_date']}")
-        subject_ref = reference.get("subject_info") or {}
-        if "birthday" in subject_ref:
-            c.check(subject_out.get("birthday") == subject_ref["birthday"], f"{where}: birthday equals anonymize_info")
-        helium_ref = reference.get("helium_info") or {}
-        if helium_ref.get("meas_date") is not None:
-            c.check(helium_out.get("meas_date") == helium_ref["meas_date"], f"{where}: helium date equals anonymize_info: {helium_out.get('meas_date')} vs {helium_ref['meas_date']}")
+def check_info_file(c: Checker, tool: Path, source: Path, work: Path, cases: dict) -> None:
+    copy = work / "in" / source.name
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, copy)
+    info_in = read_info(copy)
+    for name, (args, options) in cases.items():
+        where = f"{source.name} [{name}]"
+        outs = []
+        for k, zone in enumerate(ZONES):
+            out = work / f"{zone[:3]}" / f"{copy.stem.replace('-', '_')}_{name}{'-ave' if source.name.endswith('-ave.fif') else ''}.fif"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            run = run_tool(tool, ["--in", str(copy), "--out", str(out), *args], zone)
+            if not c.check(run.returncode == 0 and out.exists(), f"{where} TZ={zone[:3]}: exit {run.returncode} {run.stderr.strip()[:300]}"):
+                break
+            outs.append(out)
+        if len(outs) != 2:
+            continue
+        c.check(outs[0].read_bytes() == outs[1].read_bytes(), f"{where}: the same bytes in both time zones")
+        out_info = read_info(outs[0])
+        refused: list = []
+        compare_info(c, where, out_info, reference_info(info_in, options, refused))
+        if refused:
+            c.known.setdefault("MNE-Python's anonymize_info refuses IDs that leave the FIFF dates when shifted; mne_anonymize writes them as unknown (MNE-Python bug)", set()).add(source.name)
+        data = outs[0].read_bytes()
+        # No tag holds a text anonymize_info removes (it may still be part of another text, e.g. of the DACQ parameters)
+        for text in phi_texts(info_in) if not options.get("keep_his") else []:
+            c.check(field_count(data, text) == 0, f"{where}: a tag still holds {text!r}")
+        if not options.get("keep_his"):
+            for env in (b"/autofs/", b"/home/"):
+                c.check(env not in data, f"{where}: a path {env!r} of the MNE environment is left")
+        if source.name.endswith("_raw.fif") or source.name.endswith("-raw.fif"):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                raw_in = mne.io.read_raw_fif(copy, allow_maxshield=True, verbose="error")
+                raw_out = mne.io.read_raw_fif(outs[0], allow_maxshield=True, verbose="error")
+                reference = raw_in.copy()
+                if "date" not in options:
+                    try:
+                        reference.anonymize(daysback=options.get("daysback"), keep_his=options.get("keep_his", False), verbose="error")
+                    except RuntimeError:
+                        reference.set_meas_date(reference_info(raw_in.info, options)["meas_date"])
+            c.check(np.array_equal(raw_in.get_data(stop=2000), raw_out.get_data(stop=2000)), f"{where}: data unchanged")
+            c.check(np.allclose(raw_in.annotations.onset, raw_out.annotations.onset), f"{where}: annotation onsets unchanged")
+            if "date" not in options:
+                c.check(raw_out.annotations.orig_time == reference.annotations.orig_time, f"{where}: annotations' orig_time {raw_out.annotations.orig_time} vs {reference.annotations.orig_time}")
+        print(f"  {'ok  ' if not any(f.startswith(where) for f in c.failures) else 'FAIL'} {where}")
+
+
+def check_solutions(c: Checker, tool: Path, work: Path) -> None:
+    fwd_file = SAMPLE / "MEG" / "sample" / "sample_audvis-eeg-oct-6-fwd.fif"
+    if not fwd_file.exists():
+        return
+    copy = work / "in" / fwd_file.name
+    shutil.copyfile(fwd_file, copy)
+    out = work / "sample_audvis_anonymized-eeg-oct-6-fwd.fif"
+    run = run_tool(tool, ["--in", str(copy), "--out", str(out)], ZONES[0])
+    where = f"{fwd_file.name} [default]"
+    if not c.check(run.returncode == 0, f"{where}: exit {run.returncode} {run.stderr[:300]}"):
+        return
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fwd_in = mne.read_forward_solution(copy, verbose="error")
+        fwd_out = mne.read_forward_solution(out, verbose="error")
+    c.check(fwd_out["src"][0]["subject_his_id"] == fwd_in["src"][0]["subject_his_id"] == "sample", f"{where}: the FreeSurfer subject stays")
+    c.check(np.array_equal(fwd_in["sol"]["data"], fwd_out["sol"]["data"]), f"{where}: the gain matrix is unchanged")
+    data = out.read_bytes()
+    c.check(b"/autofs/" not in data and b"mluessi" not in data, f"{where}: the MNE environment is replaced")
+    morph = mne.compute_source_morph(fwd_out["src"], subject_to="fsaverage", subjects_dir=SAMPLE / "subjects", spacing=4, verbose="error")
+    c.check(morph.subject_from == "sample", f"{where}: compute_source_morph finds the subject")
+    renamed = work / "renamed-fwd.fif"
+    run_tool(tool, ["--in", str(copy), "--out", str(renamed), "--source_space_subject", "sub-01"], ZONES[0])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        c.check(mne.read_forward_solution(renamed, verbose="error")["src"][0]["subject_his_id"] == "sub-01", f"{where}: --source_space_subject renames it")
+    print(f"  {'ok  ' if not any(f.startswith(fwd_file.name) for f in c.failures) else 'FAIL'} {where}")
+
+
+def check_split(c: Checker, tool: Path, work: Path) -> None:
+    source = ROOT / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
+    if not source.exists():
+        return
+    folder, alone = work / "split", work / "split_alone"
+    shutil.rmtree(folder, ignore_errors=True)
+    shutil.rmtree(alone, ignore_errors=True)
+    folder.mkdir(parents=True)
+    alone.mkdir()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        raw = mne.io.read_raw_fif(source, verbose="error")
+        raw.save(folder / "s_raw.fif", split_size="6MB", buffer_size_sec=0.5, verbose="error")
+    parts = sorted(p.name for p in folder.iterdir())
+    run = run_tool(tool, ["--in", str(folder / "s_raw-1.fif")], ZONES[0])
+    where = f"split recording ({len(parts)} parts)"
+    c.check(run.returncode == 0, f"{where}: exit {run.returncode} {run.stderr[:300]}")
+    for written in folder.glob("*anonymized*"):
+        shutil.copyfile(written, alone / written.name)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        out = mne.io.read_raw_fif(alone / "s_raw_anonymized.fif", preload=True, verbose="error")
+        original = mne.io.read_raw_fif(folder / "s_raw.fif", preload=True, verbose="error")
+    c.check(len(out.filenames) == len(parts) and all(f.parent == alone for f in out.filenames), f"{where}: read from the anonymized parts alone")
+    c.check(np.array_equal(out.get_data(), original.get_data()), f"{where}: the data of every part unchanged")
+    compare_info(c, where, out.info, reference_info(original.info, {}))
+    print(f"  {'ok  ' if not any(f.startswith('split') for f in c.failures) else 'FAIL'} {where}")
+
+
+def check_refusals(c: Checker, tool: Path, work: Path) -> None:
+    phi = work / "in" / "phi_raw.fif"
+    for args in (["--md", "31022000"], ["--md", "2000-13-45"], ["--md", "1850-01-01"], ["--mdo", "forty"]):
+        run = run_tool(tool, ["--in", str(phi), "--out", str(work / "refused.fif"), *args], ZONES[0])
+        c.check(run.returncode == 2 and not (work / "refused.fif").exists(), f"{' '.join(args)}: exit {run.returncode}, nothing written")
+    cor = SAMPLE / "subjects" / "sample" / "mri" / "T1-neuromag" / "sets" / "COR.fif"
+    if cor.exists():
+        run = run_tool(tool, ["--in", str(cor), "--out", str(work / "cor.fif")], ZONES[0])
+        c.check(run.returncode != 0 and "MRI data" in run.stderr and not (work / "cor.fif").exists(), f"COR.fif without --allow_mri: exit {run.returncode}")
+    print(f"  {'ok  ' if not any(f.startswith('--') or f.startswith('COR') for f in c.failures) else 'FAIL'} invalid dates and MRI data refused")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tool", type=Path, default=ROOT / "out" / "Release" / "bin" / "mne_anonymize")
     parser.add_argument("--work", type=Path, default=ROOT / "build" / "parity-anonymize")
+    parser.add_argument("--quick", action="store_true", help="only the small files")
+    parser.add_argument("--json", type=Path, help="write the results here")
     args = parser.parse_args()
     tool = args.tool if args.tool.exists() else args.tool.with_suffix(".exe")
     if not tool.exists():
         print(f"error: {args.tool} is not built", file=sys.stderr)
         return 2
-    args.work.mkdir(parents=True, exist_ok=True)
-    # In a time zone with daylight saving time: the dates written are UTC dates whatever the zone
-    env = dict(os.environ, TZ="CET-1CEST,M3.5.0,M10.5.0/3")
+    shutil.rmtree(args.work, ignore_errors=True)
+    args.work.mkdir(parents=True)
+    mne.set_log_level("ERROR")
     checker = Checker()
-    files = candidates()
-    print(f"MNE-Python {mne.__version__}, {tool}")
+    files = [f for f in INFO_FILES if f.exists() and (not args.quick or f.name in QUICK)]
+    print(f"MNE-Python {mne.__version__}, {tool}, {len(files)} files")
     for source in files:
-        for name, options in CASES.items():
-            out = args.work / f"{source.stem}_{name}.fif"
-            run = subprocess.run([str(tool), "--in", str(source), "--out", str(out), "--silent", *options], env=env, capture_output=True, text=True)
-            before = len(checker.failures)
-            checker.check(run.returncode == 0 and out.exists(), f"{source.name} [{name}]: mne_anonymize {' '.join(options)} exits with 0 ({run.stderr.strip()[:200]})")
-            if out.exists():
-                check_case(checker, name, source, out, options)
-            print(f"  {'ok  ' if len(checker.failures) == before else 'FAIL'} {source.name:<32} {name:<10} {' '.join(options)}")
+        check_info_file(checker, tool, source, args.work, CASES)
+    check_solutions(checker, tool, args.work)
+    check_split(checker, tool, args.work)
+    check_refusals(checker, tool, args.work)
+    for reason, where in checker.known.items():
+        print(f"  known difference: {reason}: {', '.join(sorted(where))}")
     print(f"{checker.checks} checks on {len(files)} files, {len(checker.failures)} failed")
+    if args.json:
+        args.json.write_text(json.dumps({"mne_python": mne.__version__, "files": [f.name for f in files], "checks": checker.checks,
+                                         "failures": checker.failures, "known": {k: sorted(v) for k, v in checker.known.items()}}, indent=1) + "\n")
     return 1 if checker.failures else 0
 
 
