@@ -27,6 +27,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/forms/settings_form.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/input_event.h>
@@ -42,6 +43,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -525,6 +527,41 @@ int main()
     CHECK(window.chrome_command("step.ssp") && commands.step() == "ssp");
     CHECK(window.chrome_command("health.ssp"));
     shoot(application, frame, "mne_browse_ssp");
+
+    section("averaging preferences and condition editor");
+    CHECK(application.run("browse.average.parameters", JSONObject{{"baseline_min", -0.12}, {"flat_eog", 30.0}}).has_value());
+    frame.trigger("browse.average.parameters");
+    frame.update(now_ms());
+    CHECK(commands.step() == "average" && frame.shell().side_panel_shown());
+    const auto editor = [&frame]() -> SettingsForm* {
+        auto* panel = frame.shell().side_panel_client();
+        return panel ? panel->settings_form() : nullptr;
+    };
+    if (SettingsForm* form = editor()) {
+        CHECK(form->get<double>("average.baseline_min") == -0.12 && std::abs(form->get<double>("average.flat_eog") - 30.0) < 1e-10);
+        CHECK(form->get<bool>("condition.1.on") && !form->get<bool>("condition.32.on"));
+        CHECK(form->get<std::string>("condition.32.name") == "buttonpress");
+        CHECK(form->set_value("average.tmax", 0.4));
+        frame.update(now_ms());
+        CHECK(session.epoch_parameters().tmax == 0.4 && session.epoch_parameters().baseline_min == -0.12 && session.epoch_parameters().flat.contains("eog"));
+        for (const char* key : {"condition.1.name", "condition.2.name"}) {
+            CHECK(editor() && editor()->set_value(key, std::string("auditory")));
+            frame.update(now_ms());
+        }
+        const auto conditions = session.conditions();
+        CHECK((conditions.size() == 3 && conditions.front().name == "auditory" && conditions.front().event_ids == std::vector<int>{1, 2}));
+        CHECK(window.chrome_command("step.covariance"));
+        CHECK(editor() && editor()->field("covariance.choose"));
+        if (SettingsForm* covarianceForm = editor()) {
+            covarianceForm->trigger("covariance.choose");
+            frame.update(now_ms());
+            CHECK(commands.step() == "average" && editor() && editor()->get<std::string>("condition.2.name") == "auditory");
+        }
+    } else {
+        CHECK(false);
+    }
+    CHECK(application.run("browse.average.conditions", JSONObject{{"defaults", true}}).has_value());
+    CHECK(application.run("browse.average.parameters", JSONObject{{"baseline_min", nullptr}, {"flat_eog", 0.0}, {"tmax", 0.5}}).has_value());
 
     section("averages");
     // Averages of the four conditions, as a butterfly plot and on the helmet. The person closed the inspector before:

@@ -127,6 +127,7 @@ private:
     void analyse(const std::string& what, int first, int last, int row);
     void span_action(const std::string& action);
     [[nodiscard]] std::unique_ptr<viz::SettingsForm> side_form(const std::string& id, std::string& title);
+    [[nodiscard]] JSONArray conditions_of_form() const;
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
 
     viz::ApplicationFrame& m_frame;
@@ -159,7 +160,9 @@ private:
     bool m_tilesShown = false;
     bool m_applyingForm = false;
     std::pair<std::string, JSONObject> m_pending;
-    std::string m_filterError; /**< Why the last change in the Filter step was not made; empty if it was. */
+    std::string m_filterError;     /**< Why the last change in the Filter step was not made; empty if it was. */
+    std::string m_averageError;    /**< Why the last change of the epochs in the Average step was not made; empty if it was. */
+    std::string m_conditionsError; /**< Why the last change of the conditions in the Average step was not made; empty if it was. */
 };
 
 } // namespace mne

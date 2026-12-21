@@ -30,6 +30,7 @@
 #include <format>
 #include <map>
 #include <set>
+#include <tuple>
 #include <vector>
 
 //=============================================================================================================
@@ -91,11 +92,11 @@ constexpr std::array<const char*, 5> kTiles = {"raw", "averages", "covariance", 
 /** The channel types of the averages tile, in the order of its view kinds. */
 constexpr std::array<const char*, 3> kEvokedTypes = {"grad", "mag", "eeg"};
 
-/** The conditions of the MNE sample data (the events of sample_audvis_raw.fif). */
-const std::map<int, std::string>& sample_conditions()
+/** @return The name of an event id the session knows (BrowseSession::event_name()); empty for one it only numbers. */
+std::string known_event_name(const BrowseSession& session, int id)
 {
-    static const std::map<int, std::string> conditions{{1, "auditory/left"}, {2, "auditory/right"}, {3, "visual/left"}, {4, "visual/right"}};
-    return conditions;
+    std::string name = session.event_name(id);
+    return name == std::format("Event {}", id) ? std::string() : name;
 }
 
 Theme panel_theme(const Theme& theme)
@@ -358,6 +359,11 @@ std::vector<InspectorRow> BrowseWindow::unsaved_rows() const
 bool BrowseWindow::ask_first(const std::string& id, const JSONObject& params)
 {
     const std::string name = utf8_from_path(m_session.file().filename());
+    if (id == "browse.average.parameters" && params.empty() && m_session.is_open()) {
+        // The menu's Averaging Preferences: the Average step's form with the values now, nothing changed
+        run("browse.step", JSONObject{{"step", "average"}});
+        return true;
+    }
     if ((id == "browse.close" || id == "browse.open" || id == "browse.sample.open") && !params["discard"].to_bool(false) && !m_session.unsaved().empty()) {
         m_pending = {id, params};
         ConfirmationDialog dialog;
@@ -476,6 +482,8 @@ void BrowseWindow::on_change(BrowseSession::Change change)
     m_traces->update(change);
     switch (change) {
         case BrowseSession::Change::Recording:
+            m_averageError.clear();
+            m_conditionsError.clear();
             show_tiles(m_session.is_open());
             m_evoked->refresh();
             m_topography->refresh(m_evoked->condition_colors());
@@ -846,9 +854,7 @@ void BrowseWindow::update_event_strip()
         strip.markers.push_back(TimelineMarker{annotation.onset, annotation.description, m_theme.negative, true, annotation.duration});
     }
     for (const int id : ids) {
-        const auto name = sample_conditions().find(id);
-        const bool sample = utf8_from_path(m_session.file().filename()).starts_with("sample_audvis");
-        strip.keys.push_back(MarkerKey{std::to_string(id), sample && name != sample_conditions().end() ? name->second : std::format("Event {}", id), browse_event_color(id, m_theme)});
+        strip.keys.push_back(MarkerKey{std::to_string(id), m_session.event_name(id), browse_event_color(id, m_theme)});
     }
     strip.summary = std::format("{} events \xC2\xB7 {} annotations", events.rows(), m_session.annotations().size());
     m_frame.shell().set_event_strip(std::move(strip));
@@ -960,11 +966,9 @@ void BrowseWindow::update_inspector()
     for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
         ++byId[m_session.events()(i, 2)];
     }
-    const bool sample = utf8_from_path(m_session.file().filename()).starts_with("sample_audvis");
     for (const auto& [id, count] : byId) {
-        const auto name = sample_conditions().find(id);
-        events.rows.push_back(InspectorRow{std::format("Id {}{}", id, sample && name != sample_conditions().end() ? " \xC2\xB7 " + name->second : std::string()), std::to_string(count),
-                                           StatusSeverity::Neutral, true, -1.0});
+        const std::string name = known_event_name(m_session, id);
+        events.rows.push_back(InspectorRow{std::format("Id {}{}", id, name.empty() ? std::string() : " \xC2\xB7 " + name), std::to_string(count), StatusSeverity::Neutral, true, -1.0});
     }
     if (!m_session.annotations().empty()) {
         events.rows.push_back(InspectorRow{"Annotations", std::to_string(m_session.annotations().size()), StatusSeverity::Info, true, -1.0});
@@ -984,6 +988,20 @@ void BrowseWindow::update_inspector()
         }
         const EpochParameters& parameters = m_session.epoch_parameters();
         averages.rows.push_back(InspectorRow{"Epochs", std::format("{:g} to {:g} s", parameters.tmin, parameters.tmax), StatusSeverity::Neutral, true, -1.0});
+        // Why epochs were dropped, as epochs.plot_drop_log counts them: the most frequent reasons
+        std::map<std::string, int> reasons;
+        for (const BrowseAverage& average : m_session.averages()) {
+            for (const auto& [sample, entry] : average.dropped) {
+                for (const std::string& reason : entry) {
+                    ++reasons[reason];
+                }
+            }
+        }
+        std::vector<std::pair<std::string, int>> frequent(reasons.begin(), reasons.end());
+        std::ranges::stable_sort(frequent, [](const auto& a, const auto& b) { return a.second > b.second; });
+        for (std::size_t k = 0; k < std::min<std::size_t>(frequent.size(), 3); ++k) {
+            averages.rows.push_back(InspectorRow{"Dropped: " + frequent[k].first, std::format("{} epochs", frequent[k].second), StatusSeverity::Neutral, true, -1.0});
+        }
         keep(averages, true);
         sections.push_back(std::move(averages));
     }
@@ -997,6 +1015,13 @@ void BrowseWindow::update_inspector()
         cov.rows.push_back(InspectorRow{"Channels", std::to_string(covariance->covariance.names.size()), StatusSeverity::Neutral, true, -1.0});
         cov.rows.push_back(InspectorRow{"Degrees of freedom", std::to_string(covariance->covariance.nfree), StatusSeverity::Neutral, true, -1.0});
         cov.rows.push_back(InspectorRow{covariance->source == "raw" ? "Segments" : "Epochs", std::to_string(covariance->segments), StatusSeverity::Neutral, true, -1.0});
+        if (!covariance->event_ids.empty()) {
+            std::string ids;
+            for (const int id : covariance->event_ids) {
+                ids += (ids.empty() ? "" : ", ") + std::to_string(id);
+            }
+            cov.rows.push_back(InspectorRow{"Event ids", ids, StatusSeverity::Neutral, true, -1.0});
+        }
         keep(cov, true);
         sections.push_back(std::move(cov));
     }
@@ -1048,13 +1073,11 @@ void BrowseWindow::build_events_form()
     form->add_action("events.find", "Find events on the stimulus channel", "Events");
     add_secondary(*form, "events.save", "Save events\xE2\x80\xA6", "Events");
     const Eigen::MatrixXi& events = m_session.events();
-    const bool sample = utf8_from_path(m_session.file().filename()).starts_with("sample_audvis");
     const Eigen::Index shown = std::min<Eigen::Index>(events.rows(), 200);
     for (Eigen::Index i = 0; i < shown; ++i) {
-        const auto name = sample_conditions().find(events(i, 2));
+        const std::string name = known_event_name(m_session, events(i, 2));
         add_secondary(*form, std::format("event.{}", i),
-                      std::format("{:9.3f} s   id {}{}", (events(i, 0) - m_session.first_sample()) / m_session.sfreq(), events(i, 2),
-                                  sample && name != sample_conditions().end() ? "  " + name->second : std::string()),
+                      std::format("{:9.3f} s   id {}{}", (events(i, 0) - m_session.first_sample()) / m_session.sfreq(), events(i, 2), name.empty() ? std::string() : "  " + name),
                       std::format("Event list ({} of {})", shown, events.rows()));
     }
     int index = 0;
@@ -1275,21 +1298,77 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         const EpochParameters& parameters = m_session.epoch_parameters();
         control("average.tmin", "Epoch start", parameters.tmin, -5.0, 0.0, 0.01, 3, "s", "Epochs", "Start relative to the event.");
         control("average.tmax", "Epoch end", parameters.tmax, 0.0, 10.0, 0.01, 3, "s", "Epochs", "End relative to the event.");
-        form->add_bool("average.baseline", "Baseline to 0 s", parameters.baseline, "Epochs");
-        const auto limit = [&](const std::string& type) {
-            const auto found = parameters.reject.find(type);
-            return found != parameters.reject.end() ? found->second / browse_display_unit(type) : 0.0;
+        form->add_bool("average.proj", "Apply projectors", parameters.proj, "Epochs");
+        form->add_bool("average.baseline", "Baseline", parameters.baseline, "Epochs");
+        if (parameters.baseline) {
+            // The baseline as mne.Epochs takes it: from the start of the epoch where none is given
+            control("average.baseline_min", "Baseline start", parameters.baseline_min.value_or(parameters.tmin), -5.0, 10.0, 0.01, 3, "s", "Epochs",
+                    "Start of the baseline; within the epoch.");
+            control("average.baseline_max", "Baseline end", parameters.baseline_max.value_or(parameters.tmax), -5.0, 10.0, 0.01, 3, "s", "Epochs",
+                    "End of the baseline; within the epoch.");
+        }
+        if (!m_averageError.empty()) {
+            form->add_info("average.error", "Not changed", m_averageError, "Epochs");
+            form->set_tone("average.error", SettingField::Tone::Negative);
+        }
+        const auto limit = [&](const std::map<std::string, double>& limits, const std::string& type) {
+            const auto found = limits.find(type);
+            return found != limits.end() ? found->second / browse_display_unit(type) : 0.0;
         };
-        control("average.reject_grad", "Gradiometers", limit("grad"), 0.0, 100000.0, 100.0, 0, "fT/cm", "Rejection", "Peak to peak; 0 for none.");
-        control("average.reject_mag", "Magnetometers", limit("mag"), 0.0, 100000.0, 100.0, 0, "fT", "Rejection", "Peak to peak; 0 for none.");
-        control("average.reject_eeg", "EEG", limit("eeg"), 0.0, 10000.0, 10.0, 0, "\xC2\xB5V", "Rejection", "Peak to peak; 0 for none.");
-        control("average.reject_eog", "EOG", limit("eog"), 0.0, 10000.0, 10.0, 0, "\xC2\xB5V", "Rejection", "Peak to peak; 0 for none.");
-        form->add_action("average.run", "Average every event id", "Average");
+        const std::vector<std::tuple<std::string, std::string, std::string, double>> types{
+            {"grad", "Gradiometers", "fT/cm", 100000.0}, {"mag", "Magnetometers", "fT", 100000.0}, {"eeg", "EEG", "\xC2\xB5V", 10000.0}, {"eog", "EOG", "\xC2\xB5V", 10000.0}, {"ecg", "ECG", "mV", 10.0}};
+        // One row per event id: averaged or not and the name of its condition; ids of one name average together
+        std::map<int, int> counts;
+        for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
+            ++counts[m_session.events()(i, 2)];
+        }
+        const std::vector<BrowseCondition> conditions = m_session.conditions();
+        for (const auto& [eventId, count] : counts) {
+            const auto condition = std::ranges::find_if(conditions, [id = eventId](const BrowseCondition& c) { return std::ranges::find(c.event_ids, id) != c.event_ids.end(); });
+            form->add_bool(std::format("condition.{}.on", eventId), std::format("Id {} \xC2\xB7 {} events", eventId, count), condition != conditions.end(), "Conditions");
+            SettingField name;
+            name.key = std::format("condition.{}.name", eventId);
+            name.kind = SettingField::Kind::Text;
+            name.label = "Name";
+            name.default_value = condition != conditions.end() ? condition->name : m_session.event_name(eventId);
+            name.group = "Conditions";
+            name.commit = SettingField::Commit::WhenFinished;
+            name.enabled_if = std::format("condition.{}.on", eventId);
+            name.tooltip = "Ids of the same name are averaged together.";
+            form->add(std::move(name));
+        }
+        if (counts.empty()) {
+            form->add_info("conditions.none", "Conditions", "No events: find them in the Events step", "Conditions");
+        } else {
+            form->add_info("conditions.hint", "Combine", "Ids of the same name are averaged together", "Conditions");
+        }
+        if (!m_conditionsError.empty()) {
+            form->add_info("conditions.error", "Not changed", m_conditionsError, "Conditions");
+            form->set_tone("conditions.error", SettingField::Tone::Negative);
+        }
+        form->add_action("average.run", conditions.size() == 1 ? std::string("Average 1 condition") : std::format("Average {} conditions", conditions.size()), "Average");
         add_secondary(*form, "average.save", "Save averages\xE2\x80\xA6", "Average");
+        for (const auto& [type, label, unit, maximum] : types) {
+            control("average.reject_" + type, label, limit(parameters.reject, type), 0.0, maximum, maximum / 1000.0, type == "ecg" ? 3 : 1, unit, "Rejection", "Peak to peak above it; 0 for none.");
+        }
+        for (const auto& [type, label, unit, maximum] : types) {
+            control("average.flat_" + type, label, limit(parameters.flat, type), 0.0, maximum, maximum / 10000.0, type == "ecg" ? 3 : 1, unit, "Flatness", "Peak to peak below it; 0 for none.");
+        }
     } else if (step == "covariance") {
         title = "Noise covariance";
         form->add_action("covariance.raw", "From the raw data (0.2 s segments)", "Compute");
         add_secondary(*form, "covariance.epochs", "From the epochs before the stimulus", "Compute");
+        // Whose epochs: the conditions of the Average step, in the sample data not its button presses
+        std::string names;
+        std::string ids;
+        for (const BrowseCondition& condition : m_session.conditions()) {
+            names += (names.empty() ? "" : ", ") + condition.name;
+            for (const int id : condition.event_ids) {
+                ids += (ids.empty() ? "" : ", ") + std::to_string(id);
+            }
+        }
+        form->add_info("covariance.conditions", "Epochs of", names.empty() ? std::string("no condition: find the events first") : std::format("{} (ids {})", names, ids), "Compute");
+        add_secondary(*form, "covariance.choose", "Choose the conditions\xE2\x80\xA6", "Compute");
         add_secondary(*form, "covariance.save", "Save covariance\xE2\x80\xA6", "Files");
         form->add_info("hint", "Method", "Empirical, as mne.compute_raw_covariance and mne.compute_covariance(tmax=0); the bad channels are left out.", "Compute");
     } else if (step == "save") {
@@ -1320,8 +1399,9 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         if (m_applyingForm) {
             return;
         }
-        // Run after the form's own handling: a command may rebuild the side panel
-        m_application.post([this, key, value]() {
+        // Snapshot text edits before the next click can replace the panel. Dispatch after the form's own handling.
+        const JSONArray edited = key.starts_with("condition.") ? conditions_of_form() : JSONArray{};
+        m_application.post([this, key, value, edited]() {
             const auto number = [&]() {
                 return value ? (std::get_if<double>(&*value) ? *std::get_if<double>(&*value) : (std::get_if<int>(&*value) ? *std::get_if<int>(&*value) : 0.0)) : 0.0;
             };
@@ -1361,44 +1441,70 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
                 }
                 refresh_side_panel();
             } else if (key.starts_with("average.") && key != "average.run" && key != "average.save") {
-                const EpochParameters& now = m_session.epoch_parameters();
-                JSONObject params{{"tmin", now.tmin}, {"tmax", now.tmax}, {"baseline", now.baseline}, {"proj", now.proj}};
-                for (const auto& [type, limit] : now.reject) {
-                    params.insert("reject_" + type, limit / browse_display_unit(type));
-                }
-                if (now.baseline_max) {
-                    params.insert("baseline_max", *now.baseline_max);
-                }
+                // Only the field changed: browse.average.parameters keeps the others
                 const std::string name = key.substr(8);
-                if (name == "baseline" && value && std::get_if<bool>(&*value)) {
-                    params["baseline"] = JSONValue(*std::get_if<bool>(&*value));
+                JSONObject params;
+                if (name == "baseline" || name == "proj") {
+                    params.insert(name, value && std::get_if<bool>(&*value) && std::get<bool>(*value));
                 } else {
-                    params[name] = JSONValue(number());
+                    params.insert(name, number());
                 }
-                run("browse.average.parameters", params);
+                const CommandOutcome done = m_application.run("browse.average.parameters", params);
+                m_averageError = done ? std::string() : done.error().message;
+                refresh_side_panel();
+            } else if (key.starts_with("condition.")) {
+                const CommandOutcome done = m_application.run("browse.average.conditions", JSONObject{{"conditions", edited}});
+                m_conditionsError = done ? std::string() : done.error().message;
+                refresh_side_panel();
             } else if (key == "average.run") {
-                JSONArray conditions;
-                std::set<int> ids;
-                for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
-                    ids.insert(m_session.events()(i, 2));
-                }
-                const bool sample = utf8_from_path(m_session.file().filename()).starts_with("sample_audvis");
-                for (const int eventId : ids) {
-                    const auto name = sample_conditions().find(eventId);
-                    if (sample && name == sample_conditions().end()) {
-                        continue;
-                    }
-                    conditions.append(JSONObject{{"name", sample ? name->second : std::to_string(eventId)}, {"id", eventId}});
-                }
-                run("browse.average", JSONObject{{"conditions", conditions}});
+                run("browse.average");
             } else if (key == "covariance.raw") {
                 run("browse.covariance.raw");
             } else if (key == "covariance.epochs") {
-                run("browse.covariance.epochs");
+                run("browse.covariance.epochs", JSONObject{{"tmax", 0.0}});
+            } else if (key == "covariance.choose") {
+                run("browse.step", JSONObject{{"step", "average"}});
             }
         });
     });
     return form;
+}
+
+//=============================================================================================================
+
+JSONArray BrowseWindow::conditions_of_form() const
+{
+    // The ids averaged, grouped by the names of their rows in the order of the ids
+    std::vector<std::pair<std::string, JSONArray>> named;
+    if (m_sideForm) {
+        const std::map<std::string, SettingValue> values = m_sideForm->values();
+        std::set<int> ids;
+        for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
+            ids.insert(m_session.events()(i, 2));
+        }
+        for (const int id : ids) {
+            const auto on = values.find(std::format("condition.{}.on", id));
+            if (on == values.end() || !std::get_if<bool>(&on->second) || !*std::get_if<bool>(&on->second)) {
+                continue;
+            }
+            const auto text = values.find(std::format("condition.{}.name", id));
+            std::string name = text != values.end() && std::get_if<std::string>(&text->second) ? std::string(trimmed(*std::get_if<std::string>(&text->second))) : std::string();
+            if (name.empty()) {
+                name = m_session.event_name(id);
+            }
+            const auto found = std::ranges::find(named, name, &std::pair<std::string, JSONArray>::first);
+            if (found != named.end()) {
+                found->second.append(id);
+            } else {
+                named.emplace_back(name, JSONArray{id});
+            }
+        }
+    }
+    JSONArray conditions;
+    for (const auto& [name, ids] : named) {
+        conditions.append(JSONObject{{"name", name}, {"ids", ids}});
+    }
+    return conditions;
 }
 
 //=============================================================================================================
@@ -1454,7 +1560,11 @@ void BrowseWindow::refresh_side_panel()
         m_frame.shell().set_rail(rail_entries(), {});
         return;
     }
+    const double offset = m_sideView ? m_sideView->scroll_offset() : 0.0;
     show_side_panel(m_sidePanel, false);
+    if (m_sideView) {
+        m_sideView->set_scroll_offset(offset);
+    }
 }
 
 //=============================================================================================================
