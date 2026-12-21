@@ -320,11 +320,8 @@ constexpr fiff_int_t kFiffbHelium = 125;
 constexpr fiff_int_t kFiffHeLevelRaw = 156;
 constexpr fiff_int_t kFiffOrigFileGuid = 158;
 
-// The Julian day number of 2000-01-01, the birthday mne_anonymize writes by default
-constexpr fiff_int_t kJulianDay2000 = 2451545;
-
-// 2000-01-01 01:01:00 UTC, the measurement date mne_anonymize writes by default (as a local time, here UTC)
-constexpr fiff_int_t kDefaultMeasSecs = 946688460;
+// 2000-01-01 00:00:00 UTC, the measurement date MNE-Python's anonymize_info and mne_anonymize write by default
+constexpr fiff_int_t kDefaultMeasSecs = 946684800;
 
 // Writes a FIFF file with every tag mne_anonymize knows, a FIFF_SUBJ_ID of the wrong data type and invalid codes
 bool writeAllTagsFile(const std::string& path)
@@ -452,13 +449,12 @@ public:
     void testDefaultAnonymizationOfTags();
     void testMnePythonOracleDefault();
     void testMnePythonOracleDaysback();
-    void testAllTagsBruteVerbose();
-    void testAllTagsDefaultsAndInvalidDates();
+    void testAllTagsVerbose();
+    void testAllTagsKeptAndInvalidOptions();
     void testUnusualHeaders();
     void testCommandLineExitCodes();
     void testDeleteConfirmation();
     void testInPlaceConfirmation();
-    void compareBirthdayOffsetOption();
     void compareMeasureDateOffsetOption();
     void cleanupTestCase();
 
@@ -466,14 +462,14 @@ private:
     void verifyTags(mne::FIFFStream& outStream,
                     std::string testArg = "blank");
     int mDaysToOffsetDates;
-    std::int64_t mDefaultMeasDate; /**< 2000-01-01 01:01:00 UTC, in seconds since the epoch. */
+    std::int64_t mDefaultMeasDate; /**< 2000-01-01 00:00:00 UTC, in seconds since the epoch. */
 };
 
 //=============================================================================================================
 
 TestMneAnonymize::TestMneAnonymize()
 : mDaysToOffsetDates(35)
-, mDefaultMeasDate(utcSecs(2000, 1, 1, 1, 1, 0))
+, mDefaultMeasDate(utcSecs(2000, 1, 1, 0, 0, 0))
 {
 }
 
@@ -494,15 +490,14 @@ void TestMneAnonymize::testAnonymizerDefaultsAndRequiredFiles()
     MNE_VERIFY(anonymizer.getFileNameIn().empty());
     MNE_VERIFY(anonymizer.getFileNameOut().empty());
     MNE_VERIFY(!anonymizer.getVerboseMode());
-    MNE_VERIFY(!anonymizer.getBruteMode());
-    MNE_VERIFY(!anonymizer.getMNEEnvironmentMode());
+    // MNE-Python's defaults: nothing of the subject kept, the MNE environment replaced too
+    MNE_VERIFY(!anonymizer.getKeepHisId() && !anonymizer.getKeepSex() && !anonymizer.getKeepHand());
+    MNE_VERIFY(!anonymizer.getKeepMNEEnvironment());
     MNE_VERIFY(anonymizer.getMeasurementDate() == ymd(2000, 1, 1));
     MNE_COMPARE(anonymizer.getMeasurementDayOffset(), 0);
     MNE_VERIFY(!anonymizer.getUseMeasurementDayOffset());
-    MNE_VERIFY(anonymizer.getSubjectBirthday() == ymd(2000, 1, 1));
-    MNE_COMPARE(anonymizer.getSubjectBirthdayOffset(), 0);
-    MNE_VERIFY(!anonymizer.getUseSubjectBirthdayOffset());
-    MNE_COMPARE(anonymizer.getSubjectHisID(), std::string("mne_anonymize"));
+    MNE_COMPARE(anonymizer.getSubjectHisID(), std::string("0"));
+    MNE_VERIFY(anonymizer.getSourceSpaceSubject().empty());
 
     MNE_COMPARE(anonymizer.anonymizeFile(), 1);
     MNE_COMPARE(anonymizer.setInFile("input.fif"), 0);
@@ -515,40 +510,26 @@ void TestMneAnonymize::testAnonymizerConfiguration()
 {
     FiffAnonymizer anonymizer;
     const std::chrono::year_month_day measurementDate = ymd(1998, 7, 6);
-    const std::chrono::year_month_day birthday = ymd(1975, 3, 2);
 
     anonymizer.setVerboseMode(true);
-    anonymizer.setBruteMode(true);
-    anonymizer.setMNEEnvironmentMode(true);
+    anonymizer.setKeepHisId(true);
+    anonymizer.setKeepSex(true);
+    anonymizer.setKeepHand(true);
+    anonymizer.setKeepMNEEnvironment(true);
     anonymizer.setMeasurementDate(measurementDate);
     anonymizer.setMeasurementDateOffset(42);
     anonymizer.setUseMeasurementDateOffset(true);
-    anonymizer.setSubjectBirthday(birthday);
-    anonymizer.setSubjectBirthdayOffset(17);
-    anonymizer.setUseSubjectBirthdayOffset(true);
     anonymizer.setSubjectHisId("subject-001");
+    anonymizer.setSourceSpaceSubject("sub-01");
 
     MNE_VERIFY(anonymizer.getVerboseMode());
-    MNE_VERIFY(anonymizer.getBruteMode());
-    MNE_VERIFY(anonymizer.getMNEEnvironmentMode());
+    MNE_VERIFY(anonymizer.getKeepHisId() && anonymizer.getKeepSex() && anonymizer.getKeepHand());
+    MNE_VERIFY(anonymizer.getKeepMNEEnvironment());
     MNE_VERIFY(anonymizer.getMeasurementDate() == measurementDate);
     MNE_COMPARE(anonymizer.getMeasurementDayOffset(), 42);
     MNE_VERIFY(anonymizer.getUseMeasurementDayOffset());
-    MNE_VERIFY(anonymizer.getSubjectBirthday() == birthday);
-    MNE_COMPARE(anonymizer.getSubjectBirthdayOffset(), 17);
-    MNE_VERIFY(anonymizer.getUseSubjectBirthdayOffset());
     MNE_COMPARE(anonymizer.getSubjectHisID(), std::string("subject-001"));
-
-    anonymizer.setMeasurementDate("05042001");
-    anonymizer.setSubjectBirthday("03021980");
-    MNE_VERIFY(anonymizer.getMeasurementDate() == ymd(2001, 4, 5));
-    MNE_VERIFY(anonymizer.getSubjectBirthday() == ymd(1980, 2, 3));
-
-    // Like QDate::fromString(text, "ddMMyyyy"), anything but a valid DDMMYYYY date is invalid
-    anonymizer.setMeasurementDate("31022001");
-    MNE_VERIFY(!anonymizer.getMeasurementDate().ok());
-    anonymizer.setSubjectBirthday("3121980");
-    MNE_VERIFY(!anonymizer.getSubjectBirthday().ok());
+    MNE_COMPARE(anonymizer.getSourceSpaceSubject(), std::string("sub-01"));
 
     MNE_COMPARE(anonymizer.setInFile("input.fif"), 0);
     MNE_VERIFY(anonymizer.isFileInSet());
@@ -599,17 +580,17 @@ void TestMneAnonymize::testNonAsciiHisId()
 void TestMneAnonymize::testAnonymizerCopyAndMove()
 {
     FiffAnonymizer original;
-    original.setBruteMode(true);
+    original.setKeepSex(true);
     original.setMeasurementDateOffset(23);
     original.setSubjectHisId("subject-002");
 
     FiffAnonymizer copy(original);
-    MNE_COMPARE(copy.getBruteMode(), original.getBruteMode());
+    MNE_COMPARE(copy.getKeepSex(), original.getKeepSex());
     MNE_COMPARE(copy.getMeasurementDayOffset(), original.getMeasurementDayOffset());
     MNE_COMPARE(copy.getSubjectHisID(), original.getSubjectHisID());
 
     FiffAnonymizer moved(std::move(copy));
-    MNE_COMPARE(moved.getBruteMode(), original.getBruteMode());
+    MNE_COMPARE(moved.getKeepSex(), original.getKeepSex());
     MNE_COMPARE(moved.getMeasurementDayOffset(), original.getMeasurementDayOffset());
     MNE_COMPARE(moved.getSubjectHisID(), original.getSubjectHisID());
 }
@@ -624,9 +605,9 @@ void TestMneAnonymize::testCommandLineConfiguration()
     const std::string outputFile = mne::utf8_from_path(temporaryDir.file_path("explicit-output.fif"));
     const mne::StringList arguments{
         "mne_anonymize", "--no-gui", "--in", inputFile, "--out", outputFile,
-        "--verbose", "--silent", "--brute", "--delete_input_file_after",
+        "--verbose", "--silent", "--keep_his", "sex,hand", "--delete_input_file_after",
         "--avoid_delete_confirmation", "--measurement_date", "05042001",
-        "--subject_birthday", "03021980", "--his", "subject-007", "--mne_environment"};
+        "--his", "subject-007", "--keep_mne_environment", "--source_space_subject", "sub-07"};
 
     TestSettingsControllerCl controller(toArgs(arguments));
     MNE_COMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(inputFile))));
@@ -634,11 +615,11 @@ void TestMneAnonymize::testCommandLineConfiguration()
     MNE_VERIFY(controller.deleteInputFileAfter());
     MNE_VERIFY(!controller.deleteInputFileConfirmation());
     MNE_VERIFY(!controller.anonymizer()->getVerboseMode());
-    MNE_VERIFY(controller.anonymizer()->getBruteMode());
-    MNE_VERIFY(controller.anonymizer()->getMNEEnvironmentMode());
+    MNE_VERIFY(!controller.anonymizer()->getKeepHisId() && controller.anonymizer()->getKeepSex() && controller.anonymizer()->getKeepHand());
+    MNE_VERIFY(controller.anonymizer()->getKeepMNEEnvironment());
     MNE_VERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
-    MNE_VERIFY(controller.anonymizer()->getSubjectBirthday() == ymd(1980, 2, 3));
     MNE_COMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-007"));
+    MNE_COMPARE(controller.anonymizer()->getSourceSpaceSubject(), std::string("sub-07"));
 
     const std::regex randomNamePattern("^mne_anonymize_[a-l1-9]{12}\\.fif$");
     MNE_VERIFY(std::regex_search(controller.randomFileName(), randomNamePattern));
@@ -656,11 +637,10 @@ void TestMneAnonymize::testCommandLineOffsetsAndInvalidPaths()
     const std::string inputFile = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     TestSettingsControllerCl offsetController(
         toArgs({"mne_anonymize", "--no-gui", "--in", inputFile,
-                "--measurement_date_offset", "41", "--subject_birthday_offset", "17"}));
+                "--measurement_date_offset", "41", "--keep_his", "all"}));
     MNE_VERIFY(offsetController.anonymizer()->getUseMeasurementDayOffset());
     MNE_COMPARE(offsetController.anonymizer()->getMeasurementDayOffset(), 41);
-    MNE_VERIFY(offsetController.anonymizer()->getUseSubjectBirthdayOffset());
-    MNE_COMPARE(offsetController.anonymizer()->getSubjectBirthdayOffset(), 17);
+    MNE_VERIFY(offsetController.anonymizer()->getKeepHisId() && offsetController.anonymizer()->getKeepSex() && offsetController.anonymizer()->getKeepHand());
     MNE_VERIFY(fileInfo(offsetController.getFiOutFile()).fileName().ends_with("_anonymized.fif"));
 
     TestSettingsControllerCl missingInputController(
@@ -687,13 +667,11 @@ void TestMneAnonymize::testCompactedAndSingleDashOptions()
     // One-letter flags may be compacted as with QCommandLineParser, and the longer short names take a single dash
     const std::string inputFile = sampleRawFile();
     TestSettingsControllerCl controller(
-        toArgs({"mne_anonymize", "-bvi" + inputFile, "-md", "05042001", "-sbo", "12", "-his", "subject-008"}));
+        toArgs({"mne_anonymize", "-dfvi" + inputFile, "-md", "05042001", "-his", "subject-008"}));
     MNE_COMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(inputFile))));
-    MNE_VERIFY(controller.anonymizer()->getBruteMode());
+    MNE_VERIFY(controller.deleteInputFileAfter() && !controller.deleteInputFileConfirmation());
     MNE_VERIFY(controller.anonymizer()->getVerboseMode());
     MNE_VERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
-    MNE_VERIFY(controller.anonymizer()->getUseSubjectBirthdayOffset());
-    MNE_COMPARE(controller.anonymizer()->getSubjectBirthdayOffset(), 12);
     MNE_COMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-008"));
 
     TestSettingsControllerCl doubleDashController(toArgs({"mne_anonymize", "--in", inputFile, "--mdo", "3"}));
@@ -917,48 +895,6 @@ void TestMneAnonymize::testDefaultAnonymizationOfTags()
 
 //=============================================================================================================
 
-void TestMneAnonymize::compareBirthdayOffsetOption()
-{
-    // Init testing arguments
-    mne::TemporaryDirectory tempDir;
-    const std::string sFileIn(copyInputTo(tempDir));
-    MNE_VERIFY(!sFileIn.empty());
-    std::string sFileOut(mne::utf8_from_path(tempDir.file_path("sample_audvis_trunc_raw_anonymized.fif")));
-
-    Log::info("\n\n-------------------------compareBirthdayOffsetOption-------------------------------------");
-    Log::info("sFileIn {}", sFileIn);
-    Log::info("sFileOut {}", sFileOut);
-
-    mne::StringList arguments;
-    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
-    arguments.push_back("--in");
-    arguments.push_back(sFileIn);
-    arguments.push_back("--subject_birthday_offset");
-    arguments.push_back(std::to_string(mDaysToOffsetDates));
-    arguments.push_back("--verbose");
-    arguments.push_back("--no-gui");
-
-    Log::info("arguments {}", mne::join(arguments, ", "));
-
-    MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
-    controller.run();
-
-    FIFFStream outStream(sFileOut);
-    if (outStream.open()) {
-        Log::info("output file opened correctly {}", sFileIn);
-    } else {
-        MNE_FAIL("Output file could not be loaded.");
-    }
-
-    verifyTags(outStream, "SubjBirthdayOffset");
-
-    // Closed first: Windows does not remove a file that is open (and std::filesystem::remove() throws)
-    MNE_VERIFY(outStream.close());
-    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(sFileOut)));
-}
-
-//=============================================================================================================
-
 void TestMneAnonymize::compareMeasureDateOffsetOption()
 {
     // Init testing arguments
@@ -1010,6 +946,7 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
     stream.byte_stream().seek(0);
     // The blocks the tag is in, the innermost last
     std::vector<fiff_int_t> blocks;
+    const std::string anon("mne_anonymize");
 
     while (pTag.next != -1) {
         auto read = stream.read_tag();
@@ -1026,10 +963,9 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
             }
             continue;
         }
+        const bool inMeasInfo = !blocks.empty() && blocks.back() == FIFFB_MEAS_INFO;
 
         switch (pTag.kind) {
-            //all these 'kinds' of tags contain a fileID struct, which contains info related to
-            //measurement date
             case FIFF_FILE_ID:
             case FIFF_BLOCK_ID:
             case FIFF_PARENT_FILE_ID:
@@ -1037,183 +973,62 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
             case FIFF_REF_FILE_ID:
             case FIFF_REF_BLOCK_ID: {
                 FIFFId inId = pTag.to_fiff_id();
-
-                if (testArg != "MeasDateOffset") {
-                    const std::int64_t inMeasDate = inId.time.secs;
-
-                    MNE_VERIFY(inMeasDate == mDefaultMeasDate);
-                    MNE_VERIFY(inId.time.secs == static_cast<int32_t>(mDefaultMeasDate));
-                    MNE_VERIFY(inId.time.usecs == 0);
-                }
-
                 MNE_VERIFY(inId.machid[0] == 0);
                 MNE_VERIFY(inId.machid[1] == 0);
-
                 break;
             }
             case FIFF_MEAS_DATE: {
-                const std::int64_t inMeasDate = *pTag.to_int();
-                // The measurement date of the sample data, 2002-12-03 19:01:10 UTC
+                if (!inMeasInfo) {
+                    break;
+                }
+                const std::vector<fiff_int_t> date{pTag.to_int()[0], pTag.to_int()[1]};
+                // The measurement date of the sample data, 2002-12-03 19:01:10.720100 UTC
                 const std::int64_t originalDateInFile = utcSecs(2002, 12, 3, 19, 1, 10);
-
-                Log::info("InMeasDate: {}", inMeasDate);
-                Log::info("originalDateInFile: {}", originalDateInFile);
-                Log::info("days in between: {}", utcDaysTo(inMeasDate, originalDateInFile));
-                Log::info("days used as offset: {}", mDaysToOffsetDates);
-
                 if (testArg == "MeasDateOffset") {
-                    MNE_VERIFY(utcDaysTo(inMeasDate, originalDateInFile) == mDaysToOffsetDates);
+                    // Shifted back by whole days in UTC: the time of day and the microseconds stay
+                    MNE_COMPARE(static_cast<std::int64_t>(date[0]), originalDateInFile - static_cast<std::int64_t>(mDaysToOffsetDates) * 86400);
+                    MNE_COMPARE(date[1], 720100);
                 } else {
-                    MNE_VERIFY(inMeasDate == mDefaultMeasDate);
-                }
-
-                break;
-            }
-            case FIFF_COMMENT: {
-                if (!blocks.empty() && blocks.back() == FIFFB_MEAS_INFO) {
-                    std::string defaultComment("mne_anonymize");
-                    std::string anonInfoComment = pTag.to_string();
-                    MNE_VERIFY(anonInfoComment == defaultComment);
-                }
-
-                break;
-            }
-            case FIFF_EXPERIMENTER: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonFiffExperimenter = pTag.to_string();
-                MNE_VERIFY(anonFiffExperimenter == defaultComment);
-
-                break;
-            }
-            case FIFF_SUBJ_ID: {
-                fiff_int_t intAnnonSubjId(*pTag.to_int());
-                MNE_VERIFY(intAnnonSubjId == 0);
-
-                break;
-            }
-            case FIFF_SUBJ_FIRST_NAME: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonSubjFirstName = pTag.to_string();
-                MNE_VERIFY(anonSubjFirstName == defaultComment);
-
-                break;
-            }
-            case FIFF_SUBJ_MIDDLE_NAME: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonSubjMiddleName = pTag.to_string();
-                MNE_VERIFY(anonSubjMiddleName == defaultComment);
-
-                break;
-            }
-            case FIFF_SUBJ_LAST_NAME: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonSubjLastName = pTag.to_string();
-                MNE_VERIFY(anonSubjLastName == defaultComment);
-
-                break;
-            }
-            case FIFF_SUBJ_BIRTH_DAY: {
-                const std::int64_t defaultDate = julianDay(2000, 1, 1);
-                const std::int64_t inBirthday = *pTag.to_julian();
-                const std::int64_t offSetBirtday = defaultDate - 35;
-
-                if (testArg == "SubjBirthdayOffset") {
-                    MNE_VERIFY(defaultDate == offSetBirtday);
-                } else {
-                    MNE_VERIFY(defaultDate == inBirthday);
-                }
-
-                break;
-            }
-            case FIFF_SUBJ_SEX: {
-                fiff_int_t intAnonSubjSex(*pTag.to_int());
-                MNE_VERIFY(intAnonSubjSex == 0);
-
-                break;
-            }
-            case FIFF_SUBJ_HAND: {
-                fiff_int_t intAnonSubjHand(*pTag.to_int());
-                MNE_VERIFY(intAnonSubjHand == 0);
-
-                break;
-            }
-            case FIFF_SUBJ_WEIGHT: {
-                if (testArg == "BruteMode") {
-                    fiff_int_t intAnonSubjWeight(*pTag.to_int());
-                    MNE_VERIFY(intAnonSubjWeight == 0);
+                    // MNE-Python's anonymize_info: exactly 2000-01-01 00:00:00 UTC, whatever the time zone (AZ-001)
+                    MNE_COMPARE(static_cast<std::int64_t>(date[0]), mDefaultMeasDate);
+                    MNE_COMPARE(date[1], 0);
                 }
                 break;
             }
-            case FIFF_SUBJ_HEIGHT: {
-                if (testArg == "BruteMode") {
-                    fiff_int_t intAnonSubjHeight(*pTag.to_int());
-                    MNE_VERIFY(intAnonSubjHeight == 0);
+            case FIFF_COMMENT:
+                if (inMeasInfo) {
+                    MNE_COMPARE(pTag.to_string(), std::string(FiffAnonymizer::kDescription));
                 }
                 break;
-            }
-            case FIFF_SUBJ_COMMENT: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonSubjComment = pTag.to_string();
-                MNE_VERIFY(anonSubjComment == defaultComment);
-
+            case FIFF_EXPERIMENTER:
+            case FIFF_SUBJ_FIRST_NAME:
+            case FIFF_SUBJ_MIDDLE_NAME:
+            case FIFF_SUBJ_LAST_NAME:
+            case FIFF_SUBJ_COMMENT:
+            case FIFF_PROJ_NAME:
+            case FIFF_PROJ_AIM:
+            case FIFF_PROJ_PERSONS:
+            case FIFF_PROJ_COMMENT:
+            case FIFF_MNE_ENV_WORKING_DIR:
+            case FIFF_MNE_ENV_COMMAND_LINE:
+                MNE_COMPARE(pTag.to_string(), anon);
                 break;
-            }
-            case FIFF_SUBJ_HIS_ID: {
-                std::string defaultComment("mne_anonymize");
-                std::string anonSubjHis = pTag.to_string();
-                MNE_VERIFY(anonSubjHis == defaultComment);
+            case FIFF_SUBJ_ID:
+            case FIFF_SUBJ_SEX:
+            case FIFF_PROJ_ID:
+                MNE_COMPARE(*pTag.to_int(), 0);
                 break;
-            }
-            case FIFF_PROJ_ID: {
-                if (testArg == "BruteMode") {
-                    fiff_int_t intAnonProjId(*pTag.to_int());
-                    MNE_VERIFY(intAnonProjId == 0);
-                }
+            case FIFF_SUBJ_WEIGHT:
+            case FIFF_SUBJ_HEIGHT:
+                MNE_COMPARE(*pTag.to_float(), 0.0f);
                 break;
-            }
-            case FIFF_PROJ_NAME: {
-                if (testArg == "BruteMode") {
-                    std::string defaultComment("mne_anonymize");
-                    std::string intAnonProjName = pTag.to_string();
-                    MNE_VERIFY(intAnonProjName == defaultComment);
-                }
+            case FIFF_SUBJ_HIS_ID:
+                MNE_COMPARE(pTag.to_string(), std::string("0"));
                 break;
-            }
-            case FIFF_PROJ_AIM: {
-                if (testArg == "BruteMode") {
-                    std::string defaultComment("mne_anonymize");
-                    std::string intAnonProjAim = pTag.to_string();
-                    MNE_VERIFY(intAnonProjAim == defaultComment);
-                }
+            case FIFF_SUBJ_HAND:
+            case FIFF_UTC_OFFSET:
+                MNE_FAIL("The handedness and the UTC offset are removed.");
                 break;
-            }
-            case FIFF_PROJ_PERSONS: {
-                std::string defaultComment("mne_anonymize");
-                std::string intAnonProjPersons = pTag.to_string();
-                MNE_VERIFY(intAnonProjPersons == defaultComment);
-
-                break;
-            }
-            case FIFF_PROJ_COMMENT: {
-                if (testArg == "BruteMode") {
-                    std::string defaultComment("mne_anonymize");
-                    std::string intAnonProjComment(pTag.to_string());
-                    MNE_VERIFY(intAnonProjComment == defaultComment);
-                }
-                break;
-            }
-                //        case FIFF_MRI_PIXEL_DATA:
-                //        {
-                //            if(!m_bQuietMode) {
-                //                qDebug() << " ";
-                //                qDebug() << "WARNING. The input fif file contains MRI data.";
-                //                qDebug() << "Beware that a subject''s face can be reconstructed from it";
-                //                qDebug() << "This software can not anonymize MRI data, at the moment.";
-                //                qDebug() << "Contanct the authors for more information.";
-                //                qDebug() << " ";
-                //            }
-                //            break;
-                //        }
             default: {
             }
         }
@@ -1285,34 +1100,34 @@ void TestMneAnonymize::testMnePythonOracleDefault()
     MNE_COMPARE(out->values<double>(FIFFB_MNE_ANNOTATIONS, FIFF_MEAS_DATE, 2),
                 (std::vector<double>{static_cast<double>(measDate[0]), 0.0}));
 
-    // mne_anonymize's conventions where they differ from MNE-Python's: a fixed date of 2000-01-01 01:01:00 (local
-    // time) for every date and ID instead of a shift that moves the measurement to 2000-01-01 00:00:00 UTC
-    MNE_COMPARE(measDate[0], expected["meas_date"].to_array()[0].to_int() + 3660);
+    // Every date as MNE-Python's: the measurement at 2000-01-01 00:00:00 UTC in Central European time (AZ-001), the
+    // measurement ID and the helium info's date moved by the same span with their microseconds, the birthday by its
+    // whole days, so the age is kept (AZ-009)
+    MNE_COMPARE(measDate[0], expected["meas_date"].to_array()[0].to_int());
     MNE_COMPARE(measDate[0], kDefaultMeasSecs);
-    MNE_COMPARE(measId[3], kDefaultMeasSecs);
-    MNE_VERIFY(expectedMeasId["secs"].to_int() != kDefaultMeasSecs);
-    MNE_COMPARE(measId[4], 0);
-    MNE_COMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
-    MNE_VERIFY(expectedHelium["meas_date"].to_array()[0].to_int() != kDefaultMeasSecs);
-    // MNE-Python writes a new file ID when it saves a file
+    MNE_COMPARE(measId[3], expectedMeasId["secs"].to_int());
+    MNE_COMPARE(measId[4], expectedMeasId["usecs"].to_int());
+    const mne::JSONArray expectedHeliumDate = expectedHelium["meas_date"].to_array();
+    MNE_COMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{expectedHeliumDate[0].to_int(), expectedHeliumDate[1].to_int()}));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{expectedSubject["birthday"].to_int()});
+    // MNE-Python's placeholder of an unknown date in the file ID stays (AZ-016), the MAC address is cleared; MNE-Python
+    // itself writes a new file ID with the MAC address of the computer that saves the file
+    const mne::JSONObject inputFileId = input["file_id"].to_object();
     MNE_COMPARE(out->values<fiff_int_t>(0, FIFF_FILE_ID, 5),
-                (std::vector<fiff_int_t>{input["file_id"].to_object()["version"].to_int(), 0, 0, kDefaultMeasSecs, 0}));
-    // ... a birthday of 2000-01-01 instead of one shifted with the measurement date, which keeps the age
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
-    MNE_VERIFY(expectedSubject["birthday"].to_int() != kJulianDay2000);
-    // ... other replacement texts
-    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), std::string("mne_anonymize"));
-    MNE_COMPARE(expected["description"].to_std_string(), std::string("Anonymized using a time shift to preserve age at acquisition"));
-    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("mne_anonymize"));
-    MNE_COMPARE(expectedSubject["his_id"].to_std_string(), std::string("0"));
-    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), std::string("mne"));
-    MNE_COMPARE(expectedSubject["middle_name"].to_std_string(), std::string("mne_anonymize"));
-    // ... sex, handedness, weight, height and the project only with --brute; the UTC offset is removed, as MNE-Python does
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{inputSubject["sex"].to_int()});
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{inputSubject["hand"].to_int()});
-    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(inputSubject["weight"].to_double())});
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{input["proj_id"].to_int()});
-    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), input["proj_name"].to_std_string());
+                (std::vector<fiff_int_t>{inputFileId["version"].to_int(), 0, 0, inputFileId["secs"].to_int(), inputFileId["usecs"].to_int()}));
+    MNE_COMPARE(inputFileId["usecs"].to_int(), 2147483647);
+    // The texts and values of MNE-Python (AZ-003)
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), expected["description"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), expectedSubject["his_id"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), expectedSubject["middle_name"].to_std_string());
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{expectedSubject["sex"].to_int()});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(expectedSubject["weight"].to_double())});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{static_cast<float>(expectedSubject["height"].to_double())});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{expected["proj_id"].to_int()});
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), expected["proj_name"].to_std_string());
+    // MNE-Python removes the handedness, which has no "unknown", and the UTC offset
+    MNE_VERIFY(!expectedSubject.contains("hand") && inputSubject.contains("hand"));
+    MNE_VERIFY(out->tag(FIFFB_SUBJECT, FIFF_SUBJ_HAND) == nullptr);
     MNE_VERIFY(!input["utc_offset"].to_std_string().empty() && in->tag(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET) != nullptr);
     MNE_VERIFY(out->tag(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET) == nullptr);
     MNE_VERIFY(expected["utc_offset"].is_null());
@@ -1322,7 +1137,7 @@ void TestMneAnonymize::testMnePythonOracleDefault()
 
 void TestMneAnonymize::testMnePythonOracleDaysback()
 {
-    // Raw.anonymize(daysback=35) shifts the measurement and the birthday by 35 days, as --mdo 35 --sbo 35 do
+    // Raw.anonymize(daysback=35) shifts every date by 35 days, as --mdo 35 does
     const mne::JSONObject json = oracle();
     MNE_VERIFY(!json.empty());
     const mne::JSONObject expected = json["daysback"].to_object();
@@ -1335,7 +1150,7 @@ void TestMneAnonymize::testMnePythonOracleDaysback()
     const std::string fileOut = mne::utf8_from_path(dir.file_path("anonymized_raw.fif"));
     MNE_VERIFY(mne::test::copy_file(dataPath("phi_raw.fif"), fileIn));
     std::string log;
-    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--mdo", days, "--sbo", days, "--brute"}, &log) == 0, log);
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--mdo", days}, &log) == 0, log);
     const std::optional<FiffContent> out = readContent(fileOut);
     MNE_VERIFY(out);
 
@@ -1353,49 +1168,47 @@ void TestMneAnonymize::testMnePythonOracleDaysback()
     MNE_COMPARE(measId.size(), std::size_t{5});
     MNE_COMPARE(measId[1], expectedMeasId["machid"].to_array()[0].to_int());
     MNE_COMPARE(measId[3], expectedMeasId["secs"].to_int());
-    // mne_anonymize clears the microseconds of the IDs, MNE-Python keeps them
-    MNE_COMPARE(measId[4], 0);
-    MNE_VERIFY(expectedMeasId["usecs"].to_int() != 0);
+    MNE_COMPARE(measId[4], expectedMeasId["usecs"].to_int());
 
-    // With --brute, as MNE-Python; MNE-Python removes the handedness, which has no "unknown", mne_anonymize writes 0
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{expectedSubject["sex"].to_int()});
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(expectedSubject["weight"].to_double())});
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{static_cast<float>(expectedSubject["height"].to_double())});
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{expected["proj_id"].to_int()});
     MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), expected["proj_name"].to_std_string());
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
+    MNE_VERIFY(out->tag(FIFFB_SUBJECT, FIFF_SUBJ_HAND) == nullptr);
     MNE_VERIFY(!expectedSubject.contains("hand"));
 }
 
 //=============================================================================================================
 
-void TestMneAnonymize::testAllTagsBruteVerbose()
+void TestMneAnonymize::testAllTagsVerbose()
 {
+    // Every tag mne_anonymize knows, by default: what MNE-Python removes and the MNE environment
     mne::TemporaryDirectory dir;
     MNE_VERIFY(dir.is_valid());
     const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
     const std::string fileOut = mne::utf8_from_path(dir.file_path("all_tags_out.fif"));
     MNE_VERIFY(writeAllTagsFile(fileIn));
     std::string log;
-    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--brute", "--verbose", "--mne_environment", "--his", "HIS-NEW"}, &log) == 0,
-                log);
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--verbose", "--his", "HIS-NEW", "--allow_mri"}, &log) == 0, log);
     const std::optional<FiffContent> out = readContent(fileOut);
     MNE_VERIFY(out);
 
     const std::string anon("mne_anonymize");
     MNE_COMPARE(out->text(FIFFB_MEAS, FIFF_COMMENT), std::string("comment outside the measurement info"));
-    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), anon);
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), std::string(FiffAnonymizer::kDescription));
     MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_EXPERIMENTER), anon);
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
     // A subject ID stored as a float cannot be read and is copied as it is
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_ID), std::vector<float>{7.0f});
     MNE_VERIFY(log.contains("Tag 400 has the unexpected data type 4"));
     MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), anon);
-    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), std::string("mne"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), anon);
     MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_LAST_NAME), anon);
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
+    // A birthday MNE-Python cannot read as a date is removed, as MNE-Python leaves it out
+    MNE_VERIFY(out->tag(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY) == nullptr);
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{0});
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
+    MNE_VERIFY(out->tag(FIFFB_SUBJECT, FIFF_SUBJ_HAND) == nullptr);
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{0.0f});
     MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{0.0f});
     MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_COMMENT), anon);
@@ -1407,58 +1220,67 @@ void TestMneAnonymize::testAllTagsBruteVerbose()
     MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), anon);
     MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), anon);
     MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SITE), anon);
+    // The MNE environment is replaced by default (AZ-011)
     MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), anon);
     MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), anon);
-    // MRI data is copied unchanged, with a warning
+    // MRI data is copied unchanged when asked for, with a warning without -v (AZ-012)
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MRI_SLICE, FIFF_MRI_PIXEL_DATA, 4), (std::vector<fiff_int_t>{1, 2, 3, 4}));
-    MNE_VERIFY(log.contains("Warning: The input fif file contains MRI data."));
+    MNE_VERIFY(log.contains("holds MRI data, from which a face can be reconstructed"));
 
     // The verbose log names every change; bytes that are not UTF-8 are shown as U+FFFD, as QString::fromUtf8 does
     MNE_VERIFY(log.contains(std::string("Subject last name changed: D\xC3\xB6\xEF\xBF\xBD"
                                         "e -> mne_anonymize")));
-    MNE_VERIFY(log.contains("Measurement date changed: 04.03.2021 05:06:07.000"));
-    MNE_VERIFY(log.contains("01.01.2000 01:01:00.000"));
-    MNE_VERIFY(log.contains("Subject birthday date changed:  -> 01.01.2000"));
-    MNE_VERIFY(log.contains("Subject sex changed: invalid-code -> unknown"));
-    MNE_VERIFY(log.contains("Subject handedness changed: invalid-code -> unknown"));
+    MNE_VERIFY(log.contains("Date changed: 2021-03-04 05:06:07.123456 UTC -> 2000-01-01 00:00:00.000000 UTC"));
+    MNE_VERIFY(log.contains("Subject birthday removed."));
+    MNE_VERIFY(log.contains("Subject sex changed: 7 -> 0"));
+    MNE_VERIFY(log.contains("Subject handedness removed."));
     MNE_VERIFY(log.contains("Subject weight changed: 61.5 -> 0"));
     MNE_VERIFY(log.contains("Device site changed: Example Hospital -> mne_anonymize"));
-    MNE_VERIFY(log.contains("MNE command line info changed: mne_process_raw --raw jane.fif -> mne_anonymize"));
+    MNE_VERIFY(log.contains("MNE command line changed: mne_process_raw --raw jane.fif -> mne_anonymize"));
     MNE_VERIFY(log.contains("MNE Anonymize finished correctly: all_tags.fif -> all_tags_out.fif"));
 }
 
 //=============================================================================================================
 
-void TestMneAnonymize::testAllTagsDefaultsAndInvalidDates()
+void TestMneAnonymize::testAllTagsKeptAndInvalidOptions()
 {
-    // Without --brute and --mne_environment the subject's sex, handedness, weight and height, the project's ID, name,
-    // aim and comment and the MNE environment are kept; an invalid date writes 0
+    // What is kept is kept only when asked for: MNE-Python's keep_his and the MNE environment
     mne::TemporaryDirectory dir;
     MNE_VERIFY(dir.is_valid());
     const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
     const std::string fileOut = mne::utf8_from_path(dir.file_path("all_tags_out.fif"));
     MNE_VERIFY(writeAllTagsFile(fileIn));
     std::string log;
-    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--md", "31022001", "--sb", "99999999", "--silent"}, &log) == 0, log);
-    const std::optional<FiffContent> out = readContent(fileOut);
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--keep_his", "all", "--keep_mne_environment", "--allow_mri", "--silent"}, &log) == 0, log);
+    std::optional<FiffContent> out = readContent(fileOut);
     MNE_VERIFY(out);
     MNE_VERIFY(!log.contains("MNE Anonymize finished correctly"));
-
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{0, 0}));
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{0});
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{7});
     MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{9});
-    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{61.5f});
-    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{172.0f});
-    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("mne_anonymize"));
-    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_PROJECT, FIFF_PROJ_ID), std::vector<fiff_int_t>{42});
-    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), std::string("Secret project"));
-    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_AIM), std::string("Find Jane"));
-    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_PERSONS), std::string("mne_anonymize"));
-    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), std::string("Pilot"));
-    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), std::string("mne_anonymize"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("HIS-12345"));
+    // Weight, height and the project are always cleared, as MNE-Python clears them
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{0.0f});
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), std::string("mne_anonymize"));
     MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), std::string("/home/jane"));
     MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), std::string("mne_process_raw --raw jane.fif"));
+
+    // A date that names no day, one a FIFF file cannot hold or an offset that is no number writes nothing and exits
+    // with 2 (AZ-013)
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(fileOut)));
+    for (const mne::StringList& wrong : {mne::StringList{"--md", "31022001"}, mne::StringList{"--md", "2000-13-45"}, mne::StringList{"--md", "garbage"},
+                                         mne::StringList{"--md", "01011850"}, mne::StringList{"--mdo", "forty"}, mne::StringList{"--mdo", "60000"},
+                                         mne::StringList{"--keep_his", "weight"}, mne::StringList{"--source_space_subject", "a/b"}}) {
+        mne::StringList args{"--in", fileIn, "--out", fileOut};
+        args.insert(args.end(), wrong.begin(), wrong.end());
+        MNE_COMPARE(runTool(args, &log), 2);
+        MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(fileOut)));
+    }
+    MNE_VERIFY(log.contains("source_space_subject") || log.contains("FreeSurfer subject"));
+
+    // A file with MRI data is written only when asked for (AZ-012)
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut}, &log), 1);
+    MNE_VERIFY(log.contains("--allow_mri"));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(fileOut)));
 }
 
 //=============================================================================================================
@@ -1511,7 +1333,7 @@ void TestMneAnonymize::testCommandLineExitCodes()
 
     MNE_COMPARE(runTool({"--help"}, &log), 0);
     MNE_VERIFY(log.contains("--measurement_date_offset <days>"));
-    MNE_VERIFY(log.contains("Serial number and site of the acquisition device"));
+    MNE_VERIFY(log.contains("mne.io.anonymize_info"));
     MNE_COMPARE(runTool({"--version"}, &log), 0);
     MNE_VERIFY(log.contains("MNE-ANONYMIZE"));
     MNE_COMPARE(runTool({"--no-such-option"}, &log), 1);
@@ -1523,18 +1345,19 @@ void TestMneAnonymize::testCommandLineExitCodes()
     MNE_COMPARE(runTool({"--no-gui"}, &log), 1);
     MNE_VERIFY(log.contains("No valid input file specified."));
 
-    // A date and an offset for the same date exclude each other
-    MNE_COMPARE(runTool({"--in", fileIn, "--md", "01012000", "--mdo", "3"}, &log), 1);
-    MNE_VERIFY(log.contains("You cannot specify the measurement date and the measurement date offset at the same time."));
-    MNE_COMPARE(runTool({"--in", fileIn, "--sb", "01012000", "--sbo", "3"}, &log), 1);
-    MNE_VERIFY(log.contains("You cannot specify the subject's birthday and the subject's birthday offset at the same time."));
+    // A date and an offset exclude each other
+    MNE_COMPARE(runTool({"--in", fileIn, "--md", "01012000", "--mdo", "3"}, &log), 2);
+    MNE_VERIFY(log.contains("Give the measurement date or the measurement date offset, not both."));
+    // Options of 2.x that are gone are refused
+    MNE_COMPARE(runTool({"--in", fileIn, "--brute"}, &log), 1);
+    MNE_COMPARE(runTool({"--in", fileIn, "--sbo", "3"}, &log), 1);
 
     // Paths that are no files
     MNE_COMPARE(runTool({"--in", mne::utf8_from_path(dir.path())}, &log), 1);
     MNE_VERIFY(log.contains("Input file is not a file."));
     MNE_COMPARE(runTool({"--in", fileIn, "--out", mne::utf8_from_path(dir.path())}, &log), 1);
     MNE_VERIFY(log.contains("Output file is infact a folder."));
-    MNE_COMPARE(runTool({"--in", fileIn, "--out", mne::utf8_from_path(dir.file_path("no/such/dir/out.fif"))}, &log), 1);
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", mne::utf8_from_path(dir.file_path("no/such/dir/out.fif")), "--allow_mri"}, &log), 1);
     MNE_VERIFY(log.contains("Problem opening the output file"));
 }
 
@@ -1550,12 +1373,12 @@ void TestMneAnonymize::testDeleteConfirmation()
 
     // Anything but "Y" keeps the input file
     MNE_VERIFY(writeAllTagsFile(fileIn));
-    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after"}, &log, "n\n"), 0);
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after", "--allow_mri"}, &log, "n\n"), 0);
     MNE_VERIFY(log.contains("Are you sure you want to delete the input file? [Y/n]"));
     MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileIn)));
     MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileOut)));
 
-    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after", "--verbose"}, &log, "Y\n"), 0);
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after", "--verbose", "--allow_mri"}, &log, "Y\n"), 0);
     MNE_VERIFY(log.contains("Input file deleted."));
     MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(fileIn)));
     MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileOut)));
@@ -1572,7 +1395,7 @@ void TestMneAnonymize::testInPlaceConfirmation()
     MNE_VERIFY(writeAllTagsFile(fileIn));
     std::string log;
 
-    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn}, &log, "n\n"), 0);
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn, "--allow_mri"}, &log, "n\n"), 0);
     MNE_VERIFY(log.contains("You have requested to save the output file with the same name as the input file."));
     mne::StringList files = fileNames(dir.path());
     MNE_COMPARE(files.size(), 2);
@@ -1584,7 +1407,7 @@ void TestMneAnonymize::testInPlaceConfirmation()
     MNE_VERIFY(std::regex_search(files.front(), std::regex("^mne_anonymize_[a-l]{12}\\.fif$")));
     MNE_VERIFY(std::filesystem::remove(dir.file_path(files.front())));
 
-    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn, "--verbose"}, &log, "Y\n"), 0);
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn, "--verbose", "--allow_mri"}, &log, "Y\n"), 0);
     MNE_VERIFY(log.contains("renamed as: all_tags.fif"));
     MNE_COMPARE(fileNames(dir.path()), mne::StringList{"all_tags.fif"});
     content = readContent(fileIn);
@@ -1601,13 +1424,13 @@ void TestMneAnonymize::testHelpNamesValueKinds()
     const std::string help = controller.helpText();
     MNE_VERIFY(std::regex_search(help, std::regex(R"(--measurement_date <date>\s)")));
     MNE_VERIFY(std::regex_search(help, std::regex(R"(--measurement_date_offset <days>\s)")));
-    MNE_VERIFY(std::regex_search(help, std::regex(R"(--subject_birthday <date>\s)")));
-    MNE_VERIFY(std::regex_search(help, std::regex(R"(--subject_birthday_offset <days>\s)")));
-    MNE_VERIFY(help.contains("number of days to subtract from the subject's birthday"));
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--keep_his <fields>\s)")));
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--source_space_subject <subject>\s)")));
+    MNE_VERIFY(help.contains("Shift every date back by this number of days"));
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMneAnonymize, MNE_TEST(testAnonymizerDefaultsAndRequiredFiles), MNE_TEST(testAnonymizerConfiguration), MNE_TEST(testAnonymizerCopyAndMove), MNE_TEST(testCommandLineConfiguration), MNE_TEST(testCommandLineOffsetsAndInvalidPaths), MNE_TEST(testCompactedAndSingleDashOptions), MNE_TEST(testMeasurementDateOffsetAcrossDst), MNE_TEST(testDefaultOutput), MNE_TEST(testDeleteInputFile), MNE_TEST(testDeleteInputFileFails), MNE_TEST(testInPlace), MNE_TEST(testNonAsciiHisId), MNE_TEST(testHelpNamesValueKinds), MNE_TEST(testDefaultAnonymizationOfTags), MNE_TEST(testMnePythonOracleDefault), MNE_TEST(testMnePythonOracleDaysback), MNE_TEST(testAllTagsBruteVerbose), MNE_TEST(testAllTagsDefaultsAndInvalidDates), MNE_TEST(testUnusualHeaders), MNE_TEST(testCommandLineExitCodes), MNE_TEST(testDeleteConfirmation), MNE_TEST(testInPlaceConfirmation), MNE_TEST(compareBirthdayOffsetOption), MNE_TEST(compareMeasureDateOffsetOption))
+MNE_TEST_MAIN(TestMneAnonymize, MNE_TEST(testAnonymizerDefaultsAndRequiredFiles), MNE_TEST(testAnonymizerConfiguration), MNE_TEST(testAnonymizerCopyAndMove), MNE_TEST(testCommandLineConfiguration), MNE_TEST(testCommandLineOffsetsAndInvalidPaths), MNE_TEST(testCompactedAndSingleDashOptions), MNE_TEST(testMeasurementDateOffsetAcrossDst), MNE_TEST(testDefaultOutput), MNE_TEST(testDeleteInputFile), MNE_TEST(testDeleteInputFileFails), MNE_TEST(testInPlace), MNE_TEST(testNonAsciiHisId), MNE_TEST(testHelpNamesValueKinds), MNE_TEST(testDefaultAnonymizationOfTags), MNE_TEST(testMnePythonOracleDefault), MNE_TEST(testMnePythonOracleDaysback), MNE_TEST(testAllTagsVerbose), MNE_TEST(testAllTagsKeptAndInvalidOptions), MNE_TEST(testUnusualHeaders), MNE_TEST(testCommandLineExitCodes), MNE_TEST(testDeleteConfirmation), MNE_TEST(testInPlaceConfirmation), MNE_TEST(compareMeasureDateOffsetOption))

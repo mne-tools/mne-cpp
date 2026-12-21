@@ -94,6 +94,12 @@ std::string utc_text(std::int64_t secs)
     return std::format("{:%Y-%m-%d %H:%M:%S} UTC", time);
 }
 
+/** @return The date of an ID as utc_text(); "none" for MNE's placeholder of an unknown date (0 s, 2^31 - 1 us). */
+std::string id_time_text(const FIFFId& id)
+{
+    return id.time.secs == 0 && id.time.usecs == 2147483647 ? std::string("none") : utc_text(id.time.secs);
+}
+
 /** @return A Julian day number as an ISO date. */
 std::string julian_text(std::int64_t julian)
 {
@@ -147,6 +153,13 @@ std::string float_text(const FIFFTag& tag)
 std::string date_text(const FIFFTag& tag)
 {
     if (const std::optional<std::int32_t> secs = first_value<std::int32_t>(tag, FIFFT_INT)) {
+        if (*secs == 0 && tag.size() >= 2 * sizeof(std::int32_t)) {
+            std::int32_t usecs = 0;
+            std::memcpy(&usecs, static_cast<const std::byte*>(tag.data()) + sizeof(std::int32_t), sizeof(usecs));
+            if (usecs == 2147483647) {
+                return "none";
+            }
+        }
         return utc_text(*secs);
     }
     if (const std::optional<double> secs = first_value<double>(tag, FIFFT_DOUBLE)) {
@@ -189,8 +202,11 @@ const std::vector<AnonymizeField>& mne::anonymize_field_catalogue()
                                                        field("device.serial", "Device", "Serial number"),
                                                        field("device.site", "Device", "Site"),
                                                        field("device.helium_guid", "Device", "Original file GUID (helium)"),
+                                                       field("file.references", "File", "Other parts (split recording)"),
+                                                       field("source_space.subject", "Source space", "FreeSurfer subject"),
                                                        field("mne.working_dir", "MNE environment", "Working directory"),
-                                                       field("mne.command_line", "MNE environment", "Command line")};
+                                                       field("mne.command_line", "MNE environment", "Command line"),
+                                                       field("mne.parent_files", "MNE environment", "Files the solution was computed from")};
     return catalogue;
 }
 
@@ -214,7 +230,7 @@ MNEANONYMIZE::FiffAnonymizerCallbacks AnonymizeFieldRecorder::callbacks()
     callbacks.mriDataFoundInFile = [this](bool found) {
         m_mri = m_mri || found;
     };
-    callbacks.censoredTag = [this](std::int32_t block, const FIFFTag& before, const FIFFTag& after) {
+    callbacks.censoredTag = [this](std::int32_t block, const FIFFTag& before, const FIFFTag* after) {
         record(block, before, after);
     };
     return callbacks;
@@ -222,8 +238,15 @@ MNEANONYMIZE::FiffAnonymizerCallbacks AnonymizeFieldRecorder::callbacks()
 
 //=============================================================================================================
 
-void AnonymizeFieldRecorder::record(std::int32_t block, const FIFFTag& before, const FIFFTag& after)
+void AnonymizeFieldRecorder::record(std::int32_t block, const FIFFTag& before, const FIFFTag* after)
 {
+    // A tag that is not written shows as removed
+    const auto text = [after](const auto& show) {
+        return after != nullptr ? show(*after) : std::string("removed");
+    };
+    const auto afterText = [&text]() {
+        return text([](const FIFFTag& tag) { return text_of(tag); });
+    };
     switch (before.kind) {
         case FIFF_FILE_ID:
         case FIFF_BLOCK_ID:
@@ -235,98 +258,106 @@ void AnonymizeFieldRecorder::record(std::int32_t block, const FIFFTag& before, c
                 return;
             }
             const FIFFId in = before.to_fiff_id();
-            const FIFFId out = after.to_fiff_id();
-            add("file.mac", in.toMachidString(), out.toMachidString());
-            add("file.id_time", utc_text(in.time.secs), utc_text(out.time.secs));
+            add("file.mac", in.toMachidString(), text([](const FIFFTag& tag) { return tag.to_fiff_id().toMachidString(); }));
+            add("file.id_time", id_time_text(in), text([](const FIFFTag& tag) { return id_time_text(tag.to_fiff_id()); }));
             return;
         }
         case FIFF_MEAS_DATE:
-            add(block == FIFFB_MEAS_INFO ? "measurement.date" : "measurement.other_dates", date_text(before), date_text(after));
+            add(block == FIFFB_MEAS_INFO ? "measurement.date" : "measurement.other_dates", date_text(before), text([](const FIFFTag& tag) { return date_text(tag); }));
             return;
         case FIFF_COMMENT:
-            // Only the description of the measurement is replaced
-            if (block == FIFFB_MEAS_INFO) {
-                add("measurement.description", text_of(before), text_of(after));
-            }
+            add("measurement.description", text_of(before), afterText());
             return;
         case FIFF_EXPERIMENTER:
-            add("measurement.experimenter", text_of(before), text_of(after));
+            add("measurement.experimenter", text_of(before), afterText());
             return;
         case FIFF_UTC_OFFSET:
-            // Not written
-            add("measurement.utc_offset", text_of(before), "removed");
+            add("measurement.utc_offset", text_of(before), afterText());
             return;
         case FIFF_SUBJ_ID:
-            add("subject.id", int_text(before), int_text(after));
+            add("subject.id", int_text(before), text([](const FIFFTag& tag) { return int_text(tag); }));
             return;
         case FIFF_SUBJ_FIRST_NAME:
-            add("subject.first_name", text_of(before), text_of(after));
+            add("subject.first_name", text_of(before), afterText());
             return;
         case FIFF_SUBJ_MIDDLE_NAME:
-            add("subject.middle_name", text_of(before), text_of(after));
+            add("subject.middle_name", text_of(before), afterText());
             return;
         case FIFF_SUBJ_LAST_NAME:
-            add("subject.last_name", text_of(before), text_of(after));
+            add("subject.last_name", text_of(before), afterText());
             return;
         case FIFF_SUBJ_BIRTH_DAY: {
-            const std::optional<std::int32_t> in = first_value<std::int32_t>(before, FIFFT_JULIAN);
-            const std::optional<std::int32_t> out = first_value<std::int32_t>(after, FIFFT_JULIAN);
-            add("subject.birthday", in ? julian_text(*in) : std::string("?"), out ? julian_text(*out) : std::string("?"));
+            const auto julian = [](const FIFFTag& tag) {
+                const std::optional<std::int32_t> day = first_value<std::int32_t>(tag, FIFFT_JULIAN);
+                return day ? julian_text(*day) : std::string("?");
+            };
+            add("subject.birthday", julian(before), text(julian));
             return;
         }
         case FIFF_SUBJ_SEX: {
-            const std::optional<std::int32_t> in = first_value<std::int32_t>(before, FIFFT_INT);
-            const std::optional<std::int32_t> out = first_value<std::int32_t>(after, FIFFT_INT);
-            add("subject.sex", in ? sex_text(*in) : std::string("?"), out ? sex_text(*out) : std::string("?"));
+            const auto sex = [](const FIFFTag& tag) {
+                const std::optional<std::int32_t> code = first_value<std::int32_t>(tag, FIFFT_INT);
+                return code ? sex_text(*code) : std::string("?");
+            };
+            add("subject.sex", sex(before), text(sex));
             return;
         }
         case FIFF_SUBJ_HAND: {
-            const std::optional<std::int32_t> in = first_value<std::int32_t>(before, FIFFT_INT);
-            const std::optional<std::int32_t> out = first_value<std::int32_t>(after, FIFFT_INT);
-            add("subject.hand", in ? hand_text(*in) : std::string("?"), out ? hand_text(*out) : std::string("?"));
+            const auto hand = [](const FIFFTag& tag) {
+                const std::optional<std::int32_t> code = first_value<std::int32_t>(tag, FIFFT_INT);
+                return code ? hand_text(*code) : std::string("?");
+            };
+            add("subject.hand", hand(before), text(hand));
             return;
         }
         case FIFF_SUBJ_WEIGHT:
-            add("subject.weight", float_text(before), float_text(after));
+            add("subject.weight", float_text(before), text([](const FIFFTag& tag) { return float_text(tag); }));
             return;
         case FIFF_SUBJ_HEIGHT:
-            add("subject.height", float_text(before), float_text(after));
+            add("subject.height", float_text(before), text([](const FIFFTag& tag) { return float_text(tag); }));
             return;
         case FIFF_SUBJ_COMMENT:
-            add("subject.comment", text_of(before), text_of(after));
+            add("subject.comment", text_of(before), afterText());
             return;
         case FIFF_SUBJ_HIS_ID:
-            add("subject.his_id", text_of(before), text_of(after));
+            // In a source space it names the FreeSurfer subject, not a hospital ID
+            add(block == FIFFB_MNE_SOURCE_SPACE ? "source_space.subject" : "subject.his_id", text_of(before), afterText());
             return;
         case FIFF_PROJ_ID:
-            add("project.id", int_text(before), int_text(after));
+            add("project.id", int_text(before), text([](const FIFFTag& tag) { return int_text(tag); }));
             return;
         case FIFF_PROJ_NAME:
-            add("project.name", text_of(before), text_of(after));
+            add("project.name", text_of(before), afterText());
             return;
         case FIFF_PROJ_AIM:
-            add("project.aim", text_of(before), text_of(after));
+            add("project.aim", text_of(before), afterText());
             return;
         case FIFF_PROJ_PERSONS:
-            add("project.persons", text_of(before), text_of(after));
+            add("project.persons", text_of(before), afterText());
             return;
         case FIFF_PROJ_COMMENT:
-            add("project.comment", text_of(before), text_of(after));
+            add("project.comment", text_of(before), afterText());
             return;
         case FIFF_DEVICE_SERIAL:
-            add("device.serial", text_of(before), text_of(after));
+            add("device.serial", text_of(before), afterText());
             return;
         case FIFF_DEVICE_SITE:
-            add("device.site", text_of(before), text_of(after));
+            add("device.site", text_of(before), afterText());
             return;
         case kFiffOrigFileGuid:
-            add("device.helium_guid", text_of(before), text_of(after));
+            add("device.helium_guid", text_of(before), afterText());
+            return;
+        case FIFF_REF_FILE_NAME:
+            add("file.references", text_of(before), afterText());
             return;
         case FIFF_MNE_ENV_WORKING_DIR:
-            add("mne.working_dir", text_of(before), text_of(after));
+            add("mne.working_dir", text_of(before), afterText());
             return;
         case FIFF_MNE_ENV_COMMAND_LINE:
-            add("mne.command_line", text_of(before), text_of(after));
+            add("mne.command_line", text_of(before), afterText());
+            return;
+        case FIFF_MNE_FILE_NAME:
+            add("mne.parent_files", text_of(before), afterText());
             return;
         default:
             return;

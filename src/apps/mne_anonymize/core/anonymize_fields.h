@@ -50,10 +50,10 @@ namespace mne
 struct AnonymizeField
 {
     std::string id;     /**< Stable id, e.g. "subject.last_name". */
-    std::string group;  /**< "File", "Measurement", "Subject", "Project", "Device" or "MNE environment". */
+    std::string group;  /**< "File", "Measurement", "Subject", "Project", "Device", "Source space" or "MNE environment". */
     std::string label;  /**< Shown name, e.g. "Last name". */
     std::string before; /**< The value in the file. */
-    std::string after;  /**< The value written. */
+    std::string after;  /**< The value written; "removed" if the tag is not written. */
     int count = 0;      /**< Tags of this field in the file. */
     int changed = 0;    /**< Tags whose value is replaced. */
 
@@ -92,9 +92,9 @@ public:
      *
      * @param[in] block     The type of the block the tag is in; -1 at the top.
      * @param[in] before    The tag as read.
-     * @param[in] after     The tag as written.
+     * @param[in] after     The tag as written; nullptr if it is not written.
      */
-    void record(std::int32_t block, const FIFFTag& before, const FIFFTag& after);
+    void record(std::int32_t block, const FIFFTag& before, const FIFFTag* after);
 
     /** @return The fields found, in the order of anonymize_field_catalogue(). */
     [[nodiscard]] std::vector<AnonymizeField> fields() const;

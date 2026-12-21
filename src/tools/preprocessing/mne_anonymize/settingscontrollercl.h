@@ -219,6 +219,16 @@ private:
      */
     void printIfVerbose(const std::string& str) const;
 
+    //=========================================================================================================
+    /**
+     * Ends the program with exit code 2 after printing what is wrong with the command line.
+     *
+     * @param[in] message   What is wrong.
+     *
+     * @since 3.0.0
+     */
+    [[noreturn]] void failUsage(const std::string& message) const;
+
 protected:
     FiffAnonymizer::SPtr m_pAnonymizer; /**< The FiffAnonymizer as the options configure it, with the input and output files.*/
     mne::AnonymizeOptions m_options;    /**< The options of anonymize.run, from the command line.*/
@@ -243,6 +253,7 @@ private:
     bool m_bInOutFileNamesEqual; /**< Flags user's request to have both input and output files with the same name.*/
     bool m_bInputFileDeleted;    /**< Flags if the input file has been deleted. */
     bool m_bOutFileRenamed;      /**< Flags if the output file has been renamed to match the name the input file had. */
+    bool m_bAllowMri = false;    /**< Write a file with MRI data, from which a face can be reconstructed. */
 };
 
 } // namespace MNEANONYMIZE

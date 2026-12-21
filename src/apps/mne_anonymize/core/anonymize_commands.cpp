@@ -172,16 +172,20 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     entries.push_back(std::move(fields));
 
     CommandEntry options = entry("anonymize.options", "Options", "Options", CommandKind::Command, EffectConfigure,
-                                 "Sets the options given and returns all: what replaces the measurement date, the birthday and the hospital ID, brute mode and "
-                                 "the MNE environment. The previews of the opened files follow.");
+                                 "Sets the options given and returns all: the day the measurement date moves to or the days every date is shifted back, "
+                                 "the hospital ID written, the fields kept (MNE-Python's keep_his), the MNE environment and the FreeSurfer subject of source "
+                                 "spaces. Options that are wrong change nothing. The previews of the opened files follow.");
     options.params = object_schema(AnonymizeOptions::schema());
-    options.result = JSONObject{{"type", "object"}, {"description", "{\"options\": {...}, \"warnings\": [...]}"}};
-    options.examples = {JSONObject{{"shift_measurement_date", true}, {"measurement_date_offset", 35}}, JSONObject{{"brute", true}}};
+    options.result = JSONObject{{"type", "object"}, {"description", "{\"options\": {...}}"}};
+    options.examples = {JSONObject{{"shift_measurement_date", true}, {"measurement_date_offset", 35}}, JSONObject{{"keep_sex", true}, {"keep_hand", true}}};
     options.handler = [s](const JSONObject& params) -> CommandOutcome {
         AnonymizeOptions next = s->options();
         next.apply(params);
+        if (const std::vector<std::string> errors = next.errors(); !errors.empty()) {
+            return std::unexpected(CommandError{"invalid_params", errors.front(), "Give measurement_date as YYYY-MM-DD from 1901-12-14 to 2038-01-19, or shift_measurement_date with measurement_date_offset days."});
+        }
         s->set_options(next);
-        return JSONValue(JSONObject{{"options", s->options().to_json()}, {"warnings", JSONArray::from_string_list(s->options().warnings())}});
+        return JSONValue(JSONObject{{"options", s->options().to_json()}});
     };
     entries.push_back(std::move(options));
 
@@ -216,6 +220,9 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     run.handler = [s](const JSONObject& params) -> CommandOutcome {
         AnonymizeOptions runOptions = s->options();
         runOptions.apply(params);
+        if (const std::vector<std::string> errors = runOptions.errors(); !errors.empty()) {
+            return std::unexpected(CommandError{"invalid_params", errors.front(), "Give measurement_date as YYYY-MM-DD from 1901-12-14 to 2038-01-19, or shift_measurement_date with measurement_date_offset days."});
+        }
         const bool overwrite = params["overwrite"].to_bool(false);
         std::vector<std::pair<std::string, std::string>> jobs;
         if (params.contains("file")) {

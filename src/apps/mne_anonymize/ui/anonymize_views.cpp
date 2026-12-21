@@ -127,6 +127,34 @@ std::tuple<std::string, Color, Color> state_chip(const Theme& t, const Anonymize
     return {std::format("{} field{} change", changed, changed == 1 ? "" : "s"), t.accent_foreground, t.accent_subtle};
 }
 
+/** @return Why a field that identifies stays as it is, by an option or by default; empty for a value already safe. */
+std::string kept_reason(const AnonymizeField& field)
+{
+    // What is written anyway
+    if (field.before == "mne_anonymize" || field.before == "unknown" || (field.id == "subject.his_id" && field.before == "0")) {
+        return {};
+    }
+    if (field.id.starts_with("mne.")) {
+        return "kept (Keep the MNE environment on)";
+    }
+    if (field.id == "subject.his_id") {
+        return "kept (Keep the hospital ID on)";
+    }
+    if (field.id == "subject.sex") {
+        return "kept (Keep the sex on)";
+    }
+    if (field.id == "subject.hand") {
+        return "kept (Keep the handedness on)";
+    }
+    if (field.id == "source_space.subject") {
+        return "kept: the folder of the FreeSurfer subject";
+    }
+    if (field.id == "file.references") {
+        return "kept: the other parts are not written with it";
+    }
+    return {};
+}
+
 Color severity_color(const Theme& t, const std::string& severity)
 {
     if (severity == "error") {
@@ -351,12 +379,12 @@ void AnonymizeFieldsFigure::draw(Canvas& canvas, const TextMetrics& metrics, con
             canvas.set_pen(t.accent_foreground);
             canvas.draw_text(Rect{afterLeft, y, valueWidth - 10.0, rowHeight}, Align::Left | Align::VCenter, afterText);
         } else {
-            draw_icon(canvas, Icon::Check, Rect{beforeLeft + valueWidth + 6.0, y + 11.0, 14.0, 14.0}, t.subtle_text, 1.6);
+            // A value that identifies and is kept by an option is a warning, not a check
+            const std::string kept = kept_reason(field);
+            draw_icon(canvas, kept.empty() ? Icon::Check : Icon::AlertTriangle, Rect{beforeLeft + valueWidth + 6.0, y + 11.0, 14.0, 14.0}, kept.empty() ? t.subtle_text : t.warning, 1.6);
             canvas.set_font(t.font(t.small_font_size));
-            canvas.set_pen(t.subtle_text);
-            const bool brute = field.group == "Subject" || field.group == "Project";
-            canvas.draw_text(Rect{afterLeft, y, valueWidth, rowHeight}, Align::Left | Align::VCenter,
-                             field.id.starts_with("mne.") ? "kept (MNE environment off)" : (brute ? "kept (brute mode off)" : "unchanged"));
+            canvas.set_pen(kept.empty() ? t.subtle_text : t.warning);
+            canvas.draw_text(Rect{afterLeft, y, valueWidth, rowHeight}, Align::Left | Align::VCenter, elide(metrics, t.font(t.small_font_size), kept.empty() ? std::string("unchanged") : kept, valueWidth));
         }
         y += rowHeight;
         canvas.set_pen(Pen{t.separator, 1.0});

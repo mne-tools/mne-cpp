@@ -32,10 +32,10 @@
 #include <array>
 #include <cmath>
 #include <cstring>
-#include <ctime>
 #include <format>
-#include <regex>
+#include <limits>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -44,20 +44,38 @@
 using namespace MNEANONYMIZE;
 
 //=============================================================================================================
-// DEFINE GLOBAL METHODS
+// DEFINE STATICS AND LOCAL METHODS
 //=============================================================================================================
 
 namespace
 {
 
-constexpr std::int64_t kSecsPerDay = 86400;
+constexpr std::int64_t kUsecsPerSec = 1'000'000;
+constexpr std::int64_t kUsecsPerDay = 86'400 * kUsecsPerSec;
 constexpr std::int64_t kJulianDayOfEpoch = 2440588; // Julian day of 1970-01-01
+
+// The placeholder MNE-Python writes for a date it does not know (DATE_NONE): 0 s and 2^31 - 1 us
+constexpr std::int32_t kDateNoneSecs = 0;
+constexpr std::int32_t kDateNoneUsecs = 2147483647;
+
+// The Julian days of 0001-01-01 and 9999-12-31, the dates MNE-Python reads a birthday as
+constexpr std::int64_t kFirstJulianDay = 1721426;
+constexpr std::int64_t kLastJulianDay = 5373484;
 
 // QDate's range is much wider than year_month_day's; dates outside it are not shown, as QDate would show them oddly
 constexpr std::int64_t kMaxShownDays = 11'000'000;
 
 // FIFF_ORIG_FILE_GUID of the helium info block (FIFFB_HELIUM), which mne/fiff does not name
 constexpr mne::fiff_int_t kFiffOrigFileGuid = 158;
+
+// The size of a tag's header: kind, type, size and next
+constexpr std::uint64_t kTagHeaderBytes = 16;
+
+std::int64_t floor_div(std::int64_t value, std::int64_t divisor)
+{
+    const std::int64_t quotient = value / divisor;
+    return (value % divisor != 0 && (value < 0) != (divisor < 0)) ? quotient - 1 : quotient;
+}
 
 // The first value of @p tag if it holds values of the FIFF data type @p type
 template<typename T>
@@ -69,6 +87,18 @@ std::optional<T> firstValue(const mne::FIFFTag& tag, mne::fiff_int_t type)
     T value{};
     std::memcpy(&value, tag.data(), sizeof(T));
     return value;
+}
+
+// The values of @p tag if it holds values of the FIFF data type @p type
+template<typename T>
+std::vector<T> values(const mne::FIFFTag& tag, mne::fiff_int_t type)
+{
+    if (tag.is_matrix() || tag.data_type() != type) {
+        return {};
+    }
+    std::vector<T> found(tag.size() / sizeof(T));
+    std::memcpy(found.data(), tag.data(), found.size() * sizeof(T));
+    return found;
 }
 
 // A tag whose data type does not fit its kind cannot be read; it is copied unchanged
@@ -87,6 +117,7 @@ bool isReportedKind(mne::fiff_int_t kind)
         case FIFF_PARENT_BLOCK_ID:
         case FIFF_REF_FILE_ID:
         case FIFF_REF_BLOCK_ID:
+        case FIFF_REF_FILE_NAME:
         case FIFF_MEAS_DATE:
         case FIFF_COMMENT:
         case FIFF_EXPERIMENTER:
@@ -111,6 +142,7 @@ bool isReportedKind(mne::fiff_int_t kind)
         case kFiffOrigFileGuid:
         case FIFF_MNE_ENV_WORKING_DIR:
         case FIFF_MNE_ENV_COMMAND_LINE:
+        case FIFF_MNE_FILE_NAME:
         case FIFF_UTC_OFFSET:
             return true;
         default:
@@ -126,41 +158,15 @@ void notify(const Function& function, Args&&... args)
     }
 }
 
-std::optional<std::tm> localTm(std::int64_t secs)
+// A date and time in UTC for the messages, e.g. 2000-01-01 00:00:00.000000 UTC; "none" for the placeholder
+std::string formatUtcDateTime(std::int64_t secs, std::int64_t usecs)
 {
-    const auto time = static_cast<std::time_t>(secs);
-    std::tm tm{};
-#ifdef _WIN32
-    // Windows has no local time before 1970: localtime_s() would not fail but call the invalid parameter handler,
-    // which ends the process
-    if (secs < 0 || localtime_s(&tm, &time) != 0) {
-        return std::nullopt;
+    if (secs == kDateNoneSecs && usecs == kDateNoneUsecs) {
+        return "none";
     }
-#else
-    if (localtime_r(&time, &tm) == nullptr) {
-        return std::nullopt;
-    }
-#endif
-    return tm;
-}
-
-// Local date and time like QDateTime::toString("dd.MM.yyyy hh:mm:ss.zzz t")
-std::string formatLocalDateTime(std::int64_t secs)
-{
-    const std::optional<std::tm> tm = localTm(secs);
-    if (!tm) {
-        return {};
-    }
-    std::array<char, 64> zone{};
-    const std::size_t length = std::strftime(zone.data(), zone.size(), "%Z", &*tm);
-    return std::format("{:02}.{:02}.{:04} {:02}:{:02}:{:02}.000 {}",
-                       tm->tm_mday,
-                       tm->tm_mon + 1,
-                       tm->tm_year + 1900,
-                       tm->tm_hour,
-                       tm->tm_min,
-                       tm->tm_sec,
-                       std::string_view(zone.data(), length));
+    const std::int64_t total = secs * kUsecsPerSec + usecs;
+    const std::chrono::sys_time<std::chrono::microseconds> time{std::chrono::microseconds{total}};
+    return std::format("{:%Y-%m-%d %H:%M:%S} UTC", time);
 }
 
 // A date like QDate::toString("dd.MM.yyyy"); empty for a date QDate would hold invalid
@@ -178,33 +184,6 @@ std::string formatJulianDay(std::optional<std::int64_t> julianDay)
                        static_cast<unsigned>(date.day()),
                        static_cast<unsigned>(date.month()),
                        static_cast<int>(date.year()));
-}
-
-// Valid like a QDate, which has no year 0
-bool isValidDate(const std::chrono::year_month_day& date)
-{
-    return date.ok() && date.year() != std::chrono::year{0};
-}
-
-std::optional<std::int64_t> julianDay(const std::chrono::year_month_day& date)
-{
-    if (!isValidDate(date)) {
-        return std::nullopt;
-    }
-    return std::chrono::sys_days{date}.time_since_epoch().count() + kJulianDayOfEpoch;
-}
-
-// A date written DDMMYYYY, like QDate::fromString(text, "ddMMyyyy"); not ok() if it is none
-std::chrono::year_month_day parseDate(const std::string& text)
-{
-    static const std::regex pattern("^(\\d{2})(\\d{2})(\\d{4})$");
-    std::smatch match;
-    if (!std::regex_match(text, match, pattern)) {
-        return std::chrono::year_month_day{std::chrono::year{0}, std::chrono::month{0}, std::chrono::day{0}};
-    }
-    return std::chrono::year_month_day{std::chrono::year{std::stoi(match[3].str())},
-                                       std::chrono::month{static_cast<unsigned>(std::stoi(match[2].str()))},
-                                       std::chrono::day{static_cast<unsigned>(std::stoi(match[1].str()))}};
 }
 
 // UTF-8 with every byte that does not start a valid sequence replaced by U+FFFD, as QString::fromUtf8 decodes it
@@ -255,7 +234,226 @@ std::filesystem::path absolutePath(const std::string& utf8)
     return path.lexically_normal();
 }
 
+// The file name of a reference to another file, which may be written with a folder
+std::string referencedName(std::string_view file)
+{
+    const std::size_t slash = file.find_last_of("/\\");
+    return std::string(slash == std::string_view::npos ? file : file.substr(slash + 1));
+}
+
+// A big-endian 32-bit integer
+std::int32_t bigEndianInt(const std::byte* bytes)
+{
+    std::uint32_t value = 0;
+    for (int k = 0; k < 4; ++k) {
+        value = (value << 8) | static_cast<std::uint32_t>(bytes[k]);
+    }
+    return static_cast<std::int32_t>(value);
+}
+
+// A big-endian 64-bit IEEE double
+double bigEndianDouble(const std::byte* bytes)
+{
+    std::uint64_t value = 0;
+    for (int k = 0; k < 8; ++k) {
+        value = (value << 8) | static_cast<std::uint64_t>(bytes[k]);
+    }
+    double result = 0.0;
+    std::memcpy(&result, &value, sizeof(result));
+    return result;
+}
+
+// A date of the outline, [secs, usecs] as integers or doubles, in microseconds; none for the placeholder
+std::optional<std::int64_t> outlineDate(std::int32_t type, const std::vector<std::byte>& data)
+{
+    std::int64_t secs = 0;
+    std::int64_t usecs = 0;
+    if (type == FIFFT_INT && data.size() >= 4) {
+        secs = bigEndianInt(data.data());
+        usecs = data.size() >= 8 ? bigEndianInt(data.data() + 4) : 0;
+    } else if (type == FIFFT_DOUBLE && data.size() >= 8) {
+        secs = static_cast<std::int64_t>(std::floor(bigEndianDouble(data.data())));
+        usecs = data.size() >= 16 ? std::llround(bigEndianDouble(data.data() + 8)) : 0;
+    } else {
+        return std::nullopt;
+    }
+    if (secs == kDateNoneSecs && usecs == kDateNoneUsecs) {
+        return std::nullopt;
+    }
+    return secs * kUsecsPerSec + usecs;
+}
+
+// The date of an ID struct (version, machid[2], secs, usecs), in microseconds; none for the placeholder
+std::optional<std::int64_t> outlineIdDate(std::int32_t type, const std::vector<std::byte>& data)
+{
+    if (type != FIFFT_ID_STRUCT || data.size() < 20) {
+        return std::nullopt;
+    }
+    const std::int64_t secs = bigEndianInt(data.data() + 12);
+    const std::int64_t usecs = bigEndianInt(data.data() + 16);
+    if (secs == kDateNoneSecs && usecs == kDateNoneUsecs) {
+        return std::nullopt;
+    }
+    return secs * kUsecsPerSec + usecs;
+}
+
+/** The IDs MNE-Python's read_meas_info chooses the measurement ID from, in the order it prefers them. */
+struct OutlineIds
+{
+    std::optional<std::optional<std::int64_t>> measInfoParent; // FIFF_PARENT_BLOCK_ID of the measurement info
+    std::optional<std::optional<std::int64_t>> measInfoId;     // FIFF_BLOCK_ID of the measurement info
+    std::optional<std::optional<std::int64_t>> measId;         // FIFF_BLOCK_ID of the measurement
+    std::optional<std::optional<std::int64_t>> measParent;     // FIFF_PARENT_BLOCK_ID of the measurement
+    std::optional<std::optional<std::int64_t>> fileId;         // FIFF_FILE_ID at the top
+};
+
 } // namespace
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+FiffOutline MNEANONYMIZE::read_fiff_outline(mne::ByteStream& stream)
+{
+    FiffOutline outline;
+    const std::uint64_t size = stream.size();
+    if (!stream.seek(0)) {
+        return outline;
+    }
+    std::vector<std::int32_t> blocks;
+    // The depth of the first measurement and its measurement info while they are read, else 0: their own tags count,
+    // as in MNE-Python
+    std::size_t measDepth = 0;
+    std::size_t measInfoDepth = 0;
+    bool measSeen = false;
+    bool measInfoSeen = false;
+    OutlineIds ids;
+    std::optional<std::optional<std::int64_t>> measDate;
+    FiffReference reference;
+    std::uint64_t position = 0;
+    // Each tag takes at least its header, so a list with more tags than that loops
+    const std::uint64_t maxTags = size / kTagHeaderBytes + 1;
+    for (std::uint64_t count = 0; count <= maxTags; ++count) {
+        if (position >= size) {
+            outline.ok = true;
+            break;
+        }
+        std::array<std::byte, kTagHeaderBytes> header{};
+        if (!stream.seek(position) || stream.read(header.data(), header.size()) != header.size()) {
+            return outline;
+        }
+        const std::int32_t kind = bigEndianInt(header.data());
+        const std::int32_t type = bigEndianInt(header.data() + 4);
+        const std::int32_t tagSize = bigEndianInt(header.data() + 8);
+        const std::int32_t next = bigEndianInt(header.data() + 12);
+        const std::uint64_t dataStart = position + kTagHeaderBytes;
+        if (tagSize < 0 || dataStart + static_cast<std::uint64_t>(tagSize) > size) {
+            return outline;
+        }
+        const std::int32_t block = blocks.empty() ? -1 : blocks.back();
+        const bool inFirstMeas = measDepth > 0 && blocks.size() == measDepth;
+        const bool inFirstMeasInfo = measInfoDepth > 0 && blocks.size() == measInfoDepth;
+        std::vector<std::byte> data;
+        const bool needed = kind == FIFF_BLOCK_START || kind == FIFF_MEAS_DATE || kind == FIFF_FILE_ID || kind == FIFF_BLOCK_ID || kind == FIFF_PARENT_BLOCK_ID || (block == FIFFB_REF && (kind == FIFF_REF_ROLE || kind == FIFF_REF_FILE_NAME || kind == FIFF_REF_FILE_NUM));
+        if (needed && tagSize > 0) {
+            data.resize(static_cast<std::size_t>(tagSize));
+            if (stream.read(data.data(), data.size()) != data.size()) {
+                return outline;
+            }
+        }
+        const auto firstInt = [&]() -> std::optional<std::int32_t> {
+            return type == FIFFT_INT && data.size() >= 4 ? std::optional<std::int32_t>(bigEndianInt(data.data())) : std::nullopt;
+        };
+        switch (kind) {
+            case FIFF_BLOCK_START: {
+                const std::int32_t started = firstInt().value_or(-1);
+                blocks.push_back(started);
+                if (started == FIFFB_MEAS && !std::exchange(measSeen, true)) {
+                    measDepth = blocks.size();
+                }
+                if (started == FIFFB_MEAS_INFO && !std::exchange(measInfoSeen, true)) {
+                    measInfoDepth = blocks.size();
+                }
+                outline.measurement_info = outline.measurement_info || started == FIFFB_MEAS_INFO;
+                if (started == FIFFB_REF) {
+                    reference = FiffReference{};
+                }
+                break;
+            }
+            case FIFF_BLOCK_END:
+                if (!blocks.empty()) {
+                    if (blocks.back() == FIFFB_REF) {
+                        outline.references.push_back(reference);
+                    }
+                    measDepth = blocks.size() == measDepth ? 0 : measDepth;
+                    measInfoDepth = blocks.size() == measInfoDepth ? 0 : measInfoDepth;
+                    blocks.pop_back();
+                }
+                break;
+            case FIFF_FILE_ID:
+                if (blocks.empty() && !ids.fileId) {
+                    ids.fileId = outlineIdDate(type, data);
+                }
+                break;
+            case FIFF_BLOCK_ID:
+                if (block == FIFFB_MEAS_INFO && inFirstMeasInfo) {
+                    ids.measInfoId = outlineIdDate(type, data);
+                } else if (block == FIFFB_MEAS && inFirstMeas) {
+                    ids.measId = outlineIdDate(type, data);
+                }
+                break;
+            case FIFF_PARENT_BLOCK_ID:
+                if (block == FIFFB_MEAS_INFO && inFirstMeasInfo) {
+                    ids.measInfoParent = outlineIdDate(type, data);
+                } else if (block == FIFFB_MEAS && inFirstMeas) {
+                    ids.measParent = outlineIdDate(type, data);
+                }
+                break;
+            case FIFF_MEAS_DATE:
+                if (block == FIFFB_MEAS_INFO && inFirstMeasInfo) {
+                    measDate = outlineDate(type, data);
+                }
+                break;
+            case FIFF_REF_ROLE:
+                reference.role = firstInt().value_or(0);
+                break;
+            case FIFF_REF_FILE_NUM:
+                reference.number = firstInt().value_or(-1);
+                break;
+            case FIFF_REF_FILE_NAME:
+                if (type == FIFFT_STRING) {
+                    const auto* text = reinterpret_cast<const char*>(data.data());
+                    reference.file.assign(text, static_cast<std::size_t>(std::find(text, text + data.size(), '\0') - text));
+                }
+                break;
+            case FIFF_MRI_PIXEL_DATA:
+                outline.mri = true;
+                break;
+            default:
+                break;
+        }
+        if (next == FIFFV_NEXT_NONE) {
+            outline.ok = true;
+            break;
+        }
+        position = next > 0 ? static_cast<std::uint64_t>(next) : dataStart + static_cast<std::uint64_t>(tagSize);
+    }
+    // As MNE-Python's read_meas_info: the measurement date, else the time of the measurement ID
+    if (outline.ok && outline.measurement_info) {
+        if (measDate) {
+            outline.measurement_date = *measDate;
+        } else {
+            for (const auto* id : {&ids.measInfoParent, &ids.measInfoId, &ids.measId, &ids.measParent, &ids.fileId}) {
+                if (*id) {
+                    outline.measurement_date = **id;
+                    break;
+                }
+            }
+        }
+    }
+    stream.seek(0);
+    return outline;
+}
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -266,43 +464,13 @@ FiffAnonymizer::FiffAnonymizer()
 , m_bFileInSet(false)
 , m_bFileOutSet(false)
 , m_bVerboseMode(false)
-, m_bBruteMode(false)
-, m_bMNEEnvironmentMode(false)
 , m_dMaxValidFiffVerion(1.4) // FIFF 1.4 is what MNE-Python writes; the tags are copied alike
 , m_sDefaultString("mne_anonymize")
-, m_sDefaultShortString("mne-cpp")
-, m_dDefaultDate(std::chrono::year{2000} / 1 / 1)
-, m_dMeasurementDate(m_dDefaultDate)
+, m_dMeasurementDate(std::chrono::year{2000} / 1 / 1)
 , m_iMeasurementDateOffset(0)
 , m_bUseMeasurementDateOffset(false)
-, m_sFiffComment(m_sDefaultString)
-, m_sFiffExperimenter(m_sDefaultString)
-, m_iSubjectId(0)
-, m_sSubjectFirstName(m_sDefaultString)
-, m_sSubjectMidName("mne")
-, m_sSubjectLastName(m_sDefaultString)
-, m_dSubjectBirthday(std::chrono::year{2000} / 1 / 1)
-, m_iSubjectBirthdayOffset(0)
-, m_bUseSubjectBirthdayOffset(false)
-, m_sSubjectComment(m_sDefaultString)
-, m_iSubjectSex(0)
-, m_iSubjectHand(0)
-, m_fSubjectWeight(0.0)
-, m_fSubjectHeight(0.0)
-, m_sSubjectHisId(m_sDefaultString)
-, m_iProjectId(0)
-, m_sProjectName(m_sDefaultString)
-, m_sProjectAim(m_sDefaultString)
-, m_sProjectPersons(m_sDefaultString)
-, m_sProjectComment(m_sDefaultString)
-, m_sMNEWorkingDir(m_sDefaultString)
-, m_sMNECommand(m_sDefaultString)
+, m_sSubjectHisId("0")
 {
-    //MAC addresses have 6 bytes. We use 2 more here to complete 2 int32 (2bytes) reads.
-    //check->sometimes MAC address is stored in the 0-5 bytes some other times it
-    //is stored in the 2-7 bytes. To do -> Check why!!!
-    m_BDfltMAC[0] = 0;
-    m_BDfltMAC[1] = 0;
 }
 
 //=============================================================================================================
@@ -315,40 +483,19 @@ FiffAnonymizer::FiffAnonymizer(const FiffAnonymizer& obj)
 , m_bFileInSet(obj.m_bFileInSet)
 , m_bFileOutSet(obj.m_bFileOutSet)
 , m_bVerboseMode(obj.m_bVerboseMode)
-, m_bBruteMode(obj.m_bBruteMode)
-, m_bMNEEnvironmentMode(obj.m_bMNEEnvironmentMode)
+, m_bKeepHisId(obj.m_bKeepHisId)
+, m_bKeepSex(obj.m_bKeepSex)
+, m_bKeepHand(obj.m_bKeepHand)
+, m_bKeepMNEEnvironment(obj.m_bKeepMNEEnvironment)
 , m_dMaxValidFiffVerion(obj.m_dMaxValidFiffVerion)
 , m_sDefaultString(obj.m_sDefaultString)
-, m_sDefaultShortString(obj.m_sDefaultShortString)
-, m_dDefaultDate(obj.m_dDefaultDate)
 , m_dMeasurementDate(obj.m_dMeasurementDate)
 , m_iMeasurementDateOffset(obj.m_iMeasurementDateOffset)
 , m_bUseMeasurementDateOffset(obj.m_bUseMeasurementDateOffset)
-, m_sFiffComment(obj.m_sFiffComment)
-, m_sFiffExperimenter(obj.m_sFiffExperimenter)
-, m_iSubjectId(obj.m_iSubjectId)
-, m_sSubjectFirstName(obj.m_sSubjectFirstName)
-, m_sSubjectMidName(obj.m_sSubjectMidName)
-, m_sSubjectLastName(obj.m_sSubjectLastName)
-, m_dSubjectBirthday(obj.m_dSubjectBirthday)
-, m_iSubjectBirthdayOffset(obj.m_iSubjectBirthdayOffset)
-, m_bUseSubjectBirthdayOffset(obj.m_bUseSubjectBirthdayOffset)
-, m_sSubjectComment(obj.m_sSubjectComment)
-, m_iSubjectSex(obj.m_iSubjectSex)
-, m_iSubjectHand(obj.m_iSubjectHand)
-, m_fSubjectWeight(obj.m_fSubjectWeight)
-, m_fSubjectHeight(obj.m_fSubjectHeight)
 , m_sSubjectHisId(obj.m_sSubjectHisId)
-, m_iProjectId(obj.m_iProjectId)
-, m_sProjectName(obj.m_sProjectName)
-, m_sProjectAim(obj.m_sProjectAim)
-, m_sProjectPersons(obj.m_sProjectPersons)
-, m_sProjectComment(obj.m_sProjectComment)
-, m_sMNEWorkingDir(obj.m_sDefaultString)
-, m_sMNECommand(obj.m_sDefaultString)
+, m_sSourceSpaceSubject(obj.m_sSourceSpaceSubject)
+, m_referencedFileNames(obj.m_referencedFileNames)
 {
-    m_BDfltMAC[0] = obj.m_BDfltMAC[0];
-    m_BDfltMAC[1] = obj.m_BDfltMAC[1];
 }
 
 //=============================================================================================================
@@ -361,40 +508,19 @@ FiffAnonymizer::FiffAnonymizer(FiffAnonymizer&& obj) noexcept
 , m_bFileInSet(obj.m_bFileInSet)
 , m_bFileOutSet(obj.m_bFileOutSet)
 , m_bVerboseMode(obj.m_bVerboseMode)
-, m_bBruteMode(obj.m_bBruteMode)
-, m_bMNEEnvironmentMode(obj.m_bMNEEnvironmentMode)
+, m_bKeepHisId(obj.m_bKeepHisId)
+, m_bKeepSex(obj.m_bKeepSex)
+, m_bKeepHand(obj.m_bKeepHand)
+, m_bKeepMNEEnvironment(obj.m_bKeepMNEEnvironment)
 , m_dMaxValidFiffVerion(obj.m_dMaxValidFiffVerion)
-, m_sDefaultString(obj.m_sDefaultString)
-, m_sDefaultShortString(obj.m_sDefaultShortString)
-, m_dDefaultDate(obj.m_dDefaultDate)
+, m_sDefaultString(std::move(obj.m_sDefaultString))
 , m_dMeasurementDate(obj.m_dMeasurementDate)
 , m_iMeasurementDateOffset(obj.m_iMeasurementDateOffset)
 , m_bUseMeasurementDateOffset(obj.m_bUseMeasurementDateOffset)
-, m_sFiffComment(obj.m_sFiffComment)
-, m_sFiffExperimenter(obj.m_sFiffExperimenter)
-, m_iSubjectId(obj.m_iSubjectId)
-, m_sSubjectFirstName(obj.m_sSubjectFirstName)
-, m_sSubjectMidName(obj.m_sSubjectMidName)
-, m_sSubjectLastName(obj.m_sSubjectLastName)
-, m_dSubjectBirthday(obj.m_dSubjectBirthday)
-, m_iSubjectBirthdayOffset(obj.m_iSubjectBirthdayOffset)
-, m_bUseSubjectBirthdayOffset(obj.m_bUseSubjectBirthdayOffset)
-, m_sSubjectComment(obj.m_sSubjectComment)
-, m_iSubjectSex(obj.m_iSubjectSex)
-, m_iSubjectHand(obj.m_iSubjectHand)
-, m_fSubjectWeight(obj.m_fSubjectWeight)
-, m_fSubjectHeight(obj.m_fSubjectHeight)
-, m_sSubjectHisId(obj.m_sSubjectHisId)
-, m_iProjectId(obj.m_iProjectId)
-, m_sProjectName(obj.m_sProjectName)
-, m_sProjectAim(obj.m_sProjectAim)
-, m_sProjectPersons(obj.m_sProjectPersons)
-, m_sProjectComment(obj.m_sProjectComment)
-, m_sMNEWorkingDir(obj.m_sDefaultString)
-, m_sMNECommand(obj.m_sDefaultString)
+, m_sSubjectHisId(std::move(obj.m_sSubjectHisId))
+, m_sSourceSpaceSubject(std::move(obj.m_sSourceSpaceSubject))
+, m_referencedFileNames(std::move(obj.m_referencedFileNames))
 {
-    m_BDfltMAC[0] = obj.m_BDfltMAC[0];
-    m_BDfltMAC[1] = obj.m_BDfltMAC[1];
 }
 
 //=============================================================================================================
@@ -422,6 +548,7 @@ int FiffAnonymizer::anonymizeFile()
     printIfVerbose("Reading info in the file.");
     m_blockTypeList.clear();
     m_bReadFailed = false;
+    m_bMriFound = false;
     processHeaderTags();
 
     while (!m_bReadFailed && (m_pTag->next != -1) && (!m_pInStream->byte_stream().at_end())) {
@@ -456,23 +583,58 @@ void FiffAnonymizer::setCallbacks(FiffAnonymizerCallbacks callbacks)
 
 //=============================================================================================================
 
-std::int64_t FiffAnonymizer::censorMeasurementDate(std::int64_t inSecs) const
+bool FiffAnonymizer::prepareDates(const FiffOutline& outline)
 {
-    // In UTC, as MNE-Python's anonymize_info: the file written does not depend on the time zone of the computer
+    // As MNE-Python's anonymize_info, in UTC: the file written does not depend on the time zone of the computer
+    m_bHasMeasurementDate = outline.measurement_date.has_value();
+    m_iShiftUsecs = 0;
+    if (!m_bHasMeasurementDate) {
+        if (outline.measurement_info) {
+            printIfVerbose("The file has no measurement date: every date is replaced by the placeholder and the birthday is removed.");
+        }
+        return true;
+    }
     if (m_bUseMeasurementDateOffset) {
-        return inSecs - static_cast<std::int64_t>(m_iMeasurementDateOffset) * kSecsPerDay;
+        m_iShiftUsecs = static_cast<std::int64_t>(m_iMeasurementDateOffset) * kUsecsPerDay;
+    } else if (!m_dMeasurementDate.ok()) {
+        mne::Log::critical("The measurement date to write names no day.");
+        return false;
+    } else {
+        const std::int64_t target = std::chrono::sys_days{m_dMeasurementDate}.time_since_epoch().count() * kUsecsPerDay;
+        m_iShiftUsecs = *outline.measurement_date - target;
     }
-    if (!isValidDate(m_dMeasurementDate)) {
-        return 0;
+    const std::int64_t shiftedSecs = floor_div(*outline.measurement_date - m_iShiftUsecs, kUsecsPerSec);
+    if (shiftedSecs < std::numeric_limits<std::int32_t>::min() || shiftedSecs > std::numeric_limits<std::int32_t>::max()) {
+        mne::Log::critical("The measurement date {} shifted by {} days leaves the dates a FIFF file can hold (1901 to 2038).",
+                           formatUtcDateTime(floor_div(*outline.measurement_date, kUsecsPerSec), *outline.measurement_date - floor_div(*outline.measurement_date, kUsecsPerSec) * kUsecsPerSec),
+                           static_cast<double>(m_iShiftUsecs) / static_cast<double>(kUsecsPerDay));
+        return false;
     }
-    const std::int64_t days = std::chrono::sys_days{m_dMeasurementDate}.time_since_epoch().count();
-    return days * kSecsPerDay + 3600 + 60;
+    return true;
 }
 
 //=============================================================================================================
 
-void FiffAnonymizer::censorTag()
+std::pair<std::int32_t, std::int32_t> FiffAnonymizer::shiftedDate(std::int64_t secs, std::int64_t usecs) const
 {
+    if ((secs == kDateNoneSecs && usecs == kDateNoneUsecs) || !m_bHasMeasurementDate) {
+        return {kDateNoneSecs, kDateNoneUsecs};
+    }
+    const std::int64_t shifted = secs * kUsecsPerSec + usecs - m_iShiftUsecs;
+    const std::int64_t shiftedSecs = floor_div(shifted, kUsecsPerSec);
+    if (shiftedSecs < std::numeric_limits<std::int32_t>::min() || shiftedSecs > std::numeric_limits<std::int32_t>::max()) {
+        // A date that cannot be shifted is not kept
+        mne::Log::warning("The date {} shifted leaves the dates a FIFF file can hold; it is written as unknown.", formatUtcDateTime(secs, usecs));
+        return {kDateNoneSecs, kDateNoneUsecs};
+    }
+    return {static_cast<std::int32_t>(shiftedSecs), static_cast<std::int32_t>(shifted - shiftedSecs * kUsecsPerSec)};
+}
+
+//=============================================================================================================
+
+bool FiffAnonymizer::censorTag()
+{
+    const std::int32_t block = m_blockTypeList.empty() ? -1 : m_blockTypeList.back();
     switch (m_pTag->kind) {
         //all these 'kinds' of tags contain a fileID struct, which contains info related to
         //measurement date
@@ -482,323 +644,210 @@ void FiffAnonymizer::censorTag()
         case FIFF_PARENT_BLOCK_ID:
         case FIFF_REF_FILE_ID:
         case FIFF_REF_BLOCK_ID: {
-            mne::FIFFId inId = m_pTag->to_fiff_id();
-            const std::int64_t inMeasDate = inId.time.secs;
-            notify(m_callbacks.readingIdMeasurementDate, inMeasDate);
-
-            const std::int64_t outMeasDate = censorMeasurementDate(inMeasDate);
-            const bool outMeasDateValid = m_bUseMeasurementDateOffset || isValidDate(m_dMeasurementDate);
-
-            mne::FIFFId outId(inId);
-            outId.machid[0] = m_BDfltMAC[0];
-            outId.machid[1] = m_BDfltMAC[1];
-            outId.time.secs = static_cast<int32_t>(outMeasDate);
-            outId.time.usecs = 0;
-
-            const int fiffIdSize(sizeof(inId) / sizeof(mne::fiff_int_t));
-            mne::fiff_int_t outData[fiffIdSize];
-            outData[0] = outId.version;
-            outData[1] = outId.machid[0];
-            outData[2] = outId.machid[1];
-            outData[3] = outId.time.secs;
-            outData[4] = outId.time.usecs;
-
-            m_pTag->resize(fiffIdSize * sizeof(mne::fiff_int_t));
-            memcpy(m_pTag->data(), reinterpret_cast<char*>(outData), fiffIdSize * sizeof(mne::fiff_int_t));
-            printIfVerbose("MAC address in ID tag changed: " + inId.toMachidString() + " -> " + outId.toMachidString());
-            printIfVerbose("Measurement date in ID tag changed: " + formatLocalDateTime(inMeasDate) + " -> " + (outMeasDateValid ? formatLocalDateTime(outMeasDate) : std::string()));
-            break;
+            if (m_pTag->data_type() != FIFFT_ID_STRUCT || m_pTag->size() < 5 * sizeof(mne::fiff_int_t)) {
+                warnUnexpectedType(*m_pTag);
+                return false;
+            }
+            const mne::FIFFId inId = m_pTag->to_fiff_id();
+            const auto [outSecs, outUsecs] = shiftedDate(inId.time.secs, inId.time.usecs);
+            const std::array<mne::fiff_int_t, 5> outData{inId.version, 0, 0, outSecs, outUsecs};
+            m_pTag->resize(outData.size() * sizeof(mne::fiff_int_t));
+            std::memcpy(m_pTag->data(), outData.data(), outData.size() * sizeof(mne::fiff_int_t));
+            printIfVerbose("ID: MAC address " + inId.toMachidString() + " -> 00:00:00:00:00:00:00:00, date " + formatUtcDateTime(inId.time.secs, inId.time.usecs) + " -> " + formatUtcDateTime(outSecs, outUsecs));
+            return true;
         }
         case FIFF_MEAS_DATE: {
             // [secs, usecs] as integers; MNE-Python writes the orig_time of its annotations as two doubles
-            const std::optional<std::int32_t> intSecs = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
-            const std::optional<double> doubleSecs = firstValue<double>(*m_pTag, FIFFT_DOUBLE);
-            if (!intSecs && !doubleSecs) {
+            std::vector<std::int32_t> ints = values<std::int32_t>(*m_pTag, FIFFT_INT);
+            std::vector<double> doubles = values<double>(*m_pTag, FIFFT_DOUBLE);
+            if (ints.empty() && doubles.empty()) {
                 warnUnexpectedType(*m_pTag);
-                break;
+                return false;
             }
-            const std::int64_t inMeasDate = intSecs ? *intSecs : static_cast<std::int64_t>(std::floor(*doubleSecs));
-            // The date of the measurement, not those of the helium info or the annotations
-            if (!m_blockTypeList.empty() && m_blockTypeList.back() == FIFFB_MEAS_INFO) {
-                notify(m_callbacks.readingFileMeasurementDate, inMeasDate);
-            }
-
-            const std::int64_t outMeasDate = censorMeasurementDate(inMeasDate);
-            const bool outMeasDateValid = m_bUseMeasurementDateOffset || isValidDate(m_dMeasurementDate);
-
-            // A replaced date has no fraction of a second; a shift by whole days keeps it
-            const std::size_t values = m_bUseMeasurementDateOffset ? 1 : 2;
-            if (intSecs) {
-                const std::array<std::int32_t, 2> outData{static_cast<std::int32_t>(outMeasDate), 0};
-                std::memcpy(m_pTag->data(), outData.data(), std::min(values * sizeof(std::int32_t), m_pTag->size()));
+            std::int64_t inSecs = 0;
+            std::int64_t inUsecs = 0;
+            if (!ints.empty()) {
+                inSecs = ints[0];
+                inUsecs = ints.size() > 1 ? ints[1] : 0;
             } else {
-                const std::array<double, 2> outData{static_cast<double>(outMeasDate), 0.0};
-                std::memcpy(m_pTag->data(), outData.data(), std::min(values * sizeof(double), m_pTag->size()));
+                inSecs = static_cast<std::int64_t>(std::floor(doubles[0]));
+                inUsecs = doubles.size() > 1 ? std::llround(doubles[1]) : std::llround((doubles[0] - std::floor(doubles[0])) * static_cast<double>(kUsecsPerSec));
             }
-            printIfVerbose("Measurement date changed: " + formatLocalDateTime(inMeasDate) + " -> " + (outMeasDateValid ? formatLocalDateTime(outMeasDate) : std::string()));
-            break;
-        }
-        case FIFF_COMMENT: {
-            std::string inStr(tagText());
-
-            if (!m_blockTypeList.empty() && m_blockTypeList.back() == FIFFB_MEAS_INFO) {
-                notify(m_callbacks.readingFileComment, inStr);
-                std::string outStr(m_sDefaultString);
-                setTagText(outStr);
-                printIfVerbose("Description of the measurement block changed: " + inStr + " -> " + outStr);
+            const auto [outSecs, outUsecs] = shiftedDate(inSecs, inUsecs);
+            if (!ints.empty()) {
+                ints[0] = outSecs;
+                if (ints.size() > 1) {
+                    ints[1] = outUsecs;
+                }
+                std::memcpy(m_pTag->data(), ints.data(), ints.size() * sizeof(std::int32_t));
+            } else {
+                doubles[0] = static_cast<double>(outSecs) + (doubles.size() > 1 ? 0.0 : static_cast<double>(outUsecs) / static_cast<double>(kUsecsPerSec));
+                if (doubles.size() > 1) {
+                    doubles[1] = static_cast<double>(outUsecs);
+                }
+                std::memcpy(m_pTag->data(), doubles.data(), doubles.size() * sizeof(double));
             }
-            break;
-        }
-        case FIFF_EXPERIMENTER: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingFileExperimenter, inStr);
-
-            std::string outStr(m_sDefaultString);
-            setTagText(outStr);
-            printIfVerbose("Experimenter changed: " + inStr + " -> " + outStr);
-            break;
-        }
-        case FIFF_SUBJ_ID: {
-            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
-            if (!in) {
-                warnUnexpectedType(*m_pTag);
-                break;
-            }
-            int32_t inSubjID(*in);
-            notify(m_callbacks.readingSubjectId, inSubjID);
-            int32_t outSubjID(m_iSubjectId);
-            memcpy(m_pTag->data(), &outSubjID, sizeof(int32_t));
-            printIfVerbose(std::format("Subject ID changed: {} -> {}", inSubjID, outSubjID));
-            break;
-        }
-        case FIFF_SUBJ_FIRST_NAME: {
-            std::string inFirstName(tagText());
-            notify(m_callbacks.readingSubjectFirstName, inFirstName);
-            std::string outFirstName(m_sSubjectFirstName);
-            setTagText(outFirstName);
-            printIfVerbose("Subject first name changed: " + inFirstName + " -> " + outFirstName);
-            break;
-        }
-        case FIFF_SUBJ_MIDDLE_NAME: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingSubjectMiddleName, inStr);
-            std::string outStr(m_sSubjectMidName);
-            setTagText(outStr);
-            printIfVerbose("Subject middle name changed: " + inStr + " -> " + outStr);
-            break;
-        }
-        case FIFF_SUBJ_LAST_NAME: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingSubjectLastName, inStr);
-            std::string outStr(m_sSubjectLastName);
-            setTagText(outStr);
-            printIfVerbose("Subject last name changed: " + inStr + " -> " + outStr);
-            break;
+            printIfVerbose("Date changed: " + formatUtcDateTime(inSecs, inUsecs) + " -> " + formatUtcDateTime(outSecs, outUsecs));
+            return true;
         }
         case FIFF_SUBJ_BIRTH_DAY: {
             const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_JULIAN);
             if (!in) {
                 warnUnexpectedType(*m_pTag);
-                break;
+                return false;
             }
-            const std::int64_t inBirthday = *in;
-            notify(m_callbacks.readingSubjectBirthday, inBirthday);
-            std::optional<std::int64_t> outBirthday;
-
-            if (m_bUseSubjectBirthdayOffset) {
-                outBirthday = inBirthday - m_iSubjectBirthdayOffset;
-            } else {
-                outBirthday = julianDay(m_dSubjectBirthday);
+            // As MNE-Python: shifted by the whole days of the time span, so the age is kept; without a measurement
+            // date, or as a date MNE-Python cannot read, it is removed
+            if (!m_bHasMeasurementDate || *in < kFirstJulianDay || *in > kLastJulianDay) {
+                dropTag("Subject birthday");
+                return true;
             }
-
-            mne::fiff_int_t outData[1];
-            outData[0] = static_cast<int32_t>(outBirthday.value_or(0));
-            memcpy(m_pTag->data(), reinterpret_cast<char*>(outData), sizeof(mne::fiff_int_t));
-            printIfVerbose("Subject birthday date changed: " + formatJulianDay(inBirthday) + " -> " + formatJulianDay(outBirthday));
-            break;
+            const std::int64_t out = *in - floor_div(m_iShiftUsecs, kUsecsPerDay);
+            if (out < kFirstJulianDay || out > kLastJulianDay) {
+                dropTag("Subject birthday");
+                return true;
+            }
+            const auto outBirthday = static_cast<std::int32_t>(out);
+            std::memcpy(m_pTag->data(), &outBirthday, sizeof(outBirthday));
+            printIfVerbose("Subject birthday changed: " + formatJulianDay(*in) + " -> " + formatJulianDay(out));
+            return true;
         }
-        case FIFF_SUBJ_SEX: {
-            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
-            if (!in) {
-                warnUnexpectedType(*m_pTag);
-                break;
+        case FIFF_COMMENT:
+            // The description of the measurement; other comments name e.g. the conditions of evoked responses
+            if (block == FIFFB_MEAS_INFO) {
+                replaceText("Description of the measurement", kDescription);
+                return true;
             }
-            int32_t inSubjectSex(*in);
-            notify(m_callbacks.readingSubjectSex, inSubjectSex);
-            if (m_bBruteMode) {
-                int32_t outSubjSex(m_iSubjectSex);
-                memcpy(m_pTag->data(), &outSubjSex, sizeof(int32_t));
-                printIfVerbose("Subject sex changed: " + subjectSexToString(inSubjectSex) + " -> " + subjectSexToString(outSubjSex));
-            }
-            break;
-        }
-        case FIFF_SUBJ_HAND: {
-            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
-            if (!in) {
-                warnUnexpectedType(*m_pTag);
-                break;
-            }
-            int32_t inSubjectHand(*in);
-            notify(m_callbacks.readingSubjectHand, inSubjectHand);
-            if (m_bBruteMode) {
-                int32_t newSubjHand(m_iSubjectHand);
-                memcpy(m_pTag->data(), &newSubjHand, sizeof(int32_t));
-                printIfVerbose("Subject handedness changed: " + subjectHandToString(inSubjectHand) + " -> " + subjectHandToString(newSubjHand));
-            }
-            break;
-        }
-        case FIFF_SUBJ_WEIGHT: {
-            const std::optional<float> in = firstValue<float>(*m_pTag, FIFFT_FLOAT);
-            if (!in) {
-                warnUnexpectedType(*m_pTag);
-                break;
-            }
-            float inWeight(*in);
-            notify(m_callbacks.readingSubjectWeight, inWeight);
-            if (m_bBruteMode) {
-                float outWeight(m_fSubjectWeight);
-                memcpy(m_pTag->data(), &outWeight, sizeof(float));
-                printIfVerbose("Subject weight changed: " + mne::format_number(static_cast<double>(inWeight), 'g', 6) + " -> " + mne::format_number(static_cast<double>(outWeight), 'g', 6));
-            }
-            break;
-        }
-        case FIFF_SUBJ_HEIGHT: {
-            const std::optional<float> in = firstValue<float>(*m_pTag, FIFFT_FLOAT);
-            if (!in) {
-                warnUnexpectedType(*m_pTag);
-                break;
-            }
-            float inHeight(*in);
-            notify(m_callbacks.readingSubjectHeight, inHeight);
-            if (m_bBruteMode) {
-                float outHeight(m_fSubjectHeight);
-                memcpy(m_pTag->data(), &outHeight, sizeof(float));
-                printIfVerbose("Subject height changed: " + mne::format_number(static_cast<double>(inHeight), 'g', 6) + " -> " + mne::format_number(static_cast<double>(outHeight), 'g', 6));
-            }
-            break;
-        }
-        case FIFF_SUBJ_COMMENT: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingSubjectComment, inStr);
-            std::string outStr(m_sSubjectComment);
-            setTagText(outStr);
-            printIfVerbose("Subject comment changed: " + inStr + " -> " + outStr);
-            break;
-        }
-        case FIFF_SUBJ_HIS_ID: {
-            std::string inSubjectHisId(tagText());
-            notify(m_callbacks.readingSubjectHisId, inSubjectHisId);
-            std::string outSubjectHisId(m_sSubjectHisId);
-            setTagText(outSubjectHisId);
-            printIfVerbose("Subject Hospital-ID(His Id) changed: " + inSubjectHisId + " -> " + outSubjectHisId);
-            break;
-        }
+            return false;
+        case FIFF_EXPERIMENTER:
+            replaceText("Experimenter", m_sDefaultString);
+            return true;
+        case FIFF_SUBJ_ID:
+        case FIFF_SUBJ_SEX:
         case FIFF_PROJ_ID: {
             const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
             if (!in) {
                 warnUnexpectedType(*m_pTag);
-                break;
+                return false;
             }
-            int32_t inProjID(*in);
-            notify(m_callbacks.readingProjectId, inProjID);
-            if (m_bBruteMode) {
-                int32_t newProjID(m_iProjectId);
-                memcpy(m_pTag->data(), &newProjID, sizeof(int32_t));
-                printIfVerbose(std::format("ProjectID changed: {} -> {}", inProjID, newProjID));
+            if (m_pTag->kind == FIFF_SUBJ_SEX && m_bKeepSex) {
+                return true;
             }
-            break;
+            // 0: the subject ID and project ID MNE-Python writes, and unknown sex
+            const std::int32_t out = 0;
+            std::memcpy(m_pTag->data(), &out, sizeof(out));
+            const char* const field = m_pTag->kind == FIFF_SUBJ_ID ? "Subject ID" : (m_pTag->kind == FIFF_SUBJ_SEX ? "Subject sex" : "Project ID");
+            printIfVerbose(std::format("{} changed: {} -> {}", field, *in, out));
+            return true;
         }
-        case FIFF_PROJ_NAME: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingProjectName, inStr);
-            if (m_bBruteMode) {
-                std::string outStr(m_sProjectName);
-                setTagText(outStr);
-                printIfVerbose("Project name changed: " + inStr + " -> " + outStr);
+        case FIFF_SUBJ_HAND:
+            // MNE-Python has no value for an unknown handedness: it leaves it out
+            if (!m_bKeepHand) {
+                dropTag("Subject handedness");
             }
-            break;
-        }
-        case FIFF_PROJ_AIM: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingProjectAim, inStr);
-            if (m_bBruteMode) {
-                std::string outStr(m_sProjectAim);
-                setTagText(outStr);
-                printIfVerbose("Project aim changed: " + inStr + " -> " + outStr);
+            return true;
+        case FIFF_SUBJ_WEIGHT:
+        case FIFF_SUBJ_HEIGHT: {
+            const std::optional<float> in = firstValue<float>(*m_pTag, FIFFT_FLOAT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                return false;
             }
-            break;
+            const float out = 0.0F;
+            std::memcpy(m_pTag->data(), &out, sizeof(out));
+            printIfVerbose(std::string(m_pTag->kind == FIFF_SUBJ_WEIGHT ? "Subject weight" : "Subject height") + " changed: " + mne::format_number(static_cast<double>(*in), 'g', 6) + " -> 0");
+            return true;
         }
-        case FIFF_PROJ_PERSONS: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingProjectPersons, inStr);
-            std::string outStr(m_sProjectPersons);
-            setTagText(outStr);
-            printIfVerbose("Project persons changed: " + inStr + " -> " + outStr);
-            break;
-        }
-        case FIFF_PROJ_COMMENT: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingProjectComment, inStr);
-            if (m_bBruteMode) {
-                std::string outStr(m_sProjectComment);
-                setTagText(outStr);
-                printIfVerbose("Project comment changed: " + inStr + " -> " + outStr);
+        case FIFF_SUBJ_FIRST_NAME:
+            replaceText("Subject first name", m_sDefaultString);
+            return true;
+        case FIFF_SUBJ_MIDDLE_NAME:
+            replaceText("Subject middle name", m_sDefaultString);
+            return true;
+        case FIFF_SUBJ_LAST_NAME:
+            replaceText("Subject last name", m_sDefaultString);
+            return true;
+        case FIFF_SUBJ_COMMENT:
+            replaceText("Subject comment", m_sDefaultString);
+            return true;
+        case FIFF_SUBJ_HIS_ID:
+            // In a source space it names the subject's folder of the FreeSurfer subjects directory
+            if (inBlock(FIFFB_MNE_SOURCE_SPACE)) {
+                if (!m_sSourceSpaceSubject.empty()) {
+                    replaceText("FreeSurfer subject of the source space", m_sSourceSpaceSubject);
+                }
+                return true;
             }
-            break;
-        }
+            if (!m_bKeepHisId) {
+                replaceText("Subject hospital ID", m_sSubjectHisId);
+            }
+            return true;
+        case FIFF_PROJ_NAME:
+            replaceText("Project name", m_sDefaultString);
+            return true;
+        case FIFF_PROJ_AIM:
+            replaceText("Project aim", m_sDefaultString);
+            return true;
+        case FIFF_PROJ_PERSONS:
+            replaceText("Project persons", m_sDefaultString);
+            return true;
+        case FIFF_PROJ_COMMENT:
+            replaceText("Project comment", m_sDefaultString);
+            return true;
         case FIFF_DEVICE_SERIAL:
-        case FIFF_DEVICE_SITE:
-        case kFiffOrigFileGuid: {
             // As MNE-Python's anonymize_info: the device's serial number and site and the helium info's file GUID
-            const std::string inStr(tagText());
-            const std::string outStr(m_sDefaultString);
-            setTagText(outStr);
-            const char* const field = m_pTag->kind == FIFF_DEVICE_SERIAL ? "Device serial number"
-                : m_pTag->kind == FIFF_DEVICE_SITE                       ? "Device site"
-                                                                         : "Original file GUID";
-            printIfVerbose(std::string(field) + " changed: " + inStr + " -> " + outStr);
-            break;
-        }
-        case FIFF_UTC_OFFSET: {
+            replaceText("Device serial number", m_sDefaultString);
+            return true;
+        case FIFF_DEVICE_SITE:
+            replaceText("Device site", m_sDefaultString);
+            return true;
+        case kFiffOrigFileGuid:
+            replaceText("Original file GUID", m_sDefaultString);
+            return true;
+        case FIFF_UTC_OFFSET:
             // As MNE-Python's anonymize_info: the UTC offset tells where the measurement was made; it is not written
-            const std::string inStr(tagText());
-            setTagText(std::string());
-            m_bDropTag = true;
-            printIfVerbose("UTC offset removed: " + inStr);
-            break;
-        }
-        case FIFF_MRI_PIXEL_DATA: {
-            printIfVerbose("  ");
-            printIfVerbose("Warning: The input fif file contains MRI data.");
-            printIfVerbose("Warning: Beware that a subject''s face can be reconstructed from it");
-            printIfVerbose("Warning: This software can not anonymize MRI data, at the moment.");
-            printIfVerbose("  ");
-            notify(m_callbacks.mriDataFoundInFile, true);
-            break;
-        }
-        case FIFF_MNE_ENV_WORKING_DIR: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingMNEWorkingDir, inStr);
-            if (m_bMNEEnvironmentMode || m_bBruteMode) {
-                std::string outStr(m_sMNEWorkingDir);
-                setTagText(outStr);
-                printIfVerbose("MNE working directory info changed: " + inStr + " -> " + outStr);
+            dropTag("UTC offset");
+            return true;
+        case FIFF_REF_FILE_NAME: {
+            // The other parts of a split recording, by the names they are written with
+            const auto found = m_referencedFileNames.find(referencedName(tagText()));
+            if (found != m_referencedFileNames.end()) {
+                replaceText("Referenced file", found->second);
+            } else {
+                mne::Log::warning("The file refers to {}, which is not anonymized with it; the reference is copied unchanged.", tagText());
             }
-            break;
+            return true;
         }
-        case FIFF_MNE_ENV_COMMAND_LINE: {
-            std::string inStr(tagText());
-            notify(m_callbacks.readingMNECommandLine, inStr);
-            if (m_bMNEEnvironmentMode || m_bBruteMode) {
-                std::string outStr(m_sMNECommand);
-                setTagText(outStr);
-                printIfVerbose("MNE command line info changed: " + inStr + " -> " + outStr);
+        case FIFF_MRI_PIXEL_DATA:
+            // Once per file, not per slice
+            if (!std::exchange(m_bMriFound, true)) {
+                mne::Log::warning("The input file contains MRI data, from which a subject's face can be reconstructed; MNE Anonymize does not anonymize it.");
+                notify(m_callbacks.mriDataFoundInFile, true);
             }
-            break;
-        }
-        default: {
-        } //default
-    } //switch
+            return false;
+        case FIFF_MNE_ENV_WORKING_DIR:
+            if (!m_bKeepMNEEnvironment) {
+                replaceText("MNE working directory", m_sDefaultString);
+            }
+            return true;
+        case FIFF_MNE_ENV_COMMAND_LINE:
+            if (!m_bKeepMNEEnvironment) {
+                replaceText("MNE command line", m_sDefaultString);
+            }
+            return true;
+        case FIFF_MNE_FILE_NAME:
+            // The measurement and MRI files a forward or inverse solution was computed from; the MRI volume of a
+            // volume source space belongs to the FreeSurfer subject and stays
+            if ((block == FIFFB_MNE_PARENT_MEAS_FILE || block == FIFFB_MNE_PARENT_MRI_FILE) && !inBlock(FIFFB_MNE_SOURCE_SPACE)) {
+                if (!m_bKeepMNEEnvironment) {
+                    replaceText("File the solution was computed from", m_sDefaultString);
+                }
+                return true;
+            }
+            return false;
+        default:
+            return false;
+    }
 }
 
 //=============================================================================================================
@@ -810,8 +859,33 @@ void FiffAnonymizer::censorAndReportTag()
         return;
     }
     const mne::FIFFTag before = *m_pTag;
-    censorTag();
-    m_callbacks.censoredTag(m_blockTypeList.empty() ? -1 : m_blockTypeList.back(), before, *m_pTag);
+    if (censorTag()) {
+        m_callbacks.censoredTag(m_blockTypeList.empty() ? -1 : m_blockTypeList.back(), before, m_bDropTag ? nullptr : &*m_pTag);
+    }
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::replaceText(const char* field, const std::string& text)
+{
+    const std::string before = tagText();
+    setTagText(text);
+    printIfVerbose(std::string(field) + " changed: " + before + " -> " + text);
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::dropTag(const char* field)
+{
+    m_bDropTag = true;
+    printIfVerbose(std::string(field) + " removed.");
+}
+
+//=============================================================================================================
+
+bool FiffAnonymizer::inBlock(std::int32_t type) const
+{
+    return std::ranges::find(m_blockTypeList, type) != m_blockTypeList.end();
 }
 
 //=============================================================================================================
@@ -886,7 +960,9 @@ void FiffAnonymizer::processHeaderTags()
     } else {
         // output this tag, whatever kind it is, to the oupput file.
         censorAndReportTag();
-        writeTag();
+        if (!m_bDropTag) {
+            writeTag();
+        }
     }
 }
 
@@ -913,7 +989,6 @@ bool FiffAnonymizer::checkValidFiffFormatVersion()
         int inMinorVersion = static_cast<int>(static_cast<uint32_t>(fileId.version) & 0x0000FFFF);
         double inVersion = inMayorVersion + inMinorVersion / 10.0;
         notify(m_callbacks.readingIdFileVersion, inVersion);
-        notify(m_callbacks.readingIdMac, fileId.toMachidString());
 
         if (inVersion > m_dMaxValidFiffVerion) {
             return false;
@@ -977,30 +1052,58 @@ bool FiffAnonymizer::getVerboseMode() const
 
 //=============================================================================================================
 
-void FiffAnonymizer::setMNEEnvironmentMode(bool bFlag)
+void FiffAnonymizer::setKeepMNEEnvironment(bool keep)
 {
-    m_bMNEEnvironmentMode = bFlag;
+    m_bKeepMNEEnvironment = keep;
 }
 
 //=============================================================================================================
 
-bool FiffAnonymizer::getMNEEnvironmentMode() const
+bool FiffAnonymizer::getKeepMNEEnvironment() const
 {
-    return m_bMNEEnvironmentMode;
+    return m_bKeepMNEEnvironment;
 }
 
 //=============================================================================================================
 
-void FiffAnonymizer::setBruteMode(bool bFlag)
+void FiffAnonymizer::setKeepHisId(bool keep)
 {
-    m_bBruteMode = bFlag;
+    m_bKeepHisId = keep;
 }
 
 //=============================================================================================================
 
-bool FiffAnonymizer::getBruteMode() const
+bool FiffAnonymizer::getKeepHisId() const
 {
-    return m_bBruteMode;
+    return m_bKeepHisId;
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::setKeepSex(bool keep)
+{
+    m_bKeepSex = keep;
+}
+
+//=============================================================================================================
+
+bool FiffAnonymizer::getKeepSex() const
+{
+    return m_bKeepSex;
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::setKeepHand(bool keep)
+{
+    m_bKeepHand = keep;
+}
+
+//=============================================================================================================
+
+bool FiffAnonymizer::getKeepHand() const
+{
+    return m_bKeepHand;
 }
 
 //=============================================================================================================
@@ -1008,13 +1111,6 @@ bool FiffAnonymizer::getBruteMode() const
 void FiffAnonymizer::setMeasurementDate(const std::chrono::year_month_day& d)
 {
     m_dMeasurementDate = d;
-}
-
-//=============================================================================================================
-
-void FiffAnonymizer::setMeasurementDate(const std::string& sMeasDay)
-{
-    m_dMeasurementDate = parseDate(sMeasDay);
 }
 
 //=============================================================================================================
@@ -1040,51 +1136,30 @@ void FiffAnonymizer::setUseMeasurementDateOffset(bool b)
 
 //=============================================================================================================
 
-void FiffAnonymizer::setSubjectBirthday(const std::string& sSubjBirthday)
-{
-    m_dSubjectBirthday = parseDate(sSubjBirthday);
-}
-
-//=============================================================================================================
-
-void FiffAnonymizer::setSubjectBirthday(const std::chrono::year_month_day& dSubjBirthday)
-{
-    m_dSubjectBirthday = dSubjBirthday;
-}
-
-//=============================================================================================================
-
-std::chrono::year_month_day FiffAnonymizer::getSubjectBirthday() const
-{
-    return m_dSubjectBirthday;
-}
-
-//=============================================================================================================
-
-void FiffAnonymizer::setSubjectBirthdayOffset(int iSubjBirthdayOffset)
-{
-    m_iSubjectBirthdayOffset = iSubjBirthdayOffset;
-}
-
-//=============================================================================================================
-
-void FiffAnonymizer::setUseSubjectBirthdayOffset(bool b)
-{
-    m_bUseSubjectBirthdayOffset = b;
-}
-
-//=============================================================================================================
-
-int FiffAnonymizer::getSubjectBirthdayOffset() const
-{
-    return m_iSubjectBirthdayOffset;
-}
-
-//=============================================================================================================
-
 void FiffAnonymizer::setSubjectHisId(const std::string& sSubjectHisId)
 {
     m_sSubjectHisId = sSubjectHisId;
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::setSourceSpaceSubject(const std::string& subject)
+{
+    m_sSourceSpaceSubject = subject;
+}
+
+//=============================================================================================================
+
+std::string FiffAnonymizer::getSourceSpaceSubject() const
+{
+    return m_sSourceSpaceSubject;
+}
+
+//=============================================================================================================
+
+void FiffAnonymizer::setReferencedFileNames(std::map<std::string, std::string> names)
+{
+    m_referencedFileNames = std::move(names);
 }
 
 //=============================================================================================================
@@ -1114,12 +1189,25 @@ int FiffAnonymizer::openInOutStreams()
         return 1;
     }
     printIfVerbose("Input file opened correctly: " + fileIn);
+
+    // The date every other date is shifted with comes after the first tags: the outline is read before a tag is written
+    const FiffOutline outline = read_fiff_outline(*in);
+    if (!outline.ok) {
+        mne::Log::critical("The input file is no FIFF file, ends within a tag or its tags form a loop: {}", fileIn);
+        in->close();
+        return 1;
+    }
+    if (!prepareDates(outline)) {
+        in->close();
+        return 1;
+    }
     m_pInStream = std::make_unique<mne::FIFFStream>(std::move(in), fileIn);
 
     const std::string fileOut = m_outBytes ? m_sOutName : getFileNameOut();
     std::unique_ptr<mne::ByteStream> out = m_outBytes ? std::move(m_outBytes) : mne::FileByteStream::open(m_fFileOut, mne::FileByteStream::Mode::Write);
     if (!out) {
         mne::Log::critical("Problem opening the output file: {}", fileOut);
+        m_pInStream->close();
         return 1;
     }
     printIfVerbose("Output file opened correctly: " + fileOut);
@@ -1171,13 +1259,6 @@ bool FiffAnonymizer::getUseMeasurementDayOffset() const
 
 //=============================================================================================================
 
-bool FiffAnonymizer::getUseSubjectBirthdayOffset() const
-{
-    return m_bUseSubjectBirthdayOffset;
-}
-
-//=============================================================================================================
-
 bool FiffAnonymizer::isFileInSet() const
 {
     return m_bFileInSet;
@@ -1204,34 +1285,6 @@ void FiffAnonymizer::setTagText(const std::string& text)
 {
     m_pTag->resize(text.size());
     std::memcpy(m_pTag->data(), text.data(), text.size());
-}
-
-//=============================================================================================================
-
-std::string FiffAnonymizer::subjectSexToString(int sexCode) const
-{
-    static const std::array<std::string_view, 3> subjectSexRefList = {"unknown", "male", "female"};
-
-    if (sexCode > -1 && sexCode < static_cast<int>(subjectSexRefList.size())) {
-        return std::string(subjectSexRefList[static_cast<std::size_t>(sexCode)]);
-    } else {
-        mne::Log::critical("Invalid subject sex code. [0 = unknown, 1 = male, 2 = female]. The code of the subject is: {}", sexCode);
-        return "invalid-code";
-    }
-}
-
-//=============================================================================================================
-
-std::string FiffAnonymizer::subjectHandToString(int handCode) const
-{
-    static const std::array<std::string_view, 4> subjectHandRefList = {"unknown", "right", "left", "ambidextrous"};
-
-    if ((handCode > -1) && (handCode < static_cast<int>(subjectHandRefList.size()))) {
-        return std::string(subjectHandRefList[static_cast<std::size_t>(handCode)]);
-    } else {
-        mne::Log::critical("Invalid subject handedness code. [0 = unknown, 1 = right, 2 = left, 3 = ambidextrous]. The code of the subject is: {}", handCode);
-        return "invalid-code";
-    }
 }
 
 //=============================================================================================================

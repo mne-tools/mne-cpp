@@ -57,15 +57,15 @@ constexpr const char* kLayout = R"({"version": 1, "focus": "fields", "maximised"
    {"split": "vertical", "weights": [0.74, 0.26], "children": [{"tabs": ["fields"], "active": 0}, {"tabs": ["log"], "active": 0}]}]}})";
 
 /** The options in the order and groups the inspector shows them; verbose is for the command line and agents. */
-constexpr std::array<std::pair<const char*, const char*>, 9> kOptions = {{{"shift_measurement_date", "Measurement date"},
-                                                                          {"measurement_date", "Measurement date"},
-                                                                          {"measurement_date_offset", "Measurement date"},
-                                                                          {"shift_subject_birthday", "Subject"},
-                                                                          {"subject_birthday", "Subject"},
-                                                                          {"subject_birthday_offset", "Subject"},
+constexpr std::array<std::pair<const char*, const char*>, 9> kOptions = {{{"shift_measurement_date", "Dates"},
+                                                                          {"measurement_date", "Dates"},
+                                                                          {"measurement_date_offset", "Dates"},
                                                                           {"his_id", "Subject"},
-                                                                          {"brute", "Scope"},
-                                                                          {"mne_environment", "Scope"}}};
+                                                                          {"keep_his_id", "Subject"},
+                                                                          {"keep_sex", "Subject"},
+                                                                          {"keep_hand", "Subject"},
+                                                                          {"keep_mne_environment", "MNE environment"},
+                                                                          {"source_space_subject", "Source space"}}};
 
 /** Days shown on the sliders of the offsets: a century either way. */
 constexpr double kOffsetRange = 36500.0;
@@ -303,6 +303,10 @@ void AnonymizeWindow::run(const std::string& id, const JSONObject& params)
 
 void AnonymizeWindow::write()
 {
+    if (!m_optionErrors.empty()) {
+        m_frame.notify("Nothing written", "Correct the options first: " + m_optionErrors.front(), StatusSeverity::Negative);
+        return;
+    }
     if (m_session.files().empty()) {
         m_frame.trigger("anonymize.open");
         return;
@@ -387,6 +391,10 @@ void AnonymizeWindow::on_change(AnonymizeSession::Change change)
             show_tiles(!m_session.files().empty());
             break;
         case AnonymizeSession::Change::Options:
+            // Options that are right replace what was typed wrong
+            m_optionErrors.clear();
+            read_forms();
+            break;
         case AnonymizeSession::Change::Output:
             read_forms();
             break;
@@ -494,9 +502,22 @@ void AnonymizeWindow::build_forms()
             }
             if (const RegistryCommand* command = m_frame.commands().find("anonymize.options")) {
                 const JSONObject params = CommandModel::arguments_of(*command, {{key, *value}});
-                if (!params.empty()) {
-                    m_application.post([this, params]() { run("anonymize.options", params); });
+                if (params.empty()) {
+                    return;
                 }
+                // An option that is wrong is shown where it is typed and stops writing; the session keeps the last
+                // options that are right
+                AnonymizeOptions next = m_session.options();
+                next.apply(params);
+                m_optionErrors = next.errors();
+                if (!m_optionErrors.empty()) {
+                    m_application.post([this]() {
+                        read_forms();
+                        update_identity();
+                    });
+                    return;
+                }
+                m_application.post([this, params]() { run("anonymize.options", params); });
             }
         });
     }
@@ -545,26 +566,29 @@ void AnonymizeWindow::read_forms()
     const AnonymizeOptions& options = m_session.options();
     const AnonymizeOutput& output = m_session.output();
     m_applying = true;
-    m_optionsForm->set_value("shift_measurement_date", options.shift_measurement_date);
-    m_optionsForm->set_value("measurement_date", options.measurement_date);
-    m_optionsForm->set_value("measurement_date_offset", options.measurement_date_offset);
-    m_optionsForm->set_value("shift_subject_birthday", options.shift_subject_birthday);
-    m_optionsForm->set_value("subject_birthday", options.subject_birthday);
-    m_optionsForm->set_value("subject_birthday_offset", options.subject_birthday_offset);
-    m_optionsForm->set_value("his_id", options.his_id);
-    m_optionsForm->set_value("brute", options.brute);
-    m_optionsForm->set_value("mne_environment", options.mne_environment);
-    // A date is replaced or shifted, not both
-    m_optionsForm->set_enabled("measurement_date", !options.shift_measurement_date, "The date is shifted: switch Shift off to replace it");
-    m_optionsForm->set_enabled("measurement_date_offset", options.shift_measurement_date, "Switch Shift on to shift the date by days");
-    m_optionsForm->set_enabled("subject_birthday", !options.shift_subject_birthday, "The birthday is shifted: switch Shift off to replace it");
-    m_optionsForm->set_enabled("subject_birthday_offset", options.shift_subject_birthday, "Switch Shift on to shift the birthday by days");
+    // While an option typed is wrong, the form shows it as typed
+    if (m_optionErrors.empty()) {
+        m_optionsForm->set_value("shift_measurement_date", options.shift_measurement_date);
+        m_optionsForm->set_value("measurement_date", options.measurement_date);
+        m_optionsForm->set_value("measurement_date_offset", options.measurement_date_offset);
+        m_optionsForm->set_value("his_id", options.his_id);
+        m_optionsForm->set_value("keep_his_id", options.keep_his_id);
+        m_optionsForm->set_value("keep_sex", options.keep_sex);
+        m_optionsForm->set_value("keep_hand", options.keep_hand);
+        m_optionsForm->set_value("keep_mne_environment", options.keep_mne_environment);
+        m_optionsForm->set_value("source_space_subject", options.source_space_subject);
+    }
+    // The measurement date moves to a day or every date is shifted back by days, not both
+    m_optionsForm->set_enabled("measurement_date", !options.shift_measurement_date, "Every date is shifted by days: switch Shift by days off to move the measurement date to a day");
+    m_optionsForm->set_enabled("measurement_date_offset", options.shift_measurement_date, "Switch Shift by days on to shift every date back by days");
+    m_optionsForm->set_enabled("his_id", !options.keep_his_id, "The hospital ID is kept");
     m_outputForm->set_value("mode", AnonymizeOutput::mode_name(output.mode));
     m_outputForm->set_value("suffix", output.suffix);
     m_outputForm->set_value("folder", output.folder);
     m_outputForm->set_enabled("suffix", output.mode != AnonymizeOutput::Mode::Overwrite);
     m_outputForm->set_enabled("folder", output.mode == AnonymizeOutput::Mode::Folder);
     m_writeForm->set_label("write", output.mode == AnonymizeOutput::Mode::Overwrite ? "Replace the files\xE2\x80\xA6" : "Write anonymized files");
+    m_writeForm->set_enabled("write", m_optionErrors.empty(), m_optionErrors.empty() ? std::string() : "Correct the options first: " + m_optionErrors.front());
     m_applying = false;
 }
 
@@ -704,10 +728,13 @@ void AnonymizeWindow::update_inspector()
     options.id = "options";
     options.title = "Options";
     const AnonymizeOptions& current = m_session.options();
-    options.chip = current.brute ? "Brute" : (current == AnonymizeOptions{} ? "Defaults" : "Custom");
-    options.chip_severity = current.warnings().empty() ? StatusSeverity::Neutral : StatusSeverity::Warning;
-    for (const std::string& warning : current.warnings()) {
-        options.rows.push_back(row_of("Check", warning, StatusSeverity::Warning));
+    // Defaults: what MNE-Python's anonymize_info removes, and the MNE environment
+    options.chip = !m_optionErrors.empty() ? "Check" : (current == AnonymizeOptions{} ? "Defaults" : "Custom");
+    options.chip_severity = !m_optionErrors.empty()                                                      ? StatusSeverity::Negative
+        : (current.keep_his_id || current.keep_sex || current.keep_hand || current.keep_mne_environment) ? StatusSeverity::Warning
+                                                                                                         : StatusSeverity::Neutral;
+    for (const std::string& error : m_optionErrors) {
+        options.rows.push_back(row_of("Check", error, StatusSeverity::Negative));
     }
     // Rows of 40 and a heading of 44 per group
     options.client = m_optionsView.get();
@@ -760,12 +787,20 @@ void AnonymizeWindow::show_side_panel(const std::string& id)
         title = "What MNE Anonymize changes";
         for (const AnonymizeField& field : anonymize_field_catalogue()) {
             std::string how = "replaced";
-            if (field.id == "subject.sex" || field.id == "subject.hand" || field.id == "subject.weight" || field.id == "subject.height" || field.id == "project.id" || field.id == "project.name" || field.id == "project.aim" || field.id == "project.comment") {
-                how = "with brute mode";
+            if (field.id == "subject.his_id" || field.id == "subject.sex") {
+                how = "replaced unless kept";
+            } else if (field.id == "subject.hand") {
+                how = "removed unless kept";
+            } else if (field.id == "measurement.utc_offset") {
+                how = "removed";
             } else if (field.id.starts_with("mne.")) {
-                how = "with MNE environment or brute mode";
-            } else if (field.id == "measurement.date" || field.id == "measurement.other_dates" || field.id == "subject.birthday") {
-                how = "replaced or shifted";
+                how = "replaced unless the MNE environment is kept";
+            } else if (field.id == "measurement.date" || field.id == "measurement.other_dates" || field.id == "subject.birthday" || field.id == "file.id_time") {
+                how = "shifted by one time span: the age is kept";
+            } else if (field.id == "source_space.subject") {
+                how = "kept unless a FreeSurfer subject is given";
+            } else if (field.id == "file.references") {
+                how = "renamed to the anonymized parts";
             }
             form->add_info(field.id, field.label, how, field.group);
         }

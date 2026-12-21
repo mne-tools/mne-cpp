@@ -123,7 +123,7 @@ void settle(viz::ApplicationFrame& frame)
     }
 }
 
-/** Writes a small FIFF file with a subject (sex only, kept without brute mode) and an MRI slice. */
+/** Writes a small FIFF file with a subject (sex only, kept with keep_sex) and an MRI slice. */
 bool write_mri_file(const std::filesystem::path& path)
 {
     const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path.u16string());
@@ -287,11 +287,22 @@ int main()
     }
 
     // The options generated from anonymize.options, with undo and redo
-    CHECK(window.options_form().field("brute") != nullptr && window.options_form().field("measurement_date_offset") != nullptr);
+    CHECK(window.options_form().field("keep_sex") != nullptr && window.options_form().field("measurement_date_offset") != nullptr);
+    CHECK(window.options_form().field("source_space_subject") != nullptr && window.options_form().field("keep_mne_environment") != nullptr);
     CHECK(!window.options_form().is_enabled("measurement_date_offset"));
-    window.options_form().set_value("brute", true);
+    window.options_form().set_value("keep_sex", true);
     settle(frame);
-    CHECK(session.options().brute);
+    CHECK(session.options().keep_sex);
+    // A measurement date that names no day stays in the form, stops writing and changes no option (AZ-013)
+    window.options_form().set_value("measurement_date", "2000-13-45");
+    settle(frame);
+    CHECK(session.options().measurement_date == "2000-01-01" && !window.write_form().is_enabled("write"));
+    CHECK(window.write_form().disabled_reason("write").find("2000-13-45") != std::string::npos);
+    window.options_form().set_value("measurement_date", "2010-05-06");
+    settle(frame);
+    CHECK(session.options().measurement_date == "2010-05-06" && window.write_form().is_enabled("write"));
+    window.options_form().set_value("measurement_date", "2000-01-01");
+    settle(frame);
     window.options_form().set_value("shift_measurement_date", true);
     settle(frame);
     window.options_form().set_value("measurement_date_offset", 35);
@@ -356,7 +367,7 @@ int main()
     CHECK(application.run("anonymize.close").has_value());
     CHECK(application.run("app.open", JSONObject{{"file", utf8_from_path(document)}}).has_value());
     settle(frame);
-    CHECK(session.files().size() == 1 && session.options().brute && session.output().mode == AnonymizeOutput::Mode::Overwrite);
+    CHECK(session.files().size() == 1 && session.options().keep_sex && session.output().mode == AnonymizeOutput::Mode::Overwrite);
 
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

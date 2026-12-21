@@ -42,7 +42,7 @@ namespace mne
 /**
  * @param[in] text  A date as YYYY-MM-DD or as mne_anonymize's DDMMYYYY.
  *
- * @return The date; not ok() if @p text is neither or names no day (e.g. 31022001), which FiffAnonymizer writes as 0.
+ * @return The date; not ok() if @p text is neither or names no day (e.g. 31022001).
  *
  * @since 3.0.0
  */
@@ -60,24 +60,27 @@ std::string anonymize_date_text(const std::chrono::year_month_day& date);
 
 //=============================================================================================================
 /**
- * @brief The options of an anonymization, as mne_anonymize has them on its command line: the measurement date and
- * the subject's birthday are replaced (by default by 2000-01-01) or shifted back by a number of days, the subject's
- * ID in the hospital information system is replaced, and brute mode and the MNE environment widen what is replaced.
- * JSON (to_json(), apply()) is what the anonymize.* commands take; configure() sets up a FiffAnonymizer.
+ * @brief The options of an anonymization, as mne_anonymize has them on its command line. By default they are
+ * MNE-Python's mne.io.anonymize_info: every date is shifted by one time span, so that the measurement date becomes
+ * 2000-01-01 00:00:00 UTC (or another day, or every date moves back by a number of days, MNE-Python's daysback) and
+ * the subject's age is kept; the hospital ID becomes "0" and sex, handedness, weight, height and the project are
+ * cleared. keep_his_id, keep_sex and keep_hand are MNE-Python's keep_his. The MNE environment is replaced too unless
+ * it is kept; the FreeSurfer subject of source spaces is kept unless a pseudonym is given. JSON (to_json(), apply())
+ * is what the anonymize.* commands take; configure() sets up a FiffAnonymizer.
  *
  * @since 3.0.0
  */
 struct AnonymizeOptions
 {
-    bool brute = false;                         /**< Also the subject's sex, handedness, weight and height and the project's ID, name, aim and comment. */
-    bool mne_environment = false;               /**< Also the working directory and command line of the MNE tools that wrote the file. */
-    std::string measurement_date{"2000-01-01"}; /**< The measurement date written, YYYY-MM-DD or DDMMYYYY. */
-    bool shift_measurement_date = false;        /**< Shift the measurement date back by measurement_date_offset instead. */
-    int measurement_date_offset = 0;            /**< Days the measurement date is shifted back. */
-    std::string subject_birthday{"2000-01-01"}; /**< The subject's birthday written, YYYY-MM-DD or DDMMYYYY. */
-    bool shift_subject_birthday = false;        /**< Shift the birthday back by subject_birthday_offset instead. */
-    int subject_birthday_offset = 0;            /**< Days the birthday is shifted back. */
-    std::string his_id{"mne_anonymize"};        /**< The subject's ID in the hospital information system written. */
+    std::string measurement_date{"2000-01-01"}; /**< The day the measurement date moves to, at 00:00:00 UTC, YYYY-MM-DD or DDMMYYYY; every other date moves with it. */
+    bool shift_measurement_date = false;        /**< Shift every date back by measurement_date_offset days instead. */
+    int measurement_date_offset = 0;            /**< Days every date is shifted back (MNE-Python's daysback). */
+    std::string his_id{"0"};                    /**< The subject's ID in the hospital information system written. */
+    bool keep_his_id = false;                   /**< Keep the subject's hospital ID. */
+    bool keep_sex = false;                      /**< Keep the subject's sex. */
+    bool keep_hand = false;                     /**< Keep the subject's handedness. */
+    bool keep_mne_environment = false;          /**< Keep the working directory and command line of the MNE tools and the files a solution was computed from. */
+    std::string source_space_subject;           /**< The FreeSurfer subject written into source spaces; empty keeps it. */
     bool verbose = false;                       /**< Log every field changed. */
 
     /** @return The options as JSON, every property of schema(). */
@@ -96,8 +99,8 @@ struct AnonymizeOptions
     /** Sets up @p anonymizer with these options. */
     void configure(MNEANONYMIZE::FiffAnonymizer& anonymizer) const;
 
-    /** @return What is wrong with the options, e.g. a date that names no day and is written as 0. */
-    [[nodiscard]] std::vector<std::string> warnings() const;
+    /** @return What is wrong with the options, e.g. a measurement date that names no day; nothing is written then. */
+    [[nodiscard]] std::vector<std::string> errors() const;
 
     /** @return The JSON Schema of the properties of the options, without defaults, so a partial update is possible. */
     [[nodiscard]] static JSONObject schema();

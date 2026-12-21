@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    The acceptance of T22.1: the window of MNE Anonymize, the command line mne_anonymize and an agent's MCP
  *           session through mne_mcp write byte-identical files, for the test files of test_mne_anonymize and the
- *           sample data with the default options and with brute mode, shifted dates, a hospital ID and the MNE
+ *           sample data with the default options and with kept fields, shifted dates, a hospital ID and the MNE
  *           environment. The window is driven as a user drives it (its generated options and output, its Write
  *           button), the command line as a script runs it, the agent's session as an MCP client calls
  *           mne_app_anonymize_gui, which mne_mcp starts headless.
@@ -102,16 +102,15 @@ std::vector<Case> cases()
 {
     const std::filesystem::path phi = std::filesystem::path(ANONYMIZE_DATA_DIR) / "phi_raw.fif";
     const std::filesystem::path sample = resource_path("data") / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
-    const mne::StringList many{"--brute", "--mdo", "35", "--sbo", "10", "--his", "SUBJ-01", "--mne_environment"};
-    const JSONObject manyOptions{{"brute", true},
-                                 {"shift_measurement_date", true},
+    const mne::StringList many{"--mdo", "35", "--his", "SUBJ-01", "--keep_his", "sex,hand", "--keep_mne_environment"};
+    const JSONObject manyOptions{{"shift_measurement_date", true},
                                  {"measurement_date_offset", 35},
-                                 {"shift_subject_birthday", true},
-                                 {"subject_birthday_offset", 10},
                                  {"his_id", "SUBJ-01"},
-                                 {"mne_environment", true}};
-    const mne::StringList dates{"--md", "05042001", "--sb", "03021980", "--brute"};
-    const JSONObject dateOptions{{"measurement_date", "2001-04-05"}, {"subject_birthday", "1980-02-03"}, {"brute", true}};
+                                 {"keep_sex", true},
+                                 {"keep_hand", true},
+                                 {"keep_mne_environment", true}};
+    const mne::StringList dates{"--md", "05042001", "--keep_his", "his_id"};
+    const JSONObject dateOptions{{"measurement_date", "2001-04-05"}, {"keep_his_id", true}};
     return {Case{"phi_default", phi, {}, {}}, Case{"phi_options", phi, many, manyOptions}, Case{"sample_default", sample, {}, {}}, Case{"sample_dates", sample, dates, dateOptions}};
 }
 

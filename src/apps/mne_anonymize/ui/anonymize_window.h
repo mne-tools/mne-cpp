@@ -180,6 +180,7 @@ private:
     std::vector<std::string> m_recent;
     bool m_tilesShown = false;
     bool m_applying = false;
+    std::vector<std::string> m_optionErrors; // What is wrong with the option typed last; the session keeps its options
 };
 
 } // namespace mne

@@ -33,7 +33,9 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <iostream>
+#include <optional>
 #include <print>
 #include <random>
 #include <string_view>
@@ -60,34 +62,21 @@ const char* const kDescription =
     "\n              Lorenz Esch <lesch@mgh.harvard.edu>"
     "\n"
     "\nMNE_ANONYMIZE removes or modifies Personal Health Information and Personal Identifiable information from a FIFF file."
-    "\n\nIf the information exists in the input file, the following fields will be anonymized in the output file:"
+    "\n\nIf the information exists in the input file, the output file holds what MNE-Python's mne.io.anonymize_info leaves:"
     "\n"
-    "\n - Measurement Date (can be altered by some number of days)"
-    "\n - MAC address of the acquisition computer"
-    "\n - Text description of the acquisition system"
-    "\n - Experimenter"
-    "\n - Subject Id"
-    "\n - Subject First Name"
-    "\n - Subject's Middle Name"
-    "\n - Subject's Last Name"
-    "\n - Subject's Birthday date (can be altered by some number of days)"
-    "\n - Subject's Sex (only with brute option)"
-    "\n - Subject's Handedness (only with brute option)"
-    "\n - Subject's Weight (only with brute option)"
-    "\n - Subject's Height (only with brute option)"
-    "\n - Subject's Text Comment"
-    "\n - Subject's Hospital Id"
-    "\n - Project's Id (only with brute option)"
-    "\n - Project's Name (only with brute option)"
-    "\n - Project's Aim (only with brute option)"
-    "\n - Project's Persons"
-    "\n - Project's Comment (only with brute option)"
-    "\n - MNE Toolbox info: Working Directory"
-    "\n - MNE Toolbox info: Command line used"
-    "\n - Serial number and site of the acquisition device"
-    "\n - Original file GUID of the helium info"
+    "\n - Every date (measurement date, file and block IDs, processing history, helium info, annotations, the subject's"
+    "\n   birthday) is shifted by one time span, so that the measurement date becomes 2000-01-01 00:00:00 UTC (or the"
+    "\n   day of --measurement_date, or every date moves back by --measurement_date_offset days); the age is kept"
+    "\n - MAC addresses of the IDs are cleared, the UTC offset is removed"
+    "\n - Experimenter, description, subject's names, comment and ID are replaced, the hospital ID becomes 0"
+    "\n - Subject's sex becomes unknown and the handedness is removed (unless --keep_his), weight and height 0"
+    "\n - Project ID, name, aim, persons and comment, device serial number and site, helium file GUID are replaced"
+    "\n - The MNE environment (working directory, command line, the files a solution was computed from) is replaced"
+    "\n   unless --keep_mne_environment"
+    "\n - The other parts of a split recording are anonymized with its first part and named after its output"
+    "\n - The FreeSurfer subject of source spaces is kept unless --source_space_subject gives another"
     "\n "
-    "\n - Additionally if there is MRI data present in the file a warning message will appear.\n"
+    "\n - A file with MRI data, from which a face can be reconstructed, is written only with --allow_mri.\n"
     "\nmne_anonymize works on the command line; mne_anonymize_gui is its graphical user interface.\n";
 
 const char* const kGuiHint = "The graphical user interface of mne_anonymize is mne_anonymize_gui.";
@@ -107,21 +96,21 @@ std::vector<mne::CommandLineOption> options()
          {},
          {}},
         {{"f", "avoid_delete_confirmation"}, "Avoid confirming the deletion of the input fiff file. Default: false", {}, {}},
-        {{"b", "brute"},
-         "Anonymize additional subject information like weight, height, sex and handedness, and project data,"
-         " subject's data. See help above. Default: false",
-         {},
+        {{"md", "measurement_date"},
+         "The day the measurement date moves to, at 00:00:00 UTC; every other date moves by the same time span. Format: DDMMYYYY or YYYY-MM-DD, "
+         "from 1901-12-14 to 2038-01-19. Default: 01012000, as MNE-Python",
+         "date",
          {}},
-        {{"md", "measurement_date"}, "Specify the measurement date. Only when anonymizing a single file. Format: DDMMYYYY. Default: 01012000", "date", {}},
-        {{"mdo", "measurement_date_offset"}, "Specify the number of days to subtract from the measurement date. Default: 0", "days", {}},
-        {{"sb", "subject_birthday"}, "Specify the subject birthday date. Format: DDMMYYYY. Default: 01012000", "date", {}},
-        {{"sbo", "subject_birthday_offset"}, "Specify the number of days to subtract from the subject's birthday. Default: 0", "days", {}},
-        {{"his"}, "Specify the subject ID within the Hospital information system. Default: \"mne_anonymize\"", "id#", {}},
-        {{"mne_environment"},
-         "Anonymize information related to the MNE environment. "
-         "If found in the file, Working Directory or command line tags will be anonymized.",
-         {},
+        {{"mdo", "measurement_date_offset"}, "Shift every date back by this number of days instead (MNE-Python's daysback).", "days", {}},
+        {{"his"}, "The subject's ID within the hospital information system written. Default: 0, as MNE-Python", "id#", {}},
+        {{"keep_his"}, "Keep these subject fields, as MNE-Python's keep_his: his_id, sex and hand separated by commas, or all.", "fields", {}},
+        {{"keep_mne_environment"}, "Keep the working directory and command line of the MNE tools that wrote the file and the files a solution was computed from.", {}, {}},
+        {{"source_space_subject"},
+         "The FreeSurfer subject written into the source spaces of forward and inverse solutions; rename the subject's folder alike. "
+         "Default: kept",
+         "subject",
          {}},
+        {{"allow_mri"}, "Write a file that holds MRI data, from which a face can be reconstructed and which MNE Anonymize does not anonymize.", {}, {}},
     };
 }
 
@@ -233,6 +222,14 @@ void SettingsControllerCl::initParser()
 
 //=============================================================================================================
 
+void SettingsControllerCl::failUsage(const std::string& message) const
+{
+    std::println(stderr, "{}: {}", m_sProgramName, message);
+    std::exit(2);
+}
+
+//=============================================================================================================
+
 void SettingsControllerCl::showHelp(int exitCode) const
 {
     std::print("{}", m_parser.help_text(m_sProgramName));
@@ -280,10 +277,6 @@ int SettingsControllerCl::parseInputs(const std::vector<std::string>& arguments)
         m_options.verbose = false;
     }
 
-    if (m_parser.is_set("brute")) {
-        m_options.brute = true;
-    }
-
     if (m_parser.is_set("delete_input_file_after")) {
         m_bDeleteInputFileAfter = true;
     }
@@ -294,28 +287,18 @@ int SettingsControllerCl::parseInputs(const std::vector<std::string>& arguments)
 
     if (m_parser.is_set("measurement_date")) {
         if (m_parser.is_set("measurement_date_offset")) {
-            mne::Log::critical("You cannot specify the measurement date and the measurement date offset at the same time.");
-            showHelp(1);
+            failUsage("Give the measurement date or the measurement date offset, not both.");
         }
         m_options.measurement_date = m_parser.value("measurement_date");
     }
 
     if (m_parser.is_set("measurement_date_offset")) {
-        m_options.shift_measurement_date = true;
-        m_options.measurement_date_offset = mne::to_int(m_parser.value("measurement_date_offset")).value_or(0);
-    }
-
-    if (m_parser.is_set("subject_birthday")) {
-        if (m_parser.is_set("subject_birthday_offset")) {
-            mne::Log::critical("You cannot specify the subject's birthday and the subject's birthday offset at the same time.");
-            showHelp(1);
+        const std::optional<int> days = mne::to_int(m_parser.value("measurement_date_offset"));
+        if (!days) {
+            failUsage(std::format("The measurement date offset '{}' is no number of days.", m_parser.value("measurement_date_offset")));
         }
-        m_options.subject_birthday = m_parser.value("subject_birthday");
-    }
-
-    if (m_parser.is_set("subject_birthday_offset")) {
-        m_options.shift_subject_birthday = true;
-        m_options.subject_birthday_offset = mne::to_int(m_parser.value("subject_birthday_offset")).value_or(0);
+        m_options.shift_measurement_date = true;
+        m_options.measurement_date_offset = *days;
     }
 
     if (m_parser.is_set("his")) {
@@ -323,8 +306,34 @@ int SettingsControllerCl::parseInputs(const std::vector<std::string>& arguments)
         m_options.his_id = m_parser.value("his");
     }
 
-    if (m_parser.is_set("mne_environment")) {
-        m_options.mne_environment = true;
+    if (m_parser.is_set("keep_his")) {
+        for (const std::string& field : mne::split(m_parser.value("keep_his"), ',', true)) {
+            if (field == "all") {
+                m_options.keep_his_id = m_options.keep_sex = m_options.keep_hand = true;
+            } else if (field == "his_id") {
+                m_options.keep_his_id = true;
+            } else if (field == "sex") {
+                m_options.keep_sex = true;
+            } else if (field == "hand") {
+                m_options.keep_hand = true;
+            } else {
+                failUsage(std::format("--keep_his takes his_id, sex, hand or all, not '{}'.", field));
+            }
+        }
+    }
+
+    if (m_parser.is_set("keep_mne_environment")) {
+        m_options.keep_mne_environment = true;
+    }
+
+    if (m_parser.is_set("source_space_subject")) {
+        m_options.source_space_subject = m_parser.value("source_space_subject");
+    }
+
+    m_bAllowMri = m_parser.is_set("allow_mri");
+
+    if (const std::vector<std::string> errors = m_options.errors(); !errors.empty()) {
+        failUsage(errors.front());
     }
 
     m_options.configure(*m_pAnonymizer);
@@ -386,6 +395,19 @@ int SettingsControllerCl::run()
         mne::Log::critical("Output file has not been specified.");
         mne::Log::critical("Error. Program ends now.");
         return 1;
+    }
+
+    // A face can be reconstructed from MRI data, which is not anonymized: written only when asked for
+    if (std::unique_ptr<mne::ByteStream> in = mne::FileByteStream::open(absolutePath(m_fiInFile), mne::FileByteStream::Mode::Read)) {
+        if (read_fiff_outline(*in).mri) {
+            if (!m_bAllowMri) {
+                std::println(stderr, "{}: {} holds MRI data, from which a face can be reconstructed and which MNE Anonymize does not anonymize; "
+                                     "nothing is written. Pass --allow_mri to write it anyway.",
+                             m_sProgramName, fileName(m_fiInFile));
+                return 1;
+            }
+            std::println(stderr, "{}: warning: {} holds MRI data, from which a face can be reconstructed; it is written unchanged.", m_sProgramName, fileName(m_fiInFile));
+        }
     }
 
     // The command the window of MNE Anonymize and agents run, on a session of its own

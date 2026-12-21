@@ -184,9 +184,6 @@ AnonymizeReport mne::anonymize_stream(std::unique_ptr<ByteStream> in, std::uniqu
     report.fiff_version = recorder.fiff_version();
     report.bytes = digest->bytes;
     report.sha256 = digest->sequential ? to_hex(digest->hash.digest()) : std::string();
-    if (report.mri) {
-        report.log.push_back(AnonymizeLogEntry{"warning", "The file holds MRI data, from which a face can be reconstructed; MNE Anonymize does not anonymize it.", name});
-    }
     return report;
 }
 
@@ -448,8 +445,8 @@ void AnonymizeSession::set_options(const AnonymizeOptions& options)
     for (File& item : m_files) {
         preview(item);
     }
-    for (const std::string& warning : m_options.warnings()) {
-        add_log(AnonymizeLogEntry{"warning", warning, {}});
+    for (const std::string& error : m_options.errors()) {
+        add_log(AnonymizeLogEntry{"error", error, {}});
     }
     notify(Change::Options);
 }
@@ -484,6 +481,10 @@ std::string AnonymizeSession::output_of(const std::string& file) const
 
 std::expected<AnonymizeWritten, CommandError> AnonymizeSession::write(const std::string& file, const std::string& output, const AnonymizeOptions& options, bool overwrite)
 {
+    // Nothing is written with options that are wrong, e.g. a measurement date that names no day
+    if (const std::vector<std::string> errors = options.errors(); !errors.empty()) {
+        return std::unexpected(CommandError{"invalid_params", errors.front(), "Correct the options (anonymize.options)."});
+    }
     const std::string input = m_access->canonical(file);
     if (!m_access->size(input)) {
         return std::unexpected(CommandError{"invalid_params", std::format("'{}' is no file", file), "Give the path of a FIFF file (.fif)."});

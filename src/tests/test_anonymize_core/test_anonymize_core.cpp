@@ -124,6 +124,80 @@ private:
     std::vector<std::byte>& m_target;
 };
 
+/** Writes the tags of a small FIFF file, big-endian, each followed by the next. */
+class FiffBytes
+{
+public:
+    FiffBytes& tag(std::int32_t kind, std::int32_t type, const std::vector<std::byte>& payload)
+    {
+        for (const std::int32_t value : {kind, type, static_cast<std::int32_t>(payload.size()), 0}) {
+            put(value);
+        }
+        m_bytes.insert(m_bytes.end(), payload.begin(), payload.end());
+        return *this;
+    }
+
+    FiffBytes& integer(std::int32_t kind, std::int32_t value, std::int32_t type = FIFFT_INT)
+    {
+        return tag(kind, type, ints({value}));
+    }
+
+    FiffBytes& text(std::int32_t kind, const std::string& value)
+    {
+        std::vector<std::byte> payload(value.size());
+        std::ranges::transform(value, payload.begin(), [](char c) { return static_cast<std::byte>(c); });
+        return tag(kind, FIFFT_STRING, payload);
+    }
+
+    FiffBytes& id(std::int32_t kind, std::int32_t secs, std::int32_t usecs)
+    {
+        return tag(kind, FIFFT_ID_STRUCT, ints({0x10003, 0x12345678, 0x0ABCDEF0, secs, usecs}));
+    }
+
+    FiffBytes& start(std::int32_t block)
+    {
+        return integer(FIFF_BLOCK_START, block);
+    }
+
+    FiffBytes& end(std::int32_t block)
+    {
+        return integer(FIFF_BLOCK_END, block);
+    }
+
+    const std::vector<std::byte>& bytes() const
+    {
+        return m_bytes;
+    }
+
+private:
+    static std::vector<std::byte> ints(std::initializer_list<std::int32_t> values)
+    {
+        std::vector<std::byte> payload;
+        for (const std::int32_t value : values) {
+            for (int shift = 24; shift >= 0; shift -= 8) {
+                payload.push_back(static_cast<std::byte>((static_cast<std::uint32_t>(value) >> shift) & 0xFF));
+            }
+        }
+        return payload;
+    }
+
+    void put(std::int32_t value)
+    {
+        const std::vector<std::byte> payload = ints({value});
+        m_bytes.insert(m_bytes.end(), payload.begin(), payload.end());
+    }
+
+    std::vector<std::byte> m_bytes;
+};
+
+/** @return What anonymizing @p bytes with @p options reports, and the bytes written into @p written. */
+AnonymizeReport anonymize_bytes(const std::vector<std::byte>& bytes, const AnonymizeOptions& options, std::vector<std::byte>* written = nullptr)
+{
+    std::vector<std::byte> sink;
+    AnonymizeReport report = anonymize_stream(std::make_unique<MemoryByteStream>(bytes), std::make_unique<StoredStream>(written != nullptr ? *written : sink), options, "synthetic.fif");
+    return report;
+}
+
 /** Files in memory only, as a browser keeps them: what the user picked and what MNE Anonymize wrote. */
 class MemoryFileAccess : public AnonymizeFileAccess
 {
@@ -188,23 +262,37 @@ void test_options()
     CHECK(anonymize_date_text(parse_anonymize_date("garbage")) == "0000-00-00");
 
     AnonymizeOptions options;
-    CHECK(options.warnings().empty());
+    CHECK(options.errors().empty());
     CHECK(!options.apply(JSONObject{{"unknown", 1}}));
-    CHECK(options.apply(JSONObject{{"brute", true}, {"measurement_date", "31022001"}, {"subject_birthday_offset", 12}, {"his_id", "X-1"}}));
-    CHECK(options.brute && options.subject_birthday_offset == 12 && options.his_id == "X-1");
-    CHECK(options.warnings().size() == 1);
+    CHECK(options.apply(JSONObject{{"keep_sex", true}, {"measurement_date", "31022001"}, {"his_id", "X-1"}}));
+    CHECK(options.keep_sex && !options.keep_hand && options.his_id == "X-1");
+    // A day that does not exist, or one a FIFF file cannot hold, is refused (AZ-013)
+    CHECK(options.errors().size() == 1 && options.errors().front().find("31022001") != std::string::npos);
+    options.measurement_date = "1850-01-01";
+    CHECK(options.errors().size() == 1 && options.errors().front().find("1901-12-14") != std::string::npos);
+    options.measurement_date = "2038-01-19";
+    CHECK(options.errors().empty());
+    options.measurement_date = "garbage";
     options.shift_measurement_date = true;
-    CHECK(options.warnings().empty());
+    CHECK(options.errors().empty());
+    options.measurement_date_offset = 60000;
+    CHECK(options.errors().size() == 1);
+    options.measurement_date_offset = 35;
+    options.source_space_subject = "a/b";
+    CHECK(options.errors().size() == 1);
+    options.source_space_subject = "sub-01";
     AnonymizeOptions again;
     again.apply(options.to_json());
     CHECK(again == options);
     CHECK(AnonymizeOptions::schema().size() == options.to_json().size());
 
     MNEANONYMIZE::FiffAnonymizer anonymizer;
+    // MNE-Python's defaults: everything replaced, the hospital ID 0, the measurement date 2000-01-01
+    CHECK(!anonymizer.getKeepHisId() && !anonymizer.getKeepSex() && !anonymizer.getKeepHand() && !anonymizer.getKeepMNEEnvironment());
+    CHECK(anonymizer.getSubjectHisID() == "0" && anonymizer.getMeasurementDate() == (year{2000} / month{1} / day{1}) && anonymizer.getSourceSpaceSubject().empty());
     options.configure(anonymizer);
-    CHECK(anonymizer.getBruteMode() && anonymizer.getUseMeasurementDayOffset() && !anonymizer.getUseSubjectBirthdayOffset());
-    CHECK(anonymizer.getSubjectBirthdayOffset() == 12 && anonymizer.getSubjectHisID() == "X-1");
-    CHECK(anonymizer.getSubjectBirthday() == (year{2000} / month{1} / day{1}));
+    CHECK(anonymizer.getKeepSex() && !anonymizer.getKeepHand() && anonymizer.getUseMeasurementDayOffset() && anonymizer.getMeasurementDayOffset() == 35);
+    CHECK(anonymizer.getSubjectHisID() == "X-1" && anonymizer.getSourceSpaceSubject() == "sub-01");
 
     AnonymizeOutput output;
     CHECK(output.apply(JSONObject{{"mode", "folder"}}).error().find("folder") != std::string::npos);
@@ -228,26 +316,33 @@ void test_fields()
     CHECK(report.fiff_version == 1.4 && !report.mri);
     CHECK(std::ranges::none_of(report.log, [](const AnonymizeLogEntry& entry) { return entry.severity != "info"; }));
     const std::vector<AnonymizeField>& fields = report.fields;
-    CHECK(field_is(fields, "measurement.date", "2021-03-04 05:06:07 UTC", "2000-01-01 01:01:00 UTC"));
+    // MNE-Python's anonymize_info (anonymize_oracle.json "default"): the measurement date at 2000-01-01 00:00:00 UTC,
+    // whatever the time zone (AZ-001), every other date shifted by the same span (AZ-009)
+    CHECK(field_is(fields, "measurement.date", "2021-03-04 05:06:07 UTC", "2000-01-01 00:00:00 UTC"));
+    CHECK(field_is(fields, "measurement.other_dates", "2021-03-04 04:00:00 UTC", "1999-12-31 22:53:52 UTC"));
     CHECK(field_is(fields, "measurement.experimenter", "Dr. Alice Example", "mne_anonymize"));
-    CHECK(field_is(fields, "measurement.description", "Session of Jane Q. Doe", "mne_anonymize"));
+    CHECK(field_is(fields, "measurement.description", "Session of Jane Q. Doe", "Anonymized using a time shift to preserve age at acquisition"));
+    CHECK(field_is(fields, "measurement.utc_offset", "+01:00", "removed"));
     CHECK(field_is(fields, "subject.first_name", "Jane", "mne_anonymize"));
-    CHECK(field_is(fields, "subject.middle_name", "Quinn", "mne"));
+    CHECK(field_is(fields, "subject.middle_name", "Quinn", "mne_anonymize"));
     CHECK(field_is(fields, "subject.last_name", "Doe", "mne_anonymize"));
-    CHECK(field_is(fields, "subject.his_id", "HIS-12345", "mne_anonymize"));
+    CHECK(field_is(fields, "subject.his_id", "HIS-12345", "0"));
     CHECK(field_is(fields, "subject.id", "7", "0"));
-    // Julian day 2446224 is 7 June 1985
-    CHECK(field_is(fields, "subject.birthday", "1985-06-07", "2000-01-01"));
-    // Without brute mode the subject's sex, handedness, weight and height and the project's name stay
-    CHECK(field_is(fields, "subject.sex", "female", "female"));
-    CHECK(field_is(fields, "subject.hand", "left", "left"));
-    CHECK(field_is(fields, "subject.weight", "61.5", "61.5"));
-    CHECK(field_is(fields, "subject.height", "172", "172"));
-    CHECK(field_is(fields, "project.id", "42", "42"));
-    CHECK(field_is(fields, "project.name", "Secret project", "Secret project"));
+    // Julian day 2446224 is 7 June 1985; shifted by the 7733 whole days of the span, so the age stays 35.7 years
+    CHECK(field_is(fields, "subject.birthday", "1985-06-07", "1964-04-05"));
+    // Cleared by default, as MNE-Python (AZ-003): the handedness is removed, there is no value for unknown
+    CHECK(field_is(fields, "subject.sex", "female", "unknown"));
+    CHECK(field_is(fields, "subject.hand", "left", "removed"));
+    CHECK(field_is(fields, "subject.weight", "61.5", "0"));
+    CHECK(field_is(fields, "subject.height", "172", "0"));
+    CHECK(field_is(fields, "project.id", "42", "0"));
+    CHECK(field_is(fields, "project.name", "Secret project", "mne_anonymize"));
     CHECK(field_is(fields, "device.serial", "SN-0815", "mne_anonymize"));
     CHECK(field_is(fields, "device.site", "Example Hospital", "mne_anonymize"));
     CHECK(field_is(fields, "device.helium_guid", "0123-abcd", "mne_anonymize"));
+    // MNE-Python's placeholder of the file ID stays a placeholder (AZ-016)
+    const AnonymizeField* idTime = field_of(fields, "file.id_time");
+    CHECK(idTime != nullptr && idTime->changed < idTime->count && idTime->after == "1999-12-31 23:00:00 UTC");
     const AnonymizeField* mac = field_of(fields, "file.mac");
     CHECK(mac != nullptr && mac->count >= 2 && mac->changed >= 1);
     std::printf("phi_raw.fif: %d of %zu fields change\n", report.changed(), fields.size());
@@ -258,25 +353,37 @@ void test_fields()
     CHECK(fields.front().id == "file.mac");
     CHECK(fields.size() == report.to_json()["fields"].to_array().size());
 
-    // Brute mode, shifted dates and a hospital ID
-    options.brute = true;
+    // MNE-Python's daysback and keep_his
     options.shift_measurement_date = true;
     options.measurement_date_offset = 35;
-    options.shift_subject_birthday = true;
-    options.subject_birthday_offset = 10;
-    options.his_id = "SUBJ-01";
+    options.keep_his_id = true;
+    options.keep_sex = true;
+    options.keep_hand = true;
     report = anonymize_stream(FileByteStream::open(phi_file(), FileByteStream::Mode::Read), nullptr, options, "phi_raw.fif");
     CHECK(report.ok);
     CHECK(field_is(report.fields, "measurement.date", "2021-03-04 05:06:07 UTC", "2021-01-28 05:06:07 UTC"));
-    CHECK(field_is(report.fields, "subject.birthday", "1985-06-07", "1985-05-28"));
-    CHECK(field_is(report.fields, "subject.his_id", "HIS-12345", "SUBJ-01"));
-    CHECK(field_is(report.fields, "subject.sex", "female", "unknown"));
-    CHECK(field_is(report.fields, "subject.hand", "left", "unknown"));
+    // anonymize_oracle.json "daysback": Julian day 2446189
+    CHECK(field_is(report.fields, "subject.birthday", "1985-06-07", "1985-05-03"));
+    CHECK(field_is(report.fields, "subject.his_id", "HIS-12345", "HIS-12345"));
+    CHECK(field_is(report.fields, "subject.sex", "female", "female"));
+    CHECK(field_is(report.fields, "subject.hand", "left", "left"));
     CHECK(field_is(report.fields, "subject.weight", "61.5", "0"));
-    CHECK(field_is(report.fields, "project.id", "42", "0"));
-    CHECK(field_is(report.fields, "project.name", "Secret project", "mne_anonymize"));
     // The helium info's date moves with the measurement
     CHECK(field_is(report.fields, "measurement.other_dates", "2021-03-04 04:00:00 UTC", "2021-01-28 04:00:00 UTC"));
+    // Another day: every date moves with the measurement date
+    options = AnonymizeOptions{};
+    options.measurement_date = "2010-05-06";
+    options.his_id = "SUBJ-01";
+    report = anonymize_stream(FileByteStream::open(phi_file(), FileByteStream::Mode::Read), nullptr, options, "phi_raw.fif");
+    CHECK(field_is(report.fields, "measurement.date", "2021-03-04 05:06:07 UTC", "2010-05-06 00:00:00 UTC"));
+    CHECK(field_is(report.fields, "measurement.other_dates", "2021-03-04 04:00:00 UTC", "2010-05-05 22:53:52 UTC"));
+    CHECK(field_is(report.fields, "subject.his_id", "HIS-12345", "SUBJ-01"));
+    // A shift that leaves the dates of FIFF writes nothing
+    options = AnonymizeOptions{};
+    options.shift_measurement_date = true;
+    options.measurement_date_offset = -7000;
+    report = anonymize_stream(FileByteStream::open(phi_file(), FileByteStream::Mode::Read), nullptr, options, "phi_raw.fif");
+    CHECK(!report.ok && report.bytes == 0);
 
     // A file that is no FIFF file is refused, not crashed on
     const std::string text = "this is no FIFF file";
@@ -290,11 +397,80 @@ void test_fields()
     CHECK(!report.ok);
 }
 
+void test_synthetic_files()
+{
+    // A measurement without a date, with a birthday: as MNE-Python, every date becomes the placeholder and the
+    // birthday is removed, as no age can be kept (anonymize_info with meas_date None)
+    FiffBytes undated;
+    undated.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    undated.start(FIFFB_MEAS).id(FIFF_BLOCK_ID, 0, 2147483647).start(FIFFB_MEAS_INFO).start(FIFFB_SUBJECT);
+    undated.integer(FIFF_SUBJ_BIRTH_DAY, 2446224, FIFFT_JULIAN).integer(FIFF_SUBJ_HAND, 2).text(FIFF_SUBJ_HIS_ID, "HIS-1");
+    undated.end(FIFFB_SUBJECT).integer(FIFF_UTC_OFFSET, 0).end(FIFFB_MEAS_INFO).end(FIFFB_MEAS);
+    AnonymizeReport report = anonymize_bytes(undated.bytes(), AnonymizeOptions{});
+    CHECK(report.ok);
+    CHECK(field_is(report.fields, "subject.birthday", "1985-06-07", "removed"));
+    CHECK(field_is(report.fields, "subject.hand", "left", "removed"));
+    CHECK(field_is(report.fields, "subject.his_id", "HIS-1", "0"));
+    CHECK(field_is(report.fields, "file.id_time", "none", "none"));
+
+    // A source space as in a forward solution: the FreeSurfer subject stays unless a pseudonym is given (AZ-004),
+    // the MNE environment and the files the solution was computed from are replaced (AZ-011); the MRI volume of the
+    // source space belongs to the subject's anatomy and stays
+    FiffBytes solution;
+    solution.id(FIFF_FILE_ID, 1100000000, 5).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    solution.start(FIFFB_MNE).start(FIFFB_MNE_ENV).text(FIFF_MNE_ENV_WORKING_DIR, "/home/jdoe/study").text(FIFF_MNE_ENV_COMMAND_LINE, "mne_forward_solution --meas jdoe_raw.fif");
+    solution.end(FIFFB_MNE_ENV).start(FIFFB_MNE_PARENT_MEAS_FILE).text(FIFF_MNE_FILE_NAME, "/home/jdoe/jdoe_raw.fif").end(FIFFB_MNE_PARENT_MEAS_FILE);
+    solution.start(FIFFB_MNE_SOURCE_SPACE).text(FIFF_SUBJ_HIS_ID, "sample").start(FIFFB_MNE_PARENT_MRI_FILE).text(FIFF_MNE_FILE_NAME, "/subjects/sample/mri/T1.mgz");
+    solution.end(FIFFB_MNE_PARENT_MRI_FILE).end(FIFFB_MNE_SOURCE_SPACE).end(FIFFB_MNE);
+    std::vector<std::byte> written;
+    report = anonymize_bytes(solution.bytes(), AnonymizeOptions{}, &written);
+    CHECK(report.ok);
+    CHECK(field_is(report.fields, "source_space.subject", "sample", "sample"));
+    CHECK(field_of(report.fields, "subject.his_id") == nullptr);
+    CHECK(field_is(report.fields, "mne.working_dir", "/home/jdoe/study", "mne_anonymize"));
+    CHECK(field_is(report.fields, "mne.command_line", "mne_forward_solution --meas jdoe_raw.fif", "mne_anonymize"));
+    CHECK(field_is(report.fields, "mne.parent_files", "/home/jdoe/jdoe_raw.fif", "mne_anonymize"));
+    CHECK(field_of(report.fields, "mne.parent_files")->count == 1);
+    // Without a measurement there is no date to keep the others apart from: they become the placeholder
+    CHECK(field_is(report.fields, "file.id_time", "2004-11-09 11:33:20 UTC", "none"));
+    const std::string text(reinterpret_cast<const char*>(written.data()), written.size());
+    CHECK(text.find("jdoe") == std::string::npos && text.find("T1.mgz") != std::string::npos);
+    AnonymizeOptions options;
+    options.source_space_subject = "sub-01";
+    options.keep_mne_environment = true;
+    report = anonymize_bytes(solution.bytes(), options);
+    CHECK(field_is(report.fields, "source_space.subject", "sample", "sub-01"));
+    CHECK(field_is(report.fields, "mne.working_dir", "/home/jdoe/study", "/home/jdoe/study"));
+
+    // The parts of a split recording refer to each other by the names they are written with (AZ-002)
+    FiffBytes part;
+    part.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    part.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_NEXT_FILE).text(FIFF_REF_FILE_NAME, "jdoe_raw-1.fif").integer(FIFF_REF_FILE_NUM, 1).end(FIFFB_REF);
+    MemoryByteStream partStream(part.bytes());
+    const MNEANONYMIZE::FiffOutline outline = MNEANONYMIZE::read_fiff_outline(partStream);
+    CHECK(outline.ok && !outline.measurement_info && outline.references.size() == 1);
+    CHECK(outline.references.front().role == FIFFV_ROLE_NEXT_FILE && outline.references.front().file == "jdoe_raw-1.fif" && outline.references.front().number == 1);
+    report = anonymize_bytes(part.bytes(), AnonymizeOptions{});
+    CHECK(field_is(report.fields, "file.references", "jdoe_raw-1.fif", "jdoe_raw-1.fif"));
+    CHECK(std::ranges::any_of(report.log, [](const AnonymizeLogEntry& entry) { return entry.severity == "warning" && entry.text.find("jdoe_raw-1.fif") != std::string::npos; }));
+
+    // A tag list that loops is no FIFF file MNE Anonymize reads, nor one that ends within a tag
+    // The directory pointer (at byte 36, after the file ID) names itself as the next tag
+    std::vector<std::byte> looping = part.bytes();
+    looping[51] = std::byte{36};
+    report = anonymize_bytes(looping, AnonymizeOptions{});
+    CHECK(!report.ok);
+    std::vector<std::byte> truncated = part.bytes();
+    truncated.resize(truncated.size() - 3);
+    report = anonymize_bytes(truncated, AnonymizeOptions{});
+    CHECK(!report.ok && report.bytes == 0);
+}
+
 void test_stream_equals_file(const TemporaryDirectory& dir)
 {
     // Anonymized in memory, the bytes equal the file written and their SHA-256 the one reported
     AnonymizeOptions options;
-    options.brute = true;
+    options.keep_sex = true;
     auto memory = std::make_unique<MemoryByteStream>();
     auto inMemory = std::make_unique<MemoryByteStream>(read_bytes(sample_file()));
     const AnonymizeReport report = anonymize_stream(std::move(inMemory), std::move(memory), options, "sample");
@@ -339,12 +515,16 @@ void test_session(const TemporaryDirectory& dir)
 
     // The previews follow the options
     AnonymizeOptions options;
-    options.brute = true;
+    options.keep_sex = true;
+    options.keep_hand = true;
     session.set_options(options);
-    CHECK(session.files().front().preview.changed() == byDefault + 6);
+    CHECK(session.files().front().preview.changed() == byDefault - 2);
+    // Nothing is written with a measurement date that names no day (AZ-013)
     options.measurement_date = "31022001";
     session.set_options(options);
-    CHECK(std::ranges::any_of(session.log(), [](const AnonymizeLogEntry& entry) { return entry.severity == "warning" && entry.text.find("31022001") != std::string::npos; }));
+    CHECK(std::ranges::any_of(session.log(), [](const AnonymizeLogEntry& entry) { return entry.severity == "error" && entry.text.find("31022001") != std::string::npos; }));
+    CHECK(session.write(session.files().front().path, utf8_from_path(dir.path() / "never.fif"), options, false).error().code == "invalid_params");
+    CHECK(!std::filesystem::exists(dir.path() / "never.fif"));
     session.set_options(AnonymizeOptions{});
 
     // Where it writes
@@ -413,10 +593,15 @@ void test_commands(const TemporaryDirectory& dir)
     const CommandOutcome fields = registry.invoke("anonymize.fields");
     const std::int64_t byDefault = fields ? (*fields)["report"]["changed"].to_integer() : 0;
     CHECK(byDefault > 10);
-    const CommandOutcome options = registry.invoke("anonymize.options", JSONObject{{"brute", true}});
-    CHECK(options && (*options)["options"]["brute"].to_bool());
-    CHECK(registry.invoke("anonymize.fields", JSONObject{{"id", "1"}}).value()["report"]["changed"].to_integer() == byDefault + 6);
-    CHECK(registry.invoke("anonymize.options").value()["options"]["brute"].to_bool());
+    const CommandOutcome options = registry.invoke("anonymize.options", JSONObject{{"keep_sex", true}, {"keep_hand", true}});
+    CHECK(options && (*options)["options"]["keep_sex"].to_bool());
+    CHECK(registry.invoke("anonymize.fields", JSONObject{{"id", "1"}}).value()["report"]["changed"].to_integer() == byDefault - 2);
+    CHECK(registry.invoke("anonymize.options").value()["options"]["keep_hand"].to_bool());
+    // Options that are wrong change nothing (AZ-013)
+    CHECK(registry.invoke("anonymize.options", JSONObject{{"measurement_date", "2000-13-45"}}).error().code == "invalid_params");
+    CHECK(registry.invoke("anonymize.options", JSONObject{{"measurement_date", "garbage"}}).error().code == "invalid_params");
+    CHECK(registry.invoke("anonymize.options").value()["options"]["measurement_date"].to_std_string() == "2000-01-01");
+    CHECK(registry.invoke("anonymize.run", JSONObject{{"measurement_date", "31022000"}}).error().code == "invalid_params");
     CHECK(registry.invoke("anonymize.output", JSONObject{{"mode", "folder"}}).error().code == "invalid_params");
     CHECK(registry.invoke("anonymize.output", JSONObject{{"mode", "folder"}, {"folder", utf8_from_path(dir.path())}}).has_value());
     CHECK(registry.invoke("anonymize.run", JSONObject{{"output", "x.fif"}}).error().code == "invalid_params");
@@ -425,9 +610,9 @@ void test_commands(const TemporaryDirectory& dir)
     CHECK(std::filesystem::exists(dir.path() / "phi_raw_anonymized.fif") && std::filesystem::exists(dir.path() / "sample_audvis_trunc_raw_anonymized.fif"));
     // Options given to anonymize.run apply to that run only
     const std::filesystem::path single = dir.path() / "single.fif";
-    const CommandOutcome one = registry.invoke("anonymize.run", JSONObject{{"file", utf8_from_path(phi_file())}, {"output", utf8_from_path(single)}, {"brute", false}});
+    const CommandOutcome one = registry.invoke("anonymize.run", JSONObject{{"file", utf8_from_path(phi_file())}, {"output", utf8_from_path(single)}, {"keep_sex", false}, {"keep_hand", false}});
     CHECK(one && (*one)["written"][0]["changed"].to_integer() == byDefault);
-    CHECK(registry.invoke("anonymize.status").value()["options"]["brute"].to_bool());
+    CHECK(registry.invoke("anonymize.status").value()["options"]["keep_sex"].to_bool());
     CHECK(registry.invoke("anonymize.files").value()["files"][0]["state"].to_std_string() == "written");
     CHECK(registry.invoke("anonymize.log").value()["log"].to_array().size() >= 4);
     CHECK(registry.invoke("anonymize.close", JSONObject{{"id", "5"}}).error().code == "invalid_params");
@@ -466,6 +651,7 @@ int main()
     const TemporaryDirectory dir("test_anonymize_core");
     test_options();
     test_fields();
+    test_synthetic_files();
     test_stream_equals_file(dir);
     test_session(dir);
     test_commands(dir);

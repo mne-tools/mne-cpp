@@ -33,9 +33,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -47,8 +49,8 @@ namespace MNEANONYMIZE
 
 //=============================================================================================================
 /**
- * Functions the FiffAnonymizer calls while it reads the input file, one per kind of protected information, with
- * the value found in the file. Any of them may be empty. The GUI uses them to show the file's content.
+ * Functions the FiffAnonymizer calls while it reads the input file. Any of them may be empty. The GUI uses them to
+ * show the file's content.
  *
  * @brief Notifications of a FiffAnonymizer.
  *
@@ -56,35 +58,59 @@ namespace MNEANONYMIZE
  */
 struct FiffAnonymizerCallbacks
 {
-    std::function<void(double)> readingIdFileVersion;                 /**< FIFF standard version of the file ID tag. */
-    std::function<void(std::int64_t)> readingIdMeasurementDate;       /**< Measurement date in an ID tag, seconds since the epoch. */
-    std::function<void(const std::string&)> readingIdMac;             /**< MAC address in the file ID tag. */
-    std::function<void(std::int64_t)> readingFileMeasurementDate;     /**< Measurement date tag of the measurement info, seconds since the epoch. */
-    std::function<void(const std::string&)> readingFileComment;       /**< Description (comment) of the measurement info. */
-    std::function<void(const std::string&)> readingFileExperimenter;  /**< Experimenter. */
-    std::function<void(int)> readingSubjectId;                        /**< Subject id. */
-    std::function<void(const std::string&)> readingSubjectFirstName;  /**< Subject first name. */
-    std::function<void(const std::string&)> readingSubjectMiddleName; /**< Subject middle name. */
-    std::function<void(const std::string&)> readingSubjectLastName;   /**< Subject last name. */
-    std::function<void(std::int64_t)> readingSubjectBirthday;         /**< Subject birthday as a Julian day. */
-    std::function<void(int)> readingSubjectSex;                       /**< Subject sex [0 = unknown, 1 = male, 2 = female]. */
-    std::function<void(int)> readingSubjectHand;                      /**< Subject handedness [0 = unknown, 1 = right, 2 = left, 3 = ambidextrous]. */
-    std::function<void(float)> readingSubjectWeight;                  /**< Subject weight. */
-    std::function<void(float)> readingSubjectHeight;                  /**< Subject height. */
-    std::function<void(const std::string&)> readingSubjectComment;    /**< Subject comment. */
-    std::function<void(const std::string&)> readingSubjectHisId;      /**< Subject id in the hospital information system. */
-    std::function<void(int)> readingProjectId;                        /**< Project id. */
-    std::function<void(const std::string&)> readingProjectName;       /**< Project name. */
-    std::function<void(const std::string&)> readingProjectAim;        /**< Project aim. */
-    std::function<void(const std::string&)> readingProjectPersons;    /**< Project persons. */
-    std::function<void(const std::string&)> readingProjectComment;    /**< Project comment. */
-    std::function<void(bool)> mriDataFoundInFile;                     /**< MRI data, from which a face can be reconstructed, is in the file. */
-    std::function<void(const std::string&)> readingMNEWorkingDir;     /**< Working directory of the MNE toolbox that modified the file. */
-    std::function<void(const std::string&)> readingMNECommandLine;    /**< Command line of the MNE toolbox that modified the file. */
-    std::function<void()> outFileReady;                               /**< The anonymization finished and the output file is ready. */
-    /** A tag the FiffAnonymizer censors, before and after, with the type of the block it is in (-1 at the top). @since 3.0.0 */
-    std::function<void(std::int32_t block, const mne::FIFFTag& before, const mne::FIFFTag& after)> censoredTag;
+    std::function<void(double)> readingIdFileVersion; /**< FIFF standard version of the file ID tag. */
+    std::function<void(bool)> mriDataFoundInFile;     /**< MRI data, from which a face can be reconstructed, is in the file. */
+    std::function<void()> outFileReady;               /**< The anonymization finished and the output file is ready. */
+    /**
+     * A tag the FiffAnonymizer censors, with the type of the block it is in (-1 at the top), before and after;
+     * after is nullptr for a tag that is not written, as the UTC offset. @since 3.0.0
+     */
+    std::function<void(std::int32_t block, const mne::FIFFTag& before, const mne::FIFFTag* after)> censoredTag;
 };
+
+//=============================================================================================================
+/**
+ * @brief A reference of a FIFF file to another file (FIFFB_REF), e.g. to the next part of a split recording.
+ *
+ * @since 3.0.0
+ */
+struct FiffReference
+{
+    std::int32_t role = 0;    /**< FIFFV_ROLE_PREV_FILE or FIFFV_ROLE_NEXT_FILE; 0 if not given. */
+    std::string file;         /**< The file named (FIFF_REF_FILE_NAME), as written; empty if not given. */
+    std::int32_t number = -1; /**< The number of the part (FIFF_REF_FILE_NUM); -1 if not given. */
+};
+
+//=============================================================================================================
+/**
+ * @brief What anonymizing a FIFF file depends on, read before a tag is written: the date every other date is shifted
+ * with and the files it refers to.
+ *
+ * @since 3.0.0
+ */
+struct FiffOutline
+{
+    bool ok = false;                              /**< The tag list was read to its end. */
+    bool measurement_info = false;                /**< The file has measurement info (FIFFB_MEAS_INFO). */
+    bool mri = false;                             /**< The file holds MRI data (FIFF_MRI_PIXEL_DATA), from which a face can be reconstructed. */
+    std::optional<std::int64_t> measurement_date; /**< The measurement date as MNE-Python reads it, microseconds since the epoch; none for none. */
+    std::vector<FiffReference> references;        /**< The references to other files, in the order found. */
+};
+
+//=============================================================================================================
+/**
+ * Reads the outline of a FIFF stream: its tag list followed from the start, with only the payloads the outline
+ * needs. The measurement date is MNE-Python's (mne.io.read_info): the FIFF_MEAS_DATE of the measurement info, else
+ * the time of its measurement ID (the parent or own block ID of the measurement info or the measurement, or the
+ * file ID); a placeholder date (0 s, 2147483647 us) is none.
+ *
+ * @param[in] stream    The FIFF bytes; read from position 0.
+ *
+ * @return The outline; ok is false if the stream is no FIFF file, ends within a tag or its tags form a loop.
+ *
+ * @since 3.0.0
+ */
+FiffOutline read_fiff_outline(mne::ByteStream& stream);
 
 //=============================================================================================================
 /**
@@ -94,8 +120,16 @@ struct FiffAnonymizerCallbacks
  * @details The class is intentionally concieved as "not-smart" or restricted to the actual anonymization
  * process. It has several getters and setters, and a main anonymizer member method. Several member variable help
  * keep track of how the anonymization process should take place, but the anonymization flow is intended to be
- * taken care of by a controller. Dates are written in UTC, as MNE-Python's anonymize_info writes them, so the file
- * written does not depend on the time zone of the computer; the UTC offset of the measurement is removed.
+ * taken care of by a controller.
+ *
+ * By default it removes what MNE-Python's mne.io.anonymize_info removes, with the same values: the measurement date
+ * moves to 2000-01-01 00:00:00 UTC and every other date (file and block IDs, processing history, helium info,
+ * annotations, the subject's birthday) by the same time span, so the subject's age at the measurement is kept;
+ * names, experimenter, description, hospital ID, sex, handedness, weight, height, project, device serial and site
+ * and the UTC offset are replaced or removed. Dates are UTC dates, so the file written does not depend on the time
+ * zone of the computer. In addition, the MNE environment (working directory and command line of the MNE tools that
+ * wrote the file, the files a forward or inverse solution was computed from) is replaced and the MAC address in
+ * every ID is cleared.
  *
  * @brief FiffAnonymizer class declaration.
  *
@@ -105,6 +139,9 @@ class FiffAnonymizer
 public:
     using SPtr = std::shared_ptr<FiffAnonymizer>;            /**< Shared pointer type for FiffAnonymizer. */
     using ConstSPtr = std::shared_ptr<const FiffAnonymizer>; /**< Const shared pointer type for FiffAnonymizer. */
+
+    /** The text written for the description of the measurement, MNE-Python's. @since 3.0.0 */
+    static constexpr const char* kDescription = "Anonymized using a time shift to preserve age at acquisition";
 
     //=========================================================================================================
     /**
@@ -140,11 +177,12 @@ public:
     /**
      * @brief Anonymize the input file and save resutls in the output file.
      *
-     * @details This method is the main method in the class. It goes through the input file and tag by tag
-     * analyses if there might be some relevant information to anonymize and eventually does so. Initially it
-     * checks for valid file formating.
+     * @details This method is the main method in the class. It reads the outline of the input (the measurement
+     * date all dates are shifted with), then goes through the input file and tag by tag analyses if there might be
+     * some relevant information to anonymize and eventually does so. Nothing is written if the input is no FIFF file
+     * or a date would leave the range of FIFF dates.
      *
-     * @return 0 on success, 1 if the files are not set or cannot be opened.
+     * @return 0 on success, 1 if the files are not set, cannot be opened or the input cannot be anonymized.
      */
     int anonymizeFile();
 
@@ -200,89 +238,90 @@ public:
 
     //=========================================================================================================
     /**
-     * Configure the state of the FiffAnonymizer object's desired anonymization mode. If set to TRUE, apart from the
-     * default information additional information will also be anonymized, like Subject's weight, height, sex or
-     * handedness and the project's information too.
+     * Keeps the subject's ID in the hospital information system (MNE-Python's keep_his "his_id").
      *
-     * @param[in] bFlag    Bool argument whether to use the brute mode.
+     * @param[in] keep  Whether to keep it; false by default.
      *
+     * @since 3.0.0
      */
-    void setBruteMode(bool bFlag);
+    void setKeepHisId(bool keep);
 
     //=========================================================================================================
     /**
-     * If found in the fiff file, the measurement date information will be overwritten with the date specified
-     * with this function, at 01:01:00 UTC.
+     * Keeps the subject's sex (MNE-Python's keep_his "sex").
      *
-     * @param[in] d     The desired measurement day; a date that is not ok() writes 0 seconds.
+     * @param[in] keep  Whether to keep it; false by default.
+     *
+     * @since 3.0.0
+     */
+    void setKeepSex(bool keep);
+
+    //=========================================================================================================
+    /**
+     * Keeps the subject's handedness (MNE-Python's keep_his "hand").
+     *
+     * @param[in] keep  Whether to keep it; false by default.
+     *
+     * @since 3.0.0
+     */
+    void setKeepHand(bool keep);
+
+    //=========================================================================================================
+    /**
+     * The measurement date is moved to this day at 00:00:00 UTC and every other date by the same time span.
+     *
+     * @param[in] d     The day; 2000-01-01 by default, as MNE-Python's anonymize_info.
      */
     void setMeasurementDate(const std::chrono::year_month_day& d);
 
     //=========================================================================================================
     /**
-     * If found in the fiff file, the measurement date information will be overwritten with the date specified
-     * with this function, at 01:01:00 UTC.
+     * Sets the number of days every date is shifted back with setUseMeasurementDateOffset() (MNE-Python's daysback).
      *
-     * @param[in] s     The desired measurement day, as DDMMYYYY.
-     */
-    void setMeasurementDate(const std::string& s);
-
-    //=========================================================================================================
-    /**
-     * If found in the fiff file, the specified number of days will be subtracted from the measurement date information contained in each fif file.
-     *
-     * @param[in] iMeasDayOffset   Integer with the number of dates to subtract from the measurement date.
+     * @param[in] iMeasDateDaysOffset   The days.
      */
     void setMeasurementDateOffset(int iMeasDateDaysOffset);
 
     //=========================================================================================================
     /**
-     * If found in the fiff file, the specified number of days will be subtracted from the measurement date information contained in each fif file.
+     * Shifts every date back by the days of setMeasurementDateOffset() instead of moving the measurement date to
+     * the day of setMeasurementDate().
      *
-     * @param[in] b   Integer with the number of dates to subtract from the measurement date.
+     * @param[in] b   Whether to shift by days.
      */
     void setUseMeasurementDateOffset(bool b);
-
-    //=========================================================================================================
-    /**
-     * If found in the fiff file, subject's birthday information will be overwritten in the file in order to match the date specified with this function.
-     *
-     * @param[in] sSubjBirthday String containing the desired subject birthday date, as DDMMYYYY.
-     */
-    void setSubjectBirthday(const std::string& sSubjBirthday);
-
-    //=========================================================================================================
-    /**
-     * If found in the fiff file, subject's birthday information will be overwritten in the file in order to match the date specified with this function.
-     *
-     * @param[in] dSubjBirthday The desired subject birthday date.
-     */
-    void setSubjectBirthday(const std::chrono::year_month_day& dSubjBirthday);
-
-    //=========================================================================================================
-    /**
-     * If found in the fiff file, the specified number of days will be subtracted from the subject's birthday date information contained in each fif file.
-     *
-     * @param[in] iSubjBirthdayOffset  Integer with the number of dates to subtract from the subject's birthday date.
-     */
-    void setSubjectBirthdayOffset(int iSubjBirthdayOffset);
-
-    //=========================================================================================================
-    /**
-     * If found in the fiff file, the specified number of days will be subtracted from the subject's birthday date information contained in each fif file.
-     *
-     * @param[in] b  Flag whether to use a birthday offset.
-     */
-    void setUseSubjectBirthdayOffset(bool b);
 
     //=========================================================================================================
     /**
      * Specifies the subject's id text information you want the output file to have. If a hisID tag is found in the fiff file,
      * then, the subject's hisID information will be changed to match the one specified with this method.
      *
-     * @param[in] sSubjectHisId   UTF-8 string with the subject's id.
+     * @param[in] sSubjectHisId   UTF-8 string with the subject's id; "0" by default, as MNE-Python's.
      */
     void setSubjectHisId(const std::string& sSubjectHisId);
+
+    //=========================================================================================================
+    /**
+     * Sets the FreeSurfer subject written into the source spaces of forward and inverse solutions and source space
+     * files (FIFF_SUBJ_HIS_ID in FIFFB_MNE_SOURCE_SPACE), which names the subject's folder of the FreeSurfer
+     * subjects directory: a source estimate made with the file is morphed with the anatomy of that folder.
+     *
+     * @param[in] subject   The subject written; empty (the default) keeps the subject of the file, as MNE-Python.
+     *
+     * @since 3.0.0
+     */
+    void setSourceSpaceSubject(const std::string& subject);
+
+    //=========================================================================================================
+    /**
+     * Sets the names that replace the names of other files the input refers to (FIFF_REF_FILE_NAME), e.g. the
+     * parts of a split recording that are anonymized with it, so the anonymized parts refer to each other.
+     *
+     * @param[in] names     The file name in the input (without folder) and the name written for it.
+     *
+     * @since 3.0.0
+     */
+    void setReferencedFileNames(std::map<std::string, std::string> names);
 
     //=========================================================================================================
     /**
@@ -296,12 +335,14 @@ public:
 
     //=========================================================================================================
     /**
-     * Sets the FiffAnonymizer object's mode to anonymize information related to MNE toolbox like the
-     * Working Directory or the command line used to process the data.
+     * Keeps the information about the MNE tools that wrote the file: their working directory and command line and
+     * the files a forward or inverse solution was computed from, whose paths may name people.
      *
-     * @param[in] bFlag    Bool argument whether to anonymize MNE related information.
+     * @param[in] keep  Whether to keep it; false (replace it) by default.
+     *
+     * @since 3.0.0
      */
-    void setMNEEnvironmentMode(bool bFlag);
+    void setKeepMNEEnvironment(bool keep);
 
     //=========================================================================================================
     /**
@@ -328,56 +369,41 @@ public:
      */
     bool getVerboseMode() const;
 
-    //=========================================================================================================
-    /**
-     * Retrieve the value of the anonymization level brute mode. If set to true, the anonymization will delete
-     * normal data but additionally it will also delete info related to the subject's weight, height, sex and
-     * handedness.
-     */
-    bool getBruteMode() const;
+    /** @return Whether the hospital ID is kept. @since 3.0.0 */
+    bool getKeepHisId() const;
+
+    /** @return Whether the sex is kept. @since 3.0.0 */
+    bool getKeepSex() const;
+
+    /** @return Whether the handedness is kept. @since 3.0.0 */
+    bool getKeepHand() const;
 
     //=========================================================================================================
     /**
-     * Retrieve the value of Date to substitute the measuremnt date appearing in the file. The time is always
-     * 01:01:00 UTC.
+     * Retrieve the day the measurement date is moved to, at 00:00:00 UTC.
      */
     std::chrono::year_month_day getMeasurementDate() const;
 
     //=========================================================================================================
     /**
-     * Get the value of Number of days to subtract from the measurement date.
+     * Get the number of days every date is shifted back.
      */
     int getMeasurementDayOffset() const;
 
     //=========================================================================================================
     /**
-     * Get value of Flags to use Measurement-date days offset.
+     * Get whether every date is shifted back by days.
      */
     bool getUseMeasurementDayOffset() const;
-
-    //=========================================================================================================
-    /**
-     * Get value of Subject's birthday.
-     */
-    std::chrono::year_month_day getSubjectBirthday() const;
-
-    //=========================================================================================================
-    /**
-     * Get value of Flags use of Subject's birthday offset.
-     */
-    bool getUseSubjectBirthdayOffset() const;
-
-    //=========================================================================================================
-    /**
-     * Get value of Subjects's birthday offset.
-     */
-    int getSubjectBirthdayOffset() const;
 
     //=========================================================================================================
     /**
      * Get value of Subjects's His Id text.
      */
     std::string getSubjectHisID() const;
+
+    /** @return The FreeSurfer subject written into source spaces; empty if it is kept. @since 3.0.0 */
+    std::string getSourceSpaceSubject() const;
 
     //=========================================================================================================
     /**
@@ -391,11 +417,8 @@ public:
      */
     bool isFileOutSet() const;
 
-    //=========================================================================================================
-    /**
-     * Check if the MNE Environment option has been set.
-     */
-    bool getMNEEnvironmentMode() const;
+    /** @return Whether the MNE environment is kept. @since 3.0.0 */
+    bool getKeepMNEEnvironment() const;
 
 private:
     //=========================================================================================================
@@ -423,8 +446,10 @@ private:
      * For a specific input tag, check if that tag belongs to a set of tags where relevant information should be
      * censored/anonymized. If so, perform such anonymization while copying the new tag into an output Tag.
      * This is the core method of the class where the actual anonymization takes place.
+     *
+     * @return Whether the tag holds a field of the report (FiffAnonymizerCallbacks::censoredTag).
      */
-    void censorTag();
+    bool censorTag();
 
     //=========================================================================================================
     /**
@@ -434,40 +459,26 @@ private:
 
     //=========================================================================================================
     /**
-     * Replaces the measurement date in seconds since the epoch, as configured: by the offset or by the date.
+     * Sets the time span every date is shifted back with from the outline of the input.
      *
-     * @param[in] inSecs   The date found in the file.
+     * @param[in] outline   The outline of the input.
      *
-     * @return The date to write.
+     * @return Whether the dates can be shifted: the measurement date stays a FIFF date.
      */
-    std::int64_t censorMeasurementDate(std::int64_t inSecs) const;
+    bool prepareDates(const FiffOutline& outline);
 
     //=========================================================================================================
     /**
+     * Shifts a date back by the time span of the anonymization, as MNE-Python's anonymize_info shifts the dates of
+     * the file and measurement IDs: a placeholder (0 s, 2147483647 us) stays, without a measurement date every date
+     * becomes the placeholder.
      *
-     * @brief Transfrom the sex code of the subject into a string ["unknown", "male" or "female"].
+     * @param[in] secs      Seconds since the epoch.
+     * @param[in] usecs     Microseconds.
      *
-     * @details Fiff standard codes the sex of the subject as an integer value. This helper method allows to easily transform it into a
-     * more user friendly format.
-     *
-     * @param[in] sexCode the code with the sex of the subject.
-     *
+     * @return The date written, seconds and microseconds.
      */
-    std::string subjectSexToString(int sexCode) const;
-
-    //=========================================================================================================
-    /**
-     *
-     * @brief Transfrom the handedness code of the subject into a string ["unknown", "right" or "left"], expressing the right or left-handness of the the
-     * subject.
-     *
-     * @details Fiff standard codes the handness (or handedness) of the subject as an integer value. This helper method allows to easily transform it into a
-     * more user friendly format.
-     *
-     * @param[in] handCode the code with the handedness of the subject.
-     *
-     */
-    std::string subjectHandToString(int handCode) const;
+    std::pair<std::int32_t, std::int32_t> shiftedDate(std::int64_t secs, std::int64_t usecs) const;
 
     //=========================================================================================================
     /**
@@ -491,6 +502,23 @@ private:
      * @param[in] text   The new UTF-8 text.
      */
     void setTagText(const std::string& text);
+
+    //=========================================================================================================
+    /**
+     * Replaces the current tag's text by @p text, with a verbose message naming @p field.
+     *
+     * @param[in] field  What the tag holds.
+     * @param[in] text   The new UTF-8 text.
+     */
+    void replaceText(const char* field, const std::string& text);
+
+    //=========================================================================================================
+    /**
+     * Leaves the current tag out of the output, with a verbose message naming @p field.
+     *
+     * @param[in] field  What the tag holds.
+     */
+    void dropTag(const char* field);
 
     //=========================================================================================================
     /**
@@ -528,12 +556,16 @@ private:
     void writeTag();
 
     //=========================================================================================================
+    /**
+     * @return Whether the current tag is in a block of @p type, at any depth.
+     */
+    bool inBlock(std::int32_t type) const;
+
+    //=========================================================================================================
 
     std::unique_ptr<mne::FIFFStream> m_pInStream;  /**< Pointer to FIFFStream object for reading.*/
     std::unique_ptr<mne::FIFFStream> m_pOutStream; /**< Pointer to FIFFStream object for writing the result.*/
     std::optional<mne::FIFFTag> m_pTag;            /**< Pointer to FIFFTag used for reading and writing each tag.*/
-
-    mne::fiff_int_t m_BDfltMAC[2]; /**< MAC addresss substitutor.*/
 
     std::vector<std::int32_t> m_blockTypeList; /**< Stack storing info related to the blocks of tags in the file.*/
 
@@ -551,44 +583,27 @@ private:
     std::string m_sOutName;                      /**< Name of the output stream. */
     bool m_bReadFailed = false;                  /**< A tag of the input could not be read. */
     bool m_bDropTag = false;                     /**< The tag just read is not written, e.g. the UTC offset. */
+    bool m_bMriFound = false;                    /**< The input holds MRI data; it is warned about once. */
 
     bool m_bVerboseMode;                /**< Verbosity mode enabler.*/
-    bool m_bBruteMode;                  /**< Advanced anonymization. Anonymize also weight, height and some other fields.*/
-    bool m_bMNEEnvironmentMode;         /**< User's request to anonymize info related to the MNE toolbox.*/
+    bool m_bKeepHisId = false;          /**< Keep the subject's hospital ID. */
+    bool m_bKeepSex = false;            /**< Keep the subject's sex. */
+    bool m_bKeepHand = false;           /**< Keep the subject's handedness. */
+    bool m_bKeepMNEEnvironment = false; /**< Keep the information about the MNE tools that wrote the file. */
     const double m_dMaxValidFiffVerion; /**< Maximum version of the Fiff file standard compatible with this application.*/
 
-    std::string m_sDefaultString;               /**< String to be used as substitution of other strings in a fiff file. */
-    std::string m_sDefaultShortString;          /**< Short string to be used as substitution of protected short strings in a fiff file. */
-    std::chrono::year_month_day m_dDefaultDate; /**< Date to be used as substitution of dates found in a fiff file, at 01:01:00. */
+    std::string m_sDefaultString; /**< String to be used as substitution of other strings in a fiff file. */
 
-    std::chrono::year_month_day m_dMeasurementDate; /**< Date to substitute the measuremnt date appearing in the file, at 01:01:00.*/
-    int m_iMeasurementDateOffset;                   /**< Number of days to subtract from the measurement date.*/
-    bool m_bUseMeasurementDateOffset;               /**< Flags use Measurement-date days offset.*/
+    std::chrono::year_month_day m_dMeasurementDate; /**< The day the measurement date moves to, at 00:00:00 UTC.*/
+    int m_iMeasurementDateOffset;                   /**< Number of days every date is shifted back.*/
+    bool m_bUseMeasurementDateOffset;               /**< Shift by days instead of moving the measurement date.*/
 
-    std::string m_sFiffComment;      /**< Fiff comment string substitutor.*/
-    std::string m_sFiffExperimenter; /**< Fiff experimenter string substitutor.*/
+    bool m_bHasMeasurementDate = false; /**< The input has a measurement date: dates are shifted, else replaced by the placeholder. */
+    std::int64_t m_iShiftUsecs = 0;     /**< The time span every date is shifted back, in microseconds. */
 
-    int m_iSubjectId;                               /**< Subject's id substitutor.*/
-    std::string m_sSubjectFirstName;                /**< Subject's first name substitutor.*/
-    std::string m_sSubjectMidName;                  /**< Subject's middle name substitutor.*/
-    std::string m_sSubjectLastName;                 /**< Subject's last name substitutor.*/
-    std::chrono::year_month_day m_dSubjectBirthday; /**< Subject's birthday substitutor.*/
-    int m_iSubjectBirthdayOffset;                   /**< Subjects's birthday offset.*/
-    bool m_bUseSubjectBirthdayOffset;               /**< Flags use of Subject's birthday offset.*/
-    std::string m_sSubjectComment;                  /**< Subject's comment substitutor.*/
-    int m_iSubjectSex;                              /**< Subject's sex substitutor.*/
-    int m_iSubjectHand;                             /**< Subject's hand substitutor.*/
-    float m_fSubjectWeight;                         /**< Subject's weight substitutor.*/
-    float m_fSubjectHeight;                         /**< Subject's height substitutor.*/
-    std::string m_sSubjectHisId;                    /**< Subject's HIS ID substitutor.*/
-
-    int m_iProjectId;              /**< Project's id# substitutor.*/
-    std::string m_sProjectName;    /**< Project's name substitutor.*/
-    std::string m_sProjectAim;     /**< Project's aim substitutor.*/
-    std::string m_sProjectPersons; /**< Project's Persons substitutor.*/
-    std::string m_sProjectComment; /**< Project's comment substitutor.*/
-    std::string m_sMNEWorkingDir;  /**< MNE Toolbox working directory used while processing the file.*/
-    std::string m_sMNECommand;     /**< MNE Toolbox command line used used while processing the file.*/
+    std::string m_sSubjectHisId;                              /**< Subject's HIS ID substitutor.*/
+    std::string m_sSourceSpaceSubject;                        /**< FreeSurfer subject of source spaces; empty to keep it. */
+    std::map<std::string, std::string> m_referencedFileNames; /**< Names of referenced files and the names written for them. */
 };
 
 } // namespace MNEANONYMIZE

@@ -154,9 +154,9 @@ int main()
     CHECK(lastName);
 
     // Options set and undone through the registry, as the window's controls set them
-    CHECK(call(client, "anonymize.options", JSONObject{{"brute", true}, {"shift_measurement_date", true}, {"measurement_date_offset", 35}})["options"]["brute"].to_bool());
+    CHECK(call(client, "anonymize.options", JSONObject{{"keep_sex", true}, {"shift_measurement_date", true}, {"measurement_date_offset", 35}})["options"]["keep_sex"].to_bool());
     CHECK(!call(client, "edit.undo").is_null());
-    CHECK(!call(client, "anonymize.options")["options"]["brute"].to_bool(true));
+    CHECK(!call(client, "anonymize.options")["options"]["keep_sex"].to_bool(true));
     CHECK(!call(client, "edit.redo").is_null());
     CHECK(call(client, "anonymize.status")["options"]["measurement_date_offset"].to_integer() == 35);
 

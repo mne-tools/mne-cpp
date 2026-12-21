@@ -36,7 +36,12 @@ using namespace mne;
 namespace
 {
 
-constexpr int kMaximumDays = 3'650'000;
+// A shift of more days moves any date out of the dates a FIFF file holds (seconds since 1970 as a 32-bit integer)
+constexpr int kMaximumDays = 49'710;
+
+// The first and last day a FIFF file holds at 00:00:00 UTC: 1901-12-14 and 2038-01-19
+constexpr int kFirstFiffDay = -24'855;
+constexpr int kLastFiffDay = 24'855;
 
 JSONObject boolean_option(const char* title, const char* description)
 {
@@ -51,11 +56,6 @@ JSONObject text_option(const char* title, const char* description)
 JSONObject days_option(const char* title, const char* description)
 {
     return JSONObject{{"type", "integer"}, {"title", title}, {"description", description}, {"minimum", -kMaximumDays}, {"maximum", kMaximumDays}, {"x-unit", "d"}};
-}
-
-std::string date_warning(const char* what, const std::string& text)
-{
-    return std::format("The {} '{}' names no day (YYYY-MM-DD or DDMMYYYY); it is written as 0, the Julian or Unix epoch.", what, text);
 }
 
 } // namespace
@@ -94,15 +94,15 @@ std::string mne::anonymize_date_text(const std::chrono::year_month_day& date)
 
 JSONObject AnonymizeOptions::to_json() const
 {
-    return JSONObject{{"brute", brute},
-                      {"mne_environment", mne_environment},
-                      {"measurement_date", measurement_date},
+    return JSONObject{{"measurement_date", measurement_date},
                       {"shift_measurement_date", shift_measurement_date},
                       {"measurement_date_offset", measurement_date_offset},
-                      {"subject_birthday", subject_birthday},
-                      {"shift_subject_birthday", shift_subject_birthday},
-                      {"subject_birthday_offset", subject_birthday_offset},
                       {"his_id", his_id},
+                      {"keep_his_id", keep_his_id},
+                      {"keep_sex", keep_sex},
+                      {"keep_hand", keep_hand},
+                      {"keep_mne_environment", keep_mne_environment},
+                      {"source_space_subject", source_space_subject},
                       {"verbose", verbose}};
 }
 
@@ -129,15 +129,15 @@ bool AnonymizeOptions::apply(const JSONObject& params)
             any = true;
         }
     };
-    flag("brute", brute);
-    flag("mne_environment", mne_environment);
     text("measurement_date", measurement_date);
     flag("shift_measurement_date", shift_measurement_date);
     days("measurement_date_offset", measurement_date_offset);
-    text("subject_birthday", subject_birthday);
-    flag("shift_subject_birthday", shift_subject_birthday);
-    days("subject_birthday_offset", subject_birthday_offset);
     text("his_id", his_id);
+    flag("keep_his_id", keep_his_id);
+    flag("keep_sex", keep_sex);
+    flag("keep_hand", keep_hand);
+    flag("keep_mne_environment", keep_mne_environment);
+    text("source_space_subject", source_space_subject);
     flag("verbose", verbose);
     return any;
 }
@@ -146,28 +146,37 @@ bool AnonymizeOptions::apply(const JSONObject& params)
 
 void AnonymizeOptions::configure(MNEANONYMIZE::FiffAnonymizer& anonymizer) const
 {
-    anonymizer.setBruteMode(brute);
-    anonymizer.setMNEEnvironmentMode(mne_environment);
     anonymizer.setMeasurementDate(parse_anonymize_date(measurement_date));
     anonymizer.setUseMeasurementDateOffset(shift_measurement_date);
     anonymizer.setMeasurementDateOffset(measurement_date_offset);
-    anonymizer.setSubjectBirthday(parse_anonymize_date(subject_birthday));
-    anonymizer.setUseSubjectBirthdayOffset(shift_subject_birthday);
-    anonymizer.setSubjectBirthdayOffset(subject_birthday_offset);
     anonymizer.setSubjectHisId(his_id);
+    anonymizer.setKeepHisId(keep_his_id);
+    anonymizer.setKeepSex(keep_sex);
+    anonymizer.setKeepHand(keep_hand);
+    anonymizer.setKeepMNEEnvironment(keep_mne_environment);
+    anonymizer.setSourceSpaceSubject(source_space_subject);
     anonymizer.setVerboseMode(verbose);
 }
 
 //=============================================================================================================
 
-std::vector<std::string> AnonymizeOptions::warnings() const
+std::vector<std::string> AnonymizeOptions::errors() const
 {
     std::vector<std::string> found;
-    if (!shift_measurement_date && !parse_anonymize_date(measurement_date).ok()) {
-        found.push_back(date_warning("measurement date", measurement_date));
+    if (shift_measurement_date) {
+        if (measurement_date_offset < -kMaximumDays || measurement_date_offset > kMaximumDays) {
+            found.push_back(std::format("The measurement date offset {} days moves every date out of the dates a FIFF file holds; give at most {} days.", measurement_date_offset, kMaximumDays));
+        }
+    } else {
+        const std::chrono::year_month_day date = parse_anonymize_date(measurement_date);
+        if (!date.ok() || date.year() == std::chrono::year{0}) {
+            found.push_back(std::format("The measurement date '{}' names no day; give it as YYYY-MM-DD or DDMMYYYY.", measurement_date));
+        } else if (const int day = std::chrono::sys_days{date}.time_since_epoch().count(); day < kFirstFiffDay || day > kLastFiffDay) {
+            found.push_back(std::format("The measurement date {} is not a date a FIFF file holds; give a day from 1901-12-14 to 2038-01-19.", anonymize_date_text(date)));
+        }
     }
-    if (!shift_subject_birthday && !parse_anonymize_date(subject_birthday).ok()) {
-        found.push_back(date_warning("subject's birthday", subject_birthday));
+    if (source_space_subject.find_first_of("/\\") != std::string::npos) {
+        found.push_back(std::format("The FreeSurfer subject '{}' names a folder of the subjects directory and cannot contain a folder separator.", source_space_subject));
     }
     return found;
 }
@@ -177,14 +186,14 @@ std::vector<std::string> AnonymizeOptions::warnings() const
 JSONObject AnonymizeOptions::schema()
 {
     return JSONObject{
-        {"brute", boolean_option("Brute mode", "Also replace the subject's sex, handedness, weight and height and the project's ID, name, aim and comment (mne_anonymize --brute).")},
-        {"mne_environment", boolean_option("MNE environment", "Also replace the working directory and command line of the MNE tools that wrote the file (--mne_environment).")},
-        {"measurement_date", text_option("Measurement date", "The measurement date written, YYYY-MM-DD or DDMMYYYY; 2000-01-01 by default (--measurement_date).")},
-        {"shift_measurement_date", boolean_option("Shift the measurement date", "Shift the measurement date back by measurement_date_offset days instead of replacing it (--measurement_date_offset).")},
-        {"measurement_date_offset", days_option("Measurement date offset", "Days the measurement date is shifted back, keeping the time of day.")},
-        {"subject_birthday", text_option("Subject's birthday", "The subject's birthday written, YYYY-MM-DD or DDMMYYYY; 2000-01-01 by default (--subject_birthday).")},
-        {"shift_subject_birthday", boolean_option("Shift the birthday", "Shift the subject's birthday back by subject_birthday_offset days instead of replacing it (--subject_birthday_offset).")},
-        {"subject_birthday_offset", days_option("Birthday offset", "Days the subject's birthday is shifted back.")},
-        {"his_id", text_option("Hospital ID", "The subject's ID in the hospital information system written; mne_anonymize by default (--his).")},
+        {"measurement_date", text_option("Measurement date", "The day the measurement date moves to, at 00:00:00 UTC, YYYY-MM-DD or DDMMYYYY; every other date (IDs, birthday, helium info, processing history, annotations) moves by the same time span, so the age is kept. 2000-01-01 by default, as MNE-Python's anonymize_info (--measurement_date).")},
+        {"shift_measurement_date", boolean_option("Shift by days", "Shift every date back by measurement_date_offset days instead, as MNE-Python's daysback (--measurement_date_offset).")},
+        {"measurement_date_offset", days_option("Days back", "Days every date is shifted back, keeping the time of day in UTC and the age.")},
+        {"his_id", text_option("Hospital ID", "The subject's ID in the hospital information system written; 0 by default, as MNE-Python (--his).")},
+        {"keep_his_id", boolean_option("Keep the hospital ID", "Keep the subject's ID in the hospital information system (MNE-Python's keep_his, --keep_his his_id).")},
+        {"keep_sex", boolean_option("Keep the sex", "Keep the subject's sex (MNE-Python's keep_his, --keep_his sex).")},
+        {"keep_hand", boolean_option("Keep the handedness", "Keep the subject's handedness (MNE-Python's keep_his, --keep_his hand).")},
+        {"keep_mne_environment", boolean_option("Keep the MNE environment", "Keep the working directory and command line of the MNE tools that wrote the file and the paths of the files a forward or inverse solution was computed from, which may name people (--keep_mne_environment).")},
+        {"source_space_subject", text_option("FreeSurfer subject", "The FreeSurfer subject written into the source spaces of forward and inverse solutions; it names the subject's folder of the subjects directory, which must be renamed alike. Empty keeps it, as MNE-Python (--source_space_subject).")},
         {"verbose", boolean_option("Verbose", "Log every field changed (--verbose).")}};
 }
