@@ -101,6 +101,39 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 - The context bar's right side holds a sentence of instructions for two views ("Traces: drag through time, the wheel
   scrolls and zooms. Brain: a drag turns it, …") instead of the options and readouts of the active tool (UX-032).
 
+### 2.3 MNE Inspect
+
+| | Light | Dark |
+|---|---|---|
+| Raw and evoked dropped, wide | ![](ux-consistency/inspect-sample-wide-light.png) | |
+| T1 dropped (task), wide | | ![](ux-consistency/inspect-task-wide-dark.png) |
+| No data, narrow | | ![](ux-consistency/inspect-empty-narrow-dark.png) |
+| Raw and evoked, narrow, drawn menu bar (Windows/Linux look) | ![](ux-consistency/inspect-sdl-sample-narrow-light.png) | |
+
+- Layout model: tools on the rail (Navigate, Zoom, Measure with Probe in its flyout), Help at the foot, the context bar
+  on top with live readouts of the MRI (*Crosshair 0.0, 0.0, 0.0 mm · MNI 1.1, −23.0, −33.6 mm*), one dock on the right
+  (Filters, Files, the inspector), no stepper (MNE Inspect has no workflow, correct), tiles as tabs and splits.
+- The figures land where they should: the axial, coronal and sagittal slices of T1.mgz are oriented and labelled L/R,
+  A/P, S/I, the crosshair reads MRI surface RAS, scanner RAS, voxel and grey value; the evoked butterfly reads fT/cm on
+  its axis. The red baseline and the clipped "0ms / St…" label of the butterfly repeat UX-015.
+- The top bar differs from the other applications: a wide *Search commands* field and a *Time 0 ms* pill where MNE
+  Browse and MNE Analyze show a search button with a ⌘K keycap (UX-033).
+- A toast *Subject sample — Found beside sample_audvis_raw.fif in /Users/…* covers the evoked plot and the raw traces'
+  scroll bar and was still there minutes later after the T1 was dropped; its path is cut without a tooltip (UX-034).
+
+  ![The toast over the evoked plot](ux-consistency/inspect-toast.png)
+- The dock's first panel is called *Filters* but holds an empty *Library* box with a lone *Open library…* button; the
+  tile is *Library*, the menu *Filter Library…* (`⌘F`, disabled without a reason) (UX-035).
+- The narrow window keeps the wide layout's four columns: the MRI shrinks to thumbnails, the evoked tile to 110 pixels
+  ("Ev…", "Left…"), *File contents* to "Struc…" with its tree cut to "Le…", "Ri…" (UX-036).
+- Menus: File has *Open Session* but no *Save Session*, while the welcome lists *Recent sessions*; Help has no *Check
+  for Updates* (MNE Browse, MNE Analyze, MNE Anonymize and MNE Digitize have it) (UX-037). The commands of the shared
+  brain view keep MNE Analyze's ids (`analyze.file.open`, `analyze.view.surface`) in MNE Inspect's registry.
+- About is the *Help* dock panel with the cut description (UX-029); the consent dialog is cut off (UX-003); after the
+  grant the status bar shows **Agents may act** at the right as in MNE Browse.
+- The inspector writes negative zeros and explicit plus signs in the vox2ras-tkr rows ("−1.000 +0.000 −0.000 +128.0")
+  and "256 × 256 × 256 × 1" for a single volume (UX-038).
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -136,6 +169,12 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 | UX-030 | Medium | Analyze | After the sample data was opened and label time courses computed, the session is not marked changed and Quit closes without asking. |
 | UX-031 | Low | all (shared View menu) | View › Tools and View › Panels sort their entries alphabetically instead of in the order of the rail and the dock, so the `⌘n` of the panels read 3, 2, 4, 1. |
 | UX-032 | Low | Analyze, Inspect | The context bar's right side shows a sentence of mouse instructions for two views instead of the options and readouts of the active tool. |
+| UX-033 | Medium | Inspect vs. Browse, Analyze (shared top bar) | The top bar of MNE Inspect has a wide *Search commands* field and a *Time 0 ms* pill; MNE Browse and MNE Analyze have a search button with a ⌘K keycap and no time pill. |
+| UX-034 | Medium | Inspect (shared toasts) | An information toast covers the evoked plot and the scroll bar of the raw traces, stays for minutes and cuts its path without a tooltip. |
+| UX-035 | Medium | Inspect | The panel *Filters* holds an empty *Library* box with a lone *Open library…* button; panel, tile and menu name one thing three ways; *Filter Library…* is disabled without a reason. |
+| UX-036 | Medium | Inspect (shared tiles) | The narrow window keeps four tile columns: MRI thumbnails, a 110-pixel evoked tile ("Ev…"), the file tree cut to "Le…", "Ri…". |
+| UX-037 | Medium | Inspect | File has *Open Session* but no *Save Session* (the welcome lists recent sessions); Help has no *Check for Updates*. |
+| UX-038 | Low | Inspect (shared inspector) | Matrices in the inspector show negative zeros and explicit plus signs; a single volume reads "256 × 256 × 256 × 1". |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -259,6 +298,23 @@ object's card under it then needs no chip with its kind.
 - UX-031: the menus list tools in the rail's order and panels in the dock's order (`⌘1` first).
 - UX-032: the context bar shows the options of the active tool; mouse instructions go to the tool's tooltip and the
   manual.
+
+### UX-033 to UX-038 · MNE Inspect
+
+![MNE Inspect at 1000 × 700 with the drawn menu bar: four columns, the MRI as thumbnails, the evoked tile 110 pixels wide](ux-consistency/inspect-sdl-sample-narrow-light.png)
+
+- UX-033: one top bar in the frame: the search button with its keycap at the same place in every application; an
+  application's live readout (the time of MNE Inspect) goes to the context bar or the status bar.
+- UX-034: information toasts close by themselves after a few seconds, never cover a tile's plot area (they stack
+  above the status bar at the dock's edge), and long paths get a tooltip or are shortened in the middle.
+- UX-035: the panel is called *Library* and, while no library is open, shows an empty state with a hint and the
+  button; *Filter Library…* says "Open a library first".
+- UX-036: the frame's default layouts have a narrow variant: below a width, tiles fold into tabs (the drop compass's
+  *center*) instead of shrinking under a usable size.
+- UX-037: every application with sessions has *Open Session…*, *Save Session* and *Save Session As…*; *Check for
+  Updates…* comes from the frame in every application (see UX-002).
+- UX-038: one matrix formatter in the shared inspector (no "−0.000", no "+"), and volume dimensions without a time axis
+  of one.
 
 ## 4. Proposed fix packages
 
