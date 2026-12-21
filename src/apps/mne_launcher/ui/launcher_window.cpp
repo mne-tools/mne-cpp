@@ -170,12 +170,15 @@ std::string short_folder(const std::string& folder)
 std::string shown_day(const std::string& iso)
 {
     constexpr std::array<const char*, 12> kMonths{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    const std::optional<int> month = iso.size() >= 10 ? to_int(iso.substr(5, 2)) : std::nullopt;
-    const std::optional<int> day = iso.size() >= 10 ? to_int(iso.substr(8, 2)) : std::nullopt;
-    if (!month || !day || *month < 1 || *month > 12) {
+    if (iso.size() < 10) {
         return iso;
     }
-    return std::format("{} {} {}", *day, kMonths[static_cast<std::size_t>(*month - 1)], iso.substr(0, 4));
+    const int month = to_int(iso.substr(5, 2)).value_or(0);
+    const int day = to_int(iso.substr(8, 2)).value_or(0);
+    if (day < 1 || month < 1 || month > 12) {
+        return iso;
+    }
+    return std::format("{} {} {}", day, kMonths[static_cast<std::size_t>(month - 1)], iso.substr(0, 4));
 }
 
 /** @return The local time now as "hh:mm:ss", for the alert centre. */
