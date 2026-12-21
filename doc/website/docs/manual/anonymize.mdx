@@ -151,8 +151,8 @@ channel and agents run the same code:
 [The command reference](anonymize-commands.mdx) lists every command with its menu, parameters and defaults, generated
 from the registry. The workflow scenario `mne-anonymize/anonymize-files` (in `src/tests/workflows`) checks the
 defaults against `mne.io.anonymize_info`, anonymizes three recordings in one batch in Central European time, shifted
-back by 140 days across a change of the clocks, checks every field of the written files, and checks that a forward
-solution keeps its FreeSurfer subject.
+back by 140 days across a change of the clocks, checks every field of the written files, checks that a forward
+solution keeps its FreeSurfer subject, and anonymizes a recording split in two from its second part.
 
 `mne_anonymize_gui --headless --control` serves these commands without a window over the control channel.
 The MCP gateway [`mne_mcp`](../development/automation-architecture.mdx) offers them as the tool

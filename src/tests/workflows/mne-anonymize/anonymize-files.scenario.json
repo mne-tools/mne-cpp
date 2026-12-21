@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-anonymize/anonymize-files",
   "title": "Anonymize recordings in a batch and check every field against MNE-Python",
-  "description": "MNE Anonymize on copies of a file with every piece of personal information MNE-Python stores (phi_raw.fif), the raw recording of the MNE sample data, its truncated copy and a forward solution of the sample data, in Central European time: the fields before and after with the defaults - MNE-Python's anonymize_info: the measurement date at 2000-01-01 00:00:00 UTC whatever the time zone, every other date and the birthday shifted with it so the age is kept, hospital ID 0, sex, handedness, weight, height and project cleared, the UTC offset removed - then every date shifted back by 140 days (across a change of the clocks), written in one batch into a folder, and the written files read back. Every field is mne.io.anonymize_info's (Raw.anonymize() and Raw.anonymize(daysback=140), anonymize_workflow_oracle.json). The forward solution keeps the FreeSurfer subject of its source spaces and loses its MNE environment. Invalid input - a date that names no day - and unwritable paths give a structured error with a hint and change nothing.",
+  "description": "MNE Anonymize on copies of a file with every piece of personal information MNE-Python stores (phi_raw.fif), the raw recording of the MNE sample data, its truncated copy and a forward solution of the sample data, in Central European time: the fields before and after with the defaults - MNE-Python's anonymize_info: the measurement date at 2000-01-01 00:00:00 UTC whatever the time zone, every other date and the birthday shifted with it so the age is kept, hospital ID 0, sex, handedness, weight, height and project cleared, the UTC offset removed - then every date shifted back by 140 days (across a change of the clocks), written in one batch into a folder, and the written files read back. Every field is mne.io.anonymize_info's (Raw.anonymize() and Raw.anonymize(daysback=140), anonymize_workflow_oracle.json). The forward solution keeps the FreeSurfer subject of its source spaces and loses its MNE environment. A copy of phi_raw.fif saved in two parts as MNE-Python saves split recordings (scripts/workflows/split_fiff.py) is anonymized from its second part: both parts are written, named after the first part's output, and the second refers to the first by its new name, without the folder MNE-Python wrote into the reference. Invalid input - a date that names no day - and unwritable paths give a structured error with a hint and change nothing.",
   "application": {
     "name": "mne_anonymize",
     "theme": "light",
@@ -37,6 +37,13 @@
           "${data:fwd}",
           "${out}/in"
         ]
+      },
+      {
+        "script": "scripts/workflows/split_fiff.py",
+        "args": [
+          "${data:phi}",
+          "${out}/split/s_raw.fif"
+        ]
       }
     ]
   },
@@ -48,7 +55,7 @@
     }
   },
   "agent": {
-    "goal": "Anonymize my copies of three recordings in one go as MNE-Python's anonymize(daysback=140) would - every date shifted back by 140 days, the subject's details and the project cleared, hospital ID 0 - into a folder of their own, check that the written files hold no personal information, and check what anonymizing my forward solution changes."
+    "goal": "Anonymize my copies of three recordings in one go as MNE-Python's anonymize(daysback=140) would - every date shifted back by 140 days, the subject's details and the project cleared, hospital ID 0 - into a folder of their own, check that the written files hold no personal information, check what anonymizing my forward solution changes, and anonymize my recording that was saved in two parts."
   },
   "steps": [
     {
@@ -1525,6 +1532,197 @@
           "name": "anonymize-solution",
           "tile": "fields",
           "expected_anatomy": "The forward solution sample_audvis-eeg-oct-6-fwd.fif: the FreeSurfer subject 'sample' of the source spaces kept with a warning, the working directory /autofs/cluster/fusion/mluessi/..., the command line and the parent files replaced by mne_anonymize, the file IDs without MAC address"
+        }
+      ]
+    },
+    {
+      "id": "open-split",
+      "goal": "Open the second part of my recording that was saved in two parts",
+      "command": "anonymize.open",
+      "params": {
+        "file": "${out}/split/s_raw-1.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/opened",
+          "length": 1
+        }
+      ]
+    },
+    {
+      "id": "check-split",
+      "goal": "See that the part names the part before it with its folder, what it will name it instead and where the part goes",
+      "command": "anonymize.fields",
+      "params": {
+        "id": "${out}/split/s_raw-1.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/output",
+          "contains": "anonymized/s_raw_anonymized-1.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields",
+          "length": 23
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/id",
+          "equals": "measurement.date"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/after",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/measurement.date"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/13/id",
+          "equals": "subject.birthday"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/13/after",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/subject.birthday"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/id",
+          "equals": "file.references"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/before",
+          "contains": "/split/s_raw.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/after",
+          "equals": "s_raw_anonymized.fif"
+        },
+        {
+          "kind": "screenshot",
+          "name": "anonymize-split",
+          "tile": "fields",
+          "expected_anatomy": "The second part s_raw-1.fif of a recording split in two, written to s_raw_anonymized-1.fif: its personal information replaced as in the first recording, every date shifted back by 140 days, and under File the split part it refers to, written by MNE-Python with its folder (.../split/s_raw.fif), replaced by the name of the anonymized first part s_raw_anonymized.fif"
+        }
+      ]
+    },
+    {
+      "id": "write-split",
+      "goal": "Anonymize the recording from its second part, both parts together",
+      "command": "anonymize.run",
+      "params": {
+        "file": "${out}/split/s_raw-1.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/written",
+          "length": 2
+        },
+        {
+          "kind": "value",
+          "pointer": "/written/0/output",
+          "contains": "anonymized/s_raw_anonymized.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/written/1/output",
+          "contains": "anonymized/s_raw_anonymized-1.fif"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "file": "${out}/split/s_raw-1.fif",
+            "output": "${out}/anonymized/second.fif"
+          },
+          "code": "invalid_params",
+          "hint_contains": "s_raw.fif"
+        }
+      ],
+      "budget_s": 60
+    },
+    {
+      "id": "open-written-split",
+      "goal": "Open the anonymized second part to check what it holds",
+      "command": "anonymize.open",
+      "params": {
+        "file": "${out}/anonymized/s_raw_anonymized-1.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/opened",
+          "length": 1
+        }
+      ]
+    },
+    {
+      "id": "check-written-split",
+      "goal": "Check that the anonymized second part names the anonymized first part without a folder and holds no personal information",
+      "command": "anonymize.fields",
+      "params": {
+        "id": "${out}/anonymized/s_raw_anonymized-1.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/report/fields",
+          "length": 21
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/id",
+          "equals": "measurement.date"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/before",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/measurement.date"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/8/id",
+          "equals": "subject.his_id"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/8/before",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/subject.his_id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/12/id",
+          "equals": "subject.birthday"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/12/before",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/subject.birthday"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/id",
+          "equals": "file.references"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/before",
+          "equals": "s_raw_anonymized.fif"
         }
       ]
     }
