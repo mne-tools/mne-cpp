@@ -8,7 +8,10 @@ builds against the layout model and the checklist of
 
 ## 1. Setup
 
-- Commit `0821dd34fd` (staging, "MAINT: generated pages and reports after MNE Scan's agent rights (D67)").
+- Commit `0821dd34fd` (staging, "MAINT: generated pages and reports after MNE Scan's agent rights (D67)") for MNE
+  Browse, MNE Analyze, MNE Inspect, MNE Scan, MNE Digitize and MNE Launcher; the audit was then rebased onto `8885c1ae35`
+  ("DOC: MNE Anonymize's manual names the inverse operator check_anonymize.py checks"), whose changes since touch MNE
+  Anonymize (audited on `8885c1ae35`) and one macOS-only line of the Qt host, so the other screenshots stand.
 - macOS 27.2.1 (arm64, Apple Silicon, Retina 2560 × 1664), system language German.
 - Build: `build/developer-dynamic` of the worktree, Release, `CCACHE_DISABLE=1`, both backends (`BUILD_VIZ_SDL=ON`,
   Qt 6 dynamic, SDL 3 of Homebrew) as the `developer-dynamic` preset, `nice -n 15`, `-j3`.
@@ -53,6 +56,51 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 
   ![About MNE Browse as a dock panel](ux-consistency/browse-about.png)
 
+### 2.2 MNE Analyze
+
+| | Light | Dark |
+|---|---|---|
+| Sample data (Results step), wide | ![](ux-consistency/analyze-sample-wide-light.png) | |
+| Labels step (task), wide | | ![](ux-consistency/analyze-task-wide-dark.png) |
+| No data and sample data, narrow | ![](ux-consistency/analyze-empty-narrow-light.png) | ![](ux-consistency/analyze-sample-narrow-dark.png) |
+
+- Layout model: tools on the rail (Navigate, Zoom, Measure with a flyout, Draw label, Fiducial), Help at the foot, the
+  context bar on top, one dock on the right with Files, Cookbook, the step panel and the inspector, the eleven steps
+  of the MNE cookbook in the top bar, tiles as tabs and splits (Brain and Multimodal share a tab group). Window ›
+  Arrange works; the dock collapses to an icon strip.
+- The figures land where they should: the dSPM of the left auditory response lights the left superior temporal gyrus
+  and Heschl's gyrus, the crosshair of the MRI sits at MRI (surface RAS) (−42.7, −20.7, 29.9) mm in the left
+  temporal lobe, the label time courses of superiortemporal-lh and transversetemporal-lh peak at 98 ms. What a
+  scientist misses: the brain has no colour bar and no threshold (UX-025), the label plot has no quantity on its y axis
+  (UX-026).
+- The inspector's title says **Source estimate** while it shows the coordinate transform the Files panel selected
+  (UX-024).
+- Menus: one menu per cookbook step (Preprocessing, Anatomy, Alignment, Forward, Covariance, Inverse, Results, Labels,
+  Morph, Movie, Dipoles) between View and Window: sixteen menus fill the drawn menu bar of a 1000-pixel window up to its
+  edge and crowd the macOS menu bar of a laptop with a notch (UX-023). MNE Browse groups the same kind of commands in
+  *Process* and *Adjust*.
+
+  ![The drawn menu bar of MNE Analyze at 1000 pixels: sixteen menus up to the edge](ux-consistency/analyze-sdl-menubar-narrow.png)
+- The native macOS menu bar (System Events) has the same gaps as MNE Browse's (UX-001: no Cut/Copy/Paste/Select All,
+  no Minimize/Zoom, F1, no Settings…), but here *About MNE Analyze* sits in the application menu while MNE Browse keeps
+  it in Help: Qt moves it by a text heuristic, so the place differs between applications of one frame.
+- **About** opens a dock panel named *Help* (MNE Browse: *About MNE Browse*); its description is cut off without a
+  tooltip and it has no links (UX-002, UX-029):
+
+  ![About as a dock panel: "About MNE Browse" in MNE Browse, "Help" in MNE Analyze](ux-consistency/about-panels-browse-analyze.png)
+- The version is in the status bar ("MNE Analyze 3.0.0", 11 px grey at the right) and in the About panel only (UX-002).
+- Unsaved work: after the sample data was opened and label time courses computed, the session reports `dirty: false`
+  and Quit closes without asking (UX-030).
+- The agent consent dialog is cut off as in MNE Browse (UX-003); the palette's labels differ from the menu's ("Make the
+  BEM model" vs. *Make BEM Model…*, UX-017); the baseline of the evoked plot is red and its "0ms / Stimulus" label runs
+  into the 100 ms cursor (UX-015); in the narrow window the stepper keeps names only for some steps and the welcome
+  cards cut their titles ("Open the MN…") with the chevrons running into the buttons (UX-010); the Files panel's empty
+  hint is cut off and says "Ctrl+…" on macOS (UX-011, UX-028).
+- View › Tools and View › Panels list their entries alphabetically (Fiducial, Draw label, Measure, Navigate, …;
+  Cookbook ⌘3, Files ⌘2, Inspector ⌘4, Step Panel ⌘1), not in the order of the rail and the dock (UX-031).
+- The context bar's right side holds a sentence of instructions for two views ("Traces: drag through time, the wheel
+  scrolls and zooms. Brain: a drag turns it, …") instead of the options and readouts of the active tool (UX-032).
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -78,6 +126,16 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 | UX-020 | Medium | Browse | The Data step opens with two empty tiles ("No averages yet", "No filter") beside the raw traces: in the narrow window the traces get 40 % of the width. |
 | UX-021 | Low | Browse (shared dock) | The step panel and the inspector share the dock's height half and half: the Averaging panel is cut after *Rejection* and in the narrow window shows two rows. |
 | UX-022 | Low | Browse (SDL on macOS) | The SDL window's native menu loses the PgUp/PgDn shortcuts of Previous/Next Page. |
+| UX-023 | Medium | Analyze | One top-level menu per cookbook step: sixteen menus fill the drawn menu bar to its edge at 1000 pixels and crowd the macOS menu bar; MNE Browse puts the same kind of commands in *Process* and *Adjust*. |
+| UX-024 | High | Analyze (shared inspector) | The inspector's title says *Source estimate* while it shows the coordinate transform selected in the Files panel. |
+| UX-025 | Medium | Analyze | The brain shows the dSPM without a colour bar, threshold or value readout: the colours cannot be read as values. |
+| UX-026 | Medium | Analyze | The label time-course plot labels its y axis only with its extremes ("18.4", "−0.0449", the latter cut by the axis) and no quantity; it writes "time (ms)" in monospace, while the evoked plot beside it writes "Time (ms)" and "fT/cm" in the text face; its legend fills a quarter of the tile. |
+| UX-027 | Low | Analyze | The Labels panel shows an empty *Labels* field while three labels are open ("3 label(s) · 3"), a *Running* section that says "Idle" and "Nothing runs now", and a pink disabled *Cancel* without a reason. |
+| UX-028 | Low | Analyze, Inspect (shared Files panel) | The Files panel shows file names in boxes that look like editable fields; its empty hint is cut off ("Open a file with File › Open File (Ctrl+…") without a tooltip. |
+| UX-029 | Medium | all (shared About) | About is a dock panel named *About MNE Browse* in MNE Browse and *Help* in MNE Analyze; its rows are cut off without a tooltip. |
+| UX-030 | Medium | Analyze | After the sample data was opened and label time courses computed, the session is not marked changed and Quit closes without asking. |
+| UX-031 | Low | all (shared View menu) | View › Tools and View › Panels sort their entries alphabetically instead of in the order of the rail and the dock, so the `⌘n` of the panels read 3, 2, 4, 1. |
+| UX-032 | Low | Analyze, Inspect | The context bar's right side shows a sentence of mouse instructions for two views instead of the options and readouts of the active tool. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -165,6 +223,42 @@ the current step and shows the others' names as tooltips; elided text always get
 - UX-020: the Data step shows the raw traces alone; averages and the filter response appear in their steps.
 - UX-021: the dock gives the step's panel the room it needs and the inspector the rest.
 - UX-022: map PgUp/PgDn in `detail::mac_menu_bar` (NSPageUpFunctionKey, NSPageDownFunctionKey).
+
+### UX-023 · One menu per step in MNE Analyze
+
+Reference: the menu bar holds File, Edit, View, the application's few own menus, Window and Help; the workflow's steps
+live in the stepper. Smallest change: one *Process* menu (as in MNE Browse) with a submenu per cookbook step in the
+stepper's order, or *Anatomy*, *Source Analysis* and *Dipoles* as three menus; the commands keep their ids.
+
+### UX-024 · The inspector's title
+
+![The inspector titled "Source estimate" over the rows of the coordinate transform](ux-consistency/analyze-inspector-title.png)
+
+Reference: the inspector's title names what it inspects. Smallest change in the shared inspector: the title comes from
+the inspected object (*sample_audvis_raw-trans.fif · Coordinate transform*), not from the step's last result; the
+object's card under it then needs no chip with its kind.
+
+### UX-025 and UX-026 · Figures in MNE Analyze
+
+![The label time courses: the y axis with its extremes only, monospace "time (ms)", a legend of nine lines](ux-consistency/analyze-label-plot.png)
+
+- UX-025: the brain view shows a colour bar with the quantity (dSPM, F, or the unit of an MNE estimate), its limits and
+  threshold, as `stc.plot` does in MNE-Python; a click on a vertex reads its value in the context bar.
+- UX-026: the label plot uses the axes of the shared trace plot (as the evoked plot does): ticks on the y axis, the
+  quantity and unit as its label ("dSPM"), "Time (ms)" in the text face; the legend groups lines by label (colour) and
+  mode (dash) in two short keys.
+
+### UX-027 to UX-032
+
+- UX-027: the *Labels* field lists the open labels; "3 labels"; the Running section appears only while a job runs, and
+  a disabled button says why in its tooltip.
+- UX-028: file names as plain rows with a reveal or replace button; empty hints wrap.
+- UX-029: one About panel in every application, named *About MNE …*, with rows that wrap (see UX-002 for its content).
+- UX-030: computing a result marks the session changed, and Save Session stores the subject, files, estimate and views
+  the welcome card promises; Quit then asks as in UX-005.
+- UX-031: the menus list tools in the rail's order and panels in the dock's order (`⌘1` first).
+- UX-032: the context bar shows the options of the active tool; mouse instructions go to the tool's tooltip and the
+  manual.
 
 ## 4. Proposed fix packages
 
