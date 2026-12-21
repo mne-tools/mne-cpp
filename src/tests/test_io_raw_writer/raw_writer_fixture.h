@@ -35,6 +35,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -133,6 +134,54 @@ inline Raw make_recording(Eigen::Index samples = 3500)
     raw.annotations.append(0.75, 0.0, "standard");
     raw.annotations.append(1.75, 0.25, "target");
     raw.annotations.append(2.5, 0.5, "BAD_motion");
+    return raw;
+}
+
+//=============================================================================================================
+/**
+ * @return An fNIRS recording: HbO and HbR of two source-detector pairs at 10 Hz from first_samp 20, 120 samples in
+ *         mol/l, optodes on a head of 9 cm radius, the measurement date of make_recording() and two annotations.
+ */
+inline Raw make_nirs_recording()
+{
+    Raw raw;
+    raw.info.sfreq = 10.0f;
+    raw.info.lowpass = 5.0f;
+    raw.info.highpass = 0.0f;
+    raw.info.linefreq = 50.0f;
+    const float sources[2][3] = {{0.03f, 0.08f, 0.02f}, {-0.03f, 0.08f, 0.02f}};
+    const float detector[3] = {0.0f, 0.085f, 0.03f};
+    for (int c = 0; c < 4; ++c) {
+        const int pair = c / 2;
+        const bool hbo = c % 2 == 0;
+        const std::string name = std::format("S{}_D1 {}", pair + 1, hbo ? "hbo" : "hbr");
+        ChannelInfo ch = mne::detail::make_channel(name, hbo ? "hbo" : "hbr", c);
+        for (int k = 0; k < 3; ++k) {
+            ch.chpos.r0[k] = 0.5f * (sources[pair][k] + detector[k]);
+            ch.chpos.ex[k] = sources[pair][k];
+            ch.chpos.ey[k] = detector[k];
+        }
+        ch.chpos.ez[0] = hbo ? 760.0f : 850.0f;
+        raw.info.chs.push_back(ch);
+        raw.info.ch_names.push_back(name);
+    }
+    raw.info.nchan = 4;
+    raw.info.set_meas_date(std::chrono::sys_days{std::chrono::year{2026} / 12 / 21} + std::chrono::hours{12} + std::chrono::microseconds{123456});
+    raw.first_samp = 20;
+    raw.last_samp = 20 + 120 - 1;
+    raw.cals = Eigen::RowVectorXd::Ones(4);
+    Eigen::MatrixXd data(4, 120);
+    for (Eigen::Index s = 0; s < 120; ++s) {
+        const double t = static_cast<double>(s) / 10.0;
+        for (Eigen::Index c = 0; c < 4; ++c) {
+            const double sign = c % 2 == 0 ? 1.0 : -0.3;
+            data(c, s) = 1e-6 * sign * (1.0 + static_cast<double>(c / 2)) * std::sin(2.0 * 3.14159265358979323846 * 0.1 * t);
+        }
+    }
+    raw.source = std::make_unique<MatrixRawSource>(std::move(data));
+    // Onsets from meas_date, where the first sample lies at first_samp / sfreq = 2 s.
+    raw.annotations.append(4.0, 5.0, "task");
+    raw.annotations.append(10.5, 0.0, "rest");
     return raw;
 }
 

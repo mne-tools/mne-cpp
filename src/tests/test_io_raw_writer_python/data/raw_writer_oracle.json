@@ -410,6 +410,51 @@
     2.3738479576002535e-11,
     0.0
    ]
+  },
+  "mnecpp.snirf": {
+   "ch_names": [
+    "S1_D1 hbo",
+    "S1_D1 hbr",
+    "S2_D1 hbo",
+    "S2_D1 hbr"
+   ],
+   "ch_types": [
+    "hbo",
+    "hbr",
+    "hbo",
+    "hbr"
+   ],
+   "orig_units": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "sfreq": 9.999999999999996,
+   "first_samp": 0,
+   "n_times": 120,
+   "meas_date": [
+    1797854402,
+    0
+   ],
+   "annotations": [
+    [
+     2.0,
+     5.0,
+     "task"
+    ],
+    [
+     8.5,
+     0.0,
+     "rest"
+    ]
+   ],
+   "max_abs_error": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
   }
  }
 }

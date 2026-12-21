@@ -16,6 +16,7 @@
 //=============================================================================================================
 
 #include "snirf_reader.h"
+#include "snirf_channels_p.h"
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -802,23 +803,34 @@ Expected<Raw> mne::read_raw_snirf(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-Expected<void> mne::write_raw_snirf(const std::filesystem::path& path, const Raw& raw, double sfreq)
+Expected<void> mne::detail::check_snirf_channels(const Info& info)
 {
-    const Info& info = raw.info;
     // The channels: all of one type of continuous-wave amplitude or optical density, or HbO and HbR
-    std::vector<std::tuple<int, int, std::string>> parsed;
     std::set<std::int32_t> coils;
     for (const ChannelInfo& ch : info.chs) {
-        const auto sd = source_detector(ch.ch_name);
-        if (ch.kind != FIFFV_FNIRS_CH || !sd) {
+        if (ch.kind != FIFFV_FNIRS_CH || !source_detector(ch.ch_name)) {
             return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("{} is not an fNIRS channel named S<source>_D<detector> <wavelength or type>", ch.ch_name)));
         }
         coils.insert(ch.chpos.coil_type);
-        parsed.push_back(*sd);
     }
     const bool hb = std::ranges::all_of(coils, [](std::int32_t c) { return c == FIFFV_COIL_FNIRS_HBO || c == FIFFV_COIL_FNIRS_HBR; });
     if (info.chs.empty() || (!hb && (coils.size() != 1 || (*coils.begin() != FIFFV_COIL_FNIRS_CW_AMPLITUDE && *coils.begin() != FIFFV_COIL_FNIRS_OD)))) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, "the channels must all be continuous-wave amplitude, or all optical density, or HbO and HbR"));
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+Expected<void> mne::write_raw_snirf(const std::filesystem::path& path, const Raw& raw, double sfreq)
+{
+    const Info& info = raw.info;
+    if (auto checked = detail::check_snirf_channels(info); !checked) {
+        return checked;
+    }
+    std::vector<std::tuple<int, int, std::string>> parsed;
+    for (const ChannelInfo& ch : info.chs) {
+        parsed.push_back(*source_detector(ch.ch_name));
     }
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;

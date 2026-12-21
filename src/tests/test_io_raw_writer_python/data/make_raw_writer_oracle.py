@@ -6,7 +6,7 @@
 
 test_io_raw_writer_python writes the recording of raw_writer_fixture.h with every writer of MNE-CPP into this
 directory when MNE_CPP_RAW_WRITER_FIXTURE_DIR names it: mnecpp_truth_raw.fif (float64, lossless) and one file per
-format and stored type. raw_writer_oracle.json holds what mne.io.read_raw reads from each: channel names, types
+format and stored type, and an fNIRS recording as mnecpp_nirs_truth_raw.fif and mnecpp.snirf. raw_writer_oracle.json holds what mne.io.read_raw reads from each: channel names, types
 and original units, sfreq, first_samp, n_times, meas_date, the annotations (onset, duration, description) and,
 per channel, the largest absolute difference of the data from the recording in float64, aligned on the first
 sample (formats without first_samp start at their first sample). mnecpp_unfinished.edf is an EDF file cut off before
@@ -88,11 +88,12 @@ def pybv_eeg_sha256():
 
 def main():
     truth = read(HERE / "mnecpp_truth_raw.fif").get_data()
+    nirs_truth = read(HERE / "mnecpp_nirs_truth_raw.fif").get_data()
     files = {}
     for name in FILES:
         path = HERE / name
         if path.exists():
-            files[name] = describe(read(path), truth)
+            files[name] = describe(read(path), nirs_truth if name.endswith(".snirf") else truth)
     # A recording cut off by a crash: -1 data records in the header, which MNE-Python infers from the file size.
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

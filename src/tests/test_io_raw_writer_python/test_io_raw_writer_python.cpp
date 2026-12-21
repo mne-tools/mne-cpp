@@ -327,6 +327,11 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
             }
         }
     }
+    // SNIRF: an fNIRS recording (its float64 truth next to it), byte for byte as committed.
+    const Raw nirs = test::make_nirs_recording();
+    MNE_VERIFY(write_raw(out / "mnecpp_nirs_truth_raw.fif", nirs, truth).has_value());
+    MNE_VERIFY(write_raw(out / "mnecpp.snirf", nirs).has_value());
+    MNE_VERIFY2(read_file_bytes(out / "mnecpp.snirf").value() == read_file_bytes(kData / "mnecpp.snirf").value(), "mnecpp.snirf: the bytes changed; regenerate the fixtures and the oracle");
     // XDF: the recording alone (write_raw), and with an fNIRS stream; both byte for byte as committed.
     MNE_VERIFY(write_raw(out / "mnecpp.xdf", source).has_value());
     MNE_VERIFY(write_streams(out / "mnecpp_streams.xdf", source).has_value());
@@ -348,7 +353,7 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
         MNE_VERIFY(read_file_bytes(out / "mnecpp_unfinished.edf").value() == read_file_bytes(kData / "mnecpp_unfinished.edf").value());
     }
     // The FIFF files hold the time they were written in their file id: their data must not change.
-    for (const char* fif : {"mnecpp_truth_raw.fif", "mnecpp_raw.fif"}) {
+    for (const char* fif : {"mnecpp_truth_raw.fif", "mnecpp_raw.fif", "mnecpp_nirs_truth_raw.fif"}) {
         MatrixXd written, committed, times;
         MNE_VERIFY(read_raw_fif(out / fif).value().read_raw_segment(written, times));
         MNE_VERIFY(read_raw_fif(kData / fif).value().read_raw_segment(committed, times));
@@ -402,6 +407,30 @@ void TestIoRawWriterPython::mnePythonReadsTheRecording()
             MNE_VERIFY2(errors[static_cast<std::size_t>(c)].to_double() <= half_step(data.row(c), 65534.0) * 2e3,
                         std::format("unfinished channel {}: error {}", c, errors[static_cast<std::size_t>(c)].to_double()));
         }
+    }
+    // SNIRF: what write_raw_snirf() wrote from the spool, read by mne.io.read_raw_snirf exactly, HbO and HbR with their
+    // optodes, dated by the first sample in whole seconds (MeasurementTime as MNE-NIRS writes it), stimuli from the
+    // first sample.
+    {
+        const Raw nirs = test::make_nirs_recording();
+        const JSONObject& read = oracle.object()["files"].to_object()["mnecpp.snirf"].to_object();
+        MNE_VERIFY2(!read.empty(), "mnecpp.snirf is not in the oracle");
+        for (std::size_t c = 0; c < 4; ++c) {
+            MNE_COMPARE(std::string(read["ch_names"].to_array()[c].to_string()), nirs.info.ch_names[c]);
+            MNE_COMPARE(std::string(read["ch_types"].to_array()[c].to_string()), std::string(c % 2 == 0 ? "hbo" : "hbr"));
+            MNE_COMPARE(read["max_abs_error"].to_array()[c].to_double(), 0.0);
+        }
+        MNE_COMPARE(read["sfreq"].to_double(), 10.0);
+        MNE_COMPARE(read["n_times"].to_integer(), std::int64_t(120));
+        MNE_COMPARE(read["meas_date"].to_array()[0].to_integer(), static_cast<std::int64_t>(nirs.info.meas_date[0]) + 2);
+        MNE_COMPARE(read["meas_date"].to_array()[1].to_integer(), std::int64_t(0));
+        const JSONArray& annotations = read["annotations"].to_array();
+        MNE_COMPARE(annotations.size(), std::size_t(2));
+        MNE_COMPARE(std::string(annotations[0].to_array()[2].to_string()), std::string("task"));
+        MNE_COMPARE(annotations[0].to_array()[0].to_double(), 2.0);
+        MNE_COMPARE(annotations[0].to_array()[1].to_double(), 5.0);
+        MNE_COMPARE(std::string(annotations[1].to_array()[2].to_string()), std::string("rest"));
+        MNE_COMPARE(annotations[1].to_array()[0].to_double(), 8.5);
     }
     for (const Expectation& e : expectations()) {
         const JSONObject& read = oracle.object()["files"].to_object()[e.file].to_object();

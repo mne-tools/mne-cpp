@@ -47,7 +47,9 @@ set(SOURCES
     mef/aes128.cpp
     mef/aes128_p.h
     mef/mef_reader.cpp
+    snirf/snirf_channels_p.h
     snirf/snirf_reader.cpp
+    snirf/snirf_writer.cpp
     raw_reader.cpp
     raw_writer.cpp
     xdf/xdf_format_p.h
@@ -118,6 +120,7 @@ set(HEADERS
     matlab/matlab_file.h
     mef/mef_reader.h
     snirf/snirf_reader.h
+    snirf/snirf_writer.h
     bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h
     brainvision/brainvision_writer.h

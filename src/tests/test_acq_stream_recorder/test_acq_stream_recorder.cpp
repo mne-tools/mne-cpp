@@ -35,6 +35,8 @@
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
 #include <mne/io/raw_reader.h>
+#include <mne/io/snirf/snirf_reader.h>
+#include <mne/io/snirf/snirf_writer.h>
 #include <mne/io/xdf/xdf_reader.h>
 
 //=============================================================================================================
@@ -356,6 +358,7 @@ public:
     void recordsEdf_data();
     void recordsEdf();
     void recordsXdf();
+    void recordsSnirf();
     void recordsLostSamples();
     void recordsBidsEeg();
     void refusesFormats();
@@ -533,6 +536,51 @@ void TestStreamRecorder::recordsXdf()
 
 //=============================================================================================================
 
+void TestStreamRecorder::recordsSnirf()
+{
+    // fNIRS into SNIRF through the FIFF spool: HbO and HbR in mol/l, exact.
+    StreamInfo info = makeInfo(SampleFormat::Float32, 0, 10.0);
+    for (std::size_t c = 0; c < 4; ++c) {
+        StreamChannelInfo channel;
+        channel.name = std::format("S{}_D1 {}", c / 2 + 1, c % 2 == 0 ? "hbo" : "hbr");
+        channel.kind = StreamChannelKind::Fnirs;
+        channel.unit = StreamUnit::Molar;
+        channel.unitExponent = -6;
+        info.channels.push_back(channel);
+    }
+    StreamRecorderOptions options;
+    options.bufferSamples = 10;
+    const std::filesystem::path path = m_dir.file_path("recorded.snirf");
+    auto writer = StreamWriter::create(info);
+    MNE_VERIFY(writer);
+    auto reference = writer->stream().reader(StreamReader::ReadMode::Lossless);
+    auto recorder = StreamRecorder::start(writer->stream(), path, options);
+    MNE_VERIFY(recorder);
+    MNE_VERIFY(std::filesystem::exists(SNIRFWriter::spool_path(path)));
+    MNE_VERIFY(produce(*writer, info.format, 0, 95, {{30, 20, 1}}));
+    writer->finish();
+    const std::vector<double> physical = drainPhysical(*reference, info);
+    MNE_VERIFY(recorder->stop().ok());
+    MNE_VERIFY(!std::filesystem::exists(SNIRFWriter::spool_path(path)));
+    MNE_VERIFY(recorder->capabilities().lossless && recorder->capabilities().crashSafe);
+    auto read = read_raw_snirf(path);
+    MNE_VERIFY2(read.has_value(), read ? std::string() : std::string(read.error().what()));
+    const Raw back = std::move(*read);
+    Eigen::MatrixXd data, times;
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    MNE_COMPARE(data.cols(), Eigen::Index(95));
+    for (Eigen::Index s = 0; s < data.cols(); ++s) {
+        for (Eigen::Index c = 0; c < 4; ++c) {
+            MNE_COMPARE(data(c, s), physical[static_cast<std::size_t>(s) * 4 + static_cast<std::size_t>(c)]);
+        }
+    }
+    MNE_COMPARE(back.annotations.size(), std::size_t(1));
+    MNE_COMPARE(back.annotations[0].description, std::string("standard"));
+    MNE_VERIFY(std::abs(back.annotations[0].onset - 3.0) < 1e-12 && std::abs(back.annotations[0].duration - 2.0) < 1e-12);
+}
+
+//=============================================================================================================
+
 void TestStreamRecorder::recordsLostSamples()
 {
     // A tiny ring and a producer that never waits: the recorder loses samples, which it writes as zeros under
@@ -636,4 +684,4 @@ void TestStreamRecorder::refusesFormats()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST_DATA(recordsEdf), MNE_TEST(recordsXdf), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))
+MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST_DATA(recordsEdf), MNE_TEST(recordsXdf), MNE_TEST(recordsSnirf), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))

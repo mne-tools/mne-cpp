@@ -31,6 +31,8 @@
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_raw_writer.h>
 #include <mne/io/raw_reader.h>
+#include <mne/io/snirf/snirf_reader.h>
+#include <mne/io/snirf/snirf_writer.h>
 #include <mne/io/xdf/xdf_reader.h>
 #include <mne/io/xdf/xdf_writer.h>
 #include <mne/io/raw_writer.h>
@@ -81,6 +83,7 @@ public:
     void writesXdf_data();
     void writesXdf();
     void writesXdfStreams();
+    void writesSnirf();
 
 private:
     TemporaryDirectory m_dir{"test_io_raw_writer"};
@@ -132,7 +135,7 @@ void TestIoRawWriter::viewsBlocks()
 
 void TestIoRawWriter::choosesWriters()
 {
-    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}, {"a.edf", "EDF"}, {"a.BDF", "BDF"}, {"a.xdf", "XDF"}};
+    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}, {"a.edf", "EDF"}, {"a.BDF", "BDF"}, {"a.xdf", "XDF"}, {"a.snirf", "SNIRF"}};
     for (const auto& [name, format] : formats) {
         auto writer = make_raw_writer(name);
         MNE_VERIFY2(writer.has_value(), name);
@@ -517,4 +520,53 @@ void TestIoRawWriter::writesXdfStreams()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision), MNE_TEST_DATA(writesEdf), MNE_TEST(writesEdfWhileRecording), MNE_TEST_DATA(writesXdf), MNE_TEST(writesXdfStreams))
+void TestIoRawWriter::writesSnirf()
+{
+    // Recorded into a float64 FIFF spool, converted by write_raw_snirf() in finish(): exact data, the file starting
+    // at the first sample.
+    const Raw source = test::make_nirs_recording();
+    MatrixXd expected, data, times;
+    MNE_VERIFY(source.read_raw_segment(expected, times));
+    const std::filesystem::path path = m_dir.file_path("written.snirf");
+    SNIRFWriter writer;
+    RawWriterOptions options;
+    options.firstSample = source.first_samp;
+    options.durable = true;
+    MNE_VERIFY(writer.begin(path, source.info, options).has_value());
+    MNE_VERIFY(writer.append(0, RawBlockView::of(expected.leftCols(70), RawBlockUnits::Physical)).has_value());
+    const std::vector<Annotation> annotations(source.annotations.begin(), source.annotations.end());
+    MNE_VERIFY(writer.annotate(annotations).has_value());
+    // While recording: the spool, which a crash would leave, holds every block so far.
+    const std::filesystem::path spool = SNIRFWriter::spool_path(path);
+    MNE_COMPARE(mne::utf8_from_path(spool.filename()), std::string("written_snirf-spool_raw.fif"));
+    MNE_COMPARE(read_raw_fif(spool).value().last_samp, 69);
+    MNE_VERIFY(!std::filesystem::exists(path));
+    MNE_VERIFY(writer.append(0, RawBlockView::of(expected.rightCols(50), RawBlockUnits::Physical)).has_value());
+    MNE_VERIFY(writer.finish().has_value());
+    MNE_VERIFY(!std::filesystem::exists(spool));
+
+    const Raw back = read_raw_snirf(path).value();
+    MNE_COMPARE(back.first_samp, 0);
+    MNE_COMPARE(back.last_samp, 119);
+    MNE_VERIFY(back.info.ch_names == source.info.ch_names);
+    MNE_COMPARE(back.info.meas_date[0], source.info.meas_date[0] + 2); // whole seconds of the first sample's date
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    MNE_VERIFY(data == expected);
+    MNE_COMPARE(back.annotations.size(), std::size_t(2));
+    // The stimuli from the first sample.
+    MNE_COMPARE(back.annotations[0].description, std::string("task"));
+    MNE_VERIFY(std::abs(back.annotations[0].onset - 2.0) < 1e-12 && std::abs(back.annotations[0].duration - 5.0) < 1e-12);
+    MNE_COMPARE(back.annotations[1].description, std::string("rest"));
+    MNE_VERIFY(std::abs(back.annotations[1].onset - 8.5) < 1e-12);
+
+    // Only the channels SNIRF stores.
+    SNIRFWriter eeg;
+    const auto refused = eeg.begin(m_dir.file_path("eeg.snirf"), test::make_recording().info, RawWriterOptions());
+    MNE_VERIFY(!refused && refused.error().code == ErrorCode::Unsupported);
+    MNE_VERIFY(write_raw(m_dir.file_path("via_write_raw.snirf"), source).has_value());
+    MNE_VERIFY(read_raw(m_dir.file_path("via_write_raw.snirf")).value().info.ch_names == source.info.ch_names);
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision), MNE_TEST_DATA(writesEdf), MNE_TEST(writesEdfWhileRecording), MNE_TEST_DATA(writesXdf), MNE_TEST(writesXdfStreams), MNE_TEST(writesSnirf))

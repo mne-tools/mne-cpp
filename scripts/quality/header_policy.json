@@ -78,6 +78,7 @@
       "mef/mef_reader.h": "Opt-in MEF 3 reader (mne.io.read_raw_mef): MEF 3.0 sessions, which read_raw() opens for every program and only the programs that read their records, subject or native samples include; it keeps the access header within its ceiling.",
       "raw_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
       "snirf/snirf_reader.h": "Opt-in SNIRF (TASK 29, T29.3): fNIRS recordings in SNIRF files, which read_raw() opens for every program and only the programs that write SNIRF include; it keeps the access header within its ceiling.",
+      "snirf/snirf_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
       "xdf/xdf_reader.h": "Opt-in XDF reader (T3.16): the streams of XDF files, which read_raw() opens for every program and only the programs that read several streams, their time stamps or markers include; it keeps the access header within its ceiling.",
       "xdf/xdf_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling."
     },
