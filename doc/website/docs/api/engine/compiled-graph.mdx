@@ -322,7 +322,7 @@ Allocates nothing, and on a pool the calling thread waits for the lanes and team
 
 **Returns:**
 
-- *[BlockView](/docs/api/engine/block-view)* — The port's last block; empty if there is no such port or its source delivered no block yet. Read it while the graph does not run, or on the thread that runs it without a pool.
+- *[BlockView](/docs/api/engine/block-view)* — The port's last block; empty if there is no such port or its source delivered no block yet. Read it while the graph does not run, or on the thread that runs it without a pool. A port that no node reads and `CompileOptions::read_outputs` does not name may be left unwritten by its node.
 
 ---
 

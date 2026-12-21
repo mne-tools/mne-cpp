@@ -315,6 +315,19 @@ a source estimate the covariance of a [`CovarianceStream`](/docs/api/engine/cova
 
 ---
 
+### set_outputs_read(read)
+
+Tells the node which of its outputs anyone reads: a node of its graph, or the application through the outputs `CompileOptions::read_outputs` names (a setup's outputs).
+
+`CompiledGraph::compile()` calls it once the graph is prepared, also for a node it keeps from the running graph, whose `process()` may run meanwhile. A node may then leave an output nobody reads unwritten, e.g. a source estimate of every sample when only its published results are used. The default writes every output, and a graph compiled without read_outputs reads every output.
+
+**Parameters:**
+
+- **read** : *const std::vector&lt; bool &gt; &*
+  Per output port, in the order of `NodeSpec::outputs`, whether anyone reads it.
+
+---
+
 ### prepared_inputs()
 
 **Returns:**

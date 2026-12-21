@@ -116,13 +116,18 @@ Set the Head-to-MRI coordinate transform for this BEM model.
 
 ---
 
-### fwd_bem_linear_collocation_solution()
+### fwd_bem_linear_collocation_solution(progress)
 
 Compute the linear-collocation BEM solution for this model.
 
+**Parameters:**
+
+- **progress** : *const std::function&lt; bool(double, std::string_view)&gt; &*
+  Told the fraction done and what is done; false stops the computation (since 3.0.0).
+
 **Returns:**
 
-- *int* — OK on success, FAIL on error.
+- *int* — OK on success, FAIL on error or when `progress` stopped it.
 
 ---
 
@@ -136,7 +141,7 @@ Compute the constant-collocation BEM solution for this model.
 
 ---
 
-### fwd_bem_compute_solution(bemMethod)
+### fwd_bem_compute_solution(bemMethod, progress)
 
 Compute the BEM solution matrix using the specified method.
 
@@ -145,9 +150,12 @@ Compute the BEM solution matrix using the specified method.
 - **bemMethod** : *int*
   BEM method (FWD_BEM_CONSTANT_COLL or FWD_BEM_LINEAR_COLL).
 
+- **progress** : *const std::function&lt; bool(double, std::string_view)&gt; &*
+  Linear collocation: told the fraction done and what is done; false stops the computation, e.g. when a job is cancelled (since 3.0.0).
+
 **Returns:**
 
-- *int* — OK on success, FAIL on error.
+- *int* — OK on success, FAIL on error or when `progress` stopped it.
 
 ---
 
@@ -734,7 +742,7 @@ Correct the auto (self-coupling) elements of the linear collocation matrix.
 
 ---
 
-### fwd_bem_lin_pot_coeff(surfs)
+### fwd_bem_lin_pot_coeff(surfs, progress)
 
 Assemble the full linear-collocation potential coefficient matrix.
 
@@ -743,9 +751,12 @@ Assemble the full linear-collocation potential coefficient matrix.
 - **surfs** : *const std::vector&lt; [MeshSurface](/docs/api/fwd/mesh-surface) * &gt; &*
   Vector of BEM surfaces.
 
+- **progress** : *const std::function&lt; bool(double, std::string_view)&gt; &*
+  Told the fraction of the rows done between blocks of rows; false stops (since 3.0.0).
+
 **Returns:**
 
-- *Eigen::MatrixXf* — Coefficient matrix (rows = nodes, columns = nodes).
+- *Eigen::MatrixXf* — Coefficient matrix (rows = nodes, columns = nodes); empty if `progress` stopped it.
 
 ---
 
