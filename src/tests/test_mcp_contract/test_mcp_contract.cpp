@@ -1578,6 +1578,8 @@ std::vector<mne::test::FakeComponent> launcher_components(const std::string& ver
 {
     using mne::test::FakeComponent;
     const std::string self(kSelf);
+    // A component names its executables without the .exe that Windows adds to their files
+    const std::string executable = std::filesystem::path(self).stem().string();
     return {FakeComponent{.id = "runtime", .version = version, .kind = "runtime", .files = {{"lib/libfake.so", "library " + version}}, .exports = {"lib"}},
             FakeComponent{.id = "tools",
                           .version = version,
@@ -1591,13 +1593,13 @@ std::vector<mne::test::FakeComponent> launcher_components(const std::string& ver
                           .kind = "application",
                           .files = {{"bin/" + self, program}},
                           .dependencies = {{"runtime", version}},
-                          .executables = {self}},
+                          .executables = {executable}},
             FakeComponent{.id = "mne_scan",
                           .version = version,
                           .kind = "application",
                           .files = {{"bin/" + self, program}},
                           .dependencies = {{"runtime", version}},
-                          .executables = {self}},
+                          .executables = {executable}},
             FakeComponent{.id = "sample-data", .version = version, .kind = "data", .files = {{"README.txt", "sample data " + version}}}};
 }
 
