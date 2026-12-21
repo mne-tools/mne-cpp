@@ -228,6 +228,7 @@ public:
         std::string name;        /**< Its name without folder. */
         std::uint64_t bytes = 0; /**< Its size. */
         AnonymizeReport preview; /**< What anonymizing it with the current options writes. */
+        std::string target;      /**< The file it is written to with the current output (since 3.0.0). */
         std::string output;      /**< The file it was written to; empty until written. */
         AnonymizeReport written; /**< What was written. */
 
@@ -301,7 +302,12 @@ public:
     /** @param[in] output   Where files are written. */
     void set_output(const AnonymizeOutput& output);
 
-    /** @param[in] file An input file. @return The file it is written to with the current output. */
+    /**
+     * @param[in] file  An input file.
+     *
+     * @return The file it is written to with the current output; a later part of a split recording is named after
+     *         the file its first part is written to (anonymize_split_part_name()).
+     */
     [[nodiscard]] std::string output_of(const std::string& file) const;
 
     //=========================================================================================================
@@ -363,6 +369,7 @@ private:
     };
 
     std::expected<Plan, CommandError> plan(const std::string& input, const std::string& output) const;
+    std::string own_output(const std::string& file) const;
     std::expected<AnonymizeWritten, CommandError> write_part(const std::string& input, const std::string& target, const AnonymizeOptions& options,
                                                              const std::map<std::string, std::string>& names);
     void notify(Change change);

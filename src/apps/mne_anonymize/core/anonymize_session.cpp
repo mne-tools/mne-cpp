@@ -519,12 +519,36 @@ void AnonymizeSession::set_output(const AnonymizeOutput& output)
         return;
     }
     m_output = output;
+    for (File& item : m_files) {
+        // The parts of a split recording refer to each other by the names they are written with
+        if (std::ranges::any_of(item.preview.fields, [](const AnonymizeField& field) { return field.id == "file.references"; })) {
+            preview(item);
+        } else {
+            item.target = own_output(item.path);
+        }
+    }
     notify(Change::Output);
 }
 
 //=============================================================================================================
 
 std::string AnonymizeSession::output_of(const std::string& file) const
+{
+    if (const File* known = this->file(file); known && !known->target.empty()) {
+        return known->target;
+    }
+    const std::string input = m_access->canonical(file);
+    if (const std::expected<Plan, CommandError> planned = plan(input, {})) {
+        if (const auto at = std::ranges::find(planned->inputs, input); at != planned->inputs.end()) {
+            return planned->outputs[static_cast<std::size_t>(at - planned->inputs.begin())];
+        }
+    }
+    return own_output(file);
+}
+
+//=============================================================================================================
+
+std::string AnonymizeSession::own_output(const std::string& file) const
 {
     switch (m_output.mode) {
         case AnonymizeOutput::Mode::Overwrite:
@@ -586,7 +610,7 @@ std::expected<AnonymizeSession::Plan, CommandError> AnonymizeSession::plan(const
                                             std::format("{} is part {} of a split recording", file_name(input), at - made.inputs.begin() + 1),
                                             std::format("Anonymize its first part {}, which writes every part, or leave out output.", file_name(made.inputs.front()))});
     }
-    const std::string first = m_access->canonical(output.empty() ? output_of(made.inputs.front()) : output);
+    const std::string first = m_access->canonical(output.empty() ? own_output(made.inputs.front()) : output);
     for (std::size_t k = 0; k < made.inputs.size(); ++k) {
         // Over the inputs each part replaces itself
         const std::string target = k == 0 ? first : (first == made.inputs.front() ? made.inputs[k] : m_access->canonical(anonymize_split_part_name(first, static_cast<int>(k))));
@@ -746,5 +770,11 @@ void AnonymizeSession::preview(File& file)
 {
     // The other parts of a split recording by the names they are written with
     const std::expected<Plan, CommandError> planned = plan(file.path, {});
+    file.target = own_output(file.path);
+    if (planned) {
+        if (const auto at = std::ranges::find(planned->inputs, file.path); at != planned->inputs.end()) {
+            file.target = planned->outputs[static_cast<std::size_t>(at - planned->inputs.begin())];
+        }
+    }
     file.preview = anonymize_stream(m_access->open_read(file.path), nullptr, m_options, file.name, {}, planned ? planned->names : std::map<std::string, std::string>{});
 }

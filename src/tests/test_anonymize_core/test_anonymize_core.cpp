@@ -308,6 +308,13 @@ void test_options()
 
 void test_fields()
 {
+    // The fields of a group follow each other, so that the window shows each group under one heading
+    const std::vector<AnonymizeField>& catalogue = anonymize_field_catalogue();
+    for (std::size_t k = 1; k < catalogue.size(); ++k) {
+        const bool continues = catalogue[k].group == catalogue[k - 1].group;
+        CHECK(continues || std::ranges::none_of(catalogue.begin(), catalogue.begin() + static_cast<std::ptrdiff_t>(k), [&](const AnonymizeField& f) { return f.group == catalogue[k].group; }));
+    }
+
     // The personal information MNE-Python wrote into phi_raw.fif (anonymize_oracle.json "input"), as read and as written
     AnonymizeOptions options;
     AnonymizeReport report = anonymize_stream(FileByteStream::open(phi_file(), FileByteStream::Mode::Read), nullptr, options, "phi_raw.fif");
@@ -622,6 +629,14 @@ void test_split_recording(const TemporaryDirectory& dir)
     // The preview names the parts as they are written
     CHECK(session.open({secondPart}).has_value());
     CHECK(field_is(session.files().front().preview.fields, "file.references", "jdoe_raw.fif", "jdoe_raw_anonymized.fif"));
+    // and says where the part goes, named after the first part's output, also after the output changes
+    CHECK(session.output_of(secondPart) == access->canonical(utf8_from_path(out1)));
+    AnonymizeOutput suffixed = session.output();
+    suffixed.suffix = "_anon";
+    session.set_output(suffixed);
+    CHECK(session.output_of(secondPart) == access->canonical(utf8_from_path(folder / "jdoe_raw_anon-1.fif")));
+    CHECK(field_is(session.files().front().preview.fields, "file.references", "jdoe_raw.fif", "jdoe_raw_anon.fif"));
+    session.set_output(AnonymizeOutput{});
     // An output given for a later part is refused; one for the first names the others
     CHECK(session.write(secondPart, utf8_from_path(folder / "x.fif"), AnonymizeOptions{}, false).error().code == "invalid_params");
     const std::expected<std::vector<AnonymizeWritten>, CommandError> named = session.write(firstPart, utf8_from_path(folder / "anon_raw.fif"), AnonymizeOptions{}, false);

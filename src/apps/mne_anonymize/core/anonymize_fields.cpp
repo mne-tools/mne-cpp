@@ -178,6 +178,7 @@ const std::vector<AnonymizeField>& mne::anonymize_field_catalogue()
 {
     static const std::vector<AnonymizeField> catalogue{field("file.mac", "File", "MAC address"),
                                                        field("file.id_time", "File", "Time of the file IDs"),
+                                                       field("file.references", "File", "Split parts"),
                                                        field("measurement.date", "Measurement", "Measurement date"),
                                                        field("measurement.other_dates", "Measurement", "Other dates (helium, annotations)"),
                                                        field("measurement.utc_offset", "Measurement", "UTC offset"),
@@ -202,7 +203,6 @@ const std::vector<AnonymizeField>& mne::anonymize_field_catalogue()
                                                        field("device.serial", "Device", "Serial number"),
                                                        field("device.site", "Device", "Site"),
                                                        field("device.helium_guid", "Device", "Original file GUID (helium)"),
-                                                       field("file.references", "File", "Split parts"),
                                                        field("source_space.subject", "Source space", "FreeSurfer subject"),
                                                        field("mne.working_dir", "MNE environment", "Working directory"),
                                                        field("mne.command_line", "MNE environment", "Command line"),
