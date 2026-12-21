@@ -1712,8 +1712,7 @@
                     {"run": "anonymize.open", "params": {"file": "src/tests/test_mne_anonymize/data/phi_raw.fif"}},
                     {
                         "run": "anonymize.options",
-                        "params": {"brute": true, "shift_measurement_date": true, "measurement_date_offset": 35, "shift_subject_birthday": true,
-                                   "subject_birthday_offset": 10, "his_id": "SUBJ-01"}
+                        "params": {"shift_measurement_date": true, "measurement_date_offset": 35, "his_id": "SUBJ-01", "keep_sex": true}
                     }
                 ]
             }
@@ -1740,7 +1739,7 @@
                 "tile": "fields",
                 "actions": [
                     {"run": "anonymize.open", "params": {"file": "src/tests/test_mne_anonymize/data/phi_raw.fif"}},
-                    {"run": "anonymize.options", "params": {"brute": true, "mne_environment": true}}
+                    {"run": "anonymize.options", "params": {"keep_hand": true}}
                 ]
             }
         },

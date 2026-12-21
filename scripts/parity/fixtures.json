@@ -785,7 +785,7 @@
       ],
       "fixtures": {
         "src/tests/test_mne_anonymize/data/anonymize_oracle.json": "2a24e3bc2785c2cfc583836ce03dbfba9ba70474f7219eff356cee69541e598b",
-        "src/tests/test_mne_anonymize/data/anonymize_workflow_oracle.json": "338ae61d541f78ab1efbabcaee12cfc2f0357c808850a1c91bbf727e1231712f",
+        "src/tests/test_mne_anonymize/data/anonymize_workflow_oracle.json": "d2bd9c873f4e74bb3b455a401f990af0430ea5fc0a97bf06cd7ea573453ec721",
         "src/tests/test_mne_anonymize/data/phi_raw.fif": "3f0f989a13883d93217637c12cda43d4ec70c21e33682dcb4a6d46146102a9a7"
       }
     },

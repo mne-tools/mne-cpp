@@ -5,16 +5,19 @@
 """Write the MNE-Python oracle of the MNE Anonymize workflow scenario (src/tests/workflows/mne-anonymize/anonymize-files).
 
 anonymize_workflow_oracle.json holds, for each file of the scenario, the personal information MNE-Python reads from
-it ("input") and what ``Raw.anonymize(daysback=140)`` (``mne.io.anonymize_info``) leaves of it ("anonymized"), each
-as the text MNE Anonymize shows for the field of the same id (anonymize.fields):
+it ("input"), what ``Raw.anonymize()`` (``mne.io.anonymize_info``, the defaults of MNE Anonymize) leaves of it
+("default") and what ``Raw.anonymize(daysback=140)`` leaves of it ("anonymized"), each as the text MNE Anonymize
+shows for the field of the same id (anonymize.fields):
 
 measurement.date, measurement.other_dates
     info["meas_date"] and the helium info's meas_date, "YYYY-MM-DD HH:MM:SS UTC" (whole seconds);
 measurement.utc_offset
-    info["utc_offset"]; MNE-Python removes it (null);
-measurement.experimenter, subject.*, project.*, device.serial, device.site, device.helium_guid
+    info["utc_offset"];
+measurement.description, measurement.experimenter, subject.*, project.*, device.serial, device.site, device.helium_guid
     the texts and numbers, sex and handedness as "unknown", "male", "female" ("right", "left", "ambidextrous"), the
-    birthday "YYYY-MM-DD"; a field MNE-Python removes (the handedness) is "unknown", what MNE Anonymize writes for it.
+    birthday "YYYY-MM-DD".
+
+A field of the input that MNE-Python removes (the handedness, the UTC offset) is "removed", as MNE Anonymize shows it.
 
 140 days back from the measurement dates of both files (2021-03-04 and 2002-12-03) cross a change of the clocks in
 Central Europe, where the scenario runs MNE Anonymize: the dates are MNE-Python's, which shifts in UTC.
@@ -56,6 +59,7 @@ def fields(info) -> dict:
     """@return The fields of @p info as MNE Anonymize shows them, by field id."""
     shown = {"measurement.date": utc(info["meas_date"]) if info["meas_date"] else None,
              "measurement.utc_offset": info.get("utc_offset"),
+             "measurement.description": info.get("description"),
              "measurement.experimenter": info.get("experimenter")}
     helium = info.get("helium_info") or {}
     if helium.get("meas_date") is not None:
@@ -70,7 +74,7 @@ def fields(info) -> dict:
         shown["subject.birthday"] = subject["birthday"].strftime("%Y-%m-%d")
     if "sex" in subject:
         shown["subject.sex"] = SEX[int(subject["sex"])]
-    shown["subject.hand"] = HAND[int(subject.get("hand", 0))] if subject else None
+    shown["subject.hand"] = HAND[int(subject["hand"])] if "hand" in subject else None
     for key in ("weight", "height"):
         if key in subject:
             shown[f"subject.{key}"] = number(subject[key])
@@ -94,8 +98,12 @@ def main() -> int:
             print(f"{path} is not there", file=sys.stderr)
             return 1
         raw = mne.io.read_raw_fif(path)
-        anonymized = raw.copy().anonymize(daysback=DAYSBACK)
-        oracle[name] = {"input": fields(raw.info), "anonymized": fields(anonymized.info)}
+        given = fields(raw.info)
+        oracle[name] = {"input": given}
+        for case, daysback in (("default", None), ("anonymized", DAYSBACK)):
+            left = fields(raw.copy().anonymize(daysback=daysback).info)
+            # Fields of the input MNE-Python removes; fields it adds are not in the file MNE Anonymize writes
+            oracle[name][case] = {key: ("removed" if left.get(key) is None else left[key]) if given.get(key) is not None else None for key in given}
     (HERE / "anonymize_workflow_oracle.json").write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {HERE / 'anonymize_workflow_oracle.json'}")
     return 0

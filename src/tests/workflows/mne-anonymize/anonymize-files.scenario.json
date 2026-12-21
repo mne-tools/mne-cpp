@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-anonymize/anonymize-files",
   "title": "Anonymize recordings in a batch and check every field against MNE-Python",
-  "description": "MNE Anonymize on copies of a file with every piece of personal information MNE-Python stores (phi_raw.fif), the raw recording of the MNE sample data and its truncated copy, in Central European time: the fields before and after with the defaults, then the measurement date and the birthday shifted back by 140 days (across a change of the clocks) with brute mode and the hospital ID 0, written in one batch into a folder, and the written files read back. Every field is mne.io.anonymize_info's (Raw.anonymize(daysback=140), anonymize_workflow_oracle.json): the dates in UTC whatever the time zone, the UTC offset removed, names, hospital ID, birthday, sex, handedness, weight, height, project, device and helium info replaced. Where MNE Anonymize keeps MNE-C's texts (middle name 'mne', description 'mne_anonymize') the scenario says so. Invalid input and unwritable paths give a structured error with a hint and change nothing.",
+  "description": "MNE Anonymize on copies of a file with every piece of personal information MNE-Python stores (phi_raw.fif), the raw recording of the MNE sample data, its truncated copy and a forward solution of the sample data, in Central European time: the fields before and after with the defaults - MNE-Python's anonymize_info: the measurement date at 2000-01-01 00:00:00 UTC whatever the time zone, every other date and the birthday shifted with it so the age is kept, hospital ID 0, sex, handedness, weight, height and project cleared, the UTC offset removed - then every date shifted back by 140 days (across a change of the clocks), written in one batch into a folder, and the written files read back. Every field is mne.io.anonymize_info's (Raw.anonymize() and Raw.anonymize(daysback=140), anonymize_workflow_oracle.json). The forward solution keeps the FreeSurfer subject of its source spaces and loses its MNE environment. Invalid input - a date that names no day - and unwritable paths give a structured error with a hint and change nothing.",
   "application": {
     "name": "mne_anonymize",
     "theme": "light",
@@ -24,7 +24,8 @@
       "phi": "src/tests/test_mne_anonymize/data/phi_raw.fif",
       "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
       "trunc": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
-      "not_fiff": "src/tests/workflows/scenario.schema.json"
+      "not_fiff": "src/tests/workflows/scenario.schema.json",
+      "fwd": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-eeg-oct-6-fwd.fif"
     },
     "prepare": [
       {
@@ -33,6 +34,7 @@
           "${data:phi}",
           "${data:raw}",
           "${data:trunc}",
+          "${data:fwd}",
           "${out}/in"
         ]
       }
@@ -46,7 +48,7 @@
     }
   },
   "agent": {
-    "goal": "Anonymize my copies of three recordings in one go as MNE-Python's anonymize(daysback=140) would - dates and birthday shifted back by 140 days, the subject's details and the project cleared, hospital ID 0 - into a folder of their own, and check that the written files hold no personal information."
+    "goal": "Anonymize my copies of three recordings in one go as MNE-Python's anonymize(daysback=140) would - every date shifted back by 140 days, the subject's details and the project cleared, hospital ID 0 - into a folder of their own, check that the written files hold no personal information, and check what anonymizing my forward solution changes."
   },
   "steps": [
     {
@@ -125,7 +127,7 @@
           "kind": "screenshot",
           "name": "anonymize-fields",
           "tile": "fields",
-          "expected_anatomy": "The personal information of phi_raw.fif before and after with the defaults: Jane Q. Doe's names, hospital ID HIS-12345, birthday 1985-06-07 and the measurement date 2021-03-04 05:06:07 UTC replaced (2000-01-01 01:01:00 UTC), the UTC offset +01:00 removed"
+          "expected_anatomy": "The personal information of phi_raw.fif before and after with the defaults, as MNE-Python's anonymize_info: Jane Q. Doe's names replaced, hospital ID HIS-12345 -> 0, the measurement date 2021-03-04 05:06:07 UTC -> 2000-01-01 00:00:00 UTC, the birthday 1985-06-07 -> 1964-04-05 (the age kept), sex female -> unknown, handedness and UTC offset removed"
         }
       ]
     },
@@ -168,6 +170,18 @@
           "pointer": "/report/fields/4/before",
           "equals": {
             "oracle": "anonymize:/phi/input/measurement.utc_offset"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/id",
+          "equals": "measurement.description"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/before",
+          "equals": {
+            "oracle": "anonymize:/phi/input/measurement.description"
           }
         },
         {
@@ -216,6 +230,18 @@
           "pointer": "/report/fields/9/before",
           "equals": {
             "oracle": "anonymize:/phi/input/subject.first_name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/id",
+          "equals": "subject.middle_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/before",
+          "equals": {
+            "oracle": "anonymize:/phi/input/subject.middle_name"
           }
         },
         {
@@ -358,27 +384,21 @@
         {
           "kind": "value",
           "pointer": "/report/fields/2/after",
-          "equals": "2000-01-01 01:01:00 UTC"
+          "equals": {
+            "oracle": "anonymize:/phi/default/measurement.date"
+          }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/8/id",
-          "equals": "subject.his_id"
+          "pointer": "/report/fields/3/id",
+          "equals": "measurement.other_dates"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/8/after",
-          "equals": "mne_anonymize"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/12/id",
-          "equals": "subject.birthday"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/12/after",
-          "equals": "2000-01-01"
+          "pointer": "/report/fields/3/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/measurement.other_dates"
+          }
         },
         {
           "kind": "value",
@@ -388,21 +408,223 @@
         {
           "kind": "value",
           "pointer": "/report/fields/4/after",
-          "equals": "removed"
+          "equals": {
+            "oracle": "anonymize:/phi/default/measurement.utc_offset"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/id",
+          "equals": "measurement.description"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/measurement.description"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/6/id",
+          "equals": "measurement.experimenter"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/6/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/measurement.experimenter"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/7/id",
+          "equals": "subject.id"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/7/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/8/id",
+          "equals": "subject.his_id"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/8/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.his_id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/9/id",
+          "equals": "subject.first_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/9/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.first_name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/id",
+          "equals": "subject.middle_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.middle_name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/11/id",
+          "equals": "subject.last_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/11/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.last_name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/12/id",
+          "equals": "subject.birthday"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/12/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.birthday"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/13/id",
+          "equals": "subject.sex"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/13/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.sex"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/14/id",
+          "equals": "subject.hand"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/14/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.hand"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/15/id",
+          "equals": "subject.weight"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/15/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.weight"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/16/id",
+          "equals": "subject.height"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/16/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/subject.height"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/17/id",
+          "equals": "project.id"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/17/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/project.id"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/18/id",
+          "equals": "project.name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/18/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/project.name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/19/id",
+          "equals": "device.serial"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/19/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/device.serial"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/20/id",
+          "equals": "device.site"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/20/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/device.site"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/21/id",
+          "equals": "device.helium_guid"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/21/after",
+          "equals": {
+            "oracle": "anonymize:/phi/default/device.helium_guid"
+          }
         }
       ]
     },
     {
       "id": "set-options",
-      "goal": "Shift the measurement date and the birthday back by 140 days instead, clear sex, handedness, weight, height and the project, and write 0 as the hospital ID, as MNE-Python's anonymize does",
+      "goal": "Shift every date back by 140 days instead, as MNE-Python's anonymize(daysback=140) does, keeping the age",
       "command": "anonymize.options",
       "params": {
         "shift_measurement_date": true,
-        "measurement_date_offset": 140,
-        "shift_subject_birthday": true,
-        "subject_birthday_offset": 140,
-        "brute": true,
-        "his_id": "0"
+        "measurement_date_offset": 140
       },
       "expect": [
         {
@@ -412,13 +634,18 @@
         },
         {
           "kind": "value",
-          "pointer": "/options/brute",
-          "equals": true
+          "pointer": "/options/keep_sex",
+          "equals": false
         },
         {
           "kind": "value",
-          "pointer": "/warnings",
-          "length": 0
+          "pointer": "/options/keep_mne_environment",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/options/his_id",
+          "equals": "0"
         },
         {
           "kind": "undo_redo"
@@ -430,6 +657,15 @@
           },
           "code": "invalid_params",
           "hint_contains": "measurement_date_offset"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "shift_measurement_date": false,
+            "measurement_date": "31022000"
+          },
+          "code": "invalid_params",
+          "hint_contains": "YYYY-MM-DD"
         }
       ]
     },
@@ -463,6 +699,30 @@
           "pointer": "/report/fields/3/after",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/measurement.other_dates"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/id",
+          "equals": "measurement.utc_offset"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/after",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/measurement.utc_offset"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/id",
+          "equals": "measurement.description"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/after",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/measurement.description"
           }
         },
         {
@@ -511,6 +771,18 @@
           "pointer": "/report/fields/9/after",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/subject.first_name"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/id",
+          "equals": "subject.middle_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/10/after",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/subject.middle_name"
           }
         },
         {
@@ -644,36 +916,6 @@
           "equals": {
             "oracle": "anonymize:/phi/anonymized/device.helium_guid"
           }
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/10/id",
-          "equals": "subject.middle_name"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/10/after",
-          "equals": "mne"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/5/id",
-          "equals": "measurement.description"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/5/after",
-          "equals": "mne_anonymize"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/4/id",
-          "equals": "measurement.utc_offset"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/4/after",
-          "equals": "removed"
         },
         {
           "kind": "value",
@@ -911,7 +1153,7 @@
         {
           "kind": "value",
           "pointer": "/report/fields",
-          "length": 21
+          "length": 20
         },
         {
           "kind": "value",
@@ -935,6 +1177,18 @@
           "pointer": "/report/fields/3/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/measurement.other_dates"
+          }
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/id",
+          "equals": "measurement.description"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/before",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/measurement.description"
           }
         },
         {
@@ -987,6 +1241,18 @@
         },
         {
           "kind": "value",
+          "pointer": "/report/fields/9/id",
+          "equals": "subject.middle_name"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/9/before",
+          "equals": {
+            "oracle": "anonymize:/phi/anonymized/subject.middle_name"
+          }
+        },
+        {
+          "kind": "value",
           "pointer": "/report/fields/10/id",
           "equals": "subject.last_name"
         },
@@ -1024,108 +1290,86 @@
         {
           "kind": "value",
           "pointer": "/report/fields/13/id",
-          "equals": "subject.hand"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/13/before",
-          "equals": {
-            "oracle": "anonymize:/phi/anonymized/subject.hand"
-          }
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/14/id",
           "equals": "subject.weight"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/14/before",
+          "pointer": "/report/fields/13/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/subject.weight"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/15/id",
+          "pointer": "/report/fields/14/id",
           "equals": "subject.height"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/15/before",
+          "pointer": "/report/fields/14/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/subject.height"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/16/id",
+          "pointer": "/report/fields/15/id",
           "equals": "project.id"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/16/before",
+          "pointer": "/report/fields/15/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/project.id"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/17/id",
+          "pointer": "/report/fields/16/id",
           "equals": "project.name"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/17/before",
+          "pointer": "/report/fields/16/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/project.name"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/18/id",
+          "pointer": "/report/fields/17/id",
           "equals": "device.serial"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/18/before",
+          "pointer": "/report/fields/17/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/device.serial"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/19/id",
+          "pointer": "/report/fields/18/id",
           "equals": "device.site"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/19/before",
+          "pointer": "/report/fields/18/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/device.site"
           }
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/20/id",
+          "pointer": "/report/fields/19/id",
           "equals": "device.helium_guid"
         },
         {
           "kind": "value",
-          "pointer": "/report/fields/20/before",
+          "pointer": "/report/fields/19/before",
           "equals": {
             "oracle": "anonymize:/phi/anonymized/device.helium_guid"
           }
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/9/id",
-          "equals": "subject.middle_name"
-        },
-        {
-          "kind": "value",
-          "pointer": "/report/fields/9/before",
-          "equals": "mne"
         }
       ]
     },
@@ -1205,6 +1449,82 @@
           },
           "code": "invalid_params",
           "hint_contains": "anonymize.files"
+        }
+      ]
+    },
+    {
+      "id": "open-solution",
+      "goal": "Open my copy of a forward solution to see what anonymizing it changes",
+      "command": "anonymize.open",
+      "params": {
+        "file": "${out}/in/sample_audvis-eeg-oct-6-fwd.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/opened",
+          "length": 1
+        }
+      ]
+    },
+    {
+      "id": "check-solution",
+      "goal": "Check that the forward solution keeps the FreeSurfer subject its source estimates are morphed with and loses the folders and command line it was made with",
+      "command": "anonymize.fields",
+      "params": {
+        "id": "${out}/in/sample_audvis-eeg-oct-6-fwd.fif"
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/id",
+          "equals": "source_space.subject"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/before",
+          "equals": "sample"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/2/after",
+          "equals": "sample"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/id",
+          "equals": "mne.working_dir"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/3/after",
+          "equals": "mne_anonymize"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/id",
+          "equals": "mne.command_line"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/4/after",
+          "equals": "mne_anonymize"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/id",
+          "equals": "mne.parent_files"
+        },
+        {
+          "kind": "value",
+          "pointer": "/report/fields/5/after",
+          "equals": "mne_anonymize"
+        },
+        {
+          "kind": "screenshot",
+          "name": "anonymize-solution",
+          "tile": "fields",
+          "expected_anatomy": "The forward solution sample_audvis-eeg-oct-6-fwd.fif: the FreeSurfer subject 'sample' of the source spaces kept with a warning, the working directory /autofs/cluster/fusion/mluessi/..., the command line and the parent files replaced by mne_anonymize, the file IDs without MAC address"
         }
       ]
     }

@@ -3,7 +3,7 @@
  "schema": "mne-cpp.workflow-scenario/1",
  "id": "mne-anonymize/live-journey",
  "title": "A live MCP journey in MNE Anonymize: observe, the operator's grant, then a recording anonymized as MNE-Python does",
- "description": "MNE Anonymize as a user starts it on a copy of a recording with every piece of personal information MNE-Python stores (phi_raw.fif), in Central European time, with its window and the control channel. An agent first only observes the fields, is refused changing the options and cannot grant itself; the operator grants through the window's dialog. Then the agent shifts the dates back by 140 days with brute mode and hospital ID 0, writes the file into a folder of its own and checks every field of the written file against mne.io.anonymize_info (anonymize_workflow_oracle.json), the window checked and photographed after every step, and the output folder and the options undone in order. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
+ "description": "MNE Anonymize as a user starts it on a copy of a recording with every piece of personal information MNE-Python stores (phi_raw.fif), in Central European time, with its window and the control channel. An agent first only observes the fields, is refused changing the options and cannot grant itself; the operator grants through the window's dialog. Then the agent shifts every date back by 140 days (the other fields as MNE-Python clears them), writes the file into a folder of its own and checks every field of the written file against mne.io.anonymize_info (anonymize_workflow_oracle.json), the window checked and photographed after every step, and the output folder and the options undone in order. The operator finally remembers the grant: a second window lets agents act at once, until the operator revokes it always.",
  "session": "user-window",
  "application": {
   "name": "mne_anonymize",
@@ -74,7 +74,7 @@
   "refused": {
    "command": "anonymize.options",
    "params": {
-    "brute": true
+    "keep_sex": true
    },
    "says": "changes the session"
   },
@@ -88,15 +88,11 @@
  "steps": [
   {
    "id": "set-options",
-   "goal": "Shift the measurement date and the birthday back by 140 days instead, clear sex, handedness, weight, height and the project, and write 0 as the hospital ID, as MNE-Python's anonymize does",
+   "goal": "Shift every date back by 140 days instead, as MNE-Python's anonymize(daysback=140) does, keeping the age",
    "command": "anonymize.options",
    "params": {
     "shift_measurement_date": true,
-    "measurement_date_offset": 140,
-    "shift_subject_birthday": true,
-    "subject_birthday_offset": 140,
-    "brute": true,
-    "his_id": "0"
+    "measurement_date_offset": 140
    },
    "expect": [
     {
@@ -106,13 +102,18 @@
     },
     {
      "kind": "value",
-     "pointer": "/options/brute",
-     "equals": true
+     "pointer": "/options/keep_sex",
+     "equals": false
     },
     {
      "kind": "value",
-     "pointer": "/warnings",
-     "length": 0
+     "pointer": "/options/keep_mne_environment",
+     "equals": false
+    },
+    {
+     "kind": "value",
+     "pointer": "/options/his_id",
+     "equals": "0"
     },
     {
      "kind": "undo_redo"
@@ -124,6 +125,15 @@
      },
      "code": "invalid_params",
      "hint_contains": "measurement_date_offset"
+    },
+    {
+     "kind": "error",
+     "params": {
+      "shift_measurement_date": false,
+      "measurement_date": "31022000"
+     },
+     "code": "invalid_params",
+     "hint_contains": "YYYY-MM-DD"
     },
     {
      "kind": "ui",
@@ -161,6 +171,30 @@
      "pointer": "/report/fields/3/after",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/measurement.other_dates"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/4/id",
+     "equals": "measurement.utc_offset"
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/4/after",
+     "equals": {
+      "oracle": "anonymize:/phi/anonymized/measurement.utc_offset"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/5/id",
+     "equals": "measurement.description"
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/5/after",
+     "equals": {
+      "oracle": "anonymize:/phi/anonymized/measurement.description"
      }
     },
     {
@@ -209,6 +243,18 @@
      "pointer": "/report/fields/9/after",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/subject.first_name"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/10/id",
+     "equals": "subject.middle_name"
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/10/after",
+     "equals": {
+      "oracle": "anonymize:/phi/anonymized/subject.middle_name"
      }
     },
     {
@@ -345,36 +391,6 @@
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/10/id",
-     "equals": "subject.middle_name"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/10/after",
-     "equals": "mne"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/5/id",
-     "equals": "measurement.description"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/5/after",
-     "equals": "mne_anonymize"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/4/id",
-     "equals": "measurement.utc_offset"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/4/after",
-     "equals": "removed"
-    },
-    {
-     "kind": "value",
      "pointer": "/report/fields/0/id",
      "equals": "file.mac"
     },
@@ -478,7 +494,7 @@
     {
      "kind": "value",
      "pointer": "/report/fields",
-     "length": 21
+     "length": 20
     },
     {
      "kind": "value",
@@ -502,6 +518,18 @@
      "pointer": "/report/fields/3/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/measurement.other_dates"
+     }
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/4/id",
+     "equals": "measurement.description"
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/4/before",
+     "equals": {
+      "oracle": "anonymize:/phi/anonymized/measurement.description"
      }
     },
     {
@@ -554,6 +582,18 @@
     },
     {
      "kind": "value",
+     "pointer": "/report/fields/9/id",
+     "equals": "subject.middle_name"
+    },
+    {
+     "kind": "value",
+     "pointer": "/report/fields/9/before",
+     "equals": {
+      "oracle": "anonymize:/phi/anonymized/subject.middle_name"
+     }
+    },
+    {
+     "kind": "value",
      "pointer": "/report/fields/10/id",
      "equals": "subject.last_name"
     },
@@ -591,108 +631,86 @@
     {
      "kind": "value",
      "pointer": "/report/fields/13/id",
-     "equals": "subject.hand"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/13/before",
-     "equals": {
-      "oracle": "anonymize:/phi/anonymized/subject.hand"
-     }
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/14/id",
      "equals": "subject.weight"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/14/before",
+     "pointer": "/report/fields/13/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/subject.weight"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/15/id",
+     "pointer": "/report/fields/14/id",
      "equals": "subject.height"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/15/before",
+     "pointer": "/report/fields/14/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/subject.height"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/16/id",
+     "pointer": "/report/fields/15/id",
      "equals": "project.id"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/16/before",
+     "pointer": "/report/fields/15/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/project.id"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/17/id",
+     "pointer": "/report/fields/16/id",
      "equals": "project.name"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/17/before",
+     "pointer": "/report/fields/16/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/project.name"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/18/id",
+     "pointer": "/report/fields/17/id",
      "equals": "device.serial"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/18/before",
+     "pointer": "/report/fields/17/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/device.serial"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/19/id",
+     "pointer": "/report/fields/18/id",
      "equals": "device.site"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/19/before",
+     "pointer": "/report/fields/18/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/device.site"
      }
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/20/id",
+     "pointer": "/report/fields/19/id",
      "equals": "device.helium_guid"
     },
     {
      "kind": "value",
-     "pointer": "/report/fields/20/before",
+     "pointer": "/report/fields/19/before",
      "equals": {
       "oracle": "anonymize:/phi/anonymized/device.helium_guid"
      }
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/9/id",
-     "equals": "subject.middle_name"
-    },
-    {
-     "kind": "value",
-     "pointer": "/report/fields/9/before",
-     "equals": "mne"
     },
     {
      "kind": "ui",
