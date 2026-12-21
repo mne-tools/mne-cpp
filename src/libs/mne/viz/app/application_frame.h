@@ -172,6 +172,21 @@ public:
      */
     void notify(const std::string& title, const std::string& message, StatusSeverity severity = StatusSeverity::Info);
 
+    /** @return The window's host, e.g. "qt", "sdl" or "headless" (Options::host). @since 3.0.0 */
+    [[nodiscard]] const std::string& host_name() const noexcept;
+
+    //=========================================================================================================
+    /**
+     * Puts text on the system clipboard, e.g. the diagnostic facts of the build.
+     *
+     * @param[in] text  The text.
+     *
+     * @return Whether a window's clipboard took it (not headless, not before the window is shown).
+     *
+     * @since 3.0.0
+     */
+    bool copy_to_clipboard(const std::string& text);
+
     //=========================================================================================================
     /**
      * @param[in] handler   Called with each command of the window that is no registry command - a step

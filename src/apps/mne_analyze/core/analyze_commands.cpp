@@ -228,7 +228,7 @@ viz::ApplicationDescription mne::analyze_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_analyze";
     description.title = "MNE Analyze";
-    description.manual = "https://mne-cpp.github.io/docs/manual/analyze";
+    description.component = "mne_analyze";
     description.version = "3.0.0";
     description.summary = "  Source analysis of MEG and EEG along the MNE cookbook: subjects, measurements, source estimates, dipoles and the MRI,\n"
                           "  and an inspector of every file MNE reads.\n";

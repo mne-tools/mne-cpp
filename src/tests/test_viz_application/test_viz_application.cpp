@@ -27,6 +27,7 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
+#include <mne/engine/project_links.h>
 #include <mne/engine/update_check.h>
 #include <mne/engine/user_settings.h>
 #include <mne/viz/app/application.h>
@@ -789,6 +790,27 @@ void test_application(const std::filesystem::path& dir)
     CHECK(!project["recent"].to_array().empty());
     CHECK(application.run("app.about")->to_object()["title"].to_string() == "Counter");
 
+    // Version, build and the links of MNE-CPP, the same in every application; without a window nothing opens
+    const JSONObject about = application.run("app.about")->to_object();
+    CHECK(!about["commit"].to_string().empty() && !about["platform"].to_string().empty() && about["backend"].to_string() == "headless");
+    CHECK(about["channel"].to_string() == "stable" && !about["location"].to_string().empty());
+    CHECK(about["links"].to_array().size() == project_links().size());
+    for (const ProjectLink& link : project_links()) {
+        const auto opened = application.run(std::format("app.link.{}", link.id), JSONObject{{"open", true}});
+        CHECK(opened.has_value() && !(*opened)["opened"].to_bool(true) && (*opened)["url"].to_string().starts_with(link.url));
+    }
+    // The issue is prefilled with the version and the commit, but not the folder
+    const std::string issue = application.run("app.link.report_issue")->to_object()["url"].to_std_string();
+    CHECK(issue.starts_with("https://github.com/mne-tools/mne-cpp/issues/new?body=") && issue.contains("Version%3A%203.0.0") && issue.contains("Commit%3A%20"));
+    CHECK(!issue.contains("Location"));
+    const JSONObject diagnostics = application.run("app.diagnostics")->to_object();
+    CHECK(!diagnostics["copied"].to_bool(true) && diagnostics["text"].to_string().contains("Application: Counter\nVersion: 3.0.0\n"));
+    CHECK(diagnostics["text"].to_string().contains("Location: "));
+    CHECK(!application.run("app.reveal_installation")->to_object()["opened"].to_bool(true));
+    // Help of an application opens the manual of its component, kept with the other links
+    CHECK(!application.registry().find("app.help").has_value());
+    CHECK(find_component_links("mne_browse") != nullptr && find_component_links("mne_browse")->manual == "https://mne-cpp.github.io/docs/manual/browse-raw");
+
     // Without a frame the view commands and the control channel are not there
     CHECK(application.run("view.theme").error().code == "no_window");
     CHECK(application.run("view.palette").error().code == "no_window");
@@ -1381,6 +1403,9 @@ void test_update_check(const std::filesystem::path& dir)
     counter.setup(frame);
     frame.start();
     CHECK(find_item(frame.menus(), "app.update.check") != nullptr);
+    // The links of MNE-CPP in the Help menu, the less used ones under MNE-CPP on the Web
+    CHECK(find_item(frame.menus(), "app.link.report_issue") != nullptr && find_item(frame.menus(), "app.link.third_party") != nullptr);
+    CHECK(find_item(frame.menus(), "app.diagnostics") != nullptr);
     const auto toast_shown = [&frame](std::string_view id) {
         const std::vector<std::string> shown = frame.shell().toasts();
         return std::ranges::find(shown, id) != shown.end();

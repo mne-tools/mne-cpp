@@ -158,7 +158,7 @@ viz::ApplicationDescription mne::anonymize_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_anonymize_gui";
     description.title = "MNE Anonymize";
-    description.manual = "https://mne-cpp.github.io/docs/manual/anonymize";
+    description.component = "mne_anonymize";
     description.summary = "  Removes personal information from FIFF files - subject, dates, experimenter, site and device - with the\n"
                           "  anonymize.* commands of the command-line tool mne_anonymize. FIFF files given are opened.\n";
     description.icon = resource_path("mne_anonymize/images/mne_anonymize_logo_128.png");

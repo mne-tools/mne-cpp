@@ -42,6 +42,7 @@
 #include "node_registry.h"
 #include "operation_registry.h"
 #include "operation_schema.h"
+#include "project_links.h"
 #include "registry_loader.h"
 #include "shared_display_memory.h"
 #include "update_check.h"

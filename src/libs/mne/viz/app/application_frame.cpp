@@ -29,6 +29,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/forms/control_description.h>
+#include <mne/viz/host/render_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -66,7 +67,8 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& frame_menu_
         {"View", {"*", "-", "view.zoom_in", "view.zoom_out", "view.zoom_fit", "-", "Tools", "-", "Panels", "ui.sidebar.toggle", "ui.inspector.toggle", "ui.dock.toggle", "Tiles", "-", "view.palette", "view.theme"}},
         {"Window", {"ui.layout.next", "ui.layout.previous", "-", "Arrange", "-", "*", "-", "ui.layout.reset"}},
         {"Window/Arrange", {"ui.layout.tabs", "-", "ui.layout.columns", "ui.layout.rows", "ui.layout.grid", "-", "ui.layout.float", "ui.layout.dock", "-", "ui.dock.reset"}},
-        {"Help", {"*", "-", "app.update.check", "Agents", "-", "app.about"}},
+        {"Help", {"app.help", "-", "app.link.documentation", "app.link.release_notes", "app.link.report_issue", "app.link.forum", "MNE-CPP on the Web", "-", "*", "-", "app.update.check", "app.diagnostics", "Agents", "-", "app.about"}},
+        {"Help/MNE-CPP on the Web", {"app.link.website", "app.link.github", "app.link.releases", "-", "app.link.cite", "app.link.licence", "app.link.third_party"}},
     };
     return kLayouts;
 }
@@ -273,6 +275,25 @@ void ApplicationFrame::notify(const std::string& title, const std::string& messa
     toast.message = message.size() > 240 ? message.substr(0, 240) + "\xE2\x80\xA6" : message;
     toast.severity = severity;
     m_shell.show_toast(toast);
+}
+
+//=============================================================================================================
+
+const std::string& ApplicationFrame::host_name() const noexcept
+{
+    return m_options.host;
+}
+
+//=============================================================================================================
+
+bool ApplicationFrame::copy_to_clipboard(const std::string& text)
+{
+    RenderSurface* surface = m_shell.surface();
+    if (surface == nullptr || m_options.host == "headless") {
+        return false;
+    }
+    surface->set_clipboard_text(text);
+    return true;
 }
 
 //=============================================================================================================

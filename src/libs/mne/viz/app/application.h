@@ -26,6 +26,7 @@
 
 #include <mne/base/json.h>
 #include <mne/engine/engine_error.h>
+#include <mne/engine/project_links.h>
 #include <mne/viz/viz_global.h>
 
 //=============================================================================================================
@@ -185,6 +186,27 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] UpdateChecker& update_checker() noexcept;
+
+    //=========================================================================================================
+    /**
+     * @return What a person tells about this build when asking for help: the application, version, commit, build
+     *         time, platform, window backend, MNE Launcher's channel, the installation and its folder (app.diagnostics,
+     *         Copy diagnostic info, Report an issue).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] DiagnosticFacts diagnostic_facts() const;
+
+    //=========================================================================================================
+    /**
+     * @return The address the link opens: the project's (project_links()), the issue prefilled with
+     *         diagnostic_facts() for "report_issue", the application's manual for "manual"; empty for an unknown id.
+     *
+     * @param[in] id    A link, e.g. "forum", "report_issue" or "manual".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string link_url(std::string_view id) const;
 
     //=========================================================================================================
     /**

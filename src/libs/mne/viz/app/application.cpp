@@ -24,9 +24,13 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
+#include <mne/engine/launcher/component_manifest.h>
+#include <mne/engine/launcher/install_layout.h>
+#include <mne/engine/project_links.h>
 #include <mne/engine/update_check.h>
 #include <mne/engine/update_commands.h>
 
+#include <mne/base/base_global.h>
 #include <mne/base/log.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -290,6 +294,61 @@ CommandHistory& Application::history() noexcept
 UpdateChecker& Application::update_checker() noexcept
 {
     return *m_updates;
+}
+
+//=============================================================================================================
+
+DiagnosticFacts Application::diagnostic_facts() const
+{
+    DiagnosticFacts facts;
+    facts.application = m_description.title;
+    facts.version = m_description.version;
+    facts.commit = build_hash();
+    facts.built = build_date_time();
+    facts.platform = build_platform();
+    facts.backend = m_frame != nullptr ? m_frame->host_name() : std::string("headless");
+    const UpdateInstallation& installation = m_updates->installation();
+    facts.channel = std::string(launcher_channel_name(update_channel(installation, m_updates->policy())));
+    std::string how;
+    switch (installation.kind) {
+        case InstallationKind::Launcher: {
+            // For everyone when it lies in the components of that scope
+            const std::filesystem::path everyone = InstallLayout::for_scope(InstallScope::AllUsers).components;
+            const std::string root = utf8_from_path(installation.root.lexically_normal());
+            how = !everyone.empty() && root.starts_with(utf8_from_path(everyone.lexically_normal())) ? "MNE Launcher, for everyone" : "MNE Launcher, for you";
+            break;
+        }
+        case InstallationKind::Installer:
+            how = "the former installer";
+            break;
+        case InstallationKind::Package:
+            how = "a package (.deb, .rpm)";
+            break;
+        case InstallationKind::AppImage:
+            how = "an AppImage";
+            break;
+        case InstallationKind::Portable:
+            how = "by hand (portable)";
+            break;
+    }
+    facts.installation = how;
+    facts.location = utf8_from_path(installation.root.empty() ? executable_dir() : installation.root);
+    return facts;
+}
+
+//=============================================================================================================
+
+std::string Application::link_url(std::string_view id) const
+{
+    if (id == "manual") {
+        const ComponentLinks* links = find_component_links(m_description.component);
+        return links != nullptr ? std::string(links->manual) : std::string();
+    }
+    if (id == "report_issue") {
+        return new_issue_url(diagnostic_facts());
+    }
+    const ProjectLink* link = find_project_link(id);
+    return link != nullptr ? std::string(link->url) : std::string();
 }
 
 //=============================================================================================================
@@ -1121,61 +1180,145 @@ void Application::register_common_commands()
             return JSONValue(JSONObject{{"quitting", true}});
         },
     });
+    // A web page opens in the browser only for a person: never without a window, for a test or a headless run
+    // (MNE_CPP_OPEN_URLS=0, may_open_externally()) or for an agent that asks for the address only
+    const auto open_url = [this](const std::string& url, const JSONObject& params) -> CommandOutcome {
+        if (!params["open"].to_bool(true) || m_frame == nullptr || !may_open_externally()) {
+            return JSONValue(JSONObject{{"url", url}, {"opened", false}});
+        }
+#if defined(__APPLE__)
+        const std::filesystem::path opener = "open";
+#elif defined(_WIN32)
+        const std::filesystem::path opener = "explorer";
+#else
+        const std::filesystem::path opener = "xdg-open";
+#endif
+        const std::array<std::string, 1> arguments{url};
+        if (const Expected<std::int64_t> started = start_detached_process(opener, arguments); !started) {
+            return std::unexpected(CommandError{"failed", std::format("no web browser opened {}", url), "open the address in a web browser"});
+        }
+        return JSONValue(JSONObject{{"url", url}, {"opened", true}});
+    };
+    const JSONObject openSchema = object_schema(
+        JSONObject{{"open", JSONObject{{"type", "boolean"}, {"default", true}, {"title", "Open"}, {"description", "Open the address in the web browser, not only return it."}}}});
+    constexpr std::string_view kOnlyAddress = "Without a window, with open false or with MNE_CPP_OPEN_URLS=0 (tests) it only returns the address.";
     entries.push_back(CommandEntry{
         .id = "app.about",
         .label = std::format("About {}", title),
         .group = "Help",
         .menu_path = std::format("Help/About {}", title),
-        .description = "The application's name and version.",
+        .description = "The application, its version and build (commit, build time, platform, window backend), MNE Launcher's channel with the last "
+                       "update check, how and where it is installed, and the links of MNE-CPP.",
         .kind = CommandKind::Status,
         .params = object_schema(),
-        .result = result_schema("{\"application\", \"title\", \"version\"}"),
+        .result = result_schema("{\"application\", \"title\", \"version\", \"commit\", \"built\", \"platform\", \"backend\", \"channel\", \"last_check\", "
+                                "\"installation\", \"location\", \"links\": [{\"id\", \"label\", \"url\"}]}"),
         .effects = EffectObserve,
         .handler = [this](const JSONObject&) -> CommandOutcome {
-            return JSONValue(JSONObject{{"application", m_description.program}, {"title", m_description.title}, {"version", m_description.version}});
+            const DiagnosticFacts facts = diagnostic_facts();
+            JSONArray links;
+            for (const ProjectLink& link : project_links()) {
+                links.append(JSONObject{{"id", std::string(link.id)}, {"label", std::string(link.label)}, {"url", link_url(link.id)}});
+            }
+            const auto last = m_updates->last_check();
+            return JSONValue(JSONObject{{"application", m_description.program},
+                                        {"title", m_description.title},
+                                        {"version", m_description.version},
+                                        {"commit", facts.commit},
+                                        {"built", facts.built},
+                                        {"platform", facts.platform},
+                                        {"backend", facts.backend},
+                                        {"channel", facts.channel},
+                                        {"last_check", last ? JSONValue(format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(*last))) : JSONValue(nullptr)},
+                                        {"installation", facts.installation},
+                                        {"location", facts.location},
+                                        {"links", links}});
         },
     });
-    if (!m_description.manual.empty()) {
+    if (!link_url("manual").empty()) {
         entries.push_back(CommandEntry{
             .id = "app.help",
             .label = std::format("{} Help", title),
             .group = "Help",
             .menu_path = std::format("Help/{} Help", title),
             .default_shortcut = "F1",
-            .description = std::format("Opens the manual of {} in the web browser: {}. Without a window, with open false or with "
-                                       "MNE_CPP_OPEN_URLS=0 (tests) it only returns the address.",
-                                       title, m_description.manual),
+            .description = std::format("Opens the manual of {} in the web browser: {}. {}", title, link_url("manual"), kOnlyAddress),
             .kind = CommandKind::Instant,
-            .params = object_schema(JSONObject{{"open",
-                                                JSONObject{{"type", "boolean"},
-                                                           {"default", true},
-                                                           {"title", "Open"},
-                                                           {"description", "Open the address in the web browser, not only return it."}}}}),
+            .params = openSchema,
             .result = result_schema("{\"url\", \"opened\"}"),
             .effects = EffectConfigure,
             .examples = {JSONObject{{"open", false}}},
-            .handler = [this](const JSONObject& params) -> CommandOutcome {
-                const std::string& url = m_description.manual;
-                // Never a browser for a test, a headless run or an agent that only asks for the address
-                const char* allowed = std::getenv("MNE_CPP_OPEN_URLS"); // NOLINT(concurrency-mt-unsafe): read-only
-                if (!params["open"].to_bool(true) || m_frame == nullptr || (allowed != nullptr && std::string_view(allowed) == "0")) {
-                    return JSONValue(JSONObject{{"url", url}, {"opened", false}});
-                }
-#if defined(__APPLE__)
-                const std::filesystem::path opener = "open";
-#elif defined(_WIN32)
-                const std::filesystem::path opener = "explorer";
-#else
-                const std::filesystem::path opener = "xdg-open";
-#endif
-                const std::array<std::string, 1> arguments{url};
-                if (const Expected<std::int64_t> started = start_detached_process(opener, arguments); !started) {
-                    return std::unexpected(CommandError{"failed", std::format("no web browser opened {}", url), "open the address in a web browser"});
-                }
-                return JSONValue(JSONObject{{"url", url}, {"opened", true}});
+            .handler = [this, open_url](const JSONObject& params) -> CommandOutcome {
+                return open_url(link_url("manual"), params);
             },
         });
     }
+    // The links of MNE-CPP, the same in every application (project_links() of mne_engine); in the Help menu, the
+    // first ones directly, the others under MNE-CPP on the Web
+    for (const ProjectLink& link : project_links()) {
+        const bool direct = link.id == "documentation" || link.id == "release_notes" || link.id == "report_issue" || link.id == "forum";
+        const std::string menuLabel = link.id == "report_issue" ? std::string("Report an Issue\xE2\x80\xA6") : std::string(link.label);
+        entries.push_back(CommandEntry{
+            .id = std::format("app.link.{}", link.id),
+            .label = std::string(link.label),
+            .group = "Help",
+            .menu_path = direct ? "Help/" + menuLabel : "Help/MNE-CPP on the Web/" + menuLabel,
+            .description = std::format("Opens {} in the web browser: {}{} {}", std::string(link.description), link.url,
+                                       link.id == "report_issue" ? " (its text prefilled with the facts of app.diagnostics but the folder)" : "", kOnlyAddress),
+            .kind = CommandKind::Instant,
+            .params = openSchema,
+            .result = result_schema("{\"url\", \"opened\"}"),
+            .effects = EffectConfigure,
+            .examples = {JSONObject{{"open", false}}},
+            .handler = [this, open_url, id = std::string(link.id)](const JSONObject& params) -> CommandOutcome {
+                return open_url(link_url(id), params);
+            },
+        });
+    }
+    entries.push_back(CommandEntry{
+        .id = "app.diagnostics",
+        .label = "Copy diagnostic info",
+        .group = "Help",
+        .menu_path = "Help/Copy Diagnostic Info",
+        .description = "The facts a person gives when asking for help - application, version, commit, build time, platform, window backend, MNE "
+                       "Launcher's channel, the installation and its folder - as text; with a window and copy true (the default) also on the "
+                       "clipboard.",
+        .kind = CommandKind::Instant,
+        .params = object_schema(JSONObject{
+            {"copy", JSONObject{{"type", "boolean"}, {"default", true}, {"title", "Copy"}, {"description", "Put the text on the clipboard, not only return it."}}}}),
+        .result = result_schema("{\"text\", \"copied\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"copy", false}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string text = diagnostic_text(diagnostic_facts());
+            const bool copied = params["copy"].to_bool(true) && m_frame != nullptr && m_frame->copy_to_clipboard(text);
+            if (copied) {
+                m_frame->notify("Diagnostic info copied", "Paste it into an issue or a message.", StatusSeverity::Positive);
+            }
+            return JSONValue(JSONObject{{"text", text}, {"copied", copied}});
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "app.reveal_installation",
+        .label = "Show the installation folder",
+        .group = "Help",
+        .description = std::format("Opens the folder {} is installed in with the file manager (Finder, Explorer). {}", title, kOnlyAddress),
+        .kind = CommandKind::Instant,
+        .params = openSchema,
+        .result = result_schema("{\"folder\", \"opened\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"open", false}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string folder = diagnostic_facts().location;
+            if (!params["open"].to_bool(true) || m_frame == nullptr || !may_open_externally()) {
+                return JSONValue(JSONObject{{"folder", folder}, {"opened", false}});
+            }
+            if (Expected<void> opened = open_with_default_application(path_from_utf8(folder)); !opened) {
+                return std::unexpected(CommandError{"failed", opened.error().what(), "open the folder in the file manager"});
+            }
+            return JSONValue(JSONObject{{"folder", folder}, {"opened", true}});
+        },
+    });
     // What agents may do: only a person changes it (EffectConsent), never an agent, whatever it may do otherwise
     const auto refused_here = []() {
         return CommandError{"refused", "the administrator's policy or the consent switch refuses agents in MNE-CPP, so nothing grants them",

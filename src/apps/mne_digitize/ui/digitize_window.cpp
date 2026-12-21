@@ -136,7 +136,7 @@ viz::ApplicationDescription mne::digitize_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_digitize";
     description.title = "MNE Digitize";
-    description.manual = "https://mne-cpp.github.io/docs/manual/digitize";
+    description.component = "mne_digitize";
     description.summary = "  Digitizes a head before a measurement with a Polhemus Fastrak or a simulated digitizer: fiducials, HPI\n"
                           "  coils, EEG electrodes of a montage and head shape points, saved as -dig.fif and BIDS (digitize.*).\n";
     description.icon = resource_path("mne_digitize/images/mne_digitize_logo_128.png");

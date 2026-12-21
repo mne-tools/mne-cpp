@@ -29,6 +29,7 @@ set(SOURCES
   operation_schema.cpp
   registry_loader.cpp
   shared_display_memory.cpp
+  project_links.cpp
   update_check.cpp
   update_commands.cpp
   user_settings.cpp
@@ -86,6 +87,7 @@ set(HEADERS
   operation_schema.h
   registry_loader.h
   shared_display_memory.h
+  project_links.h
   update_check.h
   update_commands.h
   user_settings.h

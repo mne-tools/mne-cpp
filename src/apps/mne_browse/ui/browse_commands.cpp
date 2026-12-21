@@ -343,7 +343,7 @@ viz::ApplicationDescription mne::browse_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_browse";
     description.title = "MNE Browse";
-    description.manual = "https://mne-cpp.github.io/docs/manual/browse-raw";
+    description.component = "mne_browse";
     description.summary = "  Browses raw MEG and EEG data as MNE-C's mne_browse_raw: bad channels, filtering, events and annotations, SSP,\n"
                           "  averaging and the noise covariance, each computed as MNE-Python computes it.\n";
     description.icon_png = browse_icon_png();

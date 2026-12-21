@@ -249,7 +249,7 @@ viz::ApplicationDescription mne::launcher_application_description()
     viz::ApplicationDescription description;
     description.program = "mne_launcher";
     description.title = "MNE-CPP";
-    description.manual = "https://mne-cpp.github.io/docs/manual/launcher";
+    description.component = "launcher";
     description.summary = "  MNE-CPP's launcher: installs, updates and opens every part of MNE-CPP - the applications, the command-line tools,\n"
                           "  the SDK, data and models - from the signed catalog of a channel (launcher.*), managed from its icon in the menu\n"
                           "  bar or tray; mne_launcher is its twin without a window.\n";
