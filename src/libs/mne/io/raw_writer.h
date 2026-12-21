@@ -300,6 +300,7 @@ struct RawWriterCapabilities
     bool multiRate = false;      /**< Several streams at their own rates in one file (RawWriter::add_stream()). */
     bool crashSafe = false;      /**< A file cut off by a crash or power loss reads up to its last complete block. */
     bool lossless = false;       /**< Every sample keeps its value; otherwise resolution says what is lost. */
+    bool anySampleType = false;  /**< Stores int16, int32, float32 and float64 values as they are (RawWriterOptions::sampleType), so a stream keeps its own type. */
     bool timeStamps = false;     /**< Stores the time stamps of the blocks and the clock offsets of their streams. */
     bool physicalRange = false;  /**< Stores integers scaled to each channel's physical range (RawWriterOptions::physicalRange), so values outside it saturate. */
     std::uint64_t sizeLimit = 0; /**< Largest file in bytes (the writer splits at it where the format can); 0 for none. */

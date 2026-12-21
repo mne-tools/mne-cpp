@@ -612,6 +612,7 @@ RawWriterCapabilities FIFFRawWriter::capabilities() const
     RawWriterCapabilities c;
     c.crashSafe = true;
     c.lossless = true;
+    c.anySampleType = true;
     c.sizeLimit = kMaxSplitBytes;
     c.resolution = "every sample in its stored type (int16, int32, float32 or float64), bit-exact for stored values; physical values divided by cal * range";
     return c;

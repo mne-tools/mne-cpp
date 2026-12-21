@@ -803,7 +803,9 @@ struct StreamRecorder::Impl
 
         RawWriterOptions write;
         write.firstSample = static_cast<std::int64_t>(firstSample - origin);
-        write.sampleType = options.sampleType.value_or(physical ? RawSampleType::Float64 : native_type(info->format));
+        // The stream's own type where the format stores it as is, else the format's default.
+        const RawSampleType own = physical ? RawSampleType::Float64 : native_type(info->format);
+        write.sampleType = options.sampleType.value_or(writer->capabilities().anySampleType ? own : RawWriterOptions().sampleType);
         write.resolution = options.resolution;
         write.bufferSamples = bufferSamples;
         write.splitBytes = options.splitBytes;

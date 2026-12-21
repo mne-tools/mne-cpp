@@ -1,0 +1,230 @@
+{
+ "mne_version": "1.13.2",
+ "truth": {
+  "ch_names": [
+   "Fp1",
+   "Fp2",
+   "Cz",
+   "Oz",
+   "EOG",
+   "STI 014"
+  ],
+  "ch_types": [
+   "eeg",
+   "eeg",
+   "eeg",
+   "eeg",
+   "eog",
+   "stim"
+  ],
+  "orig_units": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "sfreq": 1000.0,
+  "first_samp": 500,
+  "n_times": 3500,
+  "meas_date": [
+   1797854400,
+   123456
+  ],
+  "annotations": [
+   [
+    0.75,
+    0.0,
+    "standard"
+   ],
+   [
+    1.75,
+    0.25,
+    "target"
+   ],
+   [
+    2.5,
+    0.5,
+    "BAD_motion"
+   ]
+  ]
+ },
+ "pybv_eeg_sha256": "463a9830a54532de769128918041d4472ae297e27310c737ad1b645cf1275c5d",
+ "files": {
+  "mnecpp_raw.fif": {
+   "ch_names": [
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "Oz",
+    "EOG",
+    "STI 014"
+   ],
+   "ch_types": [
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eog",
+    "stim"
+   ],
+   "orig_units": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "sfreq": 1000.0,
+   "first_samp": 500,
+   "n_times": 3500,
+   "meas_date": [
+    1797854400,
+    123456
+   ],
+   "annotations": [
+    [
+     0.75,
+     0.0,
+     "standard"
+    ],
+    [
+     1.75,
+     0.25,
+     "target"
+    ],
+    [
+     2.5,
+     0.5,
+     "BAD_motion"
+    ]
+   ],
+   "max_abs_error": [
+    3.6345352319141003e-12,
+    3.6289788990680194e-12,
+    3.636209782169504e-12,
+    3.6368271133339902e-12,
+    1.4534091269911842e-11,
+    0.0
+   ]
+  },
+  "mnecpp_float32.vhdr": {
+   "ch_names": [
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "Oz",
+    "EOG",
+    "STI 014"
+   ],
+   "ch_types": [
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "stim"
+   ],
+   "orig_units": [
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV"
+   ],
+   "sfreq": 1000.0,
+   "first_samp": 0,
+   "n_times": 3500,
+   "meas_date": [
+    1797854400,
+    623456
+   ],
+   "annotations": [
+    [
+     0.25,
+     0.0,
+     "Comment/standard"
+    ],
+    [
+     1.25,
+     0.25,
+     "Comment/target"
+    ],
+    [
+     2.0,
+     0.5,
+     "Comment/BAD_motion"
+    ]
+   ],
+   "max_abs_error": [
+    3.0517578210580848e-12,
+    3.0517578075055576e-12,
+    3.0479240957287032e-12,
+    3.049242973461423e-12,
+    1.2168680017625444e-11,
+    0.0
+   ]
+  },
+  "mnecpp_int16.vhdr": {
+   "ch_names": [
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "Oz",
+    "EOG",
+    "STI 014"
+   ],
+   "ch_types": [
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "stim"
+   ],
+   "orig_units": [
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV"
+   ],
+   "sfreq": 1000.0,
+   "first_samp": 0,
+   "n_times": 3500,
+   "meas_date": [
+    1797854400,
+    623456
+   ],
+   "annotations": [
+    [
+     0.25,
+     0.0,
+     "Comment/standard"
+    ],
+    [
+     1.25,
+     0.25,
+     "Comment/target"
+    ],
+    [
+     2.0,
+     0.5,
+     "Comment/BAD_motion"
+    ]
+   ],
+   "max_abs_error": [
+    4.996852553048616e-08,
+    4.999823274795962e-08,
+    4.995764322188211e-08,
+    4.999497242433505e-08,
+    4.9821073871476234e-08,
+    1.9967233
+   ]
+  }
+ }
+}

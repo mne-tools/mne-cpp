@@ -23,6 +23,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/core/raw.h>
+#include <mne/io/brainvision/brainvision_reader.h>
+#include <mne/io/brainvision/brainvision_writer.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_raw_writer.h>
 #include <mne/io/raw_reader.h>
@@ -43,6 +45,7 @@
 #include <filesystem>
 #include <format>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -64,6 +67,8 @@ public:
     void choosesWriters();
     void writesFiff();
     void appendsStoredValues();
+    void writesBrainVision_data();
+    void writesBrainVision();
 
 private:
     TemporaryDirectory m_dir{"test_io_raw_writer"};
@@ -115,11 +120,12 @@ void TestIoRawWriter::viewsBlocks()
 
 void TestIoRawWriter::choosesWriters()
 {
-    for (const char* name : {"a.fif", "A.FIF"}) {
+    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}};
+    for (const auto& [name, format] : formats) {
         auto writer = make_raw_writer(name);
         MNE_VERIFY2(writer.has_value(), name);
-        MNE_COMPARE(std::string((*writer)->format_name()), std::string("FIFF"));
-        MNE_VERIFY((*writer)->supports_extension(".fif"));
+        MNE_COMPARE(std::string((*writer)->format_name()), std::string(format));
+        MNE_VERIFY((*writer)->supports_extension(mne::utf8_from_path(std::filesystem::path(name).extension())));
     }
     const auto unknown = make_raw_writer("a.xyz");
     MNE_VERIFY(!unknown && unknown.error().code == ErrorCode::Unsupported);
@@ -218,4 +224,62 @@ void TestIoRawWriter::appendsStoredValues()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues))
+void TestIoRawWriter::writesBrainVision_data()
+{
+    mne::test::add_column<int>("type");
+    mne::test::new_row("float32") << static_cast<int>(RawSampleType::Float32);
+    mne::test::new_row("int16") << static_cast<int>(RawSampleType::Int16);
+}
+
+void TestIoRawWriter::writesBrainVision()
+{
+    MNE_FETCH(int, type);
+    const Raw source = test::make_recording();
+    RawWriterOptions options;
+    options.sampleType = static_cast<RawSampleType>(type);
+    const bool int16 = options.sampleType == RawSampleType::Int16;
+    const std::filesystem::path path = m_dir.file_path(int16 ? "written_int16.vhdr" : "written_float32.vhdr");
+    MNE_VERIFY(write_raw(path, source, options).has_value());
+    for (const char* sibling : {".eeg", ".vmrk"}) {
+        MNE_VERIFY(std::filesystem::exists(std::filesystem::path(path).replace_extension(sibling)));
+    }
+    const Raw back = read_raw_brainvision(path).value();
+    MNE_COMPARE(back.first_samp, 0);
+    MNE_COMPARE(back.last_samp, source.last_samp - source.first_samp);
+    MNE_VERIFY(back.info.ch_names == source.info.ch_names);
+    MNE_COMPARE(back.info.sfreq, source.info.sfreq);
+    // The file starts at the first sample, 0.5 s after meas_date.
+    MNE_COMPARE(back.info.meas_date[0], source.info.meas_date[0]);
+    MNE_COMPARE(back.info.meas_date[1], source.info.meas_date[1] + 500000);
+    MatrixXd expected, data, times;
+    MNE_VERIFY(source.read_raw_segment(expected, times));
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    MNE_COMPARE(data.cols(), expected.cols());
+    // Stored in steps of 0.1 uV: float32 keeps 24 bits of each value, int16 rounds to a step (the stim channel,
+    // 1 V and 2 V, saturates at 32767 steps); the reader scales in single precision.
+    for (Index c = 0; c < 5; ++c) {
+        for (Index s = 0; s < data.cols(); ++s) {
+            const double tolerance = (int16 ? 0.5e-7 : 0.0) + 2.0 * std::abs(expected(c, s)) * 0x1p-24 + 1e-12;
+            if (std::abs(data(c, s) - expected(c, s)) > tolerance) {
+                MNE_FAIL(std::format("channel {} sample {}: {} != {}", c, s, data(c, s), expected(c, s)));
+            }
+        }
+    }
+    // Markers at 1-based positions from the first sample of the file, after the New Segment with the date.
+    BrainVisionReader reader;
+    MNE_VERIFY(reader.open(path));
+    const auto& markers = reader.markers();
+    MNE_COMPARE(markers.size(), std::size_t(4));
+    MNE_COMPARE(markers[0].type, std::string("New Segment"));
+    for (std::size_t i = 0; i < 3; ++i) {
+        const Annotation& a = source.annotations[i];
+        MNE_COMPARE(markers[i + 1].type, std::string("Comment"));
+        MNE_COMPARE(markers[i + 1].description, a.description);
+        MNE_COMPARE(markers[i + 1].position, static_cast<long>(std::llround(a.onset * 1000.0)) - source.first_samp);
+        MNE_COMPARE(markers[i + 1].duration, static_cast<long>(std::llround(a.duration * 1000.0)));
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision))

@@ -51,8 +51,10 @@ set(SOURCES
     raw_writer.cpp
     direct_file.cpp
     direct_file_p.h
+    raw_writer_p.h
     bci2000/bci2000_reader.cpp
     brainvision/brainvision_reader.cpp
+    brainvision/brainvision_writer.cpp
     bids/bids_path.cpp
     bids/bids_tsv_file.cpp
     bids/bids_channel.cpp
@@ -111,6 +113,7 @@ set(HEADERS
     snirf/snirf_reader.h
     bci2000/bci2000_reader.h
     brainvision/brainvision_reader.h
+    brainvision/brainvision_writer.h
     bids/bids_const.h
     bids/bids_event.h
     bids/bids_channel.h

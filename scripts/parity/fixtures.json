@@ -727,6 +727,22 @@
         "src/tests/test_io_mef_python/data/plain.mefd/plain.ridx": "bdfa70191b411b1d4c6e15cbfd22f98eb4164d1abb474646e237e319c456e8f7"
       }
     },
+    "test_io_raw_writer_python": {
+      "generators": [
+        "src/tests/test_io_raw_writer_python/data/make_raw_writer_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_io_raw_writer_python/data/mnecpp_float32.eeg": "463a9830a54532de769128918041d4472ae297e27310c737ad1b645cf1275c5d",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_float32.vhdr": "a8c625c6fafe93f53094c40527c56f530d69d195fcd128913c0609556e2d4cec",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_float32.vmrk": "96827d49ce9429d50ac978f9333d4ac96c29c7e17021a1e98117280e8fea7a68",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_int16.eeg": "266e23ff871333c09fe84659d765ffe947b307a10aaf2d05f83adf1b6322eb5a",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_int16.vhdr": "921c9ea01a05184817c1313557aa40bfa04443d8c32a9cfbe89c52be781e7043",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_int16.vmrk": "de702432cfe1bdc5a05241d6c5c130a8e4097cd1aabbf4249e2d2965b312cc3c",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_raw.fif": "308c141f52a341bb839f414435ef197fd1c2ad545884d130b87310fa4156d717",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_truth_raw.fif": "d29d50afa73e086a996c00ed15df23b1f11e7972ce58c5f2aac5998d0935bf39",
+        "src/tests/test_io_raw_writer_python/data/raw_writer_oracle.json": "bc7bd78336eaa95f53a3dbe53ad5eaecef1b2d9a4d96472e16aad454ee4c4585"
+      }
+    },
     "test_io_snirf_python": {
       "generators": [
         "src/tests/test_io_snirf_python/data/make_snirf_oracle.py"

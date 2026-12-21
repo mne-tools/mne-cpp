@@ -63,6 +63,7 @@
     },
     "mne_io": {
       "bids/bids_epochs.h": "Opt-in BIDS epochs (mne_bids.read_epochs_bids): epoched recordings of BIDS datasets, which only the programs that read them include; it keeps the access header within its ceiling.",
+      "brainvision/brainvision_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
       "eeglab/eeglab_reader.h": "Opt-in EEGLAB reader (TASK 29, T29.3): EEGLAB .set files (MAT-files of MATLAB v5 to v7.3), which read_raw() opens for every program and only the programs that read EEGLAB epochs include; it keeps the access header within its ceiling.",
       "fiff/fiff_epochs_io.h": "Opt-in FIFF epochs (mne.read_epochs): the epochs of -epo.fif files with their events, metadata and annotations, which only the programs that read them include; it keeps the access header within its ceiling.",
       "fiff/fiff_raw_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling.",
