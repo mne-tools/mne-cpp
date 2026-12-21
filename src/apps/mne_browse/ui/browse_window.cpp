@@ -1340,7 +1340,7 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         if (counts.empty()) {
             form->add_info("conditions.none", "Conditions", "No events: find them in the Events step", "Conditions");
         } else {
-            form->add_info("conditions.hint", "Combine", "Ids of the same name are averaged together", "Conditions");
+            form->add_info("conditions.hint", "Combine IDs", "Give them the same name", "Conditions");
         }
         if (!m_conditionsError.empty()) {
             form->add_info("conditions.error", "Not changed", m_conditionsError, "Conditions");
@@ -1358,19 +1358,16 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         title = "Noise covariance";
         form->add_action("covariance.raw", "From the raw data (0.2 s segments)", "Compute");
         add_secondary(*form, "covariance.epochs", "From the epochs before the stimulus", "Compute");
-        // Whose epochs: the conditions of the Average step, in the sample data not its button presses
-        std::string names;
         std::string ids;
         for (const BrowseCondition& condition : m_session.conditions()) {
-            names += (names.empty() ? "" : ", ") + condition.name;
-            for (const int id : condition.event_ids) {
-                ids += (ids.empty() ? "" : ", ") + std::to_string(id);
+            for (const int eventId : condition.event_ids) {
+                ids += (ids.empty() ? "" : ", ") + std::to_string(eventId);
             }
         }
-        form->add_info("covariance.conditions", "Epochs of", names.empty() ? std::string("no condition: find the events first") : std::format("{} (ids {})", names, ids), "Compute");
+        form->add_info("covariance.conditions", "Event IDs", ids.empty() ? "Find events first" : ids, "Compute");
         add_secondary(*form, "covariance.choose", "Choose the conditions\xE2\x80\xA6", "Compute");
         add_secondary(*form, "covariance.save", "Save covariance\xE2\x80\xA6", "Files");
-        form->add_info("hint", "Method", "Empirical, as mne.compute_raw_covariance and mne.compute_covariance(tmax=0); the bad channels are left out.", "Compute");
+        form->add_info("hint", "Method", "Empirical, good channels only", "Compute");
     } else if (step == "save") {
         title = "Save";
         for (const auto& [kind, value] : m_session.unsaved()) {
