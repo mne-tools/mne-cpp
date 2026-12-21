@@ -79,6 +79,16 @@
     },
     "mne_engine": {
       "mcp_clients.h": "Opt-in MCP client configuration and the agent consent switch: only MNE Launcher, mne_mcp and their tests include it; it keeps the access header within its ceiling."
+    },
+    "mne_viz": {
+      "brain/streams/periodictask.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/sensor_data_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/sensor_interpolation_matrix_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/sensor_stream.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/source_data_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/source_interpolation_matrix_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/source_stream.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
+      "brain/streams/stc_loading_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling."
     }
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",

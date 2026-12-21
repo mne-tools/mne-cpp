@@ -59,15 +59,7 @@
 #include "brain/surfacekeys.h"
 #include "brain/viewstate.h"
 
-#include "brain/streams/periodictask.h"
-#include "brain/streams/sensor_data_worker.h"
-#include "brain/streams/sensor_interpolation_matrix_worker.h"
-#include "brain/streams/sensor_stream.h"
 #include "brain/streams/sensorstreamsession.h"
-#include "brain/streams/source_data_worker.h"
-#include "brain/streams/source_interpolation_matrix_worker.h"
-#include "brain/streams/source_stream.h"
-#include "brain/streams/stc_loading_worker.h"
 
 #include "figures/average_layout.h"
 #include "figures/average_layout_figure.h"
